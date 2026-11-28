@@ -62,3 +62,56 @@ describe('InputHierarchy (deleted concepts)', () => {
     expect(screen.getByRole('button', {name: /^Animals/})).toBeInTheDocument()
   })
 })
+
+/*
+ * The browser's rows hold the same caret slot the Tree View's do, and never the
+ * grip — nothing here is dragged. Worth asserting through `InputHierarchy`
+ * rather than through the row: this component provides a `TreeContext` carrying
+ * the global visibility and no concepts at all, so a rule that read the scheme
+ * from context would find nothing and quietly hold no slot open anywhere in the
+ * reference inputs or the move dialog.
+ */
+describe('InputHierarchy (the leading slots)', () => {
+  function renderBrowser(tree: DocumentConcepts) {
+    return renderWithUi(
+      <TaxonomyPortProvider port={createFakeDataPort({tree})}>
+        <SchemeContext.Provider value={scheme}>
+          <ReleaseContext.Provider value={undefined}>
+            <InputHierarchy inputComponent expanded selectConcept={() => undefined} />
+          </ReleaseContext.Provider>
+        </SchemeContext.Provider>
+      </TaxonomyPortProvider>,
+    )
+  }
+
+  function slots(label: string): string[] {
+    const group = screen
+      .getByRole('button', {name: new RegExp(`^${label}`)})
+      .closest('[data-ui="Flex"]')!
+    return [...group.querySelectorAll('[data-taxonomy-slot]')].map((slot) =>
+      slot.getAttribute('data-taxonomy-slot')!,
+    )
+  }
+
+  it('holds the caret’s column open, and reserves no grip', () => {
+    renderBrowser({
+      topConcepts: [
+        {
+          id: 'animals',
+          prefLabel: 'Animals',
+          childConcepts: [{id: 'birds', prefLabel: 'Birds', level: 1}],
+        },
+        {id: 'plants', prefLabel: 'Plants'},
+      ],
+      concepts: [{id: 'birds', prefLabel: 'Birds', isOrphan: false}],
+    })
+
+    // The root is one slot wide — Animals wants a caret, and nothing here
+    // wants a grip — so Plants is padded out to meet it.
+    expect(slots('Animals')).toEqual(['caret'])
+    expect(slots('Plants')).toEqual(['spacer'])
+    // Birds opens nothing and cannot be dragged, so its level wants no column
+    // at all and its indent steps two to put its label beside its parent's.
+    expect(slots('Birds')).toEqual([])
+  })
+})

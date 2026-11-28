@@ -103,19 +103,22 @@ function renderStatsView() {
 }
 
 /**
- * How many scaffolding controls sit to the left of a row's label — carets,
- * reserved or real, and the drag grip. Counted as every button in the row's
- * own control group except the label button itself, so it counts hidden
- * controls too: holding a slot open is exactly what is being compared.
+ * Which scaffolding slots sit to the left of a row's label, named rather than
+ * counted — `spacer`, `grip`, `caret`. Every slot carries a `data-taxonomy-slot`
+ * for exactly this, including the ones drawn empty or hidden: holding a slot
+ * open is what is being compared, and two views can agree on a count while
+ * filling it with different things.
  */
-function leadingSlots(label: string): number {
+function leadingSlots(label: string): string[] {
   const labelButton = screen.getByRole('button', {name: new RegExp(`^${label}`)})
   const group = labelButton.closest('[data-ui="Flex"]')
   if (!group) throw new Error(`No control group for ${label}`)
-  return group.querySelectorAll('button').length - 1
+  return [...group.querySelectorAll('[data-taxonomy-slot]')].map((slot) =>
+    slot.getAttribute('data-taxonomy-slot')!,
+  )
 }
 
-function slotsByRow(): Record<string, number> {
+function slotsByRow(): Record<string, string[]> {
   return Object.fromEntries(LABELS.map((label) => [label, leadingSlots(label)]))
 }
 
@@ -131,20 +134,44 @@ describe('the two views line up', () => {
     expect(statsSlots).toEqual(treeSlots)
   })
 
-  // Guards the comparison above from passing because both sides are zero.
-  it('counts slots that actually exist', () => {
+  // Guards the comparison above from passing because both sides are empty.
+  it('finds slots that actually exist', () => {
     renderTreeView()
 
-    expect(leadingSlots('Sociology')).toBeGreaterThan(0)
-    expect(leadingSlots('Anthropology')).toBeGreaterThan(0)
+    // The root is one slot wide: Anthropology wants a caret, Loose Term wants
+    // a grip, neither wants both, so the two share its column.
+    expect(leadingSlots('Anthropology')).toEqual(['caret'])
+    expect(leadingSlots('Loose Term')).toEqual(['grip'])
+    // A level deeper, Archaeology wants both — so that level is two wide and
+    // childless Sociology is padded out at its far edge to meet it.
+    expect(leadingSlots('Archaeology')).toEqual(['grip', 'caret'])
+    expect(leadingSlots('Sociology')).toEqual(['spacer', 'grip'])
   })
 
-  // The grip is the slot the governance view was missing. It is reserved on
-  // the top concepts only because a root orphan sits beside them.
+  // Within a level every row is the same width, which is what puts its labels
+  // on one edge. Across levels the widths differ, and the indent makes up the
+  // difference — arithmetic that `core/rowScaffolding` tests directly, since
+  // jsdom has no layout engine to measure the result with.
+  it('gives every row in a level the same number of slots', () => {
+    renderTreeView()
+
+    const levels = [
+      ['Anthropology', 'Methods', 'Loose Term'],
+      ['Sociology', 'Archaeology'],
+    ]
+    for (const level of levels) {
+      const widths = level.map((label) => leadingSlots(label).length)
+      expect(new Set(widths).size).toBe(1)
+    }
+  })
+
+  // The grip is the slot the governance view was missing altogether. It is
+  // drawn wherever the Tree View would draw one — on a row that can be dragged,
+  // which a top concept never is.
   it('reserves the grip in the governance view wherever the Tree View draws one', () => {
     renderStatsView()
 
-    const group = screen.getByRole('button', {name: /^Anthropology/}).closest('[data-ui="Flex"]')!
+    const group = screen.getByRole('button', {name: /^Loose Term/}).closest('[data-ui="Flex"]')!
     expect(group.querySelector('[data-sanity-icon="drag-handle"]')).toBeTruthy()
   })
 })

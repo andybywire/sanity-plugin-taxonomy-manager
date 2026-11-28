@@ -1,11 +1,10 @@
 import {Box, Card, Flex, Text} from '@sanity/ui'
 import {useCallback, useContext, useState} from 'react'
 
-import {ReleaseContext, SchemeContext, TreeContext} from '../../context'
-import {reservesGripSlot} from '../../core/rowScaffolding'
-import {MAX_VISIBLE_LEVEL} from '../../core/tree/moveConcept'
-import {hasRootOrphans} from '../../core/tree/rootOrphans'
+import {SchemeContext, TreeContext} from '../../context'
+import {childSlotCount, levelIndent, rowNeed, rowSlots} from '../../core/rowScaffolding'
 import type {ChildConceptTerm, ConceptSchemeDocument} from '../../types'
+import {RowSpacer} from '../RowSpacer'
 import {ConceptDetailLink} from '../interactions/ConceptDetailLink'
 import {ConceptDragHandle} from '../interactions/ConceptDragHandle'
 import {ToggleButton} from '../interactions/ToggleButton'
@@ -39,12 +38,19 @@ export type StatsRowKind = 'top' | 'orphan' | 'child'
  * controls, which is invalid and unusable with a keyboard — and the deferred
  * per-row overflow menu would have to break it open again.
  */
-export const StatsRow = ({concept, kind}: {concept: ChildConceptTerm; kind: StatsRowKind}) => {
+export const StatsRow = ({
+  concept,
+  kind,
+  levelSlots,
+}: {
+  concept: ChildConceptTerm
+  kind: StatsRowKind
+  /** How many leading slots this row's level holds — its most demanding row. */
+  levelSlots: number
+}) => {
   const document: ConceptSchemeDocument = useContext(SchemeContext) || ({} as ConceptSchemeDocument)
-  const releaseContext = useContext(ReleaseContext)
   const {
     globalVisibility: {treeVisibility} = {treeVisibility: 'open' as const},
-    concepts: tree,
     usage,
     usageMax = 0,
   } = useContext(TreeContext) || {}
@@ -58,14 +64,11 @@ export const StatsRow = ({concept, kind}: {concept: ChildConceptTerm; kind: Stat
   // declines to hold open shows up as every label jumping sideways when an
   // editor switches between them — which is what an earlier version of this
   // row did by reserving a caret on every childless row and no grip at all.
-  const reservesCaret = kind === 'child' && !hasChildren
-  // The published perspective is the one case where the Tree View offers no
-  // editing, and so draws no grips anywhere.
-  const reservesGrip = reservesGripSlot({
-    isTopConcept: isTop,
-    canEdit: releaseContext !== 'published',
-    schemeHasRootOrphans: hasRootOrphans(tree ?? null),
+  const slots = rowSlots({
+    need: rowNeed({isTopConcept: isTop, hasChildren, level, inputComponent: false}),
+    levelSlots,
   })
+  const childSlots = childSlotCount(concept.childConcepts ?? [], false)
 
   // `undefined` means the counts have not landed. Rendering 0 for that would be
   // a lie in the one view whose whole purpose is that its zeros can be trusted,
@@ -88,12 +91,11 @@ export const StatsRow = ({concept, kind}: {concept: ChildConceptTerm; kind: Stat
     <Box className={levelVisibility}>
       <Card radius={2}>
         <Flex align="center" justify="space-between" wrap="nowrap">
-          {/* caret · label */}
-          {/* (reserved caret) · grip · caret · label — the Tree View's order */}
+          {/* spacer · grip · caret · label — the Tree View's order */}
           <Flex align="center" gap={0} flex={1} style={{minWidth: 0}}>
-            {reservesCaret && <ToggleButton reserved />}
-            {reservesGrip && <ConceptDragHandle visible={false} />}
-            {hasChildren && <ToggleButton handler={handleToggle} visibility={levelVisibility} />}
+            <RowSpacer count={slots.spacers} />
+            {slots.grip && <ConceptDragHandle visible={false} />}
+            {slots.caret && <ToggleButton handler={handleToggle} visibility={levelVisibility} />}
             {/* minWidth lets this shrink below its content, so a long label
                 ellipsizes instead of pushing the measure lane out of line. */}
             <Box flex={1} style={{minWidth: 0}}>
@@ -122,8 +124,14 @@ export const StatsRow = ({concept, kind}: {concept: ChildConceptTerm; kind: Stat
         </Flex>
       </Card>
 
-      {hasChildren && level < MAX_VISIBLE_LEVEL && (
-        <StatsChildConcepts concepts={concept.childConcepts!} childVisibility={levelVisibility} />
+      {/* The caret and what it opens are one condition, as in the Tree View. */}
+      {slots.caret && (
+        <StatsChildConcepts
+          concepts={concept.childConcepts!}
+          levelSlots={childSlots}
+          indent={levelIndent({parentSlots: levelSlots, childSlots})}
+          childVisibility={levelVisibility}
+        />
       )}
     </Box>
   )

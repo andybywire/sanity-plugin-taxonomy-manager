@@ -15,6 +15,8 @@ export const ChildConcepts = ({
   parentId,
   inputComponent = false,
   selectConcept,
+  levelSlots,
+  indent,
   childVisibility,
 }: {
   concepts: ChildConceptTerm[]
@@ -26,18 +28,24 @@ export const ChildConcepts = ({
     _originalId: string | undefined
   }) => void
   inputComponent: boolean
+  /** How many leading slots these children hold — their most demanding row. */
+  levelSlots: number
+  /** How far they step in from their parent, in control widths. */
+  indent: number
   childVisibility: string // retype to 'open' | 'closed
 }) => {
-  // One control per level, which lands a child's caret under the first
-  // letter of its parent's label.
-  const indent = useControlWidth()
+  // Usually one control, which lands a child's caret under the first letter of
+  // its parent's label. Not always one: a level holding a slot its parent did
+  // not has already moved its labels that far, so it steps in by that much
+  // less. `core/rowScaffolding.levelIndent` works it out; this only spends it.
+  const step = useControlWidth()
 
   return (
     // the container for child terms
     <Box
       marginTop={2}
       display={childVisibility == 'closed' ? 'none' : 'block'}
-      style={{marginLeft: indent}}
+      style={{marginLeft: indent * step}}
     >
       <Stack gap={3}>
         {concepts.map((concept: ChildConceptTerm) => {
@@ -49,6 +57,7 @@ export const ChildConcepts = ({
               parentId={parentId}
               selectConcept={selectConcept}
               inputComponent={inputComponent}
+              levelSlots={levelSlots}
             />
           )
         })}

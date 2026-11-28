@@ -5,13 +5,13 @@ import {useCallback, useContext, useState} from 'react'
 
 import {ReleaseContext, SchemeContext, TreeContext} from '../context'
 import {conceptStatusMarkers, hasDraftVersion} from '../core/publicationStatus'
-import {reservesGripSlot} from '../core/rowScaffolding'
+import {childSlotCount, levelIndent, rowNeed, rowSlots} from '../core/rowScaffolding'
 import {MAX_VISIBLE_LEVEL} from '../core/tree/moveConcept'
-import {hasRootOrphans} from '../core/tree/rootOrphans'
 import {useConceptRowDnd, useCreateConcept, useRemoveConcept, useSetTopConcept} from '../hooks'
 import type {ChildConceptTerm, ConceptSchemeDocument} from '../types'
 
 import {ChildConcepts} from './ChildConcepts'
+import {RowSpacer} from './RowSpacer'
 import {ConceptDetailDialogue} from './interactions/ConceptDetailDialogue'
 import {ConceptDetailLink} from './interactions/ConceptDetailLink'
 import {ConceptDragHandle} from './interactions/ConceptDragHandle'
@@ -55,9 +55,12 @@ export const ConceptRow = ({
   parentId,
   selectConcept,
   inputComponent = false,
+  levelSlots,
 }: {
   concept: ChildConceptTerm
   kind: ConceptRowKind
+  /** How many leading slots this row's level holds — its most demanding row. */
+  levelSlots: number
   /**
    * The concept this row hangs under, or `null` at the root. A concept with
    * more than one broader term renders at several points in the tree, so the
@@ -73,11 +76,8 @@ export const ConceptRow = ({
 }) => {
   const document: ConceptSchemeDocument = useContext(SchemeContext) || ({} as ConceptSchemeDocument)
   const releaseContext = useContext(ReleaseContext)
-  const {
-    globalVisibility: {treeVisibility} = {treeVisibility: 'open' as const},
-    concepts: tree,
-    publishedIds,
-  } = useContext(TreeContext) || {}
+  const {globalVisibility: {treeVisibility} = {treeVisibility: 'open' as const}, publishedIds} =
+    useContext(TreeContext) || {}
 
   const createConcept = useCreateConcept(document)
   const removeConcept = useRemoveConcept(document)
@@ -109,19 +109,16 @@ export const ConceptRow = ({
   const canInsert = canEdit && level < MAX_VISIBLE_LEVEL
   const canPromote = canEdit && kind === 'orphan'
   const canDemote = canEdit && isTop
-  // Whether this row holds the grip's width open — not the same question as
-  // whether it can be dragged. Shared with the governance view's row through
+  // The row's left edge: what it draws, padded out to its level's width. The
+  // governance view's row reads the same functions through
   // `core/rowScaffolding`, so the two trees keep one left edge.
-  const reservesGrip = reservesGripSlot({
-    isTopConcept: isTop,
-    canEdit,
-    schemeHasRootOrphans: hasRootOrphans(tree ?? null),
+  const slots = rowSlots({
+    need: rowNeed({isTopConcept: isTop, hasChildren, level, inputComponent}),
+    levelSlots,
   })
-  // A child with no children of its own holds the caret slot open, so every
-  // label at a level shares one vertical edge. It sits to the left of the grip
-  // rather than between grip and label: only one grip shows at a time, so they
-  // need not align, and the grip reads better kept beside its own label.
-  const reservesCaret = kind === 'child' && !hasChildren
+  // How wide this row's own children are, and how far they step in to keep
+  // their labels one control to the right of this one's.
+  const childSlots = childSlotCount(concept.childConcepts ?? [], inputComponent)
   // `undefined` means the markers are gated off; `null` only means the query
   // has not landed yet, which no longer blanks the row. A node the drafts
   // perspective returned whose `_originalId` is not a draft *is* the published
@@ -197,16 +194,16 @@ export const ConceptRow = ({
         style={{opacity: dnd.isDragging ? 0.4 : undefined}}
       >
         <Flex align="center" justify="space-between" wrap="nowrap">
-          {/* (reserved caret) · grip · caret · label */}
+          {/* spacer · grip · caret · label */}
           <Flex align="center" gap={0} flex={1} style={{minWidth: 0}}>
-            {reservesCaret && <ToggleButton reserved />}
-            {reservesGrip && (
+            <RowSpacer count={slots.spacers} />
+            {slots.grip && (
               <ConceptDragHandle
                 handleProps={canMove ? dnd.handleProps : undefined}
                 visible={canMove && (rowHovered || dnd.isDragging)}
               />
             )}
-            {hasChildren && <ToggleButton handler={handleToggle} visibility={levelVisibility} />}
+            {slots.caret && <ToggleButton handler={handleToggle} visibility={levelVisibility} />}
             {/* minWidth lets this shrink below its content. Without it a flex
                 item's min-width is `auto`, so a long label widens the whole
                 left group and shunts the markers and actions out of line. */}
@@ -289,12 +286,16 @@ export const ConceptRow = ({
 
       {moveOpen && <MoveConceptDialog concept={concept} parentId={parentId} onClose={closeMove} />}
 
-      {hasChildren && level < MAX_VISIBLE_LEVEL && (
+      {/* The caret and what it opens are one condition, so a row can never
+          carry a control that discloses nothing. */}
+      {slots.caret && (
         <ChildConcepts
           concepts={concept.childConcepts!}
           parentId={concept.id}
           selectConcept={selectConcept}
           inputComponent={inputComponent}
+          levelSlots={childSlots}
+          indent={levelIndent({parentSlots: levelSlots, childSlots})}
           childVisibility={levelVisibility}
         />
       )}

@@ -167,11 +167,30 @@ slots to hold open, and every label jumped sideways when an editor switched tabs
 tests against a *description* of the rule, and both passed while the views disagreed.
 
 So the rule moved to `core/rowScaffolding.ts` and both rows read it, and the test that matters
-renders **both views from one tree and compares every row's leading slot count**
+renders **both views from one tree and names every row's leading slots**
 (`components/stats/alignment.test.tsx`). Where two components must agree, assert the agreement
 directly; testing each against a description of the rule is how they drifted in the first place.
-Note that the fixture needs a root orphan, or the grip slot never appears and the comparison
-passes vacuously.
+Note that the fixture needs the scheme to nest somewhere and to hold something that is not a top
+concept, or no row asks for a control and the comparison passes vacuously.
+
+**Amended by [#137](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/137).**
+The decision stands and the rule it names grew. Three changes worth knowing:
+
+- **A level is as wide as its most demanding row, not as wide as everything that appears in it.**
+  A level where one row wants a caret and another wants a grip is *one* slot wide, and the two
+  share the column. Counting a column per kind of control instead left a dead strip down the left
+  of any scheme whose top concepts all have children: nothing could ever be drawn in it, because
+  the only rows wanting a grip were a level deeper.
+- **The indent makes up the difference.** A level needing a slot its parent level did not steps in
+  by that much less, so a label always sits exactly one control right of its parent's. It follows
+  that a child's grip can land in the column holding its parent's caret, which is correct and
+  looks it.
+- **The slots are named in the DOM** (`data-taxonomy-slot`), so the comparison can tell a spacer
+  from a caret rather than counting buttons, and the placeholder is `components/RowSpacer` — an
+  empty box — in place of a `ToggleButton` drawn hidden and moved left.
+
+The grip also stopped reading the perspective: the published view draws none, but holds the
+column, so toggling the perspective does not slide the tree sideways.
 
 ## Accessibility
 
