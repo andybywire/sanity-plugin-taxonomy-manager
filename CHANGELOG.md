@@ -5,6 +5,14 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.3.2](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.3.1...v6.3.2) (2026-11-29)
+
+### Bug Fixes
+
+* collapse the hierarchy views in a narrow pane ([f2c61c6](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/f2c61c69c5607dffeb430b6aac8d61032146f29f)), closes [#140](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/140)
+* keep one vertical rhythm between hierarchy rows ([b39ae09](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/b39ae09742483851b70e8a4a2b852546bddafe3b)), closes [#139](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/139)
+* size a hierarchy row's left edge from its level, not its kind ([e3e577b](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/e3e577b6507ad9fadce6cfb1f2e0e818907ccb7f)), closes [#137](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/137)
+
 ## [6.3.1](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.3.0...v6.3.1) (2026-11-25)
 
 ### Bug Fixes
