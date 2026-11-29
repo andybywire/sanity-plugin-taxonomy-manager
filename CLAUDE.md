@@ -85,6 +85,12 @@ array-input resource patch, and `views/ConceptUseView` (calls `useListeningQuery
 - **The commit type drives the release:** `fix:` → patch, `feat:` → minor, `feat!:` / `BREAKING CHANGE:`
   → major; `chore` / `docs` / `test` / `ci` / `refactor` → **no release**. Name commits accordingly.
 - **Use `git commit -F <file>`, not `-m`,** for messages containing backticks (zsh eats backtick spans).
+- **End the commit body with `Closes #N`** whenever a commit finishes an issue — not only the PR.
+  The changelog is built from *commits*, so the closing keyword there is what renders the
+  `closes [#N]` link on the entry, and it closes the issue whether or not a PR carries one.
+  **`Refs #N` does neither** — it is not a closing keyword, and a commit carrying it ships a
+  changelog line with no issue behind it. A PR that merges several commits wants the trailer on
+  each, since each becomes its own line.
 - **Releases are automated — never `npm publish` by hand.** Merging to `main` triggers **semantic-release**
   over OIDC trusted publishing: version bump, `CHANGELOG.md`, npm publish (with provenance), GitHub
   release. `CHANGELOG.md` is **generated — never hand-edit it.** Use **merge commits, never squash/rebase
@@ -95,7 +101,12 @@ array-input resource patch, and `views/ConceptUseView` (calls `useListeningQuery
 
 GitHub Issues are the work queue (e.g.
 [#93](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/93)). Loop: issue → branch
-(`<type>/<issue#>-<slug>`) → implement (TDD) → PR with **`Closes #N`** in the body → merge commit.
+(`<type>/<issue#>-<slug>`) → implement (TDD, **`Closes #N`** in each commit body) → PR with
+**`Closes #N`** in the body → merge commit.
+
+Several fixes bound for one release go in **one PR**, not one each: the release workflow fires on
+every push to `main`, so three merges are three published versions. Stack the branches, point the
+last one at `main`, and let its PR carry every `Closes #N`.
 
 ## Layout
 
