@@ -49,6 +49,9 @@ jspm_packages
 .idea
 *.iml
 
+# Claude Code: local settings, dev-server config, and session worktrees
+.claude
+
 # Cache
 .cache
 
