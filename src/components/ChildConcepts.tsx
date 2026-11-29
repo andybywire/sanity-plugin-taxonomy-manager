@@ -1,6 +1,6 @@
 import {Box, Stack} from '@sanity/ui'
 
-import {useControlWidth} from '../hooks'
+import {ROW_GAP, useControlWidth} from '../hooks'
 import type {ChildConceptTerm} from '../types'
 
 import {ConceptRow} from './ConceptRow'
@@ -43,11 +43,12 @@ export const ChildConcepts = ({
   return (
     // the container for child terms
     <Box
-      marginTop={2}
+      data-taxonomy-children
+      marginTop={ROW_GAP}
       display={childVisibility == 'closed' ? 'none' : 'block'}
       style={{marginLeft: indent * step}}
     >
-      <Stack gap={3}>
+      <Stack data-taxonomy-rows gap={ROW_GAP}>
         {concepts.map((concept: ChildConceptTerm) => {
           return (
             <ConceptRow

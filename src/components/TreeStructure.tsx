@@ -3,6 +3,7 @@ import {useContext, useMemo} from 'react'
 
 import {TreeContext} from '../context'
 import {rootSlotCount} from '../core/rowScaffolding'
+import {ROW_GAP} from '../hooks'
 import {rootOrphans} from '../core/tree/rootOrphans'
 import type {DocumentConcepts, TopConceptTerm, ChildConceptTerm} from '../types'
 
@@ -41,7 +42,11 @@ export const TreeStructure = ({
 
   return (
     <Box paddingTop={4}>
-      <Stack gap={3} style={{listStyle: 'none', paddingLeft: '0', marginBlockStart: '0'}}>
+      <Stack
+        data-taxonomy-rows
+        gap={ROW_GAP}
+        style={{listStyle: 'none', paddingLeft: '0', marginBlockStart: '0'}}
+      >
         {concepts?.topConcepts?.map((concept: TopConceptTerm) => (
           <ConceptRow
             key={`${concept?.id}+${treeId}`}
