@@ -47,3 +47,47 @@ describe('ConceptSelectLink (recommendation display)', () => {
     })
   })
 })
+
+/**
+ * The browser's rows follow the Tree View's: the badges keep their width and
+ * the label gives way. It matters more here than there, because this is where
+ * `recommended` appears — the one thing an editor opened the browser to see,
+ * and the badge furthest to the right, so the first to be truncated away.
+ */
+describe('ConceptSelectLink (badges and label)', () => {
+  const LONG = 'A Concept With An Absurdly Long Preferred Label That Will Not Fit'
+
+  /** The element `textOverflow` ellipsizes — the one holding the title. */
+  const labelText = () => screen.getByText(LONG).closest('[data-ui="Text"]') as HTMLElement
+
+  it('keeps the badges out of the text that ellipsizes', () => {
+    renderWithUi(
+      <ConceptSelectLink
+        concept={concept({prefLabel: LONG, recommended: true})}
+        topConcept
+        selectConcept={() => undefined}
+      />,
+    )
+
+    expect(screen.getByText('top concept')).toBeInTheDocument()
+    expect(screen.getByText('recommended')).toBeInTheDocument()
+    expect(labelText().querySelectorAll('[data-ui="Badge"]')).toHaveLength(0)
+  })
+
+  it('holds both badges at their own width while the label shrinks', () => {
+    renderWithUi(
+      <ConceptSelectLink
+        concept={concept({prefLabel: LONG, recommended: true})}
+        orphan
+        selectConcept={() => undefined}
+      />,
+    )
+
+    const badgeOf = (text: string) =>
+      screen.getByText(text).closest('[data-ui="Badge"]') as HTMLElement
+
+    expect(labelText().style.minWidth).toBe('0px')
+    expect(badgeOf('orphan').style.flexShrink).toBe('0')
+    expect(badgeOf('recommended').style.flexShrink).toBe('0')
+  })
+})

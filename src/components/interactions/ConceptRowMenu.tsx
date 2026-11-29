@@ -1,13 +1,32 @@
+import {AddCircleIcon} from '@sanity/icons/AddCircle'
 import {ArrowDownIcon} from '@sanity/icons/ArrowDown'
 import {ArrowRightIcon} from '@sanity/icons/ArrowRight'
 import {ArrowUpIcon} from '@sanity/icons/ArrowUp'
 import {EllipsisHorizontalIcon} from '@sanity/icons/EllipsisHorizontal'
+import {InsertBelowIcon} from '@sanity/icons/InsertBelow'
 import {RemoveCircleIcon} from '@sanity/icons/RemoveCircle'
 import {Box, Button, Flex, Text} from '@sanity/ui'
 import {Menu, MenuButton, MenuItem} from '@sanity/ui/menu'
 import {Tooltip} from '@sanity/ui/tooltip'
 
 import {MORE_ACTIONS_TOOLTIP} from './SchemeActionsMenu'
+
+/**
+ * The two the row's buttons become in a narrow pane. Spelled out where the
+ * buttons carried only an icon and a tooltip: a menu item has to say what it
+ * does on its own, in a list of neighbours that all do.
+ */
+export const ADD_CHILD_LABEL = 'Add a New Child Concept'
+export const INSERT_CHILD_LABEL = 'Add an Existing Child Concept'
+
+/**
+ * What the row's own buttons say, in a wide pane. Longer than the menu labels
+ * above and deliberately so: a tooltip is read one at a time, on demand, and
+ * has room to say which concept the new one lands under. A menu item is read
+ * in a list of its neighbours and wants to be scannable.
+ */
+export const ADD_CHILD_MESSAGE = 'Add a new concept as a child of this concept'
+export const INSERT_CHILD_MESSAGE = 'Insert an existing concept as a child of this concept'
 
 /**
  * #### Concept Row Menu
@@ -29,6 +48,8 @@ import {MORE_ACTIONS_TOOLTIP} from './SchemeActionsMenu'
 export function ConceptRowMenu({
   conceptId,
   label,
+  onAddChild,
+  onInsertChild,
   onMove,
   onPromote,
   onDemote,
@@ -36,6 +57,14 @@ export function ConceptRowMenu({
 }: {
   conceptId: string
   label: string
+  /**
+   * The two adds, passed only in a narrow pane, where their buttons have left
+   * the row. Absent otherwise — they are not carried here as a second way to
+   * reach a control already on screen, which would put one action in two
+   * places at one width and read as two.
+   */
+  onAddChild?: () => void
+  onInsertChild?: () => void
   /** Omitted for a concept that cannot move — a top concept, for now. */
   onMove?: () => void
   /** Offered on an orphan alone: a concept with a broader term in this scheme
@@ -77,6 +106,14 @@ export function ConceptRowMenu({
       }
       menu={
         <Menu>
+          {/* The adds come first where they come at all: they are what the row
+              itself offered a moment ago, at the width above this one. */}
+          {onAddChild && (
+            <MenuItem icon={AddCircleIcon} text={ADD_CHILD_LABEL} onClick={onAddChild} />
+          )}
+          {onInsertChild && (
+            <MenuItem icon={InsertBelowIcon} text={INSERT_CHILD_LABEL} onClick={onInsertChild} />
+          )}
           {/* Promotion first: it is the larger change of the two a concept at
               the root can make, and it reads oddly below a move it outranks. */}
           {onPromote && (

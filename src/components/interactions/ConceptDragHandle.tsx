@@ -33,6 +33,7 @@ export function ConceptDragHandle({
   return (
     <Button
       {...handleProps}
+      data-taxonomy-slot="grip"
       aria-hidden="true"
       tabIndex={-1}
       icon={DragHandleIcon}
