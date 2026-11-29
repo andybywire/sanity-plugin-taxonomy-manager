@@ -3,7 +3,7 @@ import {InsertBelowIcon} from '@sanity/icons/InsertBelow'
 import {Box, Card, Flex, Inline} from '@sanity/ui'
 import {useCallback, useContext, useState} from 'react'
 
-import {ReleaseContext, SchemeContext, TreeContext} from '../context'
+import {NarrowPaneContext, ReleaseContext, SchemeContext, TreeContext} from '../context'
 import {conceptStatusMarkers, hasDraftVersion} from '../core/publicationStatus'
 import {childSlotCount, levelIndent, rowNeed, rowSlots} from '../core/rowScaffolding'
 import {MAX_VISIBLE_LEVEL} from '../core/tree/moveConcept'
@@ -16,7 +16,11 @@ import {ConceptDetailDialogue} from './interactions/ConceptDetailDialogue'
 import {ConceptDetailLink} from './interactions/ConceptDetailLink'
 import {ConceptDragHandle} from './interactions/ConceptDragHandle'
 import {ConceptEditAction} from './interactions/ConceptEditAction'
-import {ConceptRowMenu} from './interactions/ConceptRowMenu'
+import {
+  ADD_CHILD_MESSAGE,
+  ConceptRowMenu,
+  INSERT_CHILD_MESSAGE,
+} from './interactions/ConceptRowMenu'
 import {InsertConceptDialog} from './interactions/InsertConceptDialog'
 import {ConceptSelectLink} from './interactions/ConceptSelectLink'
 import {MoveConceptDialog} from './interactions/MoveConceptDialog'
@@ -76,6 +80,8 @@ export const ConceptRow = ({
 }) => {
   const document: ConceptSchemeDocument = useContext(SchemeContext) || ({} as ConceptSchemeDocument)
   const releaseContext = useContext(ReleaseContext)
+  // Measured once by the view that owns the pane; every row reads the answer.
+  const narrow = useContext(NarrowPaneContext)
   const {globalVisibility: {treeVisibility} = {treeVisibility: 'open' as const}, publishedIds} =
     useContext(TreeContext) || {}
 
@@ -245,24 +251,32 @@ export const ConceptRow = ({
                 }
               />
             )}
-            {canEdit && level < MAX_VISIBLE_LEVEL && (
+            {/* Both adds leave the row in a narrow pane and reappear at the
+                top of its menu. They go together: a row offers them under one
+                condition, so splitting them would leave a lone unexplained
+                glyph beside a menu holding its pair. */}
+            {!narrow && canInsert && (
               <ConceptEditAction
                 icon={AddCircleIcon}
-                message="Add a new concept as a child of this concept"
+                message={ADD_CHILD_MESSAGE}
                 handler={handleAddChild}
               />
             )}
             {/* A row at the depth cap trades two actions for one notice, so
                 without this its menu — and the status markers, which sit at
                 the end of a label that flexes — land a slot to the right of
-                every other row's. One reserved slot squares the count. */}
-            {canEdit && level === MAX_VISIBLE_LEVEL && (
+                every other row's. One reserved slot squares the count.
+                Nothing to square once the adds are gone: a narrow row's
+                notice simply takes a slot, and its markers sit out of line
+                with every other row's. That is right. It is an error, and it
+                should not blend in. */}
+            {!narrow && canEdit && level === MAX_VISIBLE_LEVEL && (
               <ConceptEditAction reserved icon={AddCircleIcon} message="" />
             )}
-            {canInsert && (
+            {!narrow && canInsert && (
               <ConceptEditAction
                 icon={InsertBelowIcon}
-                message="Insert an existing concept as a child of this concept"
+                message={INSERT_CHILD_MESSAGE}
                 handler={openInsert}
               />
             )}
@@ -270,6 +284,8 @@ export const ConceptRow = ({
               <ConceptRowMenu
                 conceptId={concept.id}
                 label={label}
+                onAddChild={narrow && canInsert ? handleAddChild : undefined}
+                onInsertChild={narrow && canInsert ? openInsert : undefined}
                 onMove={canMove ? openMove : undefined}
                 onPromote={canPromote ? handlePromote : undefined}
                 onDemote={canDemote ? handleDemote : undefined}

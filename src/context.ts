@@ -96,3 +96,18 @@ export const OptimisticTreeContext = createContext<OptimisticTreeContextType>({
   markRootInserted: () => undefined,
   unmarkRootInserted: () => undefined,
 })
+
+/**
+ * Whether the pane the tree is drawn in is too narrow for its full layout.
+ *
+ * Provided by each component that owns a pane — the Tree View, the governance
+ * view, and the hierarchy browser the inputs open — from `useNarrowPane`, which
+ * measures the element rather than the window: a pane is narrow on a phone and
+ * it is narrow when an editor drags a column in on a wide screen.
+ *
+ * Defaults to `false`, so a tree rendered without a provider draws exactly what
+ * the plugin drew before any of this existed. That is the right way round for a
+ * default to fail: the full layout in a narrow pane is cramped, where the
+ * narrow layout in a wide one would hide controls for no reason.
+ */
+export const NarrowPaneContext = createContext<boolean>(false)

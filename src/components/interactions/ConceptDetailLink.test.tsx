@@ -244,3 +244,43 @@ describe('ConceptDetailLink (current row — markers and chip)', () => {
     expect(chip.style.backgroundColor).toBe('')
   })
 })
+
+/**
+ * A badge says what kind of concept a row holds, and nothing else on the row
+ * says it. So it keeps its width and the label gives way — which it can afford
+ * to, since the title is readable in the pane beside this one and in the
+ * tooltip, while "top concept" and "orphan" appear nowhere else.
+ *
+ * It used to be the last word *inside* the label's `Text`, so `textOverflow`
+ * truncated it along with the title: a long enough name ellipsized away the one
+ * piece of information the row carried that could not be got anywhere else.
+ */
+describe('ConceptDetailLink (badge and label)', () => {
+  const LONG = 'A Concept With An Absurdly Long Preferred Label That Will Not Fit'
+
+  /** The element `textOverflow` ellipsizes — the one holding the title. */
+  const labelText = () => screen.getByText(LONG).closest('[data-ui="Text"]') as HTMLElement
+
+  it('keeps the badge out of the text that ellipsizes', () => {
+    renderWithUi(<ConceptDetailLink concept={concept({prefLabel: LONG})} topConcept />)
+
+    expect(screen.getByText('top concept')).toBeInTheDocument()
+    expect(labelText().querySelector('[data-ui="Badge"]')).toBeNull()
+  })
+
+  it('lets the label shrink and holds the badge at its own width', () => {
+    renderWithUi(<ConceptDetailLink concept={concept({prefLabel: LONG})} topConcept />)
+
+    const badge = screen.getByText('top concept').closest('[data-ui="Badge"]') as HTMLElement
+
+    expect(labelText().style.minWidth).toBe('0px')
+    expect(badge.style.flexShrink).toBe('0')
+  })
+
+  it('does the same for an orphan', () => {
+    renderWithUi(<ConceptDetailLink concept={concept({prefLabel: LONG})} orphan />)
+
+    expect(screen.getByText('orphan')).toBeInTheDocument()
+    expect(labelText().querySelector('[data-ui="Badge"]')).toBeNull()
+  })
+})

@@ -125,7 +125,7 @@ export function ConceptDetailLink({
   // stops nesting one.
   const chipStyle = selectedColors
     ? ({
-        verticalAlign: 'middle',
+        flexShrink: 0,
         backgroundColor:
           relativeLuminance(selectedColors.fg) > 0.5
             ? CHIP_GROUND_UNDER_LIGHT_TEXT
@@ -133,7 +133,7 @@ export function ConceptDetailLink({
         color: selectedColors.fg,
         '--card-fg-color': selectedColors.fg,
       } as React.CSSProperties)
-    : ({verticalAlign: 'middle'} as React.CSSProperties)
+    : ({flexShrink: 0} as React.CSSProperties)
 
   const selectedMarkerColors = selectedColors
     ? {
@@ -200,24 +200,34 @@ export function ConceptDetailLink({
             anything passed as children goes into a plain Box, which would stack
             the label and the dots. So the row inside the button is ours. */}
         <Flex align="center" gap={2}>
-          {/* The label takes whatever the markers leave, and `minWidth` lets it
-              shrink below its own text so it ellipsizes there rather than
-              widening the row. */}
-          <Box flex={1} style={{minWidth: 0}}>
+          {/* The label takes whatever the badge and the markers leave, and
+              `minWidth` lets it shrink below its own text so it ellipsizes
+              there rather than widening the row.
+
+              The badge is a sibling of the label rather than the last word
+              inside it. Nested in the `Text`, it was part of what
+              `textOverflow` truncated — so a long enough title ellipsized away
+              the one thing on the row that says what kind of concept this is.
+              A label is the most expendable thing here and the badge is among
+              the least: the title is readable in the pane beside this one, and
+              on hover, while "top concept" and "orphan" appear nowhere else.
+              The same slot carries `recommended` in the browsers, which is
+              worth even less when it is the part that disappears. */}
+          <Flex align="center" gap={3} flex={1} style={{minWidth: 0}}>
             <Text
               size={2}
               weight={topConcept ? 'bold' : 'regular'}
               textOverflow="ellipsis"
-              style={selectedColors ? {color: selectedColors.fg} : undefined}
+              style={{minWidth: 0, ...(selectedColors ? {color: selectedColors.fg} : {})}}
             >
               {displayLabel}
-              {(topConcept || orphan) && (
-                <Badge fontSize={0} marginLeft={3} style={chipStyle}>
-                  {topConcept ? 'top concept' : 'orphan'}
-                </Badge>
-              )}
             </Text>
-          </Box>
+            {(topConcept || orphan) && (
+              <Badge fontSize={0} style={chipStyle}>
+                {topConcept ? 'top concept' : 'orphan'}
+              </Badge>
+            )}
+          </Flex>
           {statusMarkers && (
             <ConceptStatusMarkers markers={statusMarkers} colors={selectedMarkerColors} />
           )}

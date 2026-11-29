@@ -1,12 +1,18 @@
 import {AddCircleIcon} from '@sanity/icons/AddCircle'
 import type {DocumentId} from '@sanity/id-utils'
 import {getPublishedId} from '@sanity/id-utils'
-import {Flex, Spinner, Stack, Box, Text, Inline, Card, Button} from '@sanity/ui'
+import {Flex, Spinner, Stack, Box, Text, Card, Button} from '@sanity/ui'
 import {Tooltip} from '@sanity/ui/tooltip'
 import {nanoid} from 'nanoid'
 import {useCallback, useContext, useEffect, useMemo, useState} from 'react'
 
-import {OptimisticTreeContext, SchemeContext, TreeContext, ReleaseContext} from '../context'
+import {
+  NarrowPaneContext,
+  OptimisticTreeContext,
+  SchemeContext,
+  TreeContext,
+  ReleaseContext,
+} from '../context'
 import type {ConceptMove} from '../core/tree/moveConcept'
 import {isMoveApplied, moveConcept} from '../core/tree/moveConcept'
 import {collectDraftConceptIds} from '../core/publicationStatus'
@@ -21,7 +27,7 @@ import {dropMissingConcepts} from '../core/tree/dropMissingConcepts'
 import {collectConceptIds, pruneConcepts} from '../core/tree/pruneConcepts'
 import type {TopConceptChange} from '../core/tree/setTopConcept'
 import {isTopConceptApplied, setTopConceptInTree} from '../core/tree/setTopConcept'
-import {useCreateConcept} from '../hooks'
+import {useCreateConcept, useNarrowPane} from '../hooks'
 import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
 import type {ConceptSchemeDocument, DocumentConcepts, TreeViewProps} from '../types'
 
@@ -99,6 +105,10 @@ export const Hierarchy = ({
   const releaseContext = useContext(ReleaseContext)
 
   const port = useTaxonomyDataPort()
+  // One measurement for the whole view: the header reads it directly, and
+  // every row reads it from `NarrowPaneContext` rather than measuring itself.
+  const {paneRef, narrow} = useNarrowPane()
+
   const createConcept = useCreateConcept(document)
   const createTopConcept = useCallback(() => {
     createConcept('topConcept')
@@ -366,69 +376,92 @@ export const Hierarchy = ({
   }
   return (
     <TreeContext.Provider value={treeContextValue}>
-      <Box padding={4}>
-        <>
-          <Stack gap={4}>
-            <Card borderBottom paddingBottom={1} display={'flex'} flex={1}>
-              <Flex justify={'space-between'} flex={1}>
-                <Card>
-                  {(treeData.topConcepts?.filter(
-                    (concept) => (concept?.childConcepts?.length ?? 0) > 0,
-                  ).length > 0 ||
-                    treeData.concepts?.filter(
+      <NarrowPaneContext.Provider value={narrow}>
+        {/* `paneRef` goes on the element whose width decides the layout — the
+          plugin's own wrapper, so what is measured is the room the tree
+          actually has rather than the window around it. */}
+        <Box padding={4} ref={paneRef}>
+          <>
+            <Stack gap={4}>
+              <Card borderBottom paddingBottom={1} display={'flex'} flex={1}>
+                {/* `wrap="nowrap"`: in a narrow pane this header used to break
+                  across four lines, the `|` landing on one of its own. */}
+                <Flex justify={'space-between'} flex={1} wrap="nowrap">
+                  <Card>
+                    {(treeData.topConcepts?.filter(
                       (concept) => (concept?.childConcepts?.length ?? 0) > 0,
-                    ).length > 0) && (
-                    <Inline gap={1}>
-                      <Button
-                        text={'Collapse'}
-                        paddingY={2}
-                        mode={'bleed'}
-                        onClick={handleCollapse}
-                      />
-                      <Text weight="semibold" muted size={1}>
-                        |
-                      </Text>
-                      <Button text={'Expand'} paddingY={2} mode={'bleed'} onClick={handleExpand} />
-                    </Inline>
-                  )}
-                </Card>
-                <Card>
-                  {releaseContext !== 'published' && (
-                    <Inline gap={1}>
-                      <SchemeAddAction
-                        text="Top Concept"
-                        message="Add a new concept as a top concept of this scheme"
-                        onClick={createTopConcept}
-                      />
-                      <SchemeAddAction
-                        text="Concept"
-                        message="Add a new concept to this scheme"
-                        onClick={createEntryConcept}
-                      />
-                      <SchemeActionsMenu
-                        onInsertTopConcept={openInsertTopConcept}
-                        onInsertConcept={openInsertConcept}
-                      />
-                    </Inline>
-                  )}
-                </Card>
-              </Flex>
-            </Card>
-          </Stack>
-          <OptimisticTreeContext.Provider value={optimisticValue}>
-            {/* Inside the provider: the dialog's hook marks the optimistic
+                    ).length > 0 ||
+                      treeData.concepts?.filter(
+                        (concept) => (concept?.childConcepts?.length ?? 0) > 0,
+                      ).length > 0) && (
+                      <Flex align="center" gap={1} wrap="nowrap">
+                        <Button
+                          text={'Collapse'}
+                          paddingY={2}
+                          mode={'bleed'}
+                          onClick={handleCollapse}
+                        />
+                        <Text weight="semibold" muted size={1}>
+                          |
+                        </Text>
+                        <Button
+                          text={'Expand'}
+                          paddingY={2}
+                          mode={'bleed'}
+                          onClick={handleExpand}
+                        />
+                      </Flex>
+                    )}
+                  </Card>
+                  <Card>
+                    {releaseContext !== 'published' && (
+                      <Flex align="center" gap={1} wrap="nowrap">
+                        {/* Two labelled buttons are the first thing a narrow
+                          header cannot hold. They move into the menu beside
+                          them rather than shrinking to icons, which would
+                          leave two unexplained `+` glyphs where the labels
+                          were doing the explaining. */}
+                        {!narrow && (
+                          <>
+                            <SchemeAddAction
+                              text="Top Concept"
+                              message="Add a new concept as a top concept of this scheme"
+                              onClick={createTopConcept}
+                            />
+                            <SchemeAddAction
+                              text="Concept"
+                              message="Add a new concept to this scheme"
+                              onClick={createEntryConcept}
+                            />
+                          </>
+                        )}
+                        <SchemeActionsMenu
+                          onCreateTopConcept={narrow ? createTopConcept : undefined}
+                          onCreateConcept={narrow ? createEntryConcept : undefined}
+                          onInsertTopConcept={openInsertTopConcept}
+                          onInsertConcept={openInsertConcept}
+                        />
+                      </Flex>
+                    )}
+                  </Card>
+                </Flex>
+              </Card>
+            </Stack>
+            <OptimisticTreeContext.Provider value={optimisticValue}>
+              {/* Inside the provider: the dialog's hook marks the optimistic
                 insert, and outside it that mark is a no-op. */}
-            {insertTarget && <InsertConceptDialog target={insertTarget} onClose={closeInsert} />}
-            <ConceptDragContext>
-              <TreeStructure
-                concepts={treeData}
-                inputComponent={inputComponent}
-                selectConcept={selectConcept || (() => undefined)}
-              />
-            </ConceptDragContext>
-          </OptimisticTreeContext.Provider>
-        </>
-      </Box>
+              {insertTarget && <InsertConceptDialog target={insertTarget} onClose={closeInsert} />}
+              <ConceptDragContext>
+                <TreeStructure
+                  concepts={treeData}
+                  inputComponent={inputComponent}
+                  selectConcept={selectConcept || (() => undefined)}
+                />
+              </ConceptDragContext>
+            </OptimisticTreeContext.Provider>
+          </>
+        </Box>
+      </NarrowPaneContext.Provider>
     </TreeContext.Provider>
   )
 }

@@ -1,7 +1,7 @@
 import {Box, Card, Flex, Text} from '@sanity/ui'
 import {useCallback, useContext, useState} from 'react'
 
-import {SchemeContext, TreeContext} from '../../context'
+import {NarrowPaneContext, SchemeContext, TreeContext} from '../../context'
 import {childSlotCount, levelIndent, rowNeed, rowSlots} from '../../core/rowScaffolding'
 import type {ChildConceptTerm, ConceptSchemeDocument} from '../../types'
 import {RowSpacer} from '../RowSpacer'
@@ -49,6 +49,7 @@ export const StatsRow = ({
   levelSlots: number
 }) => {
   const document: ConceptSchemeDocument = useContext(SchemeContext) || ({} as ConceptSchemeDocument)
+  const narrow = useContext(NarrowPaneContext)
   const {
     globalVisibility: {treeVisibility} = {treeVisibility: 'open' as const},
     usage,
@@ -90,7 +91,12 @@ export const StatsRow = ({
   return (
     <Box className={levelVisibility}>
       <Card radius={2}>
-        <Flex align="center" justify="space-between" wrap="nowrap">
+        {/* The same 12px the lane already puts between its count and its bar,
+            now also between the label and the lane. Without it the two meet
+            flush, which on the current row means the fill runs straight into
+            the digit beside it. The lane holds its width, so this comes out of
+            the label's room and nothing on the right edge moves. */}
+        <Flex align="center" justify="space-between" gap={3} wrap="nowrap">
           {/* spacer · grip · caret · label — the Tree View's order */}
           <Flex align="center" gap={0} flex={1} style={{minWidth: 0}}>
             <RowSpacer count={slots.spacers} />
@@ -109,7 +115,13 @@ export const StatsRow = ({
               size={2}
               textOverflow="ellipsis"
               style={{
-                width: COUNT_WIDTH,
+                // The column holds 40px so the counts line up beneath each
+                // other and beneath their label. With the bars gone there is
+                // nothing left to line up *with*, and 40px of air between a
+                // one-digit count and the pane's edge is width a narrow pane
+                // would rather give the label — so it hugs its digits, and the
+                // flex keeps it against the right edge either way.
+                width: narrow ? undefined : COUNT_WIDTH,
                 flexShrink: 0,
                 textAlign: 'right',
                 // Tabular figures, so digits stack in a column rather than
@@ -119,7 +131,12 @@ export const StatsRow = ({
             >
               {count ?? ''}
             </Text>
-            <UsageBar count={count ?? 0} max={usageMax} />
+            {/* The bar is the first thing to go: it asks for 200px that
+                nothing else in the plugin does, and the number beside it says
+                the same thing exactly. Not rendered rather than hidden — it is
+                `aria-hidden` already, so a screen reader loses nothing either
+                way, and it holds no state worth keeping across the threshold. */}
+            {!narrow && <UsageBar count={count ?? 0} max={usageMax} />}
           </Flex>
         </Flex>
       </Card>
