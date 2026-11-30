@@ -87,9 +87,9 @@ export default defineConfig({
 
 ### Options
 
-#### BaseURI
+#### Base URI
 
-The `baseURI` option allows you to set a default URI (Uniform Resource Identifier) for new concepts and concept schemes. Unique identifiers allow for the clear and unambiguous identification of concepts across namespaces, for example between `https://shipparts.com/vocab/Bow` and `https://wrappingsupplies.com/vocab/Bow`. The base URI of these concepts is `https://shipparts.com/vocab/` and `https://wrappingsupplies.com/vocab/`, respectively.
+The `baseUri` option allows you to set a default URI (Uniform Resource Identifier) for new concepts and concept schemes. Unique identifiers allow for the clear and unambiguous identification of concepts across namespaces, for example between `https://shipparts.com/vocab/Bow` and `https://wrappingsupplies.com/vocab/Bow`. The base URI of these concepts is `https://shipparts.com/vocab/` and `https://wrappingsupplies.com/vocab/`, respectively.
 
 - In most cases, it makes sense for your base URI to be a directory or subdirectory of your website.
 - In all cases, the URI you choose should be in a domain that you control.
@@ -97,15 +97,29 @@ The `baseURI` option allows you to set a default URI (Uniform Resource Identifie
 
 #### Identifier
 
-Concepts and concept schemes are assigned an unique identifier upon creation using [Nano ID](https://github.com/ai/nanoid). The generated ID which is appended to the BaseURI to create the concept or scheme's unique URI. By default these identifiers are randomly generated six character alphanumeric characters, including letters, numbers, -, and \_.
+Concepts and concept schemes are assigned a unique identifier upon creation using [Nano ID](https://github.com/ai/nanoid). The generated ID is appended to the Base URI to create the concept or scheme's unique URI. By default, identifiers are six randomly generated alphanumeric characters &mdash; `0-9`, `A-Z`, and `a-z`.
 
-Identifier generation can be modified by passing in configuration options for:
+Identifier generation is configured under the `ident` key:
 
-- `pattern` (the character set to use for identifiers)
-- `length` (default: 6)
-- `prefix`, which is used to prepend to generated identifiers, for example to use Wikidata style IDs like "Q27521" (default: "").
+```js
+// sanity.config.js
+taxonomyManager({
+  baseUri: 'https://example.com/',
+  ident: {
+    // The character set to draw identifiers from
+    pattern: '0123456789',
+    // The number of characters to generate (default: 6)
+    length: 5,
+    // Prepended to every generated identifier, for example to use
+    // Wikidata style IDs like "Q27521" (default: '')
+    prefix: 'Q',
+    // Show the "Create Unique Identifier" button in the UI (default: false)
+    regenUi: true,
+  },
+})
+```
 
-You can also set the `regenUi` key to `true` to display a "Create Unique Identifier" button in the UI. This allows you to regenerate keys from the UI that may need to change after you've altered any of the options above. Use this for small vocabularies where changing individual identifiers is faster than writing and running a script.
+Every key in `ident` is optional. Setting `regenUi` to `true` keeps the identifier field visible on concepts and schemes that already have an ID, so that you can regenerate identifiers from the UI after changing any of the options above. Use this for small vocabularies, where changing individual identifiers by hand is faster than writing and running a script.
 
 #### Custom Fields
 
@@ -197,7 +211,7 @@ As you might imagine, there is much more to creating, using, and managing taxono
   Though this text focuses on using the top level "Basic Formal Ontology" (BFO) to create application-specific domain ontologies, along the way the authors give excellent rationale, examples, and illustrations of term selection, definition, and relationships that apply to both ontology and taxonomy creation.
 
 - [The Intellectual Foundation of Information Organization](https://mitpress.mit.edu/9780262512619/the-intellectual-foundation-of-information-organization/), Elaine Svenonius, MIT Press  
-  If your inner four year old can't stop asking _why_ the best practices recommended in the rest of the literature are the way they are, Svenonious presents here a systematic tour of the cataloging, indexing, and classification foundations that digital information organization and retrieval.
+  If your inner four year old can't stop asking _why_ the best practices recommended in the rest of the literature are the way they are, Svenonius presents here a systematic tour of the cataloging, indexing, and classification foundations that underlie digital information organization and retrieval.
 
 ## Building Taxonomies
 
@@ -275,7 +289,7 @@ The tree view input component allows your authors to view your taxonomy hierarch
 
 ![Locating the concept/scheme id](_images/hierarchy-input-component.png)
 
-Add the component to a `reference` filed by importing `ReferenceHierarchyInput` from the plugin, and including it as a `field` component:
+Add the component to a `reference` field by importing `ReferenceHierarchyInput` from the plugin, and including it as a `field` component:
 
 ```js
 import {ReferenceHierarchyInput} from 'sanity-plugin-taxonomy-manager'
@@ -326,7 +340,7 @@ The component currently supports arrays from a single reference taxonomy, for wh
 
 #### Loading the Hierarchy Tree as Open by Default
 
-If your taxonomy includes hierarchical relationships, the tree will load "closed" be default. To load an open tree, add the `expanded: true` option to the `branchFilter()` or `schemeFilter()` parameters:
+If your taxonomy includes hierarchical relationships, the tree will load "closed" by default. To load an open tree, add the `expanded: true` option to the `branchFilter()` or `schemeFilter()` parameters:
 
 ```js
 import {ReferenceHierarchyInput} from 'sanity-plugin-taxonomy-manager'
