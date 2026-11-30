@@ -8,6 +8,11 @@
 
 ### Installation
 
+> [!NOTE]
+> Requires **Sanity Studio v6.9.2 or later**, with React 19.2+ and Node 22.12+.
+> Studio v6.9.2 is where Sanity moved to `@sanity/ui` v4, which this plugin builds on.
+> For Sanity Studio v5, use the plugin's `5.x` line.
+
 In your Sanity project folder, run:
 
 ```bash
