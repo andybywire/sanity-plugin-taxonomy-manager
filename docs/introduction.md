@@ -2,17 +2,11 @@
 
 [filename](_includes/shields.md ':include')
 
-<p class='large'>Create and manage standards compliant taxonomies, thesauri, and classification schemes in Sanity Studio.<p>
-
 ![taxonomy manager plugin screenshot](_images/taxonomyManager.png)
 
 Taxonomies are crucial tools for organization and interoperability between and across data sets. Taxonomy Manager provides a way for content authors to create, use, and maintain standards compliant taxonomies in Sanity Studio.
 
 The Taxonomy Manager document schema is based on the [World Wide Web Consortium](https://www.w3.org/) (W3C) [Simple Knowledge Organization Scheme](https://www.w3.org/TR/skos-reference/) (SKOS) recommendation. Concept and concept scheme editor tools include standard SKOS properties, hints for creating consistent concepts and vocabularies, and validation functions for preventing consistency errors.
-
-- W3C SKOS Compliant Taxonomies and Thesauri
-- Support for hierarchical and faceted taxonomies
-- Purpose built for Sanity Studio
 
 ## Features
 
