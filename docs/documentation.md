@@ -236,7 +236,7 @@ You can create SKOS Concepts via Sanity Studio's New Document buttons, or from w
   ![adding a top concept to a scheme](_images/addTopConcept.png)
 
 - **Concepts** are the fundamental elements of a SKOS vocabulary. Concepts are the ideas, meanings, or (categories of) objects and events which underlie your knowledge organization systems. Concepts are distinct from the labels used to refer to them. This distinction is important because it is what allows you to change and iterate the details of labels based on performance or user expectations, and to localize concepts with labels in different languages without changing the meaning or semantics of your scheme.  
-  ![adding a child concept to a scheme](_images/addChildConcept.png)
+  ![adding a child concept to a scheme](_images/addConcept.png)
 
 All fields _except_ Preferred Label and Base IRI are optional, and are to be used as best fits the needs of your information modeling task. All Concept fields map to elements of the machine readable data model described in the [W3C SKOS Recommendation](https://www.w3.org/TR/skos-reference/).
 
@@ -261,7 +261,7 @@ defineField({
     type: 'reference',
     to: {type: 'skosConcept'},
     options: {
-      filter: schemeFilter({schemeId: 'f3deba'}),
+      filter: schemeFilter({schemeId: '468323'}),
       disableNew: true,
     },
   }),
@@ -282,7 +282,7 @@ defineField({
     type: 'reference',
     to: {type: 'skosConcept'},
     options: {
-      filter: branchFilter({schemeId: 'f3deba', branchId: '25f826'}),
+      filter: branchFilter({schemeId: '468323', branchId: '25f826'}),
       disableNew: true,
     },
   }),
