@@ -80,16 +80,30 @@
       window.$docsify = {
         name: 'Sanity Taxonomy Manager',
         repo: 'andybywire/sanity-plugin-taxonomy-manager',
-        homepage: 'documentation.md',
-        loadNavbar: true,
-        mergeNavbar: true,
+        homepage: 'introduction.md',
+        loadSidebar: true,
         maxLevel: 3,
-        // Renders the generated CHANGELOG.md as a page. The file lives at the repo
-        // root, outside the `docs/` folder GitHub Pages publishes, so it is fetched
-        // from source rather than copied — semantic-release stays its only author.
+        // `auto2top: true` would also fire on in-page anchor clicks, which are route
+        // changes too, scrolling to the top instead of to the heading. Scroll to top
+        // only when the route carries no `id`, so page navigation lands at the top and
+        // sidebar section links still land on their section.
+        plugins: [
+          function (hook) {
+            hook.doneEach(function () {
+              if (!/[?&]id=/.test(location.hash)) window.scrollTo(0, 0)
+            })
+          },
+        ],
+        subMaxLevel: 2, // Current page's own headings, nested under it in the sidebar.
         alias: {
+          // Renders the generated CHANGELOG.md as a page. The file lives at the repo
+          // root, outside the `docs/` folder GitHub Pages publishes, so it is fetched
+          // from source rather than copied — semantic-release stays its only author.
           '/changelog':
             'https://raw.githubusercontent.com/andybywire/sanity-plugin-taxonomy-manager/main/CHANGELOG.md',
+          // Routes from when the site was one page plus an About page.
+          '/documentation': '/introduction.md',
+          '/about': '/introduction.md',
         },
         search: {
           maxAge: 86400, // Expiration time. One day: 86400. When testing locally, clear local storage to refresh.

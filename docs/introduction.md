@@ -1,8 +1,10 @@
-# About
+# Introduction
 
 [filename](_includes/shields.md ':include')
 
 <p class='large'>Create and manage standards compliant taxonomies, thesauri, and classification schemes in Sanity Studio.<p>
+
+![taxonomy manager plugin screenshot](_images/taxonomyManager.png)
 
 Taxonomies are crucial tools for organization and interoperability between and across data sets. Taxonomy Manager provides a way for content authors to create, use, and maintain standards compliant taxonomies in Sanity Studio.
 
