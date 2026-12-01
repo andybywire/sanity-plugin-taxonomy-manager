@@ -43,6 +43,18 @@
         --mono-tint2: #e3e3e3;
         --mono-tint3: #f7f7f7;
         --content-max-width: 72ch;
+
+        /* Cover: a flat dark panel instead of the theme's default radial gradient,
+           so the dark-mode Studio screenshot sits on a matching background. The
+           gradient lives on `.cover::before` and a white `.mask` sits over it, so
+           both have to be turned off — setting the section's own background is not
+           enough. */
+        --cover-background-color: #13141b;
+        --cover-background-image: none;
+        --cover-background-mask-visibility: hidden;
+        --cover-heading-color: #ffffff;
+        --cover-color: #c9cbd4;
+        --cover-blockquote-color: #c9cbd4;
       }
       h1.title {
         padding-top: 1rem;
@@ -58,6 +70,11 @@
       img {
         border: 1px solid #ddd;
         max-height: 75vh;
+      }
+      /* The rule above frames screenshots in the page body. The cover's logo is
+         artwork on a dark panel, not a screenshot, so it takes no frame. */
+      section.cover img {
+        border: none;
       }
       .app-nav {
         font-size: 1.25rem;
