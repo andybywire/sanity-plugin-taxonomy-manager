@@ -96,6 +96,14 @@ array-input resource patch, and `views/ConceptUseView` (calls `useListeningQuery
   release. `CHANGELOG.md` is **generated — never hand-edit it.** Use **merge commits, never squash/rebase
   `main`** — semantic-release reads every commit to build the changelog and pick the version, and
   rebasing orphans the version tag. Setup + rationale: [ADR 0003](docs/development/decisions/0003-5.0.0-platform-modernization.md).
+- **The changelog's title block is the one exception to that.** It is a matched pair with
+  `changelogTitle` in [`release.config.cjs`](release.config.cjs): `@semantic-release/changelog`
+  strips the old title only when the file starts with that exact string, and on a mismatch keeps
+  the old one *and* prepends the new, leaving two title blocks interleaved with the entries. Change
+  both together or neither. That config patches the Sanity preset rather than restating it, because
+  `extends` cannot reach inside a plugin's options — semantic-release merges them as
+  `{...rootOptions, ...pluginOptions}`, so the preset's own value always wins. It also un-hides
+  `docs`, so documentation commits appear in release notes; they still cut no release on their own.
 
 ## Working on issues
 
