@@ -86,48 +86,61 @@ export default defineConfig({
 
 ## Options
 
-### Base URI
+`taxonomyManager()` takes an optional configuration object. Every key is optional.
 
-The `baseUri` option allows you to set a default URI (Uniform Resource Identifier) for new concepts and concept schemes. Unique identifiers allow for the clear and unambiguous identification of concepts across namespaces, for example between `https://shipparts.com/vocab/Bow` and `https://wrappingsupplies.com/vocab/Bow`. The base URI of these concepts is `https://shipparts.com/vocab/` and `https://wrappingsupplies.com/vocab/`, respectively.
+### baseUri
+
+- Type: `string`
+- Default: none &mdash; new concepts and schemes pre-populate from the most recently used Base URI
+
+Sets a default URI (Uniform Resource Identifier) for new concepts and concept schemes. Unique identifiers allow for the clear and unambiguous identification of concepts across namespaces, for example between `https://shipparts.com/vocab/Bow` and `https://wrappingsupplies.com/vocab/Bow`. The base URI of these concepts is `https://shipparts.com/vocab/` and `https://wrappingsupplies.com/vocab/`, respectively.
 
 - In most cases, it makes sense for your base URI to be a directory or subdirectory of your website.
 - In all cases, the URI you choose should be in a domain that you control.
-- The `baseUri` default is optional. If you omit it, the Base URI for new concepts and concept schemes is pre-populated based on the most recently used Base URI value.
-
-### Identifier
-
-Concepts and concept schemes are assigned a unique identifier upon creation using [Nano ID](https://github.com/ai/nanoid). The generated ID is appended to the Base URI to create the concept or scheme's unique URI. By default, identifiers are six randomly generated alphanumeric characters &mdash; `0-9`, `A-Z`, and `a-z`.
-
-Identifier generation is configured under the `ident` key:
 
 ```js
 // sanity.config.js
 taxonomyManager({
   baseUri: 'https://example.com/',
+})
+```
+
+### ident
+
+- Type: `object`
+- Default: `{}`
+
+Controls how unique identifiers are generated. Concepts and concept schemes are assigned an identifier upon creation using [Nano ID](https://github.com/ai/nanoid), which is appended to the Base URI to form the concept or scheme's unique URI.
+
+- **`pattern`** (`string`) &mdash; the character set to draw identifiers from. Default: `0-9`, `A-Z`, `a-z`.
+- **`length`** (`number`) &mdash; how many characters to generate. Default: `6`.
+- **`prefix`** (`string`) &mdash; prepended to every generated identifier, for example to produce Wikidata style IDs like `Q27521`. Default: `''`.
+- **`regenUi`** (`boolean`) &mdash; keeps the identifier field visible on concepts and schemes that already have an ID, so identifiers can be regenerated from the UI. Default: `false`.
+
+```js
+// sanity.config.js
+taxonomyManager({
   ident: {
-    // The character set to draw identifiers from
     pattern: '0123456789',
-    // The number of characters to generate (default: 6)
     length: 5,
-    // Prepended to every generated identifier, for example to use
-    // Wikidata style IDs like "Q27521" (default: '')
     prefix: 'Q',
-    // Show the "Create Unique Identifier" button in the UI (default: false)
     regenUi: true,
   },
 })
 ```
 
-Every key in `ident` is optional. Setting `regenUi` to `true` keeps the identifier field visible on concepts and schemes that already have an ID, so that you can regenerate identifiers from the UI after changing any of the options above. Use this for small vocabularies, where changing individual identifiers by hand is faster than writing and running a script.
+Use `regenUi` for small vocabularies, where changing individual identifiers by hand is faster than writing and running a script.
 
-### Custom Fields
+### customConceptFields
 
-The `customConceptFields` and `customSchemeFields` keys allow you to specify additional fields for `skosConcept` and `skosConceptScheme` document types. Add new fields as an array, either with or without Sanity's `defineField()` function.
+- Type: `FieldDefinition[]`
+- Default: `[]`
+
+Additional fields to add to the `skosConcept` document type. Define them as an array, either with or without Sanity's `defineField()` function. They appear on every Concept document.
 
 ```js
 // sanity.config.js
 taxonomyManager({
-  baseUri: 'https://example.com/',
   customConceptFields: [
     {
       name: 'sameAs',
@@ -137,26 +150,29 @@ taxonomyManager({
         'Specify a fully qualified IRI that identifies the same concept in another vocabulary',
     },
   ],
+})
+```
+
+### customSchemeFields
+
+- Type: `FieldDefinition[]`
+- Default: `[]`
+
+Additional fields to add to the `skosConceptScheme` document type, defined the same way. They appear on every Concept Scheme document.
+
+```js
+// sanity.config.js
+taxonomyManager({
   customSchemeFields: [
     {
       name: 'approvedBy',
       title: 'Approved By',
       type: 'object',
       fields: [
-        {
-          name: 'name',
-          title: 'Name',
-          type: 'string',
-        },
-        {
-          name: 'date',
-          title: 'Date',
-          type: 'date',
-        },
+        {name: 'name', title: 'Name', type: 'string'},
+        {name: 'date', title: 'Date', type: 'date'},
       ],
     },
   ],
 })
 ```
-
-Custom fields will appear on all Concept and Concept Scheme documents accordingly.
