@@ -292,7 +292,7 @@ defineField({
 
 The tree view input component allows your authors to view your taxonomy hierarchy and access definitions, examples, and scope notes in context. Use with either the `schemeFilter` or `branchFilter`.
 
-![Locating the concept/scheme id](_images/hierarchy-input-component.png)
+![Locating the concept/scheme id](_images/hierarchyInputComponent.png)
 
 Add the component to a `reference` field by importing `ReferenceHierarchyInput` from the plugin, and including it as a `field` component:
 
