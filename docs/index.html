@@ -42,6 +42,7 @@
         --code-font-size: calc(var(--font-size-m) * 0.85);
         --mono-tint2: #e3e3e3;
         --mono-tint3: #f7f7f7;
+        --content-max-width: 72ch;
       }
       h1.title {
         padding-top: 1rem;
@@ -65,10 +66,10 @@
           margin-right: 2rem;
         }
       }
-      .alert.callout.tip,
+      .alert.callout.attention,
       .alert.callout.note,
-      .alert.callout.warning,
-      .alert.callout.attention {
+      .alert.callout.tip,
+      .alert.callout.warning {
         background: var(--mono-tint3);
       }
     </style>
@@ -83,6 +84,12 @@
         loadNavbar: true,
         mergeNavbar: true,
         maxLevel: 3,
+        // Sent on Docsify's own markdown fetches, so the browser revalidates rather
+        // than serving a stored copy. Without it an edit can need a hard refresh
+        // locally, and a deploy can leave readers on the previous text.
+        requestHeaders: {
+          'cache-control': 'no-cache',
+        },
         search: {
           maxAge: 86400, // Expiration time. One day: 86400. When testing locally, clear local storage to refresh.
           depth: 4, // Headline depth, 1 - 6
