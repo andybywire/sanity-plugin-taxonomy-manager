@@ -40,6 +40,7 @@
     "build": "pkg-utils build --strict --check --clean",
     "watch": "pkg-utils watch --strict",
     "dev": "pnpm --filter studio dev",
+    "docs": "npx -y docsify-cli@5 serve docs",
     "lint": "eslint .",
     "format": "prettier --write --cache --ignore-unknown .",
     "test": "vitest run",
