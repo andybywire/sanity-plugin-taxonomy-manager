@@ -4,6 +4,8 @@
 
 <p class='large'>Sanity Taxonomy Manager adds a set of tools and two document types to your Sanity Studio &mdash; SKOS Concept and SKOS Concept Scheme &mdash; that you can use to create, organize, and use standards compliant taxonomies.<p>
 
+![taxonomy manager plugin screenshot](_images/taxonomyManager.png)
+
 ## Getting Started
 
 ### Installation
