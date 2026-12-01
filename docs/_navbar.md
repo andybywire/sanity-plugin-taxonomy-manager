@@ -4,3 +4,4 @@
   <!-- * [Contributing](/contributing) -->
   <!-- * [Services](/) -->
 - [About](/about)
+- [Changelog](/changelog)

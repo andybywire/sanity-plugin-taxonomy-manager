@@ -1,4 +1,4 @@
-<h1 class="title">Documentation</h1>
+# Documentation
 
 [filename](_includes/shields.md ':include')
 

@@ -1,4 +1,4 @@
-<h1 class="title">Sanity Taxonomy Manager</h1>
+# About
 
 [filename](_includes/shields.md ':include')
 
