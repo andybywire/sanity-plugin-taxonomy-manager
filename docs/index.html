@@ -84,11 +84,12 @@
         loadNavbar: true,
         mergeNavbar: true,
         maxLevel: 3,
-        // Sent on Docsify's own markdown fetches, so the browser revalidates rather
-        // than serving a stored copy. Without it an edit can need a hard refresh
-        // locally, and a deploy can leave readers on the previous text.
-        requestHeaders: {
-          'cache-control': 'no-cache',
+        // Renders the generated CHANGELOG.md as a page. The file lives at the repo
+        // root, outside the `docs/` folder GitHub Pages publishes, so it is fetched
+        // from source rather than copied — semantic-release stays its only author.
+        alias: {
+          '/changelog':
+            'https://raw.githubusercontent.com/andybywire/sanity-plugin-taxonomy-manager/main/CHANGELOG.md',
         },
         search: {
           maxAge: 86400, // Expiration time. One day: 86400. When testing locally, clear local storage to refresh.
@@ -104,8 +105,8 @@
     <!-- docsify-themeable -->
     <script src="https://cdn.jsdelivr.net/npm/docsify-themeable@0/dist/js/docsify-themeable.min.js"></script>
     <!-- Search -->
-    <script src="//cdn.jsdelivr.net/npm/docsify/lib/plugins/search.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/docsify@4/lib/plugins/search.min.js"></script>
     <!-- Alerts -->
-    <script src="https://unpkg.com/docsify-plugin-flexible-alerts"></script>
+    <script src="https://unpkg.com/docsify-plugin-flexible-alerts@1"></script>
   </body>
 </html>
