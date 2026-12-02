@@ -9,7 +9,7 @@
 
 In your Sanity project folder, run:
 
-```bash
+```sh
 npm install sanity-plugin-taxonomy-manager
 # or
 pnpm add sanity-plugin-taxonomy-manager
