@@ -36,9 +36,10 @@
     <!-- Custom theme styles -->
     <style>
       :root {
-        --base-font-size: 17px;
+        --base-font-size: 18px;
         --theme-color: #19abf6;
         --link-color--hover: #127cb3;
+        --sidebar-name-font-weight: var(--strong-font-weight);
         --code-font-size: calc(var(--font-size-m) * 0.85);
         --mono-tint2: #e3e3e3;
         --mono-tint3: #f7f7f7;
@@ -57,12 +58,12 @@
         --cover-color: #c9cbd4;
         --cover-blockquote-color: #c9cbd4;
       }
-      h1.title {
+      /* h1.title {
         padding-top: 1rem;
       }
+      */
       h1.app-name {
         text-align: left;
-        font-weight: 400;
         line-height: 1.4;
       }
       p.large {
@@ -84,13 +85,6 @@
       body:has(section.cover.show) .github-corner .octo-arm,
       body:has(section.cover.show) .github-corner .octo-body {
         fill: var(--cover-background-color);
-      }
-      .app-nav {
-        font-size: 1.25rem;
-        font-weight: 400;
-        @media (min-width: 1200px) {
-          margin-right: 2rem;
-        }
       }
       .alert.callout.attention,
       .alert.callout.note,
