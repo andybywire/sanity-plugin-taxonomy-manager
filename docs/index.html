@@ -76,6 +76,14 @@
       section.cover img {
         border: none;
       }
+      /* The GitHub corner's cat is white, which glares against the dark cover.
+         Darken it on the home page only. `:has()` rather than a sibling
+         combinator because the corner is rendered before the cover in the body,
+         and CSS has no way to select backwards. */
+      body:has(section.cover.show) .github-corner .octo-arm,
+      body:has(section.cover.show) .github-corner .octo-body {
+        fill: var(--cover-background-color);
+      }
       .app-nav {
         font-size: 1.25rem;
         font-weight: 400;
