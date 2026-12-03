@@ -10,6 +10,11 @@
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0" />
     <link href="_images/icon.ico" rel="shortcut icon" type="image/x-icon" />
+    <!-- The CNAME already makes GitHub Pages redirect the `github.io` address here, so
+         this is insurance rather than a fix: it names the canonical origin for anything
+         that arrives by another route. Hash routes are fragments, not separate URLs, so
+         one canonical covers the whole site. -->
+    <link rel="canonical" href="https://sanitytaxonomymanager.com/" />
 
     <!-- Docsify is a single-page app: every route is served from this one file, so the
          tags below are the only metadata a non-JS crawler or link unfurler ever sees.
@@ -22,9 +27,15 @@
       content="Create and manage W3C SKOS compliant taxonomies, thesauri, and classification schemes in Sanity Studio."
     />
     <meta property="og:url" content="https://sanitytaxonomymanager.com/" />
+    <meta property="og:image" content="https://sanitytaxonomymanager.com/_images/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <!-- Declaring the dimensions lets a crawler lay the card out before it has
+         fetched the file, so the image is not missing from the very first share. -->
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta
-      property="og:image"
-      content="https://sanitytaxonomymanager.com/_images/taxonomyManager.png"
+      property="og:image:alt"
+      content="Sanity Taxonomy Manager — the standards compliant taxonomy tool for Sanity Studio"
     />
     <meta name="twitter:card" content="summary_large_image" />
     <!-- Theme: Simple -->
@@ -58,10 +69,6 @@
         --cover-color: #c9cbd4;
         --cover-blockquote-color: #c9cbd4;
       }
-      /* h1.title {
-        padding-top: 1rem;
-      }
-      */
       h1.app-name {
         text-align: left;
         line-height: 1.4;
@@ -89,6 +96,7 @@
       .alert.callout.attention,
       .alert.callout.note,
       .alert.callout.tip,
+      .alert.callout.important,
       .alert.callout.warning {
         background: var(--mono-tint3);
       }
@@ -141,10 +149,6 @@
         // pitch, and scrolling past it lands on introduction.md's explanation.
         coverpage: true,
         maxLevel: 3,
-        // `auto2top: true` would also fire on in-page anchor clicks, which are route
-        // changes too, scrolling to the top instead of to the heading. Scroll to top
-        // only when the route carries no `id`, so page navigation lands at the top and
-        // sidebar section links still land on their section.
         plugins: [
           // An "edit this page" link under each page. `vm.route.file` is the
           // source the route was rendered from: a bare filename for a page in
@@ -163,10 +167,14 @@
                 '\n\n---\n\n' +
                 '<p class="edit-page"><a href="' +
                 url +
-                '"><span class="edit-page-icon">📝</span>edit page</a></p>\n'
+                '"><span class="edit-page-icon">📝</span>Edit page</a></p>\n'
               )
             })
           },
+          // `auto2top: true` would also fire on in-page anchor clicks, which are route
+          // changes too, scrolling to the top instead of to the heading. Scroll to top
+          // only when the route carries no `id`, so page navigation lands at the top and
+          // sidebar section links still land on their section.
           function (hook) {
             hook.doneEach(function () {
               if (!/[?&]id=/.test(location.hash)) window.scrollTo(0, 0)
@@ -187,9 +195,6 @@
         search: {
           maxAge: 86400, // Expiration time. One day: 86400. When testing locally, clear local storage to refresh.
           depth: 4, // Headline depth, 1 - 6
-        },
-        'flexible-alerts': {
-          // style: 'flat',
         },
       }
     </script>
