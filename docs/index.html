@@ -10,6 +10,11 @@
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0" />
     <link href="_images/icon.ico" rel="shortcut icon" type="image/x-icon" />
+    <!-- The CNAME already makes GitHub Pages redirect the `github.io` address here, so
+         this is insurance rather than a fix: it names the canonical origin for anything
+         that arrives by another route. Hash routes are fragments, not separate URLs, so
+         one canonical covers the whole site. -->
+    <link rel="canonical" href="https://sanitytaxonomymanager.com/" />
 
     <!-- Docsify is a single-page app: every route is served from this one file, so the
          tags below are the only metadata a non-JS crawler or link unfurler ever sees.
@@ -22,9 +27,15 @@
       content="Create and manage W3C SKOS compliant taxonomies, thesauri, and classification schemes in Sanity Studio."
     />
     <meta property="og:url" content="https://sanitytaxonomymanager.com/" />
+    <meta property="og:image" content="https://sanitytaxonomymanager.com/_images/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <!-- Declaring the dimensions lets a crawler lay the card out before it has
+         fetched the file, so the image is not missing from the very first share. -->
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta
-      property="og:image"
-      content="https://sanitytaxonomymanager.com/_images/taxonomyManager.png"
+      property="og:image:alt"
+      content="Sanity Taxonomy Manager — the standards compliant taxonomy tool for Sanity Studio"
     />
     <meta name="twitter:card" content="summary_large_image" />
     <!-- Theme: Simple -->
@@ -36,20 +47,30 @@
     <!-- Custom theme styles -->
     <style>
       :root {
-        --base-font-size: 17px;
+        --base-font-size: 18px;
         --theme-color: #19abf6;
         --link-color--hover: #127cb3;
+        --sidebar-name-font-weight: var(--strong-font-weight);
         --code-font-size: calc(var(--font-size-m) * 0.85);
         --mono-tint2: #e3e3e3;
         --mono-tint3: #f7f7f7;
         --content-max-width: 72ch;
-      }
-      h1.title {
-        padding-top: 1rem;
+        --note-icon: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M11 17h2v-6h-2zm1-8q.425 0 .713-.288T13 8t-.288-.712T12 7t-.712.288T11 8t.288.713T12 9m0 13q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9 2 12t.788-3.9 2.137-3.175T8.1 2.788 12 2t3.9.788 3.175 2.137T21.213 8.1 22 12t-.788 3.9-2.137 3.175-3.175 2.138T12 22m0-2q3.35 0 5.675-2.325T20 12t-2.325-5.675T12 4 6.325 6.325 4 12t2.325 5.675T12 20m0-8'/%3E%3C/svg%3E");
+
+        /* Cover: a flat dark panel instead of the theme's default radial gradient,
+           so the dark-mode Studio screenshot sits on a matching background. The
+           gradient lives on `.cover::before` and a white `.mask` sits over it, so
+           both have to be turned off — setting the section's own background is not
+           enough. */
+        --cover-background-color: #13141b;
+        --cover-background-image: none;
+        --cover-background-mask-visibility: hidden;
+        --cover-heading-color: #ffffff;
+        --cover-color: #c9cbd4;
+        --cover-blockquote-color: #c9cbd4;
       }
       h1.app-name {
         text-align: left;
-        font-weight: 400;
         line-height: 1.4;
       }
       p.large {
@@ -59,18 +80,59 @@
         border: 1px solid #ddd;
         max-height: 75vh;
       }
-      .app-nav {
-        font-size: 1.25rem;
-        font-weight: 400;
-        @media (min-width: 1200px) {
-          margin-right: 2rem;
-        }
+      /* The rule above frames screenshots in the page body. The cover's logo is
+         artwork on a dark panel, not a screenshot, so it takes no frame. */
+      section.cover img {
+        border: none;
+      }
+      /* The GitHub corner's cat is white, which glares against the dark cover.
+         Darken it on the home page only. `:has()` rather than a sibling
+         combinator because the corner is rendered before the cover in the body,
+         and CSS has no way to select backwards. */
+      body:has(section.cover.show) .github-corner .octo-arm,
+      body:has(section.cover.show) .github-corner .octo-body {
+        fill: var(--cover-background-color);
       }
       .alert.callout.attention,
       .alert.callout.note,
       .alert.callout.tip,
+      .alert.callout.important,
       .alert.callout.warning {
         background: var(--mono-tint3);
+      }
+      /* docsify-themeable already maps a note callout to --theme-color;
+         flexible-alerts overrides that with a hardcoded #17a2b8. The two
+         selectors are equally specific, and the plugin injects its stylesheet at
+         runtime, so it wins on document order alone. One step more specific
+         restores the theme's own intent. Only `note` is reclaimed — a warning
+         and an attention callout are meant to read as warnings, not as brand. */
+      .markdown-section .alert.callout.note {
+        border-left-color: var(--theme-color) !important;
+      }
+      .markdown-section .alert.callout.note .title {
+        color: var(--theme-color);
+      }
+      /* The icon is a background-image whose SVG has the teal baked into its
+         `fill`, so no colour property can reach it. Use that same SVG as a mask
+         instead — a mask ignores the fill and takes only the shape — and paint
+         it with the background colour, which can be the theme variable. */
+      .markdown-section .alert.callout.note .icon-note {
+        background-image: none;
+        background-color: var(--theme-color);
+        mask-image: var(--note-icon);
+        -webkit-mask-image: var(--note-icon);
+        mask-repeat: no-repeat;
+        -webkit-mask-repeat: no-repeat;
+        mask-size: 20px 20px;
+        -webkit-mask-size: 20px 20px;
+      }
+      .edit-page-icon {
+        /* Atomic inline box: the link's underline does not draw through it. */
+        display: inline-block;
+        padding-right: 0.25rem;
+      }
+      .edit-page {
+        text-align: right;
       }
     </style>
   </head>
@@ -80,23 +142,59 @@
       window.$docsify = {
         name: 'Sanity Taxonomy Manager',
         repo: 'andybywire/sanity-plugin-taxonomy-manager',
-        homepage: 'documentation.md',
-        loadNavbar: true,
-        mergeNavbar: true,
+        homepage: 'introduction.md',
+        loadSidebar: true,
+        // Renders _coverpage.md full-screen at the root. Deliberately without
+        // `onlyCover`, so the homepage sits directly beneath it: the cover carries the
+        // pitch, and scrolling past it lands on introduction.md's explanation.
+        coverpage: true,
         maxLevel: 3,
-        // Renders the generated CHANGELOG.md as a page. The file lives at the repo
-        // root, outside the `docs/` folder GitHub Pages publishes, so it is fetched
-        // from source rather than copied — semantic-release stays its only author.
+        plugins: [
+          // An "edit this page" link under each page. `vm.route.file` is the
+          // source the route was rendered from: a bare filename for a page in
+          // `docs/`, and a full URL for the changelog, which is aliased to raw
+          // GitHub. That distinction is the test below — the changelog is
+          // generated by semantic-release and must not be hand-edited, so it is
+          // the one page that gets no link.
+          function (hook, vm) {
+            hook.beforeEach(function (html) {
+              if (/^https?:/.test(vm.route.file)) return html
+              var url =
+                'https://github.com/andybywire/sanity-plugin-taxonomy-manager/blob/main/docs/' +
+                vm.route.file
+              return (
+                html +
+                '\n\n---\n\n' +
+                '<p class="edit-page"><a href="' +
+                url +
+                '"><span class="edit-page-icon">📝</span>Edit page</a></p>\n'
+              )
+            })
+          },
+          // `auto2top: true` would also fire on in-page anchor clicks, which are route
+          // changes too, scrolling to the top instead of to the heading. Scroll to top
+          // only when the route carries no `id`, so page navigation lands at the top and
+          // sidebar section links still land on their section.
+          function (hook) {
+            hook.doneEach(function () {
+              if (!/[?&]id=/.test(location.hash)) window.scrollTo(0, 0)
+            })
+          },
+        ],
+        subMaxLevel: 3, // Current page's own headings, nested under it in the sidebar.
         alias: {
+          // Renders the generated CHANGELOG.md as a page. The file lives at the repo
+          // root, outside the `docs/` folder GitHub Pages publishes, so it is fetched
+          // from source rather than copied — semantic-release stays its only author.
           '/changelog':
             'https://raw.githubusercontent.com/andybywire/sanity-plugin-taxonomy-manager/main/CHANGELOG.md',
+          // Routes from when the site was one page plus an About page.
+          '/documentation': '/introduction.md',
+          '/about': '/introduction.md',
         },
         search: {
           maxAge: 86400, // Expiration time. One day: 86400. When testing locally, clear local storage to refresh.
           depth: 4, // Headline depth, 1 - 6
-        },
-        'flexible-alerts': {
-          // style: 'flat',
         },
       }
     </script>
@@ -104,9 +202,13 @@
     <script src="https://cdn.jsdelivr.net/npm/docsify@4/lib/docsify.min.js"></script>
     <!-- docsify-themeable -->
     <script src="https://cdn.jsdelivr.net/npm/docsify-themeable@0/dist/js/docsify-themeable.min.js"></script>
+    <!-- Shell script highlighting -->
+    <script src="https://cdn.jsdelivr.net/npm/prismjs@1/components/prism-bash.min.js"></script>
     <!-- Search -->
     <script src="https://cdn.jsdelivr.net/npm/docsify@4/lib/plugins/search.min.js"></script>
     <!-- Alerts -->
     <script src="https://unpkg.com/docsify-plugin-flexible-alerts@1"></script>
+    <!-- Copy to clipboard -->
+    <script src="https://cdn.jsdelivr.net/npm/docsify-copy-code@3/dist/docsify-copy-code.min.js"></script>
   </body>
 </html>
