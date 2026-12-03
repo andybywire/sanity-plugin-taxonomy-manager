@@ -4,7 +4,11 @@
 
 # Sanity Taxonomy Manager
 
-> Create and manage SKOS compliant taxonomies, thesauri, and classification schemes in Sanity Studio.
+> The standards compliant taxonomy tool for Sanity Studio
+
+- SKOS taxonomies, thesauri, and classification schemes
+- Context-rich hierarchy field components
+<!-- - AI-assisted tagging and governance -->
 
 [Get started](/getting-started)
 [GitHub](https://github.com/andybywire/sanity-plugin-taxonomy-manager)

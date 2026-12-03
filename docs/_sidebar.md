@@ -1,8 +1,8 @@
 <!-- _sidebar.md -->
 
-- [Getting started](/getting-started)
-- [Building taxonomies](/building-taxonomies)
-- [Using taxonomies](/using-taxonomies)
+- [Getting Started](/getting-started)
+- [Creating Taxonomies](/creating-taxonomies)
+- [Configuring Fields](/configuring-fields)
 - [Resources](/resources)
 - [Contributing](/contributing)
 - [Changelog](/changelog)
