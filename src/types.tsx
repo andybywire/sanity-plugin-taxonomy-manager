@@ -1,4 +1,4 @@
-import type {SanityDocument, FieldDefinition} from 'sanity'
+import type {FieldDefinition, SanityDocument} from '@sanity/types'
 
 export interface Options {
   baseUri?: string

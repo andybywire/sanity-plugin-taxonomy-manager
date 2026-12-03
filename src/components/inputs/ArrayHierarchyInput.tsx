@@ -1,8 +1,9 @@
 import type {DocumentId} from '@sanity/id-utils'
+import type {ObjectOptions} from '@sanity/types'
 import {Grid, Stack, Button, Dialog, Box, Card, Label, Text, Flex, Spinner} from '@sanity/ui'
 import {useToast} from '@sanity/ui/toast'
 import {useState, useEffect, useCallback} from 'react'
-import type {ArrayFieldProps, ObjectOptions} from 'sanity'
+import type {ArrayFieldProps} from 'sanity'
 import {FormField, useClient, useFormValue, isVersionId, isDraftId, usePerspective} from 'sanity'
 
 import {useTaxonomyDataPort} from '../../seams/TaxonomyPortContext'
