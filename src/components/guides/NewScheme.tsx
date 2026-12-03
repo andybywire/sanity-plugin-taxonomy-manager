@@ -1,7 +1,7 @@
 import {AddIcon} from '@sanity/icons/Add'
+import type {SanityDocument} from '@sanity/types'
 import {Card, Label, Stack, Text, Button, Dialog, Box, TextArea, TextInput} from '@sanity/ui'
 import {useCallback, useState} from 'react'
-import type {SanityDocument} from 'sanity'
 
 import {useAddTitle} from '../../hooks'
 

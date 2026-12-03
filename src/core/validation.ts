@@ -1,5 +1,5 @@
 import {DocumentId, getPublishedId} from '@sanity/id-utils'
-import type {SanityDocument} from 'sanity'
+import type {SanityDocument} from '@sanity/types'
 
 /**
  * #### Concept reference filter
