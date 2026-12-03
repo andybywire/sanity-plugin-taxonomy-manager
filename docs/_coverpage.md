@@ -7,7 +7,7 @@
 > The standards compliant taxonomy tool for Sanity Studio
 
 - SKOS taxonomies, thesauri, and classification schemes
-- Context-rich hierarchy input components
+- Context-rich hierarchy field components
 <!-- - AI-assisted tagging and governance -->
 
 [Get started](/getting-started)
