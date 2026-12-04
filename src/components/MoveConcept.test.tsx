@@ -49,19 +49,6 @@ const tree = (): DocumentConcepts => ({
   concepts: [],
 })
 
-/**
- * Studio sets `displayed._id` from the selected perspective, so a scheme open
- * in a release carries the version id — before any version document exists.
- */
-const schemeInRelease = (release: string) =>
-  ({
-    displayed: {
-      _id: `versions.${release}.scheme-1`,
-      _type: 'skosConceptScheme',
-      title: 'Test Scheme',
-    },
-  }) as unknown as ConceptSchemeDocument
-
 function renderHierarchy(
   port: ReturnType<typeof createFakeDataPort>,
   releaseContext: string | undefined = undefined,
@@ -149,7 +136,10 @@ describe('the move command, choosing a destination', () => {
     // be refused, and the document it now names.
     const user = userEvent.setup()
     const port = createFakeDataPort({tree: tree()})
-    renderHierarchy(port, 'rSummerDrop', schemeInRelease('rSummerDrop'))
+    // The scheme keeps its published id, as Studio displays one with no version
+    // in the selected release yet: the release has to come from the perspective
+    // (#173).
+    renderHierarchy(port, 'rSummerDrop')
 
     const dialog = await openMoveDialog(user, 'Falcons')
     await user.click(within(dialog).getByRole('button', {name: /^Mammals/}))

@@ -2,6 +2,8 @@ import {DocumentId, getPublishedId} from '@sanity/id-utils'
 
 import type {ConceptSchemeDocument, SkosConceptDocument, SkosConceptReference} from '../types'
 
+import type {TaxonomyPerspective} from './ports'
+
 import {
   conceptReferenceStrength,
   deriveNewConceptId,
@@ -10,6 +12,15 @@ import {
 } from './ids'
 
 type SchemeDisplayed = ConceptSchemeDocument['displayed']
+
+/**
+ * Where an edit is made: the perspective the tree is rendering, which callers
+ * take from `ReleaseContext`. A release name writes that release's versions,
+ * `undefined` writes drafts — never the scheme's displayed id, which does not
+ * name a release the scheme has no version in yet. `deriveSchemeMutationTarget`
+ * has the history.
+ */
+type EditPerspective = {perspective: TaxonomyPerspective}
 
 /**
  * "Describe, don't execute": the planners below compute a pure description of
@@ -95,17 +106,19 @@ export type CreateConceptPlan = {
   reference: SkosConceptReference
 }
 
-export function planCreateConcept(input: {
-  scheme: SchemeDisplayed
-  conceptType: 'topConcept' | 'concept'
-  broaderConcept?: {id: string; _originalId: string}
-  newConceptUuid: string
-  conceptId: string
-  schemeBaseIri: string | undefined
-  newConceptKey: string
-  broaderKey: string
-}): CreateConceptPlan {
-  const target = deriveSchemeMutationTarget(input.scheme._id)
+export function planCreateConcept(
+  input: EditPerspective & {
+    scheme: SchemeDisplayed
+    conceptType: 'topConcept' | 'concept'
+    broaderConcept?: {id: string; _originalId: string}
+    newConceptUuid: string
+    conceptId: string
+    schemeBaseIri: string | undefined
+    newConceptKey: string
+    broaderKey: string
+  },
+): CreateConceptPlan {
+  const target = deriveSchemeMutationTarget(input.scheme._id, input.perspective)
   const newConceptId = deriveNewConceptId(input.newConceptUuid, target)
 
   const create: SkosConceptDocument = {
@@ -153,13 +166,15 @@ export type RemoveConceptPlan = {
   unsetPaths: string[]
 }
 
-export function planRemoveConcept(input: {
-  scheme: SchemeDisplayed
-  conceptRef: string
-  conceptType: string
-}): RemoveConceptPlan {
+export function planRemoveConcept(
+  input: EditPerspective & {
+    scheme: SchemeDisplayed
+    conceptRef: string
+    conceptType: string
+  },
+): RemoveConceptPlan {
   const field = input.conceptType === 'topConcept' ? 'topConcepts' : 'concepts'
-  const target = deriveSchemeMutationTarget(input.scheme._id)
+  const target = deriveSchemeMutationTarget(input.scheme._id, input.perspective)
   return {
     kind: 'remove',
     scheme: {publishedId: target.publishedId, targetId: target.schemeId},
@@ -167,7 +182,7 @@ export function planRemoveConcept(input: {
   }
 }
 
-type MoveConceptBase = {
+type MoveConceptBase = EditPerspective & {
   scheme: SchemeDisplayed
   concept: {id: string}
   /** The broader term being left, or `null` for a concept that has none. */
@@ -210,7 +225,7 @@ export type MoveConceptPlan = {
  * move inside a release patches the release version.
  */
 export function planMoveConcept(input: MoveConceptInput): MoveConceptPlan {
-  const target = deriveSchemeMutationTarget(input.scheme._id)
+  const target = deriveSchemeMutationTarget(input.scheme._id, input.perspective)
   const publishedId = getPublishedId(DocumentId(input.concept.id))
 
   return {
@@ -257,14 +272,16 @@ export type SetTopConceptPlan = {
  * fresh from the concept's `_originalId` — a concept that is still a draft needs
  * a weak reference, as everywhere else.
  */
-export function planSetTopConcept(input: {
-  scheme: SchemeDisplayed
-  concept: {id: string; _originalId?: string}
-  /** The state being moved *to*, not the current one. */
-  isTopConcept: boolean
-  referenceKey: string
-}): SetTopConceptPlan {
-  const target = deriveSchemeMutationTarget(input.scheme._id)
+export function planSetTopConcept(
+  input: EditPerspective & {
+    scheme: SchemeDisplayed
+    concept: {id: string; _originalId?: string}
+    /** The state being moved *to*, not the current one. */
+    isTopConcept: boolean
+    referenceKey: string
+  },
+): SetTopConceptPlan {
+  const target = deriveSchemeMutationTarget(input.scheme._id, input.perspective)
   const conceptRef = getPublishedId(DocumentId(input.concept.id))
   const from = input.isTopConcept ? 'concepts' : 'topConcepts'
 
@@ -309,18 +326,20 @@ export type InsertConceptPlan = {
  * strength from the document it points at: a reference to a concept that is
  * still a draft must be weak and strengthened on publish.
  */
-export function planInsertConcept(input: {
-  scheme: SchemeDisplayed
-  /** The concept being inserted. */
-  concept: {id: string; _originalId?: string}
-  /** The row's concept, which becomes its broader term. */
-  broaderConcept: {id: string; _originalId?: string}
-  /** `_key` for the scheme's new membership reference. */
-  schemeKey: string
-  /** `_key` for the concept's new broader reference. */
-  broaderKey: string
-}): InsertConceptPlan {
-  const target = deriveSchemeMutationTarget(input.scheme._id)
+export function planInsertConcept(
+  input: EditPerspective & {
+    scheme: SchemeDisplayed
+    /** The concept being inserted. */
+    concept: {id: string; _originalId?: string}
+    /** The row's concept, which becomes its broader term. */
+    broaderConcept: {id: string; _originalId?: string}
+    /** `_key` for the scheme's new membership reference. */
+    schemeKey: string
+    /** `_key` for the concept's new broader reference. */
+    broaderKey: string
+  },
+): InsertConceptPlan {
+  const target = deriveSchemeMutationTarget(input.scheme._id, input.perspective)
   const conceptPublishedId = getPublishedId(DocumentId(input.concept.id))
   const broaderPublishedId = getPublishedId(DocumentId(input.broaderConcept.id))
 
@@ -372,13 +391,15 @@ export type InsertRootConceptPlan = {
  * — the caller is responsible for not offering that as a *top concept*, where
  * SKOS says a broader term in the same scheme does not belong.
  */
-export function planInsertRootConcept(input: {
-  scheme: SchemeDisplayed
-  concept: {id: string; _originalId?: string}
-  conceptType: 'topConcept' | 'concept'
-  referenceKey: string
-}): InsertRootConceptPlan {
-  const target = deriveSchemeMutationTarget(input.scheme._id)
+export function planInsertRootConcept(
+  input: EditPerspective & {
+    scheme: SchemeDisplayed
+    concept: {id: string; _originalId?: string}
+    conceptType: 'topConcept' | 'concept'
+    referenceKey: string
+  },
+): InsertRootConceptPlan {
+  const target = deriveSchemeMutationTarget(input.scheme._id, input.perspective)
 
   return {
     kind: 'insertRoot',

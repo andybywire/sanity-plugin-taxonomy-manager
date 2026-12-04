@@ -2,7 +2,7 @@ import {useToast} from '@sanity/ui/toast'
 import {nanoid} from 'nanoid'
 import {useCallback, useContext} from 'react'
 
-import {OptimisticTreeContext} from '../context'
+import {OptimisticTreeContext, ReleaseContext} from '../context'
 import {planSetTopConcept} from '../core/mutations'
 import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
 import type {ChildConceptTerm, ConceptSchemeDocument} from '../types'
@@ -23,12 +23,16 @@ export function useSetTopConcept(document: ConceptSchemeDocument) {
   const toast = useToast()
   const port = useTaxonomyDataPort()
   const applyConceptPlan = port.useApplyConceptPlan()
+  // Where the edit lands: the perspective the tree is rendering, never the
+  // scheme's displayed id (see `deriveSchemeMutationTarget`).
+  const perspective = useContext(ReleaseContext)
   const {markTopConcept, unmarkTopConcept} = useContext(OptimisticTreeContext)
 
   return useCallback(
     (concept: ChildConceptTerm, isTopConcept: boolean) => {
       const plan = planSetTopConcept({
         scheme: document.displayed,
+        perspective,
         concept: {id: concept.id, _originalId: concept._originalId},
         isTopConcept,
         referenceKey: nanoid(),
@@ -61,6 +65,6 @@ export function useSetTopConcept(document: ConceptSchemeDocument) {
           })
         })
     },
-    [applyConceptPlan, document.displayed, toast, markTopConcept, unmarkTopConcept],
+    [applyConceptPlan, document.displayed, perspective, toast, markTopConcept, unmarkTopConcept],
   )
 }

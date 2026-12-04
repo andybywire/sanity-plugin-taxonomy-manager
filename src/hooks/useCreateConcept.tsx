@@ -2,7 +2,7 @@ import {useToast} from '@sanity/ui/toast'
 import {uuid} from '@sanity/uuid'
 import {useCallback, useContext} from 'react'
 
-import {TaxonomyConfigContext} from '../context'
+import {ReleaseContext, TaxonomyConfigContext} from '../context'
 import {createId} from '../core/createId'
 import {planCreateConcept} from '../core/mutations'
 import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
@@ -23,6 +23,9 @@ export function useCreateConcept(document: ConceptSchemeDocument) {
   const openInNewPane = useOpenNewConceptPane()
   const port = useTaxonomyDataPort()
   const applyConceptPlan = port.useApplyConceptPlan()
+  // Where the edit lands: the perspective the tree is rendering, never the
+  // scheme's displayed id (see `deriveSchemeMutationTarget`).
+  const perspective = useContext(ReleaseContext)
 
   // Ident config (identifier generation) comes from plugin options via context.
   const {ident} = useContext(TaxonomyConfigContext)
@@ -32,6 +35,7 @@ export function useCreateConcept(document: ConceptSchemeDocument) {
     (conceptType: 'topConcept' | 'concept', concept?: {id: string; _originalId?: string}) => {
       const plan = planCreateConcept({
         scheme: document.displayed,
+        perspective,
         conceptType,
         broaderConcept: concept?.id
           ? {id: concept.id, _originalId: concept._originalId ?? ''}
@@ -57,7 +61,7 @@ export function useCreateConcept(document: ConceptSchemeDocument) {
           })
         })
     },
-    [document.displayed, ident, schemaBaseIri, applyConceptPlan, toast, openInNewPane],
+    [document.displayed, perspective, ident, schemaBaseIri, applyConceptPlan, toast, openInNewPane],
   )
   return createConcept
 }

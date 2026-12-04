@@ -871,3 +871,69 @@ describe('Hierarchy (deleted concepts)', () => {
     expect(screen.getByRole('button', {name: /^Rocks/})).toBeInTheDocument()
   })
 })
+
+describe('Hierarchy (edits in a release)', () => {
+  // The scheme as Studio 6.20 displays it in a release it has no version in
+  // yet: by its published id. Every edit below used to read the release from
+  // that id, find none, and write drafts instead (#173). The release comes
+  // from the perspective now, so these drive the controls in one and check
+  // where the plan says to write.
+  const TREE: DocumentConcepts = {
+    topConcepts: [{id: 'top-1', prefLabel: 'Animals', _originalId: 'top-1'}],
+    concepts: [{id: 'orphan-1', prefLabel: 'Minerals', _originalId: 'orphan-1', isOrphan: true}],
+  }
+
+  it('creates a new child as a version in the selected release', async () => {
+    const port = createFakeDataPort({tree: TREE})
+    renderHierarchy(port, 'rel1', false, schemeWithTopConcepts)
+
+    await userEvent.setup().click(rowButton('Animals', ICON.add)!)
+
+    await waitFor(() => expect(port.appliedPlans).toHaveLength(1))
+    const plan = port.appliedPlans[0] as {newConceptId: string}
+    expect(plan).toMatchObject({
+      kind: 'create',
+      scheme: {publishedId: 'scheme-1', targetId: 'versions.rel1.scheme-1'},
+      create: {broader: [{_ref: 'top-1'}]},
+    })
+    expect(plan.newConceptId).toMatch(/^versions\.rel1\./)
+  })
+
+  it('removes a concept from the release version of the scheme', async () => {
+    const port = createFakeDataPort({tree: TREE})
+    renderHierarchy(port, 'rel1', false, schemeWithTopConcepts)
+
+    await removeViaMenu('Animals')
+
+    expect(port.appliedPlans[0]).toMatchObject({
+      kind: 'remove',
+      scheme: {targetId: 'versions.rel1.scheme-1'},
+    })
+  })
+
+  it('promotes an orphan in the release version of the scheme', async () => {
+    const port = createFakeDataPort({tree: TREE})
+    renderHierarchy(port, 'rel1', false, schemeWithTopConcepts)
+
+    const user = userEvent.setup()
+    await user.click(rowButton('Minerals', ICON.menu)!)
+    await user.click(menuItem(ICON.promote)!)
+
+    expect(port.appliedPlans[0]).toMatchObject({
+      kind: 'setTopConcept',
+      scheme: {targetId: 'versions.rel1.scheme-1'},
+    })
+  })
+
+  it('still writes drafts in the drafts view', async () => {
+    const port = createFakeDataPort({tree: TREE})
+    renderHierarchy(port, undefined, false, schemeWithTopConcepts)
+
+    await userEvent.setup().click(rowButton('Animals', ICON.add)!)
+
+    await waitFor(() => expect(port.appliedPlans).toHaveLength(1))
+    const plan = port.appliedPlans[0] as {newConceptId: string}
+    expect(plan).toMatchObject({scheme: {targetId: 'drafts.scheme-1'}})
+    expect(plan.newConceptId).toMatch(/^drafts\./)
+  })
+})

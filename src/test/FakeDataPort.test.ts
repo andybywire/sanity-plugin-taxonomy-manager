@@ -32,6 +32,7 @@ describe('createFakeDataPort', () => {
     const port = createFakeDataPort()
     const plan = planCreateConcept({
       scheme,
+      perspective: undefined,
       conceptType: 'topConcept',
       newConceptUuid: 'u',
       conceptId: 'abc123',
