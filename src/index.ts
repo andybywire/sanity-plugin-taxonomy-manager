@@ -6,7 +6,7 @@ import {TreeView} from './components/TreeView'
 import {schemeFilter, branchFilter} from './helpers'
 import skosConcept from './skosConcept'
 import skosConceptScheme from './skosConceptScheme'
-import NodeTree from './static/NodeTree'
+import {HierarchyIcon} from './static/HierarchyIcon'
 import {createDefaultDocumentNode, structure} from './structure'
 import type {Options} from './types'
 
@@ -42,7 +42,7 @@ const taxonomyManager = definePlugin((options?: Options) => {
         title: 'Taxonomy',
         structure,
         defaultDocumentNode: createDefaultDocumentNode({ident}),
-        icon: NodeTree,
+        icon: HierarchyIcon,
       }),
     ],
   }
