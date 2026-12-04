@@ -5,6 +5,18 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.4.1](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.4.0...v6.4.1) (2026-12-04)
+
+### Bug Fixes
+
+* give the Tree View's add buttons Studio's default tone ([2092a52](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/2092a52df643c773630ed29d9c50786b29b95b2a)), closes [#168](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/168)
+* replace the hierarchy icon with the revised design ([1fe4e31](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/1fe4e31521923eb3ee7bae4879ebcb7cd70d7a78)), closes [#169](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/169)
+
+### Documentation
+
+* add an llms.txt index and a noscript fallback ([0346c64](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/0346c64e2ce0be96e3054ba0c9cf66c637aa9694))
+* fix the documentation preview command in the contributing guide ([712127b](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/712127beaa104a558031410da50a7a17bbbd625b))
+
 ## [6.4.0](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.3.2...v6.4.0) (2026-12-04)
 
 ### Features
