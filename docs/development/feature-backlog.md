@@ -95,9 +95,27 @@ these are what it set aside.
 - **[#164](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/164)** — the Move
   dialog's candidates say `Select "X"` where `Move to "X"` says what the click does. The verb has
   to come from the dialog, since the public `TreeView` is a picker too.
-- **Releases, across the board.** The Tree View's version tooltip leaves out release versions,
-  and the publication markers are off in a release altogether. Both wait on a pass that validates
-  release behavior through the whole plugin rather than one view at a time.
+- ~~**Releases, across the board.**~~ Shipped in
+  [#173](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/173); see
+  [ADR 0008](decisions/0008-releases-across-the-plugin.md). What it left open is below.
 - **Studio's own search box** above the browse button still offers draft-only terms on fields
   that are not `browseOnly`. Closing it means changing the filter `schemeFilter()` and
   `branchFilter()` hand to Studio, which reaches every field that uses them.
+
+## Left open by the release pass
+
+Release markers, the all-versions tooltip and release-aware edits shipped in
+[ADR 0008](decisions/0008-releases-across-the-plugin.md); these are what it set aside.
+
+- **The listener URL limit.** Every id-scoped watch sends the ids on screen in its listener's URL,
+  which `@sanity/client` caps at 14,800 characters. Observed against Content Lake: Stats loses its
+  counts at 323 concepts on screen, and the version watch shares the ceiling. Being worked on as
+  its own fix.
+- **A concept created and removed in the same release** leaves its version in the release, listed
+  by no scheme, for the release to publish. The drafts view leaves a draft the same way. Removing a
+  concept the release itself created could discard its version too.
+- **A warning when a structural edit reshapes another scheme.** `broader` lives on the concept, so
+  a move in one scheme moves the concept in every scheme that lists it. Worth weighing for tagging
+  passes staged as releases, where that reach is least visible.
+- **The tagging pass's two choices** (ADR 0008): which seed a document pulled into a release
+  takes, and what the drafts view's Stats should say about tagging staged in a release.
