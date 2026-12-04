@@ -134,10 +134,65 @@
       .edit-page {
         text-align: right;
       }
+      /* Shown only when JavaScript is off — which is also what a plain fetch of this
+         page returns, since Docsify renders the whole site into #app at runtime. The
+         theme stylesheet still loads, but none of its classes wrap this, so the block
+         carries its own minimal type. */
+      .noscript-index {
+        max-width: var(--content-max-width);
+        margin: 3rem auto;
+        padding: 0 1.5rem;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        line-height: 1.6;
+      }
+      .noscript-index li {
+        margin-bottom: 0.4rem;
+      }
     </style>
   </head>
   <body>
     <div id="app"></div>
+    <!-- Docsify renders every route into #app at runtime, so a fetch of this page with
+         no JavaScript returns an empty document — which is what a crawler or an agent
+         reading the raw HTML sees. These links point at the Markdown sources the site
+         itself loads, which GitHub Pages serves from this domain as `text/markdown`.
+         Keep in step with `_sidebar.md` and `llms.txt`. -->
+    <noscript>
+      <div class="noscript-index">
+        <h1>Sanity Taxonomy Manager</h1>
+        <p>
+          Create, deploy, and manage standards-based taxonomies, thesauri, and classification
+          schemes in Sanity Studio.
+        </p>
+        <p>
+          This site renders with JavaScript. The pages below are the Markdown sources it loads,
+          readable directly:
+        </p>
+        <ul>
+          <li><a href="introduction.md">Introduction</a> — what the plugin does, and why SKOS</li>
+          <li>
+            <a href="getting-started.md">Getting Started</a> — installation, configuration, and
+            plugin options
+          </li>
+          <li>
+            <a href="creating-taxonomies.md">Creating Taxonomies</a> — concept schemes, concepts,
+            and hierarchy
+          </li>
+          <li>
+            <a href="configuring-fields.md">Configuring Fields</a> — reference filters and hierarchy
+            field components
+          </li>
+          <li><a href="resources.md">Resources</a> — taxonomy design reading and standards</li>
+          <li><a href="contributing.md">Contributing</a> — development setup and conventions</li>
+        </ul>
+        <p>
+          <a href="llms.txt">llms.txt</a> ·
+          <a href="https://github.com/andybywire/sanity-plugin-taxonomy-manager"
+            >Source repository</a
+          >
+        </p>
+      </div>
+    </noscript>
     <script>
       window.$docsify = {
         name: 'Sanity Taxonomy Manager',
