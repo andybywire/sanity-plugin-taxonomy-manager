@@ -25,6 +25,8 @@ const branchBuilder = (level = 1): string | void => {
       "id": _id,
       "level": ${level},
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -62,6 +64,8 @@ export const trunkBuilder = (): string => {
       "id": _id,
       "level": 0,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -80,6 +84,8 @@ export const trunkBuilder = (): string => {
           ),
         true),
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -155,7 +161,10 @@ export const inputBuilder = (): string => {
 
 /**
  * #### Published Concepts Builder
- * The ids, among those asked about, that exist as published documents.
+ * The ids, among those asked about, that exist as published documents, each
+ * with when its published version was last written — the date the Tree View's
+ * tooltip gives as `Published {date}`. The tree cannot carry it: read under
+ * drafts, a drafted concept's timestamps are its draft's.
  *
  * A second query rather than a field on the tree: GROQ cannot see outside the
  * perspective it runs under, and the tree runs under `drafts`, where every
@@ -167,7 +176,7 @@ export const inputBuilder = (): string => {
  * markers are gated off and the list is empty.
  */
 export const publishedConceptsBuilder = (): {fetch: string; listen: string} => ({
-  fetch: `*[_type == "skosConcept" && _id in $ids]._id`,
+  fetch: `*[_type == "skosConcept" && _id in $ids]{"id": _id, _updatedAt}`,
   listen: `*[_type == "skosConcept" && _id in $ids]`,
 })
 

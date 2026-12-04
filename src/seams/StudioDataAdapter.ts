@@ -136,19 +136,25 @@ function useWatchTree(params: ConceptTreeParams): WatchResult<DocumentConcepts> 
   }
 }
 
+/** One published concept, as `publishedConceptsBuilder` projects it. */
+type PublishedConceptRow = {id: string; _updatedAt: string}
+
 function useWatchPublishedConcepts(
   params: PublishedConceptsParams,
-): WatchResult<ReadonlySet<string>> {
+): WatchResult<ReadonlyMap<string, string>> {
   const {ids} = params
-  const result = useListeningQuery<string[]>(PUBLISHED_CONCEPTS_QUERY, {
+  const result = useListeningQuery<PublishedConceptRow[]>(PUBLISHED_CONCEPTS_QUERY, {
     // ListenQueryParams types values as scalars; GROQ takes an array here, and
     // the same cast is made for the input tree's null branchId above.
     params: {ids} as any,
     options: {perspective: 'published'},
-  }) as {data: string[] | null; loading: boolean; error: unknown}
+  }) as {data: PublishedConceptRow[] | null; loading: boolean; error: unknown}
 
-  // A new Set per result, not per render: the row reads it on every pass.
-  const data = useMemo(() => (result.data ? new Set(result.data) : null), [result.data])
+  // A new Map per result, not per render: the row reads it on every pass.
+  const data = useMemo(
+    () => (result.data ? new Map(result.data.map((row) => [row.id, row._updatedAt])) : null),
+    [result.data],
+  )
 
   return {
     data,

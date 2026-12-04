@@ -20,6 +20,13 @@ vi.mock('sanity/structure', async (importOriginal) => ({
   usePaneRouter: mocks.usePaneRouter,
 }))
 
+// The label tooltip phrases its dates in Studio's locale, which jsdom has no
+// provider for.
+vi.mock('sanity', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('sanity')>()),
+  useCurrentLocale: () => ({id: 'en-US'}),
+}))
+
 /*
  * Finding things without naming them.
  *
@@ -126,10 +133,12 @@ function renderHierarchy(
 
 /** The publication marker group on a row, or null when the row shows none. */
 function markersFor(label: string) {
+  // Inside the label button, where the row draws them — not anywhere in the
+  // row. The button's tooltip is a sibling of it, and `@sanity/ui` renders
+  // tooltip content ahead of time into a hidden `<Activity>`, so the row also
+  // holds the tooltip's own per-version markers, out of sight.
   const link = screen.getByRole('button', {name: new RegExp(`^${label}`)})
-  const row = link.closest('[data-ui="Card"]')
-  if (!row) throw new Error(`No row card found for ${label}`)
-  return row.querySelector('[role="img"]')
+  return link.querySelector('[role="img"]')
 }
 
 /** The glyphs inside that group, in render order. */
@@ -293,6 +302,36 @@ describe('Hierarchy (publication markers)', () => {
     renderHierarchy(port)
 
     expect(markerGlyphs('Animals')).toEqual(['ring'])
+  })
+
+  // The dots, explained the way Studio explains its own: the draft's date
+  // from the tree (read under drafts), the published one from the query.
+  it("dates each version in the label's tooltip", async () => {
+    const port = createFakeDataPort({
+      tree: {
+        topConcepts: [
+          {
+            id: 'concept-1',
+            prefLabel: 'Animals',
+            _originalId: 'drafts.concept-1',
+            _createdAt: '2020-01-01T12:00:00Z',
+            _updatedAt: '2021-02-08T12:00:00Z',
+          },
+        ],
+        concepts: [],
+      },
+      publishedIds: ['concept-1'],
+      publishedAt: {'concept-1': '2020-11-17T12:00:00Z'},
+    })
+    renderHierarchy(port)
+
+    await userEvent.setup().hover(screen.getByText('Animals').closest('button')!)
+
+    // Visible, not merely present: the tooltip is pre-rendered hidden.
+    await waitFor(() => expect(screen.getByText('Published Nov 17, 2020')).toBeVisible(), {
+      timeout: 2000,
+    })
+    expect(screen.getByText('Edited Feb 8, 2021')).toBeVisible()
   })
 
   it('draws the markers inside the label button, which carries the hover shading', () => {

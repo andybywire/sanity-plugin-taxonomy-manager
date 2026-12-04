@@ -1,7 +1,7 @@
 import {AddCircleIcon} from '@sanity/icons/AddCircle'
 import type {DocumentId} from '@sanity/id-utils'
 import {getPublishedId} from '@sanity/id-utils'
-import {Flex, Spinner, Stack, Box, Text, Card, Button} from '@sanity/ui'
+import {Flex, Stack, Box, Text, Card, Button} from '@sanity/ui'
 import {Tooltip} from '@sanity/ui/tooltip'
 import {nanoid} from 'nanoid'
 import {useCallback, useContext, useEffect, useMemo, useState} from 'react'
@@ -32,6 +32,7 @@ import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
 import type {ConceptSchemeDocument, DocumentConcepts, TreeViewProps} from '../types'
 
 import {NewScheme} from './guides'
+import {LoadingBlock} from './LoadingBlock'
 import {InsertConceptDialog} from './interactions/InsertConceptDialog'
 import type {InsertTarget} from './interactions/InsertConceptDialog'
 import {SchemeActionsMenu} from './interactions/SchemeActionsMenu'
@@ -95,6 +96,8 @@ function isSameMove(a: ConceptMove, b: ConceptMove): boolean {
  * @param branchId - Input component: The branch ID to fetch concepts from.
  * @param selectConcept - Input component: The function to call when a concept is selected.
  */
+const NO_LABELS: ReadonlyMap<string, string> = new Map()
+
 export const Hierarchy = ({
   inputComponent = false,
   // branchId = '',
@@ -342,15 +345,15 @@ export const Hierarchy = ({
     () => (showsPublicationStatus ? [...collectDraftConceptIds(treeData)].sort() : []),
     [showsPublicationStatus, treeData],
   )
-  const {data: publishedIds} = port.useWatchPublishedConcepts({ids: publishedQueryIds})
+  const {data: publishedAt} = port.useWatchPublishedConcepts({ids: publishedQueryIds})
 
   const treeContextValue = useMemo(
     () => ({
       globalVisibility,
       concepts: treeData,
-      publishedIds: showsPublicationStatus ? publishedIds : undefined,
+      publishedAt: showsPublicationStatus ? publishedAt : undefined,
     }),
-    [globalVisibility, treeData, showsPublicationStatus, publishedIds],
+    [globalVisibility, treeData, showsPublicationStatus, publishedAt],
   )
 
   // `loading` only means a fetch is in flight, and it is true on every mount —
@@ -358,16 +361,7 @@ export const Hierarchy = ({
   // being nothing to show is what turns that cache into a visible difference:
   // a tab switch keeps the tree on screen while the listener catches up.
   if (loading && !treeData) {
-    return (
-      <Box padding={4} paddingTop={6}>
-        <Flex align="center" direction="column" gap={5} height="fill" justify="center">
-          <Spinner muted />
-          <Text muted size={1}>
-            Loading hierarchy…
-          </Text>
-        </Flex>
-      </Box>
-    )
+    return <LoadingBlock label="Loading hierarchy…" />
   } else if (error) {
     console.error(error)
     return <div>Error here</div>
@@ -455,7 +449,10 @@ export const Hierarchy = ({
                 <TreeStructure
                   concepts={treeData}
                   inputComponent={inputComponent}
-                  selectConcept={selectConcept || (() => undefined)}
+                  // The Tree View's rows link to concepts rather than pick them,
+                  // so this is never called; picks are passed on unlabeled to
+                  // keep the prop's shape for anything that does.
+                  selectConcept={(picked) => selectConcept?.(picked, NO_LABELS)}
                 />
               </ConceptDragContext>
             </OptimisticTreeContext.Provider>

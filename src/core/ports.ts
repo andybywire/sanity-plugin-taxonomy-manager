@@ -27,8 +27,13 @@ export type {ConceptPlan}
 export interface TaxonomyDataPort {
   /** Live concept tree for a scheme document (`trunk`) or a branch within it (`input`). */
   useWatchTree(params: ConceptTreeParams): WatchResult<DocumentConcepts>
-  /** Which of the given concepts exist as published documents (`published` perspective). */
-  useWatchPublishedConcepts(params: PublishedConceptsParams): WatchResult<ReadonlySet<string>>
+  /**
+   * Which of the given concepts exist as published documents (`published`
+   * perspective), each with when its published version was last written.
+   */
+  useWatchPublishedConcepts(
+    params: PublishedConceptsParams,
+  ): WatchResult<ReadonlyMap<string, string>>
   /** How many resources are tagged with each of the given concepts (governance view). */
   useWatchConceptUsage(params: ConceptUsageParams): WatchResult<ReadonlyMap<string, number>>
   /** Replay a pure create/remove/move plan (`core/mutations`) onto the Studio client. */

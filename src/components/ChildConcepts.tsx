@@ -1,7 +1,7 @@
 import {Box, Stack} from '@sanity/ui'
 
 import {ROW_GAP, useControlWidth} from '../hooks'
-import type {ChildConceptTerm} from '../types'
+import type {ChildConceptTerm, PickedConcept} from '../types'
 
 import {ConceptRow} from './ConceptRow'
 
@@ -22,11 +22,7 @@ export const ChildConcepts = ({
   concepts: ChildConceptTerm[]
   /** The concept these children hang under — the broader term of each one. */
   parentId: string
-  selectConcept: (conceptId: {
-    _ref: string
-    _type: 'reference'
-    _originalId: string | undefined
-  }) => void
+  selectConcept: (picked: PickedConcept) => void
   inputComponent: boolean
   /** How many leading slots these children hold — their most demanding row. */
   levelSlots: number

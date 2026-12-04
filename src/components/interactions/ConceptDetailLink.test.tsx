@@ -1,4 +1,5 @@
-import {screen} from '@testing-library/react'
+import {screen, waitFor} from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {buildTheme} from '@sanity/ui/theme'
@@ -13,6 +14,11 @@ import {ConceptDetailLink} from './ConceptDetailLink'
 const mocks = vi.hoisted(() => ({usePaneRouter: vi.fn()}))
 
 vi.mock('sanity/structure', () => ({usePaneRouter: mocks.usePaneRouter}))
+// The version tooltip phrases its dates in Studio's locale.
+vi.mock('sanity', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('sanity')>()),
+  useCurrentLocale: () => ({id: 'en-US'}),
+}))
 
 /**
  * The current-row colors, read from the theme the test renders with — the same
@@ -282,5 +288,58 @@ describe('ConceptDetailLink (badge and label)', () => {
 
     expect(screen.getByText('orphan')).toBeInTheDocument()
     expect(labelText().querySelector('[data-ui="Badge"]')).toBeNull()
+  })
+})
+
+/*
+ * Where the publication dots are drawn, the tooltip says what they stand for,
+ * as Studio's own document lists do. Where they are not — a release, the
+ * published view — there is nothing to explain, and the link says what a click
+ * does.
+ */
+describe('ConceptDetailLink (tooltip)', () => {
+  const lines = [
+    {
+      marker: 'published' as const,
+      title: 'Published' as const,
+      verb: 'Published' as const,
+      at: '2020-11-17T12:00:00Z',
+    },
+    {
+      marker: 'draft' as const,
+      title: 'Draft' as const,
+      verb: 'Edited' as const,
+      at: '2021-02-08T12:00:00Z',
+    },
+  ]
+
+  it('dates each version where the dots are drawn', async () => {
+    renderWithUi(
+      <ConceptDetailLink
+        concept={concept()}
+        statusMarkers={['draft', 'published']}
+        versionLines={lines}
+      />,
+    )
+
+    await userEvent.setup().hover(screen.getByRole('button', {name: /Mathematics/}))
+
+    // Visible, not merely present: `@sanity/ui` renders tooltip content ahead
+    // of time into a hidden `<Activity>`, so presence alone proves no hover.
+    await waitFor(() => expect(screen.getByText('Edited Feb 8, 2021')).toBeVisible(), {
+      timeout: 2000,
+    })
+    expect(screen.getByText('Published Nov 17, 2020')).toBeVisible()
+    expect(screen.queryByText('View "Mathematics"')).not.toBeInTheDocument()
+  })
+
+  it('says what a click does where no dots are drawn', async () => {
+    renderWithUi(<ConceptDetailLink concept={concept()} />)
+
+    await userEvent.setup().hover(screen.getByRole('button', {name: /Mathematics/}))
+
+    await waitFor(() => expect(screen.getByText('View "Mathematics"')).toBeVisible(), {
+      timeout: 2000,
+    })
   })
 })

@@ -14,26 +14,37 @@ const scheme = {
 } as unknown as ConceptSchemeDocument
 
 describe('InputHierarchy (input watch seam)', () => {
-  it('watches the branch-scoped input tree with the resolved params', () => {
+  function renderWatching(perspective: string | undefined) {
     const port = createFakeDataPort({loading: true})
-
     renderWithUi(
       <TaxonomyPortProvider port={port}>
         <SchemeContext.Provider value={scheme}>
-          <ReleaseContext.Provider value={'drafts'}>
+          <ReleaseContext.Provider value={perspective}>
             <InputHierarchy branchId={'branch-1'} inputComponent selectConcept={() => undefined} />
           </ReleaseContext.Provider>
         </SchemeContext.Provider>
       </TaxonomyPortProvider>,
     )
+    return port
+  }
+
+  it('watches the branch-scoped input tree with the resolved params', () => {
+    const port = renderWatching(undefined)
 
     expect(document.querySelector('[data-ui="Spinner"]')).not.toBeNull()
-    expect(port.lastWatchParams).toEqual({
-      mode: 'input',
-      documentId: 'scheme-9',
-      branchId: 'branch-1',
-      perspective: 'drafts',
-    })
+    expect(port.lastWatchParams).toEqual(
+      expect.objectContaining({mode: 'input', documentId: 'scheme-9', branchId: 'branch-1'}),
+    )
+  })
+
+  // The tree is shared: the field input sets the perspective it offers terms
+  // from, and the Tree View's move picker inherits the pane's. So the tree
+  // itself takes whatever its context names and decides nothing — a move
+  // picker in the drafts view has to show the drafts tree it sits beside.
+  it('watches in the perspective its context names, deciding nothing itself', () => {
+    expect(renderWatching(undefined).lastWatchParams?.perspective).toBeUndefined()
+    expect(renderWatching('published').lastWatchParams?.perspective).toBe('published')
+    expect(renderWatching('rSpring').lastWatchParams?.perspective).toBe('rSpring')
   })
 })
 

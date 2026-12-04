@@ -11,6 +11,9 @@ import type {
 } from '../core/ports'
 import type {ConceptRecommendation, DocumentConcepts} from '../types'
 
+/** The published date the fake reports for an id given no date of its own. */
+export const FAKE_PUBLISHED_AT = '2025-11-17T10:00:00Z'
+
 /** Fixtures + canned responses for a {@link createFakeDataPort}. */
 export interface FakeDataPortConfig {
   tree?: DocumentConcepts | null
@@ -20,6 +23,11 @@ export interface FakeDataPortConfig {
   recsError?: string | null
   /** Concept ids the fake reports as published. `undefined` stands for "not loaded yet". */
   publishedIds?: string[]
+  /**
+   * When each published concept was last published, by id. An id in
+   * `publishedIds` without one here reports {@link FAKE_PUBLISHED_AT}.
+   */
+  publishedAt?: Record<string, string>
   /** Candidates the insert picker's search returns, before the fake applies `excludeIds`. */
   searchResults?: ConceptSearchResult[]
   /**
@@ -69,8 +77,12 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
       fake.lastSearchSchemeId = schemeId
     },
   }
-  const publishedResult: WatchResult<ReadonlySet<string>> = {
-    data: config.publishedIds ? new Set(config.publishedIds) : null,
+  const publishedResult: WatchResult<ReadonlyMap<string, string>> = {
+    data: config.publishedIds
+      ? new Map(
+          config.publishedIds.map((id) => [id, config.publishedAt?.[id] ?? FAKE_PUBLISHED_AT]),
+        )
+      : null,
     loading: config.loading ?? false,
     error: config.error ?? null,
   }
