@@ -64,7 +64,7 @@ pnpm dev
 The bundled development Studio in `studio/`, a workspace member. The plugin is served live from `src/`, so edits appear without a rebuild.
 
 ```bash
-pnpm docs
+pnpm run docs
 ```
 
 This documentation site, with live reload.
