@@ -5,6 +5,18 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.4.2](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.4.1...v6.4.2) (2026-12-04)
+
+### Bug Fixes
+
+* mark release versions on Tree View rows, and list every version in the tooltip ([f88703a](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/f88703ac019527ce9c5b3c5ceb76322fac67f0dd)), closes [#173](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/173)
+* write edits made in a release to that release, not to drafts ([9619b4b](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/9619b4b3503d45f514dbefe08b07438f39ecf7ee)), closes [#173](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/173)
+
+### Documentation
+
+* give the docs site the revised hierarchy icon ([73b598b](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/73b598b9c092993ef164f31f8d863425837ef442))
+* record the release pass in ADR 0008 ([03c12e7](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/03c12e770850632d6a2e3d4150e752ea12e0e057)), closes [#173](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/173)
+
 ## [6.4.1](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.4.0...v6.4.1) (2026-12-04)
 
 ### Bug Fixes
