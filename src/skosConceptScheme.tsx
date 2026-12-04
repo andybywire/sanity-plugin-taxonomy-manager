@@ -3,7 +3,7 @@ import {defineArrayMember, defineField, defineType} from 'sanity'
 import {Identifier, ManagementControls} from './components/inputs'
 import baseIriField from './helpers/baseIriField'
 import {createId} from './core/createId'
-import NodeTree from './static/NodeTree'
+import {HierarchyIcon} from './static/HierarchyIcon'
 import type {Options} from './types'
 
 /**
@@ -18,7 +18,7 @@ export default function skosConceptScheme(
     name: 'skosConceptScheme',
     title: 'Concept Scheme',
     type: 'document',
-    icon: NodeTree,
+    icon: HierarchyIcon,
     initialValue: async (_, context) => {
       if (baseUri) return {baseIri: baseUri}
       const {getClient} = context
@@ -113,7 +113,7 @@ export default function skosConceptScheme(
       prepare({title}: {title: string}) {
         return {
           title: title,
-          media: NodeTree,
+          media: HierarchyIcon,
         }
       },
     },

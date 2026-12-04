@@ -42,7 +42,8 @@ import {TreeStructure} from './TreeStructure'
 /**
  * One of the tree's add buttons. The label says what will be made — "Top
  * Concept", not "Add Top Concept" — and the tooltip carries the sentence,
- * which is also the accessible name.
+ * which is also the accessible name. Default tone, for the reason
+ * `ConceptEditAction` gives.
  */
 function SchemeAddAction({
   text,
@@ -70,7 +71,6 @@ function SchemeAddAction({
         text={text}
         icon={AddCircleIcon}
         mode={'bleed'}
-        tone={'positive'}
         paddingY={2}
         onClick={onClick}
         aria-label={message}

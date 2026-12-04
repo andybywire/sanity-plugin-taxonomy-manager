@@ -5,7 +5,7 @@ import type {StructureBuilder, ListBuilder, DefaultDocumentNodeResolver} from 's
 
 import {TreeView} from './components/TreeView'
 import {TaxonomyConfigContext} from './context'
-import NodeTree from './static/NodeTree'
+import {HierarchyIcon} from './static/HierarchyIcon'
 import type {Options, TreeViewProps} from './types'
 import {ConceptUseView} from './views/ConceptUseView'
 import {StatsView} from './views/StatsView'
@@ -48,7 +48,7 @@ export const createDefaultDocumentNode = (
     switch (schemaType) {
       case 'skosConceptScheme':
         return S.document().views([
-          S.view.component(TreeViewWithConfig).title('Tree View').icon(NodeTree),
+          S.view.component(TreeViewWithConfig).title('Tree View').icon(HierarchyIcon),
           // A sibling view on the same document node, which is what lets it
           // share the Tree View's pane group: opening a concept from either
           // puts it in the same pane, so `core/activeConcept` reads the

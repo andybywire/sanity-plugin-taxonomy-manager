@@ -16,7 +16,7 @@ import {
 } from '../../core/hierarchyField'
 import {inputTreePerspective, perspectiveOption} from '../../core/perspective'
 import {useTaxonomyDataPort} from '../../seams/TaxonomyPortContext'
-import NodeTree from '../../static/NodeTree'
+import {HierarchyIcon} from '../../static/HierarchyIcon'
 import type {ConceptSchemeDocument, PickedConcept, SemanticSearchConfig} from '../../types'
 import {LoadingBlock} from '../LoadingBlock'
 
@@ -277,7 +277,7 @@ export function HierarchyInput({
       {scheme ? (
         <Button
           disabled={isPublished || readOnly}
-          icon={NodeTree}
+          icon={HierarchyIcon}
           text="Browse taxonomy tree"
           mode="ghost"
           width="fill"

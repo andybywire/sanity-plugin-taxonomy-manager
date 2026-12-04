@@ -13,18 +13,21 @@ import type {ComponentType} from 'react'
  * unreachable — a whole branch of live-looking configuration for something
  * nothing rendered. Passing the icon and message in keeps the component unable
  * to describe a control that does not exist.
+ *
+ * It takes Studio's default tone, gray with a gray hover, and offers no other.
+ * The adds were once green to set them apart from a red remove beside them;
+ * with removal in the overflow menu that contrast had nothing left to do, and
+ * green row actions read as foreign anywhere else in Studio.
  */
 export const ConceptEditAction = ({
   icon,
   message,
-  tone = 'positive',
   handler,
   reserved = false,
 }: {
   icon: ComponentType
   /** Both the tooltip text and the accessible name — the icon carries neither. */
   message: string
-  tone?: 'positive' | 'critical' | 'caution' | 'primary' | 'default'
   handler?: () => void
   /**
    * Render the same button hidden, holding its slot open so rows that offer
@@ -40,7 +43,6 @@ export const ConceptEditAction = ({
       <Button
         icon={icon}
         mode={'bleed'}
-        tone={tone}
         aria-hidden="true"
         tabIndex={-1}
         style={{visibility: 'hidden'}}
@@ -61,7 +63,7 @@ export const ConceptEditAction = ({
       fallbackPlacements={['right', 'left']}
       placement="top"
     >
-      <Button icon={icon} mode={'bleed'} onClick={handler} tone={tone} aria-label={message} />
+      <Button icon={icon} mode={'bleed'} onClick={handler} aria-label={message} />
     </Tooltip>
   )
 }
