@@ -30,13 +30,6 @@ export interface TaxonomyDataPort {
   /** Live concept tree for a scheme document (`trunk`) or a branch within it (`input`). */
   useWatchTree(params: ConceptTreeParams): WatchResult<DocumentConcepts>
   /**
-   * Which of the given concepts exist as published documents (`published`
-   * perspective), each with when its published version was last written.
-   */
-  useWatchPublishedConcepts(
-    params: PublishedConceptsParams,
-  ): WatchResult<ReadonlyMap<string, string>>
-  /**
    * Every version of each of the given concepts — published, draft, and in
    * each release — with their timestamps, read under `raw` whatever the tree
    * is rendering. What the Tree View's markers and tooltip describe.
@@ -71,31 +64,22 @@ export type ConceptTreeParams =
   | {mode: 'input'; documentId: string; branchId: string | null; perspective: TaxonomyPerspective}
 
 /**
- * Which concepts to test for a published version.
+ * Which concepts to read every version of.
  *
- * The caller passes the ids the tree is showing, so the query and its listener
- * are scoped to what is on screen. An empty list is the off switch: the query
- * matches nothing and the listener never fires, which is how the publication
- * markers are turned off in an input tree or a release perspective — there is
- * no `enabled` flag because `useListeningQuery` cannot be called conditionally.
+ * The caller passes the published ids the tree is showing, so the query and
+ * its listener are scoped to what is on screen. An empty list is the off
+ * switch: the query matches nothing and the listener never fires — made so by
+ * a guard in the query, since this one also matches drafts and versions by
+ * path (see `conceptVersionsBuilder`). There is no `enabled` flag because
+ * `useListeningQuery` cannot be called conditionally; a tree that draws no
+ * markers does not mount the watch at all (`VersionStatusProvider`).
  *
  * Sort the ids before passing them. The list is a query parameter, so an
  * unstable order would resubscribe the listener on every tree update.
- */
-export type PublishedConceptsParams = {
-  /** Published concept ids, sorted. Empty means "ask nothing". */
-  ids: readonly string[]
-}
-
-/**
- * Which concepts to read every version of.
  *
- * The published ids the tree is showing, sorted, exactly as
- * {@link PublishedConceptsParams} takes them, and an empty list is the same off
- * switch — made so by a guard in the query, since this one also matches drafts
- * and versions by path (see `conceptVersionsBuilder`). No perspective: the versions are read under `raw`, because every
- * version is the question, and the tooltip lists all of them wherever it is
- * opened. Which of them a row *marks* is the perspective's business, decided in
+ * No perspective: the versions are read under `raw`, because every version is
+ * the question, and the tooltip lists all of them wherever it is opened. Which
+ * of them a row *marks* is the perspective's business, decided in
  * `core/publicationStatus.markersForPerspective`.
  */
 export type ConceptVersionsParams = {
@@ -107,13 +91,13 @@ export type ConceptVersionsParams = {
  * Which concepts to count tagged resources for, and under which perspective.
  *
  * The ids are the ones the tree is showing, exactly as
- * {@link PublishedConceptsParams} works, and an empty list is the same off
+ * {@link ConceptVersionsParams} works, and an empty list is the same off
  * switch: the query matches nothing and the listener never fires. Sort them —
  * the list is a query parameter, so an unstable order would resubscribe the
  * listener on every tree update.
  *
- * Unlike the publication markers, which are pinned to `published` because that
- * is the question they ask, usage takes the perspective it is given. It is the
+ * Unlike the version watch, which reads under `raw` because every version is
+ * the question it asks, usage takes the perspective it is given. It is the
  * one the tree is rendering, which is the rule ADR 0005 drew from the insert
  * picker: any query the plugin adds takes its perspective from the same place
  * the tree does rather than choosing one. A count shown beside a tree row has

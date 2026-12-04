@@ -1,9 +1,14 @@
-import {DocumentId, isDraftId} from '@sanity/id-utils'
-
-import type {ChildConceptTerm, DocumentConcepts} from '../types'
+import {
+  DocumentId,
+  getVersionNameFromId,
+  isDraftId,
+  isVersionId,
+  type VersionId,
+} from '@sanity/id-utils'
 
 import type {TaxonomyPerspective} from './ports'
 import type {ReleaseType} from './releases'
+import type {ConceptVersions} from './versionStatus'
 
 /**
  * One glyph beside a row: the caution ring for a draft, the positive dot for a
@@ -133,31 +138,58 @@ export function markersForPerspective({
 }
 
 /**
- * #### Collect Draft Concept Ids
- * The concepts in a tree whose displayed version is a draft.
+ * #### Row Version Facts
+ * What {@link markersForPerspective} needs to know about one row: whether the
+ * concept has a draft, a published version, and a version in the selected
+ * release.
  *
- * These are the only ones worth asking the published query about. A node whose
- * `_originalId` is not a draft *is* the published document — the drafts
- * perspective returned it, and it had no draft to prefer — so its published
- * status is already known and a query about it would be dead weight.
+ * From its versions once the versions watch has answered for it — every fact,
+ * in every perspective. Until then, from the row's own `_originalId`, which
+ * already says what the perspective the tree was read under knows, so no row
+ * starts unmarked and then gains its marker:
  *
- * Deduplicated: a concept with more than one broader term appears at several
- * points in the tree, and is one document in all of them.
+ * - **drafts view** — a `drafts.` id is a draft, and anything else is the
+ *   published document, which the drafts perspective returned for want of a
+ *   draft. A drafted concept shows its ring alone until the versions say
+ *   whether it was ever published, as it did before.
+ * - **published view** — every row is a published document.
+ * - **a release** — a `versions.<release>.` id naming the selected release is
+ *   a version in it ([ADR 0005](../../docs/development/decisions/0005-hierarchy-editing.md)
+ *   recorded the parallel with `drafts.`).
  *
- * Pure: reads its argument and returns a new Set.
+ * Pure: reads its argument and returns the facts.
  */
-export function collectDraftConceptIds(data: DocumentConcepts | null): Set<string> {
-  const ids = new Set<string>()
-  const walk = (concepts: ChildConceptTerm[] | undefined): void => {
-    if (!concepts) return
-    for (const concept of concepts) {
-      if (hasDraftVersion(concept._originalId)) ids.add(concept.id)
-      walk(concept.childConcepts)
+export function rowVersionFacts({
+  perspective,
+  originalId,
+  versions,
+}: {
+  perspective: TaxonomyPerspective
+  originalId: string | undefined
+  /** The concept's versions, or undefined while the watch has not answered for it. */
+  versions: ConceptVersions | undefined
+}): {hasDraft: boolean; hasPublished: boolean; inSelectedRelease: boolean} {
+  const isRelease = perspective !== undefined && perspective !== 'published'
+  if (versions) {
+    return {
+      hasDraft: !!versions.draft,
+      hasPublished: !!versions.published,
+      inSelectedRelease:
+        isRelease && (versions.releases ?? []).some(({release}) => release === perspective),
     }
   }
-  if (data) {
-    walk(data.topConcepts)
-    walk(data.concepts)
+  if (perspective === 'published') {
+    return {hasDraft: false, hasPublished: true, inSelectedRelease: false}
   }
-  return ids
+  if (isRelease) {
+    const id = originalId ? DocumentId(originalId) : undefined
+    return {
+      hasDraft: false,
+      hasPublished: false,
+      inSelectedRelease:
+        !!id && isVersionId(id) && getVersionNameFromId(id as VersionId) === perspective,
+    }
+  }
+  const hasDraft = hasDraftVersion(originalId)
+  return {hasDraft, hasPublished: !hasDraft, inSelectedRelease: false}
 }

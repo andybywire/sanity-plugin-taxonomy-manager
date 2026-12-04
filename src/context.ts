@@ -19,23 +19,13 @@ type TreeContextType = {
    */
   concepts?: DocumentConcepts | null
   /**
-   * Which drafted concepts in the tree also have a published version, each
-   * with when it was last published, or `null` while the query is still in
-   * flight. Paired with each node's `_originalId` it gives the row its
-   * publication status (see `core/publicationStatus`), and the date is the
-   * `Published` line of its tooltip. Watched once for the whole tree rather
-   * than per row, and left undefined wherever the markers are gated off —
-   * input trees and release perspectives.
-   */
-  publishedAt?: ReadonlyMap<string, string> | null
-  /**
    * Tagged-resource counts for the concepts in the tree, keyed by published id,
    * or `null` while the query is in flight. Only the governance view provides
    * it; the Tree View leaves it undefined.
    *
    * Held as a map the row looks itself up in, rather than annotated onto the
-   * tree nodes, which is how `publishedAt` works and for the same reason: the
-   * count is per-row and nothing propagates up the ancestor chain. (The branch
+   * tree nodes, which is how the version status works and for the same reason:
+   * the count is per-row and nothing propagates up the ancestor chain. (The branch
    * rollup that *would* propagate is deferred — see the feature backlog.)
    */
   usage?: ReadonlyMap<string, number> | null

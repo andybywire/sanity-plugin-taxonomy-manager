@@ -3,10 +3,17 @@ import {InsertBelowIcon} from '@sanity/icons/InsertBelow'
 import {Box, Card, Flex, Inline} from '@sanity/ui'
 import {useCallback, useContext, useState} from 'react'
 
-import {NarrowPaneContext, ReleaseContext, SchemeContext, TreeContext} from '../context'
-import {conceptStatusMarkers, hasDraftVersion} from '../core/publicationStatus'
+import {
+  NarrowPaneContext,
+  ReleaseContext,
+  SchemeContext,
+  TreeContext,
+  VersionStatusContext,
+} from '../context'
+import {markersForPerspective, rowVersionFacts} from '../core/publicationStatus'
+import type {ReleaseSummary} from '../core/releases'
 import {childSlotCount, levelIndent, rowNeed, rowSlots} from '../core/rowScaffolding'
-import {conceptVersionLines} from '../core/versionStatus'
+import {versionStatusLines} from '../core/versionStatus'
 import {MAX_VISIBLE_LEVEL} from '../core/tree/moveConcept'
 import {useConceptRowDnd, useCreateConcept, useRemoveConcept, useSetTopConcept} from '../hooks'
 import type {ChildConceptTerm, ConceptSchemeDocument, PickedConcept} from '../types'
@@ -44,6 +51,9 @@ import {ToggleButton} from './interactions/ToggleButton'
  */
 export type ConceptRowKind = 'top' | 'orphan' | 'child'
 
+/** No releases yet: one shared empty map, so a row's lines are built from a stable value. */
+const NO_RELEASES: ReadonlyMap<string, ReleaseSummary> = new Map()
+
 /**
  * #### Concept Row
  * One row of the hierarchy: a grip, a caret, a label and the row's actions,
@@ -79,8 +89,11 @@ export const ConceptRow = ({
   const releaseContext = useContext(ReleaseContext)
   // Measured once by the view that owns the pane; every row reads the answer.
   const narrow = useContext(NarrowPaneContext)
-  const {globalVisibility: {treeVisibility} = {treeVisibility: 'open' as const}, publishedAt} =
+  const {globalVisibility: {treeVisibility} = {treeVisibility: 'open' as const}} =
     useContext(TreeContext) || {}
+  // Every version of each concept on screen, and the active releases. Only the
+  // structure Tree View provides it, so elsewhere it is undefined.
+  const versionStatus = useContext(VersionStatusContext)
 
   const createConcept = useCreateConcept(document)
   const removeConcept = useRemoveConcept(document)
@@ -122,27 +135,34 @@ export const ConceptRow = ({
   // How wide this row's own children are, and how far they step in to keep
   // their labels one control to the right of this one's.
   const childSlots = childSlotCount(concept.childConcepts ?? [], inputComponent)
-  // `undefined` means the markers are gated off; `null` only means the query
-  // has not landed yet, which no longer blanks the row. A node the drafts
-  // perspective returned whose `_originalId` is not a draft *is* the published
-  // document, so its dot needs no query — and a node that is a draft has at
-  // least its ring. Every row therefore carries a marker, and the query is
-  // consulted for one thing only: whether a drafted concept is also published.
-  const hasDraft = hasDraftVersion(concept._originalId)
-  const statusMarkers =
-    publishedAt === undefined
-      ? undefined
-      : conceptStatusMarkers({
-          hasDraft,
-          hasPublished: !hasDraft || (publishedAt?.has(concept.id) ?? false),
-        })
-  // What those markers stand for, dated, for the label's tooltip — only where
-  // the markers are drawn.
-  const versionLines = statusMarkers
-    ? conceptVersionLines({
-        markers: statusMarkers,
-        node: concept,
-        publishedAt: publishedAt?.get(concept.id),
+  // Markers are drawn where version status is provided, which is the
+  // structure Tree View — and not in a picker rendered inside it, such as the
+  // Move dialog's tree, which inherits the provider but is an input tree.
+  const drawsVersions = versionStatus !== undefined && !inputComponent
+  const conceptVersions = drawsVersions ? versionStatus.versions?.get(concept.id) : undefined
+  // The facts come from the versions once they land, and from the row's own
+  // `_originalId` until then, so no row starts unmarked (`rowVersionFacts`).
+  const statusMarkers = drawsVersions
+    ? markersForPerspective({
+        perspective: releaseContext,
+        ...rowVersionFacts({
+          perspective: releaseContext,
+          originalId: concept._originalId,
+          versions: conceptVersions,
+        }),
+        selectedReleaseType: releaseContext
+          ? versionStatus.releases?.get(releaseContext)?.releaseType
+          : undefined,
+      })
+    : undefined
+  // Every version, dated, for the label's tooltip — in every perspective, and
+  // on a row a release leaves unmarked too, since its versions are elsewhere.
+  // Only once the versions have landed: until then the tooltip names the
+  // concept, which an editor sees only by hovering, so nothing is blanked.
+  const versionLines = conceptVersions
+    ? versionStatusLines({
+        versions: conceptVersions,
+        releases: versionStatus?.releases ?? NO_RELEASES,
       })
     : undefined
 

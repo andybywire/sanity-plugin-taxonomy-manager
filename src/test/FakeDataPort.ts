@@ -5,7 +5,6 @@ import type {
   ConceptTreeParams,
   ConceptUsageParams,
   ConceptVersionsParams,
-  PublishedConceptsParams,
   SemanticRecommendationsResult,
   TaxonomyDataPort,
   WatchResult,
@@ -14,9 +13,6 @@ import type {ReleaseSummary} from '../core/releases'
 import type {ConceptVersions} from '../core/versionStatus'
 import type {ConceptRecommendation, DocumentConcepts} from '../types'
 
-/** The published date the fake reports for an id given no date of its own. */
-export const FAKE_PUBLISHED_AT = '2025-11-17T10:00:00Z'
-
 /** Fixtures + canned responses for a {@link createFakeDataPort}. */
 export interface FakeDataPortConfig {
   tree?: DocumentConcepts | null
@@ -24,13 +20,6 @@ export interface FakeDataPortConfig {
   error?: Error | null
   recommendations?: ConceptRecommendation[]
   recsError?: string | null
-  /** Concept ids the fake reports as published. `undefined` stands for "not loaded yet". */
-  publishedIds?: string[]
-  /**
-   * When each published concept was last published, by id. An id in
-   * `publishedIds` without one here reports {@link FAKE_PUBLISHED_AT}.
-   */
-  publishedAt?: Record<string, string>
   /** Candidates the insert picker's search returns, before the fake applies `excludeIds`. */
   searchResults?: ConceptSearchResult[]
   /**
@@ -58,8 +47,6 @@ export interface FakeDataPort extends TaxonomyDataPort {
   lastSearchSchemeId: string | undefined
   /** Params from the most recent `useWatchTree` call. */
   lastWatchParams: ConceptTreeParams | null
-  /** Params from the most recent `useWatchPublishedConcepts` call. */
-  lastPublishedParams: PublishedConceptsParams | null
   /** How many times `useWatchReleases` was called — renders, not subscriptions. */
   releasesWatched: number
   /** Params from the most recent `useWatchConceptVersions` call. */
@@ -90,15 +77,6 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
       fake.triggeredSearches += 1
       fake.lastSearchSchemeId = schemeId
     },
-  }
-  const publishedResult: WatchResult<ReadonlyMap<string, string>> = {
-    data: config.publishedIds
-      ? new Map(
-          config.publishedIds.map((id) => [id, config.publishedAt?.[id] ?? FAKE_PUBLISHED_AT]),
-        )
-      : null,
-    loading: config.loading ?? false,
-    error: config.error ?? null,
   }
   const usageResult: WatchResult<ReadonlyMap<string, number>> = {
     data: config.usage ? new Map(Object.entries(config.usage)) : null,
@@ -135,7 +113,6 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     triggeredSearches: 0,
     lastSearchSchemeId: undefined,
     lastWatchParams: null,
-    lastPublishedParams: null,
     lastVersionsParams: null,
     releasesWatched: 0,
     lastUsageParams: null,
@@ -143,10 +120,6 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     useWatchTree: (params: ConceptTreeParams) => {
       fake.lastWatchParams = params
       return watchResult
-    },
-    useWatchPublishedConcepts: (params: PublishedConceptsParams) => {
-      fake.lastPublishedParams = params
-      return publishedResult
     },
     useWatchConceptVersions: (params: ConceptVersionsParams) => {
       fake.lastVersionsParams = params

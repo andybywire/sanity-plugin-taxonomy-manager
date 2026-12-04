@@ -7,8 +7,8 @@ import {RouterContext} from 'sanity/router'
 import {usePaneRouter} from 'sanity/structure'
 
 import {activeConceptId, isActiveConcept} from '../../core/activeConcept'
-import type {ConceptStatusMarker} from '../../core/publicationStatus'
-import type {VersionLine} from '../../core/versionStatus'
+import type {VersionMarker} from '../../core/publicationStatus'
+import type {VersionStatusLine} from '../../core/versionStatus'
 import type {ChildConceptTerm} from '../../types'
 
 import {ConceptStatusMarkers} from './ConceptStatusMarkers'
@@ -33,18 +33,20 @@ export function ConceptDetailLink({
   orphan?: boolean
   inputComponent?: boolean
   /**
-   * Publication dots, drawn at the far end of this button rather than beside it:
-   * the button's background is the row's hover and selected shading, and Studio
-   * draws the same dots inside that shading, as part of the row rather than as
-   * an action next to it. Omitted wherever the markers are gated off.
+   * Version markers, drawn at the far end of this button rather than beside
+   * it: the button's background is the row's hover and selected shading, and
+   * Studio draws the same markers inside that shading, as part of the row
+   * rather than as an action next to it. Omitted wherever the markers are
+   * gated off.
    */
-  statusMarkers?: readonly ConceptStatusMarker[]
+  statusMarkers?: readonly VersionMarker[]
   /**
-   * What those dots stand for, dated — the tooltip Studio's document lists
-   * show over their own. Given wherever the dots are, and in place of
-   * `View "X"`, which only restated the label under the pointer.
+   * Every version of the concept, dated — the tooltip Studio's document lists
+   * show over their markers. Given whenever the versions are known, in place
+   * of `View "X"`, which only restated the label under the pointer; in a
+   * release that includes a row with no marker, whose versions are elsewhere.
    */
-  versionLines?: readonly VersionLine[]
+  versionLines?: readonly VersionStatusLine[]
 }) {
   const routerContext = useContext(RouterContext)
   const {routerPanesState, groupIndex} = usePaneRouter()

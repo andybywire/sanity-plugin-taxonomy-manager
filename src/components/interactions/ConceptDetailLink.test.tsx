@@ -4,6 +4,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {buildTheme} from '@sanity/ui/theme'
 
+import type {VersionStatusLine} from '../../core/versionStatus'
 import {renderWithUi} from '../../test/renderWithUi'
 import type {ChildConceptTerm} from '../../types'
 
@@ -35,7 +36,7 @@ const theme = buildTheme()
 const selected = theme.color.light.default.selectable!.default.selected as unknown as {
   bg: string
   fg: string
-  badge: Record<'caution' | 'positive', {dot: string}>
+  badge: Record<'caution' | 'positive', {dot: string; icon: string}>
 }
 const toRgb = (hex: string) => {
   const n = parseInt(hex.slice(1), 16)
@@ -190,6 +191,20 @@ describe('ConceptDetailLink (current row — markers and chip)', () => {
     expect(ring.style.color).not.toBe(dot.style.color)
   })
 
+  it('draws a release’s glyph in its tone’s icon color, the selected state’s on a current row', () => {
+    mocks.usePaneRouter.mockReturnValue(panes('concept-1'))
+    const {unmount} = renderWithUi(
+      <ConceptDetailLink concept={concept()} statusMarkers={['asap']} />,
+    )
+    const bolt = () => document.querySelector('[data-sanity-icon="bolt-small"]') as HTMLElement
+    expect(bolt().style.color).toBe(toRgb(selected.badge.caution.icon))
+    unmount()
+
+    mocks.usePaneRouter.mockReturnValue(panes('concept-2'))
+    renderWithUi(<ConceptDetailLink concept={concept()} statusMarkers={['asap']} />)
+    expect(bolt().style.color).toBe('var(--card-badge-caution-icon-color)')
+  })
+
   it('leaves the dots on the card variables when the row is not current', () => {
     mocks.usePaneRouter.mockReturnValue(panes('concept-2'))
     renderWithUi(<ConceptDetailLink concept={concept()} statusMarkers={markers} />)
@@ -292,23 +307,27 @@ describe('ConceptDetailLink (badge and label)', () => {
 })
 
 /*
- * Where the publication dots are drawn, the tooltip says what they stand for,
- * as Studio's own document lists do. Where they are not — a release, the
- * published view — there is nothing to explain, and the link says what a click
+ * Where the versions are given, the tooltip lists them, as Studio's own
+ * document lists do. Where they are not — an input tree, or before the
+ * versions land — there is nothing to list, and the link says what a click
  * does.
  */
 describe('ConceptDetailLink (tooltip)', () => {
-  const lines = [
+  const lines: VersionStatusLine[] = [
     {
-      marker: 'published' as const,
-      title: 'Published' as const,
-      verb: 'Published' as const,
+      key: 'published',
+      marker: 'published',
+      title: 'Published',
+      fullTitle: 'Published',
+      verb: 'Published',
       at: '2020-11-17T12:00:00Z',
     },
     {
-      marker: 'draft' as const,
-      title: 'Draft' as const,
-      verb: 'Edited' as const,
+      key: 'draft',
+      marker: 'draft',
+      title: 'Draft',
+      fullTitle: 'Draft',
+      verb: 'Edited',
       at: '2021-02-08T12:00:00Z',
     },
   ]
@@ -333,7 +352,7 @@ describe('ConceptDetailLink (tooltip)', () => {
     expect(screen.queryByText('View "Mathematics"')).not.toBeInTheDocument()
   })
 
-  it('says what a click does where no dots are drawn', async () => {
+  it('says what a click does where no versions are given', async () => {
     renderWithUi(<ConceptDetailLink concept={concept()} />)
 
     await userEvent.setup().hover(screen.getByRole('button', {name: /Mathematics/}))

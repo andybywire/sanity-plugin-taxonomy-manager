@@ -1,10 +1,10 @@
 import {describe, expect, it} from 'vitest'
 
 import {
-  collectDraftConceptIds,
   conceptStatusMarkers,
   hasDraftVersion,
   markersForPerspective,
+  rowVersionFacts,
 } from './publicationStatus'
 
 describe('hasDraftVersion', () => {
@@ -17,8 +17,8 @@ describe('hasDraftVersion', () => {
   })
 
   it('reads a release version as having no draft', () => {
-    // The marker is gated off in a release, but the rule belongs here too: a
-    // version is not a draft, and `!isPublishedId` would have called it one.
+    // A version is not a draft, and `!isPublishedId` would have called it one.
+    // It matters while a row reads its facts from its own id (`rowVersionFacts`).
     expect(hasDraftVersion('versions.autumn.concept-1')).toBe(false)
   })
 
@@ -122,56 +122,58 @@ describe('markersForPerspective', () => {
   })
 })
 
-describe('collectDraftConceptIds', () => {
-  it('collects drafted concepts from every level, and leaves published ones out', () => {
-    const tree = {
-      topConcepts: [
-        {
-          id: 'top-1',
-          prefLabel: 'Top',
-          _originalId: 'drafts.top-1',
-          childConcepts: [
-            {id: 'child-1', prefLabel: 'Child', _originalId: 'child-1'},
-            {
-              id: 'child-2',
-              prefLabel: 'Other',
-              _originalId: 'drafts.child-2',
-              childConcepts: [{id: 'grand-1', prefLabel: 'Deep', _originalId: 'drafts.grand-1'}],
-            },
-          ],
-        },
-      ],
-      concepts: [{id: 'orphan-1', prefLabel: 'Orphan', _originalId: 'drafts.orphan-1'}],
-    }
+describe('rowVersionFacts', () => {
+  const versions = {
+    published: {updatedAt: '2025-11-17T10:00:00Z'},
+    draft: {updatedAt: '2026-02-08T09:00:00Z'},
+    releases: [{release: 'rAsap', updatedAt: '2026-12-04T19:00:00Z'}],
+  }
 
-    expect(collectDraftConceptIds(tree)).toEqual(
-      new Set(['top-1', 'child-2', 'grand-1', 'orphan-1']),
-    )
+  it('reads every fact from the versions once they have landed, in any perspective', () => {
+    expect(rowVersionFacts({perspective: undefined, originalId: 'drafts.c1', versions})).toEqual({
+      hasDraft: true,
+      hasPublished: true,
+      inSelectedRelease: false,
+    })
+    expect(rowVersionFacts({perspective: 'rAsap', originalId: 'c1', versions})).toMatchObject({
+      inSelectedRelease: true,
+    })
+    expect(rowVersionFacts({perspective: 'rOther', originalId: 'c1', versions})).toMatchObject({
+      inSelectedRelease: false,
+    })
   })
 
-  it('counts a concept with two broader terms once', () => {
-    const shared = {id: 'shared', prefLabel: 'Shared', _originalId: 'drafts.shared'}
-    const tree = {
-      topConcepts: [
-        {id: 'a', prefLabel: 'A', _originalId: 'a', childConcepts: [shared]},
-        {id: 'b', prefLabel: 'B', _originalId: 'b', childConcepts: [shared]},
-      ],
-      concepts: [],
-    }
+  // Until the versions land, the row's own `_originalId` already says what
+  // the perspective the tree was read under knows, so no row starts unmarked.
+  describe('before the versions land', () => {
+    it('reads a draft in the drafts view from a drafts id, and calls anything else published', () => {
+      expect(
+        rowVersionFacts({perspective: undefined, originalId: 'drafts.c1', versions: undefined}),
+      ).toMatchObject({hasDraft: true, hasPublished: false})
+      expect(
+        rowVersionFacts({perspective: undefined, originalId: 'c1', versions: undefined}),
+      ).toMatchObject({hasDraft: false, hasPublished: true})
+    })
 
-    expect(collectDraftConceptIds(tree)).toEqual(new Set(['shared']))
-  })
+    // The published view reads published documents only, so each one is.
+    it('calls every row published in the published view', () => {
+      expect(
+        rowVersionFacts({perspective: 'published', originalId: 'c1', versions: undefined}),
+      ).toMatchObject({hasDraft: false, hasPublished: true})
+    })
 
-  it('returns an empty set for a tree with nothing drafted', () => {
-    const tree = {
-      topConcepts: [{id: 'a', prefLabel: 'A', _originalId: 'a'}],
-      concepts: [],
-    }
-
-    expect(collectDraftConceptIds(tree)).toEqual(new Set())
-  })
-
-  it('returns an empty set when there is no tree', () => {
-    expect(collectDraftConceptIds(null)).toEqual(new Set())
+    it('reads membership of the selected release from a version id naming it', () => {
+      expect(
+        rowVersionFacts({
+          perspective: 'rAsap',
+          originalId: 'versions.rAsap.c1',
+          versions: undefined,
+        }).inSelectedRelease,
+      ).toBe(true)
+      expect(
+        rowVersionFacts({perspective: 'rAsap', originalId: 'c1', versions: undefined})
+          .inSelectedRelease,
+      ).toBe(false)
+    })
   })
 })

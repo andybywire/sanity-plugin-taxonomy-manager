@@ -2,23 +2,25 @@ import {Box, Flex, Stack, Text} from '@sanity/ui'
 import {useEffect, useState} from 'react'
 import {useCurrentLocale} from 'sanity'
 
-import {versionDate, type VersionLine} from '../../core/versionStatus'
+import {versionDate, type VersionStatusLine} from '../../core/versionStatus'
 
 import {ConceptStatusMarkers} from './ConceptStatusMarkers'
 
 /**
  * #### Version Status Tooltip
- * What the Tree View says over a concept: one line per version, each with its
- * marker — the same tooltip Studio's document lists show over their own
- * publication dots, so the dots beside a row are explained the way an editor
- * has already learned them.
+ * What the Tree View says over a concept: one line per version — published,
+ * draft, and each release — each with its marker. The same tooltip Studio's
+ * document lists show over their own markers, so the glyphs beside a row are
+ * explained the way an editor has already learned them.
  *
  * Laid out as Studio lays out `DocumentVersionsStatus`: a medium title over a
  * muted dated line, the marker to the right, `paddingY={2}` a line, inside the
  * `padding={2}` its tooltip has. The date is phrased by `core/versionStatus`
- * in Studio's own locale, against the moment the tooltip is shown.
+ * in Studio's own locale, against the moment the tooltip is shown. A release
+ * title Studio would cut carries the whole of it in its `title` attribute, as
+ * Studio's does.
  */
-export function VersionStatusTooltip({lines}: {lines: readonly VersionLine[]}) {
+export function VersionStatusTooltip({lines}: {lines: readonly VersionStatusLine[]}) {
   const {id: locale} = useCurrentLocale()
   const now = useShownAt()
 
@@ -27,14 +29,18 @@ export function VersionStatusTooltip({lines}: {lines: readonly VersionLine[]}) {
       <Stack gap={1}>
         {lines.map((line) => (
           <Flex
-            key={line.marker}
+            key={line.key}
             data-testid="version-status"
             gap={2}
             justify="space-between"
             paddingY={2}
           >
             <Stack gap={2}>
-              <Text size={1} weight="medium">
+              <Text
+                size={1}
+                weight="medium"
+                title={line.fullTitle === line.title ? undefined : line.fullTitle}
+              >
                 {line.title}
               </Text>
               {line.at && (

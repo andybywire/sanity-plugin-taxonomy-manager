@@ -114,6 +114,29 @@ describe('the move command, where it is offered', () => {
 })
 
 describe('the move command, choosing a destination', () => {
+  // The picker's tree is rendered inside the Tree View, so it inherits the
+  // version status the Tree View provides. It is an input tree all the same,
+  // and draws no markers. Most of its rows are select links, which never
+  // would; a concept with no label gets the detail link instead, and that one
+  // would, but for the row's own input-tree gate.
+  it('draws no version markers in the picker, which sits inside the Tree View', async () => {
+    const user = userEvent.setup()
+    const withUnlabelled = tree()
+    withUnlabelled.topConcepts[0].childConcepts![1].childConcepts = [
+      {id: 'unnamed', prefLabel: '', level: 2, _originalId: 'drafts.unnamed'},
+    ]
+    const port = createFakeDataPort({
+      tree: withUnlabelled,
+      conceptVersions: {unnamed: {draft: {updatedAt: '2020-11-17T12:00:00Z'}}},
+    })
+    renderHierarchy(port)
+
+    const dialog = await openMoveDialog(user, 'Falcons')
+
+    expect(within(dialog).getByText('[new concept]')).toBeInTheDocument()
+    expect(within(dialog).queryAllByRole('img')).toEqual([])
+  })
+
   it('routes a chosen destination through the port as a move plan', async () => {
     const user = userEvent.setup()
     const port = createFakeDataPort({tree: tree()})

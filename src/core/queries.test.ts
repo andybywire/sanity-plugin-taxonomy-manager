@@ -7,7 +7,6 @@ import {
   conceptUsageBuilder,
   conceptVersionsBuilder,
   inputBuilder,
-  publishedConceptsBuilder,
   releasesBuilder,
   TAGGED_RESOURCE_FILTER,
   trunkBuilder,
@@ -80,26 +79,6 @@ describe('inputBuilder', () => {
   it('recurses childConcepts to a depth cap of 6 levels', () => {
     expect(query).toContain('"level": 6')
     expect(query).not.toContain('"level": 7')
-  })
-})
-
-describe('publishedConceptsBuilder', () => {
-  const {fetch, listen} = publishedConceptsBuilder()
-
-  // The date is the published version's: the tree, read under drafts, holds
-  // the draft's timestamps for exactly the concepts this query is asked about.
-  it('projects each id with the date its published version was last written', () => {
-    expect(fetch).toBe(`*[_type == "skosConcept" && _id in $ids]{"id": _id, _updatedAt}`)
-  })
-
-  it('scopes the listener to the same ids, so off-screen concepts never wake it', () => {
-    expect(listen).toContain('_id in $ids')
-    expect(listen).toContain('_type == "skosConcept"')
-  })
-
-  it('filters by id rather than by scheme membership, which the published scheme would lag', () => {
-    expect(fetch).not.toContain('topConcepts')
-    expect(fetch).not.toContain('concepts[]')
   })
 })
 

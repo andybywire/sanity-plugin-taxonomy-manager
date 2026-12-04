@@ -1,65 +1,7 @@
 import {describe, expect, it} from 'vitest'
 
 import type {ReleaseSummary} from './releases'
-import {
-  conceptVersionLines,
-  conceptVersionsFromRows,
-  versionDate,
-  versionStatusLines,
-} from './versionStatus'
-
-describe('conceptVersionLines', () => {
-  it('describes a concept that is only published by its own timestamp', () => {
-    expect(
-      conceptVersionLines({
-        markers: ['published'],
-        node: {_createdAt: '2025-01-01T00:00:00Z', _updatedAt: '2025-11-17T10:00:00Z'},
-        publishedAt: undefined,
-      }),
-    ).toEqual([
-      {marker: 'published', title: 'Published', verb: 'Published', at: '2025-11-17T10:00:00Z'},
-    ])
-  })
-
-  // Read under drafts, a drafted concept's own timestamps are its draft's, so
-  // the published date comes from the published query.
-  it('dates a drafted concept’s published version from the published query, published first', () => {
-    expect(
-      conceptVersionLines({
-        markers: ['draft', 'published'],
-        node: {_createdAt: '2025-01-01T00:00:00Z', _updatedAt: '2026-02-08T09:00:00Z'},
-        publishedAt: '2025-11-17T10:00:00Z',
-      }),
-    ).toEqual([
-      {marker: 'published', title: 'Published', verb: 'Published', at: '2025-11-17T10:00:00Z'},
-      {marker: 'draft', title: 'Draft', verb: 'Edited', at: '2026-02-08T09:00:00Z'},
-    ])
-  })
-
-  // Studio's rule: a version never written since it was made was created.
-  it('calls a draft untouched since it was made created rather than edited', () => {
-    const [line] = conceptVersionLines({
-      markers: ['draft'],
-      node: {_createdAt: '2026-02-08T09:00:00Z', _updatedAt: '2026-02-08T09:00:00Z'},
-      publishedAt: undefined,
-    })
-    expect(line).toEqual({
-      marker: 'draft',
-      title: 'Draft',
-      verb: 'Created',
-      at: '2026-02-08T09:00:00Z',
-    })
-  })
-
-  it('leaves the date off a line it has no date for', () => {
-    const [line] = conceptVersionLines({markers: ['draft'], node: {}, publishedAt: undefined})
-    expect(line.at).toBeUndefined()
-  })
-
-  it('has no lines where there are no markers', () => {
-    expect(conceptVersionLines({markers: [], node: {}, publishedAt: undefined})).toEqual([])
-  })
-})
+import {conceptVersionsFromRows, versionDate, versionStatusLines} from './versionStatus'
 
 describe('versionStatusLines', () => {
   const release = (

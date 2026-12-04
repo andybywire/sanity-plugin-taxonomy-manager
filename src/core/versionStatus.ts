@@ -7,71 +7,8 @@ import {
   type VersionId,
 } from '@sanity/id-utils'
 
-import type {ConceptStatusMarker, VersionMarker} from './publicationStatus'
+import type {VersionMarker} from './publicationStatus'
 import {compareReleases, releaseTitle, type ReleaseSummary} from './releases'
-
-/**
- * One line of the Tree View's tooltip: a version of the concept, the marker
- * that stands for it beside the row, and when it was last written — the same
- * lines Studio's document lists show over their own publication dots.
- */
-export type VersionLine = {
-  marker: ConceptStatusMarker
-  title: 'Published' | 'Draft'
-  /** The word before the date: Studio's `document-status` phrasing. */
-  verb: 'Published' | 'Created' | 'Edited'
-  /** The version's `_updatedAt`, or undefined when the tree has not got it. */
-  at: string | undefined
-}
-
-/**
- * #### Concept Version Lines
- * The tooltip lines for a row, one per publication marker it draws, published
- * first — Studio's order.
- *
- * Where each date comes from is the subtle part. The tree is read under
- * drafts, so a row's own timestamps are its draft's when it has one and its
- * published document's when it does not. A drafted concept's published date
- * therefore comes from the published query (`publishedAt`); an undrafted one's
- * is its own.
- *
- * A published version reads `Published {date}`. Any other reads
- * `Created {date}` when it has not been written since it was made, and
- * `Edited {date}` otherwise — `getDocumentVersionStatusTimestampKey` in Studio.
- *
- * Pure: reads its arguments and returns the lines.
- */
-export function conceptVersionLines({
-  markers,
-  node,
-  publishedAt,
-}: {
-  markers: readonly ConceptStatusMarker[]
-  node: {_createdAt?: string; _updatedAt?: string}
-  /** The published version's date from the published query, if it answered. */
-  publishedAt: string | undefined
-}): VersionLine[] {
-  const drafted = markers.includes('draft')
-  const lines: VersionLine[] = []
-  if (markers.includes('published')) {
-    lines.push({
-      marker: 'published',
-      title: 'Published',
-      verb: 'Published',
-      at: drafted ? publishedAt : (publishedAt ?? node._updatedAt),
-    })
-  }
-  if (drafted) {
-    const untouched = !!node._createdAt && node._createdAt === node._updatedAt
-    lines.push({
-      marker: 'draft',
-      title: 'Draft',
-      verb: untouched ? 'Created' : 'Edited',
-      at: node._updatedAt,
-    })
-  }
-  return lines
-}
 
 /** When a version was made and last written: its `_createdAt` and `_updatedAt`. */
 export type VersionTimes = {createdAt?: string; updatedAt?: string}

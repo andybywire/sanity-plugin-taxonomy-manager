@@ -1,7 +1,8 @@
 import {useTheme_v2} from '@sanity/ui'
 import type {CSSProperties} from 'react'
 
-import type {ConceptStatusMarker} from '../../core/publicationStatus'
+import type {VersionMarker} from '../../core/publicationStatus'
+import {releaseTone, type ReleaseType} from '../../core/releases'
 
 /**
  * The `top concept` / `orphan` chip on a current row.
@@ -67,8 +68,8 @@ export type SelectedStyle = {
   label: CSSProperties
   /** On every chip in the row — `top concept`, `orphan`, `recommended`. */
   chip: CSSProperties
-  /** For `ConceptStatusMarkers`: the selected state's own dot palette. */
-  markers: Record<ConceptStatusMarker, string> | undefined
+  /** For `ConceptStatusMarkers`: the selected state's own badge palette. */
+  markers: Record<VersionMarker, string> | undefined
 }
 
 /**
@@ -101,7 +102,8 @@ export type SelectedStyle = {
  *   olive in dark — because the ring and the dot mean different things and a
  *   single foreground would merge them. Draft is caution and published is
  *   positive, as in `MARKER_STYLE`, read from the selected state instead of the
- *   enabled card.
+ *   enabled card. A release's glyph takes its tone's *icon* color from the
+ *   same palette, as `MARKER_STYLE` takes it from the card.
  */
 export function useSelectedStyle(selected: boolean): SelectedStyle {
   const {color} = useTheme_v2()
@@ -110,6 +112,9 @@ export function useSelectedStyle(selected: boolean): SelectedStyle {
   if (!colors) {
     return {button: undefined, label: {}, chip: {flexShrink: 0}, markers: undefined}
   }
+
+  // A release's type badges in one of these three tones (`releaseTone`).
+  const releaseIcon = (releaseType: ReleaseType) => colors.badge[releaseTone(releaseType)].icon
 
   return {
     button: {backgroundColor: colors.bg},
@@ -126,6 +131,9 @@ export function useSelectedStyle(selected: boolean): SelectedStyle {
     markers: {
       draft: colors.badge.caution.dot,
       published: colors.badge.positive.dot,
+      asap: releaseIcon('asap'),
+      scheduled: releaseIcon('scheduled'),
+      undecided: releaseIcon('undecided'),
     },
   }
 }

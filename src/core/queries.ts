@@ -160,27 +160,6 @@ export const inputBuilder = (): string => {
 }
 
 /**
- * #### Published Concepts Builder
- * The ids, among those asked about, that exist as published documents, each
- * with when its published version was last written — the date the Tree View's
- * tooltip gives as `Published {date}`. The tree cannot carry it: read under
- * drafts, a drafted concept's timestamps are its draft's.
- *
- * A second query rather than a field on the tree: GROQ cannot see outside the
- * perspective it runs under, and the tree runs under `drafts`, where every
- * concept resolves whether or not it was ever published. Run this one under
- * `published` and membership is the answer.
- *
- * Both halves are scoped to `$ids` — the ids the tree is actually showing —
- * so the listener wakes only for concepts on screen, and not at all while the
- * markers are gated off and the list is empty.
- */
-export const publishedConceptsBuilder = (): {fetch: string; listen: string} => ({
-  fetch: `*[_type == "skosConcept" && _id in $ids]{"id": _id, _updatedAt}`,
-  listen: `*[_type == "skosConcept" && _id in $ids]`,
-})
-
-/**
  * #### Concept Versions Builder
  * Every version of the concepts on screen — published, draft, and in each
  * release — with each version's timestamps: what the Tree View's markers and
@@ -205,9 +184,9 @@ export const publishedConceptsBuilder = (): {fetch: string; listen: string} => (
  *   folded into a constant: the plan scans every concept, and the result was
  *   wrong besides.
  *
- * So this sends `$ids` alone, as the usage and published-concepts watches do.
- * Those already reach the listener limit at roughly 350 concepts on screen;
- * this one adds nothing to it.
+ * So this sends `$ids` alone, as the usage watch does. That one already
+ * reaches the listener limit at roughly 350 concepts on screen; this one adds
+ * nothing to it.
  *
  * The suffix is the published id because the plugin's concept ids carry no
  * dots. A document id with a dot in it is private to Studio's own reads, and
@@ -298,9 +277,8 @@ export const TAGGED_RESOURCE_FILTER =
  * How many resources are tagged with each of the given concepts — the
  * governance view's rollup.
  *
- * Scoped to `$ids`, the ids the tree is already showing, exactly as
- * `publishedConceptsBuilder` is. An empty list is the off switch: the query
- * matches nothing and the listener never fires.
+ * Scoped to `$ids`, the ids the tree is already showing. An empty list is the
+ * off switch: the query matches nothing and the listener never fires.
  *
  * Run under the perspective the tree is rendering, which is what makes the
  * count simple. A perspective already collapses each document to one

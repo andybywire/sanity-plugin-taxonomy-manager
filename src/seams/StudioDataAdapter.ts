@@ -10,7 +10,6 @@ import type {
   ConceptTreeParams,
   ConceptUsageParams,
   ConceptVersionsParams,
-  PublishedConceptsParams,
   TaxonomyDataPort,
   WatchResult,
 } from '../core/ports'
@@ -21,7 +20,6 @@ import {
   conceptUsageBuilder,
   conceptVersionsBuilder,
   inputBuilder,
-  publishedConceptsBuilder,
   releasesBuilder,
   trunkBuilder,
 } from '../core/queries'
@@ -52,7 +50,6 @@ const MUTATION_API_VERSION = '2025-02-19'
 // Built once. `useListeningQuery` keys its subscription effect on the query
 // object's identity, so building it in the hook body would tear the listener
 // down and set it up again on every render.
-const PUBLISHED_CONCEPTS_QUERY = publishedConceptsBuilder()
 const CONCEPT_SEARCH_QUERY = conceptSearchBuilder()
 const CONCEPT_USAGE_QUERY = conceptUsageBuilder()
 const CONCEPT_VERSIONS_QUERY = conceptVersionsBuilder()
@@ -147,33 +144,6 @@ function useWatchTree(params: ConceptTreeParams): WatchResult<DocumentConcepts> 
   }
 }
 
-/** One published concept, as `publishedConceptsBuilder` projects it. */
-type PublishedConceptRow = {id: string; _updatedAt: string}
-
-function useWatchPublishedConcepts(
-  params: PublishedConceptsParams,
-): WatchResult<ReadonlyMap<string, string>> {
-  const {ids} = params
-  const result = useListeningQuery<PublishedConceptRow[]>(PUBLISHED_CONCEPTS_QUERY, {
-    // ListenQueryParams types values as scalars; GROQ takes an array here, and
-    // the same cast is made for the input tree's null branchId above.
-    params: {ids} as any,
-    options: {perspective: 'published'},
-  }) as {data: PublishedConceptRow[] | null; loading: boolean; error: unknown}
-
-  // A new Map per result, not per render: the row reads it on every pass.
-  const data = useMemo(
-    () => (result.data ? new Map(result.data.map((row) => [row.id, row._updatedAt])) : null),
-    [result.data],
-  )
-
-  return {
-    data,
-    loading: result.loading,
-    error: result.error ? (result.error as Error) : null,
-  }
-}
-
 function useWatchConceptVersions(
   params: ConceptVersionsParams,
 ): WatchResult<ReadonlyMap<string, ConceptVersions>> {
@@ -222,7 +192,7 @@ function useWatchConceptUsage(
   const {ids, perspective} = params
   const result = useListeningQuery<ConceptUsageRow[]>(CONCEPT_USAGE_QUERY, {
     // ListenQueryParams types values as scalars; GROQ takes an array here, the
-    // same cast the published-concepts watch and the input tree make.
+    // same cast the versions watch and the input tree make.
     params: {ids} as any,
     // The tree's perspective, mapped exactly as `useWatchTree` maps it, so a
     // count never describes a different world from the row it sits beside.
@@ -319,7 +289,6 @@ function useApplyConceptPlan(): (plan: ConceptPlan) => Promise<void> {
 export const studioDataAdapter: TaxonomyDataPort = {
   useWatchTree,
   useSearchConcepts,
-  useWatchPublishedConcepts,
   useWatchConceptVersions,
   useWatchReleases,
   useWatchConceptUsage,
