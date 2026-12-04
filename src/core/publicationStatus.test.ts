@@ -1,6 +1,11 @@
 import {describe, expect, it} from 'vitest'
 
-import {collectDraftConceptIds, conceptStatusMarkers, hasDraftVersion} from './publicationStatus'
+import {
+  collectDraftConceptIds,
+  conceptStatusMarkers,
+  hasDraftVersion,
+  markersForPerspective,
+} from './publicationStatus'
 
 describe('hasDraftVersion', () => {
   it('reads a draft original id as having a draft', () => {
@@ -47,6 +52,73 @@ describe('conceptStatusMarkers', () => {
     const second = conceptStatusMarkers({hasDraft: true, hasPublished: true})
 
     expect(first).toBe(second)
+  })
+})
+
+describe('markersForPerspective', () => {
+  // Studio's rule (`resolveDocumentStatusIcons`, sanity 6.20): the drafts and
+  // published views describe a document's draft and published versions; a
+  // release describes membership in that release, and nothing else.
+  const facts = {
+    hasDraft: true,
+    hasPublished: true,
+    inSelectedRelease: false,
+    selectedReleaseType: undefined,
+  }
+
+  it('draws the publication markers in the drafts view', () => {
+    expect(markersForPerspective({...facts, perspective: undefined})).toEqual([
+      'draft',
+      'published',
+    ])
+  })
+
+  it('draws the same publication markers in the published view, as Studio does', () => {
+    expect(markersForPerspective({...facts, perspective: 'published'})).toEqual([
+      'draft',
+      'published',
+    ])
+  })
+
+  it('draws the release’s type alone for a concept with a version in the selected release', () => {
+    expect(
+      markersForPerspective({
+        ...facts,
+        perspective: 'rAsap',
+        inSelectedRelease: true,
+        selectedReleaseType: 'asap',
+      }),
+    ).toEqual(['asap'])
+    expect(
+      markersForPerspective({
+        ...facts,
+        perspective: 'rSchd',
+        inSelectedRelease: true,
+        selectedReleaseType: 'scheduled',
+      }),
+    ).toEqual(['scheduled'])
+  })
+
+  it('draws nothing in a release for a concept with no version in it, drafted or not', () => {
+    expect(
+      markersForPerspective({...facts, perspective: 'rAsap', selectedReleaseType: 'asap'}),
+    ).toEqual([])
+  })
+
+  it('draws nothing until the selected release’s type is known, rather than guess an icon', () => {
+    expect(
+      markersForPerspective({...facts, perspective: 'rAsap', inSelectedRelease: true}),
+    ).toEqual([])
+  })
+
+  it('returns the same array for the same outcome, so a row can render it directly', () => {
+    const inRelease = {
+      ...facts,
+      perspective: 'rAsap',
+      inSelectedRelease: true,
+      selectedReleaseType: 'asap' as const,
+    }
+    expect(markersForPerspective(inRelease)).toBe(markersForPerspective(inRelease))
   })
 })
 

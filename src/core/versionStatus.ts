@@ -1,4 +1,5 @@
-import type {ConceptStatusMarker} from './publicationStatus'
+import type {ConceptStatusMarker, VersionMarker} from './publicationStatus'
+import {compareReleases, releaseTitle, type ReleaseSummary} from './releases'
 
 /**
  * One line of the Tree View's tooltip: a version of the concept, the marker
@@ -58,6 +59,112 @@ export function conceptVersionLines({
       title: 'Draft',
       verb: untouched ? 'Created' : 'Edited',
       at: node._updatedAt,
+    })
+  }
+  return lines
+}
+
+/** When a version was made and last written: its `_createdAt` and `_updatedAt`. */
+export type VersionTimes = {createdAt?: string; updatedAt?: string}
+
+/**
+ * Every version of one concept that exists: its published document, its
+ * draft, and its version in each release that has one — each with its own
+ * timestamps. The shape the version data arrives in, whatever perspective the
+ * tree is rendering, since the tooltip lists all of them in all of them.
+ */
+export type ConceptVersions = {
+  published?: VersionTimes
+  draft?: VersionTimes
+  /** Release versions, each named by its release: the `<name>` in `versions.<name>.<id>`. */
+  releases?: ReadonlyArray<VersionTimes & {release: string}>
+}
+
+/**
+ * One line of the Tree View's tooltip, for any kind of version — the lines
+ * Studio's `DocumentVersionsStatus` draws.
+ */
+export type VersionStatusLine = {
+  /** Unique within a concept's lines: `published`, `draft`, or `release:<name>`. */
+  key: string
+  marker: VersionMarker
+  /** `Published`, `Draft`, or the release's title as Studio shows it. */
+  title: string
+  /** The whole title, which differs from `title` only when a release's was cut. */
+  fullTitle: string
+  /** The word before the date: Studio's `document-status` phrasing. */
+  verb: 'Published' | 'Created' | 'Edited'
+  /** The version's `_updatedAt`, or undefined when it is not known. */
+  at: string | undefined
+}
+
+/** `Created` for a version not written since it was made, `Edited` otherwise. */
+function createdOrEdited(times: VersionTimes): 'Created' | 'Edited' {
+  return times.createdAt && times.createdAt === times.updatedAt ? 'Created' : 'Edited'
+}
+
+/**
+ * #### Version Status Lines
+ * The tooltip lines for a concept: one per version that exists, published
+ * first, then the draft, then each release version in the order Studio lists
+ * releases ({@link compareReleases}). The same lines in every perspective —
+ * Studio's tooltip lists every version wherever it is opened, and only the
+ * markers beside the row change with the perspective.
+ *
+ * A published version reads `Published {date}`. Any other reads
+ * `Created {date}` when it has not been written since it was made, and
+ * `Edited {date}` otherwise — `getDocumentVersionStatusTimestampKey` in Studio.
+ * Concepts are never live-edit, so a published version is always `Published`.
+ *
+ * A release version is listed only when its release is among the active ones
+ * in `releases` and has a type. Studio lists active releases only, and a
+ * version whose release is not known, or has no type, has no glyph to draw it
+ * with. Studio sets the type on every release it makes.
+ *
+ * Pure: reads its arguments and returns the lines.
+ */
+export function versionStatusLines({
+  versions,
+  releases,
+}: {
+  versions: ConceptVersions
+  /** The active releases, by name. */
+  releases: ReadonlyMap<string, ReleaseSummary>
+}): VersionStatusLine[] {
+  const lines: VersionStatusLine[] = []
+  if (versions.published) {
+    lines.push({
+      key: 'published',
+      marker: 'published',
+      title: 'Published',
+      fullTitle: 'Published',
+      verb: 'Published',
+      at: versions.published.updatedAt,
+    })
+  }
+  if (versions.draft) {
+    lines.push({
+      key: 'draft',
+      marker: 'draft',
+      title: 'Draft',
+      fullTitle: 'Draft',
+      verb: createdOrEdited(versions.draft),
+      at: versions.draft.updatedAt,
+    })
+  }
+  const inReleases = (versions.releases ?? [])
+    .flatMap((version) => {
+      const release = releases.get(version.release)
+      return release?.releaseType ? [{version, release, releaseType: release.releaseType}] : []
+    })
+    .sort((a, b) => compareReleases(a.release, b.release))
+  for (const {version, release, releaseType} of inReleases) {
+    lines.push({
+      key: `release:${release.name}`,
+      marker: releaseType,
+      ...releaseTitle(release.title),
+      verb: createdOrEdited(version),
+      at: version.updatedAt,
     })
   }
   return lines

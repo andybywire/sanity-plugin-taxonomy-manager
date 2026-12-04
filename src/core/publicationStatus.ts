@@ -2,6 +2,9 @@ import {DocumentId, isDraftId} from '@sanity/id-utils'
 
 import type {ChildConceptTerm, DocumentConcepts} from '../types'
 
+import type {TaxonomyPerspective} from './ports'
+import type {ReleaseType} from './releases'
+
 /**
  * One glyph beside a row: the caution ring for a draft, the positive dot for a
  * published version. Named for what they mean, not what they look like — the
@@ -65,6 +68,68 @@ export function conceptStatusMarkers({
   if (hasPublished) return PUBLISHED_ONLY
   if (hasDraft) return DRAFT_ONLY
   return NEITHER
+}
+
+/**
+ * A version in a release, drawn as that release's type: a bolt for ASAP, a
+ * clock for scheduled, a dot for undecided. Named for the release type rather
+ * than the glyph, as the publication markers are.
+ */
+export type ReleaseMarker = ReleaseType
+
+/** Any glyph beside a row: a publication marker, or a release's. */
+export type VersionMarker = ConceptStatusMarker | ReleaseMarker
+
+// One shared array per release outcome, for the reason the publication
+// outcomes are shared: a row renders the result without its identity changing.
+const RELEASE_MARKERS: Record<ReleaseType, readonly ReleaseMarker[]> = {
+  asap: Object.freeze(['asap'] as const),
+  scheduled: Object.freeze(['scheduled'] as const),
+  undecided: Object.freeze(['undecided'] as const),
+}
+
+/**
+ * #### Markers For Perspective
+ * Which glyphs a row shows in the perspective the tree is rendering.
+ *
+ * Studio's rule, from `resolveDocumentStatusIcons` (sanity 6.20), which splits
+ * the same way. The drafts and published views describe a concept's draft and
+ * published versions: {@link conceptStatusMarkers}. A release describes
+ * membership in that release and nothing else: its type's marker when the
+ * concept has a version in it, and no marker when it has none, whatever its
+ * draft and published versions are doing. The published view is not where
+ * the plugin used to stop: Studio draws the dots there too.
+ *
+ * Nothing is drawn in a release until the release's type is known, which
+ * arrives with the release documents rather than with the tree. Guessing would
+ * draw the wrong glyph and then swap it.
+ *
+ * Takes facts, not documents, so a row can supply them from whatever it has
+ * already: a concept's `_originalId` says whether it has a draft, or a version
+ * in the selected release, before any other query lands.
+ *
+ * Pure: reads its argument and returns one of the shared arrays.
+ */
+export function markersForPerspective({
+  perspective,
+  hasDraft,
+  hasPublished,
+  inSelectedRelease,
+  selectedReleaseType,
+}: {
+  perspective: TaxonomyPerspective
+  hasDraft: boolean
+  hasPublished: boolean
+  /** Whether the concept has a version in the selected release. */
+  inSelectedRelease: boolean
+  /** The selected release's type, once its document has been read. */
+  selectedReleaseType: ReleaseType | undefined
+}): readonly VersionMarker[] {
+  if (perspective === undefined || perspective === 'published') {
+    return conceptStatusMarkers({hasDraft, hasPublished})
+  }
+  if (!inSelectedRelease || !selectedReleaseType) return NEITHER
+  return RELEASE_MARKERS[selectedReleaseType]
 }
 
 /**

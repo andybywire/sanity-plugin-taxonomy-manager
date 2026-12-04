@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest'
 
-import {conceptVersionLines, versionDate} from './versionStatus'
+import type {ReleaseSummary} from './releases'
+import {conceptVersionLines, versionDate, versionStatusLines} from './versionStatus'
 
 describe('conceptVersionLines', () => {
   it('describes a concept that is only published by its own timestamp', () => {
@@ -52,6 +53,115 @@ describe('conceptVersionLines', () => {
 
   it('has no lines where there are no markers', () => {
     expect(conceptVersionLines({markers: [], node: {}, publishedAt: undefined})).toEqual([])
+  })
+})
+
+describe('versionStatusLines', () => {
+  const release = (
+    name: string,
+    releaseType: ReleaseSummary['releaseType'],
+    overrides: Partial<ReleaseSummary> = {},
+  ): [string, ReleaseSummary] => [
+    name,
+    {
+      name,
+      title: name,
+      releaseType,
+      createdAt: '2026-01-01T00:00:00Z',
+      publishAt: undefined,
+      intendedPublishAt: undefined,
+      ...overrides,
+    },
+  ]
+  const releases = new Map([
+    release('rAsap', 'asap', {title: 'Anthropology refresh'}),
+    release('rSchd', 'scheduled', {title: 'Grade band rework', intendedPublishAt: '2027-01-15'}),
+    release('rUndc', 'undecided', {title: 'Life sciences cleanup'}),
+  ])
+
+  it('lists published, then draft, then each release — Studio’s order', () => {
+    const lines = versionStatusLines({
+      versions: {
+        published: {createdAt: '2023-05-29T00:00:00Z', updatedAt: '2025-11-17T10:00:00Z'},
+        draft: {createdAt: '2026-02-08T09:00:00Z', updatedAt: '2026-02-09T09:00:00Z'},
+        releases: [
+          {release: 'rAsap', createdAt: '2023-05-29T00:00:00Z', updatedAt: '2026-12-04T19:00:00Z'},
+          {release: 'rUndc', createdAt: '2023-05-29T00:00:00Z', updatedAt: '2026-12-04T18:00:00Z'},
+          {release: 'rSchd', createdAt: '2023-05-29T00:00:00Z', updatedAt: '2026-12-04T17:00:00Z'},
+        ],
+      },
+      releases,
+    })
+
+    expect(lines.map((line) => [line.marker, line.title])).toEqual([
+      ['published', 'Published'],
+      ['draft', 'Draft'],
+      ['undecided', 'Life sciences cleanup'],
+      ['scheduled', 'Grade band rework'],
+      ['asap', 'Anthropology refresh'],
+    ])
+  })
+
+  it('dates a published version as published, and any other by created or edited', () => {
+    const [published, draft, inRelease] = versionStatusLines({
+      versions: {
+        published: {createdAt: '2023-05-29T00:00:00Z', updatedAt: '2025-11-17T10:00:00Z'},
+        draft: {createdAt: '2026-02-08T09:00:00Z', updatedAt: '2026-02-08T09:00:00Z'},
+        releases: [
+          {release: 'rAsap', createdAt: '2023-05-29T00:00:00Z', updatedAt: '2026-12-04T19:00:00Z'},
+        ],
+      },
+      releases,
+    })
+
+    expect(published).toMatchObject({verb: 'Published', at: '2025-11-17T10:00:00Z'})
+    expect(draft).toMatchObject({verb: 'Created', at: '2026-02-08T09:00:00Z'})
+    expect(inRelease).toMatchObject({verb: 'Edited', at: '2026-12-04T19:00:00Z'})
+  })
+
+  // Two versions in releases of one type share a marker, so the marker cannot
+  // be the line's identity.
+  it('keys each line uniquely, even when two releases share a type', () => {
+    const lines = versionStatusLines({
+      versions: {
+        releases: [
+          {release: 'rAsap', updatedAt: '2026-12-04T19:00:00Z'},
+          {release: 'rAsap2', updatedAt: '2026-12-04T19:00:00Z'},
+        ],
+      },
+      releases: new Map([...releases, release('rAsap2', 'asap')]),
+    })
+
+    expect(lines.map((line) => line.marker)).toEqual(['asap', 'asap'])
+    expect(new Set(lines.map((line) => line.key)).size).toBe(2)
+  })
+
+  // Studio lists only active releases. A version whose release the plugin does
+  // not know has no title, type or icon to draw.
+  it('leaves out a version whose release is not among the active ones', () => {
+    const lines = versionStatusLines({
+      versions: {
+        published: {updatedAt: '2025-11-17T10:00:00Z'},
+        releases: [{release: 'rGone', updatedAt: '2026-12-04T19:00:00Z'}],
+      },
+      releases,
+    })
+
+    expect(lines.map((line) => line.key)).toEqual(['published'])
+  })
+
+  it('carries a long release title cut, with the whole of it alongside', () => {
+    const long = 'A release title that runs on well past the fifty character mark'
+    const [line] = versionStatusLines({
+      versions: {releases: [{release: 'rLong', updatedAt: '2026-12-04T19:00:00Z'}]},
+      releases: new Map([release('rLong', 'undecided', {title: long})]),
+    })
+
+    expect(line).toMatchObject({title: `${long.slice(0, 50)}…`, fullTitle: long})
+  })
+
+  it('has no lines for a concept with no versions', () => {
+    expect(versionStatusLines({versions: {}, releases})).toEqual([])
   })
 })
 
