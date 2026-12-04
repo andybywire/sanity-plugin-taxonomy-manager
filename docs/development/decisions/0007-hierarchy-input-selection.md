@@ -135,6 +135,9 @@ over a muted `Published {date}`, `Edited {date}`, or `Created {date}` for a vers
 since it was made, each beside its marker. Where no dots are drawn, a release or the published
 view, the tooltip stays `View "X"`. Release versions are left out on purpose: releases want a
 validation pass of their own across the plugin, and this was not the place to start it.
+*[ADR 0008](0008-releases-across-the-plugin.md) is that pass: the tooltip now lists every
+version, release versions included, in every perspective, from a version watch that replaces the
+published-concepts query described below.*
 
 The dates need two queries' worth of data. The tree is read under drafts, so a row's own
 timestamps are its draft's when it has one: the tree queries now project `_createdAt` and
@@ -182,9 +185,11 @@ times:
   `selectConcept` now also receives the tree's labels — both additive.
 - **The data port changed shape** in one place: `useWatchPublishedConcepts` returns a
   `ReadonlyMap<string, string>`. The port is internal; `FakeDataPort` takes the dates as
-  `publishedAt`.
+  `publishedAt`. *Since retired, with `publishedAt`, by
+  [ADR 0008](0008-releases-across-the-plugin.md)'s version watch.*
 - **`TreeView`'s `inputComponent` branch is no longer used inside the plugin** — the input renders
   `InputHierarchy` directly. It stays, as public API.
 - **Open:** the public `HierarchyInput`; the Move dialog's tooltip reading `Move to "X"`
   ([#164](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/164)); release
-  versions in the Tree View tooltip, with the wider release pass; and Studio's own search box.
+  versions in the Tree View tooltip, with the wider release pass (*done:
+  [ADR 0008](0008-releases-across-the-plugin.md)*); and Studio's own search box.

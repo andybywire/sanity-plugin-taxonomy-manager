@@ -160,24 +160,86 @@ export const inputBuilder = (): string => {
 }
 
 /**
- * #### Published Concepts Builder
- * The ids, among those asked about, that exist as published documents, each
- * with when its published version was last written — the date the Tree View's
- * tooltip gives as `Published {date}`. The tree cannot carry it: read under
- * drafts, a drafted concept's timestamps are its draft's.
+ * #### Concept Versions Builder
+ * Every version of the concepts on screen — published, draft, and in each
+ * release — with each version's timestamps: what the Tree View's markers and
+ * tooltip describe. Run under `raw`, since every version is the question and
+ * any perspective would collapse them to one.
  *
- * A second query rather than a field on the tree: GROQ cannot see outside the
- * perspective it runs under, and the tree runs under `drafts`, where every
- * concept resolves whether or not it was ever published. Run this one under
- * `published` and membership is the answer.
+ * **The shape was measured, against two others** (`explain=true`, dev dataset,
+ * 24 concepts, 3 releases):
  *
- * Both halves are scoped to `$ids` — the ids the tree is actually showing —
- * so the listener wakes only for concepts on screen, and not at all while the
- * markers are gated off and the list is empty.
+ * - **This one** pushes the type and all three id clauses into one indexed
+ *   `Fetch`: the concepts on screen by id, and every concept draft and version
+ *   by path. Only the suffix test runs as a `FilterStep`, over what the paths
+ *   fetched. Its cost follows how many concepts are drafted or in a release,
+ *   not the size of the dataset.
+ * - **An explicit list** of every candidate id (`$ids`, their drafts, and
+ *   `versions.<release>.<id>` for each release) pushes down completely, and
+ *   cannot be used. A listener's parameters ride in its URL, which
+ *   `@sanity/client` caps at 14,800 characters ("Query too large for
+ *   listener"); at about 41 encoded characters an id, the list fails with
+ *   fifty concepts on screen across five releases.
+ * - **Building that list in GROQ** from `$ids` and the release names is not
+ *   folded into a constant: the plan scans every concept, and the result was
+ *   wrong besides.
+ *
+ * So this sends `$ids` alone, as the usage watch does. That one already
+ * reaches the listener limit at roughly 350 concepts on screen; this one adds
+ * nothing to it.
+ *
+ * The suffix is the published id because the plugin's concept ids carry no
+ * dots. A document id with a dot in it is private to Studio's own reads, and
+ * the plugin never makes one.
+ *
+ * The listener cannot use the suffix test, so it listens a little wider: any
+ * concept draft or version, and the published concepts on screen. A refetch it
+ * did not need costs one cheap query; a mutation it missed would leave a
+ * marker wrong.
+ *
+ * **An empty `$ids` is an off switch only because of the guard in front.**
+ * The other id-scoped watches match `_id in $ids` alone, so an empty list
+ * silences them by itself. This one matches drafts and versions by path too:
+ * without the guard, an empty list would still fetch every concept draft and
+ * version to filter them down to nothing, and its listener would wake on every
+ * concept edit in the dataset. `count($ids) > 0` depends on the parameter
+ * alone, and the planner folds it to a literal before it reaches the index:
+ * measured, the fetch filter reads `false AND …` and returns nothing, and the
+ * listen endpoint accepts the same guard.
  */
-export const publishedConceptsBuilder = (): {fetch: string; listen: string} => ({
-  fetch: `*[_type == "skosConcept" && _id in $ids]{"id": _id, _updatedAt}`,
-  listen: `*[_type == "skosConcept" && _id in $ids]`,
+export const conceptVersionsBuilder = (): {fetch: string; listen: string} => ({
+  fetch: `*[count($ids) > 0 && _type == "skosConcept"
+    && (_id in $ids || _id in path("drafts.**") || _id in path("versions.**"))
+    && (_id in $ids || string::split(_id, ".")[-1] in $ids)
+  ]{_id, _createdAt, _updatedAt}`,
+  listen: `*[count($ids) > 0 && _type == "skosConcept" && (_id in $ids || _id in path("drafts.**") || _id in path("versions.**"))]`,
+})
+
+/**
+ * #### Releases Builder
+ * The active Content Releases, with what the Tree View needs to name, order
+ * and draw them: title, type, and the dates Studio orders by.
+ *
+ * Active as Studio's `useActiveReleases` counts it: not archived and not
+ * published. Agent bundles are left out — releases named `agent-…`, which
+ * Studio keeps out of its version tooltip as well.
+ *
+ * Release documents are system documents (`_.releases.<name>`), read under
+ * `raw`. The name is derived from the id in the core, by `releasesFromRows`.
+ */
+export const releasesBuilder = (): {fetch: string; listen: string} => ({
+  fetch: `*[_type == "system.release"
+    && !(state in ["archived", "published"])
+    && !string::startsWith(_id, "_.releases.agent-")
+  ]{
+    _id,
+    _createdAt,
+    publishAt,
+    "title": metadata.title,
+    "releaseType": metadata.releaseType,
+    "intendedPublishAt": metadata.intendedPublishAt
+  }`,
+  listen: `*[_type == "system.release"]`,
 })
 
 /**
@@ -215,9 +277,8 @@ export const TAGGED_RESOURCE_FILTER =
  * How many resources are tagged with each of the given concepts — the
  * governance view's rollup.
  *
- * Scoped to `$ids`, the ids the tree is already showing, exactly as
- * `publishedConceptsBuilder` is. An empty list is the off switch: the query
- * matches nothing and the listener never fires.
+ * Scoped to `$ids`, the ids the tree is already showing. An empty list is the
+ * off switch: the query matches nothing and the listener never fires.
  *
  * Run under the perspective the tree is rendering, which is what makes the
  * count simple. A perspective already collapses each document to one

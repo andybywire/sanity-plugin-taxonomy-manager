@@ -26,6 +26,7 @@ describe('planCreateConcept', () => {
     expect(
       planCreateConcept({
         scheme: scheme('scheme-1'),
+        perspective: undefined,
         conceptType: 'topConcept',
         newConceptUuid: 'new-1',
         conceptId: 'abc123',
@@ -60,6 +61,7 @@ describe('planCreateConcept', () => {
   it('plans a child concept on a draft scheme with a published broader (strong broader ref)', () => {
     const plan = planCreateConcept({
       scheme: scheme('drafts.scheme-1'),
+      perspective: undefined,
       conceptType: 'concept',
       broaderConcept: {id: 'broader-1', _originalId: 'broader-1'},
       newConceptUuid: 'new-2',
@@ -78,7 +80,8 @@ describe('planCreateConcept', () => {
 
   it('plans a child concept in a release with a draft broader (weak broader ref)', () => {
     const plan = planCreateConcept({
-      scheme: scheme('versions.rel1.scheme-1'),
+      scheme: scheme('scheme-1'),
+      perspective: 'rel1',
       conceptType: 'concept',
       broaderConcept: {id: 'broader-2', _originalId: 'drafts.broader-2'},
       newConceptUuid: 'new-3',
@@ -106,6 +109,7 @@ describe('planRemoveConcept', () => {
     expect(
       planRemoveConcept({
         scheme: scheme('scheme-1'),
+        perspective: undefined,
         conceptRef: 'concept-9',
         conceptType: 'topConcept',
       }),
@@ -118,7 +122,8 @@ describe('planRemoveConcept', () => {
 
   it('plans removal of a concept from a scheme in a release (version target)', () => {
     const plan = planRemoveConcept({
-      scheme: scheme('versions.rel1.scheme-1'),
+      scheme: scheme('scheme-1'),
+      perspective: 'rel1',
       conceptRef: 'concept-9',
       conceptType: 'concept',
     })
@@ -132,6 +137,7 @@ describe('planMoveConcept', () => {
     expect(
       planMoveConcept({
         scheme: scheme('scheme-1'),
+        perspective: undefined,
         concept: {id: 'falcons'},
         fromParentId: 'birds',
         toParent: {id: 'mammals', _originalId: 'mammals'},
@@ -152,7 +158,8 @@ describe('planMoveConcept', () => {
 
   it('plans a move in a release against the version of the concept', () => {
     const plan = planMoveConcept({
-      scheme: scheme('versions.rel1.scheme-1'),
+      scheme: scheme('scheme-1'),
+      perspective: 'rel1',
       concept: {id: 'falcons'},
       fromParentId: 'birds',
       toParent: {id: 'mammals', _originalId: 'mammals'},
@@ -164,6 +171,7 @@ describe('planMoveConcept', () => {
   it('weakens the new broader reference when the new parent is not published yet', () => {
     const plan = planMoveConcept({
       scheme: scheme('scheme-1'),
+      perspective: undefined,
       concept: {id: 'falcons'},
       fromParentId: 'birds',
       toParent: {id: 'mammals', _originalId: 'drafts.mammals'},
@@ -181,6 +189,7 @@ describe('planMoveConcept', () => {
   it('normalizes every id to its published form, on both sides of the patch', () => {
     const plan = planMoveConcept({
       scheme: scheme('scheme-1'),
+      perspective: undefined,
       concept: {id: 'drafts.falcons'},
       fromParentId: 'drafts.birds',
       toParent: {id: 'drafts.mammals', _originalId: 'drafts.mammals'},
@@ -194,6 +203,7 @@ describe('planMoveConcept', () => {
   it('falls back to the concept id when the new parent carries no _originalId', () => {
     const plan = planMoveConcept({
       scheme: scheme('scheme-1'),
+      perspective: undefined,
       concept: {id: 'falcons'},
       fromParentId: 'birds',
       toParent: {id: 'mammals'},
@@ -208,6 +218,7 @@ describe('planMoveConcept, out of the hierarchy', () => {
     expect(
       planMoveConcept({
         scheme: scheme('scheme-1'),
+        perspective: undefined,
         concept: {id: 'falcons'},
         fromParentId: 'birds',
         toParent: null,
@@ -222,7 +233,8 @@ describe('planMoveConcept, out of the hierarchy', () => {
 
   it('targets the release version when the scheme is being edited in one', () => {
     const plan = planMoveConcept({
-      scheme: scheme('versions.rel1.scheme-1'),
+      scheme: scheme('scheme-1'),
+      perspective: 'rel1',
       concept: {id: 'falcons'},
       fromParentId: 'birds',
       toParent: null,
@@ -237,6 +249,7 @@ describe('planMoveConcept, from outside the hierarchy', () => {
     expect(
       planMoveConcept({
         scheme: scheme('scheme-1'),
+        perspective: undefined,
         concept: {id: 'unfiled'},
         fromParentId: null,
         toParent: {id: 'mammals', _originalId: 'mammals'},
@@ -261,6 +274,7 @@ describe('planSetTopConcept', () => {
     expect(
       planSetTopConcept({
         scheme: scheme('scheme-1'),
+        perspective: undefined,
         concept: {id: 'concept-1', _originalId: 'concept-1'},
         isTopConcept: true,
         referenceKey: 'ref-key',
@@ -283,6 +297,7 @@ describe('planSetTopConcept', () => {
     expect(
       planSetTopConcept({
         scheme: scheme('scheme-1'),
+        perspective: undefined,
         concept: {id: 'concept-1', _originalId: 'concept-1'},
         isTopConcept: false,
         referenceKey: 'ref-key',
@@ -300,6 +315,7 @@ describe('planSetTopConcept', () => {
     expect(
       planSetTopConcept({
         scheme: scheme('scheme-1'),
+        perspective: undefined,
         concept: {id: 'concept-1', _originalId: 'drafts.concept-1'},
         isTopConcept: true,
         referenceKey: 'ref-key',
@@ -316,7 +332,8 @@ describe('planSetTopConcept', () => {
   it('targets the release version when the scheme is being edited in one', () => {
     expect(
       planSetTopConcept({
-        scheme: scheme('versions.autumn.scheme-1'),
+        scheme: scheme('scheme-1'),
+        perspective: 'autumn',
         concept: {id: 'concept-1', _originalId: 'versions.autumn.concept-1'},
         isTopConcept: true,
         referenceKey: 'ref-key',
@@ -328,6 +345,7 @@ describe('planSetTopConcept', () => {
     expect(
       planSetTopConcept({
         scheme: scheme('scheme-1'),
+        perspective: undefined,
         concept: {id: 'drafts.concept-1', _originalId: 'drafts.concept-1'},
         isTopConcept: true,
         referenceKey: 'ref-key',
@@ -343,6 +361,7 @@ describe('planInsertConcept', () => {
     expect(
       planInsertConcept({
         scheme: scheme('scheme-1'),
+        perspective: undefined,
         concept,
         broaderConcept: {id: 'parent-1', _originalId: 'parent-1'},
         schemeKey: 'scheme-key',
@@ -378,6 +397,7 @@ describe('planInsertConcept', () => {
     expect(
       planInsertConcept({
         scheme: scheme('scheme-1'),
+        perspective: undefined,
         concept: {id: 'concept-1', _originalId: 'drafts.concept-1'},
         broaderConcept: {id: 'parent-1', _originalId: 'parent-1'},
         schemeKey: 'scheme-key',
@@ -396,6 +416,7 @@ describe('planInsertConcept', () => {
     expect(
       planInsertConcept({
         scheme: scheme('scheme-1'),
+        perspective: undefined,
         concept,
         broaderConcept: {id: 'parent-1', _originalId: 'drafts.parent-1'},
         schemeKey: 'scheme-key',
@@ -408,7 +429,8 @@ describe('planInsertConcept', () => {
     // The edit action reaches a version through `versionId`, creating it from
     // the published document, so a child insert is no longer drafts-only.
     const plan = planInsertConcept({
-      scheme: scheme('versions.autumn.scheme-1'),
+      scheme: scheme('scheme-1'),
+      perspective: 'autumn',
       concept,
       broaderConcept: {id: 'parent-1', _originalId: 'parent-1'},
       schemeKey: 'scheme-key',
@@ -422,6 +444,7 @@ describe('planInsertConcept', () => {
   it('normalizes draft ids to published ones in both references', () => {
     const plan = planInsertConcept({
       scheme: scheme('scheme-1'),
+      perspective: undefined,
       concept: {id: 'drafts.concept-1', _originalId: 'drafts.concept-1'},
       broaderConcept: {id: 'drafts.parent-1', _originalId: 'drafts.parent-1'},
       schemeKey: 'scheme-key',
@@ -439,6 +462,7 @@ describe('planInsertRootConcept', () => {
     expect(
       planInsertRootConcept({
         scheme: scheme('scheme-1'),
+        perspective: undefined,
         concept: {id: 'concept-1', _originalId: 'concept-1'},
         conceptType: 'topConcept',
         referenceKey: 'ref-key',
@@ -455,6 +479,7 @@ describe('planInsertRootConcept', () => {
     expect(
       planInsertRootConcept({
         scheme: scheme('scheme-1'),
+        perspective: undefined,
         concept: {id: 'concept-1', _originalId: 'concept-1'},
         conceptType: 'concept',
         referenceKey: 'ref-key',
@@ -465,7 +490,8 @@ describe('planInsertRootConcept', () => {
   it('targets the release version, since only the scheme is written', () => {
     expect(
       planInsertRootConcept({
-        scheme: scheme('versions.autumn.scheme-1'),
+        scheme: scheme('scheme-1'),
+        perspective: 'autumn',
         concept: {id: 'concept-1', _originalId: 'versions.autumn.concept-1'},
         conceptType: 'topConcept',
         referenceKey: 'ref-key',
@@ -477,6 +503,7 @@ describe('planInsertRootConcept', () => {
     expect(
       planInsertRootConcept({
         scheme: scheme('scheme-1'),
+        perspective: undefined,
         concept: {id: 'concept-1', _originalId: 'drafts.concept-1'},
         conceptType: 'topConcept',
         referenceKey: 'ref-key',
@@ -489,6 +516,7 @@ describe('conceptPlanEdits', () => {
   it('creates the concept before the scheme learns to reference it', () => {
     const plan = planCreateConcept({
       scheme: scheme('scheme-1'),
+      perspective: undefined,
       conceptType: 'topConcept',
       newConceptUuid: 'new-1',
       conceptId: 'abc123',
@@ -512,7 +540,8 @@ describe('conceptPlanEdits', () => {
 
   it('names the version document when the create happens in a release', () => {
     const plan = planCreateConcept({
-      scheme: scheme('versions.rel1.scheme-1'),
+      scheme: scheme('scheme-1'),
+      perspective: 'rel1',
       conceptType: 'concept',
       newConceptUuid: 'new-1',
       conceptId: 'abc123',
@@ -533,6 +562,7 @@ describe('conceptPlanEdits', () => {
       conceptPlanEdits(
         planRemoveConcept({
           scheme: scheme('scheme-1'),
+          perspective: undefined,
           conceptRef: 'concept-9',
           conceptType: 'topConcept',
         }),
@@ -552,6 +582,7 @@ describe('conceptPlanEdits', () => {
     // can empty the old reference out and append the new one after it.
     const plan = planMoveConcept({
       scheme: scheme('scheme-1'),
+      perspective: undefined,
       concept: {id: 'falcons'},
       fromParentId: 'birds',
       toParent: {id: 'mammals', _originalId: 'mammals'},
@@ -577,6 +608,7 @@ describe('conceptPlanEdits', () => {
   it('omits the insert entirely when the broader term is simply dropped', () => {
     const plan = planMoveConcept({
       scheme: scheme('scheme-1'),
+      perspective: undefined,
       concept: {id: 'falcons'},
       fromParentId: 'birds',
       toParent: null,
@@ -590,6 +622,7 @@ describe('conceptPlanEdits', () => {
   it('omits the unset entirely when an orphan is given a broader term', () => {
     const plan = planMoveConcept({
       scheme: scheme('scheme-1'),
+      perspective: undefined,
       concept: {id: 'unfiled'},
       fromParentId: null,
       toParent: {id: 'mammals', _originalId: 'mammals'},
@@ -609,6 +642,7 @@ describe('conceptPlanEdits', () => {
   it('moves a reference between the two scheme arrays in one patch', () => {
     const plan = planSetTopConcept({
       scheme: scheme('scheme-1'),
+      perspective: undefined,
       concept: {id: 'concept-1', _originalId: 'concept-1'},
       isTopConcept: true,
       referenceKey: 'ref-key',
@@ -630,6 +664,7 @@ describe('conceptPlanEdits', () => {
   it('writes the scheme and the inserted concept as one atomic pair', () => {
     const plan = planInsertConcept({
       scheme: scheme('scheme-1'),
+      perspective: undefined,
       concept: {id: 'concept-1', _originalId: 'concept-1'},
       broaderConcept: {id: 'parent-1', _originalId: 'parent-1'},
       schemeKey: 'scheme-key',
@@ -659,7 +694,8 @@ describe('conceptPlanEdits', () => {
 
   it('appends to the scheme alone for a root insert', () => {
     const plan = planInsertRootConcept({
-      scheme: scheme('versions.autumn.scheme-1'),
+      scheme: scheme('scheme-1'),
+      perspective: 'autumn',
       concept: {id: 'concept-1', _originalId: 'concept-1'},
       conceptType: 'topConcept',
       referenceKey: 'ref-key',

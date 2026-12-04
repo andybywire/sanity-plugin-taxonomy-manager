@@ -5,8 +5,9 @@ import {
   conceptSearchBuilder,
   conceptUseBuilder,
   conceptUsageBuilder,
+  conceptVersionsBuilder,
   inputBuilder,
-  publishedConceptsBuilder,
+  releasesBuilder,
   TAGGED_RESOURCE_FILTER,
   trunkBuilder,
 } from './queries'
@@ -81,26 +82,6 @@ describe('inputBuilder', () => {
   })
 })
 
-describe('publishedConceptsBuilder', () => {
-  const {fetch, listen} = publishedConceptsBuilder()
-
-  // The date is the published version's: the tree, read under drafts, holds
-  // the draft's timestamps for exactly the concepts this query is asked about.
-  it('projects each id with the date its published version was last written', () => {
-    expect(fetch).toBe(`*[_type == "skosConcept" && _id in $ids]{"id": _id, _updatedAt}`)
-  })
-
-  it('scopes the listener to the same ids, so off-screen concepts never wake it', () => {
-    expect(listen).toContain('_id in $ids')
-    expect(listen).toContain('_type == "skosConcept"')
-  })
-
-  it('filters by id rather than by scheme membership, which the published scheme would lag', () => {
-    expect(fetch).not.toContain('topConcepts')
-    expect(fetch).not.toContain('concepts[]')
-  })
-})
-
 describe('conceptSearchBuilder', () => {
   const query = conceptSearchBuilder()
 
@@ -163,6 +144,71 @@ describe('TAGGED_RESOURCE_FILTER', () => {
   // *completely* optimizable — so the documented form is the one worth keeping.
   it('uses the documented-optimizable != form rather than `_type in [...]`', () => {
     expect(TAGGED_RESOURCE_FILTER).not.toContain('_type in [')
+  })
+})
+
+describe('conceptVersionsBuilder', () => {
+  const {fetch, listen} = conceptVersionsBuilder()
+
+  it('matches the characterized GROQ output', () => {
+    expect(fetch).toMatchSnapshot()
+    expect(listen).toMatchSnapshot()
+  })
+
+  // Measured with explain=true: the type and the three id clauses push down
+  // into one indexed Fetch, and only the suffix test runs as a FilterStep,
+  // over the concept drafts and versions the paths fetched.
+  it('fetches drafts and release versions by path, and narrows them to the ids on screen', () => {
+    expect(fetch).toContain('_id in path("drafts.**")')
+    expect(fetch).toContain('_id in path("versions.**")')
+    expect(fetch).toContain('string::split(_id, ".")[-1] in $ids')
+  })
+
+  // Drafts and versions are matched by path, so an empty `$ids` does not
+  // silence this query by itself as it does the other id-scoped watches.
+  it('matches nothing, fetching or listening, when it is asked about nothing', () => {
+    expect(fetch.startsWith('*[count($ids) > 0 && ')).toBe(true)
+    expect(listen.startsWith('*[count($ids) > 0 && ')).toBe(true)
+  })
+
+  it('projects each version’s id and timestamps, and nothing else', () => {
+    expect(fetch).toMatch(/\{_id, _createdAt, _updatedAt\}$/)
+  })
+
+  // A listener's parameters ride in its URL, which @sanity/client caps at
+  // 14,800 characters. An explicit list of every draft and version id would
+  // multiply the tree's ids by two plus the number of releases.
+  it('takes $ids as its only parameter, so the listener URL grows with the tree alone', () => {
+    const params = new Set([...`${fetch} ${listen}`.matchAll(/\$\w+/g)].map(([param]) => param))
+    expect([...params]).toEqual(['$ids'])
+  })
+})
+
+describe('releasesBuilder', () => {
+  const {fetch, listen} = releasesBuilder()
+
+  it('matches the characterized GROQ output', () => {
+    expect(fetch).toMatchSnapshot()
+    expect(listen).toMatchSnapshot()
+  })
+
+  // Studio's `useActiveReleases`: archived and published releases are gone.
+  it('reads active releases only', () => {
+    expect(fetch).toContain('_type == "system.release"')
+    expect(fetch).toContain('!(state in ["archived", "published"])')
+  })
+
+  // Studio leaves agent bundles out of its version tooltip.
+  it('leaves agent bundles out', () => {
+    expect(fetch).toContain('!string::startsWith(_id, "_.releases.agent-")')
+  })
+
+  it('flattens the metadata the tooltip and markers read', () => {
+    for (const field of ['"title": metadata.title', '"releaseType": metadata.releaseType']) {
+      expect(fetch).toContain(field)
+    }
+    expect(fetch).toContain('"intendedPublishAt": metadata.intendedPublishAt')
+    expect(fetch).toContain('publishAt')
   })
 })
 

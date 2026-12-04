@@ -15,7 +15,6 @@ import {
 } from '../context'
 import type {ConceptMove} from '../core/tree/moveConcept'
 import {isMoveApplied, moveConcept} from '../core/tree/moveConcept'
-import {collectDraftConceptIds} from '../core/publicationStatus'
 import type {ConceptInsert, RootConceptInsert} from '../core/tree/insertConcept'
 import {
   insertConceptInTree,
@@ -38,6 +37,7 @@ import type {InsertTarget} from './interactions/InsertConceptDialog'
 import {SchemeActionsMenu} from './interactions/SchemeActionsMenu'
 import {ConceptDragContext} from './interactions/ConceptDragContext'
 import {TreeStructure} from './TreeStructure'
+import {VersionStatusProvider} from './VersionStatusProvider'
 
 /**
  * One of the tree's add buttons. The label says what will be made — "Top
@@ -331,29 +331,20 @@ export const Hierarchy = ({
     )
   }, [prunedData, pendingMoves, pendingTopConcepts, pendingInserts, pendingRootInserts])
 
-  // Publication markers are off in an input tree, which browses published
-  // concepts in a published scheme, and in a release, where the comparable
-  // thing is the release version rather than a draft. Gating is an empty id
-  // list: the query then matches nothing and its listener never fires.
-  const showsPublicationStatus = !inputComponent && releaseContext === undefined
-  // Only the drafted concepts: every other node in the tree is its own
-  // published document, so asking about it would be dead weight (see
-  // `collectDraftConceptIds`). Sorted, because the id list is a query parameter
-  // and `useListeningQuery` memoizes params by their JSON — an unstable order
-  // would resubscribe the listener on every tree update.
-  const publishedQueryIds = useMemo(
-    () => (showsPublicationStatus ? [...collectDraftConceptIds(treeData)].sort() : []),
-    [showsPublicationStatus, treeData],
-  )
-  const {data: publishedAt} = port.useWatchPublishedConcepts({ids: publishedQueryIds})
-
   const treeContextValue = useMemo(
-    () => ({
-      globalVisibility,
-      concepts: treeData,
-      publishedAt: showsPublicationStatus ? publishedAt : undefined,
-    }),
-    [globalVisibility, treeData, showsPublicationStatus, publishedAt],
+    () => ({globalVisibility, concepts: treeData}),
+    [globalVisibility, treeData],
+  )
+
+  // Every concept on screen, for the version watch: each row's tooltip lists
+  // its versions, in every perspective, and its markers come from them. Sorted,
+  // because the id list is a query parameter and `useListeningQuery` memoizes
+  // params by their JSON — an unstable order would resubscribe the listener on
+  // every tree update. Only the structure Tree View mounts that watch, so an
+  // input tree skips the walk too.
+  const versionQueryIds = useMemo(
+    () => (inputComponent ? [] : [...collectConceptIds(treeData)].sort()),
+    [inputComponent, treeData],
   )
 
   // `loading` only means a fetch is in flight, and it is true on every mount —
@@ -368,7 +359,7 @@ export const Hierarchy = ({
   } else if (!treeData) {
     return <NewScheme document={document} />
   }
-  return (
+  const tree = (
     <TreeContext.Provider value={treeContextValue}>
       <NarrowPaneContext.Provider value={narrow}>
         {/* `paneRef` goes on the element whose width decides the layout — the
@@ -460,6 +451,15 @@ export const Hierarchy = ({
         </Box>
       </NarrowPaneContext.Provider>
     </TreeContext.Provider>
+  )
+
+  // The version and release watches belong to the structure Tree View alone:
+  // an input tree draws no markers, so it never mounts them and opens neither
+  // listener (see `VersionStatusProvider`).
+  return inputComponent ? (
+    tree
+  ) : (
+    <VersionStatusProvider ids={versionQueryIds}>{tree}</VersionStatusProvider>
   )
 }
 

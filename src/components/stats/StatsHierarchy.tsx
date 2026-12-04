@@ -24,7 +24,7 @@ import {COUNT_WIDTH, TRACK_WIDTH} from './lane'
  * Reads the same tree the Tree View reads, through the same port member, so
  * the hierarchy is the one the editor already knows rather than a second
  * rendering of it. The counts are a second watch alongside, scoped to the ids
- * that tree is showing — the shape `useWatchPublishedConcepts` established.
+ * that tree is showing — the shape the Tree View's version watch shares.
  *
  * No optimistic layer and no drag context: the view is read-only, so there is
  * nothing to replay ahead of the listener.

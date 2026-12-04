@@ -68,11 +68,18 @@ findings, because every one of them is cheap to get wrong by reasoning:
 
 - **`_originalId` reports `versions.<release>.<id>`** under a release perspective when a version
   exists, and the published id when it does not — the exact parallel of `drafts.<id>`.
-- **`displayed._id` is already the version id** before any version document exists. Studio sets it
-  from the selected perspective, independently of which snapshot supplies the *content*. So
-  `deriveSchemeMutationTarget` needs nothing but that id. Reading Studio's bundled source suggests
-  otherwise — the form value falls back `version || draft || published` — and that reading is
-  wrong. **The bundles are not evidence; the dataset is.**
+- ~~**`displayed._id` is already the version id** before any version document exists.~~
+  **Superseded ([#173](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/173)).**
+  On Studio 6.20, a scheme with no version in the selected release is displayed by its draft or
+  published id, so deriving the release from that id sent every structural edit made in such a
+  release to drafts, the new concept included. The finding as first recorded said Studio sets the
+  id from the perspective, independently of which snapshot supplies the content, and that the
+  bundles' `version || draft || published` fallback was a misreading; on 6.20 the fallback is what
+  happens. `deriveSchemeMutationTarget` now takes the release from the perspective
+  (`ReleaseContext`, the same place the tree reads from) and the scheme's identity from the id.
+  The lesson stands, sharpened: **the dataset is evidence for the Studio version it was read
+  under.** A claim like this one wants re-reading when Studio moves.
+  [ADR 0008](0008-releases-across-the-plugin.md) has the rest of the release pass.
 - **`document.edit` reaches a release version** through `versionId` in place of `draftId`, and
   creates it from the published document when it does not exist. This is documented, under *Create
   a draft/version document with edits*. It means move and child-insert needed correct ids, not a
@@ -193,7 +200,8 @@ closing, and comes back empty without the fix.
   a restructure in a release and publishes it at once.
 - **Publication markers stay off in a release.** A draft is not the comparable thing inside one —
   the release version is. Making them release-aware is a different question: "does this concept
-  have a version in *this* release".
+  have a version in *this* release". *Answered in [ADR 0008](0008-releases-across-the-plugin.md):
+  a release now marks its own versions with the release type's glyph, as Studio does.*
 - Claims about Studio or Content Lake behavior in this plugin should be **observed before they are
   relied on**. Every release-related claim in the original plan was derived from id math, and most
   of them were wrong in one direction or the other.

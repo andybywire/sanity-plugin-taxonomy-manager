@@ -9,7 +9,7 @@ import type {
   ConceptSearchResult,
   ConceptTreeParams,
   ConceptUsageParams,
-  PublishedConceptsParams,
+  ConceptVersionsParams,
   TaxonomyDataPort,
   WatchResult,
 } from '../core/ports'
@@ -18,10 +18,17 @@ import {perspectiveOption} from '../core/perspective'
 import {
   conceptSearchBuilder,
   conceptUsageBuilder,
+  conceptVersionsBuilder,
   inputBuilder,
-  publishedConceptsBuilder,
+  releasesBuilder,
   trunkBuilder,
 } from '../core/queries'
+import {type ReleaseRow, type ReleaseSummary, releasesFromRows} from '../core/releases'
+import {
+  type ConceptVersionRow,
+  type ConceptVersions,
+  conceptVersionsFromRows,
+} from '../core/versionStatus'
 import {useSemanticRecommendations} from '../hooks/useSemanticRecommendations'
 import type {DocumentConcepts} from '../types'
 
@@ -43,9 +50,10 @@ const MUTATION_API_VERSION = '2025-02-19'
 // Built once. `useListeningQuery` keys its subscription effect on the query
 // object's identity, so building it in the hook body would tear the listener
 // down and set it up again on every render.
-const PUBLISHED_CONCEPTS_QUERY = publishedConceptsBuilder()
 const CONCEPT_SEARCH_QUERY = conceptSearchBuilder()
 const CONCEPT_USAGE_QUERY = conceptUsageBuilder()
+const CONCEPT_VERSIONS_QUERY = conceptVersionsBuilder()
+const RELEASES_QUERY = releasesBuilder()
 
 // The tree queries, built once for the same reason. A fresh object here meant
 // the listener was torn down and rebuilt on *every render* of the tree — and a
@@ -136,25 +144,37 @@ function useWatchTree(params: ConceptTreeParams): WatchResult<DocumentConcepts> 
   }
 }
 
-/** One published concept, as `publishedConceptsBuilder` projects it. */
-type PublishedConceptRow = {id: string; _updatedAt: string}
-
-function useWatchPublishedConcepts(
-  params: PublishedConceptsParams,
-): WatchResult<ReadonlyMap<string, string>> {
+function useWatchConceptVersions(
+  params: ConceptVersionsParams,
+): WatchResult<ReadonlyMap<string, ConceptVersions>> {
   const {ids} = params
-  const result = useListeningQuery<PublishedConceptRow[]>(PUBLISHED_CONCEPTS_QUERY, {
-    // ListenQueryParams types values as scalars; GROQ takes an array here, and
-    // the same cast is made for the input tree's null branchId above.
+  const result = useListeningQuery<ConceptVersionRow[]>(CONCEPT_VERSIONS_QUERY, {
+    // The same cast the other id-scoped watches make: GROQ takes an array.
     params: {ids} as any,
-    options: {perspective: 'published'},
-  }) as {data: PublishedConceptRow[] | null; loading: boolean; error: unknown}
+    // Every version is the question, so no perspective may collapse them.
+    options: {perspective: 'raw'},
+  }) as {data: ConceptVersionRow[] | null; loading: boolean; error: unknown}
 
-  // A new Map per result, not per render: the row reads it on every pass.
+  // A new Map per result, not per render: every row reads it on every pass.
   const data = useMemo(
-    () => (result.data ? new Map(result.data.map((row) => [row.id, row._updatedAt])) : null),
+    () => (result.data ? conceptVersionsFromRows(result.data) : null),
     [result.data],
   )
+
+  return {
+    data,
+    loading: result.loading,
+    error: result.error ? (result.error as Error) : null,
+  }
+}
+
+function useWatchReleases(): WatchResult<ReadonlyMap<string, ReleaseSummary>> {
+  const result = useListeningQuery<ReleaseRow[]>(RELEASES_QUERY, {
+    // Release documents are system documents, read as they are stored.
+    options: {perspective: 'raw'},
+  }) as {data: ReleaseRow[] | null; loading: boolean; error: unknown}
+
+  const data = useMemo(() => (result.data ? releasesFromRows(result.data) : null), [result.data])
 
   return {
     data,
@@ -172,7 +192,7 @@ function useWatchConceptUsage(
   const {ids, perspective} = params
   const result = useListeningQuery<ConceptUsageRow[]>(CONCEPT_USAGE_QUERY, {
     // ListenQueryParams types values as scalars; GROQ takes an array here, the
-    // same cast the published-concepts watch and the input tree make.
+    // same cast the versions watch and the input tree make.
     params: {ids} as any,
     // The tree's perspective, mapped exactly as `useWatchTree` maps it, so a
     // count never describes a different world from the row it sits beside.
@@ -269,7 +289,8 @@ function useApplyConceptPlan(): (plan: ConceptPlan) => Promise<void> {
 export const studioDataAdapter: TaxonomyDataPort = {
   useWatchTree,
   useSearchConcepts,
-  useWatchPublishedConcepts,
+  useWatchConceptVersions,
+  useWatchReleases,
   useWatchConceptUsage,
   useApplyConceptPlan,
   useSemanticRecommendations,

@@ -49,19 +49,6 @@ const tree = (): DocumentConcepts => ({
   concepts: [],
 })
 
-/**
- * Studio sets `displayed._id` from the selected perspective, so a scheme open
- * in a release carries the version id — before any version document exists.
- */
-const schemeInRelease = (release: string) =>
-  ({
-    displayed: {
-      _id: `versions.${release}.scheme-1`,
-      _type: 'skosConceptScheme',
-      title: 'Test Scheme',
-    },
-  }) as unknown as ConceptSchemeDocument
-
 function renderHierarchy(
   port: ReturnType<typeof createFakeDataPort>,
   releaseContext: string | undefined = undefined,
@@ -127,6 +114,29 @@ describe('the move command, where it is offered', () => {
 })
 
 describe('the move command, choosing a destination', () => {
+  // The picker's tree is rendered inside the Tree View, so it inherits the
+  // version status the Tree View provides. It is an input tree all the same,
+  // and draws no markers. Most of its rows are select links, which never
+  // would; a concept with no label gets the detail link instead, and that one
+  // would, but for the row's own input-tree gate.
+  it('draws no version markers in the picker, which sits inside the Tree View', async () => {
+    const user = userEvent.setup()
+    const withUnlabelled = tree()
+    withUnlabelled.topConcepts[0].childConcepts![1].childConcepts = [
+      {id: 'unnamed', prefLabel: '', level: 2, _originalId: 'drafts.unnamed'},
+    ]
+    const port = createFakeDataPort({
+      tree: withUnlabelled,
+      conceptVersions: {unnamed: {draft: {updatedAt: '2020-11-17T12:00:00Z'}}},
+    })
+    renderHierarchy(port)
+
+    const dialog = await openMoveDialog(user, 'Falcons')
+
+    expect(within(dialog).getByText('[new concept]')).toBeInTheDocument()
+    expect(within(dialog).queryAllByRole('img')).toEqual([])
+  })
+
   it('routes a chosen destination through the port as a move plan', async () => {
     const user = userEvent.setup()
     const port = createFakeDataPort({tree: tree()})
@@ -149,7 +159,10 @@ describe('the move command, choosing a destination', () => {
     // be refused, and the document it now names.
     const user = userEvent.setup()
     const port = createFakeDataPort({tree: tree()})
-    renderHierarchy(port, 'rSummerDrop', schemeInRelease('rSummerDrop'))
+    // The scheme keeps its published id, as Studio displays one with no version
+    // in the selected release yet: the release has to come from the perspective
+    // (#173).
+    renderHierarchy(port, 'rSummerDrop')
 
     const dialog = await openMoveDialog(user, 'Falcons')
     await user.click(within(dialog).getByRole('button', {name: /^Mammals/}))

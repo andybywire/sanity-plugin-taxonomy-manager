@@ -11,6 +11,15 @@ exports[`conceptUsageBuilder > matches the characterized GROQ output 2`] = `"*[_
 
 exports[`conceptUseBuilder > matches the characterized GROQ output 1`] = `"*[_type != "skosConcept" && _type != "skosConceptScheme" && !(_id in path("_.**")) && references($refId)]{_id,_type,title}"`;
 
+exports[`conceptVersionsBuilder > matches the characterized GROQ output 1`] = `
+"*[count($ids) > 0 && _type == "skosConcept"
+    && (_id in $ids || _id in path("drafts.**") || _id in path("versions.**"))
+    && (_id in $ids || string::split(_id, ".")[-1] in $ids)
+  ]{_id, _createdAt, _updatedAt}"
+`;
+
+exports[`conceptVersionsBuilder > matches the characterized GROQ output 2`] = `"*[count($ids) > 0 && _type == "skosConcept" && (_id in $ids || _id in path("drafts.**") || _id in path("versions.**"))]"`;
+
 exports[`inputBuilder > matches the characterized GROQ output 1`] = `
 "
   select($branchId != null => 
@@ -277,6 +286,22 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
     }
   )"
 `;
+
+exports[`releasesBuilder > matches the characterized GROQ output 1`] = `
+"*[_type == "system.release"
+    && !(state in ["archived", "published"])
+    && !string::startsWith(_id, "_.releases.agent-")
+  ]{
+    _id,
+    _createdAt,
+    publishAt,
+    "title": metadata.title,
+    "releaseType": metadata.releaseType,
+    "intendedPublishAt": metadata.intendedPublishAt
+  }"
+`;
+
+exports[`releasesBuilder > matches the characterized GROQ output 2`] = `"*[_type == "system.release"]"`;
 
 exports[`trunkBuilder > matches the characterized GROQ output 1`] = `
 "*[_id == $id][0] {
