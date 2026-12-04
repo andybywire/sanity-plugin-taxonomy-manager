@@ -4,11 +4,14 @@ import type {
   ConceptSearchResult,
   ConceptTreeParams,
   ConceptUsageParams,
+  ConceptVersionsParams,
   PublishedConceptsParams,
   SemanticRecommendationsResult,
   TaxonomyDataPort,
   WatchResult,
 } from '../core/ports'
+import type {ReleaseSummary} from '../core/releases'
+import type {ConceptVersions} from '../core/versionStatus'
 import type {ConceptRecommendation, DocumentConcepts} from '../types'
 
 /** The published date the fake reports for an id given no date of its own. */
@@ -36,6 +39,13 @@ export interface FakeDataPortConfig {
    * distinction the governance view draws between a spinner and a run of zeros.
    */
   usage?: Record<string, number>
+  /**
+   * Every version of each concept, keyed by published id. `undefined` stands
+   * for "not loaded yet"; a concept missing from a loaded record has none.
+   */
+  conceptVersions?: Record<string, ConceptVersions>
+  /** The active releases. `undefined` stands for "not loaded yet". */
+  releases?: ReleaseSummary[]
 }
 
 /** A {@link TaxonomyDataPort} that also exposes recorded interactions for assertions. */
@@ -50,6 +60,10 @@ export interface FakeDataPort extends TaxonomyDataPort {
   lastWatchParams: ConceptTreeParams | null
   /** Params from the most recent `useWatchPublishedConcepts` call. */
   lastPublishedParams: PublishedConceptsParams | null
+  /** How many times `useWatchReleases` was called — renders, not subscriptions. */
+  releasesWatched: number
+  /** Params from the most recent `useWatchConceptVersions` call. */
+  lastVersionsParams: ConceptVersionsParams | null
   /** Params from the most recent `useWatchConceptUsage` call. */
   lastUsageParams: ConceptUsageParams | null
   /** Params from the most recent `useSearchConcepts` call. */
@@ -91,6 +105,18 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     loading: config.loading ?? false,
     error: config.error ?? null,
   }
+  const versionsResult: WatchResult<ReadonlyMap<string, ConceptVersions>> = {
+    data: config.conceptVersions ? new Map(Object.entries(config.conceptVersions)) : null,
+    loading: config.loading ?? false,
+    error: config.error ?? null,
+  }
+  const releasesResult: WatchResult<ReadonlyMap<string, ReleaseSummary>> = {
+    data: config.releases
+      ? new Map(config.releases.map((release) => [release.name, release]))
+      : null,
+    loading: config.loading ?? false,
+    error: config.error ?? null,
+  }
   // The real query excludes the scheme's members in GROQ; the fake applies the
   // same exclusion here, so a test can assert the picker never offers one.
   const search = (params: ConceptSearchParams): Promise<ConceptSearchResult[]> => {
@@ -110,6 +136,8 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     lastSearchSchemeId: undefined,
     lastWatchParams: null,
     lastPublishedParams: null,
+    lastVersionsParams: null,
+    releasesWatched: 0,
     lastUsageParams: null,
     lastSearchParams: null,
     useWatchTree: (params: ConceptTreeParams) => {
@@ -119,6 +147,14 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     useWatchPublishedConcepts: (params: PublishedConceptsParams) => {
       fake.lastPublishedParams = params
       return publishedResult
+    },
+    useWatchConceptVersions: (params: ConceptVersionsParams) => {
+      fake.lastVersionsParams = params
+      return versionsResult
+    },
+    useWatchReleases: () => {
+      fake.releasesWatched += 1
+      return releasesResult
     },
     useWatchConceptUsage: (params: ConceptUsageParams) => {
       fake.lastUsageParams = params

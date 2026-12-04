@@ -1,6 +1,12 @@
 import {describe, expect, it} from 'vitest'
 
-import {compareReleases, releaseTitle, releaseTone, type ReleaseSummary} from './releases'
+import {
+  compareReleases,
+  releasesFromRows,
+  releaseTitle,
+  releaseTone,
+  type ReleaseSummary,
+} from './releases'
 
 const release = (overrides: Partial<ReleaseSummary> & {name: string}): ReleaseSummary => ({
   title: undefined,
@@ -92,5 +98,57 @@ describe('releaseTitle', () => {
   it('leaves a title of exactly fifty characters alone', () => {
     const fifty = 'x'.repeat(50)
     expect(releaseTitle(fifty).title).toBe(fifty)
+  })
+})
+
+describe('releasesFromRows', () => {
+  it('names each release by its id, without the system prefix', () => {
+    const releases = releasesFromRows([
+      {
+        _id: '_.releases.rAsap0173',
+        _createdAt: '2026-12-04T18:51:30Z',
+        publishAt: null,
+        title: 'Anthropology refresh',
+        releaseType: 'asap',
+        intendedPublishAt: null,
+      },
+    ])
+
+    expect(releases.get('rAsap0173')).toEqual({
+      name: 'rAsap0173',
+      title: 'Anthropology refresh',
+      releaseType: 'asap',
+      createdAt: '2026-12-04T18:51:30Z',
+      publishAt: undefined,
+      intendedPublishAt: undefined,
+    })
+  })
+
+  it('keeps a scheduled release’s dates', () => {
+    const [summary] = releasesFromRows([
+      {
+        _id: '_.releases.rSchd',
+        _createdAt: '2026-12-04T18:51:31Z',
+        publishAt: '2027-03-01T00:00:00Z',
+        title: 'Grade band rework',
+        releaseType: 'scheduled',
+        intendedPublishAt: '2027-01-15T17:00:00Z',
+      },
+    ]).values()
+
+    expect(summary).toMatchObject({
+      publishAt: '2027-03-01T00:00:00Z',
+      intendedPublishAt: '2027-01-15T17:00:00Z',
+    })
+  })
+
+  // Only a type the plugin can draw survives; anything else is no type at all,
+  // which is what the marker and line rules know how to leave out.
+  it('drops a release type it does not know', () => {
+    const [summary] = releasesFromRows([
+      {_id: '_.releases.rOdd', _createdAt: '2026-01-01T00:00:00Z', releaseType: 'someday'},
+    ]).values()
+
+    expect(summary.releaseType).toBeUndefined()
   })
 })

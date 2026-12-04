@@ -1,7 +1,12 @@
 import {describe, expect, it} from 'vitest'
 
 import type {ReleaseSummary} from './releases'
-import {conceptVersionLines, versionDate, versionStatusLines} from './versionStatus'
+import {
+  conceptVersionLines,
+  conceptVersionsFromRows,
+  versionDate,
+  versionStatusLines,
+} from './versionStatus'
 
 describe('conceptVersionLines', () => {
   it('describes a concept that is only published by its own timestamp', () => {
@@ -162,6 +167,52 @@ describe('versionStatusLines', () => {
 
   it('has no lines for a concept with no versions', () => {
     expect(versionStatusLines({versions: {}, releases})).toEqual([])
+  })
+})
+
+describe('conceptVersionsFromRows', () => {
+  it('gathers each concept’s published, draft and release versions under its published id', () => {
+    const versions = conceptVersionsFromRows([
+      {_id: 'c1', _createdAt: '2023-05-29T00:00:00Z', _updatedAt: '2025-11-17T10:00:00Z'},
+      {_id: 'drafts.c1', _createdAt: '2026-02-08T09:00:00Z', _updatedAt: '2026-02-09T09:00:00Z'},
+      {
+        _id: 'versions.rAsap.c1',
+        _createdAt: '2023-05-29T00:00:00Z',
+        _updatedAt: '2026-12-04T19:00:00Z',
+      },
+      {_id: 'c2', _createdAt: '2023-05-29T00:00:00Z', _updatedAt: '2025-01-01T00:00:00Z'},
+    ])
+
+    expect(versions.get('c1')).toEqual({
+      published: {createdAt: '2023-05-29T00:00:00Z', updatedAt: '2025-11-17T10:00:00Z'},
+      draft: {createdAt: '2026-02-08T09:00:00Z', updatedAt: '2026-02-09T09:00:00Z'},
+      releases: [
+        {release: 'rAsap', createdAt: '2023-05-29T00:00:00Z', updatedAt: '2026-12-04T19:00:00Z'},
+      ],
+    })
+    expect(versions.get('c2')).toEqual({
+      published: {createdAt: '2023-05-29T00:00:00Z', updatedAt: '2025-01-01T00:00:00Z'},
+    })
+  })
+
+  // A concept created inside a release has no published document, and still
+  // has to be found under its published id, where the tree knows it.
+  it('files a concept that exists only in a release under its published id', () => {
+    const versions = conceptVersionsFromRows([
+      {_id: 'versions.rAsap.new-1', _createdAt: 'a', _updatedAt: 'a'},
+      {_id: 'versions.rUndc.new-1', _createdAt: 'b', _updatedAt: 'c'},
+    ])
+
+    expect(versions.get('new-1')).toEqual({
+      releases: [
+        {release: 'rAsap', createdAt: 'a', updatedAt: 'a'},
+        {release: 'rUndc', createdAt: 'b', updatedAt: 'c'},
+      ],
+    })
+  })
+
+  it('is empty for no rows', () => {
+    expect(conceptVersionsFromRows([]).size).toBe(0)
   })
 })
 

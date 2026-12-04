@@ -38,6 +38,7 @@ import type {InsertTarget} from './interactions/InsertConceptDialog'
 import {SchemeActionsMenu} from './interactions/SchemeActionsMenu'
 import {ConceptDragContext} from './interactions/ConceptDragContext'
 import {TreeStructure} from './TreeStructure'
+import {VersionStatusProvider} from './VersionStatusProvider'
 
 /**
  * One of the tree's add buttons. The label says what will be made — "Top
@@ -356,6 +357,14 @@ export const Hierarchy = ({
     [globalVisibility, treeData, showsPublicationStatus, publishedAt],
   )
 
+  // Every concept on screen, for the version watch: each row's tooltip lists
+  // its versions. Only the structure Tree View mounts that watch, so an input
+  // tree skips the walk too.
+  const versionQueryIds = useMemo(
+    () => (inputComponent ? [] : [...collectConceptIds(treeData)].sort()),
+    [inputComponent, treeData],
+  )
+
   // `loading` only means a fetch is in flight, and it is true on every mount —
   // including one the cache has already filled. Gating the spinner on there
   // being nothing to show is what turns that cache into a visible difference:
@@ -368,7 +377,7 @@ export const Hierarchy = ({
   } else if (!treeData) {
     return <NewScheme document={document} />
   }
-  return (
+  const tree = (
     <TreeContext.Provider value={treeContextValue}>
       <NarrowPaneContext.Provider value={narrow}>
         {/* `paneRef` goes on the element whose width decides the layout — the
@@ -460,6 +469,15 @@ export const Hierarchy = ({
         </Box>
       </NarrowPaneContext.Provider>
     </TreeContext.Provider>
+  )
+
+  // The version and release watches belong to the structure Tree View alone:
+  // an input tree draws no markers, so it never mounts them and opens neither
+  // listener (see `VersionStatusProvider`).
+  return inputComponent ? (
+    tree
+  ) : (
+    <VersionStatusProvider ids={versionQueryIds}>{tree}</VersionStatusProvider>
   )
 }
 

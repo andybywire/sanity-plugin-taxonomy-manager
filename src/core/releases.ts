@@ -110,3 +110,47 @@ export function releaseTitle(title: string | undefined): {title: string; fullTit
     fullTitle,
   }
 }
+
+/** One active release as `releasesBuilder` projects it. */
+export type ReleaseRow = {
+  _id: string
+  _createdAt: string
+  publishAt?: string | null
+  title?: string | null
+  releaseType?: string | null
+  intendedPublishAt?: string | null
+}
+
+const RELEASE_TYPES: readonly string[] = ['asap', 'scheduled', 'undecided']
+const RELEASE_ID_PREFIX = '_.releases.'
+
+/**
+ * #### Releases From Rows
+ * The releases query's rows as a map from each release's name to its summary.
+ *
+ * The name is the release document's id without its `_.releases.` prefix: the
+ * `<name>` in its versions' ids, and the value `ReleaseContext` holds when it
+ * is selected. Nulls become `undefined`, and a type outside the three Studio
+ * makes becomes no type, which the marker and line rules leave undrawn.
+ *
+ * Pure: reads its argument and returns a new Map.
+ */
+export function releasesFromRows(rows: readonly ReleaseRow[]): Map<string, ReleaseSummary> {
+  const releases = new Map<string, ReleaseSummary>()
+  for (const row of rows) {
+    const name = row._id.startsWith(RELEASE_ID_PREFIX)
+      ? row._id.slice(RELEASE_ID_PREFIX.length)
+      : row._id
+    releases.set(name, {
+      name,
+      title: row.title ?? undefined,
+      releaseType: RELEASE_TYPES.includes(row.releaseType ?? '')
+        ? (row.releaseType as ReleaseType)
+        : undefined,
+      createdAt: row._createdAt,
+      publishAt: row.publishAt ?? undefined,
+      intendedPublishAt: row.intendedPublishAt ?? undefined,
+    })
+  }
+  return releases
+}

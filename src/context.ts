@@ -1,8 +1,10 @@
 import {createContext} from 'react'
 
+import type {ReleaseSummary} from './core/releases'
 import type {ConceptInsert, RootConceptInsert} from './core/tree/insertConcept'
 import type {ConceptMove} from './core/tree/moveConcept'
 import type {TopConceptChange} from './core/tree/setTopConcept'
+import type {ConceptVersions} from './core/versionStatus'
 import type {ConceptSchemeDocument, DocumentConcepts, InputSelection, Options} from './types'
 
 type TreeContextType = {
@@ -47,6 +49,22 @@ type TreeContextType = {
 
 export const SchemeContext = createContext<ConceptSchemeDocument | null>(null)
 export const TreeContext = createContext<TreeContextType>({editControls: false})
+
+/**
+ * What the Tree View's markers and tooltip describe: every version of each
+ * concept on screen, and the active releases — each `null` until its query
+ * lands. Provided by `VersionStatusProvider`, which only the structure Tree
+ * View mounts, so anywhere else — input trees, the governance view — it is
+ * `undefined`, and that is how a row knows to draw no markers.
+ */
+export type VersionStatus = {
+  /** Each concept's versions, by published id. */
+  versions: ReadonlyMap<string, ConceptVersions> | null
+  /** The active releases, by name. */
+  releases: ReadonlyMap<string, ReleaseSummary> | null
+}
+
+export const VersionStatusContext = createContext<VersionStatus | undefined>(undefined)
 
 /**
  * The active perspective name from `usePerspective().selectedPerspectiveName`

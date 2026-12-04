@@ -1,4 +1,6 @@
 import type {ConceptPlan} from './mutations'
+import type {ReleaseSummary} from './releases'
+import type {ConceptVersions} from './versionStatus'
 import type {ConceptRecommendation, DocumentConcepts, SemanticSearchConfig} from '../types'
 
 /**
@@ -34,6 +36,16 @@ export interface TaxonomyDataPort {
   useWatchPublishedConcepts(
     params: PublishedConceptsParams,
   ): WatchResult<ReadonlyMap<string, string>>
+  /**
+   * Every version of each of the given concepts — published, draft, and in
+   * each release — with their timestamps, read under `raw` whatever the tree
+   * is rendering. What the Tree View's markers and tooltip describe.
+   */
+  useWatchConceptVersions(
+    params: ConceptVersionsParams,
+  ): WatchResult<ReadonlyMap<string, ConceptVersions>>
+  /** The active Content Releases, by name: what a release version is titled, ordered and drawn by. */
+  useWatchReleases(): WatchResult<ReadonlyMap<string, ReleaseSummary>>
   /** How many resources are tagged with each of the given concepts (governance view). */
   useWatchConceptUsage(params: ConceptUsageParams): WatchResult<ReadonlyMap<string, number>>
   /** Replay a pure create/remove/move plan (`core/mutations`) onto the Studio client. */
@@ -71,6 +83,22 @@ export type ConceptTreeParams =
  * unstable order would resubscribe the listener on every tree update.
  */
 export type PublishedConceptsParams = {
+  /** Published concept ids, sorted. Empty means "ask nothing". */
+  ids: readonly string[]
+}
+
+/**
+ * Which concepts to read every version of.
+ *
+ * The published ids the tree is showing, sorted, exactly as
+ * {@link PublishedConceptsParams} takes them, and an empty list is the same off
+ * switch — made so by a guard in the query, since this one also matches drafts
+ * and versions by path (see `conceptVersionsBuilder`). No perspective: the versions are read under `raw`, because every
+ * version is the question, and the tooltip lists all of them wherever it is
+ * opened. Which of them a row *marks* is the perspective's business, decided in
+ * `core/publicationStatus.markersForPerspective`.
+ */
+export type ConceptVersionsParams = {
   /** Published concept ids, sorted. Empty means "ask nothing". */
   ids: readonly string[]
 }

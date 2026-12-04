@@ -937,3 +937,36 @@ describe('Hierarchy (edits in a release)', () => {
     expect(plan.newConceptId).toMatch(/^drafts\./)
   })
 })
+
+describe('Hierarchy (version and release watches)', () => {
+  const TREE: DocumentConcepts = {
+    topConcepts: [
+      {
+        id: 'top-1',
+        prefLabel: 'Animals',
+        childConcepts: [{id: 'child-1', prefLabel: 'Birds', level: 1}],
+      },
+    ],
+    concepts: [{id: 'orphan-1', prefLabel: 'Minerals', isOrphan: true}],
+  }
+
+  // Every row's tooltip lists its versions, so every concept on screen is
+  // asked about — sorted, because the list is a query parameter.
+  it('watches every version of the concepts on screen, and the releases, in the Tree View', () => {
+    const port = createFakeDataPort({tree: TREE})
+    renderHierarchy(port, 'rel1')
+
+    expect(port.lastVersionsParams).toEqual({ids: ['child-1', 'orphan-1', 'top-1']})
+    expect(port.releasesWatched).toBeGreaterThan(0)
+  })
+
+  // An input tree draws no markers, so neither watch is mounted at all: no
+  // query, and no listener connection.
+  it('opens neither watch in an input tree', () => {
+    const port = createFakeDataPort({tree: TREE})
+    renderHierarchy(port, undefined, true)
+
+    expect(port.lastVersionsParams).toBeNull()
+    expect(port.releasesWatched).toBe(0)
+  })
+})

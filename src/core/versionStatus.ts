@@ -1,3 +1,12 @@
+import {
+  DocumentId,
+  getPublishedId,
+  getVersionNameFromId,
+  isDraftId,
+  isVersionId,
+  type VersionId,
+} from '@sanity/id-utils'
+
 import type {ConceptStatusMarker, VersionMarker} from './publicationStatus'
 import {compareReleases, releaseTitle, type ReleaseSummary} from './releases'
 
@@ -78,6 +87,47 @@ export type ConceptVersions = {
   draft?: VersionTimes
   /** Release versions, each named by its release: the `<name>` in `versions.<name>.<id>`. */
   releases?: ReadonlyArray<VersionTimes & {release: string}>
+}
+
+/** One version of a concept, as `conceptVersionsBuilder` projects it. */
+export type ConceptVersionRow = {_id: string; _createdAt?: string; _updatedAt?: string}
+
+/**
+ * #### Concept Versions From Rows
+ * The versions query's rows, gathered into each concept's
+ * {@link ConceptVersions} under its published id — where the tree knows the
+ * concept, whichever of its versions exist. A concept created inside a release
+ * has no published document and is still filed there.
+ *
+ * Pure: reads its argument and returns a new Map.
+ */
+export function conceptVersionsFromRows(
+  rows: readonly ConceptVersionRow[],
+): Map<string, ConceptVersions> {
+  const gathered = new Map<
+    string,
+    {
+      published?: VersionTimes
+      draft?: VersionTimes
+      releases?: Array<VersionTimes & {release: string}>
+    }
+  >()
+  for (const row of rows) {
+    const id = DocumentId(row._id)
+    const publishedId = getPublishedId(id)
+    const times: VersionTimes = {createdAt: row._createdAt, updatedAt: row._updatedAt}
+    const versions = gathered.get(publishedId) ?? {}
+    if (isVersionId(id)) {
+      const release = getVersionNameFromId(id as VersionId)
+      versions.releases = [...(versions.releases ?? []), {release, ...times}]
+    } else if (isDraftId(id)) {
+      versions.draft = times
+    } else {
+      versions.published = times
+    }
+    gathered.set(publishedId, versions)
+  }
+  return gathered
 }
 
 /**

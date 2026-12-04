@@ -9,6 +9,7 @@ import type {
   ConceptSearchResult,
   ConceptTreeParams,
   ConceptUsageParams,
+  ConceptVersionsParams,
   PublishedConceptsParams,
   TaxonomyDataPort,
   WatchResult,
@@ -18,10 +19,18 @@ import {perspectiveOption} from '../core/perspective'
 import {
   conceptSearchBuilder,
   conceptUsageBuilder,
+  conceptVersionsBuilder,
   inputBuilder,
   publishedConceptsBuilder,
+  releasesBuilder,
   trunkBuilder,
 } from '../core/queries'
+import {type ReleaseRow, type ReleaseSummary, releasesFromRows} from '../core/releases'
+import {
+  type ConceptVersionRow,
+  type ConceptVersions,
+  conceptVersionsFromRows,
+} from '../core/versionStatus'
 import {useSemanticRecommendations} from '../hooks/useSemanticRecommendations'
 import type {DocumentConcepts} from '../types'
 
@@ -46,6 +55,8 @@ const MUTATION_API_VERSION = '2025-02-19'
 const PUBLISHED_CONCEPTS_QUERY = publishedConceptsBuilder()
 const CONCEPT_SEARCH_QUERY = conceptSearchBuilder()
 const CONCEPT_USAGE_QUERY = conceptUsageBuilder()
+const CONCEPT_VERSIONS_QUERY = conceptVersionsBuilder()
+const RELEASES_QUERY = releasesBuilder()
 
 // The tree queries, built once for the same reason. A fresh object here meant
 // the listener was torn down and rebuilt on *every render* of the tree — and a
@@ -163,6 +174,45 @@ function useWatchPublishedConcepts(
   }
 }
 
+function useWatchConceptVersions(
+  params: ConceptVersionsParams,
+): WatchResult<ReadonlyMap<string, ConceptVersions>> {
+  const {ids} = params
+  const result = useListeningQuery<ConceptVersionRow[]>(CONCEPT_VERSIONS_QUERY, {
+    // The same cast the other id-scoped watches make: GROQ takes an array.
+    params: {ids} as any,
+    // Every version is the question, so no perspective may collapse them.
+    options: {perspective: 'raw'},
+  }) as {data: ConceptVersionRow[] | null; loading: boolean; error: unknown}
+
+  // A new Map per result, not per render: every row reads it on every pass.
+  const data = useMemo(
+    () => (result.data ? conceptVersionsFromRows(result.data) : null),
+    [result.data],
+  )
+
+  return {
+    data,
+    loading: result.loading,
+    error: result.error ? (result.error as Error) : null,
+  }
+}
+
+function useWatchReleases(): WatchResult<ReadonlyMap<string, ReleaseSummary>> {
+  const result = useListeningQuery<ReleaseRow[]>(RELEASES_QUERY, {
+    // Release documents are system documents, read as they are stored.
+    options: {perspective: 'raw'},
+  }) as {data: ReleaseRow[] | null; loading: boolean; error: unknown}
+
+  const data = useMemo(() => (result.data ? releasesFromRows(result.data) : null), [result.data])
+
+  return {
+    data,
+    loading: result.loading,
+    error: result.error ? (result.error as Error) : null,
+  }
+}
+
 /** One row of the usage rollup, as `conceptUsageBuilder` projects it. */
 type ConceptUsageRow = {id: string; uses: number}
 
@@ -270,6 +320,8 @@ export const studioDataAdapter: TaxonomyDataPort = {
   useWatchTree,
   useSearchConcepts,
   useWatchPublishedConcepts,
+  useWatchConceptVersions,
+  useWatchReleases,
   useWatchConceptUsage,
   useApplyConceptPlan,
   useSemanticRecommendations,

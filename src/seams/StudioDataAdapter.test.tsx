@@ -181,6 +181,110 @@ describe('StudioDataAdapter — concept usage', () => {
   })
 })
 
+describe('StudioDataAdapter — concept versions', () => {
+  it('hands the versions watch the same query object on every render', () => {
+    const {rerender} = renderHook(() => studioDataAdapter.useWatchConceptVersions({ids: ['a']}))
+    rerender()
+
+    const queries = queryArgs()
+    expect(queries.length).toBeGreaterThanOrEqual(2)
+    queries.forEach((query) => expect(query).toBe(queries[0]))
+  })
+
+  // Every version is the question, so no perspective may collapse them: the
+  // drafts view would hide the published document behind its draft, and a
+  // release would hide the draft altogether.
+  it('reads under raw, whatever the tree is rendering', () => {
+    renderHook(() => studioDataAdapter.useWatchConceptVersions({ids: ['a']}))
+    expect(mocks.useListeningQuery.mock.calls[0][1].options.perspective).toBe('raw')
+  })
+
+  it('passes the ids through as its only query parameter', () => {
+    renderHook(() => studioDataAdapter.useWatchConceptVersions({ids: ['a', 'b']}))
+    expect(mocks.useListeningQuery.mock.calls[0][1].params).toEqual({ids: ['a', 'b']})
+  })
+
+  it('gathers the rows into each concept’s versions, by published id', () => {
+    mocks.useListeningQuery.mockReturnValue({
+      data: [
+        {_id: 'a', _createdAt: '2023-01-01T00:00:00Z', _updatedAt: '2025-01-01T00:00:00Z'},
+        {_id: 'versions.rAsap.a', _createdAt: '2023-01-01T00:00:00Z', _updatedAt: '2026-01-01'},
+      ],
+      loading: false,
+      error: null,
+    })
+    const {result} = renderHook(() => studioDataAdapter.useWatchConceptVersions({ids: ['a']}))
+
+    expect(result.current.data?.get('a')).toEqual({
+      published: {createdAt: '2023-01-01T00:00:00Z', updatedAt: '2025-01-01T00:00:00Z'},
+      releases: [{release: 'rAsap', createdAt: '2023-01-01T00:00:00Z', updatedAt: '2026-01-01'}],
+    })
+  })
+
+  it('builds a new map per result, not per render', () => {
+    mocks.useListeningQuery.mockReturnValue({
+      data: [{_id: 'a', _createdAt: 'x', _updatedAt: 'x'}],
+      loading: false,
+      error: null,
+    })
+    const {result, rerender} = renderHook(() =>
+      studioDataAdapter.useWatchConceptVersions({ids: ['a']}),
+    )
+    const first = result.current.data
+    rerender()
+    expect(result.current.data).toBe(first)
+  })
+
+  it('reports null until the query lands', () => {
+    const {result} = renderHook(() => studioDataAdapter.useWatchConceptVersions({ids: ['a']}))
+    expect(result.current.data).toBeNull()
+  })
+})
+
+describe('StudioDataAdapter — releases', () => {
+  it('hands the releases watch the same query object on every render', () => {
+    const {rerender} = renderHook(() => studioDataAdapter.useWatchReleases())
+    rerender()
+
+    const queries = queryArgs()
+    expect(queries.length).toBeGreaterThanOrEqual(2)
+    queries.forEach((query) => expect(query).toBe(queries[0]))
+  })
+
+  it('reads the release documents under raw', () => {
+    renderHook(() => studioDataAdapter.useWatchReleases())
+    expect(mocks.useListeningQuery.mock.calls[0][1].options.perspective).toBe('raw')
+  })
+
+  it('answers with each active release by name', () => {
+    mocks.useListeningQuery.mockReturnValue({
+      data: [
+        {
+          _id: '_.releases.rAsap',
+          _createdAt: '2026-12-04T18:51:30Z',
+          publishAt: null,
+          title: 'Anthropology refresh',
+          releaseType: 'asap',
+          intendedPublishAt: null,
+        },
+      ],
+      loading: false,
+      error: null,
+    })
+    const {result} = renderHook(() => studioDataAdapter.useWatchReleases())
+
+    expect(result.current.data?.get('rAsap')).toMatchObject({
+      title: 'Anthropology refresh',
+      releaseType: 'asap',
+    })
+  })
+
+  it('reports null until the query lands', () => {
+    const {result} = renderHook(() => studioDataAdapter.useWatchReleases())
+    expect(result.current.data).toBeNull()
+  })
+})
+
 describe('StudioDataAdapter — the tree cache', () => {
   // Distinct scheme ids per test: the cache is module-level by design, so
   // sharing one would let these leak into each other.
