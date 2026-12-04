@@ -5,6 +5,38 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.4.0](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.3.2...v6.4.0) (2026-12-04)
+
+### Features
+
+* show and toggle a field's terms in the hierarchy input ([304bd35](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/304bd359ca87d8046205b6c3f835e60533e0266c)), closes [#161](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/161) [#162](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/162) [#163](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/163)
+
+### Documentation
+
+* add a cover page, and let Introduction stop doing two jobs ([1bf92e3](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/1bf92e351e24f4c208a489f9054179b9d0035924)), closes [#154](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/154)
+* add an edit-page link, and settle the note callout's colour ([739df03](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/739df03651580610616b86811deaf111026d672d)), closes [#157](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/157)
+* add copy-to-clipboard and shell highlighting to the site ([93f865c](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/93f865cd69c0a1fb9aec127483fd369432d25739))
+* app title styling ([1c7afe6](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/1c7afe6d804d896341df3884d79642a5ef6b8388))
+* complete the share metadata and tidy the site config ([2674856](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/26748560c3e30476f48b8e8b1c88845bbeb1b262))
+* correct file extension ([9d6020d](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/9d6020da94c170e4846916ed223008c08aed225e))
+* correct file name ([cd8fc18](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/cd8fc18979ed58c05ed7e1e11661dd64e9b88f69))
+* document the `ident` wrapper and correct the identifier charset ([85a80d9](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/85a80d9365241ec9dc59ad64414e3765970bd643)), closes [#143](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/143)
+* ensure octocat is dark on cover ([edd0bdf](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/edd0bdfce3032cd7aa27e5bd9eeb78b2263899b6))
+* finish the copy pass and rename the workflow pages ([b69692e](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/b69692ef8b24db0ddaa91b00e469ceda36ba02d8))
+* frame the options as a reference, keyed by the names you type ([2083819](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/2083819d3e1b69c8e0099b1c93890efd8c547c67)), closes [#152](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/152)
+* give the cover a dark panel and the project's own mark ([a48ac92](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/a48ac92cdc0b18070c729d28f96adb9855c7fd61)), closes [#154](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/154)
+* lightly restructure pages ([9324e88](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/9324e88d3ee6fff986b208ac3286b72131110430))
+* note Studio compatibility on install, and give the site real metadata ([f8f8e31](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/f8f8e31665a52e3258220c7bba15e8b612ed829b)), closes [#145](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/145)
+* pin the site's CDN scripts, and give it a changelog page ([a999429](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/a99942930230d9e0908888c554988c9b28f74ce8)), closes [#150](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/150)
+* record that the changelog's title block is config, not content ([a7fe2f0](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/a7fe2f0c5e94d1e8121c339af59bd8ba1abf8166)), closes [#150](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/150)
+* record where `Closes #N` belongs, and how fixes are packaged ([3a8f904](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/3a8f9047dbe27efab4b7d448082ef97b6620ea88))
+* refresh images — remove browser tab and address bar ([8c9bbe7](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/8c9bbe76dc4780336baed96a9c3792aa14de585a))
+* refresh images — remove browser tab and nav bar ([bde51fe](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/bde51feed05df9537d8c621f5ed3d61ad277212f))
+* rewrite the contributing guide's development setup ([c4dd498](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/c4dd498bfeeecdf859c095258dba839cffaf55e8)), closes [#152](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/152)
+* split the site into sections with a grouped sidebar ([daa0c7d](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/daa0c7d9ef8317e880b7dcbe0b7bdef75548f3a7)), closes [#152](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/152)
+* style updates, add stats view ([c1d08b8](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/c1d08b85986407de79087ba42d9c458343e872cf))
+* update plugin images and documentation link ([cb12b72](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/cb12b72afde3baaefda94346a390e918525134f0))
+
 ## [6.3.2](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.3.1...v6.3.2) (2026-11-29)
 
 ### Bug Fixes
