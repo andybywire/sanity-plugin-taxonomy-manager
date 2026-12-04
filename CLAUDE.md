@@ -13,7 +13,9 @@ structure tool with two views on a scheme: **Tree View**, which renders and edit
 hierarchy, and **Stats**, a read-only governance view showing each concept with a count of the
 resources tagged with it ([ADR 0006](docs/development/decisions/0006-governance-view.md)). Two field input components,
 `ReferenceHierarchyInput` and `ArrayHierarchyInput`, replace the default reference inputs with a hierarchy
-browser, with optional **semantic term recommendations** backed by dataset embeddings. The public API is
+browser — one internal `HierarchyInput` behind both, where a click adds, removes or replaces a term
+([ADR 0007](docs/development/decisions/0007-hierarchy-input-selection.md)) — with optional **semantic
+term recommendations** backed by dataset embeddings. The public API is
 exactly **six exports**, pinned by [`src/index.test.ts`](src/index.test.ts).
 
 ## Architecture (preserve this shape)
@@ -36,7 +38,8 @@ shell. Full rationale in [ADR 0001](docs/development/decisions/0001-pure-core-da
   `createDefaultDocumentNode`).
 
 Deliberately **not** behind the port (see ADR 0001): the reference-field filters (`helpers/`), the
-array-input resource patch, and `views/ConceptUseView` (calls `useListeningQuery` directly).
+input components' field writes (the form's own `inputProps.onChange`, never the client — ADR 0007), and
+`views/ConceptUseView` (calls `useListeningQuery` directly).
 
 ## Development
 
@@ -65,6 +68,10 @@ array-input resource patch, and `views/ConceptUseView` (calls `useListeningQuery
   *variable*, not `color`; never set an inline `boxShadow` on a control, which is how the focus ring
   is drawn; and the space scale is Fibonacci-ish — `paddingTop={5}` is 32px, not 20.
   [ADR 0006](docs/development/decisions/0006-governance-view.md) has the rest.
+- **`@sanity/ui`'s `Tooltip` renders its content ahead of time, hidden, in a React `<Activity>`.** Tooltip
+  text is in the DOM before any hover, so a test must assert it is *visible*, not present; and a clock read
+  while rendering tooltip content is stale, so read it in a mount effect, which runs each time the tooltip
+  opens. [ADR 0007](docs/development/decisions/0007-hierarchy-input-selection.md) has the detail.
 - **GROQ claims get measured.** `explain=true` is readable: `Aggregate`/`Fetch` with the predicate in
   `Filter:` is pushed down, `Pipeline { Fetch → FilterStep }` is a scan. `^` inside a *top-level*
   filter has no scope to bind to and returns plausible, wrong numbers. System documents carry `_.**`

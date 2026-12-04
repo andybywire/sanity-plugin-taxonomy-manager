@@ -6,9 +6,10 @@ import {useCallback, useContext, useState} from 'react'
 import {NarrowPaneContext, ReleaseContext, SchemeContext, TreeContext} from '../context'
 import {conceptStatusMarkers, hasDraftVersion} from '../core/publicationStatus'
 import {childSlotCount, levelIndent, rowNeed, rowSlots} from '../core/rowScaffolding'
+import {conceptVersionLines} from '../core/versionStatus'
 import {MAX_VISIBLE_LEVEL} from '../core/tree/moveConcept'
 import {useConceptRowDnd, useCreateConcept, useRemoveConcept, useSetTopConcept} from '../hooks'
-import type {ChildConceptTerm, ConceptSchemeDocument} from '../types'
+import type {ChildConceptTerm, ConceptSchemeDocument, PickedConcept} from '../types'
 
 import {ChildConcepts} from './ChildConcepts'
 import {RowSpacer} from './RowSpacer'
@@ -71,18 +72,14 @@ export const ConceptRow = ({
    * pair (`concept.id`, `parentId`) — not the id alone — names this occurrence.
    */
   parentId: string | null
-  selectConcept: (conceptId: {
-    _ref: string
-    _type: 'reference'
-    _originalId: string | undefined
-  }) => void
+  selectConcept: (picked: PickedConcept) => void
   inputComponent: boolean
 }) => {
   const document: ConceptSchemeDocument = useContext(SchemeContext) || ({} as ConceptSchemeDocument)
   const releaseContext = useContext(ReleaseContext)
   // Measured once by the view that owns the pane; every row reads the answer.
   const narrow = useContext(NarrowPaneContext)
-  const {globalVisibility: {treeVisibility} = {treeVisibility: 'open' as const}, publishedIds} =
+  const {globalVisibility: {treeVisibility} = {treeVisibility: 'open' as const}, publishedAt} =
     useContext(TreeContext) || {}
 
   const createConcept = useCreateConcept(document)
@@ -133,12 +130,21 @@ export const ConceptRow = ({
   // consulted for one thing only: whether a drafted concept is also published.
   const hasDraft = hasDraftVersion(concept._originalId)
   const statusMarkers =
-    publishedIds === undefined
+    publishedAt === undefined
       ? undefined
       : conceptStatusMarkers({
           hasDraft,
-          hasPublished: !hasDraft || (publishedIds?.has(concept.id) ?? false),
+          hasPublished: !hasDraft || (publishedAt?.has(concept.id) ?? false),
         })
+  // What those markers stand for, dated, for the label's tooltip — only where
+  // the markers are drawn.
+  const versionLines = statusMarkers
+    ? conceptVersionLines({
+        markers: statusMarkers,
+        node: concept,
+        publishedAt: publishedAt?.get(concept.id),
+      })
+    : undefined
 
   const handleAddChild = useCallback(() => {
     createConcept('concept', concept)
@@ -228,6 +234,7 @@ export const ConceptRow = ({
                   orphan={showsOrphanBadge}
                   inputComponent={inputComponent}
                   statusMarkers={statusMarkers}
+                  versionLines={versionLines}
                 />
               )}
             </Box>

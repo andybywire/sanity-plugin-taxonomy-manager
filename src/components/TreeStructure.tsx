@@ -5,7 +5,7 @@ import {TreeContext} from '../context'
 import {rootSlotCount} from '../core/rowScaffolding'
 import {ROW_GAP} from '../hooks'
 import {rootOrphans} from '../core/tree/rootOrphans'
-import type {DocumentConcepts, TopConceptTerm, ChildConceptTerm} from '../types'
+import type {DocumentConcepts, TopConceptTerm, ChildConceptTerm, PickedConcept} from '../types'
 
 import {ConceptRow} from './ConceptRow'
 import {NoConcepts} from './guides'
@@ -22,7 +22,7 @@ export const TreeStructure = ({
 }: {
   concepts: DocumentConcepts | null
   inputComponent: boolean
-  selectConcept: (conceptId: {_ref: string; _type: 'reference'; _originalId?: string}) => void
+  selectConcept: (picked: PickedConcept) => void
 }) => {
   // Rows read their own visibility from context; only the id is needed here,
   // to remount every root row — and so the whole tree — on expand or collapse.

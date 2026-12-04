@@ -2,6 +2,7 @@ import {screen} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {describe, expect, it, vi} from 'vitest'
 
+import {InputSelectionContext} from '../../context'
 import {renderWithUi} from '../../test/renderWithUi'
 import type {ChildConceptTerm} from '../../types'
 
@@ -44,7 +45,53 @@ describe('ConceptSelectLink (recommendation display)', () => {
       _ref: 'concept-9',
       _type: 'reference',
       _originalId: 'drafts.concept-9',
+      prefLabel: 'Mathematics',
     })
+  })
+})
+
+describe('ConceptSelectLink (selection)', () => {
+  const inField = (selectedIds: string[]) => ({
+    kind: 'array' as const,
+    selectedIds: new Set(selectedIds),
+    labels: new Map<string, string>(),
+  })
+
+  // The move picker: nothing held, nothing toggled.
+  it('is a plain button outside a field input', () => {
+    renderWithUi(<ConceptSelectLink concept={concept()} selectConcept={vi.fn()} />)
+
+    expect(screen.getByRole('button', {name: /Mathematics/})).not.toHaveAttribute('aria-pressed')
+  })
+
+  it('draws a held term with the selected fill, its chips on the same ground', () => {
+    renderWithUi(
+      <InputSelectionContext.Provider value={inField(['concept-9'])}>
+        <ConceptSelectLink
+          concept={concept({id: 'concept-9', recommended: true})}
+          topConcept
+          selectConcept={vi.fn()}
+        />
+      </InputSelectionContext.Provider>,
+    )
+
+    const button = screen.getByRole('button', {name: /Mathematics/, pressed: true})
+    expect(button.style.backgroundColor).not.toBe('')
+    const chipGround = (text: string) =>
+      (screen.getByText(text).closest('[data-ui="Badge"]') as HTMLElement).style.backgroundColor
+    expect(chipGround('top concept')).not.toBe('')
+    expect(chipGround('recommended')).toBe(chipGround('top concept'))
+  })
+
+  it('leaves an unheld term unfilled', () => {
+    renderWithUi(
+      <InputSelectionContext.Provider value={inField(['concept-other'])}>
+        <ConceptSelectLink concept={concept({id: 'concept-9'})} selectConcept={vi.fn()} />
+      </InputSelectionContext.Provider>,
+    )
+
+    const button = screen.getByRole('button', {name: /Mathematics/, pressed: false})
+    expect(button.style.backgroundColor).toBe('')
   })
 })
 

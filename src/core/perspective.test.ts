@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 
-import {perspectiveOption} from './perspective'
+import {inputTreePerspective, perspectiveOption} from './perspective'
 
 describe('perspectiveOption', () => {
   it('maps the default view to the drafts perspective', () => {
@@ -18,5 +18,26 @@ describe('perspectiveOption', () => {
   // divergence between two queries that this function exists to prevent.
   it('keys on undefined rather than on falsiness', () => {
     expect(perspectiveOption('')).toEqual([''])
+  })
+})
+
+describe('inputTreePerspective', () => {
+  // The default view is drafts, which would offer terms nobody has published.
+  it('offers published terms in the default view', () => {
+    expect(inputTreePerspective(undefined)).toBe('published')
+  })
+
+  // A release stack layers over published and never shows drafts, so a term
+  // there is either established or shipping with the content that uses it.
+  it("offers the release's terms when a release is selected", () => {
+    expect(inputTreePerspective('rMyRelease')).toBe('rMyRelease')
+  })
+
+  it('keeps the published view as it is', () => {
+    expect(inputTreePerspective('published')).toBe('published')
+  })
+
+  it('keys on undefined rather than on falsiness, as perspectiveOption does', () => {
+    expect(inputTreePerspective('')).toBe('')
   })
 })

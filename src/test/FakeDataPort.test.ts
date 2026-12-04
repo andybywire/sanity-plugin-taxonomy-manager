@@ -4,7 +4,7 @@ import {describe, expect, it} from 'vitest'
 import {planCreateConcept} from '../core/mutations'
 import type {ConceptSchemeDocument, DocumentConcepts} from '../types'
 
-import {createFakeDataPort} from './FakeDataPort'
+import {createFakeDataPort, FAKE_PUBLISHED_AT} from './FakeDataPort'
 
 const scheme = {_id: 'scheme-1', _type: 'skosConceptScheme'} as ConceptSchemeDocument['displayed']
 const TREE: DocumentConcepts = {topConcepts: [], concepts: []}
@@ -60,13 +60,21 @@ describe('createFakeDataPort', () => {
     expect(port.lastSearchSchemeId).toBe('scheme-7')
   })
 
-  it('useWatchPublishedConcepts returns the configured ids as a set and records params', () => {
-    const port = createFakeDataPort({publishedIds: ['concept-1', 'concept-2']})
+  it('useWatchPublishedConcepts returns the configured ids with their dates and records params', () => {
+    const port = createFakeDataPort({
+      publishedIds: ['concept-1', 'concept-2'],
+      publishedAt: {'concept-1': '2026-02-08T09:00:00Z'},
+    })
     const params = {ids: ['concept-1', 'concept-2', 'concept-3']}
 
     const {result} = renderHook(() => port.useWatchPublishedConcepts(params))
 
-    expect(result.current.data).toEqual(new Set(['concept-1', 'concept-2']))
+    expect(result.current.data).toEqual(
+      new Map([
+        ['concept-1', '2026-02-08T09:00:00Z'],
+        ['concept-2', FAKE_PUBLISHED_AT],
+      ]),
+    )
     expect(port.lastPublishedParams).toEqual(params)
   })
 

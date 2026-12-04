@@ -3,7 +3,7 @@ import {createContext} from 'react'
 import type {ConceptInsert, RootConceptInsert} from './core/tree/insertConcept'
 import type {ConceptMove} from './core/tree/moveConcept'
 import type {TopConceptChange} from './core/tree/setTopConcept'
-import type {ConceptSchemeDocument, DocumentConcepts, Options} from './types'
+import type {ConceptSchemeDocument, DocumentConcepts, InputSelection, Options} from './types'
 
 type TreeContextType = {
   globalVisibility?: {treeId: string; treeVisibility: 'open' | 'closed'}
@@ -17,20 +17,22 @@ type TreeContextType = {
    */
   concepts?: DocumentConcepts | null
   /**
-   * Which concepts in the tree have a published version, or `null` while the
-   * query is still in flight. Paired with each node's `_originalId` it gives the
-   * row its publication status (see `core/publicationStatus`). Watched once for
-   * the whole tree rather than per row, and left undefined wherever the markers
-   * are gated off — input trees and release perspectives.
+   * Which drafted concepts in the tree also have a published version, each
+   * with when it was last published, or `null` while the query is still in
+   * flight. Paired with each node's `_originalId` it gives the row its
+   * publication status (see `core/publicationStatus`), and the date is the
+   * `Published` line of its tooltip. Watched once for the whole tree rather
+   * than per row, and left undefined wherever the markers are gated off —
+   * input trees and release perspectives.
    */
-  publishedIds?: ReadonlySet<string> | null
+  publishedAt?: ReadonlyMap<string, string> | null
   /**
    * Tagged-resource counts for the concepts in the tree, keyed by published id,
    * or `null` while the query is in flight. Only the governance view provides
    * it; the Tree View leaves it undefined.
    *
    * Held as a map the row looks itself up in, rather than annotated onto the
-   * tree nodes, which is how `publishedIds` works and for the same reason: the
+   * tree nodes, which is how `publishedAt` works and for the same reason: the
    * count is per-row and nothing propagates up the ancestor chain. (The branch
    * rollup that *would* propagate is deferred — see the feature backlog.)
    */
@@ -111,3 +113,15 @@ export const OptimisticTreeContext = createContext<OptimisticTreeContextType>({
  * narrow layout in a wide one would hide controls for no reason.
  */
 export const NarrowPaneContext = createContext<boolean>(false)
+
+/**
+ * The field an input tree is choosing terms for, with the tree's labels for its
+ * concepts. Rows read it to draw a held term as selected and to say what a
+ * click will do — add, remove, or replace the term a reference field holds.
+ *
+ * Provided by `InputHierarchy` only when it is choosing for a field. `null`
+ * everywhere else, which is how the Tree View's move picker keeps its plain
+ * `Select "X"` rows: nothing there is held, and nothing is toggled.
+ */
+export type InputSelectionContextValue = InputSelection & {labels: ReadonlyMap<string, string>}
+export const InputSelectionContext = createContext<InputSelectionContextValue | null>(null)

@@ -92,6 +92,20 @@ describe('StudioDataAdapter — listener stability', () => {
     expect(queries.length).toBeGreaterThanOrEqual(2)
     queries.forEach((query) => expect(query).toBe(queries[0]))
   })
+
+  it('answers with when each published concept was last published, by id', () => {
+    mocks.useListeningQuery.mockReturnValue({
+      data: [{id: 'a', _updatedAt: '2025-11-17T10:00:00Z'}],
+      loading: false,
+      error: null,
+    })
+    const {result} = renderHook(() =>
+      studioDataAdapter.useWatchPublishedConcepts({ids: ['a', 'b']}),
+    )
+
+    expect(result.current.data).toEqual(new Map([['a', '2025-11-17T10:00:00Z']]))
+    expect(result.current.data?.has('b')).toBe(false)
+  })
 })
 
 describe('StudioDataAdapter — concept usage', () => {

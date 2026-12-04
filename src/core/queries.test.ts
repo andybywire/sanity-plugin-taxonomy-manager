@@ -23,6 +23,17 @@ describe('trunkBuilder', () => {
     expect(query).toMatchSnapshot()
   })
 
+  // The Tree View's tooltip dates each version the way Studio does. Under the
+  // drafts perspective these are the draft's when there is one, and the
+  // published document's otherwise.
+  it("projects every concept's creation and last-edit times, at every depth", () => {
+    const concepts = (query.match(/_originalId,/g) ?? []).length
+    expect(concepts).toBeGreaterThan(2)
+    expect((query.match(/_createdAt,/g) ?? []).length).toBe(concepts)
+    // One more `_updatedAt`: the scheme's own, at the top.
+    expect((query.match(/_updatedAt,/g) ?? []).length).toBe(concepts + 1)
+  })
+
   it('selects the scheme by $id and projects topConcepts + concepts, ordered by prefLabel', () => {
     expect(query).toContain('*[_id == $id][0]')
     expect(query).toContain('"topConcepts": topConcepts[defined(@->)]->|order(prefLabel)')
@@ -73,8 +84,10 @@ describe('inputBuilder', () => {
 describe('publishedConceptsBuilder', () => {
   const {fetch, listen} = publishedConceptsBuilder()
 
-  it('projects only the ids, so the payload stays one array of strings', () => {
-    expect(fetch).toBe(`*[_type == "skosConcept" && _id in $ids]._id`)
+  // The date is the published version's: the tree, read under drafts, holds
+  // the draft's timestamps for exactly the concepts this query is asked about.
+  it('projects each id with the date its published version was last written', () => {
+    expect(fetch).toBe(`*[_type == "skosConcept" && _id in $ids]{"id": _id, _updatedAt}`)
   })
 
   it('scopes the listener to the same ids, so off-screen concepts never wake it', () => {
