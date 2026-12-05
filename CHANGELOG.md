@@ -5,6 +5,12 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.4.5](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.4.4...v6.4.5) (2026-12-05)
+
+### Bug Fixes
+
+* give each new concept and scheme its own identifier ([3412062](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/3412062fc9531f209960622135a0c8e0ba2fd2e5)), closes [#179](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/179) [#181](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/181)
+
 ## [6.4.4](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.4.3...v6.4.4) (2026-12-05)
 
 ### Bug Fixes
