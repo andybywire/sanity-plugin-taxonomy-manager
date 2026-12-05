@@ -23,6 +23,7 @@ import {
   isRootInsertApplied,
 } from '../core/tree/insertConcept'
 import {dropMissingConcepts} from '../core/tree/dropMissingConcepts'
+import {withPendingConcepts} from '../core/tree/pendingConcepts'
 import {collectConceptIds, pruneConcepts} from '../core/tree/pruneConcepts'
 import type {TopConceptChange} from '../core/tree/setTopConcept'
 import {isTopConceptApplied, setTopConceptInTree} from '../core/tree/setTopConcept'
@@ -261,7 +262,15 @@ export const Hierarchy = ({
   // the tree, which every walk below reads straight through (see
   // `dropMissingConcepts`). Closed once, here, rather than guarded for at each
   // of them.
-  const data = useMemo(() => dropMissingConcepts(watchedTree), [watchedTree])
+  //
+  // Concepts the scheme references that don't exist yet, opened from the tree
+  // and not edited, are filed in as `[new concept]` rows, so one opened and
+  // abandoned can be finished or removed (`withPendingConcepts`, #179). Not in
+  // an input tree, which only offers terms that exist.
+  const data = useMemo(() => {
+    const present = dropMissingConcepts(watchedTree)
+    return inputComponent ? present : withPendingConcepts(present)
+  }, [watchedTree, inputComponent])
 
   // Once fresh data no longer contains a removed id, stop tracking it so the
   // optimistic set self-cleans and never prunes a later re-added concept.

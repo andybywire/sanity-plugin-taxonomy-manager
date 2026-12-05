@@ -47,6 +47,19 @@ describe('trunkBuilder', () => {
     expect(query).not.toContain('concepts[]->')
   })
 
+  // A concept opened from the Tree View doesn't exist until its first edit,
+  // and the scheme references it from the start. The Tree View shows it, so a
+  // concept opened and abandoned can still be found and removed: Studio's
+  // publish strengthens every `_strengthenOnPublish` reference, and one to a
+  // concept that was never created would break the scheme's next publish
+  // (#179). A missing reference without the mark keeps today's silent drop.
+  it('returns references to concepts not yet created, with the template that opens them', () => {
+    const pending =
+      '[!defined(@->) && defined(_strengthenOnPublish)]{"id": _ref, "template": _strengthenOnPublish.template}'
+    expect(query).toContain(`"pendingTopConcepts": topConcepts${pending}`)
+    expect(query).toContain(`"pendingConcepts": concepts${pending}`)
+  })
+
   it('computes isOrphan via array::intersects of broader refs against the scheme refs', () => {
     expect(query).toContain('"isOrphan":')
     expect(query).toContain('array::intersects')
@@ -63,6 +76,12 @@ describe('inputBuilder', () => {
 
   it('matches the characterized GROQ output', () => {
     expect(query).toMatchSnapshot()
+  })
+
+  // A concept not yet created can't be tagged with, so the input's tree never
+  // shows one.
+  it('leaves concepts not yet created out', () => {
+    expect(query).not.toContain('pending')
   })
 
   it('branches on the presence of $branchId via select()', () => {

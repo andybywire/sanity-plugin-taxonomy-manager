@@ -1,15 +1,11 @@
 import {DocumentId, getPublishedId} from '@sanity/id-utils'
 
-import type {ConceptSchemeDocument, SkosConceptDocument, SkosConceptReference} from '../types'
+import type {ConceptSchemeDocument, SkosConceptReference} from '../types'
 
 import type {TaxonomyPerspective} from './ports'
 
-import {
-  conceptReferenceStrength,
-  deriveNewConceptId,
-  deriveSchemeMutationTarget,
-  SKOS_CONCEPT_STRENGTHEN,
-} from './ids'
+import {conceptReferenceStrength, deriveNewConceptId, deriveSchemeMutationTarget} from './ids'
+import {newConceptTemplate, type NewConceptTemplate} from './newConcept'
 
 type SchemeDisplayed = ConceptSchemeDocument['displayed']
 
@@ -70,15 +66,11 @@ export type ConceptPatch = {
 /**
  * One document action in a plan. A plan's edits are dispatched as a single
  * atomic array, so either every document lands or none does.
+ *
+ * Every action is an edit. A plan used to create the new concept itself too,
+ * and no longer does: see {@link planCreateConcept}.
  */
-export type ConceptEdit =
-  | {
-      op: 'create'
-      publishedId: string
-      /** The draft or version document to create, `_id` included. */
-      attributes: SkosConceptDocument
-    }
-  | ({op: 'edit'; patch: ConceptPatch} & EditTarget)
+export type ConceptEdit = {op: 'edit'; patch: ConceptPatch} & EditTarget
 
 /**
  * Append `reference` to `field`, optionally clearing other paths first.
@@ -99,64 +91,69 @@ function appendTo(field: string, reference: SkosConceptReference, unset?: string
 
 export type CreateConceptPlan = {
   kind: 'create'
+  /**
+   * The new concept's id, in published form. It names no document yet: Studio
+   * creates the draft or the release version on the first edit, from the
+   * perspective selected then.
+   */
   newConceptId: string
   scheme: EditTarget
-  create: SkosConceptDocument
   appendField: 'topConcepts' | 'concepts'
+  /** The scheme's reference to the concept: weak, naming the template. */
   reference: SkosConceptReference
+  /** The template the concept's pane opens on. */
+  template: NewConceptTemplate
 }
 
+/**
+ * Plan the creation of a concept from the Tree View: the scheme's reference to
+ * it, and the template its pane opens on.
+ *
+ * The concept itself isn't created here, which is the point. It's created the
+ * way Studio's own "Create new" creates a referenced document: the pane opens
+ * on a fresh id with the plugin's template, and Studio writes the document on
+ * the first edit. Until then there's no document, and so nothing to validate.
+ * The plugin used to create the concept at once, atomically with the scheme's
+ * reference, with an empty label, so every new concept opened with its required
+ * label marked as an error
+ * ([#179](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/179)).
+ *
+ * The scheme's reference is written up front, as Studio writes the parent of a
+ * new reference: weak, and strengthened on publish. Its `_strengthenOnPublish`
+ * names the template and its parameters, which is how the Tree View knows
+ * where a concept not yet created belongs and how to reopen it
+ * (`core/tree/pendingConcepts`).
+ */
 export function planCreateConcept(
   input: EditPerspective & {
     scheme: SchemeDisplayed
     conceptType: 'topConcept' | 'concept'
     broaderConcept?: {id: string; _originalId: string}
     newConceptUuid: string
-    conceptId: string
     schemeBaseIri: string | undefined
     newConceptKey: string
-    broaderKey: string
   },
 ): CreateConceptPlan {
   const target = deriveSchemeMutationTarget(input.scheme._id, input.perspective)
-  const newConceptId = deriveNewConceptId(input.newConceptUuid, target)
-
-  const create: SkosConceptDocument = {
-    _id: newConceptId,
-    _type: 'skosConcept',
-    conceptId: input.conceptId,
-    prefLabel: '',
-    baseIri: input.schemeBaseIri,
-    broader: [],
-    related: [],
-  }
-
-  if (input.broaderConcept) {
-    create.broader = [
-      {
-        _key: input.broaderKey,
-        _ref: getPublishedId(DocumentId(input.broaderConcept.id)),
-        _type: 'reference',
-        ...conceptReferenceStrength(input.broaderConcept._originalId),
-      },
-    ]
-  }
-
-  const reference: SkosConceptReference = {
-    _ref: getPublishedId(DocumentId(newConceptId)),
-    _type: 'reference',
-    _key: input.newConceptKey,
-    _strengthenOnPublish: SKOS_CONCEPT_STRENGTHEN,
-    _weak: true,
-  }
+  const newConceptId = getPublishedId(DocumentId(input.newConceptUuid))
+  const template = newConceptTemplate({
+    broaderConcept: input.broaderConcept,
+    schemeBaseIri: input.schemeBaseIri,
+  })
 
   return {
     kind: 'create',
     newConceptId,
     scheme: {publishedId: target.publishedId, targetId: target.schemeId},
-    create,
     appendField: input.conceptType === 'topConcept' ? 'topConcepts' : 'concepts',
-    reference,
+    reference: {
+      _ref: newConceptId,
+      _type: 'reference',
+      _key: input.newConceptKey,
+      _weak: true,
+      _strengthenOnPublish: {type: 'skosConcept', template},
+    },
+    template,
   }
 }
 
@@ -434,17 +431,10 @@ export type ConceptPlan =
 export function conceptPlanEdits(plan: ConceptPlan): ConceptEdit[] {
   switch (plan.kind) {
     case 'create':
-      // The new concept and the scheme's reference to it, atomically: a scheme
-      // member that was never created renders nothing, and a concept no scheme
-      // lists is invisible to the tree.
-      return [
-        {
-          op: 'create',
-          publishedId: getPublishedId(DocumentId(plan.newConceptId)),
-          attributes: plan.create,
-        },
-        {...plan.scheme, op: 'edit', patch: appendTo(plan.appendField, plan.reference)},
-      ]
+      // The scheme's reference alone. The concept is created in its own pane,
+      // on the first edit; until then the Tree View draws the reference as a
+      // `[new concept]` row, so one opened and abandoned can still be removed.
+      return [{...plan.scheme, op: 'edit', patch: appendTo(plan.appendField, plan.reference)}]
     case 'remove':
       // No `setIfMissing`: unsetting from an array that is not there is already
       // a no-op, and creating it first would write an empty array for nothing.

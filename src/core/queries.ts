@@ -47,6 +47,20 @@ const branchBuilder = (level = 1): string | void => {
  * - filter out concepts that reference other concepts in this scheme
  *   as a broader term
  *
+ * A concept the scheme references but that doesn't exist yet comes back
+ * separately, in `pendingTopConcepts` and `pendingConcepts`: a reference to a
+ * missing concept that carries `_strengthenOnPublish`, with the template that
+ * opens it. A concept opened from the Tree View isn't created until its first
+ * edit, and the scheme references it from the start, so without these an
+ * abandoned one would be a reference nobody can see. Studio's publish
+ * strengthens every such reference, and one to a concept that was never
+ * created would break the scheme's next publish
+ * ([#179](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/179)).
+ * The Tree View files them in as `[new concept]` rows
+ * (`core/tree/pendingConcepts`). Measured against a literal on the dev
+ * dataset: a missing reference with the mark is returned, with its template;
+ * an existing one, and a missing one without the mark, are not.
+ *
  * A reference whose concept has been deleted is dropped here, with
  * `defined(@->)`. A plain `concepts[]->` keeps a `null` in the array where the
  * document used to be, and every walk over the tree then reads through it —
@@ -57,9 +71,14 @@ const branchBuilder = (level = 1): string | void => {
  *
  * Used in Hierarchy.tsx
  */
+const PENDING_CONCEPT_PROJECTION =
+  '[!defined(@->) && defined(_strengthenOnPublish)]{"id": _ref, "template": _strengthenOnPublish.template}'
+
 export const trunkBuilder = (): string => {
   return `*[_id == $id][0] {
     _updatedAt,
+    "pendingTopConcepts": topConcepts${PENDING_CONCEPT_PROJECTION},
+    "pendingConcepts": concepts${PENDING_CONCEPT_PROJECTION},
     "topConcepts": topConcepts[defined(@->)]->|order(prefLabel) {
       "id": _id,
       "level": 0,

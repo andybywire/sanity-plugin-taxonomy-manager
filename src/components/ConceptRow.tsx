@@ -100,6 +100,10 @@ export const ConceptRow = ({
   const setTopConcept = useSetTopConcept(document)
 
   const isTop = kind === 'top'
+  // A concept the scheme references that doesn't exist yet: opened from the
+  // tree and not edited, so Studio hasn't created it (#179). Its row reopens it,
+  // and can remove it; nothing else applies to a document that isn't there.
+  const isPending = concept.pending === true
   const level = concept.level ?? 0
   const hasChildren = (concept.childConcepts?.length ?? 0) > 0
   const label = concept.prefLabel || '[new concept]'
@@ -114,7 +118,7 @@ export const ConceptRow = ({
   // A top concept's move would have to cross between the scheme's two arrays,
   // which is promotion/demotion rather than a re-parent, so it is not offered
   // here.
-  const canMove = canEdit && !isTop
+  const canMove = canEdit && !isTop && !isPending
   // Only an orphan can be promoted: a concept with a broader term in this
   // scheme would render both at the root and under that parent. Gated on the
   // row's kind rather than on the orphan badge, which additionally wants the
@@ -122,9 +126,9 @@ export const ConceptRow = ({
   // first one matters.
   // The depth cap on inserting is the same one the add control follows:
   // children of a level-5 concept are fetched but never rendered.
-  const canInsert = canEdit && level < MAX_VISIBLE_LEVEL
-  const canPromote = canEdit && kind === 'orphan'
-  const canDemote = canEdit && isTop
+  const canInsert = canEdit && level < MAX_VISIBLE_LEVEL && !isPending
+  const canPromote = canEdit && kind === 'orphan' && !isPending
+  const canDemote = canEdit && isTop && !isPending
   // The row's left edge: what it draws, padded out to its level's width. The
   // governance view's row reads the same functions through
   // `core/rowScaffolding`, so the two trees keep one left edge.
@@ -138,7 +142,7 @@ export const ConceptRow = ({
   // Markers are drawn where version status is provided, which is the
   // structure Tree View — and not in a picker rendered inside it, such as the
   // Move dialog's tree, which inherits the provider but is an input tree.
-  const drawsVersions = versionStatus !== undefined && !inputComponent
+  const drawsVersions = versionStatus !== undefined && !inputComponent && !isPending
   const conceptVersions = drawsVersions ? versionStatus.versions?.get(concept.id) : undefined
   // The facts come from the versions once they land, and from the row's own
   // `_originalId` until then, so no row starts unmarked (`rowVersionFacts`).
@@ -203,7 +207,7 @@ export const ConceptRow = ({
     concept,
     parentId,
     draggable: canMove,
-    droppable: !inputComponent,
+    droppable: !inputComponent && !isPending,
   })
   // The grip is revealed on hover, to keep the tree's left edge quiet.
   const [rowHovered, setRowHovered] = useState(false)
@@ -255,6 +259,7 @@ export const ConceptRow = ({
                   inputComponent={inputComponent}
                   statusMarkers={statusMarkers}
                   versionLines={versionLines}
+                  template={isPending ? concept.template : undefined}
                 />
               )}
             </Box>
@@ -297,8 +302,16 @@ export const ConceptRow = ({
                 notice simply takes a slot, and its markers sit out of line
                 with every other row's. That is right. It is an error, and it
                 should not blend in. */}
-            {!narrow && canEdit && level === MAX_VISIBLE_LEVEL && (
+            {!narrow && canEdit && level === MAX_VISIBLE_LEVEL && !isPending && (
               <ConceptEditAction reserved icon={AddCircleIcon} message="" />
+            )}
+            {/* A row for a concept not yet created has no adds, and holds their
+                two slots so its menu lines up with every other row's. */}
+            {!narrow && canEdit && isPending && (
+              <>
+                <ConceptEditAction reserved icon={AddCircleIcon} message="" />
+                <ConceptEditAction reserved icon={InsertBelowIcon} message="" />
+              </>
             )}
             {!narrow && canInsert && (
               <ConceptEditAction

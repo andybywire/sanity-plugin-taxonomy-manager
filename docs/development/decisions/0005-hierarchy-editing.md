@@ -50,7 +50,7 @@ So there is one path for everything, and `createIfNotExists` is gone:
 
 | mutation | actions |
 |---|---|
-| create | `document.create` (the concept) + `document.edit` (the scheme), atomically |
+| create | ~~`document.create` (the concept) + `document.edit` (the scheme), atomically~~ one `document.edit` on the scheme; see below |
 | remove / promote / demote / insert at root | one `document.edit` on the scheme |
 | move | one `document.edit` on the concept |
 | insert as a child | two `document.edit`s, atomically |
@@ -58,6 +58,20 @@ So there is one path for everything, and `createIfNotExists` is gone:
 An action array is applied atomically, which is what the two-document mutations need: a scheme
 member with no broader term renders at the root as an orphan, and a broader term on a non-member
 renders nowhere. Either edit alone leaves the scheme wrong.
+
+**Create is no longer one of them**
+([#179](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/179)). Creating the
+concept here, with an empty label, meant every new concept opened with its required label marked
+as an error: Studio validates only documents that exist, and a document Studio creates itself
+doesn't exist until its first edit. A concept is now created the way Studio's own "Create new"
+creates a referenced document. The scheme's reference is written up front, weak, with
+`_strengthenOnPublish` naming the plugin's template and its parameters (the broader term and the
+scheme's base IRI). The concept's pane opens on that template, and Studio writes the document, a
+draft or a release version, on the first edit. Until then the scheme references a concept that
+doesn't exist, so the trunk query returns such references separately and the Tree View draws each
+as a `[new concept]` row that reopens or removes it. Hidden, an abandoned one would break the
+scheme's next publish, because Studio's publish strengthens every `_strengthenOnPublish`
+reference whether its target exists or not.
 
 ### Releases: what is actually true, as opposed to derivable
 

@@ -27,6 +27,12 @@ export interface ChildConceptTerm {
   _updatedAt?: string
   level?: number
   isOrphan?: boolean
+  /**
+   * True for a concept the scheme references that doesn't exist yet, drawn as
+   * a `[new concept]` row that reopens it on `template`.
+   */
+  pending?: boolean
+  template?: PendingConcept['template']
   /** True when this concept is among the current semantic recommendations. */
   recommended?: boolean
   /**
@@ -49,6 +55,12 @@ export interface TopConceptTerm {
    */
   _createdAt?: string
   _updatedAt?: string
+  /**
+   * True for a concept the scheme references that doesn't exist yet, drawn as
+   * a `[new concept]` row that reopens it on `template`.
+   */
+  pending?: boolean
+  template?: PendingConcept['template']
   /** True when this concept is among the current semantic recommendations. */
   recommended?: boolean
   /**
@@ -60,9 +72,27 @@ export interface TopConceptTerm {
   childConcepts?: ChildConceptTerm[]
 }
 
+/**
+ * A concept the scheme references that doesn't exist yet: opened from the Tree
+ * View and not edited, so Studio hasn't created it. Named by the template its
+ * reference carries, which says where it belongs and how to reopen it. An
+ * older plugin's reference carries none.
+ */
+export interface PendingConcept {
+  id: string
+  template: {id: string; params?: Record<string, string | number | boolean>} | null
+}
+
 export interface DocumentConcepts {
   topConcepts: TopConceptTerm[]
   concepts: ChildConceptTerm[]
+  /**
+   * References to concepts not yet created, from the trunk query only. The
+   * Tree View files them into the tree as `[new concept]` rows
+   * (`core/tree/pendingConcepts`); every other tree ignores them.
+   */
+  pendingTopConcepts?: PendingConcept[]
+  pendingConcepts?: PendingConcept[]
 }
 
 export interface PrefLabelValue {
@@ -86,7 +116,7 @@ export interface SkosConceptReference {
   _type: 'reference'
   _strengthenOnPublish?: {
     type: 'skosConcept'
-    template?: {id: 'skosConcept'}
+    template?: {id: string; params?: Record<string, string | number | boolean>}
   }
   _weak?: boolean
 }

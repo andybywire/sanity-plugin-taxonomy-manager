@@ -7,6 +7,7 @@ import {RouterContext} from 'sanity/router'
 import {usePaneRouter} from 'sanity/structure'
 
 import {activeConceptId, isActiveConcept} from '../../core/activeConcept'
+import {conceptPane} from '../../core/newConcept'
 import type {VersionMarker} from '../../core/publicationStatus'
 import type {VersionStatusLine} from '../../core/versionStatus'
 import type {ChildConceptTerm} from '../../types'
@@ -27,6 +28,7 @@ export function ConceptDetailLink({
   inputComponent = false,
   statusMarkers,
   versionLines,
+  template,
 }: {
   concept: ChildConceptTerm
   topConcept?: boolean
@@ -47,6 +49,12 @@ export function ConceptDetailLink({
    * release that includes a row with no marker, whose versions are elsewhere.
    */
   versionLines?: readonly VersionStatusLine[]
+  /**
+   * For a concept the scheme references that doesn't exist yet: the template
+   * its pane opens on, so the click reopens it to be finished rather than
+   * opening a document that isn't there.
+   */
+  template?: ChildConceptTerm['template']
 }) {
   const routerContext = useContext(RouterContext)
   const {routerPanesState, groupIndex} = usePaneRouter()
@@ -70,16 +78,11 @@ export function ConceptDetailLink({
     }
 
     const panes = [...routerPanesState]
-    panes.splice(groupIndex + 1, groupIndex + 1, [
-      {
-        id: id,
-        params: {type: 'skosConcept'},
-      },
-    ])
+    panes.splice(groupIndex + 1, groupIndex + 1, [conceptPane(id, template)])
 
     const href = routerContext.resolvePathFromState({panes})
     routerContext.navigateUrl({path: href})
-  }, [id, routerContext, routerPanesState, groupIndex])
+  }, [id, template, routerContext, routerPanesState, groupIndex])
 
   return (
     <Tooltip
@@ -90,7 +93,7 @@ export function ConceptDetailLink({
         ) : (
           <Box padding={1} sizing="content">
             <Text muted size={1}>
-              {`View "${prefLabel}"`}
+              {template ? 'Not created yet: open it to finish' : `View "${prefLabel}"`}
             </Text>
           </Box>
         )

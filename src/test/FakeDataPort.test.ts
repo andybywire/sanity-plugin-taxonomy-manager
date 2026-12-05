@@ -35,10 +35,8 @@ describe('createFakeDataPort', () => {
       perspective: undefined,
       conceptType: 'topConcept',
       newConceptUuid: 'u',
-      conceptId: 'abc123',
       schemeBaseIri: undefined,
       newConceptKey: 'k',
-      broaderKey: 'b',
     })
 
     const {result} = renderHook(() => port.useApplyConceptPlan())

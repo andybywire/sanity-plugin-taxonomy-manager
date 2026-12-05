@@ -6,6 +6,7 @@ import {Identifier} from './components/inputs'
 import {createId} from './core/createId'
 import {conceptFilter, prefLabelUniquenessResult} from './core/validation'
 import baseIriField from './helpers/baseIriField'
+import {defaultBaseIri} from './helpers/defaultBaseIri'
 import type {Options} from './types'
 
 /**
@@ -21,26 +22,11 @@ export default function skosConcept(
     title: 'Concept',
     type: 'document',
     icon: TagsIcon,
-    initialValue: async (_, context) => {
-      if (baseUri)
-        return {
-          baseIri: baseUri,
-          broader: [], // an empty array is needed here in order to return concepts with no "broader" for "related"
-          related: [], // an empty array is needed here in order to return concepts with no "broader" for "related"
-        }
-
-      const {getClient} = context
-      const client = getClient({apiVersion: '2021-03-25'})
-      const baseIri =
-        (await client.fetch<string | null>(`
-        *[(_type == 'skosConcept' || _type == 'skosConceptScheme') && defined(baseIri)]| order(_createdAt desc)[0].baseIri
-      `)) ?? undefined
-      return {
-        baseIri: baseIri,
-        broader: [], // an empty array is needed here in order to return concepts with no "broader" for "related"
-        related: [], // an empty array is needed here in order to return concepts with no "broader" for "related"
-      }
-    },
+    initialValue: async (_, {getClient}) => ({
+      baseIri: await defaultBaseIri(baseUri, getClient),
+      broader: [], // an empty array is needed here in order to return concepts with no "broader" for "related"
+      related: [], // an empty array is needed here in order to return concepts with no "broader" for "related"
+    }),
     fields: [
       defineField({
         name: 'prefLabel',
