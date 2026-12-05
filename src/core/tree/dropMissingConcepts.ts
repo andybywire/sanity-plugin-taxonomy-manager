@@ -5,8 +5,11 @@ import type {DocumentConcepts} from '../../types'
  * Close the holes a deleted concept leaves in a scheme's tree.
  *
  * A concept added from the tree view is referenced **weakly** until it is
- * published — `planCreateConcept` writes `_weak: true` with
- * `_strengthenOnPublish`, because a brand-new concept exists only as a draft.
+ * published: `planCreateConcept` writes `_weak: true` with
+ * `_strengthenOnPublish`, because a brand-new concept doesn't exist yet, or
+ * exists only as a draft. (One that doesn't exist yet comes back separately
+ * from the query, and the Tree View draws it as a `[new concept]` row: see
+ * `pendingConcepts`.)
  * A weak reference does not block deletion, so a concept can be deleted while
  * the scheme still lists it, and `concepts[]->` then returns a `null` where the
  * document used to be. Every walk over the tree read straight through that

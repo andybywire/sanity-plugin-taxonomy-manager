@@ -306,6 +306,8 @@ exports[`releasesBuilder > matches the characterized GROQ output 2`] = `"*[_type
 exports[`trunkBuilder > matches the characterized GROQ output 1`] = `
 "*[_id == $id][0] {
     _updatedAt,
+    "pendingTopConcepts": topConcepts[!defined(@->) && defined(_strengthenOnPublish)]{"id": _ref, "template": _strengthenOnPublish.template},
+    "pendingConcepts": concepts[!defined(@->) && defined(_strengthenOnPublish)]{"id": _ref, "template": _strengthenOnPublish.template},
     "topConcepts": topConcepts[defined(@->)]->|order(prefLabel) {
       "id": _id,
       "level": 0,

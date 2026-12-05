@@ -336,16 +336,6 @@ function useSearchConcepts(): (params: ConceptSearchParams) => Promise<ConceptSe
  * Sanity's own Actions API guide gives for exactly this gap.
  */
 function toAction(edit: ConceptEdit): Record<string, unknown> {
-  if (edit.op === 'create') {
-    return {
-      actionType: 'sanity.action.document.create',
-      publishedId: edit.publishedId,
-      attributes: edit.attributes,
-      // The id is a freshly generated uuid, so a published document under it
-      // cannot exist; if one somehow does, failing is the honest outcome.
-      ifExists: 'fail',
-    }
-  }
   const idKey = isVersionId(DocumentId(edit.targetId)) ? 'versionId' : 'draftId'
   return {
     actionType: 'sanity.action.document.edit',

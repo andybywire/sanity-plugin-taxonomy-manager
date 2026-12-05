@@ -3,6 +3,7 @@ import {describe, expect, it} from 'vitest'
 import type {ConceptSchemeDocument} from '../types'
 
 import {SKOS_CONCEPT_STRENGTHEN} from './ids'
+import {NEW_CONCEPT_TEMPLATE_ID} from './newConcept'
 import {
   conceptPlanEdits,
   planCreateConcept,
@@ -22,85 +23,76 @@ const scheme = (id: string): ConceptSchemeDocument['displayed'] =>
   }) as ConceptSchemeDocument['displayed']
 
 describe('planCreateConcept', () => {
-  it('plans a top concept on a published scheme (draft target, no broader)', () => {
+  // A new concept is created the way Studio's own "Create new" creates a
+  // referenced document: nothing is written to the concept, whose pane opens
+  // on a template, and the scheme's reference to it is written up front.
+  // Studio creates the document on the first edit, so nothing is validated —
+  // and nothing marked as an error — until then (#179).
+  it('writes only the scheme’s reference, and opens the concept on the plugin’s template', () => {
     expect(
       planCreateConcept({
         scheme: scheme('scheme-1'),
         perspective: undefined,
         conceptType: 'topConcept',
         newConceptUuid: 'new-1',
-        conceptId: 'abc123',
         schemeBaseIri: 'https://example.com/',
         newConceptKey: 'ref-key',
-        broaderKey: 'broader-key',
       }),
     ).toEqual({
       kind: 'create',
-      newConceptId: 'drafts.new-1',
+      newConceptId: 'new-1',
       scheme: {publishedId: 'scheme-1', targetId: 'drafts.scheme-1'},
-      create: {
-        _id: 'drafts.new-1',
-        _type: 'skosConcept',
-        conceptId: 'abc123',
-        prefLabel: '',
-        baseIri: 'https://example.com/',
-        broader: [],
-        related: [],
-      },
       appendField: 'topConcepts',
       reference: {
         _ref: 'new-1',
         _type: 'reference',
         _key: 'ref-key',
-        _strengthenOnPublish: SKOS_CONCEPT_STRENGTHEN,
         _weak: true,
+        _strengthenOnPublish: {
+          type: 'skosConcept',
+          template: {id: NEW_CONCEPT_TEMPLATE_ID, params: {baseIri: 'https://example.com/'}},
+        },
       },
+      template: {id: NEW_CONCEPT_TEMPLATE_ID, params: {baseIri: 'https://example.com/'}},
     })
   })
 
-  it('plans a child concept on a draft scheme with a published broader (strong broader ref)', () => {
+  // The template's parameters ride on the reference too, which is how the
+  // Tree View knows where a concept not yet created belongs, and how it
+  // reopens it.
+  it('carries the broader term on the reference’s template', () => {
     const plan = planCreateConcept({
       scheme: scheme('drafts.scheme-1'),
       perspective: undefined,
       conceptType: 'concept',
       broaderConcept: {id: 'broader-1', _originalId: 'broader-1'},
       newConceptUuid: 'new-2',
-      conceptId: 'def456',
       schemeBaseIri: undefined,
       newConceptKey: 'ref-key',
-      broaderKey: 'broader-key',
     })
-    expect(plan.scheme).toEqual({publishedId: 'scheme-1', targetId: 'drafts.scheme-1'})
-    expect(plan.newConceptId).toBe('drafts.new-2')
+
     expect(plan.appendField).toBe('concepts')
-    expect(plan.create.broader).toEqual([
-      {_key: 'broader-key', _ref: 'broader-1', _type: 'reference', _weak: false},
-    ])
+    expect(plan.template.params).toEqual({broaderId: 'broader-1', broaderWeak: false})
+    expect(plan.reference._strengthenOnPublish?.template).toEqual(plan.template)
   })
 
-  it('plans a child concept in a release with a draft broader (weak broader ref)', () => {
+  // Studio derives the draft or the version from the selected perspective when
+  // the concept is first edited, so its id stays in published form; only the
+  // scheme's edit names the release.
+  it('names the release only on the scheme’s edit', () => {
     const plan = planCreateConcept({
       scheme: scheme('scheme-1'),
       perspective: 'rel1',
       conceptType: 'concept',
       broaderConcept: {id: 'broader-2', _originalId: 'drafts.broader-2'},
       newConceptUuid: 'new-3',
-      conceptId: 'ghi789',
       schemeBaseIri: 'https://example.com/',
       newConceptKey: 'ref-key',
-      broaderKey: 'broader-key',
     })
-    expect(plan.newConceptId).toBe('versions.rel1.new-3')
+
+    expect(plan.newConceptId).toBe('new-3')
     expect(plan.scheme).toEqual({publishedId: 'scheme-1', targetId: 'versions.rel1.scheme-1'})
-    expect(plan.create.broader).toEqual([
-      {
-        _key: 'broader-key',
-        _ref: 'broader-2',
-        _type: 'reference',
-        _weak: true,
-        _strengthenOnPublish: SKOS_CONCEPT_STRENGTHEN,
-      },
-    ])
+    expect(plan.template.params).toMatchObject({broaderId: 'broader-2', broaderWeak: true})
   })
 })
 
@@ -513,19 +505,18 @@ describe('planInsertRootConcept', () => {
 })
 
 describe('conceptPlanEdits', () => {
-  it('creates the concept before the scheme learns to reference it', () => {
+  // Nothing is created: the concept comes into being in its own pane, on the
+  // first edit. The scheme's reference is the whole of the plan's write.
+  it('writes the scheme’s reference and nothing else for a create', () => {
     const plan = planCreateConcept({
       scheme: scheme('scheme-1'),
       perspective: undefined,
       conceptType: 'topConcept',
       newConceptUuid: 'new-1',
-      conceptId: 'abc123',
       schemeBaseIri: undefined,
       newConceptKey: 'ref-key',
-      broaderKey: 'broader-key',
     })
     expect(conceptPlanEdits(plan)).toEqual([
-      {op: 'create', publishedId: 'new-1', attributes: plan.create},
       {
         op: 'edit',
         publishedId: 'scheme-1',
@@ -538,19 +529,16 @@ describe('conceptPlanEdits', () => {
     ])
   })
 
-  it('names the version document when the create happens in a release', () => {
+  it('writes the reference to the release version of the scheme in a release', () => {
     const plan = planCreateConcept({
       scheme: scheme('scheme-1'),
       perspective: 'rel1',
       conceptType: 'concept',
       newConceptUuid: 'new-1',
-      conceptId: 'abc123',
       schemeBaseIri: undefined,
       newConceptKey: 'ref-key',
-      broaderKey: 'broader-key',
     })
     expect(conceptPlanEdits(plan)).toMatchObject([
-      {op: 'create', publishedId: 'new-1', attributes: {_id: 'versions.rel1.new-1'}},
       {op: 'edit', publishedId: 'scheme-1', targetId: 'versions.rel1.scheme-1'},
     ])
   })

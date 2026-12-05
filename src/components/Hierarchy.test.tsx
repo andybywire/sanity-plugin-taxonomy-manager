@@ -6,6 +6,7 @@ import {ReleaseContext, SchemeContext} from '../context'
 import {TaxonomyPortProvider} from '../seams/TaxonomyPortContext'
 import {createFakeDataPort} from '../test/FakeDataPort'
 import {renderWithUi} from '../test/renderWithUi'
+import {NEW_CONCEPT_TEMPLATE_ID} from '../core/newConcept'
 import type {ReleaseSummary} from '../core/releases'
 import type {ConceptSchemeDocument, DocumentConcepts} from '../types'
 
@@ -984,7 +985,9 @@ describe('Hierarchy (edits in a release)', () => {
     concepts: [{id: 'orphan-1', prefLabel: 'Minerals', _originalId: 'orphan-1', isOrphan: true}],
   }
 
-  it('creates a new child as a version in the selected release', async () => {
+  // The concept itself is created by Studio on its first edit, in the
+  // perspective selected then (#179); the scheme's reference is the edit.
+  it('writes a new child’s reference to the release version of the scheme', async () => {
     const port = createFakeDataPort({tree: TREE})
     renderHierarchy(port, 'rel1', false, schemeWithTopConcepts)
 
@@ -995,9 +998,9 @@ describe('Hierarchy (edits in a release)', () => {
     expect(plan).toMatchObject({
       kind: 'create',
       scheme: {publishedId: 'scheme-1', targetId: 'versions.rel1.scheme-1'},
-      create: {broader: [{_ref: 'top-1'}]},
+      template: {params: {broaderId: 'top-1'}},
     })
-    expect(plan.newConceptId).toMatch(/^versions\.rel1\./)
+    expect(plan.newConceptId).not.toMatch(/\./)
   })
 
   it('removes a concept from the release version of the scheme', async () => {
@@ -1033,9 +1036,7 @@ describe('Hierarchy (edits in a release)', () => {
     await userEvent.setup().click(rowButton('Animals', ICON.add)!)
 
     await waitFor(() => expect(port.appliedPlans).toHaveLength(1))
-    const plan = port.appliedPlans[0] as {newConceptId: string}
-    expect(plan).toMatchObject({scheme: {targetId: 'drafts.scheme-1'}})
-    expect(plan.newConceptId).toMatch(/^drafts\./)
+    expect(port.appliedPlans[0]).toMatchObject({scheme: {targetId: 'drafts.scheme-1'}})
   })
 })
 
@@ -1069,5 +1070,82 @@ describe('Hierarchy (version and release watches)', () => {
 
     expect(port.lastVersionsParams).toBeNull()
     expect(port.releasesWatched).toBe(0)
+  })
+})
+
+describe('Hierarchy (concepts not yet created)', () => {
+  // A concept opened from the tree isn't created until its first edit, and the
+  // scheme references it from the start (#179). Hidden, an abandoned one would
+  // break the scheme's next publish, so the Tree View shows it.
+  const template = {id: NEW_CONCEPT_TEMPLATE_ID, params: {broaderId: 'top-1'}}
+  const TREE: DocumentConcepts = {
+    topConcepts: [
+      {
+        id: 'top-1',
+        prefLabel: 'Animals',
+        _originalId: 'top-1',
+        childConcepts: [{id: 'child-1', prefLabel: 'Birds', level: 1, _originalId: 'child-1'}],
+      },
+    ],
+    concepts: [],
+    pendingConcepts: [{id: 'new-1', template}],
+  }
+
+  it('shows it as a [new concept] row under its broader term', () => {
+    renderHierarchy(createFakeDataPort({tree: TREE}), undefined, false, schemeWithTopConcepts)
+
+    const rows = screen.getAllByRole('button', {name: /^(Animals|\[new concept\]|Birds)/})
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringMatching(/^Animals/),
+      '[new concept]',
+      'Birds',
+    ])
+  })
+
+  it('draws no version markers on it, since there is no version to describe', () => {
+    renderHierarchy(
+      createFakeDataPort({tree: TREE, conceptVersions: {}}),
+      undefined,
+      false,
+      schemeWithTopConcepts,
+    )
+
+    expect(markersFor('\\[new concept\\]')).toBeNull()
+    expect(markersFor('Birds')).not.toBeNull()
+  })
+
+  it('offers no adds on its row, and only Remove in its menu', async () => {
+    renderHierarchy(createFakeDataPort({tree: TREE}), undefined, false, schemeWithTopConcepts)
+
+    // The add and insert slots are held, not offered, so the menu lines up
+    // with every other row's: each is a hidden button no one can reach.
+    for (const icon of [ICON.add, ICON.insert]) {
+      const slot = rowButton('\\[new concept\\]', icon)
+      expect(slot).toHaveAttribute('aria-hidden', 'true')
+      expect(slot).toHaveAttribute('tabindex', '-1')
+    }
+
+    await userEvent.setup().click(rowButton('\\[new concept\\]', ICON.menu)!)
+    expect(menuItem(ICON.remove)).not.toBeNull()
+    expect(menuItem(ICON.move)).toBeNull()
+    expect(menuItem(ICON.promote)).toBeNull()
+  })
+
+  it('removes the scheme’s reference to it through the port', async () => {
+    const port = createFakeDataPort({tree: TREE})
+    renderHierarchy(port, undefined, false, schemeWithTopConcepts)
+
+    await removeViaMenu('\\[new concept\\]')
+
+    expect(port.appliedPlans[0]).toMatchObject({
+      kind: 'remove',
+      unsetPaths: ['concepts[_ref=="new-1"]'],
+    })
+  })
+
+  it('leaves it out of an input tree, which offers only terms that exist', () => {
+    renderHierarchy(createFakeDataPort({tree: TREE}), undefined, true, schemeWithTopConcepts)
+
+    expect(screen.queryByText('[new concept]')).not.toBeInTheDocument()
   })
 })

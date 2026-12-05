@@ -4,6 +4,9 @@ import {beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {buildTheme} from '@sanity/ui/theme'
 
+import {RouterContext, type RouterContextValue} from 'sanity/router'
+
+import {NEW_CONCEPT_TEMPLATE_ID} from '../../core/newConcept'
 import type {VersionStatusLine} from '../../core/versionStatus'
 import {renderWithUi} from '../../test/renderWithUi'
 import type {ChildConceptTerm} from '../../types'
@@ -359,6 +362,56 @@ describe('ConceptDetailLink (tooltip)', () => {
 
     await waitFor(() => expect(screen.getByText('View "Mathematics"')).toBeVisible(), {
       timeout: 2000,
+    })
+  })
+})
+
+describe('ConceptDetailLink (opening the pane)', () => {
+  /** A router that records where it was asked to go. */
+  function withRouter(ui: React.ReactNode) {
+    const router = {
+      resolvePathFromState: vi.fn((state: unknown) => JSON.stringify(state)),
+      navigateUrl: vi.fn(),
+    }
+    renderWithUi(
+      <RouterContext.Provider value={router as unknown as RouterContextValue}>
+        {ui}
+      </RouterContext.Provider>,
+    )
+    return router
+  }
+
+  it('opens an existing concept by its id', async () => {
+    const router = withRouter(<ConceptDetailLink concept={concept()} />)
+
+    await userEvent.setup().click(screen.getByRole('button', {name: /Mathematics/}))
+
+    expect(router.resolvePathFromState).toHaveBeenCalledWith({
+      panes: [[{id: 'scheme-1'}], [{id: 'concept-1', params: {type: 'skosConcept'}}]],
+    })
+  })
+
+  // A concept the scheme references that doesn't exist yet reopens on its
+  // template, the shape Studio's own "Create new" navigates to (#179).
+  it('opens a concept not yet created on its template, with the parameters as payload', async () => {
+    const template = {id: NEW_CONCEPT_TEMPLATE_ID, params: {broaderId: 'broader-1'}}
+    const router = withRouter(
+      <ConceptDetailLink concept={concept({prefLabel: ''})} template={template} />,
+    )
+
+    await userEvent.setup().click(screen.getByRole('button', {name: /\[new concept\]/}))
+
+    expect(router.resolvePathFromState).toHaveBeenCalledWith({
+      panes: [
+        [{id: 'scheme-1'}],
+        [
+          {
+            id: 'concept-1',
+            params: {type: 'skosConcept', template: NEW_CONCEPT_TEMPLATE_ID},
+            payload: {broaderId: 'broader-1'},
+          },
+        ],
+      ],
     })
   })
 })

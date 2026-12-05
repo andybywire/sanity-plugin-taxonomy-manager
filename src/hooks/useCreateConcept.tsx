@@ -2,8 +2,7 @@ import {useToast} from '@sanity/ui/toast'
 import {uuid} from '@sanity/uuid'
 import {useCallback, useContext} from 'react'
 
-import {ReleaseContext, TaxonomyConfigContext} from '../context'
-import {createId} from '../core/createId'
+import {ReleaseContext} from '../context'
 import {planCreateConcept} from '../core/mutations'
 import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
 import type {ConceptSchemeDocument} from '../types'
@@ -13,10 +12,14 @@ import {useOpenNewConceptPane} from './useOpenNewConceptPane'
 /**
  * #### Concept Creation Hook
  * Used for creating concepts and top concepts from the Concept Scheme hierarchy
- * view. The release/version-aware transaction is planned purely in
- * `core/mutations` and executed through the data port; this hook stays thin —
- * it generates the random ids/keys, builds the plan, and handles the toast +
- * new-pane navigation.
+ * view, the way Studio's own "Create new" creates a referenced document: the
+ * scheme's reference is written through the port, and the new concept's pane
+ * opens on the plugin's template. Studio creates the concept on the first
+ * edit, so it isn't validated, or marked as an error, before anyone has typed
+ * (`core/mutations.planCreateConcept`, #179).
+ *
+ * No success toast: nothing has been created yet, and the pane opening is the
+ * response. The identifier is the template's to generate.
  */
 export function useCreateConcept(document: ConceptSchemeDocument) {
   const toast = useToast()
@@ -27,8 +30,6 @@ export function useCreateConcept(document: ConceptSchemeDocument) {
   // scheme's displayed id (see `deriveSchemeMutationTarget`).
   const perspective = useContext(ReleaseContext)
 
-  // Ident config (identifier generation) comes from plugin options via context.
-  const {ident} = useContext(TaxonomyConfigContext)
   const schemaBaseIri = document.displayed.baseIri
 
   const createConcept = useCallback(
@@ -41,17 +42,12 @@ export function useCreateConcept(document: ConceptSchemeDocument) {
           ? {id: concept.id, _originalId: concept._originalId ?? ''}
           : undefined,
         newConceptUuid: uuid(),
-        conceptId: createId(ident),
         schemeBaseIri: schemaBaseIri,
         newConceptKey: uuid(),
-        broaderKey: uuid(),
       })
 
       applyConceptPlan(plan)
-        .then(() => {
-          toast.push({closable: true, status: 'success', title: 'Created new concept'})
-          openInNewPane(plan.newConceptId)
-        })
+        .then(() => openInNewPane(plan.newConceptId, plan.template))
         .catch((err) => {
           toast.push({
             closable: true,
@@ -61,7 +57,7 @@ export function useCreateConcept(document: ConceptSchemeDocument) {
           })
         })
     },
-    [document.displayed, perspective, ident, schemaBaseIri, applyConceptPlan, toast, openInNewPane],
+    [document.displayed, perspective, schemaBaseIri, applyConceptPlan, toast, openInNewPane],
   )
   return createConcept
 }
