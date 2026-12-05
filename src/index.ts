@@ -3,10 +3,12 @@ import {structureTool} from 'sanity/structure'
 
 import {ReferenceHierarchyInput, ArrayHierarchyInput} from './components/inputs'
 import {TreeView} from './components/TreeView'
+import {conceptTemplate} from './conceptTemplate'
+import {NEW_CONCEPT_TEMPLATE_ID} from './core/newConcept'
 import {schemeFilter, branchFilter} from './helpers'
 import skosConcept from './skosConcept'
 import skosConceptScheme from './skosConceptScheme'
-import NodeTree from './static/NodeTree'
+import {HierarchyIcon} from './static/HierarchyIcon'
 import {createDefaultDocumentNode, structure} from './structure'
 import type {Options} from './types'
 
@@ -35,6 +37,13 @@ const taxonomyManager = definePlugin((options?: Options) => {
         skosConcept(baseUri, customConceptFields, ident),
         skosConceptScheme(baseUri, customSchemeFields, ident),
       ],
+      // The template a concept created from the Tree View opens on (#179).
+      templates: (prev) => [...prev, conceptTemplate(baseUri, ident)],
+    },
+    document: {
+      // It only means something opened from a tree, with its parameters.
+      newDocumentOptions: (prev) =>
+        prev.filter((option) => option.templateId !== NEW_CONCEPT_TEMPLATE_ID),
     },
     plugins: [
       structureTool({
@@ -42,7 +51,7 @@ const taxonomyManager = definePlugin((options?: Options) => {
         title: 'Taxonomy',
         structure,
         defaultDocumentNode: createDefaultDocumentNode({ident}),
-        icon: NodeTree,
+        icon: HierarchyIcon,
       }),
     ],
   }

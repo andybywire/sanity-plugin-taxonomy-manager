@@ -5,8 +5,9 @@ import {
   conceptSearchBuilder,
   conceptUseBuilder,
   conceptUsageBuilder,
+  conceptVersionsBuilder,
   inputBuilder,
-  publishedConceptsBuilder,
+  releasesBuilder,
   TAGGED_RESOURCE_FILTER,
   trunkBuilder,
 } from './queries'
@@ -23,10 +24,40 @@ describe('trunkBuilder', () => {
     expect(query).toMatchSnapshot()
   })
 
+  // The Tree View's tooltip dates each version the way Studio does. Under the
+  // drafts perspective these are the draft's when there is one, and the
+  // published document's otherwise.
+  it("projects every concept's creation and last-edit times, at every depth", () => {
+    const concepts = (query.match(/_originalId,/g) ?? []).length
+    expect(concepts).toBeGreaterThan(2)
+    expect((query.match(/_createdAt,/g) ?? []).length).toBe(concepts)
+    // One more `_updatedAt`: the scheme's own, at the top.
+    expect((query.match(/_updatedAt,/g) ?? []).length).toBe(concepts + 1)
+  })
+
   it('selects the scheme by $id and projects topConcepts + concepts, ordered by prefLabel', () => {
     expect(query).toContain('*[_id == $id][0]')
-    expect(query).toContain('"topConcepts": topConcepts[]->|order(prefLabel)')
-    expect(query).toContain('"concepts": concepts[]->|order(prefLabel)')
+    expect(query).toContain('"topConcepts": topConcepts[defined(@->)]->|order(prefLabel)')
+    expect(query).toContain('"concepts": concepts[defined(@->)]->|order(prefLabel)')
+  })
+
+  it('skips references whose concept has been deleted', () => {
+    // A bare `concepts[]->` keeps a null where the deleted document was, and
+    // the walks over the tree read through it. See `dropMissingConcepts`.
+    expect(query).not.toContain('concepts[]->')
+  })
+
+  // A concept opened from the Tree View doesn't exist until its first edit,
+  // and the scheme references it from the start. The Tree View shows it, so a
+  // concept opened and abandoned can still be found and removed: Studio's
+  // publish strengthens every `_strengthenOnPublish` reference, and one to a
+  // concept that was never created would break the scheme's next publish
+  // (#179). A missing reference without the mark keeps today's silent drop.
+  it('returns references to concepts not yet created, with the template that opens them', () => {
+    const pending =
+      '[!defined(@->) && defined(_strengthenOnPublish)]{"id": _ref, "template": _strengthenOnPublish.template}'
+    expect(query).toContain(`"pendingTopConcepts": topConcepts${pending}`)
+    expect(query).toContain(`"pendingConcepts": concepts${pending}`)
   })
 
   it('computes isOrphan via array::intersects of broader refs against the scheme refs', () => {
@@ -47,32 +78,26 @@ describe('inputBuilder', () => {
     expect(query).toMatchSnapshot()
   })
 
+  // A concept not yet created can't be tagged with, so the input's tree never
+  // shows one.
+  it('leaves concepts not yet created out', () => {
+    expect(query).not.toContain('pending')
+  })
+
   it('branches on the presence of $branchId via select()', () => {
     expect(query).toContain('select($branchId != null =>')
     expect(query).toContain('$branchId in @->broader[]->.conceptId')
   })
 
+  it('skips references whose concept has been deleted', () => {
+    // The branch-scoped arm needs no filter: its predicate is already false for
+    // a reference that resolves to nothing.
+    expect(query).not.toContain('concepts[]->')
+  })
+
   it('recurses childConcepts to a depth cap of 6 levels', () => {
     expect(query).toContain('"level": 6')
     expect(query).not.toContain('"level": 7')
-  })
-})
-
-describe('publishedConceptsBuilder', () => {
-  const {fetch, listen} = publishedConceptsBuilder()
-
-  it('projects only the ids, so the payload stays one array of strings', () => {
-    expect(fetch).toBe(`*[_type == "skosConcept" && _id in $ids]._id`)
-  })
-
-  it('scopes the listener to the same ids, so off-screen concepts never wake it', () => {
-    expect(listen).toContain('_id in $ids')
-    expect(listen).toContain('_type == "skosConcept"')
-  })
-
-  it('filters by id rather than by scheme membership, which the published scheme would lag', () => {
-    expect(fetch).not.toContain('topConcepts')
-    expect(fetch).not.toContain('concepts[]')
   })
 })
 
@@ -138,6 +163,71 @@ describe('TAGGED_RESOURCE_FILTER', () => {
   // *completely* optimizable — so the documented form is the one worth keeping.
   it('uses the documented-optimizable != form rather than `_type in [...]`', () => {
     expect(TAGGED_RESOURCE_FILTER).not.toContain('_type in [')
+  })
+})
+
+describe('conceptVersionsBuilder', () => {
+  const {fetch, listen} = conceptVersionsBuilder()
+
+  it('matches the characterized GROQ output', () => {
+    expect(fetch).toMatchSnapshot()
+    expect(listen).toMatchSnapshot()
+  })
+
+  // Measured with explain=true: the type and the three id clauses push down
+  // into one indexed Fetch, and only the suffix test runs as a FilterStep,
+  // over the concept drafts and versions the paths fetched.
+  it('fetches drafts and release versions by path, and narrows them to the ids on screen', () => {
+    expect(fetch).toContain('_id in path("drafts.**")')
+    expect(fetch).toContain('_id in path("versions.**")')
+    expect(fetch).toContain('string::split(_id, ".")[-1] in $ids')
+  })
+
+  // Drafts and versions are matched by path, so an empty `$ids` does not
+  // silence this query by itself as it does the other id-scoped watches.
+  it('matches nothing, fetching or listening, when it is asked about nothing', () => {
+    expect(fetch.startsWith('*[count($ids) > 0 && ')).toBe(true)
+    expect(listen.startsWith('*[count($ids) > 0 && ')).toBe(true)
+  })
+
+  it('projects each version’s id and timestamps, and nothing else', () => {
+    expect(fetch).toMatch(/\{_id, _createdAt, _updatedAt\}$/)
+  })
+
+  // A listener's parameters ride in its URL, which @sanity/client caps at
+  // 14,800 characters. An explicit list of every draft and version id would
+  // multiply the tree's ids by two plus the number of releases.
+  it('takes $ids as its only parameter, so the listener URL grows with the tree alone', () => {
+    const params = new Set([...`${fetch} ${listen}`.matchAll(/\$\w+/g)].map(([param]) => param))
+    expect([...params]).toEqual(['$ids'])
+  })
+})
+
+describe('releasesBuilder', () => {
+  const {fetch, listen} = releasesBuilder()
+
+  it('matches the characterized GROQ output', () => {
+    expect(fetch).toMatchSnapshot()
+    expect(listen).toMatchSnapshot()
+  })
+
+  // Studio's `useActiveReleases`: archived and published releases are gone.
+  it('reads active releases only', () => {
+    expect(fetch).toContain('_type == "system.release"')
+    expect(fetch).toContain('!(state in ["archived", "published"])')
+  })
+
+  // Studio leaves agent bundles out of its version tooltip.
+  it('leaves agent bundles out', () => {
+    expect(fetch).toContain('!string::startsWith(_id, "_.releases.agent-")')
+  })
+
+  it('flattens the metadata the tooltip and markers read', () => {
+    for (const field of ['"title": metadata.title', '"releaseType": metadata.releaseType']) {
+      expect(fetch).toContain(field)
+    }
+    expect(fetch).toContain('"intendedPublishAt": metadata.intendedPublishAt')
+    expect(fetch).toContain('publishAt')
   })
 })
 

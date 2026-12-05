@@ -3,20 +3,32 @@ import {InsertBelowIcon} from '@sanity/icons/InsertBelow'
 import {Box, Card, Flex, Inline} from '@sanity/ui'
 import {useCallback, useContext, useState} from 'react'
 
-import {ReleaseContext, SchemeContext, TreeContext} from '../context'
-import {conceptStatusMarkers, hasDraftVersion} from '../core/publicationStatus'
-import {reservesGripSlot} from '../core/rowScaffolding'
+import {
+  NarrowPaneContext,
+  ReleaseContext,
+  SchemeContext,
+  TreeContext,
+  VersionStatusContext,
+} from '../context'
+import {markersForPerspective, rowVersionFacts} from '../core/publicationStatus'
+import type {ReleaseSummary} from '../core/releases'
+import {childSlotCount, levelIndent, rowNeed, rowSlots} from '../core/rowScaffolding'
+import {versionStatusLines} from '../core/versionStatus'
 import {MAX_VISIBLE_LEVEL} from '../core/tree/moveConcept'
-import {hasRootOrphans} from '../core/tree/rootOrphans'
 import {useConceptRowDnd, useCreateConcept, useRemoveConcept, useSetTopConcept} from '../hooks'
-import type {ChildConceptTerm, ConceptSchemeDocument} from '../types'
+import type {ChildConceptTerm, ConceptSchemeDocument, PickedConcept} from '../types'
 
 import {ChildConcepts} from './ChildConcepts'
+import {RowSpacer} from './RowSpacer'
 import {ConceptDetailDialogue} from './interactions/ConceptDetailDialogue'
 import {ConceptDetailLink} from './interactions/ConceptDetailLink'
 import {ConceptDragHandle} from './interactions/ConceptDragHandle'
 import {ConceptEditAction} from './interactions/ConceptEditAction'
-import {ConceptRowMenu} from './interactions/ConceptRowMenu'
+import {
+  ADD_CHILD_MESSAGE,
+  ConceptRowMenu,
+  INSERT_CHILD_MESSAGE,
+} from './interactions/ConceptRowMenu'
 import {InsertConceptDialog} from './interactions/InsertConceptDialog'
 import {ConceptSelectLink} from './interactions/ConceptSelectLink'
 import {MoveConceptDialog} from './interactions/MoveConceptDialog'
@@ -39,6 +51,9 @@ import {ToggleButton} from './interactions/ToggleButton'
  */
 export type ConceptRowKind = 'top' | 'orphan' | 'child'
 
+/** No releases yet: one shared empty map, so a row's lines are built from a stable value. */
+const NO_RELEASES: ReadonlyMap<string, ReleaseSummary> = new Map()
+
 /**
  * #### Concept Row
  * One row of the hierarchy: a grip, a caret, a label and the row's actions,
@@ -55,35 +70,40 @@ export const ConceptRow = ({
   parentId,
   selectConcept,
   inputComponent = false,
+  levelSlots,
 }: {
   concept: ChildConceptTerm
   kind: ConceptRowKind
+  /** How many leading slots this row's level holds — its most demanding row. */
+  levelSlots: number
   /**
    * The concept this row hangs under, or `null` at the root. A concept with
    * more than one broader term renders at several points in the tree, so the
    * pair (`concept.id`, `parentId`) — not the id alone — names this occurrence.
    */
   parentId: string | null
-  selectConcept: (conceptId: {
-    _ref: string
-    _type: 'reference'
-    _originalId: string | undefined
-  }) => void
+  selectConcept: (picked: PickedConcept) => void
   inputComponent: boolean
 }) => {
   const document: ConceptSchemeDocument = useContext(SchemeContext) || ({} as ConceptSchemeDocument)
   const releaseContext = useContext(ReleaseContext)
-  const {
-    globalVisibility: {treeVisibility} = {treeVisibility: 'open' as const},
-    concepts: tree,
-    publishedIds,
-  } = useContext(TreeContext) || {}
+  // Measured once by the view that owns the pane; every row reads the answer.
+  const narrow = useContext(NarrowPaneContext)
+  const {globalVisibility: {treeVisibility} = {treeVisibility: 'open' as const}} =
+    useContext(TreeContext) || {}
+  // Every version of each concept on screen, and the active releases. Only the
+  // structure Tree View provides it, so elsewhere it is undefined.
+  const versionStatus = useContext(VersionStatusContext)
 
   const createConcept = useCreateConcept(document)
   const removeConcept = useRemoveConcept(document)
   const setTopConcept = useSetTopConcept(document)
 
   const isTop = kind === 'top'
+  // A concept the scheme references that doesn't exist yet: opened from the
+  // tree and not edited, so Studio hasn't created it (#179). Its row reopens it,
+  // and can remove it; nothing else applies to a document that isn't there.
+  const isPending = concept.pending === true
   const level = concept.level ?? 0
   const hasChildren = (concept.childConcepts?.length ?? 0) > 0
   const label = concept.prefLabel || '[new concept]'
@@ -98,7 +118,7 @@ export const ConceptRow = ({
   // A top concept's move would have to cross between the scheme's two arrays,
   // which is promotion/demotion rather than a re-parent, so it is not offered
   // here.
-  const canMove = canEdit && !isTop
+  const canMove = canEdit && !isTop && !isPending
   // Only an orphan can be promoted: a concept with a broader term in this
   // scheme would render both at the root and under that parent. Gated on the
   // row's kind rather than on the orphan badge, which additionally wants the
@@ -106,36 +126,49 @@ export const ConceptRow = ({
   // first one matters.
   // The depth cap on inserting is the same one the add control follows:
   // children of a level-5 concept are fetched but never rendered.
-  const canInsert = canEdit && level < MAX_VISIBLE_LEVEL
-  const canPromote = canEdit && kind === 'orphan'
-  const canDemote = canEdit && isTop
-  // Whether this row holds the grip's width open — not the same question as
-  // whether it can be dragged. Shared with the governance view's row through
+  const canInsert = canEdit && level < MAX_VISIBLE_LEVEL && !isPending
+  const canPromote = canEdit && kind === 'orphan' && !isPending
+  const canDemote = canEdit && isTop && !isPending
+  // The row's left edge: what it draws, padded out to its level's width. The
+  // governance view's row reads the same functions through
   // `core/rowScaffolding`, so the two trees keep one left edge.
-  const reservesGrip = reservesGripSlot({
-    isTopConcept: isTop,
-    canEdit,
-    schemeHasRootOrphans: hasRootOrphans(tree ?? null),
+  const slots = rowSlots({
+    need: rowNeed({isTopConcept: isTop, hasChildren, level, inputComponent}),
+    levelSlots,
   })
-  // A child with no children of its own holds the caret slot open, so every
-  // label at a level shares one vertical edge. It sits to the left of the grip
-  // rather than between grip and label: only one grip shows at a time, so they
-  // need not align, and the grip reads better kept beside its own label.
-  const reservesCaret = kind === 'child' && !hasChildren
-  // `undefined` means the markers are gated off; `null` only means the query
-  // has not landed yet, which no longer blanks the row. A node the drafts
-  // perspective returned whose `_originalId` is not a draft *is* the published
-  // document, so its dot needs no query — and a node that is a draft has at
-  // least its ring. Every row therefore carries a marker, and the query is
-  // consulted for one thing only: whether a drafted concept is also published.
-  const hasDraft = hasDraftVersion(concept._originalId)
-  const statusMarkers =
-    publishedIds === undefined
-      ? undefined
-      : conceptStatusMarkers({
-          hasDraft,
-          hasPublished: !hasDraft || (publishedIds?.has(concept.id) ?? false),
-        })
+  // How wide this row's own children are, and how far they step in to keep
+  // their labels one control to the right of this one's.
+  const childSlots = childSlotCount(concept.childConcepts ?? [], inputComponent)
+  // Markers are drawn where version status is provided, which is the
+  // structure Tree View — and not in a picker rendered inside it, such as the
+  // Move dialog's tree, which inherits the provider but is an input tree.
+  const drawsVersions = versionStatus !== undefined && !inputComponent && !isPending
+  const conceptVersions = drawsVersions ? versionStatus.versions?.get(concept.id) : undefined
+  // The facts come from the versions once they land, and from the row's own
+  // `_originalId` until then, so no row starts unmarked (`rowVersionFacts`).
+  const statusMarkers = drawsVersions
+    ? markersForPerspective({
+        perspective: releaseContext,
+        ...rowVersionFacts({
+          perspective: releaseContext,
+          originalId: concept._originalId,
+          versions: conceptVersions,
+        }),
+        selectedReleaseType: releaseContext
+          ? versionStatus.releases?.get(releaseContext)?.releaseType
+          : undefined,
+      })
+    : undefined
+  // Every version, dated, for the label's tooltip — in every perspective, and
+  // on a row a release leaves unmarked too, since its versions are elsewhere.
+  // Only once the versions have landed: until then the tooltip names the
+  // concept, which an editor sees only by hovering, so nothing is blanked.
+  const versionLines = conceptVersions
+    ? versionStatusLines({
+        versions: conceptVersions,
+        releases: versionStatus?.releases ?? NO_RELEASES,
+      })
+    : undefined
 
   const handleAddChild = useCallback(() => {
     createConcept('concept', concept)
@@ -174,7 +207,7 @@ export const ConceptRow = ({
     concept,
     parentId,
     draggable: canMove,
-    droppable: !inputComponent,
+    droppable: !inputComponent && !isPending,
   })
   // The grip is revealed on hover, to keep the tree's left edge quiet.
   const [rowHovered, setRowHovered] = useState(false)
@@ -197,16 +230,16 @@ export const ConceptRow = ({
         style={{opacity: dnd.isDragging ? 0.4 : undefined}}
       >
         <Flex align="center" justify="space-between" wrap="nowrap">
-          {/* (reserved caret) · grip · caret · label */}
+          {/* spacer · grip · caret · label */}
           <Flex align="center" gap={0} flex={1} style={{minWidth: 0}}>
-            {reservesCaret && <ToggleButton reserved />}
-            {reservesGrip && (
+            <RowSpacer count={slots.spacers} />
+            {slots.grip && (
               <ConceptDragHandle
                 handleProps={canMove ? dnd.handleProps : undefined}
                 visible={canMove && (rowHovered || dnd.isDragging)}
               />
             )}
-            {hasChildren && <ToggleButton handler={handleToggle} visibility={levelVisibility} />}
+            {slots.caret && <ToggleButton handler={handleToggle} visibility={levelVisibility} />}
             {/* minWidth lets this shrink below its content. Without it a flex
                 item's min-width is `auto`, so a long label widens the whole
                 left group and shunts the markers and actions out of line. */}
@@ -225,6 +258,8 @@ export const ConceptRow = ({
                   orphan={showsOrphanBadge}
                   inputComponent={inputComponent}
                   statusMarkers={statusMarkers}
+                  versionLines={versionLines}
+                  template={isPending ? concept.template : undefined}
                 />
               )}
             </Box>
@@ -248,24 +283,40 @@ export const ConceptRow = ({
                 }
               />
             )}
-            {canEdit && level < MAX_VISIBLE_LEVEL && (
+            {/* Both adds leave the row in a narrow pane and reappear at the
+                top of its menu. They go together: a row offers them under one
+                condition, so splitting them would leave a lone unexplained
+                glyph beside a menu holding its pair. */}
+            {!narrow && canInsert && (
               <ConceptEditAction
                 icon={AddCircleIcon}
-                message="Add a new concept as a child of this concept"
+                message={ADD_CHILD_MESSAGE}
                 handler={handleAddChild}
               />
             )}
             {/* A row at the depth cap trades two actions for one notice, so
                 without this its menu — and the status markers, which sit at
                 the end of a label that flexes — land a slot to the right of
-                every other row's. One reserved slot squares the count. */}
-            {canEdit && level === MAX_VISIBLE_LEVEL && (
+                every other row's. One reserved slot squares the count.
+                Nothing to square once the adds are gone: a narrow row's
+                notice simply takes a slot, and its markers sit out of line
+                with every other row's. That is right. It is an error, and it
+                should not blend in. */}
+            {!narrow && canEdit && level === MAX_VISIBLE_LEVEL && !isPending && (
               <ConceptEditAction reserved icon={AddCircleIcon} message="" />
             )}
-            {canInsert && (
+            {/* A row for a concept not yet created has no adds, and holds their
+                two slots so its menu lines up with every other row's. */}
+            {!narrow && canEdit && isPending && (
+              <>
+                <ConceptEditAction reserved icon={AddCircleIcon} message="" />
+                <ConceptEditAction reserved icon={InsertBelowIcon} message="" />
+              </>
+            )}
+            {!narrow && canInsert && (
               <ConceptEditAction
                 icon={InsertBelowIcon}
-                message="Insert an existing concept as a child of this concept"
+                message={INSERT_CHILD_MESSAGE}
                 handler={openInsert}
               />
             )}
@@ -273,6 +324,8 @@ export const ConceptRow = ({
               <ConceptRowMenu
                 conceptId={concept.id}
                 label={label}
+                onAddChild={narrow && canInsert ? handleAddChild : undefined}
+                onInsertChild={narrow && canInsert ? openInsert : undefined}
                 onMove={canMove ? openMove : undefined}
                 onPromote={canPromote ? handlePromote : undefined}
                 onDemote={canDemote ? handleDemote : undefined}
@@ -289,12 +342,16 @@ export const ConceptRow = ({
 
       {moveOpen && <MoveConceptDialog concept={concept} parentId={parentId} onClose={closeMove} />}
 
-      {hasChildren && level < MAX_VISIBLE_LEVEL && (
+      {/* The caret and what it opens are one condition, so a row can never
+          carry a control that discloses nothing. */}
+      {slots.caret && (
         <ChildConcepts
           concepts={concept.childConcepts!}
           parentId={concept.id}
           selectConcept={selectConcept}
           inputComponent={inputComponent}
+          levelSlots={childSlots}
+          indent={levelIndent({parentSlots: levelSlots, childSlots})}
           childVisibility={levelVisibility}
         />
       )}

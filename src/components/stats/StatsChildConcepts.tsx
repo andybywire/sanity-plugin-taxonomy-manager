@@ -1,6 +1,6 @@
 import {Box, Stack} from '@sanity/ui'
 
-import {useControlWidth} from '../../hooks'
+import {ROW_GAP, useControlWidth} from '../../hooks'
 import type {ChildConceptTerm} from '../../types'
 
 import {StatsRow} from './StatsRow'
@@ -20,22 +20,29 @@ import {StatsRow} from './StatsRow'
  */
 export const StatsChildConcepts = ({
   concepts,
+  levelSlots,
+  indent,
   childVisibility,
 }: {
   concepts: ChildConceptTerm[]
+  /** How many leading slots these children hold — their most demanding row. */
+  levelSlots: number
+  /** How far they step in from their parent, in control widths. */
+  indent: number
   childVisibility: 'open' | 'closed'
 }) => {
-  const indent = useControlWidth()
+  const step = useControlWidth()
 
   return (
     <Box
-      marginTop={2}
+      data-taxonomy-children
+      marginTop={ROW_GAP}
       display={childVisibility === 'closed' ? 'none' : 'block'}
-      style={{marginLeft: indent}}
+      style={{marginLeft: indent * step}}
     >
-      <Stack gap={3}>
+      <Stack data-taxonomy-rows gap={ROW_GAP}>
         {concepts.map((concept: ChildConceptTerm) => (
-          <StatsRow key={concept.id} concept={concept} kind="child" />
+          <StatsRow key={concept.id} concept={concept} kind="child" levelSlots={levelSlots} />
         ))}
       </Stack>
     </Box>

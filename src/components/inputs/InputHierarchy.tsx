@@ -1,14 +1,23 @@
 import type {DocumentId} from '@sanity/id-utils'
 import {getPublishedId} from '@sanity/id-utils'
-import {Flex, Spinner, Box, Text, Card} from '@sanity/ui'
+import {Box, Text, Card} from '@sanity/ui'
 import {nanoid} from 'nanoid'
-import {useContext, useMemo} from 'react'
+import {useCallback, useContext, useMemo} from 'react'
 
-import {ReleaseContext, SchemeContext, TreeContext} from '../../context'
+import {InputSelectionContext, ReleaseContext, SchemeContext, TreeContext} from '../../context'
 import {recommendedConceptIds} from '../../core/semanticRecommendations'
 import {annotateRecommendations} from '../../core/tree/annotateRecommendations'
+import {conceptLabels} from '../../core/tree/conceptLabels'
+import {dropMissingConcepts} from '../../core/tree/dropMissingConcepts'
+import {revealSelected} from '../../core/tree/revealSelected'
 import {useTaxonomyDataPort} from '../../seams/TaxonomyPortContext'
-import type {ConceptSchemeDocument, TreeViewProps} from '../../types'
+import type {
+  ChildConceptTerm,
+  ConceptSchemeDocument,
+  PickedConcept,
+  TreeViewProps,
+} from '../../types'
+import {LoadingBlock} from '../LoadingBlock'
 import {TreeStructure} from '../TreeStructure'
 
 /**
@@ -26,18 +35,29 @@ export const InputHierarchy = ({
   expanded,
   conceptRecs,
   recsError,
+  selection,
 }: TreeViewProps) => {
   const document: ConceptSchemeDocument = useContext(SchemeContext) || ({} as ConceptSchemeDocument)
   const documentId = getPublishedId(document.displayed?._id as DocumentId)
   const releaseContext = useContext(ReleaseContext)
   const initialVisibility = expanded ? 'open' : 'closed'
   const port = useTaxonomyDataPort()
-  const {data, loading, error} = port.useWatchTree({
+  const {
+    data: watchedTree,
+    loading,
+    error,
+  } = port.useWatchTree({
     mode: 'input',
     documentId,
     branchId,
+    // Whatever the context names. The field input provides the perspective it
+    // offers terms from (`inputTreePerspective`); the Tree View's move picker
+    // inherits the pane's, so it shows the same tree it sits beside.
     perspective: releaseContext,
   })
+  // The hole a deleted concept leaves, closed before the annotation walk below
+  // meets it — the same guard the Tree View applies (see `dropMissingConcepts`).
+  const data = useMemo(() => dropMissingConcepts(watchedTree), [watchedTree])
 
   // Mark which concepts are recommendations (by published id):
   const recommendedIds = useMemo(() => recommendedConceptIds(conceptRecs ?? []), [conceptRecs])
@@ -45,33 +65,42 @@ export const InputHierarchy = ({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const treeId = useMemo(() => nanoid(6), [recommendedIds])
 
-  // Compute merged data with useMemo:
+  // The tree as drawn: recommendations badged, and every branch holding a
+  // recommended term or one the field holds flagged to open on load, so both
+  // are on screen in a tree that starts collapsed. A click in an array field
+  // changes the selection and reruns this, but a row reads the flag only when
+  // it mounts — so a branch the editor has closed since stays closed, and
+  // removing a term collapses nothing.
+  const selectedIds = selection?.selectedIds
   const mergedData = useMemo(() => {
-    if (!data || recommendedIds.size === 0 || recsError) return data
-    return {
-      topConcepts: data.topConcepts?.map((tc) => annotateRecommendations(tc, recommendedIds)),
-      concepts: data.concepts?.map((c) => annotateRecommendations(c, recommendedIds)),
+    if (!data) return data
+    const recommend = recommendedIds.size > 0 && !recsError
+    const reveal = !!selectedIds && selectedIds.size > 0
+    if (!recommend && !reveal) return data
+    const annotate = <T extends ChildConceptTerm>(node: T): T => {
+      const badged = recommend ? annotateRecommendations(node, recommendedIds) : node
+      return reveal ? revealSelected(badged, selectedIds) : badged
     }
-  }, [data, recommendedIds, recsError])
+    return {
+      topConcepts: data.topConcepts?.map(annotate),
+      concepts: data.concepts?.map(annotate),
+    }
+  }, [data, recommendedIds, recsError, selectedIds])
+
+  // The tree's names for its concepts, by id: rows read them to say which
+  // term a click would replace, and the field reads them to name it after.
+  const labels = useMemo(() => conceptLabels(data), [data])
+  const selectionValue = useMemo(
+    () => (selection ? {...selection, labels} : null),
+    [selection, labels],
+  )
+  const pick = useCallback(
+    (picked: PickedConcept) => selectConcept?.(picked, labels),
+    [selectConcept, labels],
+  )
 
   if (loading) {
-    return (
-      <Box padding={5}>
-        <Flex
-          align="center"
-          direction="column"
-          gap={5}
-          height="fill"
-          justify="center"
-          style={{paddingTop: '1rem'}}
-        >
-          <Spinner muted />
-          <Text muted size={1}>
-            Loading hierarchy…
-          </Text>
-        </Flex>
-      </Box>
-    )
+    return <LoadingBlock label="Loading hierarchy…" />
   } else if (error) {
     console.warn(error)
     return (
@@ -96,19 +125,21 @@ export const InputHierarchy = ({
     )
   }
   return (
-    <TreeContext.Provider value={{globalVisibility: {treeId, treeVisibility: initialVisibility}}}>
-      <Box padding={4} paddingTop={0}>
-        {recsError && (
-          <Card marginTop={2} padding={3} radius={2} shadow={1} tone="caution">
-            <Text size={2}>{recsError}</Text>
-          </Card>
-        )}
-        <TreeStructure
-          concepts={mergedData}
-          inputComponent={inputComponent || false}
-          selectConcept={selectConcept || (() => undefined)}
-        />
-      </Box>
-    </TreeContext.Provider>
+    <InputSelectionContext.Provider value={selectionValue}>
+      <TreeContext.Provider value={{globalVisibility: {treeId, treeVisibility: initialVisibility}}}>
+        <Box padding={4} paddingTop={0}>
+          {recsError && (
+            <Card marginTop={2} padding={3} radius={2} shadow={1} tone="caution">
+              <Text size={2}>{recsError}</Text>
+            </Card>
+          )}
+          <TreeStructure
+            concepts={mergedData}
+            inputComponent={inputComponent || false}
+            selectConcept={pick}
+          />
+        </Box>
+      </TreeContext.Provider>
+    </InputSelectionContext.Provider>
   )
 }

@@ -1,4 +1,6 @@
-import type {SanityDocument, FieldDefinition} from 'sanity'
+import type {FieldDefinition, SanityDocument} from '@sanity/types'
+
+import type {HierarchyFieldKind} from './core/hierarchyField'
 
 export interface Options {
   baseUri?: string
@@ -16,10 +18,28 @@ export interface ChildConceptTerm {
   prefLabel: string
   id: string
   _originalId?: string
+  /**
+   * When the version on screen was created and last written: the draft's when
+   * the tree is read under drafts and one exists, the published document's
+   * otherwise. Dates the Tree View's version tooltip.
+   */
+  _createdAt?: string
+  _updatedAt?: string
   level?: number
   isOrphan?: boolean
+  /**
+   * True for a concept the scheme references that doesn't exist yet, drawn as
+   * a `[new concept]` row that reopens it on `template`.
+   */
+  pending?: boolean
+  template?: PendingConcept['template']
   /** True when this concept is among the current semantic recommendations. */
   recommended?: boolean
+  /**
+   * True when a descendant is recommended, or held by the field an input tree
+   * is choosing for: the row opens on load to show it, in a tree that starts
+   * collapsed. See `annotateRecommendations` and `revealSelected`.
+   */
   hasMatchingDescendant?: boolean
   childConcepts?: ChildConceptTerm[]
 }
@@ -28,15 +48,51 @@ export interface TopConceptTerm {
   prefLabel: string
   id: string
   _originalId?: string
+  /**
+   * When the version on screen was created and last written: the draft's when
+   * the tree is read under drafts and one exists, the published document's
+   * otherwise. Dates the Tree View's version tooltip.
+   */
+  _createdAt?: string
+  _updatedAt?: string
+  /**
+   * True for a concept the scheme references that doesn't exist yet, drawn as
+   * a `[new concept]` row that reopens it on `template`.
+   */
+  pending?: boolean
+  template?: PendingConcept['template']
   /** True when this concept is among the current semantic recommendations. */
   recommended?: boolean
+  /**
+   * True when a descendant is recommended, or held by the field an input tree
+   * is choosing for: the row opens on load to show it, in a tree that starts
+   * collapsed. See `annotateRecommendations` and `revealSelected`.
+   */
   hasMatchingDescendant?: boolean
   childConcepts?: ChildConceptTerm[]
+}
+
+/**
+ * A concept the scheme references that doesn't exist yet: opened from the Tree
+ * View and not edited, so Studio hasn't created it. Named by the template its
+ * reference carries, which says where it belongs and how to reopen it. An
+ * older plugin's reference carries none.
+ */
+export interface PendingConcept {
+  id: string
+  template: {id: string; params?: Record<string, string | number | boolean>} | null
 }
 
 export interface DocumentConcepts {
   topConcepts: TopConceptTerm[]
   concepts: ChildConceptTerm[]
+  /**
+   * References to concepts not yet created, from the trunk query only. The
+   * Tree View files them into the tree as `[new concept]` rows
+   * (`core/tree/pendingConcepts`); every other tree ignores them.
+   */
+  pendingTopConcepts?: PendingConcept[]
+  pendingConcepts?: PendingConcept[]
 }
 
 export interface PrefLabelValue {
@@ -60,7 +116,7 @@ export interface SkosConceptReference {
   _type: 'reference'
   _strengthenOnPublish?: {
     type: 'skosConcept'
-    template?: {id: 'skosConcept'}
+    template?: {id: string; params?: Record<string, string | number | boolean>}
   }
   _weak?: boolean
 }
@@ -136,10 +192,34 @@ export interface SemanticSearchConfig {
   maxResults?: number
 }
 
+/** A concept picked in an input tree, as its row hands it up. */
+export interface PickedConcept {
+  _ref: string
+  _type: 'reference'
+  _originalId?: string
+  /** The row's label, so the field can name the term it adds or removes. */
+  prefLabel?: string
+}
+
+/**
+ * The field an input tree is choosing terms for: its kind, and the terms it
+ * already holds, by published id. Absent wherever the tree is not choosing for
+ * a field — the Tree View's move picker.
+ */
+export interface InputSelection {
+  kind: HierarchyFieldKind
+  selectedIds: ReadonlySet<string>
+}
+
 export interface TreeViewProps {
   document?: ConceptSchemeDocument
   branchId?: string | null
-  selectConcept?: (conceptId: {_ref: string; _type: 'reference'; _originalId?: string}) => void
+  /**
+   * Called with the picked concept and the tree's labels for its concepts, by
+   * id — which is how a field names a term it replaces.
+   */
+  selectConcept?: (picked: PickedConcept, labels: ReadonlyMap<string, string>) => void
+  selection?: InputSelection
   inputComponent?: boolean
   expanded?: boolean
   conceptRecs?: ConceptRecommendation[]

@@ -11,6 +11,15 @@ exports[`conceptUsageBuilder > matches the characterized GROQ output 2`] = `"*[_
 
 exports[`conceptUseBuilder > matches the characterized GROQ output 1`] = `"*[_type != "skosConcept" && _type != "skosConceptScheme" && !(_id in path("_.**")) && references($refId)]{_id,_type,title}"`;
 
+exports[`conceptVersionsBuilder > matches the characterized GROQ output 1`] = `
+"*[count($ids) > 0 && _type == "skosConcept"
+    && (_id in $ids || _id in path("drafts.**") || _id in path("versions.**"))
+    && (_id in $ids || string::split(_id, ".")[-1] in $ids)
+  ]{_id, _createdAt, _updatedAt}"
+`;
+
+exports[`conceptVersionsBuilder > matches the characterized GROQ output 2`] = `"*[count($ids) > 0 && _type == "skosConcept" && (_id in $ids || _id in path("drafts.**") || _id in path("versions.**"))]"`;
+
 exports[`inputBuilder > matches the characterized GROQ output 1`] = `
 "
   select($branchId != null => 
@@ -30,6 +39,8 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 1,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -39,6 +50,8 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 2,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -48,6 +61,8 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 3,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -57,6 +72,8 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 4,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -66,6 +83,8 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 5,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -75,6 +94,8 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 6,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -90,7 +111,7 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
     },
     *[_id == $id][0] {
       _updatedAt,
-      "topConcepts":topConcepts[]->|order(prefLabel){
+      "topConcepts":topConcepts[defined(@->)]->|order(prefLabel){
         "id": _id,
         "level": 0,
         _originalId,
@@ -103,6 +124,8 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 1,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -112,6 +135,8 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 2,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -121,6 +146,8 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 3,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -130,6 +157,8 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 4,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -139,6 +168,8 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 5,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -148,6 +179,8 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 6,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -160,7 +193,7 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
     }
     }
       }, 
-      "concepts": concepts[]->|order(prefLabel){
+      "concepts": concepts[defined(@->)]->|order(prefLabel){
         "id": _id,
         "level": 0,
         "isOrphan": 
@@ -181,6 +214,8 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 1,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -190,6 +225,8 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 2,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -199,6 +236,8 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 3,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -208,6 +247,8 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 4,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -217,6 +258,8 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 5,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -226,6 +269,8 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 6,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -242,13 +287,33 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
   )"
 `;
 
+exports[`releasesBuilder > matches the characterized GROQ output 1`] = `
+"*[_type == "system.release"
+    && !(state in ["archived", "published"])
+    && !string::startsWith(_id, "_.releases.agent-")
+  ]{
+    _id,
+    _createdAt,
+    publishAt,
+    "title": metadata.title,
+    "releaseType": metadata.releaseType,
+    "intendedPublishAt": metadata.intendedPublishAt
+  }"
+`;
+
+exports[`releasesBuilder > matches the characterized GROQ output 2`] = `"*[_type == "system.release"]"`;
+
 exports[`trunkBuilder > matches the characterized GROQ output 1`] = `
 "*[_id == $id][0] {
     _updatedAt,
-    "topConcepts": topConcepts[]->|order(prefLabel) {
+    "pendingTopConcepts": topConcepts[!defined(@->) && defined(_strengthenOnPublish)]{"id": _ref, "template": _strengthenOnPublish.template},
+    "pendingConcepts": concepts[!defined(@->) && defined(_strengthenOnPublish)]{"id": _ref, "template": _strengthenOnPublish.template},
+    "topConcepts": topConcepts[defined(@->)]->|order(prefLabel) {
       "id": _id,
       "level": 0,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -258,6 +323,8 @@ exports[`trunkBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 1,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -267,6 +334,8 @@ exports[`trunkBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 2,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -276,6 +345,8 @@ exports[`trunkBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 3,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -285,6 +356,8 @@ exports[`trunkBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 4,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -294,6 +367,8 @@ exports[`trunkBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 5,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -303,6 +378,8 @@ exports[`trunkBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 6,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -315,7 +392,7 @@ exports[`trunkBuilder > matches the characterized GROQ output 1`] = `
     }
     }
     },
-    "concepts": concepts[]->|order(prefLabel) {
+    "concepts": concepts[defined(@->)]->|order(prefLabel) {
       "id": _id,
       "level": 0,
       "isOrphan": 
@@ -327,6 +404,8 @@ exports[`trunkBuilder > matches the characterized GROQ output 1`] = `
           ),
         true),
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -336,6 +415,8 @@ exports[`trunkBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 1,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -345,6 +426,8 @@ exports[`trunkBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 2,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -354,6 +437,8 @@ exports[`trunkBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 3,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -363,6 +448,8 @@ exports[`trunkBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 4,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -372,6 +459,8 @@ exports[`trunkBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 5,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -381,6 +470,8 @@ exports[`trunkBuilder > matches the characterized GROQ output 1`] = `
       "id": _id,
       "level": 6,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,

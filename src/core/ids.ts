@@ -1,13 +1,6 @@
-import {
-  DocumentId,
-  getDraftId,
-  getPublishedId,
-  getVersionId,
-  getVersionNameFromId,
-  isPublishedId,
-  isVersionId,
-  type VersionId,
-} from '@sanity/id-utils'
+import {DocumentId, getDraftId, getPublishedId, getVersionId, isPublishedId} from '@sanity/id-utils'
+
+import type {TaxonomyPerspective} from './ports'
 
 /** The `_strengthenOnPublish` template applied to weak skosConcept references. */
 export const SKOS_CONCEPT_STRENGTHEN = {type: 'skosConcept', template: {id: 'skosConcept'}} as const
@@ -21,20 +14,38 @@ export type SchemeMutationTarget = {
 }
 
 /**
- * Resolve the document id a scheme mutation should write to, from the displayed
- * scheme id: the matching version id when the scheme is being edited inside a
- * release, otherwise its draft id. Shared by every concept mutation.
+ * Resolve the document id a scheme mutation should write to: the scheme's
+ * version in the selected release, or its draft in the drafts view. Shared by
+ * every concept mutation.
  *
- * Studio sets `displayed._id` from the selected perspective, so it already
- * names the version **before any version document exists** — verified against a
- * real release. That is what makes this derivation sufficient on its own.
+ * The release comes from the **perspective**, the same `ReleaseContext` the
+ * tree is queried under, so an edit lands in the world the editor is looking
+ * at. The displayed id contributes only the scheme's identity.
+ *
+ * It used to come from the displayed id. ADR 0005 recorded that Studio names
+ * the version in `displayed._id` before any version document exists, and on
+ * Studio 6.20 it does not: a scheme with no version in the selected release is
+ * displayed by its draft or published id. Every structural edit made in such a
+ * release went to drafts, the new concept included
+ * ([#173](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/173)).
+ * Nothing in the id said so, which is the reason not to ask it.
+ *
+ * The published view offers no editing, so a plan asked for there is a bug in
+ * the caller. It throws rather than guess a target, since guessing wrong is how
+ * an edit ends up somewhere the editor cannot see.
  */
-export function deriveSchemeMutationTarget(displayedId: string): SchemeMutationTarget {
-  const docId = DocumentId(displayedId)
-  const isInRelease = isVersionId(docId)
-  const releaseName = isInRelease ? getVersionNameFromId(docId as VersionId) : undefined
-  const schemeId = isInRelease ? getVersionId(docId, releaseName as string) : getDraftId(docId)
-  return {isInRelease, releaseName, schemeId, publishedId: getPublishedId(docId)}
+export function deriveSchemeMutationTarget(
+  displayedId: string,
+  perspective: TaxonomyPerspective,
+): SchemeMutationTarget {
+  if (perspective === 'published') {
+    throw new Error('Concept edits are not available in the published perspective')
+  }
+  const publishedId = getPublishedId(DocumentId(displayedId))
+  const releaseName = perspective
+  const isInRelease = releaseName !== undefined
+  const schemeId = isInRelease ? getVersionId(publishedId, releaseName) : getDraftId(publishedId)
+  return {isInRelease, releaseName, schemeId, publishedId}
 }
 
 /**

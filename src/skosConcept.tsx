@@ -6,6 +6,7 @@ import {Identifier} from './components/inputs'
 import {createId} from './core/createId'
 import {conceptFilter, prefLabelUniquenessResult} from './core/validation'
 import baseIriField from './helpers/baseIriField'
+import {defaultBaseIri} from './helpers/defaultBaseIri'
 import type {Options} from './types'
 
 /**
@@ -21,26 +22,11 @@ export default function skosConcept(
     title: 'Concept',
     type: 'document',
     icon: TagsIcon,
-    initialValue: async (_, context) => {
-      if (baseUri)
-        return {
-          baseIri: baseUri,
-          broader: [], // an empty array is needed here in order to return concepts with no "broader" for "related"
-          related: [], // an empty array is needed here in order to return concepts with no "broader" for "related"
-        }
-
-      const {getClient} = context
-      const client = getClient({apiVersion: '2021-03-25'})
-      const baseIri =
-        (await client.fetch<string | null>(`
-        *[(_type == 'skosConcept' || _type == 'skosConceptScheme') && defined(baseIri)]| order(_createdAt desc)[0].baseIri
-      `)) ?? undefined
-      return {
-        baseIri: baseIri,
-        broader: [], // an empty array is needed here in order to return concepts with no "broader" for "related"
-        related: [], // an empty array is needed here in order to return concepts with no "broader" for "related"
-      }
-    },
+    initialValue: async (_, {getClient}) => ({
+      baseIri: await defaultBaseIri(baseUri, getClient),
+      broader: [], // an empty array is needed here in order to return concepts with no "broader" for "related"
+      related: [], // an empty array is needed here in order to return concepts with no "broader" for "related"
+    }),
     fields: [
       defineField({
         name: 'prefLabel',
@@ -108,7 +94,10 @@ export default function skosConcept(
         description:
           "Generate or re-generate the identifier for this concept according to parameters set in Taxonomy Manager plugin options. Note that this changes the concept's URI, which is not advisable if the concept is already in use in production. Use with caution.",
         type: 'string',
-        initialValue: createId(ident),
+        // A function, so Studio computes it for each new concept. Called here,
+        // it ran once when the schema was built, and every concept created from
+        // Studio's New document menu shared one identifier until a reload (#181).
+        initialValue: () => createId(ident),
         hidden: ({document}) => !!document?.conceptId && !ident?.regenUi,
         readOnly: ({document}) => !!document?.conceptId,
         components: {

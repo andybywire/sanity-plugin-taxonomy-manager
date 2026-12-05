@@ -10,9 +10,12 @@ import type {ReferenceHierarchyInput} from '../components/inputs/ReferenceHierar
  * mock-independent pieces: a chainable client stub and field-props factories.
  */
 
-/** A Studio client stub that resolves the scheme lookup and no-ops mutations. */
+/**
+ * A Studio client stub that resolves the scheme lookup and no-ops mutations.
+ * Pass `null` for a scheme the lookup does not find.
+ */
 export function fakeSchemeClient(
-  scheme: Record<string, unknown> = {
+  scheme: Record<string, unknown> | null = {
     _id: 'scheme-x',
     _type: 'skosConceptScheme',
     title: 'Test Scheme',
@@ -50,14 +53,21 @@ const sharedProps = {
   renderDefault: () => <div data-testid="default-input">default input</div>,
 }
 
+/**
+ * The field's own input props. The components save through `inputProps.onChange`
+ * — the form's patch channel — so each props object gets a fresh spy to assert on.
+ */
+const freshInputProps = () => ({onChange: vi.fn()})
+
 /** Minimal `ReferenceHierarchyInput` props; `renderDefault` renders a recognizable marker. */
 export function referenceFieldProps(overrides: Record<string, unknown> = {}) {
   return {
     ...sharedProps,
+    inputProps: freshInputProps(),
     name: 'subject',
     title: 'Subject',
     path: ['subject'],
-    schemaType: {options: {filter: filterFor({schemeId: 'scheme-x'})}},
+    schemaType: {jsonType: 'object', options: {filter: filterFor({schemeId: 'scheme-x'})}},
     ...overrides,
   } as unknown as Parameters<typeof ReferenceHierarchyInput>[0]
 }
@@ -66,10 +76,11 @@ export function referenceFieldProps(overrides: Record<string, unknown> = {}) {
 export function arrayFieldProps(overrides: Record<string, unknown> = {}) {
   return {
     ...sharedProps,
+    inputProps: freshInputProps(),
     name: 'topics',
     title: 'Topics',
     path: ['topics'],
-    schemaType: {of: [{options: {filter: filterFor({schemeId: 'scheme-x'})}}]},
+    schemaType: {jsonType: 'array', of: [{options: {filter: filterFor({schemeId: 'scheme-x'})}}]},
     ...overrides,
   } as unknown as Parameters<typeof ArrayHierarchyInput>[0]
 }

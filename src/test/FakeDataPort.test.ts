@@ -32,12 +32,11 @@ describe('createFakeDataPort', () => {
     const port = createFakeDataPort()
     const plan = planCreateConcept({
       scheme,
+      perspective: undefined,
       conceptType: 'topConcept',
       newConceptUuid: 'u',
-      conceptId: 'abc123',
       schemeBaseIri: undefined,
       newConceptKey: 'k',
-      broaderKey: 'b',
     })
 
     const {result} = renderHook(() => port.useApplyConceptPlan())
@@ -60,21 +59,29 @@ describe('createFakeDataPort', () => {
     expect(port.lastSearchSchemeId).toBe('scheme-7')
   })
 
-  it('useWatchPublishedConcepts returns the configured ids as a set and records params', () => {
-    const port = createFakeDataPort({publishedIds: ['concept-1', 'concept-2']})
-    const params = {ids: ['concept-1', 'concept-2', 'concept-3']}
+  it('useWatchConceptVersions returns the configured versions by id and records params', () => {
+    const port = createFakeDataPort({
+      conceptVersions: {'concept-1': {published: {updatedAt: '2026-02-08T09:00:00Z'}}},
+    })
+    const params = {ids: ['concept-1', 'concept-2']}
 
-    const {result} = renderHook(() => port.useWatchPublishedConcepts(params))
+    const {result} = renderHook(() => port.useWatchConceptVersions(params))
 
-    expect(result.current.data).toEqual(new Set(['concept-1', 'concept-2']))
-    expect(port.lastPublishedParams).toEqual(params)
+    expect(result.current.data?.get('concept-1')).toEqual({
+      published: {updatedAt: '2026-02-08T09:00:00Z'},
+    })
+    expect(result.current.data?.has('concept-2')).toBe(false)
+    expect(port.lastVersionsParams).toEqual(params)
   })
 
-  it('reports published ids as null until configured, standing in for a query in flight', () => {
+  it('reports versions and releases as null until configured, standing in for queries in flight', () => {
     const port = createFakeDataPort()
-    const {result} = renderHook(() => port.useWatchPublishedConcepts({ids: []}))
+    const versions = renderHook(() => port.useWatchConceptVersions({ids: []}))
+    const releases = renderHook(() => port.useWatchReleases())
 
-    expect(result.current.data).toBeNull()
+    expect(versions.result.current.data).toBeNull()
+    expect(releases.result.current.data).toBeNull()
+    expect(port.releasesWatched).toBe(1)
   })
 })
 

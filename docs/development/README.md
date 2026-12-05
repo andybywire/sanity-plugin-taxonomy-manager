@@ -24,3 +24,6 @@ Architecture Decision Records — one per major architectural axis. Each capture
 - [0003 — 5.0.0 platform modernization](decisions/0003-5.0.0-platform-modernization.md)
 - [0004 — `@sanity/ui` v4 and the 6.0.0 peer floor](decisions/0004-sanity-ui-v4.md)
 - [0005 — Hierarchy editing: the concept-mutation surface](decisions/0005-hierarchy-editing.md)
+- [0006 — The governance ("Stats") view](decisions/0006-governance-view.md)
+- [0007 — The hierarchy input: selection, the form's patch channel, one implementation](decisions/0007-hierarchy-input-selection.md)
+- [0008 — Releases across the plugin: edits, markers and the version tooltip](decisions/0008-releases-across-the-plugin.md)

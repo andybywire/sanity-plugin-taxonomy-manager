@@ -111,6 +111,48 @@ if the view feels slow. The port seam is the insurance — `useWatchConceptUsage
 signature whether the adapter runs a live listener, a one-shot fetch or a debounced refetch, so
 that question can be answered later without touching a component.
 
+## The listener had a ceiling the query did not
+
+Reading the query plan settled the fetch. It left out the listener, and that is where the
+ceiling turned out to be ([#176](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/176)).
+The usage watch passes every concept id on screen as `$ids`, and Studio's `listenQuery` sends
+one params object to both halves: the fetch, and the listener. The listener is an EventSource,
+so its params travel in its URL, and `@sanity/client` refuses one over 14,800 characters
+("Query too large for listener") before any request is made.
+
+Observed on 2026-12-04, not inferred:
+
+- **322 ids open, 323 do not.** That is for the usage listener and for the Tree View's version
+  listener alike, at 45 encoded characters per Studio-created UUID. 32-character hex ids, as some
+  imported concepts carry, move the threshold to about 354.
+- **The cap is the client's alone.** The API accepted a 45,195-character listener URL sent
+  directly. The fetch has no ceiling either, since the client POSTs a long query: 2,000 ids
+  returned in 336 ms.
+- **In the Studio**, on a 400-concept scheme, the counts stayed blank and the bars empty, with
+  no error in the view. Studio raised an "Uncaught error" toast instead. It comes from
+  `sanity-plugin-utils`' `useListeningQuery`, whose error handler returns the error where a
+  stream is expected, and which never subscribes again once it holds an error.
+
+The fix keeps every listener exactly as narrow as it was, and opens more of them. The adapter
+splits the ids into chunks whose `$ids` stays within 12,000 encoded characters, about 266 UUIDs,
+which leaves room for the rest of the URL (`core/listenerChunks`). Each chunk gets a `listenQuery`
+of its own (`useChunkedListeningQuery`), and the answers are joined. Nothing is reported until
+every chunk has answered: a concept missing from a partial answer would draw as unused, and in
+this view a zero has to be trustworthy. A 400-concept scheme opens two listeners. The API is
+HTTP/2, so they share one connection.
+
+Two alternatives were measured and ruled out:
+
+- **A listener keyed on the scheme**, such as `references(*[_id == $id][0].concepts[]._ref)`,
+  needs no ids at all. The API accepts it, and it never fires: tested against tag, untag and
+  published edits in a scratch dataset, while the `$ids` form fired on every one. Why it never
+  fires is unconfirmed; that it never fires is what was measured.
+- **A parameter-free listener with `$ids` on the fetch only** would need one listener at any
+  size. But it would refetch the rollup on every content edit in the dataset, reversing the
+  narrowing that `conceptUsageBuilder`'s listener was written for. Studio's `listenQuery` cannot
+  send the two halves different params anyway, so it would also have meant rewriting its
+  listen-then-fetch logic.
+
 ## Counts are global, and the label has to say so
 
 A count is "documents referencing this concept", full stop. The Stats view's **list of terms** is
@@ -167,11 +209,30 @@ slots to hold open, and every label jumped sideways when an editor switched tabs
 tests against a *description* of the rule, and both passed while the views disagreed.
 
 So the rule moved to `core/rowScaffolding.ts` and both rows read it, and the test that matters
-renders **both views from one tree and compares every row's leading slot count**
+renders **both views from one tree and names every row's leading slots**
 (`components/stats/alignment.test.tsx`). Where two components must agree, assert the agreement
 directly; testing each against a description of the rule is how they drifted in the first place.
-Note that the fixture needs a root orphan, or the grip slot never appears and the comparison
-passes vacuously.
+Note that the fixture needs the scheme to nest somewhere and to hold something that is not a top
+concept, or no row asks for a control and the comparison passes vacuously.
+
+**Amended by [#137](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/137).**
+The decision stands and the rule it names grew. Three changes worth knowing:
+
+- **A level is as wide as its most demanding row, not as wide as everything that appears in it.**
+  A level where one row wants a caret and another wants a grip is *one* slot wide, and the two
+  share the column. Counting a column per kind of control instead left a dead strip down the left
+  of any scheme whose top concepts all have children: nothing could ever be drawn in it, because
+  the only rows wanting a grip were a level deeper.
+- **The indent makes up the difference.** A level needing a slot its parent level did not steps in
+  by that much less, so a label always sits exactly one control right of its parent's. It follows
+  that a child's grip can land in the column holding its parent's caret, which is correct and
+  looks it.
+- **The slots are named in the DOM** (`data-taxonomy-slot`), so the comparison can tell a spacer
+  from a caret rather than counting buttons, and the placeholder is `components/RowSpacer` — an
+  empty box — in place of a `ToggleButton` drawn hidden and moved left.
+
+The grip also stopped reading the perspective: the published view draws none, but holds the
+column, so toggling the perspective does not slide the tree sideways.
 
 ## Accessibility
 

@@ -1,0 +1,49 @@
+version: 2
+
+# GitHub Actions only, deliberately.
+#
+# `npm` is absent on purpose. pnpm 12 writes `pnpm-lock.yaml` as two YAML
+# documents — an environment document first (the pinned pnpm and its
+# `@pnpm/exe.*` binaries), the real dependency graph second — and both declare
+# `lockfileVersion: '9.0'`, so a v9 parser has no signal that the file's shape
+# changed. Dependabot's graph parser was fixed for this in November 2026
+# (dependabot-core#15904), but reports of mislabeled runtime/development scope
+# were still unanswered when this file was written, and pnpm has declined to
+# reorder the documents (pnpm#13805). Beyond that, `pnpm-workspace.yaml` already
+# encodes a release-age policy (`minimumReleaseAge` + `trustLockfile`) that
+# Dependabot's `cooldown` can only approximate, and dependency bumps here are a
+# reviewed, batched decision (#101, #103) because every merge to `main` can
+# publish. Dependabot *alerts* are enabled at the repository level and cover the
+# npm tree regardless of this file; this only governs version-update PRs.
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+
+    # The actions are pinned to major tags (`actions/checkout@v7`), so this only
+    # speaks up on a major bump — a few times a year, the chore done by hand in
+    # 4d65206. `release.yml` carries `id-token: write` for OIDC trusted
+    # publishing, which makes action currency a supply-chain surface rather than
+    # housekeeping.
+
+    # One PR for all of them. Every merge to `main` fires `release.yml`
+    # (consumer-install across two Node versions, then semantic-release), so a PR
+    # per action would be several full workflow runs where one will do.
+    groups:
+      github-actions:
+        patterns:
+          - '*'
+
+    # `ci` is this repo's own prefix for workflow changes and is in the
+    # no-release set, so a bump lands in the changelog's noise floor instead of
+    # publishing a version. commitlint's conventional config accepts it.
+    commit-message:
+      prefix: ci
+
+    # Longer than the 3-day default: a compromised action release should have
+    # time to be noticed before the workflow that publishes this package picks
+    # it up.
+    cooldown:
+      default-days: 7

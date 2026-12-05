@@ -24,6 +24,24 @@ import {useTheme_v2} from '@sanity/ui'
  */
 export const SLOT_PADDING_X = 2
 
+/**
+ * Space-scale index for the gap between any two rows, at every level of the
+ * tree and in every view that renders one — 8px.
+ *
+ * Declared once because the rhythm is carried by two different mechanisms: the
+ * gap on a level's list, and the margin between a row and the children hanging
+ * beneath it. They have to be the same number, and when they were written out
+ * separately they were not — a 12px list gap against an 8px child margin, so
+ * every branch that opened pushed the rows below it four pixels out of line and
+ * the row actions visibly stepped sideways.
+ *
+ * It also used to say something, faintly: a subtree held together more tightly
+ * than it was held apart from its siblings. That was an accident of the two
+ * numbers rather than a decision, and far too slight to read as one. The indent
+ * carries the structure.
+ */
+export const ROW_GAP = 2
+
 /** The `fontSize` an `@sanity/ui` Button renders its icon at by default. */
 const SLOT_FONT_SIZE = 1
 

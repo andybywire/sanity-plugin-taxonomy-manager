@@ -13,7 +13,9 @@ structure tool with two views on a scheme: **Tree View**, which renders and edit
 hierarchy, and **Stats**, a read-only governance view showing each concept with a count of the
 resources tagged with it ([ADR 0006](docs/development/decisions/0006-governance-view.md)). Two field input components,
 `ReferenceHierarchyInput` and `ArrayHierarchyInput`, replace the default reference inputs with a hierarchy
-browser, with optional **semantic term recommendations** backed by dataset embeddings. The public API is
+browser — one internal `HierarchyInput` behind both, where a click adds, removes or replaces a term
+([ADR 0007](docs/development/decisions/0007-hierarchy-input-selection.md)) — with optional **semantic
+term recommendations** backed by dataset embeddings. The public API is
 exactly **six exports**, pinned by [`src/index.test.ts`](src/index.test.ts).
 
 ## Architecture (preserve this shape)
@@ -36,7 +38,8 @@ shell. Full rationale in [ADR 0001](docs/development/decisions/0001-pure-core-da
   `createDefaultDocumentNode`).
 
 Deliberately **not** behind the port (see ADR 0001): the reference-field filters (`helpers/`), the
-array-input resource patch, and `views/ConceptUseView` (calls `useListeningQuery` directly).
+input components' field writes (the form's own `inputProps.onChange`, never the client — ADR 0007), and
+`views/ConceptUseView` (calls `useListeningQuery` directly).
 
 ## Development
 
@@ -65,6 +68,10 @@ array-input resource patch, and `views/ConceptUseView` (calls `useListeningQuery
   *variable*, not `color`; never set an inline `boxShadow` on a control, which is how the focus ring
   is drawn; and the space scale is Fibonacci-ish — `paddingTop={5}` is 32px, not 20.
   [ADR 0006](docs/development/decisions/0006-governance-view.md) has the rest.
+- **`@sanity/ui`'s `Tooltip` renders its content ahead of time, hidden, in a React `<Activity>`.** Tooltip
+  text is in the DOM before any hover, so a test must assert it is *visible*, not present; and a clock read
+  while rendering tooltip content is stale, so read it in a mount effect, which runs each time the tooltip
+  opens. [ADR 0007](docs/development/decisions/0007-hierarchy-input-selection.md) has the detail.
 - **GROQ claims get measured.** `explain=true` is readable: `Aggregate`/`Fetch` with the predicate in
   `Filter:` is pushed down, `Pipeline { Fetch → FilterStep }` is a scan. `^` inside a *top-level*
   filter has no scope to bind to and returns plausible, wrong numbers. System documents carry `_.**`
@@ -85,17 +92,41 @@ array-input resource patch, and `views/ConceptUseView` (calls `useListeningQuery
 - **The commit type drives the release:** `fix:` → patch, `feat:` → minor, `feat!:` / `BREAKING CHANGE:`
   → major; `chore` / `docs` / `test` / `ci` / `refactor` → **no release**. Name commits accordingly.
 - **Use `git commit -F <file>`, not `-m`,** for messages containing backticks (zsh eats backtick spans).
+- **End the commit body with `Closes #N`** whenever a commit finishes an issue — not only the PR.
+  The changelog is built from *commits*, so the closing keyword there is what renders the
+  `closes [#N]` link on the entry, and it closes the issue whether or not a PR carries one.
+  **`Refs #N` does neither** — it is not a closing keyword, and a commit carrying it ships a
+  changelog line with no issue behind it. A PR that merges several commits wants the trailer on
+  each, since each becomes its own line.
 - **Releases are automated — never `npm publish` by hand.** Merging to `main` triggers **semantic-release**
   over OIDC trusted publishing: version bump, `CHANGELOG.md`, npm publish (with provenance), GitHub
   release. `CHANGELOG.md` is **generated — never hand-edit it.** Use **merge commits, never squash/rebase
   `main`** — semantic-release reads every commit to build the changelog and pick the version, and
   rebasing orphans the version tag. Setup + rationale: [ADR 0003](docs/development/decisions/0003-5.0.0-platform-modernization.md).
+- **The changelog's title block is the one exception to that.** It is a matched pair with
+  `changelogTitle` in [`release.config.cjs`](release.config.cjs): `@semantic-release/changelog`
+  strips the old title only when the file starts with that exact string, and on a mismatch keeps
+  the old one *and* prepends the new, leaving two title blocks interleaved with the entries. Change
+  both together or neither. That config patches the Sanity preset rather than restating it, because
+  `extends` cannot reach inside a plugin's options — semantic-release merges them as
+  `{...rootOptions, ...pluginOptions}`, so the preset's own value always wins. It also un-hides
+  `docs`, so documentation commits appear in release notes; they still cut no release on their own.
 
 ## Working on issues
 
 GitHub Issues are the work queue (e.g.
 [#93](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/93)). Loop: issue → branch
-(`<type>/<issue#>-<slug>`) → implement (TDD) → PR with **`Closes #N`** in the body → merge commit.
+(`<type>/<issue#>-<slug>`) → implement (TDD, **`Closes #N`** in each commit body) → PR with
+**`Closes #N`** in the body → merge commit.
+
+**Assign every issue you open to the maintainer** (`gh issue create --assignee @me`). Automated
+accounts sweep new public issues: #176 drew an outside PR 13 minutes after it was opened, while
+its fix was already in progress. Assignment is the standard "taken" marker. It locks nothing, but
+it is what well-behaved contributors check before starting.
+
+Several fixes bound for one release go in **one PR**, not one each: the release workflow fires on
+every push to `main`, so three merges are three published versions. Stack the branches, point the
+last one at `main`, and let its PR carry every `Closes #N`.
 
 ## Layout
 

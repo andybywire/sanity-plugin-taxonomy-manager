@@ -1,7 +1,7 @@
 import {useToast} from '@sanity/ui/toast'
 import {useCallback, useContext} from 'react'
 
-import {OptimisticTreeContext} from '../context'
+import {OptimisticTreeContext, ReleaseContext} from '../context'
 import {planRemoveConcept} from '../core/mutations'
 import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
 import type {ConceptSchemeDocument} from '../types'
@@ -18,6 +18,9 @@ export function useRemoveConcept(document: ConceptSchemeDocument) {
   const toast = useToast()
   const port = useTaxonomyDataPort()
   const applyConceptPlan = port.useApplyConceptPlan()
+  // Where the edit lands: the perspective the tree is rendering, never the
+  // scheme's displayed id (see `deriveSchemeMutationTarget`).
+  const perspective = useContext(ReleaseContext)
   const {markRemoved, unmarkRemoved} = useContext(OptimisticTreeContext)
 
   // conceptId is the id of the concept to be removed
@@ -25,6 +28,7 @@ export function useRemoveConcept(document: ConceptSchemeDocument) {
     (conceptId: string, conceptType: string, prefLabel?: string) => {
       const plan = planRemoveConcept({
         scheme: document.displayed,
+        perspective,
         conceptRef: conceptId,
         conceptType,
       })
@@ -51,7 +55,7 @@ export function useRemoveConcept(document: ConceptSchemeDocument) {
           })
         })
     },
-    [applyConceptPlan, document.displayed, toast, markRemoved, unmarkRemoved],
+    [applyConceptPlan, document.displayed, perspective, toast, markRemoved, unmarkRemoved],
   )
   return removeConcept
 }

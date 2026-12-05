@@ -1,4 +1,4 @@
-import {Button, Text, Box, Badge, Flex, useTheme_v2} from '@sanity/ui'
+import {Button, Text, Box, Badge, Flex} from '@sanity/ui'
 
 import {SLOT_PADDING_X} from '../../hooks'
 import {Tooltip} from '@sanity/ui/tooltip'
@@ -7,66 +7,14 @@ import {RouterContext} from 'sanity/router'
 import {usePaneRouter} from 'sanity/structure'
 
 import {activeConceptId, isActiveConcept} from '../../core/activeConcept'
-import type {ConceptStatusMarker} from '../../core/publicationStatus'
+import {conceptPane} from '../../core/newConcept'
+import type {VersionMarker} from '../../core/publicationStatus'
+import type {VersionStatusLine} from '../../core/versionStatus'
 import type {ChildConceptTerm} from '../../types'
 
 import {ConceptStatusMarkers} from './ConceptStatusMarkers'
-
-/**
- * The `top concept` / `orphan` chip on a current row.
- *
- * A blue off the row's own fill, which is the shape of Studio's answer but not
- * its values: Studio's `selectable…selected.badge.default` measures
- * **2.20:1** between chip and text, so it fails AA outright and is the reason
- * that chip is hard to read in light mode.
- *
- * The chip's text is the row's own `fg`, so it matches the label beside it.
- * Each ground is then a shade of the fill's hue, fixed by two numbers:
- *
- * 1. **AA (4.5:1) against that text.** The chip is 10px, well under the
- *    large-text threshold.
- * 2. **A step against the row that reads without shouting.** There is no
- *    formula for this one. The chip on an ordinary row measures **1.16:1**
- *    against its own and was the starting reference, but the light ground was
- *    found by walking the lightness up a notch at a time until it broke, and
- *    then back: 1.16 and 1.32 too quiet, 1.43 right, **1.49 too much**. The
- *    dark ground sat correctly at the ordinary level first time.
- *
- * - light, white text: `#2D48FB` — 6.12:1 on the text, **1.43:1** on the row
- *   - #324CFB bg is also a slightly toned down possibility if "less" is ever
- *     needed in the future.
- * - dark, near-black text: `#98AAE1` — 8.43:1 on the text, **1.19:1** on the row
- *
- * Each notch is a step in lightness alone. Hue and saturation stay at the
- * row's, which is what keeps the chip reading as the row's own color, and it
- * means a future adjustment is one value moved along the same line.
- *
- * **The two schemes do not share a recipe, and copying one to the other is
- * what made light mode look dirty.** White text forces the light ground
- * *below* the row's luminance, and a blue that is both darker and less
- * saturated than a vivid ground reads as mud. So the light chip keeps the
- * row's own saturation and takes its whole step from lightness: same hue,
- * same chroma, a shade deeper, which reads as the row's color rather than a
- * grayed version of it. The dark ground sits *above* its row instead, where
- * desaturating lands on a pastel and stays clean — so that one is held at 55%.
- *
- * Going lighter in light mode would fix the mud the same way, and is not
- * available: the row already sits at the AA threshold for white text, so
- * anything lighter fails.
- */
-const CHIP_GROUND_UNDER_LIGHT_TEXT = '#2D48FB'
-const CHIP_GROUND_UNDER_DARK_TEXT = '#98aae1'
-
-/**
- * WCAG relative luminance of a `#rrggbb` color — only used to ask whether the
- * current row's foreground is the light one or the dark one.
- */
-function relativeLuminance(hex: string): number {
-  const h = hex.replace('#', '')
-  const channels = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
-  const [r, g, b] = channels.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
-}
+import {useSelectedStyle} from './useSelectedStyle'
+import {VersionStatusTooltip} from './VersionStatusTooltip'
 
 /**
  * #### Concept Detail Link
@@ -79,22 +27,37 @@ export function ConceptDetailLink({
   orphan = false,
   inputComponent = false,
   statusMarkers,
+  versionLines,
+  template,
 }: {
   concept: ChildConceptTerm
   topConcept?: boolean
   orphan?: boolean
   inputComponent?: boolean
   /**
-   * Publication dots, drawn at the far end of this button rather than beside it:
-   * the button's background is the row's hover and selected shading, and Studio
-   * draws the same dots inside that shading, as part of the row rather than as
-   * an action next to it. Omitted wherever the markers are gated off.
+   * Version markers, drawn at the far end of this button rather than beside
+   * it: the button's background is the row's hover and selected shading, and
+   * Studio draws the same markers inside that shading, as part of the row
+   * rather than as an action next to it. Omitted wherever the markers are
+   * gated off.
    */
-  statusMarkers?: readonly ConceptStatusMarker[]
+  statusMarkers?: readonly VersionMarker[]
+  /**
+   * Every version of the concept, dated — the tooltip Studio's document lists
+   * show over their markers. Given whenever the versions are known, in place
+   * of `View "X"`, which only restated the label under the pointer; in a
+   * release that includes a row with no marker, whose versions are elsewhere.
+   */
+  versionLines?: readonly VersionStatusLine[]
+  /**
+   * For a concept the scheme references that doesn't exist yet: the template
+   * its pane opens on, so the click reopens it to be finished rather than
+   * opening a document that isn't there.
+   */
+  template?: ChildConceptTerm['template']
 }) {
   const routerContext = useContext(RouterContext)
   const {routerPanesState, groupIndex} = usePaneRouter()
-  const {color} = useTheme_v2()
 
   const {id, prefLabel} = concept ?? {}
   const displayLabel = prefLabel || '[new concept]'
@@ -105,42 +68,9 @@ export function ConceptDetailLink({
   const isActive =
     !inputComponent && isActiveConcept(id, activeConceptId(routerPanesState, groupIndex))
 
-  // `Text` declares its own color, so the fill alone would leave the label in
-  // the enabled foreground — dark text on a solid blue. The palette's paired
-  // `fg` has to be put on the text itself, exactly as `ConceptStatusMarkers`
-  // puts its dot colors on the glyph rather than on an ancestor.
-  const selectedColors = isActive ? color.selectable?.default?.selected : undefined
-
-  // The publication dots on a current row. They keep two distinct colors —
-  // the state carries its own badge palette for exactly this, cyan and pink in
-  // light, deep teal and olive in dark — because the ring and the dot mean
-  // different things and a single foreground would merge them. The mapping is
-  // the one `MARKER_STYLE` already uses: draft is caution, published is
-  // positive, read from the selected state instead of the enabled card.
-  // `Badge` wraps its children in a `Text`, which declares
-  // `color: var(--card-fg-color)` — so a `color` set on the Badge is overridden
-  // before it reaches the glyph, and the chip's text stayed muted on a current
-  // row. Setting the *variable* reaches the inner `Text`, because custom
-  // properties inherit. The plain `color` is kept beside it for the day Badge
-  // stops nesting one.
-  const chipStyle = selectedColors
-    ? ({
-        verticalAlign: 'middle',
-        backgroundColor:
-          relativeLuminance(selectedColors.fg) > 0.5
-            ? CHIP_GROUND_UNDER_LIGHT_TEXT
-            : CHIP_GROUND_UNDER_DARK_TEXT,
-        color: selectedColors.fg,
-        '--card-fg-color': selectedColors.fg,
-      } as React.CSSProperties)
-    : ({verticalAlign: 'middle'} as React.CSSProperties)
-
-  const selectedMarkerColors = selectedColors
-    ? {
-        draft: selectedColors.badge.caution.dot,
-        published: selectedColors.badge.positive.dot,
-      }
-    : undefined
+  // Studio's current-item treatment, shared with the input tree's selected
+  // terms — see `useSelectedStyle` for why each piece is set where it is.
+  const selectedStyle = useSelectedStyle(isActive)
 
   const openInNewPane = useCallback(() => {
     if (!routerContext || !id) {
@@ -148,26 +78,25 @@ export function ConceptDetailLink({
     }
 
     const panes = [...routerPanesState]
-    panes.splice(groupIndex + 1, groupIndex + 1, [
-      {
-        id: id,
-        params: {type: 'skosConcept'},
-      },
-    ])
+    panes.splice(groupIndex + 1, groupIndex + 1, [conceptPane(id, template)])
 
     const href = routerContext.resolvePathFromState({panes})
     routerContext.navigateUrl({path: href})
-  }, [id, routerContext, routerPanesState, groupIndex])
+  }, [id, template, routerContext, routerPanesState, groupIndex])
 
   return (
     <Tooltip
       delay={{open: 750}}
       content={
-        <Box padding={1} sizing="content">
-          <Text muted size={1}>
-            {`View "${prefLabel}"`}
-          </Text>
-        </Box>
+        versionLines?.length ? (
+          <VersionStatusTooltip lines={versionLines} />
+        ) : (
+          <Box padding={1} sizing="content">
+            <Text muted size={1}>
+              {template ? 'Not created yet: open it to finish' : `View "${prefLabel}"`}
+            </Text>
+          </Box>
+        )
       }
       fallbackPlacements={['right', 'left']}
       placement="top"
@@ -194,32 +123,42 @@ export function ConceptDetailLink({
         // A background only, never a `boxShadow`: `@sanity/ui` draws the focus
         // ring with one, and an inline shadow here would override it and leave
         // a keyboard user unable to see where they are.
-        style={isActive ? {backgroundColor: selectedColors?.bg} : undefined}
+        style={selectedStyle.button}
       >
         {/* Button lays its own `justify` out only for the `text`/`icon` props;
             anything passed as children goes into a plain Box, which would stack
             the label and the dots. So the row inside the button is ours. */}
         <Flex align="center" gap={2}>
-          {/* The label takes whatever the markers leave, and `minWidth` lets it
-              shrink below its own text so it ellipsizes there rather than
-              widening the row. */}
-          <Box flex={1} style={{minWidth: 0}}>
+          {/* The label takes whatever the badge and the markers leave, and
+              `minWidth` lets it shrink below its own text so it ellipsizes
+              there rather than widening the row.
+
+              The badge is a sibling of the label rather than the last word
+              inside it. Nested in the `Text`, it was part of what
+              `textOverflow` truncated — so a long enough title ellipsized away
+              the one thing on the row that says what kind of concept this is.
+              A label is the most expendable thing here and the badge is among
+              the least: the title is readable in the pane beside this one, and
+              on hover, while "top concept" and "orphan" appear nowhere else.
+              The same slot carries `recommended` in the browsers, which is
+              worth even less when it is the part that disappears. */}
+          <Flex align="center" gap={3} flex={1} style={{minWidth: 0}}>
             <Text
               size={2}
               weight={topConcept ? 'bold' : 'regular'}
               textOverflow="ellipsis"
-              style={selectedColors ? {color: selectedColors.fg} : undefined}
+              style={{minWidth: 0, ...selectedStyle.label}}
             >
               {displayLabel}
-              {(topConcept || orphan) && (
-                <Badge fontSize={0} marginLeft={3} style={chipStyle}>
-                  {topConcept ? 'top concept' : 'orphan'}
-                </Badge>
-              )}
             </Text>
-          </Box>
+            {(topConcept || orphan) && (
+              <Badge fontSize={0} style={selectedStyle.chip}>
+                {topConcept ? 'top concept' : 'orphan'}
+              </Badge>
+            )}
+          </Flex>
           {statusMarkers && (
-            <ConceptStatusMarkers markers={statusMarkers} colors={selectedMarkerColors} />
+            <ConceptStatusMarkers markers={statusMarkers} colors={selectedStyle.markers} />
           )}
         </Flex>
       </Button>

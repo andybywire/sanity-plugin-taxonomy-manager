@@ -1,8 +1,13 @@
-import {screen} from '@testing-library/react'
+import {screen, waitFor} from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {buildTheme} from '@sanity/ui/theme'
 
+import {RouterContext, type RouterContextValue} from 'sanity/router'
+
+import {NEW_CONCEPT_TEMPLATE_ID} from '../../core/newConcept'
+import type {VersionStatusLine} from '../../core/versionStatus'
 import {renderWithUi} from '../../test/renderWithUi'
 import type {ChildConceptTerm} from '../../types'
 
@@ -13,6 +18,11 @@ import {ConceptDetailLink} from './ConceptDetailLink'
 const mocks = vi.hoisted(() => ({usePaneRouter: vi.fn()}))
 
 vi.mock('sanity/structure', () => ({usePaneRouter: mocks.usePaneRouter}))
+// The version tooltip phrases its dates in Studio's locale.
+vi.mock('sanity', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('sanity')>()),
+  useCurrentLocale: () => ({id: 'en-US'}),
+}))
 
 /**
  * The current-row colors, read from the theme the test renders with — the same
@@ -29,7 +39,7 @@ const theme = buildTheme()
 const selected = theme.color.light.default.selectable!.default.selected as unknown as {
   bg: string
   fg: string
-  badge: Record<'caution' | 'positive', {dot: string}>
+  badge: Record<'caution' | 'positive', {dot: string; icon: string}>
 }
 const toRgb = (hex: string) => {
   const n = parseInt(hex.slice(1), 16)
@@ -184,6 +194,20 @@ describe('ConceptDetailLink (current row — markers and chip)', () => {
     expect(ring.style.color).not.toBe(dot.style.color)
   })
 
+  it('draws a release’s glyph in its tone’s icon color, the selected state’s on a current row', () => {
+    mocks.usePaneRouter.mockReturnValue(panes('concept-1'))
+    const {unmount} = renderWithUi(
+      <ConceptDetailLink concept={concept()} statusMarkers={['asap']} />,
+    )
+    const bolt = () => document.querySelector('[data-sanity-icon="bolt-small"]') as HTMLElement
+    expect(bolt().style.color).toBe(toRgb(selected.badge.caution.icon))
+    unmount()
+
+    mocks.usePaneRouter.mockReturnValue(panes('concept-2'))
+    renderWithUi(<ConceptDetailLink concept={concept()} statusMarkers={['asap']} />)
+    expect(bolt().style.color).toBe('var(--card-badge-caution-icon-color)')
+  })
+
   it('leaves the dots on the card variables when the row is not current', () => {
     mocks.usePaneRouter.mockReturnValue(panes('concept-2'))
     renderWithUi(<ConceptDetailLink concept={concept()} statusMarkers={markers} />)
@@ -242,5 +266,152 @@ describe('ConceptDetailLink (current row — markers and chip)', () => {
 
     const chip = screen.getByText('top concept').closest('[data-ui="Badge"]') as HTMLElement
     expect(chip.style.backgroundColor).toBe('')
+  })
+})
+
+/**
+ * A badge says what kind of concept a row holds, and nothing else on the row
+ * says it. So it keeps its width and the label gives way — which it can afford
+ * to, since the title is readable in the pane beside this one and in the
+ * tooltip, while "top concept" and "orphan" appear nowhere else.
+ *
+ * It used to be the last word *inside* the label's `Text`, so `textOverflow`
+ * truncated it along with the title: a long enough name ellipsized away the one
+ * piece of information the row carried that could not be got anywhere else.
+ */
+describe('ConceptDetailLink (badge and label)', () => {
+  const LONG = 'A Concept With An Absurdly Long Preferred Label That Will Not Fit'
+
+  /** The element `textOverflow` ellipsizes — the one holding the title. */
+  const labelText = () => screen.getByText(LONG).closest('[data-ui="Text"]') as HTMLElement
+
+  it('keeps the badge out of the text that ellipsizes', () => {
+    renderWithUi(<ConceptDetailLink concept={concept({prefLabel: LONG})} topConcept />)
+
+    expect(screen.getByText('top concept')).toBeInTheDocument()
+    expect(labelText().querySelector('[data-ui="Badge"]')).toBeNull()
+  })
+
+  it('lets the label shrink and holds the badge at its own width', () => {
+    renderWithUi(<ConceptDetailLink concept={concept({prefLabel: LONG})} topConcept />)
+
+    const badge = screen.getByText('top concept').closest('[data-ui="Badge"]') as HTMLElement
+
+    expect(labelText().style.minWidth).toBe('0px')
+    expect(badge.style.flexShrink).toBe('0')
+  })
+
+  it('does the same for an orphan', () => {
+    renderWithUi(<ConceptDetailLink concept={concept({prefLabel: LONG})} orphan />)
+
+    expect(screen.getByText('orphan')).toBeInTheDocument()
+    expect(labelText().querySelector('[data-ui="Badge"]')).toBeNull()
+  })
+})
+
+/*
+ * Where the versions are given, the tooltip lists them, as Studio's own
+ * document lists do. Where they are not — an input tree, or before the
+ * versions land — there is nothing to list, and the link says what a click
+ * does.
+ */
+describe('ConceptDetailLink (tooltip)', () => {
+  const lines: VersionStatusLine[] = [
+    {
+      key: 'published',
+      marker: 'published',
+      title: 'Published',
+      fullTitle: 'Published',
+      verb: 'Published',
+      at: '2020-11-17T12:00:00Z',
+    },
+    {
+      key: 'draft',
+      marker: 'draft',
+      title: 'Draft',
+      fullTitle: 'Draft',
+      verb: 'Edited',
+      at: '2021-02-08T12:00:00Z',
+    },
+  ]
+
+  it('dates each version where the dots are drawn', async () => {
+    renderWithUi(
+      <ConceptDetailLink
+        concept={concept()}
+        statusMarkers={['draft', 'published']}
+        versionLines={lines}
+      />,
+    )
+
+    await userEvent.setup().hover(screen.getByRole('button', {name: /Mathematics/}))
+
+    // Visible, not merely present: `@sanity/ui` renders tooltip content ahead
+    // of time into a hidden `<Activity>`, so presence alone proves no hover.
+    await waitFor(() => expect(screen.getByText('Edited Feb 8, 2021')).toBeVisible(), {
+      timeout: 2000,
+    })
+    expect(screen.getByText('Published Nov 17, 2020')).toBeVisible()
+    expect(screen.queryByText('View "Mathematics"')).not.toBeInTheDocument()
+  })
+
+  it('says what a click does where no versions are given', async () => {
+    renderWithUi(<ConceptDetailLink concept={concept()} />)
+
+    await userEvent.setup().hover(screen.getByRole('button', {name: /Mathematics/}))
+
+    await waitFor(() => expect(screen.getByText('View "Mathematics"')).toBeVisible(), {
+      timeout: 2000,
+    })
+  })
+})
+
+describe('ConceptDetailLink (opening the pane)', () => {
+  /** A router that records where it was asked to go. */
+  function withRouter(ui: React.ReactNode) {
+    const router = {
+      resolvePathFromState: vi.fn((state: unknown) => JSON.stringify(state)),
+      navigateUrl: vi.fn(),
+    }
+    renderWithUi(
+      <RouterContext.Provider value={router as unknown as RouterContextValue}>
+        {ui}
+      </RouterContext.Provider>,
+    )
+    return router
+  }
+
+  it('opens an existing concept by its id', async () => {
+    const router = withRouter(<ConceptDetailLink concept={concept()} />)
+
+    await userEvent.setup().click(screen.getByRole('button', {name: /Mathematics/}))
+
+    expect(router.resolvePathFromState).toHaveBeenCalledWith({
+      panes: [[{id: 'scheme-1'}], [{id: 'concept-1', params: {type: 'skosConcept'}}]],
+    })
+  })
+
+  // A concept the scheme references that doesn't exist yet reopens on its
+  // template, the shape Studio's own "Create new" navigates to (#179).
+  it('opens a concept not yet created on its template, with the parameters as payload', async () => {
+    const template = {id: NEW_CONCEPT_TEMPLATE_ID, params: {broaderId: 'broader-1'}}
+    const router = withRouter(
+      <ConceptDetailLink concept={concept({prefLabel: ''})} template={template} />,
+    )
+
+    await userEvent.setup().click(screen.getByRole('button', {name: /\[new concept\]/}))
+
+    expect(router.resolvePathFromState).toHaveBeenCalledWith({
+      panes: [
+        [{id: 'scheme-1'}],
+        [
+          {
+            id: 'concept-1',
+            params: {type: 'skosConcept', template: NEW_CONCEPT_TEMPLATE_ID},
+            payload: {broaderId: 'broader-1'},
+          },
+        ],
+      ],
+    })
   })
 })

@@ -74,10 +74,15 @@ const article = defineType({
       of: [
         defineArrayMember({
           type: 'reference',
-          to: [{type: 'skosConcept'}],
+          to: [
+            {
+              type: 'skosConcept',
+            },
+          ],
           options: {filter: schemeFilter({schemeId: 'f3deba'})},
         }),
       ],
+      validation: (rule) => rule.required().max(2).error('At least one topic is required. Max 2.'),
       components: {field: ArrayHierarchyInput},
     }),
     defineField({

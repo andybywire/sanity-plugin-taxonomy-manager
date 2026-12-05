@@ -49,19 +49,6 @@ const tree = (): DocumentConcepts => ({
   concepts: [],
 })
 
-/**
- * Studio sets `displayed._id` from the selected perspective, so a scheme open
- * in a release carries the version id — before any version document exists.
- */
-const schemeInRelease = (release: string) =>
-  ({
-    displayed: {
-      _id: `versions.${release}.scheme-1`,
-      _type: 'skosConceptScheme',
-      title: 'Test Scheme',
-    },
-  }) as unknown as ConceptSchemeDocument
-
 function renderHierarchy(
   port: ReturnType<typeof createFakeDataPort>,
   releaseContext: string | undefined = undefined,
@@ -127,6 +114,29 @@ describe('the move command, where it is offered', () => {
 })
 
 describe('the move command, choosing a destination', () => {
+  // The picker's tree is rendered inside the Tree View, so it inherits the
+  // version status the Tree View provides. It is an input tree all the same,
+  // and draws no markers. Most of its rows are select links, which never
+  // would; a concept with no label gets the detail link instead, and that one
+  // would, but for the row's own input-tree gate.
+  it('draws no version markers in the picker, which sits inside the Tree View', async () => {
+    const user = userEvent.setup()
+    const withUnlabelled = tree()
+    withUnlabelled.topConcepts[0].childConcepts![1].childConcepts = [
+      {id: 'unnamed', prefLabel: '', level: 2, _originalId: 'drafts.unnamed'},
+    ]
+    const port = createFakeDataPort({
+      tree: withUnlabelled,
+      conceptVersions: {unnamed: {draft: {updatedAt: '2020-11-17T12:00:00Z'}}},
+    })
+    renderHierarchy(port)
+
+    const dialog = await openMoveDialog(user, 'Falcons')
+
+    expect(within(dialog).getByText('[new concept]')).toBeInTheDocument()
+    expect(within(dialog).queryAllByRole('img')).toEqual([])
+  })
+
   it('routes a chosen destination through the port as a move plan', async () => {
     const user = userEvent.setup()
     const port = createFakeDataPort({tree: tree()})
@@ -149,7 +159,10 @@ describe('the move command, choosing a destination', () => {
     // be refused, and the document it now names.
     const user = userEvent.setup()
     const port = createFakeDataPort({tree: tree()})
-    renderHierarchy(port, 'rSummerDrop', schemeInRelease('rSummerDrop'))
+    // The scheme keeps its published id, as Studio displays one with no version
+    // in the selected release yet: the release has to come from the perspective
+    // (#173).
+    renderHierarchy(port, 'rSummerDrop')
 
     const dialog = await openMoveDialog(user, 'Falcons')
     await user.click(within(dialog).getByRole('button', {name: /^Mammals/}))
@@ -303,28 +316,63 @@ describe('the drag handle, where it is offered', () => {
     }
   })
 
-  it('leaves the root edge flush when every row there is a top concept', () => {
-    // Nothing at this root can be dragged, so a reserved column would be dead space.
-    renderHierarchy(createFakeDataPort({tree: tree()}))
+  it('leaves the edge flush when nothing in the scheme can be dragged', () => {
+    // Top concepts and nothing else: no row here has a broader term to take or
+    // to change, so a reserved column would be dead space on every one of them.
+    renderHierarchy(
+      createFakeDataPort({
+        tree: {
+          topConcepts: [
+            {id: 'animals', prefLabel: 'Animals'},
+            {id: 'plants', prefLabel: 'Plants'},
+          ],
+          concepts: [],
+        },
+      }),
+    )
     expect(handleIn(rowOf('Animals'))).toBeNull()
   })
 
-  it('holds the slot open on a top concept once the root also holds an orphan', async () => {
-    const user = userEvent.setup()
-    renderHierarchy(createFakeDataPort({tree: treeWithOrphan()}))
+  // A top concept wants a caret and never a grip, so a root of them is one
+  // slot wide and the tree sits flush against the edge of its pane. The rows a
+  // level deeper do want a grip, and get their own column for it — which is
+  // the column this row's caret is in, since their level steps in by none.
+  it('draws no grip column at a root of top concepts that have children', () => {
+    renderHierarchy(createFakeDataPort({tree: tree()}))
 
-    // The slot exists so a root of top concepts and orphans shares a left edge…
-    const animals = rowOf('Animals')
-    expect(handleIn(animals)).toBeInTheDocument()
-
-    // …but a top concept cannot be dragged, so hovering it reveals nothing.
-    await user.hover(lineOf(animals))
-    expect(handleIn(animals)).not.toBeVisible()
+    expect(handleIn(rowOf('Animals'))).toBeNull()
+    expect(handleIn(rowOf('Birds'))).toBeInTheDocument()
   })
 
-  it('offers none at all in the published perspective', () => {
-    const {container} = renderHierarchy(createFakeDataPort({tree: treeWithOrphan()}), 'published')
-    expect(container.querySelectorAll('[data-sanity-icon="drag-handle"]')).toHaveLength(0)
+  // A root of top concepts with children beside a childless orphan: one row
+  // wants a caret, another wants a grip, neither wants both. So the level is
+  // one slot wide and the two controls share its column, rather than reserving
+  // one each and leaving a strip down the left that nothing can ever draw in.
+  it('shares one column between a top concept’s caret and an orphan’s grip', () => {
+    renderHierarchy(createFakeDataPort({tree: treeWithOrphan()}))
+
+    expect(handleIn(rowOf('Animals'))).toBeNull()
+    expect(handleIn(rowOf('Unfiled'))).toBeInTheDocument()
+    // Nothing pads the orphan out: the grip is the whole of the root's width.
+    expect(lineOf(rowOf('Unfiled')).querySelectorAll('[data-taxonomy-slot="spacer"]')).toHaveLength(
+      0,
+    )
+  })
+
+  // The slot stays, the grip never arrives. Toggling the perspective should not
+  // slide the tree sideways, so the published view holds open whatever the
+  // drafts view would draw — and reveals none of it, since nothing there moves.
+  it('holds the slots open in the published perspective, and reveals none of them', async () => {
+    const user = userEvent.setup()
+    renderHierarchy(createFakeDataPort({tree: treeWithOrphan()}), 'published')
+
+    for (const label of ['Birds', 'Falcons', 'Unfiled']) {
+      const row = rowOf(label)
+      const handle = handleIn(row)!
+      expect(handle).toBeInTheDocument()
+      await user.hover(lineOf(row))
+      expect(handle).not.toBeVisible()
+    }
   })
 
   it('offers them inside a release, where dragging now reaches the version', () => {

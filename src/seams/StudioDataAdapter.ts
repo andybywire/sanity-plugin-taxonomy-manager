@@ -1,6 +1,6 @@
 import {DocumentId, isVersionId} from '@sanity/id-utils'
-import {useCallback, useEffect, useMemo} from 'react'
-import {useClient} from 'sanity'
+import {useCallback, useEffect, useMemo, useState} from 'react'
+import {type ListenQueryOptions, useClient, useDocumentStore} from 'sanity'
 import {useListeningQuery} from 'sanity-plugin-utils'
 
 import type {
@@ -9,27 +9,37 @@ import type {
   ConceptSearchResult,
   ConceptTreeParams,
   ConceptUsageParams,
-  PublishedConceptsParams,
+  ConceptVersionsParams,
   TaxonomyDataPort,
   WatchResult,
 } from '../core/ports'
+import {chunkListenerIds, mergeChunkRows} from '../core/listenerChunks'
 import {type ConceptEdit, conceptPlanEdits} from '../core/mutations'
 import {perspectiveOption} from '../core/perspective'
 import {
   conceptSearchBuilder,
   conceptUsageBuilder,
+  conceptVersionsBuilder,
   inputBuilder,
-  publishedConceptsBuilder,
+  releasesBuilder,
   trunkBuilder,
 } from '../core/queries'
+import {type ReleaseRow, type ReleaseSummary, releasesFromRows} from '../core/releases'
+import {
+  type ConceptVersionRow,
+  type ConceptVersions,
+  conceptVersionsFromRows,
+} from '../core/versionStatus'
 import {useSemanticRecommendations} from '../hooks/useSemanticRecommendations'
 import type {DocumentConcepts} from '../types'
 
 /**
  * #### Studio Data Adapter
  * The default `TaxonomyDataPort` implementation: today's behavior, lifted
- * verbatim behind the interface. Tree watching stays on Studio's
- * `documentStore.listenQuery` (via `useListeningQuery`), scheme mutations replay
+ * verbatim behind the interface. Watching stays on Studio's
+ * `documentStore.listenQuery` — through `useListeningQuery` for the tree and the
+ * releases, and through `useChunkedListeningQuery` for the watches that pass
+ * the ids on screen, which can outgrow one listener — scheme mutations replay
  * `core/mutations` plans onto `client.transaction()` while a concept move goes
  * through the Actions API (`client.action`), and recommendations run a
  * `text::semanticSimilarity()` GROQ query (`useSemanticRecommendations`). Watch
@@ -40,12 +50,16 @@ import type {DocumentConcepts} from '../types'
 // Content Releases API version — must be preserved on the mutation path.
 const MUTATION_API_VERSION = '2025-02-19'
 
-// Built once. `useListeningQuery` keys its subscription effect on the query
-// object's identity, so building it in the hook body would tear the listener
-// down and set it up again on every render.
-const PUBLISHED_CONCEPTS_QUERY = publishedConceptsBuilder()
+// Built once. `useListeningQuery` and `useChunkedListeningQuery` both key their
+// subscription effect on the query object's identity, so building it in the
+// hook body would tear the listener down and set it up again on every render.
 const CONCEPT_SEARCH_QUERY = conceptSearchBuilder()
 const CONCEPT_USAGE_QUERY = conceptUsageBuilder()
+const CONCEPT_VERSIONS_QUERY = conceptVersionsBuilder()
+const RELEASES_QUERY = releasesBuilder()
+
+// Constant for the same reason, though the chunked watch keys options by JSON.
+const RAW: ListenQueryOptions = {perspective: 'raw'}
 
 // The tree queries, built once for the same reason. A fresh object here meant
 // the listener was torn down and rebuilt on *every render* of the tree — and a
@@ -136,19 +150,124 @@ function useWatchTree(params: ConceptTreeParams): WatchResult<DocumentConcepts> 
   }
 }
 
-function useWatchPublishedConcepts(
-  params: PublishedConceptsParams,
-): WatchResult<ReadonlySet<string>> {
-  const {ids} = params
-  const result = useListeningQuery<string[]>(PUBLISHED_CONCEPTS_QUERY, {
-    // ListenQueryParams types values as scalars; GROQ takes an array here, and
-    // the same cast is made for the input tree's null branchId above.
-    params: {ids} as any,
-    options: {perspective: 'published'},
-  }) as {data: string[] | null; loading: boolean; error: unknown}
+/** What `useChunkedListeningQuery` last heard, and for which ids and options. */
+type ChunkedAnswer<Row> = {key: string; data: readonly Row[] | null; error: Error | null}
 
-  // A new Set per result, not per render: the row reads it on every pass.
-  const data = useMemo(() => (result.data ? new Set(result.data) : null), [result.data])
+const NO_ROWS: readonly never[] = []
+const NOTHING_TO_ASK: WatchResult<readonly never[]> = {data: NO_ROWS, loading: false, error: null}
+
+/**
+ * #### Chunked Listening Query
+ * Studio's `listenQuery` for a query scoped to `$ids`, split across as many
+ * listeners as the ids need.
+ *
+ * Studio sends one params object to both halves of a `listenQuery`: the fetch,
+ * which the client POSTs when it is long, and the listener, an EventSource,
+ * whose params travel in its URL. `@sanity/client` refuses a listener URL over
+ * 14,800 characters, and 323 Studio-created concept ids were enough to reach
+ * it — observed, in Stats and the Tree View alike (#176). So the ids are cut
+ * into chunks that each fit (`chunkListenerIds`), each chunk gets a
+ * `listenQuery` of its own, and the answers are joined (`mergeChunkRows`).
+ * Each listener is as narrow as the single one was; there are just more of
+ * them, which the API's HTTP/2 multiplexes over one connection.
+ *
+ * Why not `useListeningQuery` once per chunk: a hook cannot be called a
+ * varying number of times. And it had two faults this does not copy. Its error
+ * handler returns the error where a stream is expected, which throws a
+ * `TypeError` that Studio raises as an "Uncaught error" toast; and once it has
+ * an error it never subscribes again until the view remounts.
+ *
+ * - **Nothing partial.** No rows are reported until every chunk has answered.
+ * - **What is on screen stays while the ids change**: the last answer is
+ *   reported, with `loading`, until the new chunks have all answered.
+ * - **Errors are reported, not thrown**, and logged once. The last answer
+ *   stays. A new set of ids starts clean.
+ * - **No ids opens no listener**, and answers with no rows.
+ *
+ * The ids and options are keyed by their JSON, as `useListeningQuery` keys its
+ * params, so a new array holding the same ids does not resubscribe. Sort the
+ * ids: a new order is a new key, and new chunks.
+ */
+function useChunkedListeningQuery<Row>(
+  query: {fetch: string; listen: string},
+  ids: readonly string[],
+  options: ListenQueryOptions,
+): WatchResult<readonly Row[]> {
+  const documentStore = useDocumentStore()
+  const idsKey = JSON.stringify(ids)
+  const optionsKey = JSON.stringify(options)
+  const key = `${optionsKey}|${idsKey}`
+  const chunks = useMemo(() => chunkListenerIds(JSON.parse(idsKey) as string[]), [idsKey])
+  const [answer, setAnswer] = useState<ChunkedAnswer<Row>>({key: '', data: null, error: null})
+
+  useEffect(() => {
+    if (chunks.length === 0) return undefined
+    const listenOptions = JSON.parse(optionsKey) as ListenQueryOptions
+    // Each chunk's latest rows, in chunk order; `undefined` until it answers.
+    const answers: (readonly Row[] | undefined)[] = chunks.map(() => undefined)
+    // Once a chunk has failed its rows can no longer move, so the error stands
+    // for as long as these listeners do, whatever the others go on to answer.
+    let failure: Error | null = null
+
+    const subscriptions = chunks.map((chunk, index) =>
+      documentStore.listenQuery(query, {ids: chunk}, listenOptions).subscribe({
+        next: (rows: Row[]) => {
+          answers[index] = rows
+          setAnswer((current) => {
+            const data = mergeChunkRows(answers, current.data)
+            if (data === undefined) return current
+            if (current.key === key && current.data === data && current.error === failure) {
+              return current
+            }
+            return {key, data, error: failure}
+          })
+        },
+        error: (error: unknown) => {
+          failure = error instanceof Error ? error : new Error(String(error))
+          console.error(failure)
+          setAnswer((current) => ({...current, key, error: failure}))
+        },
+      }),
+    )
+    return () => subscriptions.forEach((subscription) => subscription.unsubscribe())
+  }, [documentStore, query, chunks, optionsKey, key])
+
+  if (chunks.length === 0) return NOTHING_TO_ASK
+  const answered = answer.key === key
+  return {
+    data: answer.data,
+    loading: !answered,
+    // An error belongs to the ids it was raised for; new ids start clean.
+    error: answered ? answer.error : null,
+  }
+}
+
+function useWatchConceptVersions(
+  params: ConceptVersionsParams,
+): WatchResult<ReadonlyMap<string, ConceptVersions>> {
+  const result = useChunkedListeningQuery<ConceptVersionRow>(
+    CONCEPT_VERSIONS_QUERY,
+    params.ids,
+    // Every version is the question, so no perspective may collapse them.
+    RAW,
+  )
+
+  // A new Map per result, not per render: every row reads it on every pass.
+  const data = useMemo(
+    () => (result.data ? conceptVersionsFromRows(result.data) : null),
+    [result.data],
+  )
+
+  return {data, loading: result.loading, error: result.error}
+}
+
+function useWatchReleases(): WatchResult<ReadonlyMap<string, ReleaseSummary>> {
+  const result = useListeningQuery<ReleaseRow[]>(RELEASES_QUERY, {
+    // Release documents are system documents, read as they are stored.
+    options: {perspective: 'raw'},
+  }) as {data: ReleaseRow[] | null; loading: boolean; error: unknown}
+
+  const data = useMemo(() => (result.data ? releasesFromRows(result.data) : null), [result.data])
 
   return {
     data,
@@ -164,14 +283,11 @@ function useWatchConceptUsage(
   params: ConceptUsageParams,
 ): WatchResult<ReadonlyMap<string, number>> {
   const {ids, perspective} = params
-  const result = useListeningQuery<ConceptUsageRow[]>(CONCEPT_USAGE_QUERY, {
-    // ListenQueryParams types values as scalars; GROQ takes an array here, the
-    // same cast the published-concepts watch and the input tree make.
-    params: {ids} as any,
+  const result = useChunkedListeningQuery<ConceptUsageRow>(CONCEPT_USAGE_QUERY, ids, {
     // The tree's perspective, mapped exactly as `useWatchTree` maps it, so a
     // count never describes a different world from the row it sits beside.
-    options: {perspective: perspectiveOption(perspective)},
-  }) as {data: ConceptUsageRow[] | null; loading: boolean; error: unknown}
+    perspective: perspectiveOption(perspective),
+  })
 
   // A new Map per result, not per render: every row reads it on every pass.
   const data = useMemo(
@@ -179,11 +295,7 @@ function useWatchConceptUsage(
     [result.data],
   )
 
-  return {
-    data,
-    loading: result.loading,
-    error: result.error ? (result.error as Error) : null,
-  }
+  return {data, loading: result.loading, error: result.error}
 }
 
 function useSearchConcepts(): (params: ConceptSearchParams) => Promise<ConceptSearchResult[]> {
@@ -224,16 +336,6 @@ function useSearchConcepts(): (params: ConceptSearchParams) => Promise<ConceptSe
  * Sanity's own Actions API guide gives for exactly this gap.
  */
 function toAction(edit: ConceptEdit): Record<string, unknown> {
-  if (edit.op === 'create') {
-    return {
-      actionType: 'sanity.action.document.create',
-      publishedId: edit.publishedId,
-      attributes: edit.attributes,
-      // The id is a freshly generated uuid, so a published document under it
-      // cannot exist; if one somehow does, failing is the honest outcome.
-      ifExists: 'fail',
-    }
-  }
   const idKey = isVersionId(DocumentId(edit.targetId)) ? 'versionId' : 'draftId'
   return {
     actionType: 'sanity.action.document.edit',
@@ -263,7 +365,8 @@ function useApplyConceptPlan(): (plan: ConceptPlan) => Promise<void> {
 export const studioDataAdapter: TaxonomyDataPort = {
   useWatchTree,
   useSearchConcepts,
-  useWatchPublishedConcepts,
+  useWatchConceptVersions,
+  useWatchReleases,
   useWatchConceptUsage,
   useApplyConceptPlan,
   useSemanticRecommendations,

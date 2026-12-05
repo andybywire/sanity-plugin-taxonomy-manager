@@ -25,6 +25,8 @@ const branchBuilder = (level = 1): string | void => {
       "id": _id,
       "level": ${level},
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -45,22 +47,51 @@ const branchBuilder = (level = 1): string | void => {
  * - filter out concepts that reference other concepts in this scheme
  *   as a broader term
  *
+ * A concept the scheme references but that doesn't exist yet comes back
+ * separately, in `pendingTopConcepts` and `pendingConcepts`: a reference to a
+ * missing concept that carries `_strengthenOnPublish`, with the template that
+ * opens it. A concept opened from the Tree View isn't created until its first
+ * edit, and the scheme references it from the start, so without these an
+ * abandoned one would be a reference nobody can see. Studio's publish
+ * strengthens every such reference, and one to a concept that was never
+ * created would break the scheme's next publish
+ * ([#179](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/179)).
+ * The Tree View files them in as `[new concept]` rows
+ * (`core/tree/pendingConcepts`). Measured against a literal on the dev
+ * dataset: a missing reference with the mark is returned, with its template;
+ * an existing one, and a missing one without the mark, are not.
+ *
+ * A reference whose concept has been deleted is dropped here, with
+ * `defined(@->)`. A plain `concepts[]->` keeps a `null` in the array where the
+ * document used to be, and every walk over the tree then reads through it —
+ * which is not hypothetical: a concept is referenced weakly until it is
+ * published, so deleting one the scheme still lists is an ordinary thing for an
+ * editor to do, and it took the whole tool down. `core/tree/dropMissingConcepts`
+ * closes the same hole on the way in.
+ *
  * Used in Hierarchy.tsx
  */
+const PENDING_CONCEPT_PROJECTION =
+  '[!defined(@->) && defined(_strengthenOnPublish)]{"id": _ref, "template": _strengthenOnPublish.template}'
+
 export const trunkBuilder = (): string => {
   return `*[_id == $id][0] {
     _updatedAt,
-    "topConcepts": topConcepts[]->|order(prefLabel) {
+    "pendingTopConcepts": topConcepts${PENDING_CONCEPT_PROJECTION},
+    "pendingConcepts": concepts${PENDING_CONCEPT_PROJECTION},
+    "topConcepts": topConcepts[defined(@->)]->|order(prefLabel) {
       "id": _id,
       "level": 0,
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
       scopeNote,
       ${branchBuilder() || ''}
     },
-    "concepts": concepts[]->|order(prefLabel) {
+    "concepts": concepts[defined(@->)]->|order(prefLabel) {
       "id": _id,
       "level": 0,
       "isOrphan": 
@@ -72,6 +103,8 @@ export const trunkBuilder = (): string => {
           ),
         true),
       _originalId,
+      _createdAt,
+      _updatedAt,
       prefLabel,
       definition,
       example,
@@ -86,6 +119,10 @@ export const trunkBuilder = (): string => {
  * Accept a branchId parameter, and filter to topConcepts and Concepts
  * in that branch only. Then call branchBuilder recursively — it will
  * only build terms in the scheme referenced by that concept.
+ *
+ * Deleted concepts are filtered out the same way `trunkBuilder` filters them.
+ * The branch-scoped arm needs no filter: its predicate is false for a reference
+ * that resolves to nothing, so the hole never opens.
  *
  * - trunkBuilder() is called in Hierarchy.tsx
  * - inputBuilder() is called in InputHierarchy.tsx
@@ -109,7 +146,7 @@ export const inputBuilder = (): string => {
     },
     *[_id == $id][0] {
       _updatedAt,
-      "topConcepts":topConcepts[]->|order(prefLabel){
+      "topConcepts":topConcepts[defined(@->)]->|order(prefLabel){
         "id": _id,
         "level": 0,
         _originalId,
@@ -119,7 +156,7 @@ export const inputBuilder = (): string => {
         scopeNote,
         ${branchBuilder() || ''}
       }, 
-      "concepts": concepts[]->|order(prefLabel){
+      "concepts": concepts[defined(@->)]->|order(prefLabel){
         "id": _id,
         "level": 0,
         "isOrphan": 
@@ -142,21 +179,87 @@ export const inputBuilder = (): string => {
 }
 
 /**
- * #### Published Concepts Builder
- * The ids, among those asked about, that exist as published documents.
+ * #### Concept Versions Builder
+ * Every version of the concepts on screen — published, draft, and in each
+ * release — with each version's timestamps: what the Tree View's markers and
+ * tooltip describe. Run under `raw`, since every version is the question and
+ * any perspective would collapse them to one.
  *
- * A second query rather than a field on the tree: GROQ cannot see outside the
- * perspective it runs under, and the tree runs under `drafts`, where every
- * concept resolves whether or not it was ever published. Run this one under
- * `published` and membership is the answer.
+ * **The shape was measured, against two others** (`explain=true`, dev dataset,
+ * 24 concepts, 3 releases):
  *
- * Both halves are scoped to `$ids` — the ids the tree is actually showing —
- * so the listener wakes only for concepts on screen, and not at all while the
- * markers are gated off and the list is empty.
+ * - **This one** pushes the type and all three id clauses into one indexed
+ *   `Fetch`: the concepts on screen by id, and every concept draft and version
+ *   by path. Only the suffix test runs as a `FilterStep`, over what the paths
+ *   fetched. Its cost follows how many concepts are drafted or in a release,
+ *   not the size of the dataset.
+ * - **An explicit list** of every candidate id (`$ids`, their drafts, and
+ *   `versions.<release>.<id>` for each release) pushes down completely, and
+ *   cannot be used. A listener's parameters ride in its URL, which
+ *   `@sanity/client` caps at 14,800 characters ("Query too large for
+ *   listener"); at about 41 encoded characters an id, the list fails with
+ *   fifty concepts on screen across five releases.
+ * - **Building that list in GROQ** from `$ids` and the release names is not
+ *   folded into a constant: the plan scans every concept, and the result was
+ *   wrong besides.
+ *
+ * So this sends `$ids` alone, as the usage watch does, and the adapter splits
+ * it across as many listeners as the scheme needs (`chunkListenerIds`, #176).
+ * An explicit list would multiply the ids, and with them the listeners, by the
+ * number of releases.
+ *
+ * The suffix is the published id because the plugin's concept ids carry no
+ * dots. A document id with a dot in it is private to Studio's own reads, and
+ * the plugin never makes one.
+ *
+ * The listener cannot use the suffix test, so it listens a little wider: any
+ * concept draft or version, and the published concepts on screen. A refetch it
+ * did not need costs one cheap query; a mutation it missed would leave a
+ * marker wrong.
+ *
+ * **An empty `$ids` is an off switch only because of the guard in front.**
+ * The other id-scoped watches match `_id in $ids` alone, so an empty list
+ * silences them by itself. This one matches drafts and versions by path too:
+ * without the guard, an empty list would still fetch every concept draft and
+ * version to filter them down to nothing, and its listener would wake on every
+ * concept edit in the dataset. `count($ids) > 0` depends on the parameter
+ * alone, and the planner folds it to a literal before it reaches the index:
+ * measured, the fetch filter reads `false AND …` and returns nothing, and the
+ * listen endpoint accepts the same guard.
  */
-export const publishedConceptsBuilder = (): {fetch: string; listen: string} => ({
-  fetch: `*[_type == "skosConcept" && _id in $ids]._id`,
-  listen: `*[_type == "skosConcept" && _id in $ids]`,
+export const conceptVersionsBuilder = (): {fetch: string; listen: string} => ({
+  fetch: `*[count($ids) > 0 && _type == "skosConcept"
+    && (_id in $ids || _id in path("drafts.**") || _id in path("versions.**"))
+    && (_id in $ids || string::split(_id, ".")[-1] in $ids)
+  ]{_id, _createdAt, _updatedAt}`,
+  listen: `*[count($ids) > 0 && _type == "skosConcept" && (_id in $ids || _id in path("drafts.**") || _id in path("versions.**"))]`,
+})
+
+/**
+ * #### Releases Builder
+ * The active Content Releases, with what the Tree View needs to name, order
+ * and draw them: title, type, and the dates Studio orders by.
+ *
+ * Active as Studio's `useActiveReleases` counts it: not archived and not
+ * published. Agent bundles are left out — releases named `agent-…`, which
+ * Studio keeps out of its version tooltip as well.
+ *
+ * Release documents are system documents (`_.releases.<name>`), read under
+ * `raw`. The name is derived from the id in the core, by `releasesFromRows`.
+ */
+export const releasesBuilder = (): {fetch: string; listen: string} => ({
+  fetch: `*[_type == "system.release"
+    && !(state in ["archived", "published"])
+    && !string::startsWith(_id, "_.releases.agent-")
+  ]{
+    _id,
+    _createdAt,
+    publishAt,
+    "title": metadata.title,
+    "releaseType": metadata.releaseType,
+    "intendedPublishAt": metadata.intendedPublishAt
+  }`,
+  listen: `*[_type == "system.release"]`,
 })
 
 /**
@@ -194,9 +297,9 @@ export const TAGGED_RESOURCE_FILTER =
  * How many resources are tagged with each of the given concepts — the
  * governance view's rollup.
  *
- * Scoped to `$ids`, the ids the tree is already showing, exactly as
- * `publishedConceptsBuilder` is. An empty list is the off switch: the query
- * matches nothing and the listener never fires.
+ * Scoped to `$ids`, the ids the tree is already showing. An empty list is the
+ * off switch: the adapter opens no listener for it, and the query would match
+ * nothing if it did.
  *
  * Run under the perspective the tree is rendering, which is what makes the
  * count simple. A perspective already collapses each document to one

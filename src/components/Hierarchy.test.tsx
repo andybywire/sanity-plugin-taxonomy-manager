@@ -6,6 +6,8 @@ import {ReleaseContext, SchemeContext} from '../context'
 import {TaxonomyPortProvider} from '../seams/TaxonomyPortContext'
 import {createFakeDataPort} from '../test/FakeDataPort'
 import {renderWithUi} from '../test/renderWithUi'
+import {NEW_CONCEPT_TEMPLATE_ID} from '../core/newConcept'
+import type {ReleaseSummary} from '../core/releases'
 import type {ConceptSchemeDocument, DocumentConcepts} from '../types'
 
 import {Hierarchy} from './Hierarchy'
@@ -18,6 +20,13 @@ const mocks = vi.hoisted(() => ({usePaneRouter: vi.fn()}))
 vi.mock('sanity/structure', async (importOriginal) => ({
   ...(await importOriginal<typeof import('sanity/structure')>()),
   usePaneRouter: mocks.usePaneRouter,
+}))
+
+// The label tooltip phrases its dates in Studio's locale, which jsdom has no
+// provider for.
+vi.mock('sanity', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('sanity')>()),
+  useCurrentLocale: () => ({id: 'en-US'}),
 }))
 
 /*
@@ -126,10 +135,12 @@ function renderHierarchy(
 
 /** The publication marker group on a row, or null when the row shows none. */
 function markersFor(label: string) {
+  // Inside the label button, where the row draws them — not anywhere in the
+  // row. The button's tooltip is a sibling of it, and `@sanity/ui` renders
+  // tooltip content ahead of time into a hidden `<Activity>`, so the row also
+  // holds the tooltip's own per-version markers, out of sight.
   const link = screen.getByRole('button', {name: new RegExp(`^${label}`)})
-  const row = link.closest('[data-ui="Card"]')
-  if (!row) throw new Error(`No row card found for ${label}`)
-  return row.querySelector('[role="img"]')
+  return link.querySelector('[role="img"]')
 }
 
 /** The glyphs inside that group, in render order. */
@@ -240,8 +251,8 @@ describe('Hierarchy (trunk watch seam)', () => {
   })
 })
 
-describe('Hierarchy (publication markers)', () => {
-  /** A scheme of one concept, whose `_originalId` says whether a draft exists. */
+describe('Hierarchy (version markers)', () => {
+  /** A scheme of one concept, whose `_originalId` is what the perspective read. */
   function treeOf(originalId: string): DocumentConcepts {
     return {
       topConcepts: [{id: 'concept-1', prefLabel: 'Animals', _originalId: originalId}],
@@ -249,60 +260,232 @@ describe('Hierarchy (publication markers)', () => {
     }
   }
 
-  it('shows the draft ring before the published dot for a concept with both', () => {
-    const port = createFakeDataPort({
-      tree: treeOf('drafts.concept-1'),
-      publishedIds: ['concept-1'],
-    })
-    renderHierarchy(port)
+  // Years back, so every date reads as a date whatever day the suite runs.
+  const PUBLISHED = {createdAt: '2019-01-01T12:00:00Z', updatedAt: '2020-11-17T12:00:00Z'}
+  const DRAFT = {createdAt: '2020-12-01T12:00:00Z', updatedAt: '2021-02-08T12:00:00Z'}
+  const inRelease = (release: string) => ({
+    release,
+    createdAt: '2019-01-01T12:00:00Z',
+    updatedAt: '2021-03-01T12:00:00Z',
+  })
+  const release = (
+    name: string,
+    releaseType: ReleaseSummary['releaseType'],
+    title: string,
+  ): ReleaseSummary => ({
+    name,
+    title,
+    releaseType,
+    createdAt: '2020-01-01T00:00:00Z',
+    publishAt: undefined,
+    intendedPublishAt: undefined,
+  })
+  const RELEASES = [
+    release('rAsap', 'asap', 'Anthropology refresh'),
+    release('rSchd', 'scheduled', 'Grade band rework'),
+    release('rUndc', 'undecided', 'Life sciences cleanup'),
+  ]
 
-    expect(markersFor('Animals')).toHaveAttribute(
-      'aria-label',
-      'Published, with unpublished changes',
-    )
+  /** Hovers a row's label and returns its tooltip's version lines, once visible. */
+  async function hoverVersions(label: string) {
+    await userEvent.setup().hover(screen.getByText(label).closest('button')!)
+    // Visible, not merely present: the tooltip is pre-rendered hidden. These
+    // trees have one row, so the first line is the hovered row's.
+    await waitFor(() => expect(screen.getAllByTestId('version-status')[0]).toBeVisible(), {
+      timeout: 2000,
+    })
+    return screen.getAllByTestId('version-status')
+  }
+
+  describe('in the drafts view', () => {
+    it('shows the draft ring before the published dot for a concept with both', () => {
+      const port = createFakeDataPort({
+        tree: treeOf('drafts.concept-1'),
+        conceptVersions: {'concept-1': {published: PUBLISHED, draft: DRAFT}},
+      })
+      renderHierarchy(port)
+
+      expect(markersFor('Animals')).toHaveAttribute(
+        'aria-label',
+        'Published, with unpublished changes',
+      )
+      expect(markerGlyphs('Animals')).toEqual(['ring', 'circle-small'])
+    })
+
+    it('shows the published dot alone for a concept with no draft', () => {
+      const port = createFakeDataPort({
+        tree: treeOf('concept-1'),
+        conceptVersions: {'concept-1': {published: PUBLISHED}},
+      })
+      renderHierarchy(port)
+
+      expect(markersFor('Animals')).toHaveAttribute('aria-label', 'Published')
+      expect(markerGlyphs('Animals')).toEqual(['circle-small'])
+    })
+
+    it('shows the draft ring alone for a concept that has never been published', () => {
+      const port = createFakeDataPort({
+        tree: treeOf('drafts.concept-1'),
+        conceptVersions: {'concept-1': {draft: DRAFT}},
+      })
+      renderHierarchy(port)
+
+      expect(markersFor('Animals')).toHaveAttribute('aria-label', 'Not published')
+      expect(markerGlyphs('Animals')).toEqual(['ring'])
+    })
+
+    // The drafts perspective returned it and `_originalId` is not a draft, so
+    // it is the published document, before any version query answers.
+    it('marks an undrafted concept published before the versions land', () => {
+      renderHierarchy(createFakeDataPort({tree: treeOf('concept-1')}))
+
+      expect(markerGlyphs('Animals')).toEqual(['circle-small'])
+    })
+
+    it('leaves no row unmarked: a drafted concept shows its ring before the versions land', () => {
+      renderHierarchy(createFakeDataPort({tree: treeOf('drafts.concept-1')}))
+
+      expect(markerGlyphs('Animals')).toEqual(['ring'])
+    })
+
+    it("dates each version in the label's tooltip", async () => {
+      const port = createFakeDataPort({
+        tree: treeOf('drafts.concept-1'),
+        conceptVersions: {'concept-1': {published: PUBLISHED, draft: DRAFT}},
+        releases: RELEASES,
+      })
+      renderHierarchy(port)
+
+      await hoverVersions('Animals')
+
+      expect(screen.getByText('Published Nov 17, 2020')).toBeVisible()
+      expect(screen.getByText('Edited Feb 8, 2021')).toBeVisible()
+    })
+  })
+
+  // Studio draws the dots in the published view as well; the plugin did not.
+  it('draws the publication markers in the published view too', () => {
+    const port = createFakeDataPort({
+      tree: treeOf('concept-1'),
+      conceptVersions: {'concept-1': {published: PUBLISHED, draft: DRAFT}},
+    })
+    renderHierarchy(port, 'published')
+
     expect(markerGlyphs('Animals')).toEqual(['ring', 'circle-small'])
   })
 
-  it('shows the published dot alone for a concept with no draft', () => {
-    const port = createFakeDataPort({tree: treeOf('concept-1'), publishedIds: ['concept-1']})
-    renderHierarchy(port)
+  describe('in a release', () => {
+    it('marks a concept with a version in the selected release with the release’s type', () => {
+      const port = createFakeDataPort({
+        tree: treeOf('versions.rAsap.concept-1'),
+        conceptVersions: {'concept-1': {published: PUBLISHED, releases: [inRelease('rAsap')]}},
+        releases: RELEASES,
+      })
+      renderHierarchy(port, 'rAsap')
 
-    expect(markersFor('Animals')).toHaveAttribute('aria-label', 'Published')
-    expect(markerGlyphs('Animals')).toEqual(['circle-small'])
-  })
+      expect(markersFor('Animals')).toHaveAttribute('aria-label', 'In an ASAP release')
+      expect(markerGlyphs('Animals')).toEqual(['bolt-small'])
+    })
 
-  it('shows the draft ring alone for a concept that has never been published', () => {
-    const port = createFakeDataPort({tree: treeOf('drafts.concept-1'), publishedIds: []})
-    renderHierarchy(port)
+    it('draws a clock for a scheduled release, and a box for an undecided one', () => {
+      const versions = {
+        'concept-1': {releases: [inRelease('rSchd'), inRelease('rUndc')]},
+      }
+      const scheduled = renderHierarchy(
+        createFakeDataPort({
+          tree: treeOf('concept-1'),
+          conceptVersions: versions,
+          releases: RELEASES,
+        }),
+        'rSchd',
+      )
+      expect(markerGlyphs('Animals')).toEqual(['clock-small'])
+      scheduled.unmount()
 
-    expect(markersFor('Animals')).toHaveAttribute('aria-label', 'Not published')
-    expect(markerGlyphs('Animals')).toEqual(['ring'])
-  })
+      renderHierarchy(
+        createFakeDataPort({
+          tree: treeOf('concept-1'),
+          conceptVersions: versions,
+          releases: RELEASES,
+        }),
+        'rUndc',
+      )
+      expect(markerGlyphs('Animals')).toEqual(['unknown-small'])
+    })
 
-  it('marks an undrafted concept published without waiting for the query', () => {
-    // The drafts perspective returned it and `_originalId` is not a draft, so
-    // it is the published document. No query can tell us anything more.
-    const port = createFakeDataPort({tree: treeOf('concept-1')})
-    renderHierarchy(port)
+    // Studio's rule: a release describes membership and nothing else, so a
+    // draft or a published version earns no marker there.
+    it('marks nothing for a concept with no version in it, drafted or not', () => {
+      const port = createFakeDataPort({
+        tree: treeOf('concept-1'),
+        conceptVersions: {'concept-1': {published: PUBLISHED, draft: DRAFT}},
+        releases: RELEASES,
+      })
+      renderHierarchy(port, 'rAsap')
 
-    expect(markerGlyphs('Animals')).toEqual(['circle-small'])
-  })
+      expect(markersFor('Animals')).toBeNull()
+    })
 
-  it('leaves no row unmarked: a drafted concept shows its ring before the query lands', () => {
-    const port = createFakeDataPort({tree: treeOf('drafts.concept-1')})
-    renderHierarchy(port)
+    it('reads membership from the row’s own id before the versions land', () => {
+      const port = createFakeDataPort({
+        tree: treeOf('versions.rAsap.concept-1'),
+        releases: RELEASES,
+      })
+      renderHierarchy(port, 'rAsap')
 
-    expect(markerGlyphs('Animals')).toEqual(['ring'])
+      expect(markerGlyphs('Animals')).toEqual(['bolt-small'])
+    })
+
+    it('waits for the release’s type rather than guess a glyph', () => {
+      renderHierarchy(createFakeDataPort({tree: treeOf('versions.rAsap.concept-1')}), 'rAsap')
+
+      expect(markersFor('Animals')).toBeNull()
+    })
+
+    it('lists every version in the tooltip, releases in Studio’s order', async () => {
+      const port = createFakeDataPort({
+        tree: treeOf('versions.rAsap.concept-1'),
+        conceptVersions: {
+          'concept-1': {
+            published: PUBLISHED,
+            draft: DRAFT,
+            releases: [inRelease('rAsap'), inRelease('rUndc')],
+          },
+        },
+        releases: RELEASES,
+      })
+      renderHierarchy(port, 'rAsap')
+
+      const lines = await hoverVersions('Animals')
+
+      expect(lines.map((line) => line.textContent)).toEqual([
+        'PublishedPublished Nov 17, 2020',
+        'DraftEdited Feb 8, 2021',
+        'Life sciences cleanupEdited Mar 1, 2021',
+        'Anthropology refreshEdited Mar 1, 2021',
+      ])
+    })
+
+    // The tooltip lists every version wherever it is opened, so a row the
+    // selected release leaves unmarked still says where its versions are.
+    it('lists the versions of a concept it leaves unmarked, too', async () => {
+      const port = createFakeDataPort({
+        tree: treeOf('concept-1'),
+        conceptVersions: {'concept-1': {published: PUBLISHED, releases: [inRelease('rAsap')]}},
+        releases: RELEASES,
+      })
+      renderHierarchy(port, 'rSchd')
+
+      expect(markersFor('Animals')).toBeNull()
+      await hoverVersions('Animals')
+      expect(screen.getByText('Anthropology refresh')).toBeVisible()
+    })
   })
 
   it('draws the markers inside the label button, which carries the hover shading', () => {
-    // Studio puts the same dots inside the row item's own background rather
+    // Studio puts the same markers inside the row item's own background rather
     // than beside it. Outside the button they would sit past the shaded edge.
-    const port = createFakeDataPort({
-      tree: treeOf('drafts.concept-1'),
-      publishedIds: ['concept-1'],
-    })
-    renderHierarchy(port)
+    renderHierarchy(createFakeDataPort({tree: treeOf('drafts.concept-1')}))
 
     const label = screen.getByRole('button', {name: /^Animals/})
     expect(label.querySelector('[role="img"]')).not.toBeNull()
@@ -310,63 +493,21 @@ describe('Hierarchy (publication markers)', () => {
 
   it('lays the label and the markers out in a row, which Button does not do for children', () => {
     // Button applies its own `justify` only to the `text`/`icon` props and puts
-    // children in a plain Box, which stacked the dots under the label. jsdom
+    // children in a plain Box, which stacked the markers under the label. jsdom
     // cannot see that, so this pins the structure only — the look is an
     // eyeball check.
-    const port = createFakeDataPort({
-      tree: treeOf('drafts.concept-1'),
-      publishedIds: ['concept-1'],
-    })
-    renderHierarchy(port)
+    renderHierarchy(createFakeDataPort({tree: treeOf('drafts.concept-1')}))
 
     expect(markersFor('Animals')?.parentElement).toHaveAttribute('data-ui', 'Flex')
   })
 
-  it('asks only about the drafted concepts, sorted, and not the rest of the tree', () => {
-    const port = createFakeDataPort({
-      tree: {
-        topConcepts: [
-          {
-            id: 'concept-z',
-            prefLabel: 'Zebra',
-            _originalId: 'drafts.concept-z',
-            childConcepts: [
-              {id: 'concept-a', prefLabel: 'Ant', level: 1, _originalId: 'drafts.concept-a'},
-              {id: 'concept-m', prefLabel: 'Moth', level: 1, _originalId: 'concept-m'},
-            ],
-          },
-        ],
-        concepts: [],
-      },
-      publishedIds: [],
-    })
-    renderHierarchy(port)
-
-    // 'concept-m' is already published; only the two drafts are asked about.
-    expect(port.lastPublishedParams).toEqual({ids: ['concept-a', 'concept-z']})
-  })
-
-  it('asks about nothing, and marks nothing, in a release perspective', () => {
-    // `_originalId` is a version id there, not a draft, so every row would
-    // otherwise read as unpublished.
-    const port = createFakeDataPort({
-      tree: treeOf('versions.autumn.concept-1'),
-      publishedIds: ['concept-1'],
-    })
-    renderHierarchy(port, 'autumn')
-
-    expect(port.lastPublishedParams).toEqual({ids: []})
-    expect(markersFor('Animals')).toBeNull()
-  })
-
-  it('asks about nothing, and marks nothing, in an input tree', () => {
+  it('marks nothing in an input tree', () => {
     const port = createFakeDataPort({
       tree: treeOf('drafts.concept-1'),
-      publishedIds: ['concept-1'],
+      conceptVersions: {'concept-1': {published: PUBLISHED, draft: DRAFT}},
     })
     renderHierarchy(port, undefined, true)
 
-    expect(port.lastPublishedParams).toEqual({ids: []})
     expect(markersFor('Animals')).toBeNull()
   })
 })
@@ -793,5 +934,218 @@ describe('Hierarchy (insert at the root)', () => {
     // Nested: its row sits inside the parent's subtree, not beside it.
     const parentBox = screen.getByRole('button', {name: /^Animals/}).closest('.open')
     expect(parentBox?.contains(row)).toBe(true)
+  })
+})
+
+/*
+ * A concept added from the tree view is referenced weakly until it is
+ * published, so deleting it is allowed and leaves the scheme pointing at
+ * nothing. `concepts[]->` then returns a null in its place, and every walk
+ * over the tree — publication markers first — read straight through it. The
+ * whole tool went down, and stayed down: the dangling reference is in the
+ * document, so a reload crashed again.
+ */
+describe('Hierarchy (deleted concepts)', () => {
+  const treeWithHole = {
+    topConcepts: [null, {id: 'concept-1', prefLabel: 'Animals'}],
+    concepts: [null, {id: 'concept-2', prefLabel: 'Rocks', isOrphan: true}],
+  } as unknown as DocumentConcepts
+
+  it('renders the tree when a top concept has been deleted', () => {
+    renderHierarchy(
+      createFakeDataPort({tree: treeWithHole}),
+      undefined,
+      false,
+      schemeWithTopConcepts,
+    )
+
+    expect(screen.getByRole('button', {name: /^Animals/})).toBeInTheDocument()
+  })
+
+  it('renders the tree when an orphan concept has been deleted', () => {
+    renderHierarchy(
+      createFakeDataPort({tree: treeWithHole}),
+      undefined,
+      false,
+      schemeWithTopConcepts,
+    )
+
+    expect(screen.getByRole('button', {name: /^Rocks/})).toBeInTheDocument()
+  })
+})
+
+describe('Hierarchy (edits in a release)', () => {
+  // The scheme as Studio 6.20 displays it in a release it has no version in
+  // yet: by its published id. Every edit below used to read the release from
+  // that id, find none, and write drafts instead (#173). The release comes
+  // from the perspective now, so these drive the controls in one and check
+  // where the plan says to write.
+  const TREE: DocumentConcepts = {
+    topConcepts: [{id: 'top-1', prefLabel: 'Animals', _originalId: 'top-1'}],
+    concepts: [{id: 'orphan-1', prefLabel: 'Minerals', _originalId: 'orphan-1', isOrphan: true}],
+  }
+
+  // The concept itself is created by Studio on its first edit, in the
+  // perspective selected then (#179); the scheme's reference is the edit.
+  it('writes a new child’s reference to the release version of the scheme', async () => {
+    const port = createFakeDataPort({tree: TREE})
+    renderHierarchy(port, 'rel1', false, schemeWithTopConcepts)
+
+    await userEvent.setup().click(rowButton('Animals', ICON.add)!)
+
+    await waitFor(() => expect(port.appliedPlans).toHaveLength(1))
+    const plan = port.appliedPlans[0] as {newConceptId: string}
+    expect(plan).toMatchObject({
+      kind: 'create',
+      scheme: {publishedId: 'scheme-1', targetId: 'versions.rel1.scheme-1'},
+      template: {params: {broaderId: 'top-1'}},
+    })
+    expect(plan.newConceptId).not.toMatch(/\./)
+  })
+
+  it('removes a concept from the release version of the scheme', async () => {
+    const port = createFakeDataPort({tree: TREE})
+    renderHierarchy(port, 'rel1', false, schemeWithTopConcepts)
+
+    await removeViaMenu('Animals')
+
+    expect(port.appliedPlans[0]).toMatchObject({
+      kind: 'remove',
+      scheme: {targetId: 'versions.rel1.scheme-1'},
+    })
+  })
+
+  it('promotes an orphan in the release version of the scheme', async () => {
+    const port = createFakeDataPort({tree: TREE})
+    renderHierarchy(port, 'rel1', false, schemeWithTopConcepts)
+
+    const user = userEvent.setup()
+    await user.click(rowButton('Minerals', ICON.menu)!)
+    await user.click(menuItem(ICON.promote)!)
+
+    expect(port.appliedPlans[0]).toMatchObject({
+      kind: 'setTopConcept',
+      scheme: {targetId: 'versions.rel1.scheme-1'},
+    })
+  })
+
+  it('still writes drafts in the drafts view', async () => {
+    const port = createFakeDataPort({tree: TREE})
+    renderHierarchy(port, undefined, false, schemeWithTopConcepts)
+
+    await userEvent.setup().click(rowButton('Animals', ICON.add)!)
+
+    await waitFor(() => expect(port.appliedPlans).toHaveLength(1))
+    expect(port.appliedPlans[0]).toMatchObject({scheme: {targetId: 'drafts.scheme-1'}})
+  })
+})
+
+describe('Hierarchy (version and release watches)', () => {
+  const TREE: DocumentConcepts = {
+    topConcepts: [
+      {
+        id: 'top-1',
+        prefLabel: 'Animals',
+        childConcepts: [{id: 'child-1', prefLabel: 'Birds', level: 1}],
+      },
+    ],
+    concepts: [{id: 'orphan-1', prefLabel: 'Minerals', isOrphan: true}],
+  }
+
+  // Every row's tooltip lists its versions, so every concept on screen is
+  // asked about — sorted, because the list is a query parameter.
+  it('watches every version of the concepts on screen, and the releases, in the Tree View', () => {
+    const port = createFakeDataPort({tree: TREE})
+    renderHierarchy(port, 'rel1')
+
+    expect(port.lastVersionsParams).toEqual({ids: ['child-1', 'orphan-1', 'top-1']})
+    expect(port.releasesWatched).toBeGreaterThan(0)
+  })
+
+  // An input tree draws no markers, so neither watch is mounted at all: no
+  // query, and no listener connection.
+  it('opens neither watch in an input tree', () => {
+    const port = createFakeDataPort({tree: TREE})
+    renderHierarchy(port, undefined, true)
+
+    expect(port.lastVersionsParams).toBeNull()
+    expect(port.releasesWatched).toBe(0)
+  })
+})
+
+describe('Hierarchy (concepts not yet created)', () => {
+  // A concept opened from the tree isn't created until its first edit, and the
+  // scheme references it from the start (#179). Hidden, an abandoned one would
+  // break the scheme's next publish, so the Tree View shows it.
+  const template = {id: NEW_CONCEPT_TEMPLATE_ID, params: {broaderId: 'top-1'}}
+  const TREE: DocumentConcepts = {
+    topConcepts: [
+      {
+        id: 'top-1',
+        prefLabel: 'Animals',
+        _originalId: 'top-1',
+        childConcepts: [{id: 'child-1', prefLabel: 'Birds', level: 1, _originalId: 'child-1'}],
+      },
+    ],
+    concepts: [],
+    pendingConcepts: [{id: 'new-1', template}],
+  }
+
+  it('shows it as a [new concept] row under its broader term', () => {
+    renderHierarchy(createFakeDataPort({tree: TREE}), undefined, false, schemeWithTopConcepts)
+
+    const rows = screen.getAllByRole('button', {name: /^(Animals|\[new concept\]|Birds)/})
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringMatching(/^Animals/),
+      '[new concept]',
+      'Birds',
+    ])
+  })
+
+  it('draws no version markers on it, since there is no version to describe', () => {
+    renderHierarchy(
+      createFakeDataPort({tree: TREE, conceptVersions: {}}),
+      undefined,
+      false,
+      schemeWithTopConcepts,
+    )
+
+    expect(markersFor('\\[new concept\\]')).toBeNull()
+    expect(markersFor('Birds')).not.toBeNull()
+  })
+
+  it('offers no adds on its row, and only Remove in its menu', async () => {
+    renderHierarchy(createFakeDataPort({tree: TREE}), undefined, false, schemeWithTopConcepts)
+
+    // The add and insert slots are held, not offered, so the menu lines up
+    // with every other row's: each is a hidden button no one can reach.
+    for (const icon of [ICON.add, ICON.insert]) {
+      const slot = rowButton('\\[new concept\\]', icon)
+      expect(slot).toHaveAttribute('aria-hidden', 'true')
+      expect(slot).toHaveAttribute('tabindex', '-1')
+    }
+
+    await userEvent.setup().click(rowButton('\\[new concept\\]', ICON.menu)!)
+    expect(menuItem(ICON.remove)).not.toBeNull()
+    expect(menuItem(ICON.move)).toBeNull()
+    expect(menuItem(ICON.promote)).toBeNull()
+  })
+
+  it('removes the scheme’s reference to it through the port', async () => {
+    const port = createFakeDataPort({tree: TREE})
+    renderHierarchy(port, undefined, false, schemeWithTopConcepts)
+
+    await removeViaMenu('\\[new concept\\]')
+
+    expect(port.appliedPlans[0]).toMatchObject({
+      kind: 'remove',
+      unsetPaths: ['concepts[_ref=="new-1"]'],
+    })
+  })
+
+  it('leaves it out of an input tree, which offers only terms that exist', () => {
+    renderHierarchy(createFakeDataPort({tree: TREE}), undefined, true, schemeWithTopConcepts)
+
+    expect(screen.queryByText('[new concept]')).not.toBeInTheDocument()
   })
 })

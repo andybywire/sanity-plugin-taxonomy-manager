@@ -1,3 +1,4 @@
+import {AddCircleIcon} from '@sanity/icons/AddCircle'
 import {EllipsisHorizontalIcon} from '@sanity/icons/EllipsisHorizontal'
 import {InsertAboveIcon} from '@sanity/icons/InsertAbove'
 import {Box, Button, Flex, Text} from '@sanity/ui'
@@ -17,6 +18,15 @@ export const INSERT_TOP_CONCEPT_LABEL = 'Add an Existing Concept as a Top Concep
 export const INSERT_CONCEPT_LABEL = 'Add an Existing Concept'
 
 /**
+ * The two the header's buttons become in a narrow pane. Spelled out where the
+ * buttons said only "Top Concept" and "Concept": a button sits beside a `+`
+ * icon in a row of controls that explain each other, and a menu item stands
+ * alone in a list of full sentences.
+ */
+export const CREATE_TOP_CONCEPT_LABEL = 'Add a New Top Concept'
+export const CREATE_CONCEPT_LABEL = 'Add a New Concept'
+
+/**
  * #### Scheme Actions Menu
  * The overflow menu beside the tree's add controls, for the things that act on
  * the scheme as a whole rather than on one row.
@@ -30,9 +40,19 @@ export const INSERT_CONCEPT_LABEL = 'Add an Existing Concept'
  * concept whose row it sits on. The pair reads as the direction each one goes.
  */
 export function SchemeActionsMenu({
+  onCreateTopConcept,
+  onCreateConcept,
   onInsertTopConcept,
   onInsertConcept,
 }: {
+  /**
+   * The two creates, passed only in a narrow pane, where their buttons have
+   * left the header. Absent otherwise — they are not carried here as a second
+   * way to reach a control that is already on screen, which would put the same
+   * action in two places at one width and read as two different actions.
+   */
+  onCreateTopConcept?: () => void
+  onCreateConcept?: () => void
   onInsertTopConcept: () => void
   onInsertConcept: () => void
 }) {
@@ -70,6 +90,16 @@ export function SchemeActionsMenu({
       }
       menu={
         <Menu>
+          {onCreateTopConcept && (
+            <MenuItem
+              icon={AddCircleIcon}
+              text={CREATE_TOP_CONCEPT_LABEL}
+              onClick={onCreateTopConcept}
+            />
+          )}
+          {onCreateConcept && (
+            <MenuItem icon={AddCircleIcon} text={CREATE_CONCEPT_LABEL} onClick={onCreateConcept} />
+          )}
           <MenuItem
             icon={InsertAboveIcon}
             text={INSERT_TOP_CONCEPT_LABEL}

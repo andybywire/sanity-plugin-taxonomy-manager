@@ -2,7 +2,7 @@ import {useToast} from '@sanity/ui/toast'
 import {uuid} from '@sanity/uuid'
 import {useCallback, useContext} from 'react'
 
-import {OptimisticTreeContext} from '../context'
+import {OptimisticTreeContext, ReleaseContext} from '../context'
 import {planMoveConcept} from '../core/mutations'
 import type {ConceptMove} from '../core/tree/moveConcept'
 import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
@@ -29,12 +29,16 @@ export function useMoveConcept(document: ConceptSchemeDocument) {
   const toast = useToast()
   const port = useTaxonomyDataPort()
   const applyConceptPlan = port.useApplyConceptPlan()
+  // Where the edit lands: the perspective the tree is rendering, never the
+  // scheme's displayed id (see `deriveSchemeMutationTarget`).
+  const perspective = useContext(ReleaseContext)
   const {markMoved, unmarkMoved} = useContext(OptimisticTreeContext)
 
   const moveConcept = useCallback(
     (concept: MoveTerm, fromParent: MoveTerm | null, toParent: MoveTerm | null) => {
       const base = {
         scheme: document.displayed,
+        perspective,
         concept: {id: concept.id},
         fromParentId: fromParent?.id ?? null,
       }
@@ -78,7 +82,7 @@ export function useMoveConcept(document: ConceptSchemeDocument) {
           })
         })
     },
-    [applyConceptPlan, document.displayed, toast, markMoved, unmarkMoved],
+    [applyConceptPlan, document.displayed, perspective, toast, markMoved, unmarkMoved],
   )
 
   return moveConcept

@@ -1,9 +1,11 @@
 import {createContext} from 'react'
 
+import type {ReleaseSummary} from './core/releases'
 import type {ConceptInsert, RootConceptInsert} from './core/tree/insertConcept'
 import type {ConceptMove} from './core/tree/moveConcept'
 import type {TopConceptChange} from './core/tree/setTopConcept'
-import type {ConceptSchemeDocument, DocumentConcepts, Options} from './types'
+import type {ConceptVersions} from './core/versionStatus'
+import type {ConceptSchemeDocument, DocumentConcepts, InputSelection, Options} from './types'
 
 type TreeContextType = {
   globalVisibility?: {treeId: string; treeVisibility: 'open' | 'closed'}
@@ -17,21 +19,13 @@ type TreeContextType = {
    */
   concepts?: DocumentConcepts | null
   /**
-   * Which concepts in the tree have a published version, or `null` while the
-   * query is still in flight. Paired with each node's `_originalId` it gives the
-   * row its publication status (see `core/publicationStatus`). Watched once for
-   * the whole tree rather than per row, and left undefined wherever the markers
-   * are gated off — input trees and release perspectives.
-   */
-  publishedIds?: ReadonlySet<string> | null
-  /**
    * Tagged-resource counts for the concepts in the tree, keyed by published id,
    * or `null` while the query is in flight. Only the governance view provides
    * it; the Tree View leaves it undefined.
    *
    * Held as a map the row looks itself up in, rather than annotated onto the
-   * tree nodes, which is how `publishedIds` works and for the same reason: the
-   * count is per-row and nothing propagates up the ancestor chain. (The branch
+   * tree nodes, which is how the version status works and for the same reason:
+   * the count is per-row and nothing propagates up the ancestor chain. (The branch
    * rollup that *would* propagate is deferred — see the feature backlog.)
    */
   usage?: ReadonlyMap<string, number> | null
@@ -45,6 +39,22 @@ type TreeContextType = {
 
 export const SchemeContext = createContext<ConceptSchemeDocument | null>(null)
 export const TreeContext = createContext<TreeContextType>({editControls: false})
+
+/**
+ * What the Tree View's markers and tooltip describe: every version of each
+ * concept on screen, and the active releases — each `null` until its query
+ * lands. Provided by `VersionStatusProvider`, which only the structure Tree
+ * View mounts, so anywhere else — input trees, the governance view — it is
+ * `undefined`, and that is how a row knows to draw no markers.
+ */
+export type VersionStatus = {
+  /** Each concept's versions, by published id. */
+  versions: ReadonlyMap<string, ConceptVersions> | null
+  /** The active releases, by name. */
+  releases: ReadonlyMap<string, ReleaseSummary> | null
+}
+
+export const VersionStatusContext = createContext<VersionStatus | undefined>(undefined)
 
 /**
  * The active perspective name from `usePerspective().selectedPerspectiveName`
@@ -96,3 +106,30 @@ export const OptimisticTreeContext = createContext<OptimisticTreeContextType>({
   markRootInserted: () => undefined,
   unmarkRootInserted: () => undefined,
 })
+
+/**
+ * Whether the pane the tree is drawn in is too narrow for its full layout.
+ *
+ * Provided by each component that owns a pane — the Tree View, the governance
+ * view, and the hierarchy browser the inputs open — from `useNarrowPane`, which
+ * measures the element rather than the window: a pane is narrow on a phone and
+ * it is narrow when an editor drags a column in on a wide screen.
+ *
+ * Defaults to `false`, so a tree rendered without a provider draws exactly what
+ * the plugin drew before any of this existed. That is the right way round for a
+ * default to fail: the full layout in a narrow pane is cramped, where the
+ * narrow layout in a wide one would hide controls for no reason.
+ */
+export const NarrowPaneContext = createContext<boolean>(false)
+
+/**
+ * The field an input tree is choosing terms for, with the tree's labels for its
+ * concepts. Rows read it to draw a held term as selected and to say what a
+ * click will do — add, remove, or replace the term a reference field holds.
+ *
+ * Provided by `InputHierarchy` only when it is choosing for a field. `null`
+ * everywhere else, which is how the Tree View's move picker keeps its plain
+ * `Select "X"` rows: nothing there is held, and nothing is toggled.
+ */
+export type InputSelectionContextValue = InputSelection & {labels: ReadonlyMap<string, string>}
+export const InputSelectionContext = createContext<InputSelectionContextValue | null>(null)

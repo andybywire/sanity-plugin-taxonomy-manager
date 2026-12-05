@@ -58,14 +58,14 @@ function rowControls(label: string) {
 }
 
 /**
- * The hidden caret a row renders to hold its slot open, if it renders one. It
- * is invisible to role queries by design — `visibility: hidden` and
- * `aria-hidden` — so it is found by its icon, which is what tells it apart from
- * the drag grip beside it.
+ * A row's leading slots, left to right and named — `spacer`, `grip`, `caret`.
+ * Every slot carries a `data-taxonomy-slot` for exactly this, including the
+ * ones drawn empty or hidden: how wide a row's left edge is, and what fills it,
+ * is the whole of what these tests are about.
  */
-function reservedCaret(label: string) {
-  return rowControls(label).querySelector(
-    'button[aria-hidden="true"] [data-sanity-icon="chevron-right"]',
+function slots(label: string): string[] {
+  return [...rowControls(label).querySelectorAll('[data-taxonomy-slot]')].map((slot) =>
+    slot.getAttribute('data-taxonomy-slot')!,
   )
 }
 
@@ -100,8 +100,8 @@ describe('TreeStructure (what renders at the root)', () => {
   })
 })
 
-describe('TreeStructure (the reserved caret slot)', () => {
-  it('holds the caret slot open on a child with no children of its own', () => {
+describe('TreeStructure (the caret slot)', () => {
+  it('holds the slot open on a child with no children of its own', () => {
     renderTree({
       topConcepts: [
         {
@@ -121,22 +121,80 @@ describe('TreeStructure (the reserved caret slot)', () => {
       concepts: [],
     })
 
-    // Fish has no caret of its own, so it reserves the slot to keep its label
-    // on the same edge as the caret-bearing Birds beside it.
-    expect(reservedCaret('Fish')).toBeInTheDocument()
-    expect(reservedCaret('Birds')).toBeNull()
+    // Birds wants both controls, so the level is two slots wide; Fish wants
+    // only its grip and is padded out at the far edge to meet it.
+    expect(slots('Birds')).toEqual(['grip', 'caret'])
+    expect(slots('Fish')).toEqual(['spacer', 'grip'])
   })
 
-  it('leaves the root alone, where a row has no siblings nested under a shared parent', () => {
+  // The orphan's label used to sit a control's width left of the top concepts
+  // beside it, because the slot was held for `kind === 'child'` alone. It lines
+  // up now by sharing their column, not by being padded out beside it: the top
+  // concept wants a caret, the orphan a grip, and neither wants both, so the
+  // root is one slot wide and nothing is reserved that cannot be drawn.
+  it('shares the root’s one column between a top concept’s caret and an orphan’s grip', () => {
+    renderTree({
+      topConcepts: [
+        {id: 'c1', prefLabel: 'Animals', childConcepts: [{id: 'c2', prefLabel: 'Birds', level: 1}]},
+      ],
+      concepts: [
+        {id: 'c2', prefLabel: 'Birds', isOrphan: false},
+        {id: 'c9', prefLabel: 'Unfiled', isOrphan: true},
+      ],
+    })
+
+    expect(slots('Animals')).toEqual(['caret'])
+    expect(slots('Unfiled')).toEqual(['grip'])
+  })
+
+  // "Small Studio Roles": nothing opens, so the orphan's grip is the whole of
+  // the root's width and the top concepts hold a spacer to meet it. A valid, if
+  // unusual, scheme — and the one case where a top concept's left-hand slot is
+  // genuinely earned, by the row beside it.
+  it('pads childless top concepts out to a root whose only control is a grip', () => {
     renderTree({
       topConcepts: [{id: 'c1', prefLabel: 'Animals'}],
       concepts: [{id: 'c9', prefLabel: 'Unfiled', isOrphan: true}],
     })
 
-    // Both are childless, and neither reserves: the root keeps a quiet left
-    // edge rather than holding space open for a caret that may never come.
-    expect(reservedCaret('Animals')).toBeNull()
-    expect(reservedCaret('Unfiled')).toBeNull()
+    expect(slots('Animals')).toEqual(['spacer'])
+    expect(slots('Unfiled')).toEqual(['grip'])
+  })
+
+  // The "Topics" case: no top concepts at all, so every root row is an orphan
+  // and the childless ones used to sit left of the one that nests.
+  it('holds the slot open on a childless root in a scheme with no top concepts', () => {
+    renderTree({
+      topConcepts: [],
+      concepts: [
+        {id: 'hiking', prefLabel: 'Hiking', isOrphan: true},
+        {
+          id: 'biking',
+          prefLabel: 'Road Biking',
+          isOrphan: true,
+          childConcepts: [{id: 'touring', prefLabel: 'Touring', level: 1}],
+        },
+        {id: 'touring', prefLabel: 'Touring', isOrphan: false},
+      ],
+    })
+
+    expect(slots('Road Biking')).toEqual(['grip', 'caret'])
+    expect(slots('Hiking')).toEqual(['spacer', 'grip'])
+  })
+
+  it('leaves the edge flush where no row wants a control at all', () => {
+    renderTree({
+      topConcepts: [
+        {id: 'c1', prefLabel: 'Animals'},
+        {id: 'c2', prefLabel: 'Plants'},
+      ],
+      concepts: [],
+    })
+
+    // Nothing opens and nothing can be dragged, so any column at all would be
+    // dead space pushing every label off the edge of its pane.
+    expect(slots('Animals')).toEqual([])
+    expect(slots('Plants')).toEqual([])
   })
 })
 

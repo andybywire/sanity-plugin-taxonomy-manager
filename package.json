@@ -1,6 +1,6 @@
 {
   "name": "sanity-plugin-taxonomy-manager",
-  "version": "6.3.0",
+  "version": "6.4.5",
   "type": "module",
   "description": "Create and manage SKOS compliant taxonomies, thesauri, and classification schemes in Sanity Studio.",
   "keywords": [
@@ -40,6 +40,7 @@
     "build": "pkg-utils build --strict --check --clean",
     "watch": "pkg-utils watch --strict",
     "dev": "pnpm --filter studio dev",
+    "docs": "npx -y docsify-cli@5 serve docs",
     "lint": "eslint .",
     "format": "prettier --write --cache --ignore-unknown .",
     "test": "vitest run",
@@ -53,6 +54,7 @@
     "@dnd-kit/core": "^6.3.1",
     "@sanity/icons": "^5.2.3",
     "@sanity/id-utils": "^1.1.0",
+    "@sanity/types": "^6.9.2",
     "@sanity/uuid": "^3.0.2",
     "nanoid": "^6.0.2"
   },

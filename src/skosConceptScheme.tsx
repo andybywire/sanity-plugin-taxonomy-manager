@@ -3,7 +3,7 @@ import {defineArrayMember, defineField, defineType} from 'sanity'
 import {Identifier, ManagementControls} from './components/inputs'
 import baseIriField from './helpers/baseIriField'
 import {createId} from './core/createId'
-import NodeTree from './static/NodeTree'
+import {HierarchyIcon} from './static/HierarchyIcon'
 import type {Options} from './types'
 
 /**
@@ -18,7 +18,7 @@ export default function skosConceptScheme(
     name: 'skosConceptScheme',
     title: 'Concept Scheme',
     type: 'document',
-    icon: NodeTree,
+    icon: HierarchyIcon,
     initialValue: async (_, context) => {
       if (baseUri) return {baseIri: baseUri}
       const {getClient} = context
@@ -67,7 +67,10 @@ export default function skosConceptScheme(
         description:
           "Generate or re-generate the identifier for this scheme according to parameters set in Taxonomy Manager plugin options. Note that this changes the scheme's URI, which is not advisable if the scheme already is use in production. Use with caution.",
         type: 'string',
-        initialValue: createId(ident),
+        // A function, so Studio computes it for each new scheme. Called here,
+        // it ran once when the schema was built, and every scheme created from
+        // Studio's New document menu shared one identifier until a reload (#181).
+        initialValue: () => createId(ident),
         hidden: ({document}) => !!document?.schemeId && !ident?.regenUi,
         readOnly: ({document}) => !!document?.schemeId,
         components: {
@@ -113,7 +116,7 @@ export default function skosConceptScheme(
       prepare({title}: {title: string}) {
         return {
           title: title,
-          media: NodeTree,
+          media: HierarchyIcon,
         }
       },
     },

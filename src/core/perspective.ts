@@ -20,3 +20,28 @@ import type {TaxonomyPerspective} from './ports'
 export function perspectiveOption(perspective: TaxonomyPerspective): 'drafts' | [string] {
   return perspective === undefined ? 'drafts' : [perspective]
 }
+
+/**
+ * #### Input Tree Perspective
+ * Where an input tree takes the terms it offers from: the selected release, or
+ * published.
+ *
+ * Not the editor's own perspective. The default view is drafts, which overlays
+ * drafts on published and so offers concepts nobody has published yet — pick
+ * one and the field holds a weak reference until somebody does, which lets
+ * content be tagged with a term that may never ship. A release is already
+ * right: `perspectiveOption` makes it a single-layer stack over published,
+ * which never shows drafts, so a term found there is either established or
+ * shipping with the content that uses it. Only the default view moves.
+ *
+ * The field input's rule, not the tree's. The input provides this as the
+ * tree's perspective and runs its scheme lookup under it, so the field can
+ * never offer terms from a different world than the scheme it found. The Tree
+ * View's move picker renders the same tree under the pane's own perspective,
+ * so it keeps showing drafts in the drafts view.
+ *
+ * Pure: reads its argument and returns the perspective.
+ */
+export function inputTreePerspective(selected: TaxonomyPerspective): TaxonomyPerspective {
+  return selected === undefined ? 'published' : selected
+}

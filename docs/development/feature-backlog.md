@@ -12,9 +12,8 @@ navigation (`_navbar.md`) deliberately excludes this directory.
 | # | Feature | Why here |
 |---|---|---|
 | 1 | **CSV import** | An *adoption* feature where RDF export is an *exit* one, and it has demand evidence — a [recipe](https://www.sanity.io/recipes/import-taxonomy-terms-b46af03f) already exists, and tutorials follow questions. #125 also made it much cheaper: a bulk import is now N `document.create`s plus scheme appends on the existing `conceptPlanEdits` path. |
-| 2 | **Multi-tag + in-tree display of applied tags** | Cadence filler between larger pieces. Lighter than it looks — both input components already receive the field `value`, so the in-tree display is mostly presentational. **Ship the two together**: multi-tag without showing current state is worse than either alone. |
-| 3 | **RDF export, as JSON-LD only** | Reframed and shrunk. GROQ returns JSON, so it cannot emit Turtle or N3 — those need a serializer dependency (against #99) or a Sanity Function. JSON-LD is a projection plus a documented `@context`, costs almost nothing, and covers the integration case. Add Turtle only if asked. |
-| 4 | **Merge** | Only if the governance view, shipped in [ADR 0006](decisions/0006-governance-view.md), shows it is needed. It repoints every reference, re-parents children and retires a term — N documents the plugin does not hold. |
+| 2 | **RDF export, as JSON-LD only** | Reframed and shrunk. GROQ returns JSON, so it cannot emit Turtle or N3 — those need a serializer dependency (against #99) or a Sanity Function. JSON-LD is a projection plus a documented `@context`, costs almost nothing, and covers the integration case. Add Turtle only if asked. |
+| 3 | **Merge** | Only if the governance view, shipped in [ADR 0006](decisions/0006-governance-view.md), shows it is needed. It repoints every reference, re-parents children and retires a term — N documents the plugin does not hold. |
 
 **Dropped: the semantic-recommendations rework.** It was believed to still use a deprecated
 embeddings API. It does not — [ADR 0002](decisions/0002-semantic-recommendations.md) *is* that
@@ -82,3 +81,41 @@ not answer.
   the issue for why `publishConfig.exports` is inert under `npm publish`.
 - **[#130](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/130)** —
   auto-expand a collapsed branch when a drag hovers it.
+
+## Left open by the input rework
+
+Multi-tag and in-tree display shipped in [ADR 0007](decisions/0007-hierarchy-input-selection.md);
+these are what it set aside.
+
+- **A public `HierarchyInput`.** The one implementation behind both input components already
+  reads the field's kind from its schema type, so publishing it is an export and documentation.
+  Release it after the input rework ships; keep `ReferenceHierarchyInput` and
+  `ArrayHierarchyInput` as thin aliases through a deprecation period of a few months; remove them
+  in a major.
+- **[#164](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/164)** — the Move
+  dialog's candidates say `Select "X"` where `Move to "X"` says what the click does. The verb has
+  to come from the dialog, since the public `TreeView` is a picker too.
+- ~~**Releases, across the board.**~~ Shipped in
+  [#173](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/173); see
+  [ADR 0008](decisions/0008-releases-across-the-plugin.md). What it left open is below.
+- **Studio's own search box** above the browse button still offers draft-only terms on fields
+  that are not `browseOnly`. Closing it means changing the filter `schemeFilter()` and
+  `branchFilter()` hand to Studio, which reaches every field that uses them.
+
+## Left open by the release pass
+
+Release markers, the all-versions tooltip and release-aware edits shipped in
+[ADR 0008](decisions/0008-releases-across-the-plugin.md); these are what it set aside.
+
+- **The listener URL limit.** Every id-scoped watch sends the ids on screen in its listener's URL,
+  which `@sanity/client` caps at 14,800 characters. Observed against Content Lake: Stats loses its
+  counts at 323 concepts on screen, and the version watch shares the ceiling. Being worked on as
+  its own fix.
+- **A concept created and removed in the same release** leaves its version in the release, listed
+  by no scheme, for the release to publish. The drafts view leaves a draft the same way. Removing a
+  concept the release itself created could discard its version too.
+- **A warning when a structural edit reshapes another scheme.** `broader` lives on the concept, so
+  a move in one scheme moves the concept in every scheme that lists it. Worth weighing for tagging
+  passes staged as releases, where that reach is least visible.
+- **The tagging pass's two choices** (ADR 0008): which seed a document pulled into a release
+  takes, and what the drafts view's Stats should say about tagging staged in a release.

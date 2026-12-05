@@ -2,7 +2,7 @@ import {useToast} from '@sanity/ui/toast'
 import {uuid} from '@sanity/uuid'
 import {useCallback, useContext} from 'react'
 
-import {OptimisticTreeContext} from '../context'
+import {OptimisticTreeContext, ReleaseContext} from '../context'
 import {planInsertConcept} from '../core/mutations'
 import type {ConceptSearchResult} from '../core/ports'
 import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
@@ -29,6 +29,9 @@ export function useInsertConcept(document: ConceptSchemeDocument) {
   const toast = useToast()
   const port = useTaxonomyDataPort()
   const applyConceptPlan = port.useApplyConceptPlan()
+  // Where the edit lands: the perspective the tree is rendering, never the
+  // scheme's displayed id (see `deriveSchemeMutationTarget`).
+  const perspective = useContext(ReleaseContext)
   const openInNewPane = useOpenNewConceptPane()
   const {markInserted, unmarkInserted} = useContext(OptimisticTreeContext)
 
@@ -36,6 +39,7 @@ export function useInsertConcept(document: ConceptSchemeDocument) {
     (concept: ConceptSearchResult, broaderConcept: ChildConceptTerm) => {
       const plan = planInsertConcept({
         scheme: document.displayed,
+        perspective,
         concept: {id: concept.id, _originalId: concept._originalId},
         broaderConcept: {id: broaderConcept.id, _originalId: broaderConcept._originalId},
         schemeKey: uuid(),
@@ -68,6 +72,14 @@ export function useInsertConcept(document: ConceptSchemeDocument) {
           })
         })
     },
-    [applyConceptPlan, document.displayed, toast, openInNewPane, markInserted, unmarkInserted],
+    [
+      applyConceptPlan,
+      document.displayed,
+      perspective,
+      toast,
+      openInNewPane,
+      markInserted,
+      unmarkInserted,
+    ],
   )
 }
