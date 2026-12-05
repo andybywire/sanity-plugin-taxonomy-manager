@@ -119,6 +119,11 @@ GitHub Issues are the work queue (e.g.
 (`<type>/<issue#>-<slug>`) → implement (TDD, **`Closes #N`** in each commit body) → PR with
 **`Closes #N`** in the body → merge commit.
 
+**Assign every issue you open to the maintainer** (`gh issue create --assignee @me`). Automated
+accounts sweep new public issues: #176 drew an outside PR 13 minutes after it was opened, while
+its fix was already in progress. Assignment is the standard "taken" marker. It locks nothing, but
+it is what well-behaved contributors check before starting.
+
 Several fixes bound for one release go in **one PR**, not one each: the release workflow fires on
 every push to `main`, so three merges are three published versions. Stack the branches, point the
 last one at `main`, and let its PR carry every `Closes #N`.
