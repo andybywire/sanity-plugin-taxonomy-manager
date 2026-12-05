@@ -64,9 +64,9 @@ export const StatsHierarchy = () => {
   // the same guard the Tree View applies (see `dropMissingConcepts`).
   const treeData = useMemo(() => dropMissingConcepts(watchedTree), [watchedTree])
 
-  // Sorted, because the id list is a query parameter and `useListeningQuery`
-  // memoizes params by their JSON — an unstable order would resubscribe the
-  // listener on every tree update.
+  // Sorted, because the id list is a query parameter and the adapter keys its
+  // listeners by its JSON — an unstable order would resubscribe them on every
+  // tree update.
   const usageQueryIds = useMemo(() => [...collectConceptIds(treeData)].sort(), [treeData])
   const {data: usage} = port.useWatchConceptUsage({
     ids: usageQueryIds,
