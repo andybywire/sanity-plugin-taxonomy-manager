@@ -5,6 +5,16 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.4.3](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.4.2...v6.4.3) (2026-12-05)
+
+### Bug Fixes
+
+* keep Stats counts and Tree View markers working past 322 concepts ([ed8df9c](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/ed8df9c2fb581e0f3a99e5dc664952e309cfd035)), closes [#176](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/176)
+
+### Documentation
+
+* record the listener URL limit and its fix in ADRs 0006 and 0008 ([4f85326](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/4f85326a87a27bfa91a9e7230358cd1806b4f093)), closes [#176](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/176)
+
 ## [6.4.2](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.4.1...v6.4.2) (2026-12-04)
 
 ### Bug Fixes
