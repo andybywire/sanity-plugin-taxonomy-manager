@@ -94,7 +94,10 @@ export default function skosConcept(
         description:
           "Generate or re-generate the identifier for this concept according to parameters set in Taxonomy Manager plugin options. Note that this changes the concept's URI, which is not advisable if the concept is already in use in production. Use with caution.",
         type: 'string',
-        initialValue: createId(ident),
+        // A function, so Studio computes it for each new concept. Called here,
+        // it ran once when the schema was built, and every concept created from
+        // Studio's New document menu shared one identifier until a reload (#181).
+        initialValue: () => createId(ident),
         hidden: ({document}) => !!document?.conceptId && !ident?.regenUi,
         readOnly: ({document}) => !!document?.conceptId,
         components: {
