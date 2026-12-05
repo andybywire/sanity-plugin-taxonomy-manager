@@ -1,6 +1,6 @@
 import {DocumentId, isVersionId} from '@sanity/id-utils'
-import {useCallback, useEffect, useMemo} from 'react'
-import {useClient} from 'sanity'
+import {useCallback, useEffect, useMemo, useState} from 'react'
+import {useClient, useDocumentStore} from 'sanity'
 import {useListeningQuery} from 'sanity-plugin-utils'
 
 import type {
@@ -144,16 +144,110 @@ function useWatchTree(params: ConceptTreeParams): WatchResult<DocumentConcepts> 
   }
 }
 
+// The Sanity client rejects listener URLs above 14,800 characters. Budget
+// the encoded ids conservatively and leave room for the rest of the URL.
+const LISTENER_IDS_BUDGET = 12_000
+
+function partitionListenerIds(ids: readonly string[]): string[][] {
+  const chunks: string[][] = []
+  let current: string[] = []
+  let size = 0
+  for (const id of new Set(ids)) {
+    const encodedSize = new URLSearchParams({$ids: JSON.stringify(id)}).toString().length + 3
+    if (current.length && size + encodedSize > LISTENER_IDS_BUDGET) {
+      chunks.push(current)
+      current = []
+      size = 0
+    }
+    current.push(id)
+    size += encodedSize
+  }
+  if (current.length) chunks.push(current)
+  return chunks
+}
+
+type ListenerQuery = {fetch: string; listen: string}
+type ListenerPerspective = Parameters<
+  ReturnType<typeof useDocumentStore>['listenQuery']
+>[2]['perspective']
+
+function useBatchedConceptRows<Row>(
+  query: ListenerQuery,
+  ids: readonly string[],
+  perspective: ListenerPerspective,
+): WatchResult<Row[]> {
+  const documentStore = useDocumentStore()
+  // Callers can hand us new arrays with the same contents on each render.
+  const key = JSON.stringify({ids, perspective})
+  const request = useMemo(() => {
+    const {ids: requestedIds, perspective: requestedPerspective} = JSON.parse(key) as {
+      ids: string[]
+      perspective: ListenerPerspective
+    }
+    return {documentStore, query, chunks: partitionListenerIds(requestedIds), requestedPerspective}
+  }, [documentStore, key, query])
+  const [snapshot, setSnapshot] = useState<{
+    request: typeof request
+    result: WatchResult<Row[]>
+  } | null>(null)
+
+  useEffect(() => {
+    if (!request.chunks.length) return
+    const latest = new Map<number, {rows: Row[]; serialized: string}>()
+    const subscriptions: {unsubscribe(): void}[] = []
+    let active = true
+    let failed = false
+    const onError = (reason: unknown) => {
+      if (!active || failed) return
+      failed = true
+      const error = reason instanceof Error ? reason : new Error(String(reason))
+      setSnapshot({request, result: {data: null, loading: false, error}})
+      subscriptions.forEach((subscription) => subscription.unsubscribe())
+    }
+
+    try {
+      for (const [index, chunk] of request.chunks.entries()) {
+        const subscription = request.documentStore
+          .listenQuery(request.query, {ids: chunk}, {perspective: request.requestedPerspective})
+          .subscribe({
+            next: (rows: Row[]) => {
+              if (!active || failed) return
+              // The broader version listener can refetch without changing this chunk.
+              const serialized = JSON.stringify(rows)
+              if (latest.get(index)?.serialized === serialized) return
+              latest.set(index, {rows, serialized})
+              // Do not display a partial map as a complete answer.
+              if (latest.size !== request.chunks.length) return
+              const data = request.chunks.flatMap((_, i) => latest.get(i)?.rows ?? [])
+              setSnapshot({request, result: {data, loading: false, error: null}})
+            },
+            error: onError,
+          })
+        subscriptions.push(subscription)
+        if (failed) {
+          subscription.unsubscribe()
+          break
+        }
+      }
+    } catch (reason) {
+      onError(reason)
+    }
+
+    return () => {
+      active = false
+      if (!failed) subscriptions.forEach((subscription) => subscription.unsubscribe())
+    }
+  }, [request])
+
+  if (snapshot?.request === request) return snapshot.result
+  return {data: null, loading: request.chunks.length > 0, error: null}
+}
+
 function useWatchConceptVersions(
   params: ConceptVersionsParams,
 ): WatchResult<ReadonlyMap<string, ConceptVersions>> {
-  const {ids} = params
-  const result = useListeningQuery<ConceptVersionRow[]>(CONCEPT_VERSIONS_QUERY, {
-    // The same cast the other id-scoped watches make: GROQ takes an array.
-    params: {ids} as any,
-    // Every version is the question, so no perspective may collapse them.
-    options: {perspective: 'raw'},
-  }) as {data: ConceptVersionRow[] | null; loading: boolean; error: unknown}
+  // Every version is the question, so no perspective may collapse them.
+  const result = useBatchedConceptRows<ConceptVersionRow>(CONCEPT_VERSIONS_QUERY, params.ids, 'raw')
 
   // A new Map per result, not per render: every row reads it on every pass.
   const data = useMemo(
@@ -189,15 +283,12 @@ type ConceptUsageRow = {id: string; uses: number}
 function useWatchConceptUsage(
   params: ConceptUsageParams,
 ): WatchResult<ReadonlyMap<string, number>> {
-  const {ids, perspective} = params
-  const result = useListeningQuery<ConceptUsageRow[]>(CONCEPT_USAGE_QUERY, {
-    // ListenQueryParams types values as scalars; GROQ takes an array here, the
-    // same cast the versions watch and the input tree make.
-    params: {ids} as any,
-    // The tree's perspective, mapped exactly as `useWatchTree` maps it, so a
-    // count never describes a different world from the row it sits beside.
-    options: {perspective: perspectiveOption(perspective)},
-  }) as {data: ConceptUsageRow[] | null; loading: boolean; error: unknown}
+  // Keep the tree's perspective so each count describes the row beside it.
+  const result = useBatchedConceptRows<ConceptUsageRow>(
+    CONCEPT_USAGE_QUERY,
+    params.ids,
+    perspectiveOption(params.perspective),
+  )
 
   // A new Map per result, not per render: every row reads it on every pass.
   const data = useMemo(

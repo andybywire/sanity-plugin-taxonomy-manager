@@ -1,14 +1,20 @@
-import {renderHook} from '@testing-library/react'
+import {act, renderHook} from '@testing-library/react'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 
 import type {ConceptTreeParams} from '../core/ports'
 
 // The adapter's watch members are thin wrappers over `useListeningQuery`.
 // Stubbed here so the arguments it is given can be asserted without a Studio.
-const mocks = vi.hoisted(() => ({useListeningQuery: vi.fn()}))
+const mocks = vi.hoisted(() => ({
+  useListeningQuery: vi.fn(),
+  documentStore: {listenQuery: vi.fn()},
+}))
 
 vi.mock('sanity-plugin-utils', () => ({useListeningQuery: mocks.useListeningQuery}))
-vi.mock('sanity', () => ({useClient: () => ({})}))
+vi.mock('sanity', () => ({
+  useClient: () => ({}),
+  useDocumentStore: () => mocks.documentStore,
+}))
 
 import {studioDataAdapter} from './StudioDataAdapter'
 
@@ -83,136 +89,116 @@ describe('StudioDataAdapter — listener stability', () => {
   })
 })
 
-describe('StudioDataAdapter — concept usage', () => {
-  it('hands the usage watch the same query object on every render', () => {
-    const {rerender} = renderHook(() =>
-      studioDataAdapter.useWatchConceptUsage({ids: ['a', 'b'], perspective: undefined}),
+type Listener = {
+  next: (rows: unknown[]) => void
+  error: (error: Error) => void
+  unsubscribe: ReturnType<typeof vi.fn>
+}
+
+function watchChunks() {
+  const listeners: Listener[] = []
+  mocks.documentStore.listenQuery.mockImplementation(() => ({
+    subscribe: ({next, error}: Omit<Listener, 'unsubscribe'>) => {
+      const listener = {next, error, unsubscribe: vi.fn()}
+      listeners.push(listener)
+      return listener
+    },
+  }))
+  return listeners
+}
+
+const largeScheme = Array.from(
+  {length: 400},
+  (_, i) => `12345678-4321-4321-abcd-${String(i).padStart(12, '0')}`,
+)
+
+describe('StudioDataAdapter — large concept schemes', () => {
+  it('chunks the usage listener and waits for every chunk in the selected perspective', () => {
+    const listeners = watchChunks()
+    const {result, rerender, unmount} = renderHook(() =>
+      studioDataAdapter.useWatchConceptUsage({ids: [...largeScheme], perspective: 'rMyRelease'}),
     )
-    rerender()
 
-    const queries = queryArgs()
-    expect(queries.length).toBeGreaterThanOrEqual(2)
-    queries.forEach((query) => expect(query).toBe(queries[0]))
-  })
+    const calls = mocks.documentStore.listenQuery.mock.calls
+    expect(calls.length).toBeGreaterThan(1)
+    expect(calls.flatMap(([, params]) => params.ids)).toEqual(largeScheme)
+    for (const [query, params, options] of calls) {
+      expect(options.perspective).toEqual(['rMyRelease'])
+      const search = new URLSearchParams({query: query.listen, $ids: JSON.stringify(params.ids)})
+      expect(search.toString().length).toBeLessThan(14_800)
+    }
 
-  // The count beside a tree row has to be counting the world that row came
-  // from, so the perspective is the tree's, mapped exactly as the tree maps it.
-  it('follows the perspective it is given, as the tree does', () => {
-    renderHook(() => studioDataAdapter.useWatchConceptUsage({ids: ['a'], perspective: undefined}))
-    expect(mocks.useListeningQuery.mock.calls[0][1].options.perspective).toBe('drafts')
-
-    vi.clearAllMocks()
-    mocks.useListeningQuery.mockReturnValue({data: null, loading: false, error: null})
-    renderHook(() =>
-      studioDataAdapter.useWatchConceptUsage({ids: ['a'], perspective: 'rMyRelease'}),
-    )
-    expect(mocks.useListeningQuery.mock.calls[0][1].options.perspective).toEqual(['rMyRelease'])
-  })
-
-  it('passes the ids through as a query parameter', () => {
-    renderHook(() =>
-      studioDataAdapter.useWatchConceptUsage({ids: ['a', 'b'], perspective: undefined}),
-    )
-    expect(mocks.useListeningQuery.mock.calls[0][1].params).toEqual({ids: ['a', 'b']})
-  })
-
-  it('turns the projected rows into a map of id to count', () => {
-    mocks.useListeningQuery.mockReturnValue({
-      data: [
-        {id: 'a', uses: 19},
-        {id: 'b', uses: 0},
-      ],
-      loading: false,
-      error: null,
-    })
-    const {result} = renderHook(() =>
-      studioDataAdapter.useWatchConceptUsage({ids: ['a', 'b'], perspective: undefined}),
-    )
-    expect(result.current.data?.get('a')).toBe(19)
-    expect(result.current.data?.get('b')).toBe(0)
-  })
-
-  // A row reads this on every pass, so a fresh Map per render would make every
-  // consumer of it re-render for nothing.
-  it('builds a new map per result, not per render', () => {
-    mocks.useListeningQuery.mockReturnValue({
-      data: [{id: 'a', uses: 1}],
-      loading: false,
-      error: null,
-    })
-    const {result, rerender} = renderHook(() =>
-      studioDataAdapter.useWatchConceptUsage({ids: ['a'], perspective: undefined}),
-    )
-    const first = result.current.data
-    rerender()
-    expect(result.current.data).toBe(first)
-  })
-
-  it('reports null until the query lands, rather than an empty map', () => {
-    const {result} = renderHook(() =>
-      studioDataAdapter.useWatchConceptUsage({ids: ['a'], perspective: undefined}),
-    )
+    expect(result.current).toEqual({data: null, loading: true, error: null})
+    act(() => listeners[0].next([{id: largeScheme[0], uses: 19}]))
     expect(result.current.data).toBeNull()
-  })
-})
-
-describe('StudioDataAdapter — concept versions', () => {
-  it('hands the versions watch the same query object on every render', () => {
-    const {rerender} = renderHook(() => studioDataAdapter.useWatchConceptVersions({ids: ['a']}))
-    rerender()
-
-    const queries = queryArgs()
-    expect(queries.length).toBeGreaterThanOrEqual(2)
-    queries.forEach((query) => expect(query).toBe(queries[0]))
-  })
-
-  // Every version is the question, so no perspective may collapse them: the
-  // drafts view would hide the published document behind its draft, and a
-  // release would hide the draft altogether.
-  it('reads under raw, whatever the tree is rendering', () => {
-    renderHook(() => studioDataAdapter.useWatchConceptVersions({ids: ['a']}))
-    expect(mocks.useListeningQuery.mock.calls[0][1].options.perspective).toBe('raw')
-  })
-
-  it('passes the ids through as its only query parameter', () => {
-    renderHook(() => studioDataAdapter.useWatchConceptVersions({ids: ['a', 'b']}))
-    expect(mocks.useListeningQuery.mock.calls[0][1].params).toEqual({ids: ['a', 'b']})
-  })
-
-  it('gathers the rows into each concept’s versions, by published id', () => {
-    mocks.useListeningQuery.mockReturnValue({
-      data: [
-        {_id: 'a', _createdAt: '2023-01-01T00:00:00Z', _updatedAt: '2025-01-01T00:00:00Z'},
-        {_id: 'versions.rAsap.a', _createdAt: '2023-01-01T00:00:00Z', _updatedAt: '2026-01-01'},
-      ],
-      loading: false,
-      error: null,
+    act(() => {
+      for (const listener of listeners.slice(1)) listener.next([{id: largeScheme.at(-1), uses: 0}])
     })
-    const {result} = renderHook(() => studioDataAdapter.useWatchConceptVersions({ids: ['a']}))
-
-    expect(result.current.data?.get('a')).toEqual({
-      published: {createdAt: '2023-01-01T00:00:00Z', updatedAt: '2025-01-01T00:00:00Z'},
-      releases: [{release: 'rAsap', createdAt: '2023-01-01T00:00:00Z', updatedAt: '2026-01-01'}],
-    })
-  })
-
-  it('builds a new map per result, not per render', () => {
-    mocks.useListeningQuery.mockReturnValue({
-      data: [{_id: 'a', _createdAt: 'x', _updatedAt: 'x'}],
-      loading: false,
-      error: null,
-    })
-    const {result, rerender} = renderHook(() =>
-      studioDataAdapter.useWatchConceptVersions({ids: ['a']}),
+    expect(result.current.data).toEqual(
+      new Map([
+        [largeScheme[0], 19],
+        [largeScheme.at(-1), 0],
+      ]),
     )
-    const first = result.current.data
+    const data = result.current.data
+    const subscriptions = calls.length
     rerender()
-    expect(result.current.data).toBe(first)
+    expect(result.current.data).toBe(data)
+    expect(calls).toHaveLength(subscriptions)
+    act(() => listeners[0].next([{id: largeScheme[0], uses: 19}]))
+    expect(result.current.data).toBe(data)
+    act(() => listeners[0].next([{id: largeScheme[0], uses: 20}]))
+    expect(result.current.data).toEqual(
+      new Map([
+        [largeScheme[0], 20],
+        [largeScheme.at(-1), 0],
+      ]),
+    )
+    unmount()
+    listeners.forEach(({unsubscribe}) => expect(unsubscribe).toHaveBeenCalledOnce())
   })
 
-  it('reports null until the query lands', () => {
-    const {result} = renderHook(() => studioDataAdapter.useWatchConceptVersions({ids: ['a']}))
+  it('merges version rows from all chunks under raw perspective', () => {
+    const listeners = watchChunks()
+    const {result} = renderHook(() => studioDataAdapter.useWatchConceptVersions({ids: largeScheme}))
+
+    const calls = mocks.documentStore.listenQuery.mock.calls
+    expect(calls.length).toBeGreaterThan(1)
+    expect(calls.flatMap(([, params]) => params.ids)).toEqual(largeScheme)
+    expect(calls.every(([, , options]) => options.perspective === 'raw')).toBe(true)
+    act(() => {
+      listeners.forEach((listener, i) => {
+        const [id] = calls[i][1].ids
+        listener.next([
+          {_id: id, _createdAt: '2023-01-01', _updatedAt: '2025-01-01'},
+          {_id: `versions.rAsap.${id}`, _createdAt: '2023-01-01', _updatedAt: '2026-01-01'},
+        ])
+      })
+    })
+    expect(result.current.data?.size).toBe(listeners.length)
+    expect(result.current.data?.get(largeScheme[0])?.releases?.[0]?.release).toBe('rAsap')
+  })
+
+  it('does not open an empty listener and replaces data when ids change', () => {
+    const listeners = watchChunks()
+    const {result, rerender} = renderHook(
+      ({ids}) => studioDataAdapter.useWatchConceptUsage({ids, perspective: undefined}),
+      {initialProps: {ids: [] as string[]}},
+    )
+    expect(mocks.documentStore.listenQuery).not.toHaveBeenCalled()
+    expect(result.current.loading).toBe(false)
+    rerender({ids: ['a']})
+    expect(mocks.documentStore.listenQuery.mock.calls[0][2].perspective).toBe('drafts')
+    act(() => listeners[0].next([{id: 'a', uses: 1}]))
+    expect(result.current.data?.get('a')).toBe(1)
+    rerender({ids: ['b']})
+    expect(listeners[0].unsubscribe).toHaveBeenCalledOnce()
     expect(result.current.data).toBeNull()
+    act(() => listeners[0].next([{id: 'a', uses: 42}]))
+    expect(result.current.data).toBeNull()
+    const error = new Error('test listener failed')
+    act(() => listeners[1].error(error))
+    expect(result.current).toEqual({data: null, loading: false, error})
   })
 })
 
