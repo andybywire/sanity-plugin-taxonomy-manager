@@ -12,7 +12,8 @@ Until this lands, the site uses the plugin as it is today, with no assisted tagg
 | Path | What |
 |---|---|
 | `README.md` | This document: the goal, what the research established, the design to start from, open questions |
-| `kickoff-prompt.md` | The prompt that starts the stream's first session: what to read, the ground rules, and what that session delivers. Paste it whole |
+| `auto-tag-direction.md` | **The decisions of 2026-12-05**, Andy's brief and his answers to twenty design questions. Where it differs from this document, it wins |
+| `kickoff-prompt.md` | The prompt that starts the first session: what to read, the ground rules, and what that session delivers. Paste it whole |
 | `research/` | The research's own record, copied unchanged: `plan.md` (decisions, phases, specs), `report-spike.md` (how scores behave), `how.md` and `value-add.md` (the article material), `what-goes-where.md`, `related-algorithm.md` |
 | `prototype/` | The site's tagger, for reference only: nothing here builds or is linted |
 | `evidence/` | The v5 tag set and the score matrix it was selected from: the golden reference |
@@ -132,6 +133,9 @@ stream lands. So part of this design is the read contract: the GROQ that project
 tag scores from the plugin's records.
 
 ## Open design questions
+
+*Most of these are answered in [`auto-tag-direction.md`](auto-tag-direction.md) (2026-12-05).
+It also corrects the cost note above: overage on `embeddings-reads` is billed, not refused.*
 
 - **Where each level lives in the Studio:** the Taxonomy tool for the scheme and concept levels, a
   document action or the input for resources, and how all three stay one consistent design.
