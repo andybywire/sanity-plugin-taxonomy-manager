@@ -68,14 +68,15 @@ export type ConceptTreeParams =
  *
  * The caller passes the published ids the tree is showing, so the query and
  * its listener are scoped to what is on screen. An empty list is the off
- * switch: the query matches nothing and the listener never fires — made so by
- * a guard in the query, since this one also matches drafts and versions by
- * path (see `conceptVersionsBuilder`). There is no `enabled` flag because
- * `useListeningQuery` cannot be called conditionally; a tree that draws no
- * markers does not mount the watch at all (`VersionStatusProvider`).
+ * switch: the Studio adapter opens no listener for it, and the query matches
+ * nothing besides — made so by a guard in the query, since this one also
+ * matches drafts and versions by path (see `conceptVersionsBuilder`). There is
+ * no `enabled` flag because a hook cannot be called conditionally; a tree that
+ * draws no markers does not mount the watch at all (`VersionStatusProvider`).
  *
- * Sort the ids before passing them. The list is a query parameter, so an
- * unstable order would resubscribe the listener on every tree update.
+ * Pass the whole list, however long: the adapter splits it across as many
+ * listeners as it needs (#176). Sort it first. The list is a query parameter,
+ * so an unstable order would resubscribe the listeners on every tree update.
  *
  * No perspective: the versions are read under `raw`, because every version is
  * the question, and the tooltip lists all of them wherever it is opened. Which
@@ -91,10 +92,9 @@ export type ConceptVersionsParams = {
  * Which concepts to count tagged resources for, and under which perspective.
  *
  * The ids are the ones the tree is showing, exactly as
- * {@link ConceptVersionsParams} works, and an empty list is the same off
- * switch: the query matches nothing and the listener never fires. Sort them —
- * the list is a query parameter, so an unstable order would resubscribe the
- * listener on every tree update.
+ * {@link ConceptVersionsParams} works: an empty list is the same off switch,
+ * a long one is split across listeners the same way, and they are sorted for
+ * the same reason.
  *
  * Unlike the version watch, which reads under `raw` because every version is
  * the question it asks, usage takes the perspective it is given. It is the

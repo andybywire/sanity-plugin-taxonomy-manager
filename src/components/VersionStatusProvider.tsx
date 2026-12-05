@@ -11,13 +11,13 @@ import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
  * A component rather than two watches in `Hierarchy`, so that a tree which
  * draws no markers never mounts it — and never opens either watch. A watch
  * cannot be skipped from inside a component, because hooks run on every
- * render; an empty id list quiets a query, but its listener connection is
- * opened all the same. The field input's browse dialog draws no markers, so
- * it opens neither connection and runs neither query.
+ * render, and the releases watch takes no ids that could be emptied to quiet
+ * it. The field input's browse dialog draws no markers, so it opens neither
+ * connection and runs neither query.
  *
  * `ids` are the published ids the tree is showing, sorted: a query parameter,
- * which `useListeningQuery` memoizes by its JSON, so an unstable order would
- * resubscribe the listener on every tree update.
+ * which the adapter keys its listeners by as JSON, so an unstable order would
+ * resubscribe them on every tree update.
  */
 export function VersionStatusProvider({
   ids,

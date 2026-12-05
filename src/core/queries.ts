@@ -184,9 +184,10 @@ export const inputBuilder = (): string => {
  *   folded into a constant: the plan scans every concept, and the result was
  *   wrong besides.
  *
- * So this sends `$ids` alone, as the usage watch does. That one already
- * reaches the listener limit at roughly 350 concepts on screen; this one adds
- * nothing to it.
+ * So this sends `$ids` alone, as the usage watch does, and the adapter splits
+ * it across as many listeners as the scheme needs (`chunkListenerIds`, #176).
+ * An explicit list would multiply the ids, and with them the listeners, by the
+ * number of releases.
  *
  * The suffix is the published id because the plugin's concept ids carry no
  * dots. A document id with a dot in it is private to Studio's own reads, and
@@ -278,7 +279,8 @@ export const TAGGED_RESOURCE_FILTER =
  * governance view's rollup.
  *
  * Scoped to `$ids`, the ids the tree is already showing. An empty list is the
- * off switch: the query matches nothing and the listener never fires.
+ * off switch: the adapter opens no listener for it, and the query would match
+ * nothing if it did.
  *
  * Run under the perspective the tree is rendering, which is what makes the
  * count simple. A perspective already collapses each document to one

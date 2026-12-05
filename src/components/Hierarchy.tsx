@@ -338,9 +338,9 @@ export const Hierarchy = ({
 
   // Every concept on screen, for the version watch: each row's tooltip lists
   // its versions, in every perspective, and its markers come from them. Sorted,
-  // because the id list is a query parameter and `useListeningQuery` memoizes
-  // params by their JSON — an unstable order would resubscribe the listener on
-  // every tree update. Only the structure Tree View mounts that watch, so an
+  // because the id list is a query parameter and the adapter keys its
+  // listeners by its JSON — an unstable order would resubscribe them on every
+  // tree update. Only the structure Tree View mounts that watch, so an
   // input tree skips the walk too.
   const versionQueryIds = useMemo(
     () => (inputComponent ? [] : [...collectConceptIds(treeData)].sort()),

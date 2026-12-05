@@ -111,6 +111,48 @@ if the view feels slow. The port seam is the insurance — `useWatchConceptUsage
 signature whether the adapter runs a live listener, a one-shot fetch or a debounced refetch, so
 that question can be answered later without touching a component.
 
+## The listener had a ceiling the query did not
+
+Reading the query plan settled the fetch. It left out the listener, and that is where the
+ceiling turned out to be ([#176](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/176)).
+The usage watch passes every concept id on screen as `$ids`, and Studio's `listenQuery` sends
+one params object to both halves: the fetch, and the listener. The listener is an EventSource,
+so its params travel in its URL, and `@sanity/client` refuses one over 14,800 characters
+("Query too large for listener") before any request is made.
+
+Observed on 2026-12-04, not inferred:
+
+- **322 ids open, 323 do not.** That is for the usage listener and for the Tree View's version
+  listener alike, at 45 encoded characters per Studio-created UUID. 32-character hex ids, as some
+  imported concepts carry, move the threshold to about 354.
+- **The cap is the client's alone.** The API accepted a 45,195-character listener URL sent
+  directly. The fetch has no ceiling either, since the client POSTs a long query: 2,000 ids
+  returned in 336 ms.
+- **In the Studio**, on a 400-concept scheme, the counts stayed blank and the bars empty, with
+  no error in the view. Studio raised an "Uncaught error" toast instead. It comes from
+  `sanity-plugin-utils`' `useListeningQuery`, whose error handler returns the error where a
+  stream is expected, and which never subscribes again once it holds an error.
+
+The fix keeps every listener exactly as narrow as it was, and opens more of them. The adapter
+splits the ids into chunks whose `$ids` stays within 12,000 encoded characters, about 266 UUIDs,
+which leaves room for the rest of the URL (`core/listenerChunks`). Each chunk gets a `listenQuery`
+of its own (`useChunkedListeningQuery`), and the answers are joined. Nothing is reported until
+every chunk has answered: a concept missing from a partial answer would draw as unused, and in
+this view a zero has to be trustworthy. A 400-concept scheme opens two listeners. The API is
+HTTP/2, so they share one connection.
+
+Two alternatives were measured and ruled out:
+
+- **A listener keyed on the scheme**, such as `references(*[_id == $id][0].concepts[]._ref)`,
+  needs no ids at all. The API accepts it, and it never fires: tested against tag, untag and
+  published edits in a scratch dataset, while the `$ids` form fired on every one. Why it never
+  fires is unconfirmed; that it never fires is what was measured.
+- **A parameter-free listener with `$ids` on the fetch only** would need one listener at any
+  size. But it would refetch the rollup on every content edit in the dataset, reversing the
+  narrowing that `conceptUsageBuilder`'s listener was written for. Studio's `listenQuery` cannot
+  send the two halves different params anyway, so it would also have meant rewriting its
+  listen-then-fetch logic.
+
 ## Counts are global, and the label has to say so
 
 A count is "documents referencing this concept", full stop. The Stats view's **list of terms** is
