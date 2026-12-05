@@ -123,7 +123,9 @@ Two details the measurement shaped:
 `VersionStatusProvider` runs both watches and provides them as `VersionStatusContext`. `Hierarchy`
 mounts it for the structure Tree View alone. An input tree never mounts it, so the field input's
 browse dialog runs neither query and opens neither listener connection. A hook cannot be skipped
-from inside a component, and an empty id list quiets a query but still opens its connection.
+from inside a component, and an empty id list quiets a query but still opens its connection. (Since
+[#176](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/176), the version watch
+opens no listener for an empty list. The releases watch still has no ids to empty.)
 
 The context is `undefined` wherever the provider is not mounted, which is how a row knows to draw
 nothing. The Move dialog's picker is the exception that needed a test: it sits inside the Tree View
@@ -194,8 +196,10 @@ Two choices belong to that feature:
 - **The planners require a perspective.** Any future concept mutation takes it from
   `ReleaseContext`, never from the displayed id.
 - **The listener URL limit is real for the id-scoped watches.** It was observed against Content
-  Lake at 323 concepts on screen in Stats; the usage watch and the version watch both send `$ids`.
-  It is tracked as its own follow-up.
+  Lake at 323 concepts on screen, in Stats and in the Tree View alike, since the usage watch and
+  the version watch both send `$ids`. Fixed in
+  [#176](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/176) by splitting the
+  ids across listeners. [ADR 0006](0006-governance-view.md) has the measurements.
 - **Open:**
   - Removing a concept created in the same release leaves its version in the release, listed by
     no scheme, for the release to publish. The drafts view does the same with a draft.
