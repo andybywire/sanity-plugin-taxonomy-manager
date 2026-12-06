@@ -39,6 +39,8 @@ describe('the golden test: v5', () => {
     minimum,
     specificity: 'narrower-wins',
     topConcepts: 'never',
+    // The research's shortlist size; the shortlist doesn't enter a full pass.
+    shortlistSize: 15,
   }
 
   it("selected v5 with the research's default rules, and no rule this port leaves out", () => {

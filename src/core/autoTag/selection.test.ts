@@ -42,6 +42,7 @@ describe('DEFAULT_SELECTION_RULES', () => {
       minimum: 1,
       specificity: 'narrower-wins',
       topConcepts: 'leaves',
+      shortlistSize: 15,
     })
   })
 
@@ -277,6 +278,11 @@ describe('selectionRulesProblems', () => {
         }),
       ),
     ).toEqual([{code: 'band-share-rises', band: 2}])
+  })
+
+  it('reports a shortlist size that is not a whole number of at least one', () => {
+    expect(selectionRulesProblems(rules({shortlistSize: 0}))).toEqual([{code: 'shortlist-size'}])
+    expect(selectionRulesProblems(rules({shortlistSize: 2.5}))).toEqual([{code: 'shortlist-size'}])
   })
 
   it('reports a minimum that is not a whole number of zero or more', () => {
