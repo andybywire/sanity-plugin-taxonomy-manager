@@ -25,6 +25,7 @@ own section has been updated to match.*
 | D11. Top concepts | **Leaf top concepts only** by default. Configurable |
 | D12. Calibration | **Hold the values until the user recalibrates.** Floor rule: **the pass's lowest raw score, rounded down to one decimal** |
 | D13. Explicit marks (2026-12-06) | **Nothing is inferred from tags added or removed by hand.** Two explicit marks, per document **and field**: **sticky** on an applied tag, **excluded** on a recommended term. Both visible and undone with one click. Narrower concepts replace existing non-sticky tags; removing a sticky tag clears its mark; **applying an excluded term clears its exclusion**, so a field never holds one; the two run options apply to every field |
+| D14. Calibration details (2026-12-06) | **Each band carries a target share** in the rules (defaults 15% and 5%); **calibrated minimums are rounded to two decimals**; **a pass over fewer than 20 documents is flagged thin** and the panel warns |
 
 ## Where things stand
 
@@ -616,6 +617,21 @@ explicit marks carry intent:
 
 On a single-reference field (limit 1), these two are exactly the direction's options.
 
+### D14. Calibration details (2026-12-06)
+
+**Decided (Andy), for piece 4:**
+
+- **Each band carries a target share** of all concept–document pairs, in the selection rules and
+  configurable like the rest: 15% for band 1 and 5% for band 2 by default. Calibration sets each
+  band's minimum so that its share of pairs clears it.
+- **Calibrated minimums are rounded to two decimals,** so they read as 0.45 and 0.54 did.
+- **A pass over fewer than 20 documents is flagged thin.** It still calibrates, and the panel
+  warns before the result is used.
+
+**Measured on v5's own matrix:** floor 5.0 (its lowest raw score is 5.04), minimums 0.43 and
+0.51, cleared by 751 and 241 of 4,964 pairs (15.1% and 4.9%). The research's 0.45 and 0.54 at its
+floor of 4.9 clear 13.7% and 3.5%: the drift D12 holds calibrations against.
+
 ## 4. A short plan of pieces after the first
 
 This follows the phases in `auto-tag-direction.md`. The one change: its phase 1 is split, so the
@@ -627,7 +643,7 @@ golden test (piece 1) lands before the existing-tag rules (piece 3), which need 
 | 0 | Stream issue and sub-issues; push the branch (yours) | D9 | 0 |
 | 0 | The dev corpus and projection | D1, your go-ahead for the dataset writes | 0 |
 | 1 | **3. Existing tags:** sticky and excluded marks, field limit, the two run options, top concepts | D10, D11, D13 | 0 |
-| 1 | **4. Calibration and tiers:** floor and percentile bands from a matrix, strength tiers | D6, D12 | 0 |
+| 1 | **4. Calibration and tiers:** floor and percentile bands from a matrix, strength tiers | D6, D12, D14 | 0 |
 | 1 | **5. The chunker** for Portable Text (heading seams, paragraph splits, packing, ≤ 2,000 characters), shortlist ranking (the mean of the best two chunks), the over-query rule | none | 0 |
 | 2 | **6. The record type:** gating, ids, fingerprints | D3 | 0 |
 | 2 | **7. Readiness:** the settings read, evaluating the projection, the schema walk through the filter helpers, `Rule.max`, all measured in dev | D2, D4, D5 | 1–2 |
