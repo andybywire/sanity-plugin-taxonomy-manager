@@ -27,6 +27,7 @@ own section has been updated to match.*
 | D13. Explicit marks (2026-12-06) | **Nothing is inferred from tags added or removed by hand.** Two explicit marks, per document **and field**: **sticky** on an applied tag, **excluded** on a recommended term. Both visible and undone with one click. Narrower concepts replace existing non-sticky tags; removing a sticky tag clears its mark; **applying an excluded term clears its exclusion**, so a field never holds one; the two run options apply to every field |
 | D14. Calibration details (2026-12-06) | **Each band carries a target share** in the rules (defaults 15% and 5%); **calibrated minimums are rounded to two decimals**; **a pass over fewer than 20 documents is flagged thin** and the panel warns |
 | D15. Chunks and the shortlist (2026-12-06) | **A split section repeats its heading in each chunk**; **the shortlist keeps 15 concepts by default**, set per scheme with the rules; **a field's existing tags are always scored forward** beside the shortlist |
+| D16. Query order and the records' layer (2026-12-06) | **The research's query order** (label, definition, scope note, example) until the dev corpus measures Andy's (example first) against it; **piece 6 splits** into the pure record layer and the types' registration. The record's marks field is named `marks[]` |
 
 ## Where things stand
 
@@ -336,7 +337,7 @@ such as a JSON-LD export or a `_type match "skos*"` filter, has to leave these t
 | `concept` | The concept's published id, as a **string, not a reference** (see below) |
 | `queryFingerprint`, `self`, `scoredAt` | What was queried, its self-match, and when |
 | `scores[]` | `{doc, raw, docFingerprint}` per document, with `doc` as a string id |
-| `decisions[]` | `{doc, field, kind: 'sticky' \| 'excluded', at}`: explicit marks only (D13) |
+| `marks[]` | `{doc, field, kind: 'sticky' \| 'excluded', at}`: explicit marks only (D13). Named `decisions[]` until D16 |
 
 - **Why strings and not references.** A reference would make Stats and Tagged Resources count
   the record as a tagged resource, since both use `references()`. A strong reference would also
@@ -653,6 +654,28 @@ floor of 4.9 clear 13.7% and 3.5%: the drift D12 holds calibrations against.
 - **The over-query rule** counts the shortlist at its worst (a search per chunk, plus the shortlist
   and every existing tag). So it only ever falls back to scoring everything forward, and its
   count is an upper bound for the estimate shown before a run.
+
+### D16. Query order and the records' layer (2026-12-06)
+
+**Decided (Andy), for piece 6:**
+
+- **The query text keeps the research's order:** label, definition, scope note, example, joined by
+  blank lines, as v5 was scored. Andy's preferred order puts the example first. Whether order
+  matters in one combined query is unmeasured, so phase 6 measures it on the dev corpus, at
+  about 40 searches per ordering, and switches if it does better.
+- **Piece 6 splits.** 6a is the pure record layer: query text, fingerprints, record ids and
+  shapes, and every change a run makes to a record. 6b registers the two record types behind the
+  plugin's `autoTag` option, and is checked in the dev Studio.
+
+**Drafted in 6a, and confirmed by Andy:**
+
+- **The concept record's mark list is named `marks[]`**, not D3's `decisions[]`, to match D13's
+  vocabulary.
+- **Each document keeps its 12 best concepts' scores.**
+- **Stale scores are ignored when read rather than deleted** (their document fingerprint no
+  longer matches), and replaced by the next run that scores that document.
+- **A changed query drops all of a concept's earlier scores**, since they answered another query.
+- **The hash is cyrb53,** pinned by tests.
 
 ## 4. A short plan of pieces after the first
 
