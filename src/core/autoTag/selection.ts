@@ -95,14 +95,21 @@ export type SelectionRules = {
   minimum: number
   specificity: Specificity
   topConcepts: TopConcepts
+  /**
+   * How many concepts a document's chunks shortlist for forward scoring, when
+   * it is scored on its own (`./shortlist`). Not a selection rule, but set
+   * with them, per scheme.
+   */
+  shortlistSize: number
 }
 
 /**
  * The research's values (Andy, 2026-10-26, from the score spike's threshold
  * table): 0.45 was about the top 15% of concept–document pairs then, and 0.54
  * about the top 5%, which are the bands' target shares. v5 was selected with
- * them. `topConcepts` is the plugin's (D11, 2026-12-05): the research's `never`
- * leaves a flat scheme nothing to tag with.
+ * them. The shortlist's 15 is the research's too: it reproduced v5's tags on 68
+ * of 73 documents. `topConcepts` is the plugin's (D11, 2026-12-05): the
+ * research's `never` leaves a flat scheme nothing to tag with.
  */
 export const DEFAULT_SELECTION_RULES: Readonly<SelectionRules> = Object.freeze({
   bands: Object.freeze([
@@ -112,6 +119,7 @@ export const DEFAULT_SELECTION_RULES: Readonly<SelectionRules> = Object.freeze({
   minimum: 1,
   specificity: 'narrower-wins',
   topConcepts: 'leaves',
+  shortlistSize: 15,
 })
 
 /**
@@ -224,6 +232,7 @@ export type SelectionRulesProblem =
   | {code: 'band-share-rises'; band: number}
   | {code: 'minimum'}
   | {code: 'minimum-exceeds-slots'}
+  | {code: 'shortlist-size'}
 
 const isWholeNumber = (n: number) => Number.isInteger(n)
 const isShare = (n: number) => Number.isFinite(n) && n > 0 && n <= 1
@@ -243,6 +252,8 @@ const isShare = (n: number) => Number.isFinite(n) && n > 0 && n <= 1
  * - **`minimum`:** the minimum is not a whole number of zero or more.
  * - **`minimum-exceeds-slots`:** the minimum asks for more tags than the bands
  *   have slots.
+ * - **`shortlist-size`:** the shortlist size is not a whole number of at least
+ *   one.
  */
 export function selectionRulesProblems(rules: Readonly<SelectionRules>): SelectionRulesProblem[] {
   const problems: SelectionRulesProblem[] = []
@@ -263,6 +274,9 @@ export function selectionRulesProblems(rules: Readonly<SelectionRules>): Selecti
   else {
     const slots = rules.bands.reduce((sum, band) => sum + band.count, 0)
     if (rules.minimum > slots) problems.push({code: 'minimum-exceeds-slots'})
+  }
+  if (!isWholeNumber(rules.shortlistSize) || rules.shortlistSize < 1) {
+    problems.push({code: 'shortlist-size'})
   }
   return problems
 }
