@@ -1,7 +1,7 @@
 import type {ConceptPlan} from './mutations'
 import type {ReleaseSummary} from './releases'
 import type {ConceptVersions} from './versionStatus'
-import type {ConceptRecommendation, DocumentConcepts, SemanticSearchConfig} from '../types'
+import type {DocumentConcepts} from '../types'
 
 /**
  * A create, remove, move or top-concept plan, discriminated by `kind`. Defined
@@ -13,15 +13,16 @@ export type {ConceptPlan}
 /**
  * #### Taxonomy Data Port
  * The single internal seam for everything that touches Sanity Studio or the
- * network: the live concept-tree query, concept-mutation transactions, and
- * semantic term recommendations. Components and mutation hooks talk to this
+ * network: the live concept-tree query and the watches beside it, the insert
+ * picker's search, and concept-mutation transactions. Components and mutation
+ * hooks talk to this
  * interface instead of `useListeningQuery`/`useClient` directly, so the render
  * tree can be exercised against an in-memory fake (`test/FakeDataPort`) and the
  * implementation can be swapped later (e.g. the App SDK) without touching
  * components.
  *
  * Members are hooks (`use*`): the tree seam wraps Studio's
- * `documentStore.listenQuery` and the mutation/embeddings seams read the Studio
+ * `documentStore.listenQuery` and the mutation and search seams read the Studio
  * client from React context, so they obey the rules of hooks. They are reached
  * via `useTaxonomyDataPort()` — default is the real `StudioDataAdapter`, and
  * tests inject a fake through `TaxonomyPortProvider`.
@@ -45,8 +46,6 @@ export interface TaxonomyDataPort {
   useApplyConceptPlan(): (plan: ConceptPlan) => Promise<void>
   /** One-shot search for concepts outside a scheme, for the insert picker. */
   useSearchConcepts(): (params: ConceptSearchParams) => Promise<ConceptSearchResult[]>
-  /** Semantic term recommendations for the input components (GROQ `text::semanticSimilarity()`). */
-  useSemanticRecommendations(config?: SemanticSearchConfig): SemanticRecommendationsResult
 }
 
 /**
@@ -158,12 +157,4 @@ export type ConceptSearchResult = {
    * land before the listener says (see `inSchemeBroaderRef`).
    */
   broaderRefs?: string[]
-}
-
-/** Return shape of the semantic-recommendations seam. */
-export interface SemanticRecommendationsResult {
-  conceptRecs: ConceptRecommendation[]
-  recsError: string | null
-  /** Run the search, scoping recommendations to the given scheme; a no-op without a `schemeId`. */
-  triggerSearch: (schemeId?: string) => void
 }

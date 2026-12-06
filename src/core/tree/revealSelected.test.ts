@@ -31,11 +31,11 @@ describe('revealSelected', () => {
     expect(result.childConcepts?.[0].hasMatchingDescendant).toBeUndefined()
   })
 
-  // A recommendation opens its branch the same way; a selection must not close it.
-  it('keeps a branch a recommendation already opened', () => {
-    const recommended = {...node('top', [node('leaf')]), hasMatchingDescendant: true}
+  // A selection only ever opens a branch; it never closes one already flagged.
+  it('keeps a flag already set', () => {
+    const flagged = {...node('top', [node('leaf')]), hasMatchingDescendant: true}
 
-    expect(revealSelected(recommended, new Set()).hasMatchingDescendant).toBe(true)
+    expect(revealSelected(flagged, new Set()).hasMatchingDescendant).toBe(true)
   })
 
   it('reads a draft id as its published one, as the field holds it', () => {

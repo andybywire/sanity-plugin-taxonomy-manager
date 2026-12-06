@@ -15,11 +15,10 @@ import {
  * - `topics` / `primaryTopic` / `browseTopic` exercise the array input, the
  *   branch filter, and browse-only mode. These are field components, so they go
  *   in the `field` slot (the documented registration for the plugin's inputs).
- * - `subject` / `audience` add semantic term recommendations: opening either tree
- *   scores concepts by `text::semanticSimilarity()` against the current `title`
- *   and `shortDescription` values (`body` is portable text, so it can't feed the
- *   string-only `fieldReferences`). Both point at the "Educational Resources"
- *   scheme (`f3deba`) as a placeholder — realign to real vocabularies later.
+ * - `subject` / `audience` are single-reference fields on two other schemes,
+ *   "Subjects" (`effc47`) and "Audience" (`KWuXFP`), a flat scheme of top
+ *   concepts only. They carried the old semantic recommendations, which Auto Tag
+ *   replaces (#186).
  *
  * The plugin contributes the skosConcept / skosConceptScheme types itself, so
  * they are not declared here.
@@ -39,33 +38,19 @@ const article = defineType({
     }),
     defineField({
       name: 'subject',
-      title: 'Subject — single ref, semantic recommendations',
+      title: 'Subject — single ref, scheme filter',
       type: 'reference',
       to: [{type: 'skosConcept'}],
       options: {filter: schemeFilter({schemeId: 'effc47'})},
-      components: {
-        field: (props) => (
-          <ReferenceHierarchyInput
-            {...props}
-            semanticSearch={{fieldReferences: ['title', 'shortDescription'], maxResults: 5}}
-          />
-        ),
-      },
+      components: {field: ReferenceHierarchyInput},
     }),
     defineField({
       name: 'audience',
-      title: 'Audience — single ref, semantic recommendations',
+      title: 'Audience — single ref, flat scheme',
       type: 'reference',
       to: [{type: 'skosConcept'}],
       options: {filter: schemeFilter({schemeId: 'KWuXFP'})},
-      components: {
-        field: (props) => (
-          <ReferenceHierarchyInput
-            {...props}
-            semanticSearch={{fieldReferences: ['title', 'shortDescription'], maxResults: 5}}
-          />
-        ),
-      },
+      components: {field: ReferenceHierarchyInput},
     }),
     defineField({
       name: 'topics',

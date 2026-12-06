@@ -1,13 +1,7 @@
 import type {Reference} from '@sanity/types'
 import type {ObjectFieldProps} from 'sanity'
 
-import type {SemanticSearchConfig} from '../../types'
-
 import {HierarchyInput} from './HierarchyInput'
-
-type ReferenceHierarchyInputProps = ObjectFieldProps<Reference> & {
-  semanticSearch?: SemanticSearchConfig
-}
 
 /**
  * Input component that replaces Sanity's default reference field input with a
@@ -30,19 +24,7 @@ type ReferenceHierarchyInputProps = ObjectFieldProps<Reference> & {
  *   by default instead of collapsed. A collapsed tree still opens the branches that hold the
  *   field's terms, so they are on screen.
  *
- * @param props - Standard Sanity `ObjectFieldProps<Reference>` extended with an optional
- *   `semanticSearch` configuration object.
- * @param props.semanticSearch - Optional configuration for AI-assisted term
- *   recommendations. When provided, opening the tree browser scores `skosConcept`
- *   documents against the dataset's embeddings (`text::semanticSimilarity()`) and
- *   annotates matching taxonomy terms with a relevance score to help authors
- *   identify the most appropriate term. Requires dataset embeddings to be enabled.
- * @param props.semanticSearch.fieldReferences - An array of field names from the
- *   current document whose values are concatenated and sent as the search query.
- *   All listed fields must contain values when the tree browser is opened; empty
- *   fields will display a message in the tree view rather than scores.
- * @param props.semanticSearch.maxResults - Maximum number of semantically matching
- *   terms to return. Defaults to `3`.
+ * @param props - Standard Sanity `ObjectFieldProps<Reference>`.
  *
  * @example
  * Basic usage with a scheme filter:
@@ -98,38 +80,10 @@ type ReferenceHierarchyInputProps = ObjectFieldProps<Reference> & {
  * })
  * ```
  *
- * @example
- * AI-assisted recommendations via dataset embeddings:
- * ```jsx
- * import {ReferenceHierarchyInput, schemeFilter} from 'sanity-plugin-taxonomy-manager'
- *
- * defineField({
- *   name: 'topics',
- *   title: 'Topics',
- *   type: 'reference',
- *   to: [{type: 'skosConcept'}],
- *   options: {
- *     filter: schemeFilter({schemeId: 'f3deba'}),
- *     disableNew: true,
- *   },
- *   components: {
- *     field: (props) => (
- *       <ReferenceHierarchyInput
- *         {...props}
- *         semanticSearch={{
- *           fieldReferences: ['title', 'metaDescription'],
- *           maxResults: 4,
- *         }}
- *       />
- *     ),
- *   },
- * })
- * ```
- *
  * @see {@link ArrayHierarchyInput} for multi-value `array` fields
  * @see {@link schemeFilter} for filtering by a full concept scheme
  * @see {@link branchFilter} for filtering by a branch within a concept scheme
  */
-export function ReferenceHierarchyInput(props: ReferenceHierarchyInputProps) {
+export function ReferenceHierarchyInput(props: ObjectFieldProps<Reference>) {
   return <HierarchyInput {...props} componentName="ReferenceHierarchyInput" />
 }

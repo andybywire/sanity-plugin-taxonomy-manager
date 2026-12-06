@@ -66,7 +66,7 @@ export type SelectedStyle = {
   button: CSSProperties | undefined
   /** On the label's `Text`: the paired foreground. */
   label: CSSProperties
-  /** On every chip in the row — `top concept`, `orphan`, `recommended`. */
+  /** On every chip in the row — `top concept`, `orphan`. */
   chip: CSSProperties
   /** For `ConceptStatusMarkers`: the selected state's own badge palette. */
   markers: Record<VersionMarker, string> | undefined

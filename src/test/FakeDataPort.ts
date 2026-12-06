@@ -5,21 +5,18 @@ import type {
   ConceptTreeParams,
   ConceptUsageParams,
   ConceptVersionsParams,
-  SemanticRecommendationsResult,
   TaxonomyDataPort,
   WatchResult,
 } from '../core/ports'
 import type {ReleaseSummary} from '../core/releases'
 import type {ConceptVersions} from '../core/versionStatus'
-import type {ConceptRecommendation, DocumentConcepts} from '../types'
+import type {DocumentConcepts} from '../types'
 
 /** Fixtures + canned responses for a {@link createFakeDataPort}. */
 export interface FakeDataPortConfig {
   tree?: DocumentConcepts | null
   loading?: boolean
   error?: Error | null
-  recommendations?: ConceptRecommendation[]
-  recsError?: string | null
   /** Candidates the insert picker's search returns, before the fake applies `excludeIds`. */
   searchResults?: ConceptSearchResult[]
   /**
@@ -41,10 +38,6 @@ export interface FakeDataPortConfig {
 export interface FakeDataPort extends TaxonomyDataPort {
   /** Plans passed to the applyConceptPlan function, in call order. */
   readonly appliedPlans: ConceptPlan[]
-  /** Number of `triggerSearch()` calls. */
-  triggeredSearches: number
-  /** The `schemeId` passed to the most recent `triggerSearch()` call. */
-  lastSearchSchemeId: string | undefined
   /** Params from the most recent `useWatchTree` call. */
   lastWatchParams: ConceptTreeParams | null
   /** How many times `useWatchReleases` was called — renders, not subscriptions. */
@@ -60,7 +53,7 @@ export interface FakeDataPort extends TaxonomyDataPort {
 /**
  * In-memory `TaxonomyDataPort` for component/tree tests. Returns the configured
  * fixtures synchronously (no Studio, no network) and records mutations and
- * search triggers for assertions. The hook members call no React hooks, so they
+ * the params each watch and search was called with, for assertions. The hook members call no React hooks, so they
  * return stable references and never suspend. Provide via:
  * `<TaxonomyPortProvider port={createFakeDataPort({tree})}>`.
  */
@@ -69,14 +62,6 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     data: config.tree ?? null,
     loading: config.loading ?? false,
     error: config.error ?? null,
-  }
-  const recsResult: SemanticRecommendationsResult = {
-    conceptRecs: config.recommendations ?? [],
-    recsError: config.recsError ?? null,
-    triggerSearch: (schemeId?: string) => {
-      fake.triggeredSearches += 1
-      fake.lastSearchSchemeId = schemeId
-    },
   }
   const usageResult: WatchResult<ReadonlyMap<string, number>> = {
     data: config.usage ? new Map(Object.entries(config.usage)) : null,
@@ -110,8 +95,6 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
   }
   const fake: FakeDataPort = {
     appliedPlans: [],
-    triggeredSearches: 0,
-    lastSearchSchemeId: undefined,
     lastWatchParams: null,
     lastVersionsParams: null,
     releasesWatched: 0,
@@ -135,7 +118,6 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     },
     useSearchConcepts: () => search,
     useApplyConceptPlan: () => apply,
-    useSemanticRecommendations: () => recsResult,
   }
   return fake
 }
