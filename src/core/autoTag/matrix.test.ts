@@ -30,10 +30,17 @@ describe('the golden test: v5', () => {
     })),
   }
   const {floor, bands, minimum, ruleOfN} = v5Tags.config
-  const v5Rules: SelectionRules = {bands, minimum, specificity: 'narrower-wins'}
+  // The research never let top concepts be candidates, and v5's matrix left
+  // them out before selection, so `topConcepts` changes nothing here.
+  const v5Rules: SelectionRules = {
+    bands,
+    minimum,
+    specificity: 'narrower-wins',
+    topConcepts: 'never',
+  }
 
   it("selected v5 with the research's default rules, and no rule this port leaves out", () => {
-    expect(v5Rules).toEqual(DEFAULT_SELECTION_RULES)
+    expect(v5Rules).toEqual({...DEFAULT_SELECTION_RULES, topConcepts: 'never'})
     expect(ruleOfN).toBeNull()
     expect(v5Tags.authorTags).toMatch(/^none/)
   })

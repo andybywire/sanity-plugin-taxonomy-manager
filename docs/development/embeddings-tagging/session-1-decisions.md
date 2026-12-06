@@ -24,6 +24,7 @@ own section has been updated to match.*
 | D10. Existing tags | **Removed only when bumped** by a stronger candidate for a full slot |
 | D11. Top concepts | **Leaf top concepts only** by default. Configurable |
 | D12. Calibration | **Hold the values until the user recalibrates.** Floor rule: **the pass's lowest raw score, rounded down to one decimal** |
+| D13. Explicit marks (2026-12-06) | **Nothing is inferred from tags added or removed by hand.** Two explicit marks, per document **and field**: **sticky** on an applied tag, **excluded** on a recommended term. Both visible and undone with one click. Narrower concepts replace existing non-sticky tags; removing a sticky tag clears its mark; **applying an excluded term clears its exclusion**, so a field never holds one; the two run options apply to every field |
 
 ## Where things stand
 
@@ -117,10 +118,12 @@ before it runs), and **outputs** (what it shows). No layouts.
   and Auto Tag on. Where a type has more than one such field, also which field.
 - **Which documents:** all of them, only untagged ones, or only those changed since the last
   run.
-- **Existing tags:** re-evaluate them, so a stronger match may bump one, or only fill empty
-  slots.
-- **Single-reference fields:** whether to replace an existing tag. If so, only with a strong
-  match, or always.
+- **Existing tags:** re-evaluate them, or keep them all (D13). For every field.
+- **Matches:** only Strong ones, or any match, which also gives an empty field its minimum tag
+  (D13). For every field. On a single-reference field, these two are the direction's "replace or
+  not" and "only a strong match, or tag every field".
+- **Per proposal in review:** exclude a proposed term, so it's never proposed again for that
+  field; mark a kept tag sticky. Either undone with one click (D13).
 - **Selection rules and bands.** They show their defaults, or this scheme's calibration, and
   they are editable if they are set per scheme (D4).
 - **Where to stage the changes:** a Release (a new one with a title, or an existing one) or the
@@ -173,7 +176,8 @@ before it runs), and **outputs** (what it shows). No layouts.
 - **Apply strong matches**, when some are Strong. **Apply all matches**, when there are any. The
   chips mark only what the selection picks, so both apply chips and stay within the field's
   limit and the selection rules (D6).
-- **Per term**, where Auto Tag is on: apply or remove it (today's click), and mark it sticky.
+- **Per term**, where Auto Tag is on: apply or remove it (today's click). Mark an applied term
+  sticky, or exclude a recommended one; undo either with one click (D13).
 - **Confirming the cost.** A typical document costs about 16 searches, and at most about 40. A
   confirm on every Find matches may be too much friction. One option is to show the estimate on
   the control and confirm only above a threshold. Your call when you design it.
@@ -197,7 +201,8 @@ before it runs), and **outputs** (what it shows). No layouts.
   is scored forward instead.
 - The field's `Rule.max` and current count, whether it is an array or a single reference, and
   whether it is read-only.
-- Exclusions and sticky marks, from the records. A removed term is never proposed again.
+- This field's sticky and excluded marks, from the records. Removing a term by hand records
+  nothing, so a removed term can come back as a match (D13).
 
 **Outputs**
 
@@ -217,8 +222,8 @@ before it runs), and **outputs** (what it shows). No layouts.
 - **Run for this concept**, when it is new or its text has changed.
 - **Which scheme's calibration and fields**, when the concept is in more than one scheme. Its
   fields are those bound to any scheme that lists it.
-- **Over a field's limit:** bump the lowest-scoring auto tag (never a sticky one) or leave the
-  document out. Chosen per document in review.
+- **Over a field's limit:** bump the lowest-scoring tag that isn't sticky, or leave the document
+  out. Chosen per document in review.
 - **Where to stage**, as in Scenario 2.
 
 **Checks**
@@ -329,7 +334,7 @@ such as a JSON-LD export or a `_type match "skos*"` filter, has to leave these t
 | `concept` | The concept's published id, as a **string, not a reference** (see below) |
 | `queryFingerprint`, `self`, `scoredAt` | What was queried, its self-match, and when |
 | `scores[]` | `{doc, raw, docFingerprint}` per document, with `doc` as a string id |
-| `decisions[]` | `{doc, kind: 'excluded' \| 'added' \| 'sticky', at}` |
+| `decisions[]` | `{doc, field, kind: 'sticky' \| 'excluded', at}`: explicit marks only (D13) |
 
 - **Why strings and not references.** A reference would make Stats and Tagged Resources count
   the record as a tagged resource, since both use `references()`. A strong reference would also
@@ -540,7 +545,8 @@ stronger match bump one, unless it is sticky.
 **I recommend the research spec's incremental bump.** An existing tag that isn't sticky stays
 unless a candidate outscores it for a full slot; it is never removed just for scoring below a
 band. That keeps an author's confident low-scoring tag unless something clearly better needs the
-slot, and the sticky mark protects a tag absolutely. This is the core question of piece 2.
+slot, and the sticky mark protects a tag absolutely. This is the core question of piece 3.
+**Decided, and refined by D13.**
 
 ### D11. Top concepts (found)
 
@@ -566,6 +572,50 @@ in v5). **Decided rule:** the pass's lowest raw score, rounded down to one decim
 both. Applied to v5's own matrix it gives 5.0, not 4.9. That doesn't touch the golden test,
 which takes v5's floor as given, but the calibration piece's test should expect 5.0.
 
+### D13. Explicit marks: sticky and excluded (2026-12-06)
+
+**Decided (Andy): Auto Tag reads nothing into tags an author adds or removes by hand.** Only two
+explicit marks carry intent:
+
+| Mark | Set on | Means |
+|---|---|---|
+| **Sticky** | an applied tag | Auto Tag never bumps it |
+| **Excluded** | a recommended term, not applied | Auto Tag never proposes it again |
+
+- **Per document and field.** dev's article has three fields on one scheme, and a term excluded
+  from Topics may still suit Primary topic. Each record entry names its field path.
+- **Visible and easy to undo.** Each mark shows where its term shows, and one click undoes it.
+- **Two earlier rules go.** "A removed tag is never proposed again" is replaced: removal by hand
+  is just removal, and Exclude is how an author says no. The records' `added` kind is dropped.
+- **Removing a sticky tag by hand clears its mark.** Re-adding the term later starts unmarked.
+- **Applying an excluded term by hand clears its exclusion (Andy),** so a field never holds an
+  excluded term. The term isn't made sticky; the author marks it so if they want to.
+- **Both clearing rules live in the core** (`core/autoTag/marks`, `staleMarks`): the write that
+  changes a field clears the marks the change made stale.
+
+**How selection treats a field's existing tags:**
+
+- **Sticky tags keep their places**, first.
+- **Every other existing tag faces every rule except the band thresholds.** It is never removed
+  for scoring low (D10). It goes only when stronger matches need the room in a full field, or
+  when a narrower concept earns a place ("replaced by its narrower term").
+- **An existing tag with no score in the run** (its concept is outside the scheme, say) is kept
+  and never bumped, since there is nothing to compare it with.
+- **The field's limit caps the total.** At the limit, Auto Tag bumps no more tags than it adds, so
+  a full field only ever trades a weak tag for a stronger one. A field already over its limit
+  before a run is reported, not trimmed.
+- **The narrower-concept rule applies between existing tags too.** A field holding both a concept
+  and its broader term loses the broader one on re-evaluation, even with nothing added. Sticky,
+  or the "keep" option, keeps both.
+
+**Two run options, for every field:**
+
+- **Existing tags:** re-evaluate them, or keep them all.
+- **Matches:** only Strong ones, or any match. Any match also lets the minimum tag fill an empty
+  field.
+
+On a single-reference field (limit 1), these two are exactly the direction's options.
+
 ## 4. A short plan of pieces after the first
 
 This follows the phases in `auto-tag-direction.md`. The one change: its phase 1 is split, so the
@@ -576,7 +626,7 @@ golden test (piece 1) lands before the existing-tag rules (piece 3), which need 
 | 0 | **2. Remove the old suggestions** (`feat!:`) | D8 | 0 |
 | 0 | Stream issue and sub-issues; push the branch (yours) | D9 | 0 |
 | 0 | The dev corpus and projection | D1, your go-ahead for the dataset writes | 0 |
-| 1 | **3. Existing tags:** author, sticky, exclusions, field limit, single-reference options | D10, D11 | 0 |
+| 1 | **3. Existing tags:** sticky and excluded marks, field limit, the two run options, top concepts | D10, D11, D13 | 0 |
 | 1 | **4. Calibration and tiers:** floor and percentile bands from a matrix, strength tiers | D6, D12 | 0 |
 | 1 | **5. The chunker** for Portable Text (heading seams, paragraph splits, packing, ≤ 2,000 characters), shortlist ranking (the mean of the best two chunks), the over-query rule | none | 0 |
 | 2 | **6. The record type:** gating, ids, fingerprints | D3 | 0 |

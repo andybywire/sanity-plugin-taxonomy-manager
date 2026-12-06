@@ -80,7 +80,8 @@ user must be asked, what must be checked first, and what is shown.
   - never a concept beside its own broader term; the more specific wins
   - at least one tag
   - author tags kept (but see "Author tags" below)
-  - a removed tag is never proposed again
+  - a removed tag is never proposed again *(replaced 2026-12-06: removal by hand records nothing,
+    and an explicit Exclude mark says "don't propose this". See `session-1-decisions.md`, D13)*
 - **Where they're set** follows the bands: per scheme (lean) or project-wide.
 - **Field limits come from `Rule.max`** (see Readiness).
 - **Single-reference fields get options:** replace an existing tag or not; and replace only with a
@@ -98,6 +99,10 @@ user must be asked, what must be checked first, and what is shown.
   affordance appears only where Auto Tag is enabled, probably in a custom component, and the mark
   lives in the concept's tracking record.
 - **Over a field's limit (Scenario 3):** bump the lowest-scoring auto tag. Never a sticky one.
+
+*Refined 2026-12-06 (`session-1-decisions.md`, D13): Auto Tag doesn't tell auto tags from author
+tags at all. Sticky and an explicit Exclude are the only marks, each per document and field, both
+visible and easy to undo.*
 
 ## Where scores live
 

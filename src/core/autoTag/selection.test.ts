@@ -1,11 +1,17 @@
 import {describe, expect, it} from 'vitest'
 
 import {
+  DEFAULT_SELECTION_OPTIONS,
   DEFAULT_SELECTION_RULES,
+  isCandidateConcept,
+  planField,
   selectionRulesProblems,
   selectTags,
   type Candidate,
+  type FieldPlan,
+  type FieldState,
   type SelectionContext,
+  type SelectionOptions,
   type SelectionRules,
   type Tag,
 } from './selection'
@@ -35,6 +41,7 @@ describe('DEFAULT_SELECTION_RULES', () => {
       ],
       minimum: 1,
       specificity: 'narrower-wins',
+      topConcepts: 'leaves',
     })
   })
 
@@ -250,5 +257,383 @@ describe('selectionRulesProblems', () => {
 
   it('reports a minimum larger than the slots the bands provide', () => {
     expect(selectionRulesProblems(rules({minimum: 7}))).toEqual([{code: 'minimum-exceeds-slots'}])
+  })
+})
+
+describe('DEFAULT_SELECTION_OPTIONS', () => {
+  it('re-evaluates existing tags and takes any match', () => {
+    expect(DEFAULT_SELECTION_OPTIONS).toEqual({existingTags: 'reevaluate', matches: 'any'})
+    expect(Object.isFrozen(DEFAULT_SELECTION_OPTIONS)).toBe(true)
+  })
+})
+
+/** A field's state, with no marks and no limit unless given. */
+const field = (
+  existing: string[] = [],
+  over: Partial<Omit<FieldState, 'existing'>> = {},
+): FieldState => ({existing, limit: null, ...over})
+
+const options = (over: Partial<SelectionOptions> = {}): SelectionOptions => ({
+  ...DEFAULT_SELECTION_OPTIONS,
+  ...over,
+})
+
+/** A plan reduced to what the rules decide: each tag's status and slot, and each removal's reason. */
+const outcome = (plan: FieldPlan) => ({
+  tags: plan.tags.map(
+    (t) =>
+      `${t.concept}:${t.status}:${t.slot.kind === 'band' ? `band ${t.slot.band}` : t.slot.kind}`,
+  ),
+  removed: plan.removed.map((r) => `${r.concept}:${r.reason}${r.by ? `:${r.by}` : ''}`),
+  overLimit: plan.overLimit,
+})
+
+describe('planField', () => {
+  it('adds what a fresh selection picks to a field with no tags or marks', () => {
+    const plan = planField(
+      [
+        candidate('P', 0.7),
+        candidate('C', 0.6),
+        candidate('X', 0.58),
+        candidate('Y', 0.5),
+        candidate('Z', 0.3),
+      ],
+      context({C: ['P']}),
+      field(),
+    )
+    expect(outcome(plan)).toEqual({
+      tags: ['C:added:band 1', 'X:added:band 1', 'Y:added:band 1'],
+      removed: [],
+      overLimit: false,
+    })
+  })
+
+  describe('existing tags', () => {
+    it('keeps an existing tag while the field has room', () => {
+      const plan = planField([candidate('E', 0.2), candidate('A', 0.7)], context(), field(['E']))
+      expect(outcome(plan).tags).toEqual(['E:kept:existing', 'A:added:band 1'])
+    })
+
+    it('never removes an existing tag for scoring low, and counts it toward the minimum', () => {
+      const plan = planField([candidate('E', 0.1), candidate('B', 0.3)], context(), field(['E']))
+      expect(outcome(plan)).toEqual({tags: ['E:kept:existing'], removed: [], overLimit: false})
+    })
+
+    it('bumps the weakest existing tags when stronger matches need the room', () => {
+      const plan = planField(
+        [candidate('E1', 0.3), candidate('E2', 0.2), candidate('A', 0.8)],
+        context(),
+        field(['E1', 'E2'], {limit: 2}),
+      )
+      expect(outcome(plan)).toEqual({
+        tags: ['E1:kept:existing', 'A:added:band 1'],
+        removed: ['E2:field-full'],
+        overLimit: false,
+      })
+    })
+
+    it('never bumps more tags than it adds, and reports a field already over its limit', () => {
+      const plan = planField(
+        [candidate('E1', 0.3), candidate('E2', 0.25), candidate('E3', 0.2), candidate('A', 0.8)],
+        context(),
+        field(['E1', 'E2', 'E3'], {limit: 2}),
+      )
+      expect(outcome(plan)).toEqual({
+        tags: ['E1:kept:existing', 'E2:kept:existing', 'A:added:band 1'],
+        removed: ['E3:field-full'],
+        overLimit: true,
+      })
+    })
+
+    it('keeps an existing tag the run has no score for, and never bumps it', () => {
+      const plan = planField([candidate('A', 0.9)], context(), field(['U'], {limit: 1}))
+      expect(outcome(plan).tags).toEqual(['U:kept:existing'])
+      expect(plan.tags[0].score).toBeNull()
+    })
+
+    it('counts a term the field holds twice only once', () => {
+      const plan = planField([candidate('E', 0.6)], context(), field(['E', 'E']))
+      expect(outcome(plan).tags).toEqual(['E:kept:existing'])
+    })
+
+    it('lists kept tags in field order, then added tags best first', () => {
+      const plan = planField(
+        [candidate('E2', 0.2), candidate('E1', 0.3), candidate('B', 0.6), candidate('A', 0.7)],
+        context(),
+        field(['E2', 'E1']),
+      )
+      expect(outcome(plan).tags).toEqual([
+        'E2:kept:existing',
+        'E1:kept:existing',
+        'A:added:band 1',
+        'B:added:band 1',
+      ])
+    })
+
+    it('takes existing tags into account for the slots candidates compete for', () => {
+      // Three strong existing tags fill band 1, so a candidate at 0.5 meets band 2's 0.54.
+      const plan = planField(
+        [candidate('E1', 0.7), candidate('E2', 0.68), candidate('E3', 0.66), candidate('A', 0.5)],
+        context(),
+        field(['E1', 'E2', 'E3']),
+      )
+      expect(outcome(plan).tags).toEqual([
+        'E1:kept:existing',
+        'E2:kept:existing',
+        'E3:kept:existing',
+      ])
+    })
+  })
+
+  describe('the narrower concept wins over existing tags', () => {
+    it('replaces an existing broader tag when its narrower concept earns a place', () => {
+      const plan = planField(
+        [candidate('P', 0.6), candidate('C', 0.7)],
+        context({C: ['P']}),
+        field(['P']),
+      )
+      expect(outcome(plan)).toEqual({
+        tags: ['C:added:band 1'],
+        removed: ['P:specificity:C'],
+        overLimit: false,
+      })
+    })
+
+    it('removes an existing broader tag when the field also holds its narrower one, unless kept', () => {
+      const candidates = [candidate('P', 0.6), candidate('C', 0.5)]
+      const ctx = context({C: ['P']})
+      expect(outcome(planField(candidates, ctx, field(['P', 'C'])))).toEqual({
+        tags: ['C:kept:existing'],
+        removed: ['P:specificity:C'],
+        overLimit: false,
+      })
+      const kept = planField(
+        candidates,
+        ctx,
+        field(['P', 'C']),
+        DEFAULT_SELECTION_RULES,
+        options({existingTags: 'keep'}),
+      )
+      expect(outcome(kept).tags).toEqual(['P:kept:existing', 'C:kept:existing'])
+    })
+
+    it("keeps an existing broader tag when its narrower concept doesn't earn a place", () => {
+      const plan = planField(
+        [
+          candidate('A', 0.9),
+          candidate('B', 0.8),
+          candidate('X', 0.7),
+          candidate('P', 0.6),
+          candidate('C', 0.5),
+        ],
+        context({C: ['P']}),
+        field(['P']),
+      )
+      expect(outcome(plan).tags).toEqual([
+        'P:kept:existing',
+        'A:added:band 1',
+        'B:added:band 1',
+        'X:added:band 1',
+      ])
+    })
+  })
+
+  describe('sticky marks', () => {
+    it('keeps a sticky tag however weak, first, and bumps others instead', () => {
+      const plan = planField(
+        [candidate('S', 0.1), candidate('E', 0.3), candidate('A', 0.8), candidate('B', 0.7)],
+        context(),
+        field(['S', 'E'], {limit: 2, sticky: new Set(['S'])}),
+      )
+      expect(outcome(plan)).toEqual({
+        tags: ['S:kept:sticky', 'A:added:band 1'],
+        removed: ['E:field-full'],
+        overLimit: false,
+      })
+    })
+
+    it('drops an existing tag that sits beside a sticky one', () => {
+      const plan = planField(
+        [candidate('S', 0.6), candidate('C', 0.5)],
+        context({C: ['S']}),
+        field(['S', 'C'], {sticky: new Set(['S'])}),
+      )
+      expect(outcome(plan)).toEqual({
+        tags: ['S:kept:sticky'],
+        removed: ['C:specificity:S'],
+        overLimit: false,
+      })
+    })
+
+    it('never proposes a concept beside a sticky tag', () => {
+      const plan = planField(
+        [candidate('S', 0.3), candidate('C', 0.9)],
+        context({C: ['S']}),
+        field(['S'], {sticky: new Set(['S'])}),
+      )
+      expect(outcome(plan).tags).toEqual(['S:kept:sticky'])
+    })
+
+    it('ignores a sticky mark on a term the field no longer holds', () => {
+      const plan = planField([candidate('X', 0.8)], context(), field([], {sticky: new Set(['X'])}))
+      expect(outcome(plan).tags).toEqual(['X:added:band 1'])
+    })
+
+    it('adds nothing when sticky tags alone fill the field, and removes nothing', () => {
+      const plan = planField(
+        [candidate('S1', 0.2), candidate('S2', 0.2), candidate('A', 0.9)],
+        context(),
+        field(['S1', 'S2'], {limit: 1, sticky: new Set(['S1', 'S2'])}),
+      )
+      expect(outcome(plan)).toEqual({
+        tags: ['S1:kept:sticky', 'S2:kept:sticky'],
+        removed: [],
+        overLimit: true,
+      })
+    })
+  })
+
+  describe('excluded marks', () => {
+    it('never proposes an excluded term, not even as the minimum tag', () => {
+      const plan = planField(
+        [candidate('A', 0.9), candidate('B', 0.3)],
+        context(),
+        field([], {excluded: new Set(['A'])}),
+      )
+      expect(outcome(plan).tags).toEqual(['B:added:minimum'])
+    })
+
+    // Applying an excluded term clears its exclusion (`./marks`), so a field
+    // shouldn't hold one. If a stale mark survives, it changes nothing.
+    it('ignores a stale exclusion on a term the field holds', () => {
+      const plan = planField(
+        [candidate('A', 0.9)],
+        context(),
+        field(['A'], {excluded: new Set(['A'])}),
+      )
+      expect(outcome(plan).tags).toEqual(['A:kept:existing'])
+    })
+  })
+
+  describe('run options', () => {
+    it("keeps every existing tag with 'keep', adding only into free room", () => {
+      const candidates = [candidate('E1', 0.2), candidate('E2', 0.1), candidate('A', 0.9)]
+      const full = planField(
+        candidates,
+        context(),
+        field(['E1', 'E2'], {limit: 2}),
+        DEFAULT_SELECTION_RULES,
+        options({existingTags: 'keep'}),
+      )
+      expect(outcome(full).tags).toEqual(['E1:kept:existing', 'E2:kept:existing'])
+      expect(full.removed).toEqual([])
+
+      const roomy = planField(
+        candidates,
+        context(),
+        field(['E1', 'E2']),
+        DEFAULT_SELECTION_RULES,
+        options({existingTags: 'keep'}),
+      )
+      expect(outcome(roomy).tags).toEqual([
+        'E1:kept:existing',
+        'E2:kept:existing',
+        'A:added:band 1',
+      ])
+    })
+
+    it("adds only Strong matches with 'strong', and no minimum tag", () => {
+      const strong = options({matches: 'strong'})
+      const some = planField(
+        [candidate('A', 0.6), candidate('B', 0.5)],
+        context(),
+        field(),
+        DEFAULT_SELECTION_RULES,
+        strong,
+      )
+      expect(outcome(some).tags).toEqual(['A:added:band 1'])
+
+      const none = planField(
+        [candidate('B', 0.5), candidate('C', 0.3)],
+        context(),
+        field(),
+        DEFAULT_SELECTION_RULES,
+        strong,
+      )
+      expect(none.tags).toEqual([])
+    })
+  })
+
+  describe('a single-reference field (limit 1)', () => {
+    const single = (existing: string[] = []) => field(existing, {limit: 1})
+
+    it('replaces the held term with a stronger match when re-evaluating', () => {
+      const plan = planField([candidate('E', 0.3), candidate('A', 0.8)], context(), single(['E']))
+      expect(outcome(plan)).toEqual({
+        tags: ['A:added:band 1'],
+        removed: ['E:field-full'],
+        overLimit: false,
+      })
+    })
+
+    it("keeps the held term with 'keep'", () => {
+      const plan = planField(
+        [candidate('E', 0.3), candidate('A', 0.8)],
+        context(),
+        single(['E']),
+        DEFAULT_SELECTION_RULES,
+        options({existingTags: 'keep'}),
+      )
+      expect(outcome(plan).tags).toEqual(['E:kept:existing'])
+    })
+
+    it("replaces the held term only with a Strong match with 'strong'", () => {
+      const plan = planField(
+        [candidate('E', 0.3), candidate('A', 0.5)],
+        context(),
+        single(['E']),
+        DEFAULT_SELECTION_RULES,
+        options({matches: 'strong'}),
+      )
+      expect(outcome(plan).tags).toEqual(['E:kept:existing'])
+    })
+
+    it("tags an empty field with its best match with 'any', but not with 'strong'", () => {
+      const candidates = [candidate('A', 0.3)]
+      expect(outcome(planField(candidates, context(), single())).tags).toEqual(['A:added:minimum'])
+      expect(
+        planField(
+          candidates,
+          context(),
+          single(),
+          DEFAULT_SELECTION_RULES,
+          options({matches: 'strong'}),
+        ).tags,
+      ).toEqual([])
+    })
+  })
+
+  it('refuses a limit that is not a whole number of at least one', () => {
+    expect(() => planField([], context(), field([], {limit: 0}))).toThrow(RangeError)
+    expect(() => planField([], context(), field([], {limit: 1.5}))).toThrow(RangeError)
+  })
+})
+
+describe('isCandidateConcept', () => {
+  const concept = (top: boolean, hasNarrower: boolean) => ({top, hasNarrower})
+
+  it("by default ('leaves'), leaves out a top concept with narrower concepts, and only that", () => {
+    expect(isCandidateConcept(concept(true, true), rules())).toBe(false)
+    expect(isCandidateConcept(concept(true, false), rules())).toBe(true)
+    expect(isCandidateConcept(concept(false, true), rules())).toBe(true)
+  })
+
+  it("leaves out every top concept with 'never', the research's rule", () => {
+    expect(isCandidateConcept(concept(true, false), rules({topConcepts: 'never'}))).toBe(false)
+    expect(isCandidateConcept(concept(false, false), rules({topConcepts: 'never'}))).toBe(true)
+  })
+
+  it("leaves out no concept with 'always'", () => {
+    expect(isCandidateConcept(concept(true, true), rules({topConcepts: 'always'}))).toBe(true)
   })
 })
