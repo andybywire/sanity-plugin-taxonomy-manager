@@ -1,0 +1,588 @@
+# Auto Tag, session 1: the first piece, the inventory, the decisions
+
+*2026-12-05. This answers [`kickoff-prompt.md`](kickoff-prompt.md). Nothing has been built and
+nothing is committed. **No semantic searches were spent.** Every measurement below came from a
+plain GROQ query, a CLI read, or offline arithmetic over `evidence/`. Andy's answers are
+recorded in the next section. Where an answer differs from what I recommended, the decision's
+own section has been updated to match.*
+
+## Andy's answers (2026-12-05)
+
+| Decision | Answer |
+|---|---|
+| D0. v1's scope | **As written:** the tagger plus Scenarios 2 and 1; Scenario 3 in a later release |
+| First piece: the broader relation | **Every broader**, not just the first |
+| D1. The dev corpus | **Write a new corpus** for dev. The projection change still waits for a go-ahead |
+| D2. Settings unreadable | **Warn and let the user proceed.** Embedding status shows as unknown, and anything missing from the results is reported after the run |
+| D3. The score record | **A scheme record as well as concept records.** **Two `skos`-prefixed types** (Andy), not one type with a `kind`: **`skosConceptAutoTag` and `skosConceptSchemeAutoTag`** (confirmed) |
+| D4. Field configuration | **In the filter helper**, beside `expanded` and `browseOnly` |
+| D5. No readable `Rule.max` | **Use the selection rules' cap, and say so** in the panel |
+| D6. The strength scale | **Changed: two tiers only.** "Strong match" (green fill) and "Good match" (green outline), for matches that clear a band. No chip below a band, including on tags already present. **Chips mark only what the selection picks.** The controls are labeled to match: **"Find matches"**, **"Refresh matches"**, **"Apply strong matches"** and **"Apply all matches"** |
+| D7. Staging | **The Release writer first**, then the review screen |
+| D8. The old suggestions | **Removed right after the golden test**, as piece 2 |
+| D9. How pieces land | **A stream issue with a sub-issue per piece**, each piece a PR into the feature branch |
+| D10. Existing tags | **Removed only when bumped** by a stronger candidate for a full slot |
+| D11. Top concepts | **Leaf top concepts only** by default. Configurable |
+| D12. Calibration | **Hold the values until the user recalibrates.** Floor rule: **the pass's lowest raw score, rounded down to one decimal** |
+
+## Where things stand
+
+- **The branch is current.** `feat/embeddings-tagging` already contains `main` through 6.4.5
+  (`098b7e9`), so no merge was needed. The gate is green: 56 test files and 701 tests, with
+  typecheck, build and lint all clean. The branch is 93 commits ahead of `origin`, so it has to
+  be pushed before any PR can target it. Pushing is yours.
+- **The golden test can pass as specified.** The prototype's `tagCorpus`, run on
+  `v5-matrix.json` with the config from `v5-tags.json`, reproduces all 73 documents exactly:
+  the same concepts, in the same order and slots, with scores equal to four places.
+- **Embeddings are on in dev and `ready`, but only concepts are embedded.** The projection is
+  `{ _type == "skosConcept" => { prefLabel, definition, scopeNote, example } }`. No article is
+  in the index, so forward scoring has nothing to score.
+- **dev's content is too thin to calibrate on.** It has 5 published articles, all
+  history/anthropology, and 5 title-only `post` documents with no schema. There are 155 concepts
+  in 12 schemes. The largest scheme has 25 concepts; 50 concepts have a definition and 9 an
+  example.
+- **dev's searches come out of the site's quota.** The dev project (`zw90ihi2`) is in the same
+  organization (`oeEZWzWpk`) as the consulting site's project, and the `embeddings-reads` quota
+  is per organization. 20 reads have been used so far this month.
+
+## 1. The first piece: the golden test
+
+**I recommend it as the kickoff describes it**, with the shape choices below. Nothing in the
+code suggests a better first piece. It is the only piece with no seam decisions in it, and it
+fixes the vocabulary everything after it uses: score, band, slot, tier.
+
+**What it is.** Port the prototype's selection into `src/core/autoTag/`, a folder the way
+`core/tree/` is. Its test proves that, given `evidence/v5-matrix.json` and the config in
+`evidence/v5-tags.json`, the port reproduces v5's tags exactly.
+
+**Shape**
+
+- **Two modules.** The prototype mixes the score scale into the selection config; these keep
+  them apart.
+  - `scale.ts` holds `anchored(raw, self, floor)`. The floor comes from calibration. It is not a
+    selection rule, so it stays out of the selection config.
+  - `selection.ts` holds `selectTags(candidates, context, rules)` for one document, where
+    candidates are `{concept, score}` on the anchored scale. Beside it, a thin
+    `tagMatrix(matrix, floor, rules)` serves the golden test now and the scheme pass later.
+- **Configurable from the start.** `SelectionRules` is `{bands, minimum, specificity}`.
+  `DEFAULT_SELECTION_RULES` holds the research's values: 3 tags at ≥ 0.45, then 3 more at
+  ≥ 0.54, at least one tag, and the narrower concept wins. A pure validator returns problems
+  (a band minimum that falls, a count below one) instead of throwing deep inside selection, so
+  a configuration UI can show what is wrong.
+- **Two prototype options are dropped: `ruleOfN` and `combine`.** Neither was used from v2 on.
+  The prototype throws if `ruleOfN` is set, and keeps `combine` only to reproduce old runs.
+  Leaving them out means nobody has to learn options that do nothing.
+- **The broader relation is every broader, not just the first.** The type is
+  `broaderOf: ReadonlyMap<string, readonly string[]>`. v5's matrix records one parent per
+  concept, so the golden test passes either way. SKOS has no "first" broader, and polyhierarchy
+  is still open, so the type shouldn't close the question. **Decided: every broader.**
+- **Slots are structured values, not strings.** A slot is `{kind: 'band', band: 1}` or
+  `{kind: 'minimum'}`, with kinds for existing and sticky tags added later. The golden test maps
+  them to v5's `'band 1'` and `'minimum'`.
+- **The evidence stays frozen where it is**, rather than being copied into `src/`. *Corrected
+  while building it:* I had planned to read it with `fs`, but this project has no Node types, so
+  that fails typecheck. The test imports the JSON instead, which TypeScript 5.9 allows here
+  because `module: preserve` implies `resolveJsonModule`.
+- **Each rule also gets small hand-built fixtures**, because the golden test proves the whole
+  and not the parts. Covered: a score exactly on a band edge, the fill stopping at the first
+  miss, specificity's re-fill, and the minimum tag never landing beside another tag.
+
+**What v5 exercises, measured.**
+
+| Rule | In v5 |
+|---|---|
+| Band 1 | 190 tags |
+| Band 2 | 29 tags |
+| The six-tag cap | 8 documents at the cap |
+| The minimum tag | 6 documents |
+| Specificity | changes the tags of 19 documents |
+
+**What v5 doesn't exercise:** existing (author) tags, sticky tags, exclusions, field limits and
+single-reference fields. Those make up piece 2, because the direction changes their meaning from
+the prototype's (D10).
+
+**Not in this piece:** calibration, the strength tiers, the chunker. Each is pure and follows in
+phase 1.
+
+## 2. Inventory by scenario
+
+For each scenario: **inputs** (what Auto Tag asks the user), **checks** (what it confirms
+before it runs), and **outputs** (what it shows). No layouts.
+
+### Scenario 2: Scheme
+
+**Inputs**
+
+- **Which document types to tag.** The choices are the types with a field bound to this scheme
+  and Auto Tag on. Where a type has more than one such field, also which field.
+- **Which documents:** all of them, only untagged ones, or only those changed since the last
+  run.
+- **Existing tags:** re-evaluate them, so a stronger match may bump one, or only fill empty
+  slots.
+- **Single-reference fields:** whether to replace an existing tag. If so, only with a strong
+  match, or always.
+- **Selection rules and bands.** They show their defaults, or this scheme's calibration, and
+  they are editable if they are set per scheme (D4).
+- **Where to stage the changes:** a Release (a new one with a title, or an existing one) or the
+  review screen (D7).
+- **Recalibration**, when a calibration already exists: keep the current floor and bands, or
+  re-derive them from this pass (D12).
+- **Confirming the cost.**
+
+**Checks**
+
+- Auto Tag is on in the plugin config.
+- Embeddings are enabled, with status `ready`, not `updating` or `error`.
+- **The projection fits.** It must embed `skosConcept`, since the self-match needs each
+  concept's own document in the results. It must embed each type offered, and must leave the
+  score record out. A type the projection doesn't embed can't be selected, and shows a
+  configuration message instead.
+- **Each field:** whether it is an array or a single reference, its `Rule.max`, and whether it
+  is read-only.
+- **The concepts.** Each has a `prefLabel`, which is already required. Concepts without a
+  definition or an example are listed: they get poorer results, but they aren't blocked.
+  Whether top concepts are candidates is D11.
+- **Fingerprints:** which concepts and documents changed since the last run. Unchanged ones are
+  skipped.
+- **The cost:** estimated searches, one per concept queried, against the per-run cap.
+- **When staging to a Release:** that Releases can be used here, and which documents already
+  have a version in the target release. Creating a version isn't idempotent.
+- **Documents with drafts:** the seed is the draft. Say so, because the draft's content then
+  goes into the release.
+
+**Outputs**
+
+- **Progress:** searches spent, against the estimate.
+- **Calibration:** the floor and each band's threshold, with the share of pairs above each. On
+  a recalibration, the previous values beside them.
+- **Per document:** tags added, tags bumped (and what bumped them), tags kept, each with its
+  strength tier. Also documents left unchanged, and documents where the field's limit kept a
+  tag out.
+- **Summary:** documents changed, tags added and removed, concepts that tagged nothing, and
+  documents left with only their minimum tag.
+- **Problems:** concepts skipped for having no self-match (for example, one created moments ago
+  and not yet embedded), and documents that failed to write.
+- **Where the changes went:** the release, or the review screen.
+
+### Scenario 1: Resource
+
+**Inputs**
+
+- **Find matches**, when there are none. **Refresh matches**, when the document's or a concept's
+  fingerprint has changed.
+- **Apply strong matches**, when some are Strong. **Apply all matches**, when there are any. The
+  chips mark only what the selection picks, so both apply chips and stay within the field's
+  limit and the selection rules (D6).
+- **Per term**, where Auto Tag is on: apply or remove it (today's click), and mark it sticky.
+- **Confirming the cost.** A typical document costs about 16 searches, and at most about 40. A
+  confirm on every Find matches may be too much friction. One option is to show the estimate on
+  the control and confirm only above a threshold. Your call when you design it.
+
+**Checks**
+
+- Auto Tag is on for this field and in the plugin.
+- **The scheme is calibrated**, meaning a Scenario 2 pass has run. I recommend making this
+  required. Without it there is no floor to anchor scores to, and the research's 4.9 belongs to
+  another index. The message tells the user to run the scheme pass first.
+- The document's type is embedded, and embeddings are `ready`.
+- **The document's fingerprint against the stored one.** If unchanged, matches come from stored
+  scores and cost no searches.
+- **Embedding lag.** Sanity's docs say an edit can take up to about a minute to reach the
+  index, so scoring right after an edit scores the old text. Check `_updatedAt`, then wait or
+  warn.
+- **Which version is scored:** the draft the form shows, since drafts are embedded in their own
+  right. Whether release versions are embedded at all is unmeasured.
+- **The content fields have text to chunk.** The over-query rule applies: when the chunk
+  queries plus the shortlist would cost at least as much as the concepts in play, every concept
+  is scored forward instead.
+- The field's `Rule.max` and current count, whether it is an array or a single reference, and
+  whether it is read-only.
+- Exclusions and sticky marks, from the records. A removed term is never proposed again.
+
+**Outputs**
+
+- **Strength chips on terms in the tree:** "Strong match" and "Good match", only on the concepts
+  the selection picks into a band slot (D6). The tree also shows which terms are applied and
+  which are sticky.
+- **A stale state** when a fingerprint has changed.
+- **Searches:** what the action will cost, and what it spent.
+- **After Apply strong matches or Apply all matches:** what was added, and what a limit held
+  back.
+- **Problems:** not configured, type not embedded, scheme not calibrated, a concept skipped.
+
+### Scenario 3: Concept
+
+**Inputs**
+
+- **Run for this concept**, when it is new or its text has changed.
+- **Which scheme's calibration and fields**, when the concept is in more than one scheme. Its
+  fields are those bound to any scheme that lists it.
+- **Over a field's limit:** bump the lowest-scoring auto tag (never a sticky one) or leave the
+  document out. Chosen per document in review.
+- **Where to stage**, as in Scenario 2.
+
+**Checks**
+
+- **The concept's fingerprint has changed** since its last run. If it hasn't, there is nothing
+  to do and nothing to spend.
+- **Which version of the concept is the query, published or draft.** The self-match must come
+  from that same version's own document, and a draft concept is a separate document in the
+  index. Unmeasured.
+- Calibration, embeddings readiness and the projection, as in Scenario 2.
+- **The cost:** one search.
+
+**Outputs**
+
+- Documents it would tag, each with its strength tier.
+- Documents where it would bump another tag, and which tag.
+- Documents where re-evaluation would remove it, because its text changed and its score dropped.
+- Documents over a field's limit, with the choice above.
+- **A governance preview:** "would tag N, bump M, drop K".
+- Where the changes were staged.
+
+## 3. Decisions that block later pieces
+
+Each has a recommendation. **Seam** marks the ones the ground rules make yours.
+
+### D0. v1's scope
+
+The direction assumes v1 is the calibrated tagger passing the golden test, plus Scenarios 2
+and 1, with Scenario 3 in a later release. You didn't answer this one. **I recommend confirming
+it as written.** The plan below follows it.
+
+### D1. The dev corpus and its projection
+
+**The corpus.** Two options:
+
+- **(a) Write a corpus for dev.** About 60 to 80 articles with Portable Text bodies broken by
+  headings, 2,000 to 6,000 characters each, enough to exercise the chunker. They would be in a
+  domain dev already covers (Educational Resources, history and anthropology), with a scheme of
+  about 40 concepts that have genus–differentia definitions and examples. I draft them; you
+  review the vocabulary. The content becomes dev's own, and it is a corpus independent of the
+  site, which is the reproducibility test the README asks for.
+- **(b) Copy in the site's 73 pieces and its Topic scheme**, from an export you make. Results
+  could be compared with v5. But it isn't an independent test, it needs the site's data read
+  (by you), and dev is a **public** dataset (`aclMode: public`), so anyone could read the copy.
+
+**I recommend (a).** The golden test already proves the port faithful to v5, and stream 1
+already measured how two indexes of the same content compare (rank correlation 0.95 to 0.97).
+
+**The projection.** Make it type-conditional: concepts as now, plus
+`_type == "article" => { title, shortDescription, body }`. Two things to measure first: whether
+a projection can flatten Portable Text, and what the index actually embeds. The first search's
+`_embeddings` metadata shows the second. Changing the projection triggers a re-embed, which is
+free (`embeddings-writes`), and a short `updating` window. It is a write to the dataset's
+settings, so it needs your go-ahead, or you can run
+`sanity datasets embeddings enable dev --projection='…'` yourself.
+
+**The cost of developing on it.** A scheme pass costs one search per concept, about 40 here.
+Calibration work will need several passes. Expect roughly 200 to 400 reads across phases 2 and
+3, each stated before it runs.
+
+### D2. A readiness check that spends no searches
+
+**Found: the settings endpoint answers it, at no cost.**
+`GET /projects/:projectId/datasets/:name/settings/embeddings` returns
+`{enabled, projection, status}`. From the Studio, that is
+`client.withConfig({useProjectHostname: false}).request(…)`.
+
+**Deciding whether a type is embedded**, without parsing GROQ in the plugin: run the projection
+as an ordinary query against one document of each candidate type,
+`*[_type == $type][0] <projection>`. An empty object means the type isn't embedded. The same
+evaluation also yields the document fingerprint (D3).
+
+**Three things to measure before relying on it:**
+
+1. Whether an editor, and not only an administrator, may read the settings endpoint. If not,
+   the check reports "unknown" and lets the user go on with a warning. **Decided:** a run is
+   allowed, and concepts or documents missing from the results are reported afterward.
+2. Whether GROQ accepts the projection string inside a regular query.
+3. Whether an empty projection result really means "not embedded". The docs say types left out
+   of a conditional projection aren't embedded. Confirming it costs one or two searches, in
+   phase 2.
+
+### D3. The score record (seam)
+
+**Two types, following the plugin's `skos` prefix (Andy).** One record per concept and one per
+scheme. Concept and scheme ids are distinct UUIDs, so both use the id `autoTag.<owner's
+published id>`, and the type tells them apart. Sanity's docs say any id containing a dot is
+private in a public dataset, so scores stay out of anonymous reads. How the `published` and
+`drafts` perspectives treat a prefix other than `drafts.` is undocumented, so that needs
+measuring.
+
+**Names: `skosConceptAutoTag` and `skosConceptSchemeAutoTag` (confirmed).** Each names the
+feature that owns the record, and they match the `autoTag` config key and id prefix. The
+alternatives considered:
+
+- `skosConceptData` misleads, because the concept's data is `skosConcept` itself.
+- `skosConceptTagScores` undersells the decisions the record also holds, and
+  `skosConceptSchemeTagRules` undersells the calibration.
+- `skosConceptRecord` says nothing about what is recorded.
+
+**One caution about the prefix:** anything that later treats `skos*` types as SKOS classes,
+such as a JSON-LD export or a `_type match "skos*"` filter, has to leave these two out.
+
+**Fields.**
+
+| Field | Holds |
+|---|---|
+| `concept` | The concept's published id, as a **string, not a reference** (see below) |
+| `queryFingerprint`, `self`, `scoredAt` | What was queried, its self-match, and when |
+| `scores[]` | `{doc, raw, docFingerprint}` per document, with `doc` as a string id |
+| `decisions[]` | `{doc, kind: 'excluded' \| 'added' \| 'sticky', at}` |
+
+- **Why strings and not references.** A reference would make Stats and Tagged Resources count
+  the record as a tagged resource, since both use `references()`. A strong reference would also
+  stop anyone deleting the concept, and every scored document would list the record as
+  referencing it.
+- **Raw scores, not anchored ones.** Anchoring needs a scheme's floor, and a concept can sit in
+  two schemes, so scores are anchored when they are read.
+- **A per-scheme record, which adds to the direction (agreed).** It holds calibration (floor,
+  thresholds, the share of pairs above each, when, how many pairs) and any rule overrides
+  (D4), in its own type (see Names above).
+- **Decisions could also carry the field's path.** That is cheap insurance without per-field
+  records. It is optional, since you ruled out per-field records.
+
+**The size bound.** Keep **each document's** top 12 concept scores (the README's "top dozen or
+so"), not each concept's top K documents. A concept-side bound can drop a document's best
+concept, which the minimum tag and re-evaluation both need. In the worst case, a hub concept
+holds one entry per document in scope, about 1 MB for 10,000 documents. Records could be split
+into pages if that ever matters. Calibration needs the full matrix only in memory during a pass,
+so the full matrix is never stored.
+
+**Fingerprints.**
+
+- **A concept's** is a hash of the exact query text sent. Any change to the fields, their order
+  or the recipe then re-queries the concept.
+- **A document's** is a hash of its projection output, which is what the index embeds. With no
+  projection, it falls back to the whole document minus system fields and tag fields.
+- **The self-match doubles as a canary.** Store `self` and compare it on each query. A move
+  beyond run-to-run noise (0.002 in the research) means Sanity has changed its embedding model,
+  and recalibration is the answer.
+
+**Gating.**
+
+- The type is registered only when `taxonomyManager({autoTag: …})` is set.
+- It stays out of the create menus through `newDocumentOptions`, as the concept template
+  already does.
+- It stays out of search through `__experimental_omnisearch_visibility: false`. To measure.
+- It stays out of the projection: readiness warns when a projection would embed it, for example
+  when there is no projection or it isn't type-conditional.
+- **Structure is the open part.** The plugin's own tool lists only schemes and concepts. But a
+  default `structureTool()` lists every document type, and Studio has no schema flag to hide
+  one. Measure it in dev, which runs the default structure tool. If the type shows up, document
+  the one-line structure filter, or find Studio's own convention.
+
+### D4. The configuration surface (seam)
+
+**Found: Scenario 2 can only see configuration the schema exposes.** Scenario 2 lists the
+fields bound to a scheme by walking the schema with `useSchema()`. Props passed through a
+wrapper component are invisible to that walk; that is how dev passes `semanticSearch` today:
+`components: {field: (props) => <ReferenceHierarchyInput {...props} semanticSearch={…} />}`.
+Even the field's scheme is hidden today, inside the filter's closure.
+
+**Field options.** I recommend putting them in the filter helper, beside `expanded` and
+`browseOnly`: `schemeFilter({schemeId: 'f3deba', autoTag: {contentFields: ['body']}})`.
+`autoTag: true` takes the defaults; Auto Tag is off when `autoTag` is absent.
+
+- The helper attaches its options to the function it returns. The walk can then read
+  `schemeId` and `autoTag` without calling the filter, and the input reads them from the
+  resolved result, as it already reads `browseOnly`.
+- It is additive, and `branchFilter` works the same way.
+- **The alternative is field `options.autoTag`.** That is Sanity's convention, but `defineField`
+  types `options` for reference and array fields, so unknown keys are rejected without module
+  augmentation. And an array's filter lives on its member, while `options` would sit on the
+  field.
+
+**Plugin options.** `taxonomyManager({autoTag: {rules?, searchCap?}})`. Setting `autoTag`
+turns the feature on, which registers the record type and the panels. `rules` holds project-wide
+defaults for the bands and selection rules.
+
+**Per scheme or project-wide: both, layered.** Defaults come from the plugin config.
+Calibration and any overrides are per scheme, kept in the scheme's record (D3) and edited in the
+scheme's Auto Tag panel. That follows your lean toward per scheme, with project-wide defaults so
+a developer can set house rules once.
+
+**Scope:** in v1 the walk covers top-level fields of document types. Fields nested in objects
+or arrays wait.
+
+**Not blocking:** whether the concept query's field order matters. Your order is example, label,
+definition, scope note. The research combined all four into one query, where order may not
+matter. Testing it costs a full pass per ordering, about 40 searches each on dev.
+
+### D5. Reading `Rule.max`
+
+**Found: there is no public API for it.** `sanity` exports neither its `Rule` class nor
+`normalizeValidationRules`. `@sanity/types` declares `Rule._rules`, where
+`{flag: 'max', constraint}` lives, as `@internal` and deprecated.
+
+**I recommend a pure reader in the core, written defensively:**
+
+- A number is the limit.
+- A field reference, a nested `all` or `either`, a function it can't evaluate, or anything else
+  it can't read means "no limit found". The panel says so, and the selection rules' cap applies
+  (six by default). **Decided.**
+- A single-reference field's limit is 1, from its kind.
+
+**Measure first** what a compiled field's `validation` holds by the time `useSchema()` returns
+it: an array of `Rule` instances, or the original function. dev's `topics` field
+(`rule.required().max(2)`) is the test case.
+
+### D6. The strength scale (seam)
+
+**Decided (Andy): two tiers, shown only on matches that clear a band.**
+
+| Tier | Scores | Chip |
+|---|---|---|
+| **Strong match** | at or above the highest band's minimum (0.54 by default) | green fill |
+| **Good match** | at or above the lowest band's minimum (0.45) | green outline |
+| *no chip* | below every band | nothing |
+
+A score below every band carries no recommendation of any kind. That holds for a tag already on
+the document (an author's low-scoring tag, or a minimum tag) as well as for a candidate.
+
+- The tiers are still the bands, so there are no new numbers to calibrate, and a recalibration
+  moves the tiers with the bands.
+- Configuring more than two bands still gives two tiers.
+- **Chips mark only what the selection picks (Andy).** A chip goes on a concept the selection
+  puts in a band slot, tiered by its score. A concept that clears a band but loses out (to a
+  full field, or to a narrower concept) carries no chip. Neither does a minimum tag, which sits
+  below every band.
+- **The controls use the same words (Andy):**
+  - "Apply strong matches" applies the Strong chips.
+  - "Apply all matches" applies every chip.
+  - "Find matches" and "Refresh matches" replace "Generate" and "Refresh recommendations".
+
+  Because chips follow the selection, both apply controls stay within the field's limit and
+  the selection rules without any further logic.
+- In v5's matrix, 3.5% of pairs are Strong and the next 10.2% are Good.
+
+### D7. The write path for staging, and the review screen (seam)
+
+**A pure plan first.** For each document it records the field, the tags before and after, the
+seed (draft or published), and the reasons (scores and tiers). Two writers consume it, through a
+new port member, `useApplyTagPlan`.
+
+**The Release writer.**
+
+- For each document, first check whether it already has a version in the target release.
+- If it has none, create one with `sanity.action.document.version.create`, seeded from the
+  draft if there is one and from published otherwise, with the new tags applied to the seed.
+- If it has one, edit that version with `sanity.action.document.edit`.
+- This deliberately differs from the structural planners, which seed from published
+  (ADR 0005 and ADR 0008).
+
+**The review screen.**
+
+- **Proposals are derived, not stored.** They are the stored scores and the rules, applied to
+  the current tags, so the screen can be rebuilt at any time for nothing.
+- **Accepting** writes the field with `sanity.action.document.edit` on the draft. That creates
+  the draft from published if needed, as the form would.
+- **Rejecting** records an exclusion in the concept's record.
+- **The document opens in the adjacent pane**, which is a job for the pane router, as
+  `ConceptDetailLink` already does.
+
+**Which first.** I recommend the Release writer, since dev can create releases and Studio's
+release view then serves as the review for free. The review screen follows right after. Both
+belong in v1, since Releases are a paid feature on most plans. How to detect whether Releases can
+be used, without trying, waits on your question to Sanity.
+
+**ADR 0008's two choices.** The seed is the draft, as the direction says. Stats in the drafts
+view says nothing new for now; instead, the run's output names the release.
+
+### D8. Removing the old suggestions (seam, breaking)
+
+**What goes:**
+
+- the `semanticSearch` prop on both inputs
+- **`TreeView`'s `conceptRecs` and `recsError` props.** `TreeView` is a public export, so these
+  are breaking too, and the direction's list doesn't name them
+- the types `SemanticSearchConfig` and `ConceptRecommendation`
+- `useSemanticRecommendations`: the hook, the port member, and the adapter's implementation
+- `core/semanticRecommendations` and `core/tree/annotateRecommendations`
+- `recommended` on tree nodes, and the chip it draws (`ConceptSelectLink`, `ConceptDetailLink`,
+  `useSelectedStyle`)
+- `FakeDataPort`'s support for it
+- dev's two `semanticSearch` fields
+- ADR 0002, marked superseded, and ADR 0001's list of port members, updated
+
+**What stays:** `hasMatchingDescendant`, which `revealSelected` also uses.
+
+**When:** second, as its own PR, right after the golden test.
+
+- That is before anything touches `HierarchyInput` or the tree's chips, so Scenario 1 builds on
+  a clean input instead of working around the old path.
+- It is before new port members, so the port and the fake shrink before they grow.
+
+It is one `feat!:` commit with a `BREAKING CHANGE:` footer. It ships when the branch merges,
+in one major release with Auto Tag.
+
+### D9. How pieces land
+
+- **Issues.** One issue for the stream, assigned to you, with an issue per piece as its
+  sub-issues.
+- **Each piece:** a branch named `<type>/<issue#>-<slug>` off `feat/embeddings-tagging`, a PR
+  into it, a merge commit, and `Closes #<piece>` in every commit body.
+- **When issues close.** GitHub closes an issue only when the closing commit reaches the default
+  branch. So the piece issues stay open until the feature branch merges to `main`, which is when
+  the feature ships anyway. Their changelog lines appear then too.
+- **Commit types.** `test:` or `refactor:` for core pieces that change nothing public, `feat:`
+  for user-facing ones, and `feat!:` for the removal. They all go out in one release at the
+  final merge.
+- **The branch needs a push** before the first PR.
+
+### D10. Existing tags (found)
+
+**The direction changes what existing tags mean, compared with the prototype.** The prototype
+keeps every author tag and never bumps one. The direction re-evaluates existing tags and lets a
+stronger match bump one, unless it is sticky.
+
+**I recommend the research spec's incremental bump.** An existing tag that isn't sticky stays
+unless a candidate outscores it for a full slot; it is never removed just for scoring below a
+band. That keeps an author's confident low-scoring tag unless something clearly better needs the
+slot, and the sticky mark protects a tag absolutely. This is the core question of piece 2.
+
+### D11. Top concepts (found)
+
+**The research never let top concepts be candidates.** Its seven were grouping concepts with
+children. But dev has flat schemes: Audience is three top concepts with no children, and
+excluding them would leave nothing to tag with.
+
+**I recommend:** by default, a top concept with narrower concepts in the scheme is not a
+candidate, and a top concept with none is. Configurable.
+
+### D12. Calibration drift (found; it shapes the calibration piece)
+
+**Measured on v5's own matrix:** ≥ 0.45 covers 13.7% of pairs and ≥ 0.54 covers 3.5%, not the
+15% and 5% the bands were chosen for. The bands were set from the October spike and then held
+fixed while the vocabulary improved. Re-deriving them from v5's percentiles would give 0.443 and
+0.519. So percentile calibration is a moving target, and it moves as definitions get better.
+
+**Decided: calibrate on the first pass, then hold the values** until the user chooses to
+recalibrate. The panel shows what today's percentiles would give.
+
+**For the floor:** the spike's 4.9 sat 0.08 to 0.14 below the lowest raw score (4.98 then, 5.04
+in v5). **Decided rule:** the pass's lowest raw score, rounded down to one decimal, tested against
+both. Applied to v5's own matrix it gives 5.0, not 4.9. That doesn't touch the golden test,
+which takes v5's floor as given, but the calibration piece's test should expect 5.0.
+
+## 4. A short plan of pieces after the first
+
+This follows the phases in `auto-tag-direction.md`. The one change: its phase 1 is split, so the
+golden test (piece 1) lands before the existing-tag rules (piece 3), which need D10 settled.
+
+| Phase | Piece | Depends on | Searches |
+|---|---|---|---|
+| 0 | **2. Remove the old suggestions** (`feat!:`) | D8 | 0 |
+| 0 | Stream issue and sub-issues; push the branch (yours) | D9 | 0 |
+| 0 | The dev corpus and projection | D1, your go-ahead for the dataset writes | 0 |
+| 1 | **3. Existing tags:** author, sticky, exclusions, field limit, single-reference options | D10, D11 | 0 |
+| 1 | **4. Calibration and tiers:** floor and percentile bands from a matrix, strength tiers | D6, D12 | 0 |
+| 1 | **5. The chunker** for Portable Text (heading seams, paragraph splits, packing, ≤ 2,000 characters), shortlist ranking (the mean of the best two chunks), the over-query rule | none | 0 |
+| 2 | **6. The record type:** gating, ids, fingerprints | D3 | 0 |
+| 2 | **7. Readiness:** the settings read, evaluating the projection, the schema walk through the filter helpers, `Rule.max`, all measured in dev | D2, D4, D5 | 1–2 |
+| 2 | **8. Port members:** the forward query, the chunk query, reading and writing records, each checked with `explain=true` | D3 | one pass ≈ one per concept, stated first |
+| 3 | **Scenario 2**, after your UI design: the panel with readiness and the estimate; the pass (query, calibrate, write records); staging (the plan and the Release writer, then the review screen) | D7 | per pass, stated first |
+| 4 | **Scenario 1**, after its design: the dialog's controls, strength chips, sticky tags | Scenario 2's calibration | per document, stated first |
+| 5 | **Scenario 3** | | 1 per concept |
+| 6 | Validation on the dev corpus, user docs, an ADR | | |
