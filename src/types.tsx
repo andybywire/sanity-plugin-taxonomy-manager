@@ -33,12 +33,10 @@ export interface ChildConceptTerm {
    */
   pending?: boolean
   template?: PendingConcept['template']
-  /** True when this concept is among the current semantic recommendations. */
-  recommended?: boolean
   /**
-   * True when a descendant is recommended, or held by the field an input tree
-   * is choosing for: the row opens on load to show it, in a tree that starts
-   * collapsed. See `annotateRecommendations` and `revealSelected`.
+   * True when a descendant is held by the field an input tree is choosing for:
+   * the row opens on load to show it, in a tree that starts collapsed. See
+   * `revealSelected`.
    */
   hasMatchingDescendant?: boolean
   childConcepts?: ChildConceptTerm[]
@@ -61,12 +59,10 @@ export interface TopConceptTerm {
    */
   pending?: boolean
   template?: PendingConcept['template']
-  /** True when this concept is among the current semantic recommendations. */
-  recommended?: boolean
   /**
-   * True when a descendant is recommended, or held by the field an input tree
-   * is choosing for: the row opens on load to show it, in a tree that starts
-   * collapsed. See `annotateRecommendations` and `revealSelected`.
+   * True when a descendant is held by the field an input tree is choosing for:
+   * the row opens on load to show it, in a tree that starts collapsed. See
+   * `revealSelected`.
    */
   hasMatchingDescendant?: boolean
   childConcepts?: ChildConceptTerm[]
@@ -161,37 +157,6 @@ export interface ConceptSchemeDocument extends SanityDocument {
   }
 }
 
-/**
- * A semantic match score for a single concept, keyed by its published document id.
- * Produced by the recommendations seam and merged into the hierarchy tree by
- * `annotateRecommendations`. The GROQ `text::semanticSimilarity()` projection owns
- * this shape directly — no wrapper object, no document type.
- */
-export interface ConceptRecommendation {
-  conceptId: string
-  score: number
-}
-
-/**
- * Configuration for the input components' semantic term recommendations. When
- * provided, opening the tree browser scores concepts against the dataset's
- * embeddings (via `text::semanticSimilarity()`) using the current values of the
- * referenced fields, and annotates matching terms with a relevance score.
- *
- * Requires [dataset embeddings](https://www.sanity.io/docs/content-lake/dataset-embeddings)
- * to be enabled; without them the tree still renders, just without scores.
- */
-export interface SemanticSearchConfig {
-  /**
-   * Field names on the current document whose values are concatenated into the
-   * search query. Every listed field must hold a value when the tree is opened;
-   * empty fields surface a message in the tree view instead of scores.
-   */
-  fieldReferences: string[]
-  /** Maximum number of matching terms to return. Defaults to `3`. */
-  maxResults?: number
-}
-
 /** A concept picked in an input tree, as its row hands it up. */
 export interface PickedConcept {
   _ref: string
@@ -222,6 +187,4 @@ export interface TreeViewProps {
   selection?: InputSelection
   inputComponent?: boolean
   expanded?: boolean
-  conceptRecs?: ConceptRecommendation[]
-  recsError?: string | null
 }

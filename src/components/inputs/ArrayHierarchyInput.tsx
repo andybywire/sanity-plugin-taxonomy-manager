@@ -1,12 +1,6 @@
 import type {ArrayFieldProps} from 'sanity'
 
-import type {SemanticSearchConfig} from '../../types'
-
 import {HierarchyInput} from './HierarchyInput'
-
-type ArrayHierarchyInputProps = ArrayFieldProps & {
-  semanticSearch?: SemanticSearchConfig
-}
 
 /**
  * Input component that replaces Sanity's default array field input with a
@@ -31,19 +25,7 @@ type ArrayHierarchyInputProps = ArrayFieldProps & {
  *   by default instead of collapsed. A collapsed tree still opens the branches that hold the
  *   field's terms, so they are on screen.
  *
- * @param props - Standard Sanity `ArrayFieldProps` extended with an optional
- *   `semanticSearch` configuration object.
- * @param props.semanticSearch - Optional configuration for AI-assisted term
- *   recommendations. When provided, opening the tree browser scores `skosConcept`
- *   documents against the dataset's embeddings (`text::semanticSimilarity()`) and
- *   annotates matching taxonomy terms with a relevance score to help authors
- *   identify the most appropriate terms. Requires dataset embeddings to be enabled.
- * @param props.semanticSearch.fieldReferences - An array of field names from the
- *   current document whose values are concatenated and sent as the search query.
- *   All listed fields must contain values when the tree browser is opened; empty
- *   fields will display a message in the tree view rather than scores.
- * @param props.semanticSearch.maxResults - Maximum number of semantically matching
- *   terms to return. Defaults to `3`.
+ * @param props - Standard Sanity `ArrayFieldProps`.
  *
  * @example
  * Basic usage with a scheme filter:
@@ -114,43 +96,10 @@ type ArrayHierarchyInputProps = ArrayFieldProps & {
  * })
  * ```
  *
- * @example
- * AI-assisted recommendations via an embeddings index:
- * ```jsx
- * import {ArrayHierarchyInput, branchFilter} from 'sanity-plugin-taxonomy-manager'
- *
- * defineField({
- *   name: 'categories',
- *   title: 'Categories',
- *   type: 'array',
- *   of: [
- *     {
- *       type: 'reference',
- *       to: [{type: 'skosConcept'}],
- *       options: {
- *         filter: branchFilter({schemeId: 'f3deba', branchId: '25f826'}),
- *         disableNew: true,
- *       },
- *     },
- *   ],
- *   components: {
- *     field: (props) => (
- *       <ArrayHierarchyInput
- *         {...props}
- *         semanticSearch={{
- *           fieldReferences: ['title', 'description'],
- *           maxResults: 4,
- *         }}
- *       />
- *     ),
- *   },
- * })
- * ```
- *
  * @see {@link ReferenceHierarchyInput} for single-value `reference` fields
  * @see {@link schemeFilter} for filtering by a full concept scheme
  * @see {@link branchFilter} for filtering by a branch within a concept scheme
  */
-export function ArrayHierarchyInput(props: ArrayHierarchyInputProps) {
+export function ArrayHierarchyInput(props: ArrayFieldProps) {
   return <HierarchyInput {...props} componentName="ArrayHierarchyInput" />
 }

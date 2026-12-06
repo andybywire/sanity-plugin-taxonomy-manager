@@ -30,7 +30,6 @@ import {
   type ConceptVersions,
   conceptVersionsFromRows,
 } from '../core/versionStatus'
-import {useSemanticRecommendations} from '../hooks/useSemanticRecommendations'
 import type {DocumentConcepts} from '../types'
 
 /**
@@ -41,10 +40,8 @@ import type {DocumentConcepts} from '../types'
  * releases, and through `useChunkedListeningQuery` for the watches that pass
  * the ids on screen, which can outgrow one listener — scheme mutations replay
  * `core/mutations` plans onto `client.transaction()` while a concept move goes
- * through the Actions API (`client.action`), and recommendations run a
- * `text::semanticSimilarity()` GROQ query (`useSemanticRecommendations`). Watch
- * and mutation behavior matches the pre-port components; recommendations were
- * migrated off the deprecated Embeddings Index API in Stage 5.
+ * through the Actions API (`client.action`). Watch and mutation behavior
+ * matches the pre-port components.
  */
 
 // Content Releases API version — must be preserved on the mutation path.
@@ -369,5 +366,4 @@ export const studioDataAdapter: TaxonomyDataPort = {
   useWatchReleases,
   useWatchConceptUsage,
   useApplyConceptPlan,
-  useSemanticRecommendations,
 }

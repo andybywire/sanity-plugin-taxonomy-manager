@@ -139,9 +139,7 @@ export function ConceptDetailLink({
               the one thing on the row that says what kind of concept this is.
               A label is the most expendable thing here and the badge is among
               the least: the title is readable in the pane beside this one, and
-              on hover, while "top concept" and "orphan" appear nowhere else.
-              The same slot carries `recommended` in the browsers, which is
-              worth even less when it is the part that disappears. */}
+              on hover, while "top concept" and "orphan" appear nowhere else. */}
           <Flex align="center" gap={3} flex={1} style={{minWidth: 0}}>
             <Text
               size={2}

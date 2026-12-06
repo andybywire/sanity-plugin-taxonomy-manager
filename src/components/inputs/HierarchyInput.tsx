@@ -15,9 +15,8 @@ import {
   type HierarchyFieldProblem,
 } from '../../core/hierarchyField'
 import {inputTreePerspective, perspectiveOption} from '../../core/perspective'
-import {useTaxonomyDataPort} from '../../seams/TaxonomyPortContext'
 import {HierarchyIcon} from '../../static/HierarchyIcon'
-import type {ConceptSchemeDocument, PickedConcept, SemanticSearchConfig} from '../../types'
+import type {ConceptSchemeDocument, PickedConcept} from '../../types'
 import {LoadingBlock} from '../LoadingBlock'
 
 import {InputHierarchy} from './InputHierarchy'
@@ -39,10 +38,8 @@ type HierarchyFilter = (options: {
   getClient: () => ReturnType<typeof useClient>
 }) => Promise<HierarchyFilterResult>
 
-/** A reference field or an array-of-references field, with the input's own options. */
-export type HierarchyInputProps = (ObjectFieldProps<Reference> | ArrayFieldProps) & {
-  semanticSearch?: SemanticSearchConfig
-}
+/** A reference field or an array-of-references field. */
+export type HierarchyInputProps = ObjectFieldProps<Reference> | ArrayFieldProps
 
 /**
  * #### Hierarchy Input
@@ -70,7 +67,7 @@ export function HierarchyInput({
   componentName?: string
 }) {
   const client = useClient({apiVersion: '2025-02-19'})
-  const {schemaType, title, value, semanticSearch} = props
+  const {schemaType, title, value} = props
   const {onChange, readOnly} = props.inputProps
 
   const kind = hierarchyFieldKind(schemaType)
@@ -78,8 +75,6 @@ export function HierarchyInput({
   const filter = hierarchyFieldFilter<HierarchyFilter>(schemaType)
 
   const {selectedPerspectiveName} = usePerspective()
-  const port = useTaxonomyDataPort()
-  const {conceptRecs, recsError, triggerSearch} = port.useSemanticRecommendations(semanticSearch)
   const toast = useToast()
 
   const [filterValues, setFilterValues] = useState<HierarchyFilterResult | undefined>()
@@ -132,8 +127,7 @@ export function HierarchyInput({
 
   const browseHierarchy = useCallback(() => {
     setOpen(true)
-    triggerSearch(schemeId)
-  }, [triggerSearch, schemeId])
+  }, [])
 
   const handleClose = useCallback(() => {
     setOpen(false)
@@ -314,8 +308,6 @@ export function HierarchyInput({
                 selectConcept={handleAction}
                 selection={selection}
                 expanded={filterValues.expanded}
-                conceptRecs={conceptRecs}
-                recsError={recsError}
               />
             </ReleaseContext.Provider>
           </SchemeContext.Provider>

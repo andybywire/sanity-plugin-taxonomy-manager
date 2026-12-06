@@ -19,7 +19,10 @@ navigation (`_navbar.md`) deliberately excludes this directory.
 embeddings API. It does not — [ADR 0002](decisions/0002-semantic-recommendations.md) *is* that
 migration, and the code runs `score(text::semanticSimilarity($searchQuery))`, which is Sanity's
 current replacement. All that remains is confirming the dev dataset has embeddings enabled. Note
-these queries count against the organization's monthly semantic-search quota.
+these queries count against the organization's monthly semantic-search quota. *Since superseded:
+the recommendations are removed in
+[#186](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/186), and Auto Tag
+([#183](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/183)) replaces them.*
 
 ## Incoming references — spiked, decided
 
@@ -75,7 +78,9 @@ not answer.
 - **User documentation** for everything 6.2.0 shipped. Deliberately deferred so it is written
   from hands-on use rather than from the implementation; a structural sketch exists.
 - **[#93](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/93)** — scope
-  semantic recommendations to the branch.
+  semantic recommendations to the branch. *Moot: the recommendations are removed in
+  [#186](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/186), and Auto Tag
+  ([#183](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/183)) replaces them.*
 - **[#106](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/106)** — the
   published `exports` advertise a `source` condition. Not fixable with a `package.json` edit; see
   the issue for why `publishConfig.exports` is inert under `npm publish`.

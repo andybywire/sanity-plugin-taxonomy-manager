@@ -12,8 +12,8 @@ import {ReferenceHierarchyInput} from './ReferenceHierarchyInput'
 
 // jsdom has no Studio runtime, so the Studio hooks the input pulls from `sanity`
 // are replaced with controllable fakes and FormField with a passthrough. The data
-// seam goes through an injected FakeDataPort, so the real recommendations hook
-// (which also reads the client) is never reached. isDraftId/isVersionId stay real.
+// seam goes through an injected FakeDataPort, so no real watch is ever opened.
+// isDraftId/isVersionId stay real.
 const mocks = vi.hoisted(() => ({
   useClient: vi.fn(),
   useFormValue: vi.fn(),
@@ -285,7 +285,7 @@ describe('ReferenceHierarchyInput', () => {
   })
 
   // Input trees start collapsed, which would hide the very term the field
-  // holds. Its branch opens on load, the way a recommendation's does.
+  // holds. Its branch opens on load.
   it("opens the held term's branch, and only that one, in a collapsed tree", async () => {
     const tree = {
       topConcepts: [
@@ -321,26 +321,5 @@ describe('ReferenceHierarchyInput', () => {
     expect(await screen.findByRole('button', {name: /Botany/, pressed: true})).toBeVisible()
     expect(screen.getByRole('button', {name: /Biology/})).toBeVisible()
     expect(screen.getByRole('button', {name: /Music/, hidden: true})).not.toBeVisible()
-  })
-
-  it('runs a scheme-scoped search on browse and badges recommended concepts', async () => {
-    const port = createFakeDataPort({
-      tree: {
-        topConcepts: [{id: 'concept-1', prefLabel: 'Biology', _originalId: 'concept-1'}],
-        concepts: [],
-      },
-      recommendations: [{conceptId: 'concept-1', score: 0.9}],
-    })
-    renderInput(referenceFieldProps(), port)
-
-    await userEvent
-      .setup()
-      .click(await screen.findByRole('button', {name: /browse taxonomy tree/i}))
-
-    // The search is triggered scoped to the field's resolved scheme...
-    expect(port.lastSearchSchemeId).toBe('scheme-x')
-    // ...and the recommended concept is badged in the opened tree.
-    expect(await screen.findByText('Biology')).toBeInTheDocument()
-    expect(await screen.findByText('recommended')).toBeInTheDocument()
   })
 })

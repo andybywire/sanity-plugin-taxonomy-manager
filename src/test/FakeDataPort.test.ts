@@ -45,20 +45,6 @@ describe('createFakeDataPort', () => {
     expect(port.appliedPlans).toEqual([plan])
   })
 
-  it('useSemanticRecommendations returns configured recs and counts search triggers', () => {
-    const port = createFakeDataPort({
-      recommendations: [{conceptId: 'd1', score: 0.9}],
-    })
-
-    const {result} = renderHook(() => port.useSemanticRecommendations())
-    expect(result.current.conceptRecs).toHaveLength(1)
-    expect(result.current.recsError).toBeNull()
-
-    result.current.triggerSearch('scheme-7')
-    expect(port.triggeredSearches).toBe(1)
-    expect(port.lastSearchSchemeId).toBe('scheme-7')
-  })
-
   it('useWatchConceptVersions returns the configured versions by id and records params', () => {
     const port = createFakeDataPort({
       conceptVersions: {'concept-1': {published: {updatedAt: '2026-02-08T09:00:00Z'}}},

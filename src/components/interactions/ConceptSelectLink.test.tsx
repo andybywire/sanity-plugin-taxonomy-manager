@@ -14,22 +14,7 @@ const concept = (over: Partial<ChildConceptTerm> = {}): ChildConceptTerm => ({
   ...over,
 })
 
-describe('ConceptSelectLink (recommendation display)', () => {
-  it('shows a "recommended" badge, never a percentage', () => {
-    renderWithUi(
-      <ConceptSelectLink concept={concept({recommended: true})} selectConcept={() => undefined} />,
-    )
-
-    expect(screen.getByText('recommended')).toBeInTheDocument()
-    expect(screen.queryByText(/%/)).not.toBeInTheDocument()
-  })
-
-  it('shows no recommendation badge when the concept is not recommended', () => {
-    renderWithUi(<ConceptSelectLink concept={concept()} selectConcept={() => undefined} />)
-
-    expect(screen.queryByText('recommended')).not.toBeInTheDocument()
-  })
-
+describe('ConceptSelectLink (click)', () => {
   it('writes the concept reference when clicked', async () => {
     const selectConcept = vi.fn()
     renderWithUi(
@@ -64,11 +49,11 @@ describe('ConceptSelectLink (selection)', () => {
     expect(screen.getByRole('button', {name: /Mathematics/})).not.toHaveAttribute('aria-pressed')
   })
 
-  it('draws a held term with the selected fill, its chips on the same ground', () => {
+  it('draws a held term with the selected fill, its chip on the selected ground', () => {
     renderWithUi(
       <InputSelectionContext.Provider value={inField(['concept-9'])}>
         <ConceptSelectLink
-          concept={concept({id: 'concept-9', recommended: true})}
+          concept={concept({id: 'concept-9'})}
           topConcept
           selectConcept={vi.fn()}
         />
@@ -77,10 +62,8 @@ describe('ConceptSelectLink (selection)', () => {
 
     const button = screen.getByRole('button', {name: /Mathematics/, pressed: true})
     expect(button.style.backgroundColor).not.toBe('')
-    const chipGround = (text: string) =>
-      (screen.getByText(text).closest('[data-ui="Badge"]') as HTMLElement).style.backgroundColor
-    expect(chipGround('top concept')).not.toBe('')
-    expect(chipGround('recommended')).toBe(chipGround('top concept'))
+    const chip = screen.getByText('top concept').closest('[data-ui="Badge"]') as HTMLElement
+    expect(chip.style.backgroundColor).not.toBe('')
   })
 
   it('leaves an unheld term unfilled', () => {
@@ -96,45 +79,41 @@ describe('ConceptSelectLink (selection)', () => {
 })
 
 /**
- * The browser's rows follow the Tree View's: the badges keep their width and
- * the label gives way. It matters more here than there, because this is where
- * `recommended` appears — the one thing an editor opened the browser to see,
- * and the badge furthest to the right, so the first to be truncated away.
+ * The browser's rows follow the Tree View's: the badge keeps its width and the
+ * label gives way, so a long title never truncates away what kind of concept
+ * this is.
  */
-describe('ConceptSelectLink (badges and label)', () => {
+describe('ConceptSelectLink (badge and label)', () => {
   const LONG = 'A Concept With An Absurdly Long Preferred Label That Will Not Fit'
 
   /** The element `textOverflow` ellipsizes — the one holding the title. */
   const labelText = () => screen.getByText(LONG).closest('[data-ui="Text"]') as HTMLElement
 
-  it('keeps the badges out of the text that ellipsizes', () => {
+  it('keeps the badge out of the text that ellipsizes', () => {
     renderWithUi(
       <ConceptSelectLink
-        concept={concept({prefLabel: LONG, recommended: true})}
+        concept={concept({prefLabel: LONG})}
         topConcept
         selectConcept={() => undefined}
       />,
     )
 
     expect(screen.getByText('top concept')).toBeInTheDocument()
-    expect(screen.getByText('recommended')).toBeInTheDocument()
     expect(labelText().querySelectorAll('[data-ui="Badge"]')).toHaveLength(0)
   })
 
-  it('holds both badges at their own width while the label shrinks', () => {
+  it('holds the badge at its own width while the label shrinks', () => {
     renderWithUi(
       <ConceptSelectLink
-        concept={concept({prefLabel: LONG, recommended: true})}
+        concept={concept({prefLabel: LONG})}
         orphan
         selectConcept={() => undefined}
       />,
     )
 
-    const badgeOf = (text: string) =>
-      screen.getByText(text).closest('[data-ui="Badge"]') as HTMLElement
+    const badge = screen.getByText('orphan').closest('[data-ui="Badge"]') as HTMLElement
 
     expect(labelText().style.minWidth).toBe('0px')
-    expect(badgeOf('orphan').style.flexShrink).toBe('0')
-    expect(badgeOf('recommended').style.flexShrink).toBe('0')
+    expect(badge.style.flexShrink).toBe('0')
   })
 })
