@@ -26,6 +26,7 @@ own section has been updated to match.*
 | D12. Calibration | **Hold the values until the user recalibrates.** Floor rule: **the pass's lowest raw score, rounded down to one decimal** |
 | D13. Explicit marks (2026-12-06) | **Nothing is inferred from tags added or removed by hand.** Two explicit marks, per document **and field**: **sticky** on an applied tag, **excluded** on a recommended term. Both visible and undone with one click. Narrower concepts replace existing non-sticky tags; removing a sticky tag clears its mark; **applying an excluded term clears its exclusion**, so a field never holds one; the two run options apply to every field |
 | D14. Calibration details (2026-12-06) | **Each band carries a target share** in the rules (defaults 15% and 5%); **calibrated minimums are rounded to two decimals**; **a pass over fewer than 20 documents is flagged thin** and the panel warns |
+| D15. Chunks and the shortlist (2026-12-06) | **A split section repeats its heading in each chunk**; **the shortlist keeps 15 concepts by default**, set per scheme with the rules; **a field's existing tags are always scored forward** beside the shortlist |
 
 ## Where things stand
 
@@ -632,6 +633,27 @@ On a single-reference field (limit 1), these two are exactly the direction's opt
 0.51, cleared by 751 and 241 of 4,964 pairs (15.1% and 4.9%). The research's 0.45 and 0.54 at its
 floor of 4.9 clear 13.7% and 3.5%: the drift D12 holds calibrations against.
 
+### D15. Chunks and the shortlist (2026-12-06)
+
+**Decided (Andy), for piece 5:**
+
+- **A section split across chunks repeats its heading** at the start of each, so every query
+  keeps its topic.
+- **The shortlist keeps 15 concepts by default,** configurable per scheme with the other rules.
+  The research found 15 reproduced v5's tags on 68 of 73 documents, and 20 on 72, at about five
+  more searches per document.
+- **A field's existing tags are always scored forward** beside the shortlist, so re-evaluation
+  compares them on the same scale as new matches.
+
+**The plugin's own defaults**, since the research's chunking script wasn't kept:
+
+- **Paragraphs:** list items and blockquotes count; images, code and custom blocks are skipped.
+- **Plain text** splits at blank lines, and each content field opens its own section.
+- **An over-long paragraph** splits at sentence ends, then at word breaks.
+- **The over-query rule** counts the shortlist at its worst (a search per chunk, plus the shortlist
+  and every existing tag). So it only ever falls back to scoring everything forward, and its
+  count is an upper bound for the estimate shown before a run.
+
 ## 4. A short plan of pieces after the first
 
 This follows the phases in `auto-tag-direction.md`. The one change: its phase 1 is split, so the
@@ -644,7 +666,7 @@ golden test (piece 1) lands before the existing-tag rules (piece 3), which need 
 | 0 | The dev corpus and projection | D1, your go-ahead for the dataset writes | 0 |
 | 1 | **3. Existing tags:** sticky and excluded marks, field limit, the two run options, top concepts | D10, D11, D13 | 0 |
 | 1 | **4. Calibration and tiers:** floor and percentile bands from a matrix, strength tiers | D6, D12, D14 | 0 |
-| 1 | **5. The chunker** for Portable Text (heading seams, paragraph splits, packing, ≤ 2,000 characters), shortlist ranking (the mean of the best two chunks), the over-query rule | none | 0 |
+| 1 | **5. The chunker** for Portable Text (heading seams, paragraph splits, packing, ≤ 2,000 characters), shortlist ranking (the mean of the best two chunks), the over-query rule | D15 | 0 |
 | 2 | **6. The record type:** gating, ids, fingerprints | D3 | 0 |
 | 2 | **7. Readiness:** the settings read, evaluating the projection, the schema walk through the filter helpers, `Rule.max`, all measured in dev | D2, D4, D5 | 1–2 |
 | 2 | **8. Port members:** the forward query, the chunk query, reading and writing records, each checked with `explain=true` | D3 | one pass ≈ one per concept, stated first |
