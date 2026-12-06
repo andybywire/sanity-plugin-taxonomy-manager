@@ -36,8 +36,8 @@ describe('DEFAULT_SELECTION_RULES', () => {
   it("holds the research's values", () => {
     expect(DEFAULT_SELECTION_RULES).toEqual({
       bands: [
-        {count: 3, min: 0.45},
-        {count: 3, min: 0.54},
+        {count: 3, min: 0.45, share: 0.15},
+        {count: 3, min: 0.54, share: 0.05},
       ],
       minimum: 1,
       specificity: 'narrower-wins',
@@ -197,8 +197,8 @@ describe('selectTags', () => {
   it('refuses rules that have problems, naming them', () => {
     const falling = rules({
       bands: [
-        {count: 3, min: 0.54},
-        {count: 3, min: 0.45},
+        {count: 3, min: 0.54, share: 0.15},
+        {count: 3, min: 0.45, share: 0.05},
       ],
     })
     expect(() => selectTags([], context(), falling)).toThrow(/band-min-falls/)
@@ -219,8 +219,8 @@ describe('selectionRulesProblems', () => {
       selectionRulesProblems(
         rules({
           bands: [
-            {count: 0, min: 0.45},
-            {count: 1.5, min: 0.54},
+            {count: 0, min: 0.45, share: 0.15},
+            {count: 1.5, min: 0.54, share: 0.05},
           ],
           minimum: 0,
         }),
@@ -232,9 +232,9 @@ describe('selectionRulesProblems', () => {
   })
 
   it('reports a band minimum that is not a finite number', () => {
-    expect(selectionRulesProblems(rules({bands: [{count: 3, min: Number.NaN}]}))).toEqual([
-      {code: 'band-min', band: 1},
-    ])
+    expect(
+      selectionRulesProblems(rules({bands: [{count: 3, min: Number.NaN, share: 0.15}]})),
+    ).toEqual([{code: 'band-min', band: 1}])
   })
 
   it('reports a band minimum below the one before it', () => {
@@ -242,12 +242,41 @@ describe('selectionRulesProblems', () => {
       selectionRulesProblems(
         rules({
           bands: [
-            {count: 3, min: 0.54},
-            {count: 3, min: 0.45},
+            {count: 3, min: 0.54, share: 0.15},
+            {count: 3, min: 0.45, share: 0.05},
           ],
         }),
       ),
     ).toEqual([{code: 'band-min-falls', band: 2}])
+  })
+
+  it('reports a band share that is not above 0 and at most 1', () => {
+    expect(
+      selectionRulesProblems(
+        rules({
+          bands: [
+            {count: 3, min: 0.45, share: 0},
+            {count: 3, min: 0.54, share: 1.5},
+          ],
+        }),
+      ),
+    ).toEqual([
+      {code: 'band-share', band: 1},
+      {code: 'band-share', band: 2},
+    ])
+  })
+
+  it('reports a band share above the one before it', () => {
+    expect(
+      selectionRulesProblems(
+        rules({
+          bands: [
+            {count: 3, min: 0.45, share: 0.05},
+            {count: 3, min: 0.54, share: 0.15},
+          ],
+        }),
+      ),
+    ).toEqual([{code: 'band-share-rises', band: 2}])
   })
 
   it('reports a minimum that is not a whole number of zero or more', () => {
