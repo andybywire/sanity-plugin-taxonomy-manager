@@ -59,8 +59,14 @@
  * Pure.
  */
 
-/** One band of slots: up to `count` tags, each scoring at least `min` on the anchored scale. */
-export type Band = {count: number; min: number}
+/**
+ * One band of slots: up to `count` tags, each scoring at least `min` on the
+ * anchored scale. `share` is the band's target: the share of all
+ * concept–document pairs in a pass that should clear `min`, from which
+ * calibration sets it (`./calibration`). Selection reads only `count` and
+ * `min`.
+ */
+export type Band = {count: number; min: number; share: number}
 
 /**
  * How a concept and its broader concepts share a field.
@@ -94,14 +100,14 @@ export type SelectionRules = {
 /**
  * The research's values (Andy, 2026-10-26, from the score spike's threshold
  * table): 0.45 was about the top 15% of concept–document pairs then, and 0.54
- * about the top 5%. v5 was selected with them. `topConcepts` is the plugin's
- * (D11, 2026-12-05): the research's `never` leaves a flat scheme nothing to tag
- * with.
+ * about the top 5%, which are the bands' target shares. v5 was selected with
+ * them. `topConcepts` is the plugin's (D11, 2026-12-05): the research's `never`
+ * leaves a flat scheme nothing to tag with.
  */
 export const DEFAULT_SELECTION_RULES: Readonly<SelectionRules> = Object.freeze({
   bands: Object.freeze([
-    Object.freeze({count: 3, min: 0.45}),
-    Object.freeze({count: 3, min: 0.54}),
+    Object.freeze({count: 3, min: 0.45, share: 0.15}),
+    Object.freeze({count: 3, min: 0.54, share: 0.05}),
   ]),
   minimum: 1,
   specificity: 'narrower-wins',
@@ -214,10 +220,13 @@ export type SelectionRulesProblem =
   | {code: 'band-count'; band: number}
   | {code: 'band-min'; band: number}
   | {code: 'band-min-falls'; band: number}
+  | {code: 'band-share'; band: number}
+  | {code: 'band-share-rises'; band: number}
   | {code: 'minimum'}
   | {code: 'minimum-exceeds-slots'}
 
 const isWholeNumber = (n: number) => Number.isInteger(n)
+const isShare = (n: number) => Number.isFinite(n) && n > 0 && n <= 1
 
 /**
  * #### Selection Rules Problems
@@ -228,6 +237,9 @@ const isWholeNumber = (n: number) => Number.isInteger(n)
  * - **`band-min`:** a band's `min` is not a finite number.
  * - **`band-min-falls`:** a band's `min` is below the band before it. The fill
  *   stops at the first miss, which is only right while thresholds never fall.
+ * - **`band-share`:** a band's `share` is not above 0 and at most 1.
+ * - **`band-share-rises`:** a band's `share` is above the band before it, which
+ *   would calibrate its `min` below that band's.
  * - **`minimum`:** the minimum is not a whole number of zero or more.
  * - **`minimum-exceeds-slots`:** the minimum asks for more tags than the bands
  *   have slots.
@@ -241,6 +253,10 @@ export function selectionRulesProblems(rules: Readonly<SelectionRules>): Selecti
     if (!Number.isFinite(band.min)) problems.push({code: 'band-min', band: i + 1})
     else if (i > 0 && band.min < rules.bands[i - 1].min) {
       problems.push({code: 'band-min-falls', band: i + 1})
+    }
+    if (!isShare(band.share)) problems.push({code: 'band-share', band: i + 1})
+    else if (i > 0 && isShare(rules.bands[i - 1].share) && band.share > rules.bands[i - 1].share) {
+      problems.push({code: 'band-share-rises', band: i + 1})
     }
   })
   if (!isWholeNumber(rules.minimum) || rules.minimum < 0) problems.push({code: 'minimum'})

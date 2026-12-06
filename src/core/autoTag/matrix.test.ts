@@ -32,8 +32,10 @@ describe('the golden test: v5', () => {
   const {floor, bands, minimum, ruleOfN} = v5Tags.config
   // The research never let top concepts be candidates, and v5's matrix left
   // them out before selection, so `topConcepts` changes nothing here.
+  // v5's config predates the bands' target shares; they are the research's
+  // reading of its thresholds, and calibration's to use, not selection's.
   const v5Rules: SelectionRules = {
-    bands,
+    bands: bands.map((band, i) => ({...band, share: DEFAULT_SELECTION_RULES.bands[i].share})),
     minimum,
     specificity: 'narrower-wins',
     topConcepts: 'never',
