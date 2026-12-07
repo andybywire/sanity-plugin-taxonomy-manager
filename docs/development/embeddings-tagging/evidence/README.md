@@ -8,6 +8,7 @@ stream: what the research's tagger produced, from exactly what input.
 |---|---|---|
 | `v5-matrix.json` | `scores/spike-recommendations-lab-combined-20261106T192359Z.json` | Every concept scored against every document of the site's lab dataset, 68 concepts × 73 documents, one forward semantic search per concept with the `combined` query recipe. Each concept carries its query text, first parent and `self`, the raw score of its own document in the same query, which the anchored scale divides by; each document score is Sanity's raw `_score`. Its own `base` and `rescored` fields record that Cognition was re-queried over an earlier matrix, which is not copied here |
 | `v5-tags.json` | `tagsets/v5.json` | The tags selected from that matrix, with each tag's anchored score and the slot it filled, and the `config` that selected them: floor 4.9, bands 3 at ≥ 0.45 then 3 at ≥ 0.54, minimum one tag. Its `matrix` field names the file above by its old name |
+| `autotag-pass-1.json` | Not copied: made here, 2026-12-07 (#208) | **The plugin's own first pass, over the dev corpus** in the `autotag` dataset: 36 candidate concepts of Human Past × 73 articles, one forward search per concept, written by `studio/fixtures/auto-tag-corpus/pass.ts`. Each concept carries its query text, every broader concept and `self`; `docs` carries each article's `intent` and the tags selected with the pass's own calibration (in `summary`: floor 4.8, bands at 0.36 and 0.43). Its `summary.intents` was corrected offline for one article with no intent (D21) |
 
 ## What they're for
 
