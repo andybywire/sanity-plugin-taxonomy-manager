@@ -34,6 +34,7 @@ own section has been updated to match.*
 | D20. The first searches through the port (2026-12-07) | **Both query shapes push their filter into the index**; the corpus's scores sit on the research's scale; **narrowing agrees within about 0.003**, run-to-run noise; records write and read as planned |
 | D21. The first pass over the dev corpus (2026-12-07) | **Calibrates to floor 4.8, bands 0.36 and 0.43**; tags 58 of 72 articles with their main intended concept; **the research's held values would under-tag this corpus**: 98 tags against 206, with 17 articles on the minimum against 2 |
 | D22. The run engine and its cap (2026-12-07) | **A run is capped at 100 searches by default** (`autoTag.searchCap`), and **a run over the cap is refused**, with the reason shown |
+| D23. A run's inputs, checked (2026-12-07) | **Read through the port, the first pass's inputs plan 0 searches** and **reproduce its tags on 73 of 73 articles** from stored scores, with no search |
 
 ## Where things stand
 
@@ -907,6 +908,41 @@ calibration and tags were unaffected.
 - **A recalibration reports drift:** the share of the new pass's pairs at the held minimums.
 - **A concept with no self-match, or one not above the floor, is skipped** and listed. That
   covers a concept created moments ago and not yet embedded.
+
+### D23. A run's inputs, checked (2026-12-07)
+
+**The reads** (`core/autoTag/runQueries`, #212) are two ordinary queries, so they cost no
+search:
+
+- **The scheme's concepts:** their text, whether each is a top concept, and their broader concepts
+  within the scheme. Whether a concept has narrower ones is worked out from the others.
+- **The documents in scope:** each one's terms per field, its content fields' text chunked, and
+  its fingerprint. The fingerprint is of exactly what the index embeds. The query evaluates the
+  dataset's projection on each document (`@{…}`). With no projection it takes the whole document,
+  less system fields and the fields being tagged.
+
+They reach Studio as two read-only port members, `useReadSchemeConcepts()` and
+`useReadRunDocuments()`.
+
+**Checked, no search.** `pass.ts --check` read `autotag`'s inputs this way. That is 42 concepts,
+73 articles and 36 records. It planned a run with the engine and assembled every field from stored
+scores alone.
+
+| | Result |
+|---|---|
+| Plan | No pass: 0 searches, 0 stale concepts, 0 stale documents |
+| Tags against the first pass (D21) | The same on 73 of 73 articles: concepts, order, slots, and scores to four places |
+| Record writes planned | 0 |
+
+**This test is independent of the first pass.** The first pass fingerprinted each article from
+the fields the projection names, picked out by hand. This check had the query evaluate the
+projection instead. All 73 fingerprints agree, so the in-query route is measured and not assumed.
+The same holds for the concepts' query fingerprints. Records, fingerprints, retention and assembly
+are checked together, end to end.
+
+**Still open:** concepts and documents are read under the `drafts` perspective, while what the
+index scores under that perspective is unmeasured. `autotag` has no drafts, so this check can't
+tell. The staging writers will measure it.
 
 ## 4. A short plan of pieces after the first
 
