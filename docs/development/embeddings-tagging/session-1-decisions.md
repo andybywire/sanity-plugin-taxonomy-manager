@@ -308,7 +308,9 @@ evaluation also yields the document fingerprint (D3).
 1. Whether an editor, and not only an administrator, may read the settings endpoint. If not,
    the check reports "unknown" and lets the user go on with a warning. **Decided:** a run is
    allowed, and concepts or documents missing from the results are reported afterward.
-2. Whether GROQ accepts the projection string inside a regular query.
+2. Whether GROQ accepts the projection string inside a regular query. *Measured 2026-12-07: it
+   does. On `autotag`, a covered type returns its fields, and a type the projection leaves out
+   returns `{}`.*
 3. Whether an empty projection result really means "not embedded". The docs say types left out
    of a conditional projection aren't embedded. Confirming it costs one or two searches, in
    phase 2.
@@ -442,6 +444,13 @@ matter. Testing it costs a full pass per ordering, about 40 searches each on dev
 **Measure first** what a compiled field's `validation` holds by the time `useSchema()` returns
 it: an array of `Rule` instances, or the original function. dev's `topics` field
 (`rule.required().max(2)`) is the test case.
+
+*Measured 2026-12-07 (#202):* a compiled schema keeps `validation` as the function written, so
+there are no `_rules` to read. The reader calls the function with a stand-in rule that records
+`max()` and `length()` and returns itself, so any chain completes. Rule objects that already hold
+`_rules` are read too. It takes the smallest limit, and reads a warning-level `max` as the limit.
+A field reference, a custom validator, or validation that throws without its context reads as
+no limit.
 
 ### D6. The strength scale (seam)
 

@@ -1,5 +1,7 @@
 import {describe, expect, it, vi} from 'vitest'
 
+import {readFilterOptions} from '../core/autoTag/fieldOptions'
+
 import {branchFilter} from './branchFilter'
 
 type FilterProps = Parameters<ReturnType<typeof branchFilter>>[0]
@@ -44,5 +46,20 @@ describe('branchFilter', () => {
     expect(result.browseOnly).toBe(true)
     // schemeId and branchId are passed as GROQ params (not interpolated)
     expect(fetch.mock.calls[0]?.[1]).toEqual({schemeId: 'abc123', branchId: 'd4e5f6'})
+  })
+
+  // A walk over the schema reads these without calling the filter (#202).
+  it('carries its scheme, branch and Auto Tag options on the filter it returns', () => {
+    const filter = branchFilter({
+      schemeId: 'abc123',
+      branchId: 'd4e5f6',
+      autoTag: {contentFields: ['summary']},
+    })
+    expect(readFilterOptions(filter)).toEqual({
+      schemeId: 'abc123',
+      branchId: 'd4e5f6',
+      autoTag: {contentFields: ['summary']},
+    })
+    expect(filter).toHaveLength(1)
   })
 })

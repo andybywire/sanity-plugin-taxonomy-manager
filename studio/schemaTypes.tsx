@@ -123,7 +123,8 @@ const corpusArticle = defineType({
         defineArrayMember({
           type: 'reference',
           to: [{type: 'skosConcept'}],
-          options: {filter: schemeFilter({schemeId: '1Gy2ky'})},
+          // Auto Tag on, reading the article's body (#202).
+          options: {filter: schemeFilter({schemeId: '1Gy2ky', autoTag: true})},
         }),
       ],
       validation: (rule) => rule.max(6),
