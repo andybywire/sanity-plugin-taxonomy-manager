@@ -1,5 +1,6 @@
 import type {FieldDefinition, SanityDocument} from '@sanity/types'
 
+import type {AutoTagOptions} from './core/autoTag/config'
 import type {HierarchyFieldKind} from './core/hierarchyField'
 
 export interface Options {
@@ -12,6 +13,8 @@ export interface Options {
     prefix?: string
     regenUi?: boolean
   }
+  /** Turns Auto Tag on: `true` for the default rules, or an object with project-wide rules. */
+  autoTag?: boolean | AutoTagOptions
 }
 
 export interface ChildConceptTerm {

@@ -1,5 +1,6 @@
 import {createContext} from 'react'
 
+import type {AutoTagConfig} from './core/autoTag/config'
 import type {ReleaseSummary} from './core/releases'
 import type {ConceptInsert, RootConceptInsert} from './core/tree/insertConcept'
 import type {ConceptMove} from './core/tree/moveConcept'
@@ -70,7 +71,11 @@ export const ReleaseContext = createContext<string | undefined>(undefined)
  * `getPluginConfig` singleton. Defaults to empty so input-component trees (which
  * never create concepts) render correctly without a provider.
  */
-export type TaxonomyConfig = {ident?: Options['ident']}
+export type TaxonomyConfig = {
+  ident?: Options['ident']
+  /** Whether Auto Tag is on, and the project's rules. Absent means off. */
+  autoTag?: AutoTagConfig
+}
 export const TaxonomyConfigContext = createContext<TaxonomyConfig>({})
 
 /**

@@ -4,6 +4,7 @@ import {structureTool} from 'sanity/structure'
 import {ReferenceHierarchyInput, ArrayHierarchyInput} from './components/inputs'
 import {TreeView} from './components/TreeView'
 import {conceptTemplate} from './conceptTemplate'
+import {resolveAutoTag} from './core/autoTag/config'
 import {NEW_CONCEPT_TEMPLATE_ID} from './core/newConcept'
 import {schemeFilter, branchFilter} from './helpers'
 import skosConcept from './skosConcept'
@@ -24,10 +25,17 @@ import type {Options} from './types'
  * @param ident.length - The length of the generated identifier (default: 6).
  * @param ident.prefix - A prefix to prepend to generated identifiers, for example to use Wikidata style IDs like "Q27521" (default: '').
  * @param ident.regenUi - Whether to display the "Create Unique Identifier" button in the UI by default.
+ * #### Auto Tag
+ * @param autoTag - Turns on Auto Tag, tagging with the dataset's embeddings: `true` for the default
+ *   rules, or `{rules}` to set project-wide rules over them. Off when absent. It registers no
+ *   schema type: its records are kept out of the Studio's structure, search and create menus.
+ *   Rules with problems throw when the Studio starts.
  * @returns A Sanity plugin object.
  */
 const taxonomyManager = definePlugin((options?: Options) => {
   const {baseUri, customConceptFields, customSchemeFields, ident} = options || {}
+  // Resolved once, here, so rules with problems fail the Studio at start.
+  const autoTag = resolveAutoTag(options?.autoTag)
 
   return {
     name: 'taxonomyManager',
@@ -50,7 +58,7 @@ const taxonomyManager = definePlugin((options?: Options) => {
         name: 'taxonomy',
         title: 'Taxonomy',
         structure,
-        defaultDocumentNode: createDefaultDocumentNode({ident}),
+        defaultDocumentNode: createDefaultDocumentNode({ident, autoTag}),
         icon: HierarchyIcon,
       }),
     ],

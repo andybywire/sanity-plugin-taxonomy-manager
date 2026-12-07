@@ -17,7 +17,9 @@ export default defineConfig({
     structureTool(),
     // The plugin under development — contributes the skosConcept /
     // skosConceptScheme types and its own "Taxonomy" structure tool.
-    taxonomyManager({baseUri: 'https://example.com/'}),
+    // Auto Tag on, with the default rules. It registers no schema type, so
+    // nothing in the Studio changes until its panels land.
+    taxonomyManager({baseUri: 'https://example.com/', autoTag: true}),
     visionTool(),
   ],
 

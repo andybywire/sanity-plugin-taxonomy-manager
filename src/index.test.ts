@@ -28,4 +28,18 @@ describe('public export surface', () => {
     const typeNames = Array.isArray(types) ? types.map((type) => type.name).sort() : []
     expect(typeNames).toEqual(['skosConcept', 'skosConceptScheme'])
   })
+
+  // Auto Tag's records are written as documents of types the schema doesn't
+  // know, so they stay out of every Studio's structure, search and create
+  // menus (D17). Turning Auto Tag on registers nothing.
+  it('registers no extra schema type when Auto Tag is on', () => {
+    const plugin = publicApi.taxonomyManager({autoTag: true})
+    const types = plugin.schema?.types
+    const typeNames = Array.isArray(types) ? types.map((type) => type.name).sort() : []
+    expect(typeNames).toEqual(['skosConcept', 'skosConceptScheme'])
+  })
+
+  it('refuses Auto Tag rules with problems when the plugin is set up', () => {
+    expect(() => publicApi.taxonomyManager({autoTag: {rules: {minimum: -1}}})).toThrow(/minimum/)
+  })
 })
