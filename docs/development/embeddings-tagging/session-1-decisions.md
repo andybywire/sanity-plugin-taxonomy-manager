@@ -32,6 +32,7 @@ own section has been updated to match.*
 | D18. The corpus gets its own dataset (2026-12-07) | **The corpus lives in a private `autotag` dataset**, with its own Studio workspace at `/autotag`, so `dev`'s fixtures and field permutations stay as they are and a full pass scores exactly the corpus |
 | D19. Coverage warns, never blocks (2026-12-07) | **A type the projection leaves out is still embedded, whole**, against Sanity's docs, so readiness marks it `unprojected` and **warns rather than blocks** |
 | D20. The first searches through the port (2026-12-07) | **Both query shapes push their filter into the index**; the corpus's scores sit on the research's scale; **narrowing agrees within about 0.003**, run-to-run noise; records write and read as planned |
+| D21. The first pass over the dev corpus (2026-12-07) | **Calibrates to floor 4.8, bands 0.36 and 0.43**; tags 58 of 72 articles with their main intended concept; **the research's held values would under-tag this corpus**: 98 tags against 206, with 17 articles on the minimum against 2 |
 
 ## Where things stand
 
@@ -817,6 +818,63 @@ Dendrochronology (7.04). That's good recall.
 - An ordinary query by its type finds it. Leaving the type unregistered keeps it out of Studio,
   not out of queries.
 - The test record was deleted afterward.
+
+### D21. The first pass over the dev corpus (2026-12-07)
+
+**Run with Andy's go-ahead: 36 reads.** `studio/fixtures/auto-tag-corpus/pass.ts --run` (#208)
+scored Human Past's 36 candidate concepts against all 73 articles in `autotag`, one forward search
+each. It then calibrated, tagged with the calibrated rules, and compared the tags with each
+article's `intent`. The evidence is `evidence/autotag-pass-1.json`. The run also wrote 36 concept
+records and the scheme's calibration to `autotag`, replacing D20's sample.
+
+**Calibration** (D12, D14):
+
+| | Floor | Band 1 (target 15%) | Band 2 (target 5%) |
+|---|---|---|---|
+| This corpus | 4.8 | 0.36, clearing 16.1% | 0.43, clearing 5.1% |
+| v5's own matrix | 5.0 | 0.43 | 0.51 |
+| The research's held values | 4.9 | 0.45 | 0.54 |
+
+The mechanism carries over: the shares land within a point of their targets. The thresholds
+don't. This corpus's anchored scores sit lower, so values carried over from another index would
+cut too high. That is what the README warned ("any other dataset calibrates from its own
+matrix"), now measured.
+
+**Against the articles' intents.** These are the concepts each article was written to be about:
+a comparison, not ground truth. One article, `history-of-chess`, was written about none.
+
+| | Calibrated | Research's held values |
+|---|---|---|
+| Main intended concept tagged | 58 of 72 | 56 of 72 |
+| Any intended concept tagged | 67 of 72 | 68 of 72 |
+| Intended concepts tagged | 94 of 168 | 74 of 168 |
+| Tags in all | 206 | 98 |
+| Articles left on the minimum tag | 2 | 17 |
+
+Calibrating per corpus earns its keep. Held values from another index find about the same main
+concepts, but leave most articles with one or two tags, and 17 with only their single best
+concept.
+
+**The 14 main-concept misses:**
+
+- **3 can't be tagged at all.** Economy and Exchange, Technology and Material Culture, and Research
+  Methods are grouping top concepts, so they aren't candidates (D11). 6 of the 168 intended
+  concepts are like this.
+- **4 are the narrower-concept rule at work.** Dating Methods gave way to Radiocarbon Dating and
+  Dendrochronology. Seafaring and Navigation gave way to Maritime Trade, twice. Agriculture gave
+  way to Domestication. In each case the intended concept ranked 1st or 2nd.
+- **7 are real misses,** ranked 3rd to 19th. Funerary Practices missed on all three burial
+  articles (Chinchorro, Sutton Hoo, the Terracotta Army). That is a concept whose text likely
+  needs work, the kind of thing a Scheme Health panel would point to. Chinchorro's only tag is
+  Dendrochronology, which is worth a look.
+
+**Tags per article:** 47 articles have 3, 10 have 1, and 9 have 2. Band 2 filled only 16 slots,
+as a top-5% band should.
+
+**Corrected after the run, offline:** the comparison first read `history-of-chess`'s empty
+`intent:` as one intended concept named `''`. The parser now skips empty labels, and the
+evidence's `summary.intents` was recomputed from its own tags, with no search. The searches,
+calibration and tags were unaffected.
 
 ## 4. A short plan of pieces after the first
 
