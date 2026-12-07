@@ -56,6 +56,8 @@ user must be asked, what must be checked first, and what is shown.
   chooses which to tag, for example with checkboxes for Posts, Articles and Product Descriptions.
 - **A type that isn't in the embeddings index can't be selected,** and shows a configuration
   message instead.
+  *Superseded 2026-12-07 (`session-1-decisions.md`, D19): a type the projection leaves out is
+  still embedded, whole, so it stays selectable, with a warning.*
 - **The same check reads each field's `Rule.max`,** so the tag limit comes from the field's own
   validation. Copying a value from one field to another is a job for the system, not the user.
 - **Constraint to solve first: the check must not spend searches.** Every semantic search is a

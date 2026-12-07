@@ -1,3 +1,4 @@
+import type {Coverage, EmbeddingsSettings} from './autoTag/readiness'
 import type {ConceptPlan} from './mutations'
 import type {ReleaseSummary} from './releases'
 import type {ConceptVersions} from './versionStatus'
@@ -46,6 +47,18 @@ export interface TaxonomyDataPort {
   useApplyConceptPlan(): (plan: ConceptPlan) => Promise<void>
   /** One-shot search for concepts outside a scheme, for the insert picker. */
   useSearchConcepts(): (params: ConceptSearchParams) => Promise<ConceptSearchResult[]>
+  /**
+   * The dataset's embeddings settings, read once: what Auto Tag's readiness
+   * check starts from (`core/autoTag/readiness`). `null` when they can't be
+   * read, for a role that may not read the project's settings (D17).
+   */
+  useEmbeddingsSettings(): EmbeddingsSettingsResult
+  /**
+   * Which of the given document types the embeddings projection names, read
+   * once, with one ordinary query and no semantic search
+   * (`core/autoTag/coverage`).
+   */
+  useTypeCoverage(params: TypeCoverageParams): TypeCoverageResult
 }
 
 /**
@@ -157,4 +170,29 @@ export type ConceptSearchResult = {
    * land before the listener says (see `inSchemeBroaderRef`).
    */
   broaderRefs?: string[]
+}
+
+/** What {@link TaxonomyDataPort.useEmbeddingsSettings} answers. */
+export type EmbeddingsSettingsResult = {
+  /** `null` while loading, and when the settings couldn't be read. */
+  settings: EmbeddingsSettings | null
+  loading: boolean
+}
+
+/** Which types to test, against which projection. */
+export type TypeCoverageParams = {
+  /** Document type names, `skosConcept` included when the concepts are to be tested. */
+  types: readonly string[]
+  /**
+   * The dataset's projection. `null` means none: every document is embedded
+   * whole, so nothing is asked and the answer is an empty map.
+   */
+  projection: string | null
+}
+
+/** What {@link TaxonomyDataPort.useTypeCoverage} answers. */
+export type TypeCoverageResult = {
+  /** By type; `null` while loading. A query that fails answers `unknown` for every type. */
+  coverage: ReadonlyMap<string, Coverage> | null
+  loading: boolean
 }

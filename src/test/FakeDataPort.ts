@@ -1,3 +1,4 @@
+import type {Coverage, EmbeddingsSettings} from '../core/autoTag/readiness'
 import type {
   ConceptPlan,
   ConceptSearchParams,
@@ -5,7 +6,10 @@ import type {
   ConceptTreeParams,
   ConceptUsageParams,
   ConceptVersionsParams,
+  EmbeddingsSettingsResult,
   TaxonomyDataPort,
+  TypeCoverageParams,
+  TypeCoverageResult,
   WatchResult,
 } from '../core/ports'
 import type {ReleaseSummary} from '../core/releases'
@@ -32,6 +36,13 @@ export interface FakeDataPortConfig {
   conceptVersions?: Record<string, ConceptVersions>
   /** The active releases. `undefined` stands for "not loaded yet". */
   releases?: ReleaseSummary[]
+  /**
+   * The dataset's embeddings settings. `undefined` stands for "not loaded
+   * yet"; `null` for settings that couldn't be read.
+   */
+  embeddingsSettings?: EmbeddingsSettings | null
+  /** Each type's coverage. `undefined` stands for "not loaded yet". */
+  coverage?: Record<string, Coverage>
 }
 
 /** A {@link TaxonomyDataPort} that also exposes recorded interactions for assertions. */
@@ -48,6 +59,8 @@ export interface FakeDataPort extends TaxonomyDataPort {
   lastUsageParams: ConceptUsageParams | null
   /** Params from the most recent `useSearchConcepts` call. */
   lastSearchParams: ConceptSearchParams | null
+  /** Params from the most recent `useTypeCoverage` call. */
+  lastCoverageParams: TypeCoverageParams | null
 }
 
 /**
@@ -80,6 +93,13 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     loading: config.loading ?? false,
     error: config.error ?? null,
   }
+  const settingsResult: EmbeddingsSettingsResult =
+    config.embeddingsSettings === undefined
+      ? {settings: null, loading: true}
+      : {settings: config.embeddingsSettings, loading: false}
+  const coverageResult: TypeCoverageResult = config.coverage
+    ? {coverage: new Map(Object.entries(config.coverage)), loading: false}
+    : {coverage: null, loading: true}
   // The real query excludes the scheme's members in GROQ; the fake applies the
   // same exclusion here, so a test can assert the picker never offers one.
   const search = (params: ConceptSearchParams): Promise<ConceptSearchResult[]> => {
@@ -100,6 +120,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     releasesWatched: 0,
     lastUsageParams: null,
     lastSearchParams: null,
+    lastCoverageParams: null,
     useWatchTree: (params: ConceptTreeParams) => {
       fake.lastWatchParams = params
       return watchResult
@@ -118,6 +139,11 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     },
     useSearchConcepts: () => search,
     useApplyConceptPlan: () => apply,
+    useEmbeddingsSettings: () => settingsResult,
+    useTypeCoverage: (params: TypeCoverageParams) => {
+      fake.lastCoverageParams = params
+      return coverageResult
+    },
   }
   return fake
 }

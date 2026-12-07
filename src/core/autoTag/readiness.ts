@@ -10,15 +10,17 @@
  *   be read, for a role that may not read them, warn and let a run go on
  *   (D17).
  * - **Each type's coverage,** from evaluating the projection against one of
- *   its documents in an ordinary query: a covered type returns its fields, a
- *   type the projection leaves out returns `{}` (measured on `autotag`,
- *   2026-12-07). With no projection, every document is embedded whole.
+ *   its documents in an ordinary query (`./coverage`): `projected` when the
+ *   projection names the type, `unprojected` when it leaves the type out. With
+ *   no projection, every document is embedded whole.
  * - **The fields** bound to the scheme (`./fields`), and **the concepts' text**
  *   (`./query`).
  *
- * The concepts have to be embedded, since every query reads its concept's own
- * document as its self-match (`./scale`). A type the projection leaves out
- * can't be selected, and shows why.
+ * **Coverage warns; it never blocks** (D19, Andy, 2026-12-07). Two searches
+ * found a type the projection leaves out still embedded, whole, against
+ * Sanity's documentation. So such a type can be tagged, and the panel says its
+ * embedding is the whole document's rather than the projection's. The same
+ * goes for the concepts, whose own documents anchor every query (`./scale`).
  *
  * Pure.
  */
@@ -34,8 +36,12 @@ export type EmbeddingsSettings = {
   status: 'ready' | 'updating' | 'error'
 }
 
-/** Whether a type's documents are embedded. */
-export type Coverage = 'embedded' | 'not-embedded' | 'unknown'
+/**
+ * How a type's documents are embedded: `projected` from the fields the
+ * projection names, `unprojected` whole, as a type the projection leaves out
+ * is (D19), or `unknown` with no document to test.
+ */
+export type Coverage = 'projected' | 'unprojected' | 'unknown'
 
 export type ReadinessInput = {
   /** `null` when the settings couldn't be read. */
@@ -48,24 +54,20 @@ export type ReadinessInput = {
 
 /** Something that stops a run. */
 export type ReadinessProblem =
-  | 'embeddings-off'
-  | 'embeddings-updating'
-  | 'embeddings-error'
-  | 'concepts-not-embedded'
-  | 'no-fields'
+  'embeddings-off' | 'embeddings-updating' | 'embeddings-error' | 'no-fields'
 
 /** Something a run can go on despite, which the panel says. */
-export type ReadinessWarning = 'settings-unknown' | 'no-projection' | 'concepts-coverage-unknown'
+export type ReadinessWarning =
+  'settings-unknown' | 'no-projection' | 'concepts-not-projected' | 'concepts-coverage-unknown'
 
 /** One document type the scheme's terms are used on. */
 export type TypeReadiness = {
   documentType: string
   documentTitle: string
+  /** `unprojected` is a warning the panel shows on the type, never a block (D19). */
   coverage: Coverage
   /** The fields Auto Tag can write: on for Auto Tag, and not always read-only. */
   fields: SchemeField[]
-  /** False when the projection leaves the type out. */
-  selectable: boolean
 }
 
 export type ReadinessReport = {
@@ -98,33 +100,34 @@ export function readinessReport(input: ReadinessInput): ReadinessReport {
     if (settings.projection === null) warnings.push('no-projection')
   }
 
-  // With embeddings on and no projection, every document is embedded whole.
+  // With embeddings on and no projection, every document is embedded whole,
+  // which the one `no-projection` warning says for every type at once.
   const wholeDocuments = settings?.enabled === true && settings.projection === null
   const coverageOf = (type: string): Coverage =>
-    wholeDocuments ? 'embedded' : (input.coverage.get(type) ?? 'unknown')
+    wholeDocuments ? 'unprojected' : (input.coverage.get(type) ?? 'unknown')
 
-  const conceptCoverage = coverageOf('skosConcept')
-  if (conceptCoverage === 'not-embedded') problems.push('concepts-not-embedded')
-  else if (conceptCoverage === 'unknown') warnings.push('concepts-coverage-unknown')
+  if (!wholeDocuments) {
+    const conceptCoverage = coverageOf('skosConcept')
+    if (conceptCoverage === 'unprojected') warnings.push('concepts-not-projected')
+    else if (conceptCoverage === 'unknown') warnings.push('concepts-coverage-unknown')
+  }
 
   const writable = input.fields.filter((field) => field.autoTag && field.readOnly !== true)
   const types: TypeReadiness[] = []
   for (const field of writable) {
     let type = types.find((t) => t.documentType === field.documentType)
     if (!type) {
-      const coverage = coverageOf(field.documentType)
       type = {
         documentType: field.documentType,
         documentTitle: field.documentTitle,
-        coverage,
+        coverage: coverageOf(field.documentType),
         fields: [],
-        selectable: coverage !== 'not-embedded',
       }
       types.push(type)
     }
     type.fields.push(field)
   }
-  if (!types.some((type) => type.selectable)) problems.push('no-fields')
+  if (types.length === 0) problems.push('no-fields')
 
   const concepts = input.concepts.flatMap((concept) => {
     const notes = conceptTextNotes(concept)
