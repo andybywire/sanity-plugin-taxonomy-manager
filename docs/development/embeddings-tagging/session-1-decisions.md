@@ -29,6 +29,7 @@ own section has been updated to match.*
 | D15. Chunks and the shortlist (2026-12-06) | **A split section repeats its heading in each chunk**; **the shortlist keeps 15 concepts by default**, set per scheme with the rules; **a field's existing tags are always scored forward** beside the shortlist |
 | D16. Query order and the records' layer (2026-12-06) | **The research's query order** (label, definition, scope note, example) until the dev corpus measures Andy's (example first) against it; **piece 6 splits** into the pure record layer and the types' registration. The record's marks field is named `marks[]` |
 | D17. The records stay unregistered (2026-12-06) | **The record types are not registered**, so they never show in a Studio's structure, search or create menus; inspect them with Vision. **`autoTag: true` or `{rules}`** turns Auto Tag on |
+| D18. The corpus gets its own dataset (2026-12-07) | **The corpus lives in a private `autotag` dataset**, with its own Studio workspace at `/autotag`, so `dev`'s fixtures and field permutations stay as they are and a full pass scores exactly the corpus |
 
 ## Where things stand
 
@@ -260,6 +261,8 @@ and 1, with Scenario 3 in a later release. You didn't answer this one. **I recom
 it as written.** The plan below follows it.
 
 ### D1. The dev corpus and its projection
+
+*Refined by D18 (2026-12-07): the corpus lives in its own private dataset, `autotag`, not in `dev`.*
 
 **The corpus.** Two options:
 
@@ -702,6 +705,25 @@ default `structureTool()`, and no schema flag hides it.
 **Still to measure, with the first write (piece 8):** how the `drafts` and `published`
 perspectives treat an `autoTag.` id, and that a client write of an unregistered type is
 accepted.
+
+### D18. The corpus gets its own dataset (2026-12-07)
+
+**Decided (Andy):** the corpus (#195) goes in the plan's third dataset, not in `dev`. This
+refines D1, which assumed `dev`.
+
+- **Calibration stays clean.** A full pass scores every document of the chosen type, so in `dev`
+  it would also take in the test articles kept for vetting field permutations. On its own, the
+  pass covers exactly the 73 corpus articles.
+- **`dev` stays as it is:** Deep Scheme, Empty Scheme, the #173 release fixtures, and its
+  concepts-only embeddings projection.
+- **The dataset, `autotag`,** is private, with embeddings on and this projection, set when it was
+  created on 2026-12-07:
+  `{ _type == "skosConcept" => { prefLabel, definition, scopeNote, example }, _type == "article" => { title, shortDescription, body } }`.
+  It leaves out `themes`, so tagging an article changes neither its embedding nor its
+  fingerprint.
+- **The dev Studio has two workspaces:** `dev` at `/dev`, and `autotag` at `/autotag`, whose
+  `article` carries only the content fields and `themes` (#200).
+- **The import** waits for its own go-ahead.
 
 ## 4. A short plan of pieces after the first
 

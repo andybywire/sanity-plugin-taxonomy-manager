@@ -1,6 +1,6 @@
 /**
  * Builds Auto Tag's dev corpus (#195) into `corpus.ndjson`, ready for
- * `sanity datasets import corpus.ndjson --dataset dev --replace`.
+ * `sanity datasets import corpus.ndjson --dataset autotag --replace` (see the README).
  *
  *   node build.mjs           write corpus.ndjson from the sources
  *   node build.mjs --check   exit 1 if corpus.ndjson is out of date, or a source is malformed
