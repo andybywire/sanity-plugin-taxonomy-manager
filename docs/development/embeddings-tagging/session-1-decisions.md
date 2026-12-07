@@ -30,6 +30,7 @@ own section has been updated to match.*
 | D16. Query order and the records' layer (2026-12-06) | **The research's query order** (label, definition, scope note, example) until the dev corpus measures Andy's (example first) against it; **piece 6 splits** into the pure record layer and the types' registration. The record's marks field is named `marks[]` |
 | D17. The records stay unregistered (2026-12-06) | **The record types are not registered**, so they never show in a Studio's structure, search or create menus; inspect them with Vision. **`autoTag: true` or `{rules}`** turns Auto Tag on |
 | D18. The corpus gets its own dataset (2026-12-07) | **The corpus lives in a private `autotag` dataset**, with its own Studio workspace at `/autotag`, so `dev`'s fixtures and field permutations stay as they are and a full pass scores exactly the corpus |
+| D19. Coverage warns, never blocks (2026-12-07) | **A type the projection leaves out is still embedded, whole**, against Sanity's docs, so readiness marks it `unprojected` and **warns rather than blocks** |
 
 ## Where things stand
 
@@ -307,13 +308,17 @@ evaluation also yields the document fingerprint (D3).
 
 1. Whether an editor, and not only an administrator, may read the settings endpoint. If not,
    the check reports "unknown" and lets the user go on with a warning. **Decided:** a run is
-   allowed, and concepts or documents missing from the results are reported afterward.
+   allowed, and concepts or documents missing from the results are reported afterward. *Measured
+   2026-12-07 (#204): as an administrator, `/datasets/<name>/settings/embeddings` on the project
+   host answers `{enabled, projection, status}` at API version `2025-02-19`, for `autotag` and
+   `dev`. An editor's access is still unmeasured, and a refusal answers "unknown".*
 2. Whether GROQ accepts the projection string inside a regular query. *Measured 2026-12-07: it
    does. On `autotag`, a covered type returns its fields, and a type the projection leaves out
-   returns `{}`.*
+   returns `{}`. A covered field that's empty comes back `null`, so a covered type always returns
+   its keys, and one sample document per type is enough.*
 3. Whether an empty projection result really means "not embedded". The docs say types left out
    of a conditional projection aren't embedded. Confirming it costs one or two searches, in
-   phase 2.
+   phase 2. *Measured 2026-12-07 (#204), and it doesn't: see D19.*
 
 ### D3. The score record (seam)
 
@@ -733,6 +738,38 @@ refines D1, which assumed `dev`.
 - **The dev Studio has two workspaces:** `dev` at `/dev`, and `autotag` at `/autotag`, whose
   `article` carries only the content fields and `themes` (#200).
 - **The import** waits for its own go-ahead.
+
+### D19. Coverage warns, never blocks (2026-12-07)
+
+**Measured on `autotag`, with Andy's go-ahead (2 reads).** The concept-scheme document is a type
+the dataset's projection leaves out. Filtered to that one document, it scored **8.56** against
+"archaeology and the human past", which matches its title "Human Past", and **5.98** against
+"quantum chromodynamics and particle accelerator physics". The score follows the query's meaning,
+so the document is almost certainly embedded from its own text. A fixed vector would also score
+differently per query, but it would have no reason to favor the query matching the title. This
+contradicts Sanity's documentation ("Document types not listed in the projection are not
+embedded"). Most likely, a document the projection leaves empty is embedded whole.
+
+**Decided (Andy): readiness warns, and never blocks.**
+
+- **Coverage says how a type is embedded, not whether.** A type the projection names is
+  `projected`. One it leaves out is `unprojected`: still taggable, with a warning that its
+  embedding is the whole document's. The panel suggests adding the type to the projection. This
+  replaces the direction's "a type that isn't in the embeddings index can't be selected".
+- **The same goes for the concepts:** `concepts-not-projected` is a warning, not a problem.
+- **What stops a run** is only embeddings off, updating or in error, or no field Auto Tag can
+  write.
+
+**Why it's safe:** every Auto Tag search is filtered, by type or by id, to the documents in scope
+and the concept's own. A forward query scores content plus the concept's own document; a chunk
+query scores the scheme's concepts. So nothing Auto Tag runs ever scores a scheme or a record,
+embedded or not. **The projection still matters for quality:** it decides what text stands for a
+document, and keeps tag fields such as `themes` out of the articles'.
+
+**Still open:** whether Auto Tag's own records are embedded too, by the same fallback. It
+doesn't touch Auto Tag's results, but anyone running an unfiltered semantic search would meet
+them. Also, whether to report the gap between the docs and the behavior to Sanity. Both are
+Andy's call.
 
 ## 4. A short plan of pieces after the first
 
