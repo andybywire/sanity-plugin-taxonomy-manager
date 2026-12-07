@@ -19,6 +19,10 @@ import {
  *   "Subjects" (`effc47`) and "Audience" (`KWuXFP`), a flat scheme of top
  *   concepts only. They carried the old semantic recommendations, which Auto Tag
  *   replaces (#186).
+ * - `themes` is the array field on "Human Past" (`1Gy2ky`), the scheme in Auto
+ *   Tag's dev corpus (`fixtures/auto-tag-corpus`, #195). Its `max(6)` matches
+ *   the selection rules' default cap, and gives the `Rule.max` reader a limit to
+ *   find. It is optional, so the corpus imports untagged.
  *
  * The plugin contributes the skosConcept / skosConceptScheme types itself, so
  * they are not declared here.
@@ -85,6 +89,20 @@ const article = defineType({
       to: [{type: 'skosConcept'}],
       options: {filter: schemeFilter({schemeId: 'f3deba', browseOnly: true})},
       components: {field: ReferenceHierarchyInput},
+    }),
+    defineField({
+      name: 'themes',
+      title: 'Themes — array input, Human Past scheme (Auto Tag corpus)',
+      type: 'array',
+      of: [
+        defineArrayMember({
+          type: 'reference',
+          to: [{type: 'skosConcept'}],
+          options: {filter: schemeFilter({schemeId: '1Gy2ky'})},
+        }),
+      ],
+      validation: (rule) => rule.max(6),
+      components: {field: ArrayHierarchyInput},
     }),
   ],
 })
