@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 
-import {mergeRules, resolveAutoTag} from './config'
+import {DEFAULT_SEARCH_CAP, mergeRules, resolveAutoTag} from './config'
 import {DEFAULT_SELECTION_RULES} from './selection'
 
 describe('resolveAutoTag', () => {
@@ -9,16 +9,25 @@ describe('resolveAutoTag', () => {
     expect(resolveAutoTag(false)).toEqual({enabled: false})
   })
 
-  it('is on with the default rules for true, or an object with no rules', () => {
-    expect(resolveAutoTag(true)).toEqual({enabled: true, rules: DEFAULT_SELECTION_RULES})
-    expect(resolveAutoTag({})).toEqual({enabled: true, rules: DEFAULT_SELECTION_RULES})
+  it('is on with the default rules and cap for true, or an object with neither', () => {
+    const defaults = {enabled: true, rules: DEFAULT_SELECTION_RULES, searchCap: 100}
+    expect(DEFAULT_SEARCH_CAP).toBe(100)
+    expect(resolveAutoTag(true)).toEqual(defaults)
+    expect(resolveAutoTag({})).toEqual(defaults)
   })
 
   it("takes the project's rules over the defaults", () => {
     expect(resolveAutoTag({rules: {minimum: 2, topConcepts: 'never'}})).toEqual({
       enabled: true,
       rules: {...DEFAULT_SELECTION_RULES, minimum: 2, topConcepts: 'never'},
+      searchCap: 100,
     })
+  })
+
+  it("takes the project's search cap, refusing one that isn't a whole number of at least one", () => {
+    expect(resolveAutoTag({searchCap: 40})).toMatchObject({searchCap: 40})
+    expect(() => resolveAutoTag({searchCap: 0})).toThrow(/searchCap/)
+    expect(() => resolveAutoTag({searchCap: 2.5})).toThrow(/searchCap/)
   })
 
   it('refuses rules with problems, naming them, so a misconfigured Studio fails at start', () => {

@@ -1,0 +1,440 @@
+/**
+ * #### Scheme Run
+ * Scenario 2's engine: tagging a set of content with a whole scheme. Given the
+ * scheme's concepts, the documents in scope, Auto Tag's records and the run's
+ * choices, it decides what to search, then, with the answers, assembles the
+ * scores, plans every field, and plans the record writes. The hook that sends
+ * the searches through the data port drives it; nothing here searches.
+ *
+ * **What a run searches** (`auto-tag-direction.md` → Matching, Cost):
+ *
+ * - **A full pass,** when there's no calibration yet or the user recalibrates
+ *   (D12): one forward search per candidate over every document, the matrix
+ *   calibration needs.
+ * - **Otherwise only what changed.** A concept whose query text changed, or
+ *   that has no record, is searched over every document. Documents no current
+ *   record has scored, because they are new or were edited, are scored the
+ *   cheaper way (`./shortlist`, `planScoring`): a forward search per other
+ *   candidate narrowed to them, or each one's chunks, then one forward search
+ *   per shortlisted concept, shared by every document that shortlisted it.
+ * - **Nothing changed costs nothing.** Every field is still planned, from
+ *   stored scores.
+ *
+ * **Scores** come fresh where searched, and from the records where both the
+ * concept's query and the document are unchanged (`currentScores`). Each
+ * document keeps its best {@link RETAINED_PER_DOCUMENT} concepts' scores. A
+ * concept re-queried alone is kept for the documents where it ranks among
+ * those; other concepts' entries aren't evicted, so a document can briefly
+ * hold one more, until the next full pass.
+ *
+ * The estimate is an upper bound, and a run over the cap is refused (Andy,
+ * 2026-12-07): `planRun` reports it, and the caller doesn't start.
+ *
+ * Pure.
+ */
+
+import {calibrate, pairShares, withCalibration, type Calibration} from './calibration'
+import {conceptFingerprint} from './fingerprint'
+import type {ScoreMatrix} from './matrix'
+import {conceptQueryText, type ConceptText} from './query'
+import {calibrationWrite, scoresWrite, type RecordMutation} from './recordWrites'
+import {
+  emptyConceptRecord,
+  fieldMarks,
+  RETAINED_PER_DOCUMENT,
+  withScores,
+  type ConceptRecord,
+} from './records'
+import {anchored} from './scale'
+import type {ForwardScores} from './search'
+import {
+  isCandidateConcept,
+  planField,
+  type Candidate,
+  type FieldPlan,
+  type SelectionOptions,
+  type SelectionRules,
+} from './selection'
+import {forwardConcepts, shortlistConcepts, type ChunkScore} from './shortlist'
+
+/** One of the scheme's concepts, as a run reads it. */
+export type RunConcept = ConceptText & {
+  /** Published id. */
+  id: string
+  top: boolean
+  hasNarrower: boolean
+  /** Its broader concepts in the scheme, by id. */
+  broader: readonly string[]
+}
+
+/** One field of a document in scope. */
+export type RunField = {field: string; existing: readonly string[]; limit: number | null}
+
+/** One document in scope. */
+export type RunDocument = {
+  /** Published id. */
+  id: string
+  /** Of what the index embeds (`documentFingerprint`). */
+  fingerprint: string
+  /** Its text, chunked from the field's content fields (`chunkContent`). */
+  chunks: readonly string[]
+  /** The fields being tagged. */
+  fields: readonly RunField[]
+}
+
+export type RunInput = {
+  /** The scheme document's published id, whose record holds the calibration. */
+  scheme: string
+  concepts: readonly RunConcept[]
+  documents: readonly RunDocument[]
+  /** The concepts' records, as read. */
+  records: readonly ConceptRecord[]
+  /** The scheme's held calibration, or `null` before its first pass. */
+  calibration: Calibration | null
+  /** The scheme's rules: the project's, with the scheme's overrides. */
+  rules: SelectionRules
+  recalibrate: boolean
+  /** The most searches the run may spend. */
+  cap: number
+}
+
+export type RunPlan = {
+  mode: 'full' | 'incremental' | 'none'
+  calibrate: boolean
+  /** Candidate concepts, in the scheme's order (D11). */
+  candidates: string[]
+  /** Concepts searched over every document. */
+  staleConcepts: string[]
+  /** Documents no current record has scored. */
+  staleDocuments: string[]
+  /** How the stale documents are scored by the other candidates. */
+  documentPath: 'forward' | 'shortlist' | null
+  /** Searches, at most. */
+  estimate: number
+  /** True when the estimate is over the cap: the run is refused. */
+  overCap: boolean
+}
+
+/** A forward search to send, before the caller adds its perspective. */
+export type ForwardRequest = {concept: string; text: string; scope: {ids: string[]}}
+
+const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0)
+
+/** The concepts that may be candidates, in the scheme's order. */
+const candidatesOf = (input: RunInput) =>
+  input.concepts.filter((concept) => isCandidateConcept(concept, input.rules))
+
+/** A concept's record, if it answers the concept's current query. */
+function currentRecord(input: RunInput, concept: RunConcept): ConceptRecord | null {
+  const record = input.records.find((r) => r.concept === concept.id)
+  return record && record.self !== null && record.queryFingerprint === conceptFingerprint(concept)
+    ? record
+    : null
+}
+
+/** The concepts in play for a document's shortlist: its existing tags among them. */
+function existingInPlay(document: RunDocument, inPlay: ReadonlySet<string>): string[] {
+  return [...new Set(document.fields.flatMap((f) => f.existing))].filter((c) => inPlay.has(c))
+}
+
+/**
+ * #### Plan Run
+ * What a run will search, and what it costs at most. Spends nothing.
+ */
+export function planRun(input: RunInput): RunPlan {
+  const candidates = candidatesOf(input)
+  const ids = candidates.map((c) => c.id)
+  const allDocuments = input.documents.map((d) => d.id)
+
+  if (!input.calibration || input.recalibrate) {
+    return {
+      mode: 'full',
+      calibrate: true,
+      candidates: ids,
+      staleConcepts: ids,
+      staleDocuments: allDocuments,
+      documentPath: null,
+      estimate: ids.length,
+      overCap: ids.length > input.cap,
+    }
+  }
+
+  const fingerprints = new Map(input.documents.map((d) => [d.id, d.fingerprint]))
+  const scored = new Set<string>()
+  const staleConcepts: string[] = []
+  for (const concept of candidates) {
+    const record = currentRecord(input, concept)
+    if (!record) {
+      staleConcepts.push(concept.id)
+      continue
+    }
+    for (const entry of record.scores) {
+      if (fingerprints.get(entry.doc) === entry.docFingerprint) scored.add(entry.doc)
+    }
+  }
+  const staleDocuments = input.documents.filter((d) => !scored.has(d.id))
+  const stale = new Set(staleConcepts)
+  const others = ids.filter((id) => !stale.has(id))
+  const inPlay = new Set(others)
+
+  let documentPath: RunPlan['documentPath'] = null
+  let documentCost = 0
+  if (staleDocuments.length > 0 && others.length > 0) {
+    const forwardCost = others.length
+    const shortlistCost = staleDocuments.every((d) => d.chunks.length > 0)
+      ? sum(staleDocuments.map((d) => d.chunks.length)) +
+        Math.min(
+          others.length,
+          sum(
+            staleDocuments.map((d) => input.rules.shortlistSize + existingInPlay(d, inPlay).length),
+          ),
+        )
+      : Infinity
+    documentPath = shortlistCost < forwardCost ? 'shortlist' : 'forward'
+    documentCost = Math.min(forwardCost, shortlistCost)
+  }
+
+  const estimate = staleConcepts.length + documentCost
+  const changed = staleConcepts.length > 0 || staleDocuments.length > 0
+  return {
+    mode: changed ? 'incremental' : 'none',
+    calibrate: false,
+    candidates: ids,
+    staleConcepts,
+    staleDocuments: staleDocuments.map((d) => d.id),
+    documentPath,
+    estimate,
+    overCap: estimate > input.cap,
+  }
+}
+
+const conceptText = (input: RunInput) =>
+  new Map(input.concepts.map((c) => [c.id, conceptQueryText(c)]))
+
+/**
+ * #### First Searches
+ * The forward searches a run sends first: the stale concepts over every
+ * document (all candidates, on a full pass), and on the forward path the
+ * other candidates narrowed to the stale documents.
+ */
+export function firstSearches(input: RunInput, plan: RunPlan): ForwardRequest[] {
+  const text = conceptText(input)
+  const all = input.documents.map((d) => d.id)
+  const requests: ForwardRequest[] = plan.staleConcepts.map((concept) => ({
+    concept,
+    text: text.get(concept) ?? '',
+    scope: {ids: all},
+  }))
+  if (plan.documentPath === 'forward') {
+    const stale = new Set(plan.staleConcepts)
+    for (const concept of plan.candidates) {
+      if (stale.has(concept)) continue
+      requests.push({
+        concept,
+        text: text.get(concept) ?? '',
+        scope: {ids: [...plan.staleDocuments]},
+      })
+    }
+  }
+  return requests
+}
+
+/** #### Chunk Searches: on the shortlist path, each stale document's chunks, one search each. */
+export function chunkSearches(input: RunInput, plan: RunPlan): {document: string; text: string}[] {
+  if (plan.documentPath !== 'shortlist') return []
+  const stale = new Set(plan.staleDocuments)
+  return input.documents
+    .filter((d) => stale.has(d.id))
+    .flatMap((d) => d.chunks.map((text) => ({document: d.id, text})))
+}
+
+/**
+ * #### Shortlist Searches
+ * On the shortlist path, the forward searches the chunks' answers call for:
+ * each stale document's shortlist and its existing tags, grouped by concept,
+ * so one search serves every document that shortlisted the concept.
+ *
+ * @param chunkResults - each stale document's chunk searches' answers
+ */
+export function shortlistSearches(
+  input: RunInput,
+  plan: RunPlan,
+  chunkResults: ReadonlyMap<string, readonly (readonly ChunkScore[])[]>,
+): ForwardRequest[] {
+  if (plan.documentPath !== 'shortlist') return []
+  const stale = new Set(plan.staleConcepts)
+  const inPlay = new Set(plan.candidates.filter((c) => !stale.has(c)))
+  const staleDocuments = new Set(plan.staleDocuments)
+  const byConcept = new Map<string, string[]>()
+  for (const document of input.documents.filter((d) => staleDocuments.has(d.id))) {
+    const shortlist = shortlistConcepts(
+      chunkResults.get(document.id) ?? [],
+      input.rules.shortlistSize,
+    ).filter((c) => inPlay.has(c))
+    for (const concept of forwardConcepts(shortlist, existingInPlay(document, inPlay), inPlay)) {
+      const docs = byConcept.get(concept)
+      if (docs) docs.push(document.id)
+      else byConcept.set(concept, [document.id])
+    }
+  }
+  const text = conceptText(input)
+  return [...byConcept].map(([concept, ids]) => ({
+    concept,
+    text: text.get(concept) ?? '',
+    scope: {ids},
+  }))
+}
+
+export type RunResults = {
+  /** Every forward search's answer, merged by concept. */
+  forward: ReadonlyMap<string, ForwardScores>
+}
+
+export type RunOutcome = {
+  /** The calibration the run tagged with: new on a full pass, held otherwise. */
+  calibration: Calibration
+  /**
+   * On a recalibration, the share of this pass's pairs at or above the held
+   * minimums: how far the held calibration had drifted (D12). `null`
+   * otherwise.
+   */
+  drift: number[] | null
+  /** Each document's fields' plans, by document and field. */
+  plans: Map<string, Map<string, FieldPlan>>
+  /** The record writes, for `useWriteRecords`. Empty when nothing was searched. */
+  mutations: RecordMutation[]
+  /** Candidates left out for lack of a self-match, as a concept not yet embedded is. */
+  skipped: string[]
+}
+
+/**
+ * #### Assemble Run
+ * A run's outcome, from its plan and its searches' answers.
+ *
+ * @throws Error when the plan didn't calibrate and there's no calibration to
+ *   hold, which `planRun` never plans
+ */
+export function assembleRun(
+  input: RunInput & {options: SelectionOptions; now: string},
+  plan: RunPlan,
+  results: RunResults,
+): RunOutcome {
+  const candidates = candidatesOf(input)
+  const stale = new Set(plan.staleConcepts)
+  const fingerprints = new Map(input.documents.map((d) => [d.id, d.fingerprint]))
+
+  // Each candidate's self-match, fresh where searched; candidates without one are skipped.
+  const selves = new Map<string, number>()
+  const skipped: string[] = []
+  for (const concept of candidates) {
+    const self =
+      results.forward.get(concept.id)?.self ??
+      (stale.has(concept.id) ? null : (currentRecord(input, concept)?.self ?? null))
+    if (self === null) skipped.push(concept.id)
+    else selves.set(concept.id, self)
+  }
+  const scored = candidates.filter((c) => selves.has(c.id))
+
+  // A pair's raw score: fresh if searched, else stored if both sides are unchanged.
+  const rawScore = (concept: RunConcept, doc: string): number | null => {
+    const fresh = results.forward.get(concept.id)?.scores.get(doc)
+    if (fresh !== undefined) return fresh
+    if (stale.has(concept.id)) return null
+    const entry = currentRecord(input, concept)?.scores.find((e) => e.doc === doc)
+    return entry && entry.docFingerprint === fingerprints.get(doc) ? entry.raw : null
+  }
+
+  let calibration: Calibration
+  let drift: number[] | null = null
+  if (plan.calibrate) {
+    const matrix: ScoreMatrix = {
+      docs: input.documents.map((d) => ({id: d.id})),
+      concepts: scored.map((concept) => ({
+        id: concept.id,
+        broader: concept.broader,
+        self: selves.get(concept.id) as number,
+        scores: Object.fromEntries(results.forward.get(concept.id)?.scores ?? []),
+      })),
+    }
+    calibration = calibrate(matrix, input.rules)
+    if (input.calibration) {
+      drift = pairShares(matrix, input.calibration.floor, input.calibration.mins)
+    }
+  } else if (input.calibration) {
+    calibration = input.calibration
+  } else {
+    throw new Error('[autoTag] a run that does not calibrate needs a held calibration')
+  }
+  const rules = withCalibration(input.rules, calibration)
+
+  // A concept whose self-match isn't above the floor can't be anchored.
+  const anchorable = scored.filter((c) => (selves.get(c.id) as number) > calibration.floor)
+  for (const concept of scored) if (!anchorable.includes(concept)) skipped.push(concept.id)
+
+  const broaderOf = new Map(input.concepts.map((c) => [c.id, c.broader]))
+  const plans = new Map<string, Map<string, FieldPlan>>()
+  const topConcepts = new Map<string, Set<string>>()
+  for (const document of input.documents) {
+    const pool: Candidate[] = anchorable.flatMap((concept) => {
+      const raw = rawScore(concept, document.id)
+      return raw === null
+        ? []
+        : [
+            {
+              concept: concept.id,
+              score: anchored(raw, selves.get(concept.id) as number, calibration.floor),
+            },
+          ]
+    })
+    const ranked = [...pool].sort((a, b) => b.score - a.score)
+    topConcepts.set(
+      document.id,
+      new Set(ranked.slice(0, RETAINED_PER_DOCUMENT).map((c) => c.concept)),
+    )
+    const fields = new Map<string, FieldPlan>()
+    for (const field of document.fields) {
+      const marks = fieldMarks(input.records, document.id, field.field)
+      fields.set(
+        field.field,
+        planField(
+          pool,
+          {broaderOf},
+          {
+            existing: field.existing,
+            sticky: marks.sticky,
+            excluded: marks.excluded,
+            limit: field.limit,
+          },
+          rules,
+          input.options,
+        ),
+      )
+    }
+    plans.set(document.id, fields)
+  }
+
+  // The records: each searched concept's kept scores, over the documents it was searched for.
+  const mutations: RecordMutation[] = []
+  for (const concept of anchorable) {
+    const fresh = results.forward.get(concept.id)
+    if (!fresh) continue
+    const scope = [...fresh.scores.keys()]
+    const kept = scope.filter((doc) => topConcepts.get(doc)?.has(concept.id))
+    const previous = input.records.find((r) => r.concept === concept.id)
+    const record = withScores(previous ?? emptyConceptRecord(concept.id), {
+      queryFingerprint: conceptFingerprint(concept),
+      self: selves.get(concept.id) as number,
+      scoredAt: input.now,
+      scope,
+      scores: kept.map((doc) => ({
+        doc,
+        raw: fresh.scores.get(doc) as number,
+        docFingerprint: fingerprints.get(doc) as string,
+      })),
+    })
+    mutations.push(...scoresWrite(record))
+  }
+  if (plan.calibrate) mutations.push(...calibrationWrite(input.scheme, calibration, input.now))
+
+  return {calibration, drift, plans, mutations, skipped}
+}
