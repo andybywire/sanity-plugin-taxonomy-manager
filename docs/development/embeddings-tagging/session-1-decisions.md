@@ -28,6 +28,7 @@ own section has been updated to match.*
 | D14. Calibration details (2026-12-06) | **Each band carries a target share** in the rules (defaults 15% and 5%); **calibrated minimums are rounded to two decimals**; **a pass over fewer than 20 documents is flagged thin** and the panel warns |
 | D15. Chunks and the shortlist (2026-12-06) | **A split section repeats its heading in each chunk**; **the shortlist keeps 15 concepts by default**, set per scheme with the rules; **a field's existing tags are always scored forward** beside the shortlist |
 | D16. Query order and the records' layer (2026-12-06) | **The research's query order** (label, definition, scope note, example) until the dev corpus measures Andy's (example first) against it; **piece 6 splits** into the pure record layer and the types' registration. The record's marks field is named `marks[]` |
+| D17. The records stay unregistered (2026-12-06) | **The record types are not registered**, so they never show in a Studio's structure, search or create menus; inspect them with Vision. **`autoTag: true` or `{rules}`** turns Auto Tag on |
 
 ## Where things stand
 
@@ -381,6 +382,9 @@ so the full matrix is never stored.
   one. Measure it in dev, which runs the default structure tool. If the type shows up, document
   the one-line structure filter, or find Studio's own convention.
 
+*Superseded by D17 (2026-12-06): measured in the Sanity 6 bundle, the default structure does list
+every schema document type, so the record types are not registered at all.*
+
 ### D4. The configuration surface (seam)
 
 **Found: Scenario 2 can only see configuration the schema exposes.** Scenario 2 lists the
@@ -676,6 +680,28 @@ floor of 4.9 clear 13.7% and 3.5%: the drift D12 holds calibrations against.
   longer matches), and replaced by the next run that scores that document.
 - **A changed query drops all of a concept's earlier scores**, since they answered another query.
 - **The hash is cyrb53,** pinned by tests.
+
+### D17. The records stay unregistered (2026-12-06)
+
+**Measured in the Sanity 6 bundle** (`getDocumentTypes` in the structure tool): the default
+structure lists every schema document type except `sanity.imageAsset`, `sanity.fileAsset` and
+types declared in `document.singletons`. Singletons are one-document settings types, not record
+stores. So a registered record type would appear as an extra list in every Studio running a
+default `structureTool()`, and no schema flag hides it.
+
+**Decided (Andy):**
+
+- **The record types are not registered.** Content Lake needs no schema to store a document. The
+  records are written as documents of types the schema doesn't know, so they never show in
+  structure, search or create menus, and can't be hand-edited by accident. They can still be
+  inspected with Vision (GROQ). This replaces D3's "registered only when Auto Tag is on".
+- **The option takes `true` or an object.** `autoTag: true` turns Auto Tag on with the default
+  rules. `autoTag: {rules}` also sets project-wide rule defaults, which a scheme's record can
+  override (D4). Absent or `false` is off. Rules with problems throw when the Studio starts.
+
+**Still to measure, with the first write (piece 8):** how the `drafts` and `published`
+perspectives treat an `autoTag.` id, and that a client write of an unregistered type is
+accepted.
 
 ## 4. A short plan of pieces after the first
 
