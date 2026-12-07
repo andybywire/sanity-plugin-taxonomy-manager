@@ -8,8 +8,9 @@ dataset. Everything here was written for it. The domain is the one dev already c
 archaeology and anthropology. Issue:
 [#195](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/195).
 
-**Nothing here has been imported.** The import and the embeddings projection change each wait
-for an explicit go-ahead (see [Importing into dev](#importing-into-dev)).
+**Nothing here has been imported.** The corpus's own dataset, `autotag`, and its embeddings
+projection are in place (#200). The import waits for an explicit go-ahead (see
+[Importing into `autotag`](#importing-into-autotag)).
 
 | File | Holds |
 |---|---|
@@ -126,36 +127,44 @@ From this folder, with no dependencies beyond Node:
 After editing `vocabulary.json` or an article, run `node build.mjs` and commit the sources and
 `corpus.ndjson` together. The build only reads and writes files. It never touches a dataset.
 
-## Importing into dev
+## Importing into `autotag`
 
-> **This writes to the dev dataset, which is public.** Run it only with Andy's go-ahead (D1).
+The corpus lives in its own dataset, `autotag`, not in `dev` (#200, Andy, 2026-12-07). A full
+pass scores every document of the chosen type, so in `dev` it would also take in the test articles
+kept there for vetting field permutations. On its own, the pass covers exactly these 73. `dev`'s
+fixtures (Deep Scheme, Empty Scheme, the #173 releases) stay as they are.
+
+`autotag` is **private**, with embeddings on. It was created with:
+
+```bash
+pnpm --filter studio exec sanity datasets create autotag --visibility private --embeddings --embeddings-projection '{ _type == "skosConcept" => { prefLabel, definition, scopeNote, example }, _type == "article" => { title, shortDescription, body } }'
+```
+
+The dev Studio opens it as a second workspace, at `/autotag`, whose `article` has the content
+fields and `themes` and nothing else (`studio/schemaTypes.tsx`, `corpusSchemaTypes`).
+
+> **Run the import only with Andy's go-ahead.**
 
 From the repository root:
 
 ```bash
-pnpm --filter studio exec sanity datasets import fixtures/auto-tag-corpus/corpus.ndjson --dataset dev --replace
+pnpm --filter studio exec sanity datasets import fixtures/auto-tag-corpus/corpus.ndjson --dataset autotag --replace
 ```
 
 - **It imports published documents with fixed ids:** `corpus-scheme-human-past`,
   `corpus-concept-<slug>` and `corpus-article-<slug>`. `--replace` overwrites them on a re-import
   rather than duplicating them.
-  - The ids contain no dots, because a dotted id is private in a public dataset.
   - Removing a source file doesn't delete its document. See [Removing it](#removing-it).
-- **It doesn't tag anything.** Articles arrive with every taxonomy field empty.
-  - Dev's `topics` field is required, so each imported article shows that validation error until
-    it is tagged.
-  - `themes` is the field bound to "Human Past" (see `studio/schemaTypes.tsx`). It is optional and
-    capped at 6, matching the selection rules' default cap.
-- **It doesn't embed the articles.** Dev's embeddings projection covers `skosConcept` only.
-  Adding `_type == "article" => { title, shortDescription, body }` is a separate change to the
-  dataset's settings, and it waits for its own go-ahead (D1, "The projection").
-- **Dev's five existing articles stay,** so a scheme pass over `article` includes them: 78
-  documents in all.
+- **It doesn't tag anything.** Articles arrive with `themes` empty. `themes` is optional and
+  capped at 6, matching the selection rules' default cap.
+- **The embeddings follow on their own.** The projection embeds concepts and articles, and leaves
+  out `themes`, so tagging an article changes neither its embedding nor its fingerprint. Check
+  `sanity datasets embeddings status autotag` reads `ready` before the first search.
 
 ## Removing it
 
 ```bash
-pnpm --filter studio exec sanity documents delete --dataset dev $(node studio/fixtures/auto-tag-corpus/build.mjs --ids)
+pnpm --filter studio exec sanity documents delete --dataset autotag $(node studio/fixtures/auto-tag-corpus/build.mjs --ids)
 ```
 
 That deletes the documents the sources describe today. To find any left behind by a renamed or

@@ -19,27 +19,29 @@ import {
  *   "Subjects" (`effc47`) and "Audience" (`KWuXFP`), a flat scheme of top
  *   concepts only. They carried the old semantic recommendations, which Auto Tag
  *   replaces (#186).
- * - `themes` is the array field on "Human Past" (`1Gy2ky`), the scheme in Auto
- *   Tag's dev corpus (`fixtures/auto-tag-corpus`, #195). Its `max(6)` matches
- *   the selection rules' default cap, and gives the `Rule.max` reader a limit to
- *   find. It is optional, so the corpus imports untagged.
  *
  * The plugin contributes the skosConcept / skosConceptScheme types itself, so
  * they are not declared here.
  */
+
+/** An article's content, shared by the dev workspace and the corpus workspace. */
+const contentFields = [
+  defineField({name: 'title', title: 'Title', type: 'string'}),
+  defineField({name: 'shortDescription', title: 'Short Description', type: 'text', rows: 3}),
+  defineField({
+    name: 'body',
+    title: 'Body',
+    type: 'array',
+    of: [defineArrayMember({type: 'block'})],
+  }),
+]
+
 const article = defineType({
   name: 'article',
   title: 'Article',
   type: 'document',
   fields: [
-    defineField({name: 'title', title: 'Title', type: 'string'}),
-    defineField({name: 'shortDescription', title: 'Short Description', type: 'text', rows: 3}),
-    defineField({
-      name: 'body',
-      title: 'Body',
-      type: 'array',
-      of: [defineArrayMember({type: 'block'})],
-    }),
+    ...contentFields,
     defineField({
       name: 'subject',
       title: 'Subject — single ref, scheme filter',
@@ -90,9 +92,32 @@ const article = defineType({
       options: {filter: schemeFilter({schemeId: 'f3deba', browseOnly: true})},
       components: {field: ReferenceHierarchyInput},
     }),
+  ],
+})
+
+export const schemaTypes = [article]
+
+/**
+ * The Auto Tag corpus's article (`fixtures/auto-tag-corpus`, #195), in its own
+ * workspace on the private `autotag` dataset (#200). Kept apart from `dev` so a
+ * full pass scores exactly the corpus, and `dev`'s fixtures and field
+ * permutations stay as they are.
+ *
+ * `themes` is the array field on "Human Past" (`1Gy2ky`), the corpus's
+ * scheme. Its `max(6)` matches the selection rules' default cap, and gives the
+ * `Rule.max` reader a limit to find. It is optional, so the corpus imports
+ * untagged. The dataset's embeddings projection leaves it out, so tagging an
+ * article changes neither its embedding nor its fingerprint.
+ */
+const corpusArticle = defineType({
+  name: 'article',
+  title: 'Article',
+  type: 'document',
+  fields: [
+    ...contentFields,
     defineField({
       name: 'themes',
-      title: 'Themes — array input, Human Past scheme (Auto Tag corpus)',
+      title: 'Themes',
       type: 'array',
       of: [
         defineArrayMember({
@@ -107,4 +132,4 @@ const article = defineType({
   ],
 })
 
-export const schemaTypes = [article]
+export const corpusSchemaTypes = [corpusArticle]
