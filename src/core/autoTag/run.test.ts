@@ -1,0 +1,367 @@
+import {describe, expect, it} from 'vitest'
+
+import type {Calibration} from './calibration'
+import {conceptFingerprint} from './fingerprint'
+import {emptyConceptRecord, withMark, withScores, type ConceptRecord} from './records'
+import {
+  assembleRun,
+  chunkSearches,
+  firstSearches,
+  planRun,
+  shortlistSearches,
+  type RunConcept,
+  type RunDocument,
+  type RunInput,
+} from './run'
+import type {ForwardScores} from './search'
+import {DEFAULT_SELECTION_OPTIONS, DEFAULT_SELECTION_RULES} from './selection'
+
+/** A leaf concept, with a definition so its query text is more than its label. */
+const concept = (id: string, over: Partial<RunConcept> = {}): RunConcept => ({
+  id,
+  prefLabel: id.toUpperCase(),
+  definition: `${id} defined.`,
+  top: false,
+  hasNarrower: false,
+  broader: [],
+  ...over,
+})
+
+const doc = (id: string, over: Partial<RunDocument> = {}): RunDocument => ({
+  id,
+  fingerprint: `fp-${id}`,
+  chunks: [`${id} text.`],
+  fields: [{field: 'topics', existing: [], limit: null}],
+  ...over,
+})
+
+const HELD: Calibration = {
+  floor: 5,
+  mins: [0.45, 0.54],
+  shares: [0.15, 0.05],
+  pairs: 6,
+  documents: 2,
+  concepts: 3,
+  thin: true,
+}
+
+/** A concept's record holding current scores for the given documents. */
+function recorded(c: RunConcept, self: number, scores: Record<string, number>): ConceptRecord {
+  return withScores(emptyConceptRecord(c.id), {
+    queryFingerprint: conceptFingerprint(c),
+    self,
+    scoredAt: 't0',
+    scope: Object.keys(scores),
+    scores: Object.entries(scores).map(([d, raw]) => ({doc: d, raw, docFingerprint: `fp-${d}`})),
+  })
+}
+
+const A = concept('a')
+const B = concept('b')
+const C = concept('c')
+const GROUP = concept('group', {top: true, hasNarrower: true})
+
+const input = (over: Partial<RunInput> = {}): RunInput => ({
+  scheme: 'scheme',
+  concepts: [A, B, C, GROUP],
+  documents: [doc('d1'), doc('d2')],
+  records: [],
+  calibration: null,
+  rules: DEFAULT_SELECTION_RULES,
+  recalibrate: false,
+  cap: 100,
+  ...over,
+})
+
+/** Records that make d1 and d2 current for every candidate. */
+const currentRecords = () => [
+  recorded(A, 9, {d1: 8, d2: 6}),
+  recorded(B, 9, {d1: 6, d2: 8}),
+  recorded(C, 9, {d1: 5.5, d2: 5.5}),
+]
+
+describe('planRun', () => {
+  it('makes a first run a full pass that calibrates, one search per candidate', () => {
+    expect(planRun(input())).toEqual({
+      mode: 'full',
+      calibrate: true,
+      candidates: ['a', 'b', 'c'],
+      staleConcepts: ['a', 'b', 'c'],
+      staleDocuments: ['d1', 'd2'],
+      documentPath: null,
+      estimate: 3,
+      overCap: false,
+    })
+  })
+
+  it('makes a recalibration a full pass too, whatever is current', () => {
+    const plan = planRun(input({calibration: HELD, records: currentRecords(), recalibrate: true}))
+    expect(plan).toMatchObject({mode: 'full', calibrate: true, estimate: 3})
+  })
+
+  it('spends nothing when nothing changed', () => {
+    const plan = planRun(input({calibration: HELD, records: currentRecords()}))
+    expect(plan).toMatchObject({
+      mode: 'none',
+      calibrate: false,
+      staleConcepts: [],
+      staleDocuments: [],
+      estimate: 0,
+    })
+  })
+
+  it('searches a concept whose query changed over every document', () => {
+    const records = currentRecords()
+    const changedB = {...B, definition: 'B, defined anew.'}
+    const plan = planRun(input({calibration: HELD, records, concepts: [A, changedB, C, GROUP]}))
+    expect(plan).toMatchObject({
+      mode: 'incremental',
+      staleConcepts: ['b'],
+      staleDocuments: [],
+      estimate: 1,
+    })
+  })
+
+  it('scores an edited document by narrowed forward searches when that is cheaper', () => {
+    const documents = [doc('d1', {fingerprint: 'fp-d1-edited'}), doc('d2')]
+    const plan = planRun(input({calibration: HELD, records: currentRecords(), documents}))
+    // Shortlisting would cost a chunk search plus up to every candidate: no cheaper than 3.
+    expect(plan).toMatchObject({
+      mode: 'incremental',
+      staleDocuments: ['d1'],
+      documentPath: 'forward',
+      estimate: 3,
+    })
+  })
+
+  it('shortlists a few edited documents against a large vocabulary', () => {
+    const many = Array.from({length: 40}, (_, i) => concept(`k${i}`))
+    const records = many.map((c) => recorded(c, 9, {d1: 6, d2: 6}))
+    const documents = [
+      doc('d1', {fingerprint: 'fp-d1-edited', chunks: ['one.', 'two.']}),
+      doc('d2'),
+    ]
+    const plan = planRun(input({calibration: HELD, records, documents, concepts: many}))
+    // Two chunk searches, then up to the shortlist of 15: 17 against 40.
+    expect(plan).toMatchObject({documentPath: 'shortlist', estimate: 17})
+  })
+
+  it('treats a document no record has scored as new', () => {
+    const documents = [doc('d1'), doc('d2'), doc('d3')]
+    const plan = planRun(input({calibration: HELD, records: currentRecords(), documents}))
+    expect(plan.staleDocuments).toEqual(['d3'])
+  })
+
+  it('refuses nothing itself, but says when the estimate is over the cap', () => {
+    expect(planRun(input({cap: 2})).overCap).toBe(true)
+    expect(planRun(input({cap: 3})).overCap).toBe(false)
+  })
+})
+
+describe('the searches a run sends', () => {
+  it('sends a full pass as one forward search per candidate over every document', () => {
+    const run = input()
+    const searches = firstSearches(run, planRun(run))
+    expect(searches.map((s) => [s.concept, s.scope])).toEqual([
+      ['a', {ids: ['d1', 'd2']}],
+      ['b', {ids: ['d1', 'd2']}],
+      ['c', {ids: ['d1', 'd2']}],
+    ])
+    expect(searches[0].text).toBe('A\n\na defined.')
+  })
+
+  it('narrows the other candidates to the edited documents on the forward path', () => {
+    const changedB = {...B, definition: 'B, defined anew.'}
+    const run = input({
+      calibration: HELD,
+      records: currentRecords(),
+      concepts: [A, changedB, C],
+      documents: [doc('d1', {fingerprint: 'edited'}), doc('d2')],
+    })
+    const searches = firstSearches(run, planRun(run))
+    expect(searches.map((s) => [s.concept, s.scope])).toEqual([
+      ['b', {ids: ['d1', 'd2']}],
+      ['a', {ids: ['d1']}],
+      ['c', {ids: ['d1']}],
+    ])
+  })
+
+  it("on the shortlist path, sends each edited document's chunks, then one forward search per shortlisted concept", () => {
+    const many = Array.from({length: 40}, (_, i) => concept(`k${i}`))
+    const records = many.map((c) => recorded(c, 9, {d1: 6, d2: 6}))
+    const run = input({
+      calibration: HELD,
+      records,
+      concepts: many,
+      rules: {...DEFAULT_SELECTION_RULES, shortlistSize: 2},
+      documents: [
+        doc('d1', {
+          fingerprint: 'e1',
+          chunks: ['one.'],
+          fields: [{field: 'topics', existing: ['k9'], limit: null}],
+        }),
+        doc('d2', {fingerprint: 'e2', chunks: ['two.']}),
+      ],
+    })
+    const plan = planRun(run)
+    expect(firstSearches(run, plan)).toEqual([])
+    expect(chunkSearches(run, plan)).toEqual([
+      {document: 'd1', text: 'one.'},
+      {document: 'd2', text: 'two.'},
+    ])
+    const chunkResults = new Map([
+      [
+        'd1',
+        [
+          [
+            {concept: 'k1', score: 8},
+            {concept: 'k2', score: 7},
+            {concept: 'k3', score: 6},
+          ],
+        ],
+      ],
+      [
+        'd2',
+        [
+          [
+            {concept: 'k2', score: 8},
+            {concept: 'k4', score: 7},
+          ],
+        ],
+      ],
+    ])
+    // d1 shortlists k1 and k2 and keeps its existing k9; d2 shortlists k2 and k4. k2 serves both.
+    expect(shortlistSearches(run, plan, chunkResults).map((s) => [s.concept, s.scope])).toEqual([
+      ['k1', {ids: ['d1']}],
+      ['k2', {ids: ['d1', 'd2']}],
+      ['k9', {ids: ['d1']}],
+      ['k4', {ids: ['d2']}],
+    ])
+  })
+})
+
+/** Forward results, as the hook merges them: by concept. */
+const results = (byConcept: Record<string, [number, Record<string, number>]>) => ({
+  forward: new Map<string, ForwardScores>(
+    Object.entries(byConcept).map(([c, [self, scores]]) => [
+      c,
+      {self, scores: new Map(Object.entries(scores))},
+    ]),
+  ),
+})
+
+const assemble = (run: RunInput, forward: Record<string, [number, Record<string, number>]>) =>
+  assembleRun(
+    {...run, options: DEFAULT_SELECTION_OPTIONS, now: 't1'},
+    planRun(run),
+    results(forward),
+  )
+
+describe('assembleRun', () => {
+  it('calibrates a full pass from its own matrix, and plans every field from it', () => {
+    const outcome = assemble(input(), {
+      a: [9, {d1: 8, d2: 6}],
+      b: [9, {d1: 6, d2: 8}],
+      c: [9, {d1: 5.2, d2: 5.4}],
+    })
+    expect(outcome.calibration.floor).toBe(5.2)
+    expect(outcome.drift).toBeNull()
+    expect(outcome.skipped).toEqual([])
+    const d1 = outcome.plans.get('d1')?.get('topics')
+    expect(d1?.tags[0]).toMatchObject({concept: 'a', status: 'added'})
+  })
+
+  it("writes every searched concept's kept scores, and the new calibration", () => {
+    const outcome = assemble(input(), {
+      a: [9, {d1: 8, d2: 6}],
+      b: [9, {d1: 6, d2: 8}],
+      c: [9, {d1: 5.2, d2: 5.4}],
+    })
+    const created = outcome.mutations
+      .filter((m) => 'createIfNotExists' in m)
+      .map((m) => ('createIfNotExists' in m ? m.createIfNotExists._id : ''))
+    expect(created).toEqual(['autoTag.a', 'autoTag.b', 'autoTag.c', 'autoTag.scheme'])
+  })
+
+  it('plans from stored scores alone when nothing changed, and writes nothing', () => {
+    const run = input({calibration: HELD, records: currentRecords()})
+    const outcome = assembleRun(
+      {...run, options: DEFAULT_SELECTION_OPTIONS, now: 't1'},
+      planRun(run),
+      {forward: new Map()},
+    )
+    expect(outcome.calibration).toBe(HELD)
+    expect(outcome.mutations).toEqual([])
+    // d2: b scores 0.75 on the held floor of 5, a 0.25.
+    expect(
+      outcome.plans
+        .get('d2')
+        ?.get('topics')
+        ?.tags.map((t) => t.concept),
+    ).toEqual(['b'])
+  })
+
+  it("uses an edited document's fresh scores, not its stale ones, and rewrites only those", () => {
+    const run = input({
+      calibration: HELD,
+      records: currentRecords(),
+      documents: [doc('d1', {fingerprint: 'edited'}), doc('d2')],
+    })
+    const outcome = assemble(run, {
+      a: [9, {d1: 5.5}],
+      b: [9, {d1: 5.5}],
+      c: [9, {d1: 8}],
+    })
+    expect(outcome.plans.get('d1')?.get('topics')?.tags[0].concept).toBe('c')
+    const patched = outcome.mutations.flatMap((m) => ('patch' in m && m.patch.set ? [m.patch] : []))
+    const scoresOfA = patched.find((p) => p.id === 'autoTag.a')?.set?.scores as {doc: string}[]
+    // d1 replaced with its fresh score; d2 kept as it was.
+    expect(scoresOfA.map((s) => s.doc)).toEqual(['d1', 'd2'])
+    expect(
+      outcome.mutations.some(
+        (m) => 'createIfNotExists' in m && m.createIfNotExists._id === 'autoTag.scheme',
+      ),
+    ).toBe(false)
+  })
+
+  it("feeds each field's marks and limit to selection", () => {
+    const records = currentRecords()
+    records[2] = withMark(records[2], {doc: 'd1', field: 'topics', kind: 'sticky', at: 't'})
+    const run = input({
+      calibration: HELD,
+      records,
+      documents: [doc('d1', {fields: [{field: 'topics', existing: ['c'], limit: 1}]}), doc('d2')],
+    })
+    const outcome = assembleRun(
+      {...run, options: DEFAULT_SELECTION_OPTIONS, now: 't1'},
+      planRun(run),
+      {forward: new Map()},
+    )
+    // c is sticky and the field holds one tag, so a's strong match can't take its place.
+    expect(
+      outcome.plans
+        .get('d1')
+        ?.get('topics')
+        ?.tags.map((t) => [t.concept, t.slot.kind]),
+    ).toEqual([['c', 'sticky']])
+  })
+
+  it('skips a concept with no self-match, and says so', () => {
+    const outcome = assemble(input(), {
+      a: [9, {d1: 8, d2: 6}],
+      b: [9, {d1: 6, d2: 8}],
+    })
+    expect(outcome.skipped).toEqual(['c'])
+  })
+
+  it('on a recalibration, measures how far the held calibration had drifted', () => {
+    const run = input({calibration: HELD, records: currentRecords(), recalibrate: true})
+    const outcome = assemble(run, {
+      a: [9, {d1: 8, d2: 6}],
+      b: [9, {d1: 6, d2: 8}],
+      c: [9, {d1: 5.2, d2: 5.4}],
+    })
+    // At the held floor of 5: a/d1 and b/d2 score 0.75, a/d2 and b/d1 0.25, c 0.05 and 0.1.
+    expect(outcome.drift).toEqual([2 / 6, 2 / 6])
+  })
+})
