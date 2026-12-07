@@ -31,6 +31,7 @@ own section has been updated to match.*
 | D17. The records stay unregistered (2026-12-06) | **The record types are not registered**, so they never show in a Studio's structure, search or create menus; inspect them with Vision. **`autoTag: true` or `{rules}`** turns Auto Tag on |
 | D18. The corpus gets its own dataset (2026-12-07) | **The corpus lives in a private `autotag` dataset**, with its own Studio workspace at `/autotag`, so `dev`'s fixtures and field permutations stay as they are and a full pass scores exactly the corpus |
 | D19. Coverage warns, never blocks (2026-12-07) | **A type the projection leaves out is still embedded, whole**, against Sanity's docs, so readiness marks it `unprojected` and **warns rather than blocks** |
+| D20. The first searches through the port (2026-12-07) | **Both query shapes push their filter into the index**; the corpus's scores sit on the research's scale; **narrowing agrees within about 0.003**, run-to-run noise; records write and read as planned |
 
 ## Where things stand
 
@@ -378,6 +379,8 @@ so the full matrix is never stored.
 - **The self-match doubles as a canary.** Store `self` and compare it on each query. A move
   beyond run-to-run noise (0.002 in the research) means Sanity has changed its embedding model,
   and recalibration is the answer.
+  *Measured 2026-12-07 (D20): two queries in a row moved a self-match by 0.0023 and a document's
+  score by 0.0032, so the canary's threshold needs to sit well above 0.002, say 0.01.*
 
 **Gating.**
 
@@ -720,6 +723,9 @@ default `structureTool()`, and no schema flag hides it.
 perspectives treat an `autoTag.` id, and that a client write of an unregistered type is
 accepted.
 
+*Measured 2026-12-07 (#206, D20): the write is accepted, and `raw`, `published` and `drafts` all
+return an `autoTag.` record as written.*
+
 ### D18. The corpus gets its own dataset (2026-12-07)
 
 **Decided (Andy):** the corpus (#195) goes in the plan's third dataset, not in `dev`. This
@@ -770,6 +776,47 @@ document, and keeps tag fields such as `themes` out of the articles'.
 doesn't touch Auto Tag's results, but anyone running an unfiltered semantic search would meet
 them. Also, whether to report the gap between the docs and the behavior to Sanity. Both are
 Andy's call.
+
+### D20. The first searches through the port (2026-12-07)
+
+**Measured on `autotag`, with Andy's go-ahead (5 reads).** The searches ran through the plugin's
+own builders (`core/autoTag/search`) at API version `2025-02-19`, using Radiocarbon Dating and
+the article written about it, "The Radiocarbon Revolution".
+
+**Both query shapes push down,** read with `explain=true`. The forward search's filter
+(`_id == $self || _type in $types`) and the chunk search's (`_id in $concepts`) each sit in a
+`Fetch` with the score, the selection and the sort, so neither is a pipeline scan. `explain=true`
+also returned the query's `result`, so it runs the search, and is presumably billed. It was
+counted as one.
+
+**The forward search:**
+
+| | Value |
+|---|---|
+| Rows | 74: all 73 articles, plus the concept's own document |
+| Self-match | 9.758 |
+| Articles | 5.29 to 8.11, median 6.08: the research's scale, where a self-match was about 9.5 and documents 5 to 8 |
+| The target article | 2nd, at 8.098, just behind another article on dating, at 8.109 |
+
+**Narrowing agrees within noise, not exactly.** The same concept narrowed to the one article gave
+a self-match of 9.760 (0.0023 off) and an article score of 8.095 (0.0032 off). The research found
+a narrowed query's scores identical, then later called a 0.002 difference run-to-run noise. Two
+queries in a row differ by that much here. Anchored, 0.003 raw is under 0.001, far finer than the
+bands' two decimals, so it doesn't matter for selection. But the self-match canary (D3) needs a
+threshold well above the noise, about 0.01.
+
+**The chunk search:** the article's first of three chunks (1,741 characters) scored all 42
+concepts. Radiocarbon Dating ranked first at 8.44, then Dating Methods (7.25) and
+Dendrochronology (7.04). That's good recall.
+
+**The records:**
+- A `skosConceptAutoTag` written with `scoresWrite`, then marked with `markWrite`, was accepted
+  though the schema doesn't know its type.
+- `raw`, `published` and `drafts` all returned it as written, so a dotted `autoTag.` id gets no
+  special treatment.
+- An ordinary query by its type finds it. Leaving the type unregistered keeps it out of Studio,
+  not out of queries.
+- The test record was deleted afterward.
 
 ## 4. A short plan of pieces after the first
 

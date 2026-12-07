@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => {
     config: () => ({dataset: 'autotag'}),
     request: vi.fn(),
     fetch: vi.fn(),
+    mutate: vi.fn(),
   }
   return {client}
 })
@@ -90,5 +91,65 @@ describe('StudioDataAdapter — type coverage', () => {
 
     await waitFor(() => expect(result.current.loading).toBe(false))
     expect(result.current.coverage).toEqual(new Map([['article', 'unknown']]))
+  })
+})
+
+describe('StudioDataAdapter — searches', () => {
+  it('sends a forward search as the core builds it, and splits off the self-match', async () => {
+    mocks.client.fetch.mockResolvedValue([
+      {_id: 'c1', _score: 9.4},
+      {_id: 'd1', _score: 6.5},
+    ])
+    const {result} = renderHook(() => studioDataAdapter.useForwardSearch())
+    const scores = await result.current({
+      concept: 'c1',
+      text: 'Kinship',
+      scope: {types: ['article']},
+      perspective: 'published',
+    })
+
+    const [query, params, options] = mocks.client.fetch.mock.calls[0]
+    expect(query).toContain('score(text::semanticSimilarity($searchQuery))')
+    expect(params).toEqual({self: 'c1', searchQuery: 'Kinship', types: ['article']})
+    expect(options).toEqual({perspective: ['published']})
+    expect(scores).toEqual({self: 9.4, scores: new Map([['d1', 6.5]])})
+  })
+
+  it("sends a chunk search filtered to the scheme's concepts", async () => {
+    mocks.client.fetch.mockResolvedValue([{concept: 'c1', score: 7.1}])
+    const {result} = renderHook(() => studioDataAdapter.useChunkSearch())
+    const scores = await result.current({
+      text: 'A chunk.',
+      concepts: ['c1'],
+      perspective: undefined,
+    })
+
+    expect(mocks.client.fetch.mock.calls[0][1]).toEqual({searchQuery: 'A chunk.', concepts: ['c1']})
+    expect(scores).toEqual([{concept: 'c1', score: 7.1}])
+  })
+})
+
+describe('StudioDataAdapter — records', () => {
+  it('reads records by their owners, under raw, and answers empty for none', async () => {
+    mocks.client.fetch.mockResolvedValue({concepts: [], schemes: []})
+    const {result} = renderHook(() => studioDataAdapter.useReadRecords())
+    expect(await result.current({concepts: ['c1'], schemes: ['s1']})).toEqual({
+      concepts: [],
+      schemes: [],
+    })
+    const [, params, options] = mocks.client.fetch.mock.calls[0]
+    expect(params).toEqual({conceptIds: ['autoTag.c1'], schemeIds: ['autoTag.s1']})
+    expect(options).toEqual({perspective: 'raw'})
+  })
+
+  it('applies planned mutations in one call, and sends nothing for none', async () => {
+    mocks.client.mutate.mockResolvedValue({})
+    const {result} = renderHook(() => studioDataAdapter.useWriteRecords())
+    const mutations = [{patch: {id: 'autoTag.c1', unset: ['marks[_key=="k"]']}}]
+    await result.current(mutations)
+    await result.current([])
+
+    expect(mocks.client.mutate).toHaveBeenCalledTimes(1)
+    expect(mocks.client.mutate).toHaveBeenCalledWith(mutations)
   })
 })

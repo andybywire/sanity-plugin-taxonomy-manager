@@ -202,7 +202,8 @@ export function currentScores(
   return record.scores.filter((entry) => docFingerprints.get(entry.doc) === entry.docFingerprint)
 }
 
-const markKey = (doc: string, field: string) => hashText(`${doc}\n${field}`)
+/** The key of a document field's mark: one per document and field (D13). */
+export const markKey = (doc: string, field: string) => hashText(`${doc}\n${field}`)
 
 /** #### With Mark: one mark per document and field, replacing any there was. */
 export function withMark(

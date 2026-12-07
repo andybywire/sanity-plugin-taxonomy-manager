@@ -12,12 +12,26 @@ import type {
   ConceptVersionsParams,
   TaxonomyDataPort,
   WatchResult,
+  AutoTagRecords,
+  ChunkSearchParams,
   EmbeddingsSettingsResult,
+  ForwardSearchParams,
+  ReadRecordsParams,
   TypeCoverageParams,
   TypeCoverageResult,
 } from '../core/ports'
 import {coverageFromResult, coverageQuery, parseEmbeddingsSettings} from '../core/autoTag/coverage'
 import type {Coverage, EmbeddingsSettings} from '../core/autoTag/readiness'
+import type {RecordMutation} from '../core/autoTag/recordWrites'
+import {recordId, type ConceptRecord, type SchemeRecord} from '../core/autoTag/records'
+import {
+  chunkScoresFrom,
+  chunkSearch,
+  forwardScoresFrom,
+  forwardSearch,
+  type ForwardScores,
+} from '../core/autoTag/search'
+import type {ChunkScore} from '../core/autoTag/shortlist'
 import {chunkListenerIds, mergeChunkRows} from '../core/listenerChunks'
 import {type ConceptEdit, conceptPlanEdits} from '../core/mutations'
 import {perspectiveOption} from '../core/perspective'
@@ -448,6 +462,83 @@ function useTypeCoverage(params: TypeCoverageParams): TypeCoverageResult {
   }, [key, built, answer])
 }
 
+/**
+ * The API version Auto Tag's searches run at. ADR 0002 kept the old
+ * recommendations on `vX` because the minimum dated version for
+ * `text::semanticSimilarity()` isn't published; this one is measured to run
+ * it (#206).
+ */
+const SEARCH_API_VERSION = MUTATION_API_VERSION
+
+/** One concept's forward search: one billed read per call. */
+function useForwardSearch(): (params: ForwardSearchParams) => Promise<ForwardScores> {
+  const client = useClient({apiVersion: SEARCH_API_VERSION})
+  return useCallback(
+    async (params: ForwardSearchParams) => {
+      const {query, params: queryParams} = forwardSearch(params)
+      const rows = await client.fetch<{_id: string; _score: number}[]>(query, queryParams, {
+        perspective: perspectiveOption(params.perspective),
+      })
+      return forwardScoresFrom(rows, params.concept)
+    },
+    [client],
+  )
+}
+
+/** One chunk's search against the scheme's concepts: one billed read per call. */
+function useChunkSearch(): (params: ChunkSearchParams) => Promise<ChunkScore[]> {
+  const client = useClient({apiVersion: SEARCH_API_VERSION})
+  return useCallback(
+    async (params: ChunkSearchParams) => {
+      const {query, params: queryParams} = chunkSearch(params)
+      const rows = await client.fetch<ChunkScore[]>(query, queryParams, {
+        perspective: perspectiveOption(params.perspective),
+      })
+      return chunkScoresFrom(rows)
+    },
+    [client],
+  )
+}
+
+const RECORDS_QUERY = `{
+  "concepts": *[_id in $conceptIds],
+  "schemes": *[_id in $schemeIds]
+}`
+
+/**
+ * Auto Tag's records, read under `raw`: they are plain published-form
+ * documents with dotted ids, and no perspective has anything to overlay.
+ */
+function useReadRecords(): (params: ReadRecordsParams) => Promise<AutoTagRecords> {
+  const client = useClient({apiVersion: MUTATION_API_VERSION})
+  return useCallback(
+    async (params: ReadRecordsParams) => {
+      const result = await client.fetch<{concepts: ConceptRecord[]; schemes: SchemeRecord[]}>(
+        RECORDS_QUERY,
+        {
+          conceptIds: (params.concepts ?? []).map(recordId),
+          schemeIds: (params.schemes ?? []).map(recordId),
+        },
+        {perspective: 'raw'},
+      )
+      return {concepts: result?.concepts ?? [], schemes: result?.schemes ?? []}
+    },
+    [client],
+  )
+}
+
+/** Record mutations from `core/autoTag/recordWrites`, applied in one transaction. */
+function useWriteRecords(): (mutations: readonly RecordMutation[]) => Promise<void> {
+  const client = useClient({apiVersion: MUTATION_API_VERSION})
+  return useCallback(
+    async (mutations: readonly RecordMutation[]) => {
+      if (mutations.length === 0) return
+      await client.mutate(mutations as Parameters<typeof client.mutate>[0])
+    },
+    [client],
+  )
+}
+
 export const studioDataAdapter: TaxonomyDataPort = {
   useWatchTree,
   useSearchConcepts,
@@ -457,4 +548,8 @@ export const studioDataAdapter: TaxonomyDataPort = {
   useApplyConceptPlan,
   useEmbeddingsSettings,
   useTypeCoverage,
+  useForwardSearch,
+  useChunkSearch,
+  useReadRecords,
+  useWriteRecords,
 }

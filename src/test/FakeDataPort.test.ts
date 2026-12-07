@@ -124,4 +124,39 @@ describe('createFakeDataPort — concept usage', () => {
     expect(result.current.coverage?.get('article')).toBe('projected')
     expect(port.lastCoverageParams).toEqual(params)
   })
+
+  it('answers forward searches from fixtures, narrowed to the ids asked, and counts them', async () => {
+    const port = createFakeDataPort({forwardScores: {c1: {self: 9.4, scores: {d1: 6.5, d2: 5.1}}}})
+    const search = renderHook(() => port.useForwardSearch()).result.current
+    const scores = await search({
+      concept: 'c1',
+      text: 'Kinship',
+      scope: {ids: ['d2']},
+      perspective: 'published',
+    })
+
+    expect(scores).toEqual({self: 9.4, scores: new Map([['d2', 5.1]])})
+    expect(port.forwardSearches).toHaveLength(1)
+  })
+
+  it('answers chunk searches with the fixtures in play, and counts them', async () => {
+    const port = createFakeDataPort({
+      chunkScores: [
+        {concept: 'c1', score: 7},
+        {concept: 'c9', score: 8},
+      ],
+    })
+    const search = renderHook(() => port.useChunkSearch()).result.current
+    expect(await search({text: 'A chunk.', concepts: ['c1'], perspective: undefined})).toEqual([
+      {concept: 'c1', score: 7},
+    ])
+    expect(port.chunkSearches).toHaveLength(1)
+  })
+
+  it('records the mutations it is asked to write', async () => {
+    const port = createFakeDataPort()
+    const write = renderHook(() => port.useWriteRecords()).result.current
+    await write([{patch: {id: 'autoTag.c1', unset: []}}])
+    expect(port.recordWrites).toEqual([[{patch: {id: 'autoTag.c1', unset: []}}]])
+  })
 })
