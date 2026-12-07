@@ -1,4 +1,8 @@
 import type {Coverage, EmbeddingsSettings} from './autoTag/readiness'
+import type {RecordMutation} from './autoTag/recordWrites'
+import type {ConceptRecord, SchemeRecord} from './autoTag/records'
+import type {ForwardScope, ForwardScores} from './autoTag/search'
+import type {ChunkScore} from './autoTag/shortlist'
 import type {ConceptPlan} from './mutations'
 import type {ReleaseSummary} from './releases'
 import type {ConceptVersions} from './versionStatus'
@@ -59,6 +63,20 @@ export interface TaxonomyDataPort {
    * (`core/autoTag/coverage`).
    */
   useTypeCoverage(params: TypeCoverageParams): TypeCoverageResult
+  /**
+   * One concept's forward search (`core/autoTag/search`): its text against the
+   * scope and its own document. **One billed read per call.**
+   */
+  useForwardSearch(): (params: ForwardSearchParams) => Promise<ForwardScores>
+  /**
+   * One chunk's search against the scheme's concepts
+   * (`core/autoTag/search`). **One billed read per call.**
+   */
+  useChunkSearch(): (params: ChunkSearchParams) => Promise<ChunkScore[]>
+  /** Auto Tag's records, by their owners' published ids, read once under `raw`. */
+  useReadRecords(): (params: ReadRecordsParams) => Promise<AutoTagRecords>
+  /** Apply record mutations planned in `core/autoTag/recordWrites`, in one transaction. */
+  useWriteRecords(): (mutations: readonly RecordMutation[]) => Promise<void>
 }
 
 /**
@@ -195,4 +213,35 @@ export type TypeCoverageResult = {
   /** By type; `null` while loading. A query that fails answers `unknown` for every type. */
   coverage: ReadonlyMap<string, Coverage> | null
   loading: boolean
+}
+
+/** One concept's forward search. */
+export type ForwardSearchParams = {
+  /** The concept's published id, whose own document is the self-match. */
+  concept: string
+  /** Its query text (`core/autoTag/query`). */
+  text: string
+  scope: ForwardScope
+  /** Which version of each document is scored. */
+  perspective: TaxonomyPerspective
+}
+
+/** One chunk's search. */
+export type ChunkSearchParams = {
+  text: string
+  /** The scheme's concepts in play, by published id. */
+  concepts: readonly string[]
+  perspective: TaxonomyPerspective
+}
+
+/** Which records to read, by their owners' published ids. */
+export type ReadRecordsParams = {
+  concepts?: readonly string[]
+  schemes?: readonly string[]
+}
+
+/** The records read. An owner with no record yet is simply missing. */
+export type AutoTagRecords = {
+  concepts: ConceptRecord[]
+  schemes: SchemeRecord[]
 }

@@ -1,12 +1,20 @@
 import type {Coverage, EmbeddingsSettings} from '../core/autoTag/readiness'
+import type {RecordMutation} from '../core/autoTag/recordWrites'
+import type {ConceptRecord, SchemeRecord} from '../core/autoTag/records'
+import type {ForwardScores} from '../core/autoTag/search'
+import type {ChunkScore} from '../core/autoTag/shortlist'
 import type {
   ConceptPlan,
   ConceptSearchParams,
   ConceptSearchResult,
   ConceptTreeParams,
   ConceptUsageParams,
+  AutoTagRecords,
+  ChunkSearchParams,
   ConceptVersionsParams,
   EmbeddingsSettingsResult,
+  ForwardSearchParams,
+  ReadRecordsParams,
   TaxonomyDataPort,
   TypeCoverageParams,
   TypeCoverageResult,
@@ -43,6 +51,16 @@ export interface FakeDataPortConfig {
   embeddingsSettings?: EmbeddingsSettings | null
   /** Each type's coverage. `undefined` stands for "not loaded yet". */
   coverage?: Record<string, Coverage>
+  /**
+   * What each concept's forward search answers, by concept id: its self-match
+   * and documents' raw scores. A concept missing answers no self-match and no
+   * scores, as one not yet embedded would.
+   */
+  forwardScores?: Record<string, {self: number | null; scores: Record<string, number>}>
+  /** What every chunk search answers. */
+  chunkScores?: ChunkScore[]
+  /** The records a read finds. */
+  records?: {concepts?: ConceptRecord[]; schemes?: SchemeRecord[]}
 }
 
 /** A {@link TaxonomyDataPort} that also exposes recorded interactions for assertions. */
@@ -61,6 +79,12 @@ export interface FakeDataPort extends TaxonomyDataPort {
   lastSearchParams: ConceptSearchParams | null
   /** Params from the most recent `useTypeCoverage` call. */
   lastCoverageParams: TypeCoverageParams | null
+  /** Every forward search, in call order: what a run would have spent. */
+  readonly forwardSearches: ForwardSearchParams[]
+  /** Every chunk search, in call order. */
+  readonly chunkSearches: ChunkSearchParams[]
+  /** Every record write, in call order. */
+  readonly recordWrites: (readonly RecordMutation[])[]
 }
 
 /**
@@ -100,6 +124,32 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
   const coverageResult: TypeCoverageResult = config.coverage
     ? {coverage: new Map(Object.entries(config.coverage)), loading: false}
     : {coverage: null, loading: true}
+  const forward = (params: ForwardSearchParams): Promise<ForwardScores> => {
+    fake.forwardSearches.push(params)
+    const answer = config.forwardScores?.[params.concept]
+    const scope = 'ids' in params.scope ? new Set(params.scope.ids) : null
+    const scores = new Map(
+      Object.entries(answer?.scores ?? {}).filter(([doc]) => !scope || scope.has(doc)),
+    )
+    return Promise.resolve({self: answer?.self ?? null, scores})
+  }
+  const chunk = (params: ChunkSearchParams): Promise<ChunkScore[]> => {
+    fake.chunkSearches.push(params)
+    const inPlay = new Set(params.concepts)
+    return Promise.resolve((config.chunkScores ?? []).filter((s) => inPlay.has(s.concept)))
+  }
+  const readRecords = (params: ReadRecordsParams): Promise<AutoTagRecords> => {
+    const concepts = new Set(params.concepts ?? [])
+    const schemes = new Set(params.schemes ?? [])
+    return Promise.resolve({
+      concepts: (config.records?.concepts ?? []).filter((r) => concepts.has(r.concept)),
+      schemes: (config.records?.schemes ?? []).filter((r) => schemes.has(r.scheme)),
+    })
+  }
+  const writeRecords = (mutations: readonly RecordMutation[]): Promise<void> => {
+    fake.recordWrites.push(mutations)
+    return Promise.resolve()
+  }
   // The real query excludes the scheme's members in GROQ; the fake applies the
   // same exclusion here, so a test can assert the picker never offers one.
   const search = (params: ConceptSearchParams): Promise<ConceptSearchResult[]> => {
@@ -121,6 +171,9 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     lastUsageParams: null,
     lastSearchParams: null,
     lastCoverageParams: null,
+    forwardSearches: [],
+    chunkSearches: [],
+    recordWrites: [],
     useWatchTree: (params: ConceptTreeParams) => {
       fake.lastWatchParams = params
       return watchResult
@@ -144,6 +197,10 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
       fake.lastCoverageParams = params
       return coverageResult
     },
+    useForwardSearch: () => forward,
+    useChunkSearch: () => chunk,
+    useReadRecords: () => readRecords,
+    useWriteRecords: () => writeRecords,
   }
   return fake
 }
