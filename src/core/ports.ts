@@ -1,6 +1,8 @@
 import type {Coverage, EmbeddingsSettings} from './autoTag/readiness'
 import type {RecordMutation} from './autoTag/recordWrites'
 import type {ConceptRecord, SchemeRecord} from './autoTag/records'
+import type {RunConcept, RunDocument} from './autoTag/run'
+import type {RunFieldSpec} from './autoTag/runQueries'
 import type {ForwardScope, ForwardScores} from './autoTag/search'
 import type {ChunkScore} from './autoTag/shortlist'
 import type {ConceptPlan} from './mutations'
@@ -77,6 +79,10 @@ export interface TaxonomyDataPort {
   useReadRecords(): (params: ReadRecordsParams) => Promise<AutoTagRecords>
   /** Apply record mutations planned in `core/autoTag/recordWrites`, in one transaction. */
   useWriteRecords(): (mutations: readonly RecordMutation[]) => Promise<void>
+  /** A scheme's concepts with their text, read once, as a run plans with them (`core/autoTag/runQueries`). */
+  useReadSchemeConcepts(): (params: ReadSchemeConceptsParams) => Promise<RunConcept[]>
+  /** The documents in a run's scope, read once, with their fields, text and fingerprints. */
+  useReadRunDocuments(): (params: ReadRunDocumentsParams) => Promise<RunDocument[]>
 }
 
 /**
@@ -244,4 +250,21 @@ export type ReadRecordsParams = {
 export type AutoTagRecords = {
   concepts: ConceptRecord[]
   schemes: SchemeRecord[]
+}
+
+/** Which scheme's concepts to read. */
+export type ReadSchemeConceptsParams = {
+  /** The scheme document's published id. */
+  scheme: string
+  perspective: TaxonomyPerspective
+}
+
+/** Which documents a run reads, and how. */
+export type ReadRunDocumentsParams = {
+  /** The fields being tagged, by document type. */
+  specs: readonly RunFieldSpec[]
+  /** The dataset's embeddings projection, for the fingerprints; `null` when there is none. */
+  projection: string | null
+  /** Which version of each document is read: the one the run plans against. */
+  perspective: TaxonomyPerspective
 }

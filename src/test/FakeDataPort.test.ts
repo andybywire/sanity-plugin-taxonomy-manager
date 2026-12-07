@@ -159,4 +159,17 @@ describe('createFakeDataPort — concept usage', () => {
     await write([{patch: {id: 'autoTag.c1', unset: []}}])
     expect(port.recordWrites).toEqual([[{patch: {id: 'autoTag.c1', unset: []}}]])
   })
+
+  it("answers a run's inputs from fixtures, and records the documents it was asked for", async () => {
+    const concept = {id: 'c1', prefLabel: 'C1', top: false, hasNarrower: false, broader: []}
+    const document = {id: 'd1', fingerprint: 'f', chunks: [], fields: []}
+    const port = createFakeDataPort({schemeConcepts: [concept], runDocuments: [document]})
+    const readConcepts = renderHook(() => port.useReadSchemeConcepts()).result.current
+    const readDocuments = renderHook(() => port.useReadRunDocuments()).result.current
+    const params = {specs: [], projection: null, perspective: undefined}
+
+    expect(await readConcepts({scheme: 's1', perspective: undefined})).toEqual([concept])
+    expect(await readDocuments(params)).toEqual([document])
+    expect(port.lastRunDocumentsParams).toEqual(params)
+  })
 })

@@ -17,6 +17,8 @@ import type {
   EmbeddingsSettingsResult,
   ForwardSearchParams,
   ReadRecordsParams,
+  ReadRunDocumentsParams,
+  ReadSchemeConceptsParams,
   TypeCoverageParams,
   TypeCoverageResult,
 } from '../core/ports'
@@ -31,6 +33,15 @@ import {
   forwardSearch,
   type ForwardScores,
 } from '../core/autoTag/search'
+import type {RunConcept, RunDocument} from '../core/autoTag/run'
+import {
+  SCHEME_CONCEPTS_QUERY,
+  runConceptsFrom,
+  runDocumentsFrom,
+  runDocumentsQuery,
+  type RunDocumentRow,
+  type SchemeConceptsResult,
+} from '../core/autoTag/runQueries'
 import type {ChunkScore} from '../core/autoTag/shortlist'
 import {chunkListenerIds, mergeChunkRows} from '../core/listenerChunks'
 import {type ConceptEdit, conceptPlanEdits} from '../core/mutations'
@@ -539,6 +550,38 @@ function useWriteRecords(): (mutations: readonly RecordMutation[]) => Promise<vo
   )
 }
 
+/** A scheme's concepts with their text, read once (`core/autoTag/runQueries`). */
+function useReadSchemeConcepts(): (params: ReadSchemeConceptsParams) => Promise<RunConcept[]> {
+  const client = useClient({apiVersion: MUTATION_API_VERSION})
+  return useCallback(
+    async (params: ReadSchemeConceptsParams) =>
+      runConceptsFrom(
+        await client.fetch<SchemeConceptsResult>(
+          SCHEME_CONCEPTS_QUERY,
+          {scheme: params.scheme},
+          {perspective: perspectiveOption(params.perspective)},
+        ),
+      ),
+    [client],
+  )
+}
+
+/** The documents in a run's scope, read once, in one query (`core/autoTag/runQueries`). */
+function useReadRunDocuments(): (params: ReadRunDocumentsParams) => Promise<RunDocument[]> {
+  const client = useClient({apiVersion: MUTATION_API_VERSION})
+  return useCallback(
+    async (params: ReadRunDocumentsParams) => {
+      if (params.specs.length === 0) return []
+      const {query, params: queryParams} = runDocumentsQuery(params.specs, params.projection)
+      const rows = await client.fetch<RunDocumentRow[]>(query, queryParams, {
+        perspective: perspectiveOption(params.perspective),
+      })
+      return runDocumentsFrom(rows ?? [], params.specs, params.projection)
+    },
+    [client],
+  )
+}
+
 export const studioDataAdapter: TaxonomyDataPort = {
   useWatchTree,
   useSearchConcepts,
@@ -552,4 +595,6 @@ export const studioDataAdapter: TaxonomyDataPort = {
   useChunkSearch,
   useReadRecords,
   useWriteRecords,
+  useReadSchemeConcepts,
+  useReadRunDocuments,
 }

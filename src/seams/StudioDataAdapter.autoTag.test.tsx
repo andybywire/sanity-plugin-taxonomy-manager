@@ -153,3 +153,46 @@ describe('StudioDataAdapter — records', () => {
     expect(mocks.client.mutate).toHaveBeenCalledWith(mutations)
   })
 })
+
+describe("StudioDataAdapter — a run's inputs", () => {
+  it("reads a scheme's concepts in its order, under the run's perspective", async () => {
+    mocks.client.fetch.mockResolvedValue({
+      top: ['t1'],
+      ids: ['t1', 'c1'],
+      concepts: [
+        {_id: 'c1', prefLabel: 'C1', broader: ['t1']},
+        {_id: 't1', prefLabel: 'T1', broader: []},
+      ],
+    })
+    const {result} = renderHook(() => studioDataAdapter.useReadSchemeConcepts())
+    const concepts = await result.current({scheme: 's1', perspective: undefined})
+
+    const [, params, options] = mocks.client.fetch.mock.calls[0]
+    expect(params).toEqual({scheme: 's1'})
+    expect(options).toEqual({perspective: 'drafts'})
+    expect(concepts.map((c) => [c.id, c.top, c.hasNarrower])).toEqual([
+      ['t1', true, true],
+      ['c1', false, false],
+    ])
+  })
+
+  it("reads the run's documents in one query, and asks nothing with no fields", async () => {
+    mocks.client.fetch.mockResolvedValue([
+      {
+        _id: 'a1',
+        _type: 'article',
+        fields: {themes: [{_ref: 'c1'}]},
+        content: {},
+        embedded: {title: 'A'},
+      },
+    ])
+    const {result} = renderHook(() => studioDataAdapter.useReadRunDocuments())
+    const specs = [{documentType: 'article', field: 'themes', limit: 6, contentFields: ['body']}]
+    const documents = await result.current({specs, projection: null, perspective: undefined})
+
+    expect(mocks.client.fetch).toHaveBeenCalledTimes(1)
+    expect(documents.map((d) => [d.id, d.fields[0].existing])).toEqual([['a1', ['c1']]])
+    expect(await result.current({specs: [], projection: null, perspective: undefined})).toEqual([])
+    expect(mocks.client.fetch).toHaveBeenCalledTimes(1)
+  })
+})

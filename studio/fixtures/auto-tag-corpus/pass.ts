@@ -6,12 +6,19 @@
  *
  *   pnpm --filter studio exec sanity exec fixtures/auto-tag-corpus/pass.ts --with-user-token -- --plan
  *   pnpm --filter studio exec sanity exec fixtures/auto-tag-corpus/pass.ts --with-user-token -- --run
+ *   pnpm --filter studio exec sanity exec fixtures/auto-tag-corpus/pass.ts --with-user-token -- --check
  *
  * `--plan` spends no search: it reads the scheme, its concepts and the
  * articles, applies the candidate rule (D11), and says how many searches a run
  * would spend. `--run` spends them, one at a time and never retried, then
  * calibrates (D12, D14), tags every article, compares the tags with each
  * article's `intent`, saves the evidence, and writes the records.
+ *
+ * `--check` spends no search either (#212). It reads a run's inputs the way the
+ * plugin does (`core/autoTag/runQueries`), plans a run with the engine
+ * (`core/autoTag/run`), assembles every field from stored scores alone, and
+ * compares the tags with the evidence `--run` saved. With nothing changed since,
+ * the plan should be 0 searches and the tags the same.
  *
  * **Each search is one billed read** of the organization's `embeddings-reads`.
  * Run `--run` only with the count stated and a go-ahead.
@@ -23,6 +30,8 @@ import {fileURLToPath} from 'node:url'
 import {getCliClient} from 'sanity/cli'
 
 import {calibrate, withCalibration} from '../../../src/core/autoTag/calibration'
+import {DEFAULT_SEARCH_CAP} from '../../../src/core/autoTag/config'
+import {parseEmbeddingsSettings} from '../../../src/core/autoTag/coverage'
 import {conceptFingerprint, documentFingerprint} from '../../../src/core/autoTag/fingerprint'
 import {tagMatrix, type ScoreMatrix} from '../../../src/core/autoTag/matrix'
 import {conceptQueryText} from '../../../src/core/autoTag/query'
@@ -31,9 +40,25 @@ import {
   scoresWrite,
   type RecordMutation,
 } from '../../../src/core/autoTag/recordWrites'
-import {emptyConceptRecord, retainScores, withScores} from '../../../src/core/autoTag/records'
+import {
+  emptyConceptRecord,
+  recordId,
+  retainScores,
+  withScores,
+  type ConceptRecord,
+} from '../../../src/core/autoTag/records'
+import {assembleRun, planRun, type RunInput} from '../../../src/core/autoTag/run'
+import {
+  SCHEME_CONCEPTS_QUERY,
+  runConceptsFrom,
+  runDocumentsFrom,
+  runDocumentsQuery,
+  type RunDocumentRow,
+  type SchemeConceptsResult,
+} from '../../../src/core/autoTag/runQueries'
 import {forwardScoresFrom, forwardSearch} from '../../../src/core/autoTag/search'
 import {
+  DEFAULT_SELECTION_OPTIONS,
   DEFAULT_SELECTION_RULES,
   isCandidateConcept,
   type Tag,
@@ -46,8 +71,11 @@ const EVIDENCE = `${HERE}../../../docs/development/embeddings-tagging/evidence/a
 
 const flags = new Set(process.argv.slice(2))
 const run = flags.has('--run')
-if (!run && !flags.has('--plan')) {
-  console.error('Pass --plan (no searches) or --run (spends one search per candidate concept).')
+const check = flags.has('--check')
+if (!run && !check && !flags.has('--plan')) {
+  console.error(
+    'Pass --plan or --check (no searches), or --run (spends one search per candidate concept).',
+  )
   process.exit(1)
 }
 
@@ -121,6 +149,10 @@ console.log(
 )
 console.log(`Articles in ${DATASET}: ${articles.length}.`)
 console.log(`A run spends ${candidates.length} searches, one per candidate concept.`)
+if (check) {
+  await checkAgainstEvidence()
+  process.exit(0)
+}
 if (!run) process.exit(0)
 
 if (existsSync(EVIDENCE) && !flags.has('--force')) {
@@ -264,3 +296,86 @@ for (const concept of candidates) {
 mutations.push(...calibrationWrite(scheme._id, calibration, takenAt))
 await client.mutate(mutations as never)
 console.log(`Records written: ${candidates.length} concepts and the scheme, in one transaction.`)
+
+/**
+ * `--check`: a run's inputs read as the plugin reads them, planned and
+ * assembled from stored scores alone, against the evidence. No search.
+ */
+async function checkAgainstEvidence() {
+  const settings = parseEmbeddingsSettings(
+    await client.request({uri: `/datasets/${DATASET}/settings/embeddings`}),
+  )
+  const projection = settings?.projection ?? null
+  const concepts = runConceptsFrom(
+    await client.fetch<SchemeConceptsResult>(
+      SCHEME_CONCEPTS_QUERY,
+      {scheme: scheme._id},
+      {perspective: 'drafts'},
+    ),
+  )
+  const specs = [{documentType: 'article', field: 'themes', limit: 6, contentFields: ['body']}]
+  const {query, params} = runDocumentsQuery(specs, projection)
+  const documents = runDocumentsFrom(
+    await client.fetch<RunDocumentRow[]>(query, params, {perspective: 'drafts'}),
+    specs,
+    projection,
+  )
+  const records = await client.fetch<ConceptRecord[]>(
+    `*[_id in $ids]`,
+    {ids: concepts.map((c) => recordId(c.id))},
+    {perspective: 'raw'},
+  )
+  const schemeRecord = await client.fetch<{calibration: RunInput['calibration']} | null>(
+    `*[_id == $id][0]{calibration}`,
+    {id: recordId(scheme._id)},
+    {perspective: 'raw'},
+  )
+  const input: RunInput = {
+    scheme: scheme._id,
+    concepts,
+    documents,
+    records,
+    calibration: schemeRecord?.calibration ?? null,
+    rules,
+    recalibrate: false,
+    cap: DEFAULT_SEARCH_CAP,
+  }
+  const plan = planRun(input)
+  console.log(
+    `\n--check: read ${concepts.length} concepts, ${documents.length} documents, ${records.length} records.`,
+  )
+  console.log(
+    `Plan: ${plan.mode}, ${plan.estimate} searches; stale concepts ${plan.staleConcepts.length}, stale documents ${plan.staleDocuments.length}.`,
+  )
+  if (plan.estimate > 0) {
+    console.log('Something changed since the pass, so the tags are not compared.')
+    return
+  }
+  const outcome = assembleRun(
+    {...input, options: DEFAULT_SELECTION_OPTIONS, now: new Date().toISOString()},
+    plan,
+    {forward: new Map()},
+  )
+  const evidence = JSON.parse(readFileSync(EVIDENCE, 'utf8')) as {
+    docs: {_id: string; tags: {concept: string; slot: string; score: number}[]}[]
+  }
+  let same = 0
+  const differences: string[] = []
+  for (const doc of evidence.docs) {
+    const planned = (outcome.plans.get(doc._id)?.get('themes')?.tags ?? []).map((t) => ({
+      concept: t.concept,
+      slot: t.slot.kind === 'band' ? `band ${t.slot.band}` : t.slot.kind,
+      score: t.score === null ? null : Math.round(t.score * 1e4) / 1e4,
+    }))
+    const expected = doc.tags.map(({concept, slot, score}) => ({concept, slot, score}))
+    if (JSON.stringify(planned) === JSON.stringify(expected)) same += 1
+    else
+      differences.push(
+        `${doc._id}: planned ${JSON.stringify(planned)} vs ${JSON.stringify(expected)}`,
+      )
+  }
+  console.log(
+    `Tags from stored scores match the evidence on ${same} of ${evidence.docs.length} articles; ${outcome.mutations.length} record writes planned; skipped ${outcome.skipped.length}.`,
+  )
+  for (const line of differences.slice(0, 5)) console.log(`  ${line}`)
+}
