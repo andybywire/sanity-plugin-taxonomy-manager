@@ -33,6 +33,7 @@ own section has been updated to match.*
 | D19. Coverage warns, never blocks (2026-12-07) | **A type the projection leaves out is still embedded, whole**, against Sanity's docs, so readiness marks it `unprojected` and **warns rather than blocks** |
 | D20. The first searches through the port (2026-12-07) | **Both query shapes push their filter into the index**; the corpus's scores sit on the research's scale; **narrowing agrees within about 0.003**, run-to-run noise; records write and read as planned |
 | D21. The first pass over the dev corpus (2026-12-07) | **Calibrates to floor 4.8, bands 0.36 and 0.43**; tags 58 of 72 articles with their main intended concept; **the research's held values would under-tag this corpus**: 98 tags against 206, with 17 articles on the minimum against 2 |
+| D22. The run engine and its cap (2026-12-07) | **A run is capped at 100 searches by default** (`autoTag.searchCap`), and **a run over the cap is refused**, with the reason shown |
 
 ## Where things stand
 
@@ -875,6 +876,37 @@ as a top-5% band should.
 `intent:` as one intended concept named `''`. The parser now skips empty labels, and the
 evidence's `summary.intents` was recomputed from its own tags, with no search. The searches,
 calibration and tags were unaffected.
+
+### D22. The run engine and its cap (2026-12-07)
+
+**Decided (Andy):**
+
+- **A run is capped at 100 searches by default:** a full pass on a scheme of up to 100
+  candidates, a tenth of the Free plan's monthly 1,000. It is set as `autoTag.searchCap` in the
+  plugin's options, and a cap that isn't a whole number of at least one throws at start.
+- **A run over the cap is refused.** The panel shows the estimate and the cap, and the run doesn't
+  start: narrow it, or raise the cap.
+
+**The engine** (`core/autoTag/run`, #210) is Scenario 2 without its UI. Drafted choices:
+
+- **A full pass** when there's no calibration or the user recalibrates. Otherwise only what
+  changed:
+  - **Concepts:** one whose query text changed, or that has no record, is searched over every
+    document.
+  - **Documents:** a new or edited one, which no current record has scored, is scored the
+    cheaper way. Either a forward search per other candidate narrowed to the stale documents, or
+    each one's chunks plus a shortlist. Shortlisted concepts are grouped, so one forward search
+    serves every document that shortlisted it.
+  - **Nothing changed costs nothing:** every field is still planned, from stored scores.
+- **Scores** are fresh where searched, and stored where both fingerprints still match.
+- **The estimate is an upper bound.** It counts the shortlist at its worst.
+- **Retention:** each document keeps its 12 best concepts. A concept re-queried alone is kept for
+  the documents where it ranks among those, but other concepts' entries aren't evicted. A
+  document can briefly hold one more until the next full pass, which avoids rewriting other
+  concepts' records.
+- **A recalibration reports drift:** the share of the new pass's pairs at the held minimums.
+- **A concept with no self-match, or one not above the floor, is skipped** and listed. That
+  covers a concept created moments ago and not yet embedded.
 
 ## 4. A short plan of pieces after the first
 
