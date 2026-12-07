@@ -12,7 +12,12 @@ import type {
   ConceptVersionsParams,
   TaxonomyDataPort,
   WatchResult,
+  EmbeddingsSettingsResult,
+  TypeCoverageParams,
+  TypeCoverageResult,
 } from '../core/ports'
+import {coverageFromResult, coverageQuery, parseEmbeddingsSettings} from '../core/autoTag/coverage'
+import type {Coverage, EmbeddingsSettings} from '../core/autoTag/readiness'
 import {chunkListenerIds, mergeChunkRows} from '../core/listenerChunks'
 import {type ConceptEdit, conceptPlanEdits} from '../core/mutations'
 import {perspectiveOption} from '../core/perspective'
@@ -359,6 +364,90 @@ function useApplyConceptPlan(): (plan: ConceptPlan) => Promise<void> {
   )
 }
 
+/**
+ * The dataset's embeddings settings, from the project API, read once per
+ * dataset. Measured 2026-12-07: `/datasets/<name>/settings/embeddings` on the
+ * project host answers `{enabled, projection, status}` at this API version.
+ * `@sanity/client` 8.10 wraps it as `datasets.getEmbeddingsSettings()`, but
+ * older clients in the plugin's peer range don't, so it is called directly. A
+ * refusal, for a role that may not read the project's settings, answers
+ * `null`: the panel warns and lets a run go on (D17).
+ */
+function useEmbeddingsSettings(): EmbeddingsSettingsResult {
+  const client = useClient({apiVersion: MUTATION_API_VERSION})
+  const dataset = client.config().dataset
+  const [answer, setAnswer] = useState<{
+    dataset: string | undefined
+    settings: EmbeddingsSettings | null
+  } | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    client
+      .request({uri: `/datasets/${dataset}/settings/embeddings`})
+      .then((raw: unknown) => {
+        if (!cancelled) setAnswer({dataset, settings: parseEmbeddingsSettings(raw)})
+      })
+      .catch(() => {
+        if (!cancelled) setAnswer({dataset, settings: null})
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [client, dataset])
+  const current = answer?.dataset === dataset ? answer : null
+  return {settings: current?.settings ?? null, loading: current === null}
+}
+
+const NO_COVERAGE: ReadonlyMap<string, Coverage> = new Map()
+
+/**
+ * Which types the projection names, from one ordinary query under `raw`, so
+ * any version of a type can be its sample (`core/autoTag/coverage`). No
+ * projection asks nothing: every document is embedded whole. A projection
+ * that isn't an object projection, or a query that fails, answers `unknown`
+ * for every type rather than guess.
+ */
+function useTypeCoverage(params: TypeCoverageParams): TypeCoverageResult {
+  const client = useClient({apiVersion: MUTATION_API_VERSION})
+  const {types, projection} = params
+  const key = projection === null || types.length === 0 ? null : JSON.stringify([types, projection])
+  const built = useMemo(() => {
+    if (key === null) return null
+    const [keyTypes, keyProjection] = JSON.parse(key) as [string[], string]
+    try {
+      return {types: keyTypes, ...coverageQuery(keyTypes, keyProjection)}
+    } catch {
+      return {types: keyTypes, query: null, params: {}}
+    }
+  }, [key])
+  const [answer, setAnswer] = useState<{
+    key: string
+    coverage: ReadonlyMap<string, Coverage>
+  } | null>(null)
+  useEffect(() => {
+    if (key === null || !built?.query) return undefined
+    let cancelled = false
+    client
+      .fetch<Record<string, unknown>>(built.query, built.params, {perspective: 'raw'})
+      .then((result) => {
+        if (!cancelled) setAnswer({key, coverage: coverageFromResult(built.types, result)})
+      })
+      .catch(() => {
+        if (!cancelled) setAnswer({key, coverage: coverageFromResult(built.types, null)})
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [client, key, built])
+  return useMemo(() => {
+    if (key === null || !built) return {coverage: NO_COVERAGE, loading: false}
+    if (!built.query) return {coverage: coverageFromResult(built.types, null), loading: false}
+    return answer?.key === key
+      ? {coverage: answer.coverage, loading: false}
+      : {coverage: null, loading: true}
+  }, [key, built, answer])
+}
+
 export const studioDataAdapter: TaxonomyDataPort = {
   useWatchTree,
   useSearchConcepts,
@@ -366,4 +455,6 @@ export const studioDataAdapter: TaxonomyDataPort = {
   useWatchReleases,
   useWatchConceptUsage,
   useApplyConceptPlan,
+  useEmbeddingsSettings,
+  useTypeCoverage,
 }

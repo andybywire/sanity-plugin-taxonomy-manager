@@ -98,4 +98,30 @@ describe('createFakeDataPort — concept usage', () => {
 
     expect(port.lastUsageParams?.perspective).toBe('rMyRelease')
   })
+
+  it("useEmbeddingsSettings returns the configured settings, and loading until they're set", () => {
+    const settings = {enabled: true, projection: null, status: 'ready' as const}
+    const {result} = renderHook(() =>
+      createFakeDataPort({embeddingsSettings: settings}).useEmbeddingsSettings(),
+    )
+    expect(result.current).toEqual({settings, loading: false})
+
+    const unreadable = renderHook(() =>
+      createFakeDataPort({embeddingsSettings: null}).useEmbeddingsSettings(),
+    )
+    expect(unreadable.result.current).toEqual({settings: null, loading: false})
+
+    const waiting = renderHook(() => createFakeDataPort().useEmbeddingsSettings())
+    expect(waiting.result.current).toEqual({settings: null, loading: true})
+  })
+
+  it('useTypeCoverage returns the configured coverage by type and records params', () => {
+    const port = createFakeDataPort({coverage: {article: 'projected', skosConcept: 'projected'}})
+    const params = {types: ['article', 'skosConcept'], projection: '{ title }'}
+    const {result} = renderHook(() => port.useTypeCoverage(params))
+
+    expect(result.current.loading).toBe(false)
+    expect(result.current.coverage?.get('article')).toBe('projected')
+    expect(port.lastCoverageParams).toEqual(params)
+  })
 })
