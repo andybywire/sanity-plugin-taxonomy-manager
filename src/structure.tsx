@@ -5,6 +5,7 @@ import type {StructureBuilder, ListBuilder, DefaultDocumentNodeResolver} from 's
 
 import {TreeView} from './components/TreeView'
 import {TaxonomyConfigContext} from './context'
+import type {AutoTagConfig} from './core/autoTag/config'
 import {HierarchyIcon} from './static/HierarchyIcon'
 import type {Options, TreeViewProps} from './types'
 import {ConceptUseView} from './views/ConceptUseView'
@@ -27,18 +28,19 @@ export const structure = (S: StructureBuilder): ListBuilder =>
 /**
  * #### Default Document Node (factory)
  * Builds the `defaultDocumentNode` resolver, closing over plugin config so the
- * structure Tree View can read `ident` from React context — replacing the old
- * `config.ts` `getPluginConfig` singleton. Called once at plugin init, so the
- * wrapper component identity stays stable across resolver invocations.
+ * structure Tree View can read `ident`, and whether Auto Tag is on, from React
+ * context — replacing the old `config.ts` `getPluginConfig` singleton. Called
+ * once at plugin init, so the wrapper component identity stays stable across
+ * resolver invocations.
  */
 export const createDefaultDocumentNode = (
-  config: {ident?: Options['ident']} = {},
+  config: {ident?: Options['ident']; autoTag?: AutoTagConfig} = {},
 ): DefaultDocumentNodeResolver => {
   // Provide plugin config to the structure Tree View subtree (the only place
   // concept creation reads `ident`). Input-component trees render without this
   // provider and fall back to the context default — they never create concepts.
   const TreeViewWithConfig = (props: TreeViewProps) => (
-    <TaxonomyConfigContext.Provider value={{ident: config.ident}}>
+    <TaxonomyConfigContext.Provider value={{ident: config.ident, autoTag: config.autoTag}}>
       <TreeView {...props} />
     </TaxonomyConfigContext.Provider>
   )
