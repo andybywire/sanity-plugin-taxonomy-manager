@@ -1,0 +1,122 @@
+import {describe, expect, it} from 'vitest'
+
+import {withFilterOptions, type FilterOptions} from './fieldOptions'
+import {schemeFields, type SchemaTypeLike} from './fields'
+
+/** A filter as `schemeFilter()` or `branchFilter()` returns it, carrying its options. */
+const filter = (options: Partial<FilterOptions> = {}) =>
+  withFilterOptions((props: unknown) => props, {
+    schemeId: 'sch1',
+    branchId: null,
+    autoTag: {contentFields: ['body']},
+    ...options,
+  })
+
+/** A compiled field, as Studio's schema holds one. */
+const referenceField = (name: string, options: Partial<FilterOptions> = {}, extra = {}) => ({
+  name,
+  type: {
+    name: 'reference',
+    title: `${name} title`,
+    jsonType: 'object',
+    options: {filter: filter(options)},
+    ...extra,
+  },
+})
+const arrayField = (name: string, options: Partial<FilterOptions> = {}, extra = {}) => ({
+  name,
+  type: {
+    name: 'array',
+    title: `${name} title`,
+    jsonType: 'array',
+    of: [{options: {filter: filter(options)}}],
+    ...extra,
+  },
+})
+const documentType = (name: string, fields: SchemaTypeLike['fields']): SchemaTypeLike => ({
+  name,
+  title: `${name} title`,
+  jsonType: 'object',
+  type: {name: 'document'},
+  fields,
+})
+
+describe('schemeFields', () => {
+  it("lists each document type's fields bound to the scheme, with what Auto Tag needs to know", () => {
+    const types = [
+      documentType('article', [
+        {name: 'title', type: {name: 'string', jsonType: 'string'}},
+        arrayField(
+          'topics',
+          {},
+          {validation: (rule: {max: (n: number) => unknown}) => rule.max(4)},
+        ),
+        referenceField('primary', {branchId: 'br1'}),
+      ]),
+    ]
+    expect(schemeFields(types, 'sch1')).toEqual([
+      {
+        documentType: 'article',
+        documentTitle: 'article title',
+        field: 'topics',
+        fieldTitle: 'topics title',
+        kind: 'array',
+        schemeId: 'sch1',
+        branchId: null,
+        autoTag: {contentFields: ['body']},
+        limit: 4,
+        readOnly: false,
+      },
+      {
+        documentType: 'article',
+        documentTitle: 'article title',
+        field: 'primary',
+        fieldTitle: 'primary title',
+        kind: 'reference',
+        schemeId: 'sch1',
+        branchId: 'br1',
+        autoTag: {contentFields: ['body']},
+        limit: 1,
+        readOnly: false,
+      },
+    ])
+  })
+
+  it('leaves out fields bound to another scheme, and filters the helpers did not make', () => {
+    const plain = {
+      name: 'plain',
+      type: {name: 'reference', jsonType: 'object', options: {filter: (props: unknown) => props}},
+    }
+    const types = [documentType('article', [arrayField('other', {schemeId: 'sch2'}), plain])]
+    expect(schemeFields(types, 'sch1')).toEqual([])
+  })
+
+  it('keeps a field with Auto Tag off, so the panel can say why it is not offered', () => {
+    const [field] = schemeFields(
+      [documentType('article', [arrayField('genre', {autoTag: null})])],
+      'sch1',
+    )
+    expect(field.autoTag).toBeNull()
+  })
+
+  it('reads no limit for an array without one', () => {
+    const [field] = schemeFields([documentType('article', [arrayField('topics')])], 'sch1')
+    expect(field.limit).toBeNull()
+  })
+
+  it('tells a read-only field from one that is read-only only sometimes', () => {
+    const types = [
+      documentType('article', [
+        arrayField('locked', {}, {readOnly: true}),
+        arrayField('sometimes', {}, {readOnly: () => true}),
+      ]),
+    ]
+    expect(schemeFields(types, 'sch1').map((f) => f.readOnly)).toEqual([true, 'conditional'])
+  })
+
+  it('walks document types only, never objects or the plugin`s own types', () => {
+    const object = {...documentType('seo', [arrayField('topics')]), type: {name: 'object'}}
+    const concept = documentType('skosConcept', [arrayField('broader')])
+    expect(schemeFields([object, concept], 'sch1')).toEqual([])
+  })
+})

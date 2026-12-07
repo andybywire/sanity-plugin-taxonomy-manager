@@ -1,0 +1,103 @@
+/**
+ * #### Scheme Fields
+ * Where a scheme's terms are used: the document types with a field bound to
+ * the scheme, found by walking the schema (D4 in `session-1-decisions.md`).
+ *
+ * A field is bound when its `schemeFilter()` or `branchFilter()` names the
+ * scheme, read from the options the filter carries (`./fieldOptions`). A field
+ * with any other filter, or none, is not one Auto Tag can know about. The walk
+ * covers top-level fields of document types; fields nested in objects or
+ * arrays wait for later (D4).
+ *
+ * Pure.
+ */
+
+import {
+  hierarchyFieldFilter,
+  hierarchyFieldKind,
+  type HierarchyFieldKind,
+  type HierarchyFieldSchemaType,
+} from '../hierarchyField'
+
+import {readFilterOptions, type AutoTagFieldConfig} from './fieldOptions'
+import {readRuleMax} from './ruleMax'
+
+/** A field as a compiled schema holds it: what the walk reads of one. */
+export type SchemaFieldLike = {
+  name: string
+  type: HierarchyFieldSchemaType & {
+    name?: string
+    title?: string
+    validation?: unknown
+    readOnly?: unknown
+  }
+}
+
+/** A schema type as `useSchema().get()` gives it: what the walk reads of one. */
+export type SchemaTypeLike = {
+  name: string
+  title?: string
+  jsonType?: string
+  type?: {name?: string}
+  fields?: readonly SchemaFieldLike[]
+}
+
+/** A field bound to the scheme, and what Auto Tag needs to know about it. */
+export type SchemeField = {
+  documentType: string
+  documentTitle: string
+  /** The field's name, its path in the document. */
+  field: string
+  fieldTitle: string
+  kind: HierarchyFieldKind
+  schemeId: string
+  branchId: string | null
+  /** `null` when Auto Tag is off for the field. */
+  autoTag: AutoTagFieldConfig | null
+  /** From `Rule.max` for an array; 1 for a single reference; `null` when none is set or readable. */
+  limit: number | null
+  /** `conditional` when `readOnly` is a function, decided per document. */
+  readOnly: boolean | 'conditional'
+}
+
+/** The plugin's own types, whose fields hold the scheme's structure, not its tags. */
+const PLUGIN_TYPES = new Set(['skosConcept', 'skosConceptScheme'])
+
+const isDocumentType = (type: SchemaTypeLike) => type.type?.name === 'document'
+
+function readOnlyOf(value: unknown): boolean | 'conditional' {
+  if (typeof value === 'function') return 'conditional'
+  return value === true
+}
+
+/**
+ * #### Scheme Fields
+ * Every top-level field of a document type bound to the scheme with this
+ * `schemeId`, in schema order. Fields with Auto Tag off are listed too, so the
+ * panel can say why one isn't offered.
+ */
+export function schemeFields(types: readonly SchemaTypeLike[], schemeId: string): SchemeField[] {
+  return types
+    .filter((type) => isDocumentType(type) && !PLUGIN_TYPES.has(type.name))
+    .flatMap((type) =>
+      (type.fields ?? []).flatMap((field): SchemeField[] => {
+        const options = readFilterOptions(hierarchyFieldFilter(field.type))
+        if (!options || options.schemeId !== schemeId) return []
+        const kind = hierarchyFieldKind(field.type)
+        return [
+          {
+            documentType: type.name,
+            documentTitle: type.title ?? type.name,
+            field: field.name,
+            fieldTitle: field.type.title ?? field.name,
+            kind,
+            schemeId: options.schemeId,
+            branchId: options.branchId,
+            autoTag: options.autoTag,
+            limit: kind === 'reference' ? 1 : readRuleMax(field.type.validation),
+            readOnly: readOnlyOf(field.type.readOnly),
+          },
+        ]
+      }),
+    )
+}

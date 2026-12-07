@@ -1,6 +1,11 @@
 import type {useClient} from 'sanity'
 
 import {
+  resolveAutoTagField,
+  withFilterOptions,
+  type AutoTagFieldOption,
+} from '../core/autoTag/fieldOptions'
+import {
   assertBranchId,
   assertSchemeId,
   buildBranchFilterResult,
@@ -12,6 +17,7 @@ type BranchOptions = {
   branchId: string
   expanded?: boolean
   browseOnly?: boolean
+  autoTag?: AutoTagFieldOption
 }
 
 /**
@@ -25,6 +31,9 @@ type BranchOptions = {
  *   input components. Input component trees load closed by default.
  * @param {boolean} [browseOnly] - Set to `true` to hide the default Sanity search
  *   input and display only the "Browse Taxonomy Tree" button for selecting terms.
+ * @param {boolean | {contentFields?: string[]}} [autoTag] - Turns on Auto Tag for the
+ *   field, when the plugin's `autoTag` option is on too. `true` reads the document's
+ *   `body` for its text; `{contentFields}` names the fields to read instead, in order.
  * @returns A reference type filter for the child concepts of the designated branch in the selected Concept Scheme
  * @example
  * ```ts
@@ -61,17 +70,21 @@ export const branchFilter = (
   const {schemeId, branchId = null} = options || {}
   assertSchemeId(schemeId)
   assertBranchId(branchId)
+  const autoTag = resolveAutoTagField(options?.autoTag)
 
-  return async (props) => {
-    const client = props?.getClient({apiVersion: '2023-01-01'})
-    if (!client) {
-      throw new Error('Client not available')
-    }
+  // The options travel on the function, so a walk over the schema can read
+  // them without calling it (`core/autoTag/fieldOptions`).
+  return withFilterOptions(
+    async (props) => {
+      const client = props?.getClient({apiVersion: '2023-01-01'})
+      if (!client) {
+        throw new Error('Client not available')
+      }
 
-    // Fetch concepts for the given schemeId and branchId
+      // Fetch concepts for the given schemeId and branchId
 
-    const {concepts} = (await client.fetch(
-      `{      
+      const {concepts} = (await client.fetch(
+        `{      
         "concepts": *[
           _id in *[_type=="skosConceptScheme" && schemeId == $schemeId].concepts[]._ref
             && ($branchId in broader[]->conceptId
@@ -81,15 +94,17 @@ export const branchFilter = (
               || $branchId in broader[]->broader[]->broader[]->broader[]->broader[]->conceptId)
           ]._id
       }`,
-      {schemeId, branchId},
-    )) as {concepts: string[]}
-    // schemeId is included in params for use by the ArrayHierarchyInput component
-    return buildBranchFilterResult({
-      schemeId,
-      branchId,
-      concepts,
-      expanded: options?.expanded,
-      browseOnly: options?.browseOnly,
-    })
-  }
+        {schemeId, branchId},
+      )) as {concepts: string[]}
+      // schemeId is included in params for use by the ArrayHierarchyInput component
+      return buildBranchFilterResult({
+        schemeId,
+        branchId,
+        concepts,
+        expanded: options?.expanded,
+        browseOnly: options?.browseOnly,
+      })
+    },
+    {schemeId, branchId, autoTag},
+  )
 }
