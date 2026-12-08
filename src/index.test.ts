@@ -32,6 +32,15 @@ describe('public export surface', () => {
   // Auto Tag's records are written as documents of types the schema doesn't
   // know, so they stay out of every Studio's structure, search and create
   // menus (D17). Turning Auto Tag on registers nothing.
+  // A scheme run is held above the panel, around the Studio's layout, so moving
+  // around Studio doesn't cancel it (D25). Off, the plugin adds nothing there.
+  it('mounts the scheme run holder around the Studio only when Auto Tag is on', () => {
+    expect(publicApi.taxonomyManager({autoTag: true}).studio?.components?.layout).toBeTypeOf(
+      'function',
+    )
+    expect(publicApi.taxonomyManager({}).studio?.components?.layout).toBeUndefined()
+  })
+
   it('registers no extra schema type when Auto Tag is on', () => {
     const plugin = publicApi.taxonomyManager({autoTag: true})
     const types = plugin.schema?.types

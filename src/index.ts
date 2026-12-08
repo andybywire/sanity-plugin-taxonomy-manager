@@ -1,6 +1,7 @@
 import {definePlugin} from 'sanity'
 import {structureTool} from 'sanity/structure'
 
+import {autoTagLayout} from './components/AutoTagLayout'
 import {ReferenceHierarchyInput, ArrayHierarchyInput} from './components/inputs'
 import {TreeView} from './components/TreeView'
 import {conceptTemplate} from './conceptTemplate'
@@ -29,7 +30,8 @@ import type {Options} from './types'
  * @param autoTag - Turns on Auto Tag, tagging with the dataset's embeddings: `true` for the default
  *   rules, or `{rules}` to set project-wide rules over them. Off when absent. It registers no
  *   schema type: its records are kept out of the Studio's structure, search and create menus.
- *   Rules with problems throw when the Studio starts.
+ *   Rules with problems throw when the Studio starts. On, it wraps the Studio's layout to hold a
+ *   scheme run, so moving around Studio doesn't cancel one.
  * @returns A Sanity plugin object.
  */
 const taxonomyManager = definePlugin((options?: Options) => {
@@ -53,6 +55,8 @@ const taxonomyManager = definePlugin((options?: Options) => {
       newDocumentOptions: (prev) =>
         prev.filter((option) => option.templateId !== NEW_CONCEPT_TEMPLATE_ID),
     },
+    // A scheme run is held around the Studio's layout, so it outlives the panel (D25).
+    ...(autoTag.enabled ? {studio: {components: {layout: autoTagLayout(autoTag)}}} : {}),
     plugins: [
       structureTool({
         name: 'taxonomy',
