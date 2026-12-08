@@ -313,7 +313,15 @@ async function checkAgainstEvidence() {
       {perspective: 'drafts'},
     ),
   )
-  const specs = [{documentType: 'article', field: 'themes', limit: 6, contentFields: ['body']}]
+  const specs = [
+    {
+      documentType: 'article',
+      field: 'themes',
+      kind: 'array' as const,
+      limit: 6,
+      contentFields: ['body'],
+    },
+  ]
   const {query, params} = runDocumentsQuery(specs, projection)
   const documents = runDocumentsFrom(
     await client.fetch<RunDocumentRow[]>(query, params, {perspective: 'drafts'}),

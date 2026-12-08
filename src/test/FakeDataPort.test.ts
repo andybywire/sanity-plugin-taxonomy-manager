@@ -172,4 +172,17 @@ describe('createFakeDataPort — concept usage', () => {
     expect(await readDocuments(params)).toEqual([document])
     expect(port.lastRunDocumentsParams).toEqual(params)
   })
+
+  it('records each staging, and stages every changed document', async () => {
+    const port = createFakeDataPort()
+    const stage = renderHook(() => port.useStageToRelease()).result.current
+    const params = {
+      release: 'rTag',
+      create: {title: 'Auto Tag: Subjects'},
+      changes: [{document: 'd1', fields: [{field: 'themes', add: ['c1'], remove: []}]}],
+      specs: [],
+    }
+    expect(await stage(params)).toEqual({staged: ['d1'], failed: []})
+    expect(port.stagings).toEqual([params])
+  })
 })

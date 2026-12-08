@@ -36,8 +36,8 @@ design). The decisions it cites are in `session-1-decisions.md`.*
 
 - **Where to stage:** a Release (a new one with a title, or an existing one) first, then the
   review screen (D7).
-- **Which documents to stage:** all, only untagged ones, or only those changed since the last
-  run. This filters what is staged, not what the run scores (D24).
+- **No which-documents filter in v1 (D27).** Applying stages every document the chosen option
+  changes; the review-by-document screen gives per-document control.
 
 **Open:**
 

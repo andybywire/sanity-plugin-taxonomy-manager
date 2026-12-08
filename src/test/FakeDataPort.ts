@@ -18,6 +18,8 @@ import type {
   ReadRecordsParams,
   ReadRunDocumentsParams,
   ReadSchemeConceptsParams,
+  StageResult,
+  StageToReleaseParams,
   TaxonomyDataPort,
   TypeCoverageParams,
   TypeCoverageResult,
@@ -94,6 +96,8 @@ export interface FakeDataPort extends TaxonomyDataPort {
   readonly recordWrites: (readonly RecordMutation[])[]
   /** Params from the most recent `useReadRunDocuments` call. */
   lastRunDocumentsParams: ReadRunDocumentsParams | null
+  /** Every staging, in call order. */
+  readonly stagings: StageToReleaseParams[]
 }
 
 /**
@@ -161,6 +165,11 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     fake.lastRunDocumentsParams = params
     return Promise.resolve(config.runDocuments ?? [])
   }
+  // Every changed document is staged; a test that needs failures overrides the member.
+  const stage = (params: StageToReleaseParams): Promise<StageResult> => {
+    fake.stagings.push(params)
+    return Promise.resolve({staged: params.changes.map((c) => c.document), failed: []})
+  }
   const writeRecords = (mutations: readonly RecordMutation[]): Promise<void> => {
     fake.recordWrites.push(mutations)
     return Promise.resolve()
@@ -189,6 +198,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     forwardSearches: [],
     chunkSearches: [],
     recordWrites: [],
+    stagings: [],
     lastRunDocumentsParams: null,
     useWatchTree: (params: ConceptTreeParams) => {
       fake.lastWatchParams = params
@@ -217,6 +227,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     useChunkSearch: () => chunk,
     useReadRecords: () => readRecords,
     useWriteRecords: () => writeRecords,
+    useStageToRelease: () => stage,
     useReadSchemeConcepts: () => readSchemeConcepts,
     useReadRunDocuments: () => readRunDocuments,
   }

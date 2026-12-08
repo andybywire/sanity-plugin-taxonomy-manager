@@ -15,6 +15,8 @@
 
 import {getPublishedId, type DocumentId} from '@sanity/id-utils'
 
+import type {HierarchyFieldKind} from '../hierarchyField'
+
 import {chunkContent} from './chunks'
 import {isObjectProjection} from './coverage'
 import {documentFingerprint} from './fingerprint'
@@ -78,6 +80,8 @@ export type RunFieldSpec = {
   documentType: string
   /** A top-level field's name. */
   field: string
+  /** A single reference or an array of them: how staging writes it. */
+  kind: HierarchyFieldKind
   limit: number | null
   /** The fields its documents' text is chunked from (`./fieldOptions`). */
   contentFields: readonly string[]
@@ -90,7 +94,8 @@ function unique<T>(values: readonly T[]): T[] {
   return [...new Set(values)]
 }
 
-function checkedField(name: string): string {
+/** A field name, checked before it's written into a query. @throws Error for anything else */
+export function checkedField(name: string): string {
   if (!FIELD_NAME.test(name)) {
     throw new Error(`[autoTag] "${name}" is not a top-level field name a run can read`)
   }
