@@ -47,7 +47,7 @@ const PROJECTION = '{ _type == "article" => { title, body } }'
 const AUTO_TAG: AutoTagConfig = {enabled: true, rules: DEFAULT_SELECTION_RULES, searchCap: 100}
 
 const specs: RunFieldSpec[] = [
-  {documentType: 'article', field: 'topics', limit: null, contentFields: ['body']},
+  {documentType: 'article', field: 'topics', kind: 'array', limit: null, contentFields: ['body']},
 ]
 const choices: SchemeRunChoices = {
   specs,

@@ -187,12 +187,123 @@ describe("StudioDataAdapter — a run's inputs", () => {
       },
     ])
     const {result} = renderHook(() => studioDataAdapter.useReadRunDocuments())
-    const specs = [{documentType: 'article', field: 'themes', limit: 6, contentFields: ['body']}]
+    const specs = [
+      {
+        documentType: 'article',
+        field: 'themes',
+        kind: 'array' as const,
+        limit: 6,
+        contentFields: ['body'],
+      },
+    ]
     const documents = await result.current({specs, projection: null, perspective: undefined})
 
     expect(mocks.client.fetch).toHaveBeenCalledTimes(1)
     expect(documents.map((d) => [d.id, d.fields[0].existing])).toEqual([['a1', ['c1']]])
     expect(await result.current({specs: [], projection: null, perspective: undefined})).toEqual([])
     expect(mocks.client.fetch).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('StudioDataAdapter — staging to a release (D7, D27)', () => {
+  const specs = [
+    {
+      documentType: 'article',
+      field: 'themes',
+      kind: 'array' as const,
+      limit: 6,
+      contentFields: ['body'],
+    },
+  ]
+  const changes = [
+    {document: 'd1', fields: [{field: 'themes', add: ['c3'], remove: ['c1']}]},
+    {document: 'd2', fields: [{field: 'themes', add: ['c3'], remove: []}]},
+  ]
+  const seeds = [
+    {
+      _id: 'drafts.d1',
+      _rev: 'r1',
+      _type: 'article',
+      themes: [{_type: 'reference', _ref: 'c1', _key: 'k1'}],
+    },
+    {_id: 'd2', _rev: 'r2', _type: 'article', themes: []},
+  ]
+  const sent = () =>
+    mocks.client.request.mock.calls.map(
+      ([req]) => (req as {body: {actions: {actionType: string; baseId?: string}[]}}).body.actions,
+    )
+
+  it('creates a new release in its own request, then stages each document in a request of its own', async () => {
+    mocks.client.fetch.mockResolvedValueOnce(seeds).mockResolvedValueOnce(['c3'])
+    mocks.client.request.mockResolvedValue({})
+    const progress: [number, number][] = []
+    const {result} = renderHook(() => studioDataAdapter.useStageToRelease())
+    const outcome = await result.current({
+      release: 'rTag',
+      create: {title: 'Auto Tag: Subjects'},
+      changes,
+      specs,
+      onProgress: (done, total) => progress.push([done, total]),
+    })
+
+    expect(mocks.client.fetch.mock.calls[0][1]).toEqual({
+      ids: ['d1', 'drafts.d1', 'versions.rTag.d1', 'd2', 'drafts.d2', 'versions.rTag.d2'],
+    })
+    expect(mocks.client.fetch.mock.calls[0][2]).toEqual({perspective: 'raw'})
+    expect(mocks.client.request.mock.calls[0][0]).toMatchObject({
+      uri: '/data/actions/autotag',
+      method: 'POST',
+    })
+    expect(sent().map((actions) => actions.map((a) => [a.actionType, a.baseId]))).toEqual([
+      [['sanity.action.release.create', undefined]],
+      [
+        ['sanity.action.document.version.create', 'drafts.d1'],
+        ['sanity.action.document.edit', undefined],
+      ],
+      [
+        ['sanity.action.document.version.create', 'd2'],
+        ['sanity.action.document.edit', undefined],
+      ],
+    ])
+    expect(outcome).toEqual({staged: ['d1', 'd2'], failed: []})
+    expect(progress).toEqual([
+      [1, 2],
+      [2, 2],
+    ])
+  })
+
+  it('keeps going past a document that fails, and names it', async () => {
+    mocks.client.fetch.mockResolvedValueOnce(seeds).mockResolvedValueOnce(['c3'])
+    const error = new Error('409 revision changed')
+    mocks.client.request.mockRejectedValueOnce(error).mockResolvedValueOnce({})
+    const {result} = renderHook(() => studioDataAdapter.useStageToRelease())
+    const outcome = await result.current({release: 'rTag', changes, specs})
+
+    expect(sent()).toHaveLength(2)
+    expect(outcome).toEqual({staged: ['d2'], failed: [{document: 'd1', error}]})
+  })
+
+  it('reports a document with no version left as failed, and sends nothing for it', async () => {
+    mocks.client.fetch.mockResolvedValueOnce([seeds[1]]).mockResolvedValueOnce(['c3'])
+    mocks.client.request.mockResolvedValue({})
+    const {result} = renderHook(() => studioDataAdapter.useStageToRelease())
+    const outcome = await result.current({release: 'rTag', changes, specs})
+
+    expect(sent()).toHaveLength(1)
+    expect(outcome.staged).toEqual(['d2'])
+    expect(outcome.failed.map((f) => f.document)).toEqual(['d1'])
+  })
+
+  // Whether a project can use Releases can't be asked (D27): the attempt is the test.
+  it("stops before any document when the release can't be created", async () => {
+    mocks.client.request.mockRejectedValueOnce(
+      Object.assign(new Error('Forbidden'), {statusCode: 403}),
+    )
+    const {result} = renderHook(() => studioDataAdapter.useStageToRelease())
+    await expect(
+      result.current({release: 'rTag', create: {title: 'Auto Tag: Subjects'}, changes, specs}),
+    ).rejects.toThrow('Forbidden')
+    expect(sent()).toHaveLength(1)
+    expect(mocks.client.fetch).not.toHaveBeenCalled()
   })
 })

@@ -3,6 +3,7 @@ import type {RecordMutation} from './autoTag/recordWrites'
 import type {ConceptRecord, SchemeRecord} from './autoTag/records'
 import type {RunConcept, RunDocument} from './autoTag/run'
 import type {RunFieldSpec} from './autoTag/runQueries'
+import type {DocumentChange} from './autoTag/stage'
 import type {ForwardScope, ForwardScores} from './autoTag/search'
 import type {ChunkScore} from './autoTag/shortlist'
 import type {ConceptPlan} from './mutations'
@@ -83,6 +84,13 @@ export interface TaxonomyDataPort {
   useReadSchemeConcepts(): (params: ReadSchemeConceptsParams) => Promise<RunConcept[]>
   /** The documents in a run's scope, read once, with their fields, text and fingerprints. */
   useReadRunDocuments(): (params: ReadRunDocumentsParams) => Promise<RunDocument[]>
+  /**
+   * Stage a run's tag changes into a Release (`core/autoTag/stage`, D7, D27):
+   * creating it first when asked, then one atomic request per document. A
+   * document that fails is named and the rest go on; a release that can't be
+   * created throws before any document is touched.
+   */
+  useStageToRelease(): (params: StageToReleaseParams) => Promise<StageResult>
 }
 
 /**
@@ -267,4 +275,24 @@ export type ReadRunDocumentsParams = {
   projection: string | null
   /** Which version of each document is read: the one the run plans against. */
   perspective: TaxonomyPerspective
+}
+
+/** What to stage, and where. */
+export type StageToReleaseParams = {
+  /** The release's id. */
+  release: string
+  /** Create the release first, with this title, when it's new. */
+  create?: {title: string}
+  /** What applying the chosen outcome changes, per document (`tagChanges`). */
+  changes: readonly DocumentChange[]
+  /** The fields being tagged, for their kinds. */
+  specs: readonly RunFieldSpec[]
+  /** After each document, staged or not. */
+  onProgress?: (done: number, total: number) => void
+}
+
+/** Which documents were staged, and which failed, with why. */
+export type StageResult = {
+  staged: string[]
+  failed: {document: string; error: unknown}[]
 }

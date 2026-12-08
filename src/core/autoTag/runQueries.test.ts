@@ -56,9 +56,15 @@ describe('runConceptsFrom', () => {
 })
 
 const specs: RunFieldSpec[] = [
-  {documentType: 'article', field: 'themes', limit: 6, contentFields: ['body']},
-  {documentType: 'article', field: 'primary', limit: 1, contentFields: ['summary', 'body']},
-  {documentType: 'note', field: 'themes', limit: null, contentFields: ['text']},
+  {documentType: 'article', field: 'themes', kind: 'array', limit: 6, contentFields: ['body']},
+  {
+    documentType: 'article',
+    field: 'primary',
+    kind: 'reference',
+    limit: 1,
+    contentFields: ['summary', 'body'],
+  },
+  {documentType: 'note', field: 'themes', kind: 'array', limit: null, contentFields: ['text']},
 ]
 
 describe('runDocumentsQuery', () => {

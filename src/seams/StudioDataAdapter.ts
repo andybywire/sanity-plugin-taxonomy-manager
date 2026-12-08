@@ -1,4 +1,5 @@
 import {DocumentId, isVersionId} from '@sanity/id-utils'
+import {nanoid} from 'nanoid'
 import {useCallback, useEffect, useMemo, useState} from 'react'
 import {type ListenQueryOptions, useClient, useDocumentStore} from 'sanity'
 import {useListeningQuery} from 'sanity-plugin-utils'
@@ -19,6 +20,8 @@ import type {
   ReadRecordsParams,
   ReadRunDocumentsParams,
   ReadSchemeConceptsParams,
+  StageResult,
+  StageToReleaseParams,
   TypeCoverageParams,
   TypeCoverageResult,
 } from '../core/ports'
@@ -43,6 +46,16 @@ import {
   type SchemeConceptsResult,
 } from '../core/autoTag/runQueries'
 import type {ChunkScore} from '../core/autoTag/shortlist'
+import {
+  fieldKinds,
+  releaseCreateAction,
+  seedFor,
+  seedIds,
+  stagingActions,
+  stagingSeedsQuery,
+  type SeedDocument,
+  type StagingAction,
+} from '../core/autoTag/stage'
 import {chunkListenerIds, mergeChunkRows} from '../core/listenerChunks'
 import {type ConceptEdit, conceptPlanEdits} from '../core/mutations'
 import {perspectiveOption} from '../core/perspective'
@@ -582,6 +595,77 @@ function useReadRunDocuments(): (params: ReadRunDocumentsParams) => Promise<RunD
   )
 }
 
+/**
+ * Stage a run's tag changes into a Release (`core/autoTag/stage`, D7, D27).
+ * Every decision is in the core; this sends it.
+ *
+ * - **A new release** is created first, in its own request: release and
+ *   document actions can't share one. Whether a project can use Releases
+ *   can't be asked, so a refusal here throws before any document is touched.
+ * - **The seeds** are read in one query under `raw`, every version a seed
+ *   could be, and the concepts being added are checked for a published
+ *   version, which decides whether their references are weak.
+ * - **One atomic request per document.** A document that fails, or no longer
+ *   exists, is named and the rest go on.
+ */
+function useStageToRelease(): (params: StageToReleaseParams) => Promise<StageResult> {
+  const client = useClient({apiVersion: MUTATION_API_VERSION})
+  return useCallback(
+    async (params: StageToReleaseParams): Promise<StageResult> => {
+      const post = (actions: readonly StagingAction[]) =>
+        client.request({
+          uri: `/data/actions/${client.config().dataset}`,
+          method: 'POST',
+          body: {actions},
+        })
+      if (params.create) await post([releaseCreateAction(params.release, params.create.title)])
+
+      const seeds = await client.fetch<SeedDocument[]>(
+        stagingSeedsQuery(params.specs),
+        {ids: seedIds(params.changes, params.release)},
+        {perspective: 'raw'},
+      )
+      const adding = [...new Set(params.changes.flatMap((c) => c.fields.flatMap((f) => f.add)))]
+      const published = new Set(
+        await client.fetch<string[]>('*[_id in $ids]._id', {ids: adding}, {perspective: 'raw'}),
+      )
+      const found = new Map(seeds.map((seed) => [seed._id, seed]))
+      const kindOf = fieldKinds(params.specs)
+
+      const staged: string[] = []
+      const failed: StageResult['failed'] = []
+      for (const [i, change] of params.changes.entries()) {
+        const seed = seedFor(change.document, params.release, found)
+        if (!seed) {
+          failed.push({
+            document: change.document,
+            error: new Error(`[autoTag] ${change.document} has no version left to stage`),
+          })
+        } else {
+          try {
+            await post(
+              stagingActions({
+                release: params.release,
+                ...seed,
+                change,
+                kindOf,
+                published,
+                newKey: () => nanoid(12),
+              }),
+            )
+            staged.push(change.document)
+          } catch (error) {
+            failed.push({document: change.document, error})
+          }
+        }
+        params.onProgress?.(i + 1, params.changes.length)
+      }
+      return {staged, failed}
+    },
+    [client],
+  )
+}
+
 export const studioDataAdapter: TaxonomyDataPort = {
   useWatchTree,
   useSearchConcepts,
@@ -597,4 +681,5 @@ export const studioDataAdapter: TaxonomyDataPort = {
   useWriteRecords,
   useReadSchemeConcepts,
   useReadRunDocuments,
+  useStageToRelease,
 }
