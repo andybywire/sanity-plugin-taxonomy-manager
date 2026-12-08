@@ -15,6 +15,7 @@ Until this lands, the site uses the plugin as it is today, with no assisted tagg
 | `auto-tag-direction.md` | **The decisions of 2026-12-05**, Andy's brief and his answers to twenty design questions. Where it differs from this document, it wins |
 | `kickoff-prompt.md` | The prompt that starts the first session: what to read, the ground rules, and what that session delivers. Paste it whole |
 | `session-1-decisions.md` | What the first session delivered (2026-12-05): the first piece's shape, an inventory of each scenario's inputs, checks and outputs, decisions D0–D12 with Andy's answers, and the plan of pieces |
+| `panel-brief.md` | Input for the scheme panel's UI design (2026-12-08): what it can offer, show and do from what's built and decided, where each option is set, and leaving mid-run |
 | `research/` | The research's own record, copied unchanged: `plan.md` (decisions, phases, specs), `report-spike.md` (how scores behave), `how.md` and `value-add.md` (the article material), `what-goes-where.md`, `related-algorithm.md` |
 | `prototype/` | The site's tagger, for reference only: nothing here builds or is linted |
 | `evidence/` | The v5 tag set and the score matrix it was selected from: the golden reference |

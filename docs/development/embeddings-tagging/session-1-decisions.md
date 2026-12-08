@@ -36,6 +36,8 @@ own section has been updated to match.*
 | D22. The run engine and its cap (2026-12-07) | **A run is capped at 100 searches by default** (`autoTag.searchCap`), and **a run over the cap is refused**, with the reason shown |
 | D23. A run's inputs, checked (2026-12-07) | **Read through the port, the first pass's inputs plan 0 searches** and **reproduce its tags on 73 of 73 articles** from stored scores, with no search |
 | D24. Driving a run (2026-12-07) | **Records are written when the searches finish**, before anything is staged; **a canceled or failed run writes nothing** and says what it spent; **searches go one at a time** |
+| D25. Leaving mid-run (2026-12-08) | **A run keeps going while the user moves around Studio**, held above the panel; **leaving the page warns** with the browser's own dialog |
+| D26. Matches are chosen at staging (2026-12-08) | **"Apply strong matches" or "Apply all matches" after the run**, with each one's counts shown, not a choice made before it |
 
 ## Where things stand
 
@@ -980,14 +982,50 @@ tell. The staging writers will measure it.
 - **`spent` counts every search sent,** a failed one included, since it may have been billed.
 - **If the records can't be written, the run still ends done,** with the error beside its
   outcome. The tags can still be staged, but the next run pays again.
-- **Closing the panel mid-run cancels it,** so nothing is written. A failed read ends the run
-  as failed, having spent nothing.
+- **Closing the panel mid-run cancels it,** so nothing is written. *(Replaced by D25: a run keeps
+  going while the user moves around Studio.)* A failed read ends the run as failed, having spent
+  nothing.
 
 **Still open:** when the settings can't be read (D2, D17), the projection is unknown. The run
 then fingerprints whole documents, which won't match records fingerprinted from the projection.
 Every document looks edited, and the estimate shows that cost. It's honest, but it could
 ping-pong between an editor's runs and an administrator's. It's worth settling once editor access
 to the settings is measured.
+
+### D25. Leaving mid-run (2026-12-08)
+
+**Decided (Andy): a run keeps going while the user moves around Studio.** As #214 built it,
+`useSchemeRun` cancels when the panel unmounts. That happens on switching to another view of
+the scheme, closing the pane, opening another tool, or leaving Studio. A warning can't cover
+most of those (checked in Studio 6.20):
+
+- **Leaving the page** (closing the tab, reloading, going to another site) can be warned about.
+  The browser's `beforeunload` shows its own "Leave site?" dialog. Browsers no longer show custom
+  text there.
+- **Moving within Studio can't.** Studio's router is client-side, so `beforeunload` never fires,
+  and Studio offers no hook to intercept or block navigation. It uses `beforeunload` itself only
+  to disconnect presence. Intercepting its links or history calls would be fragile.
+
+**So the run is held above the view,** in a component the plugin mounts around the Studio
+(`studio.components.layout` or `provider`, both in Studio 6.20's plugin API). The panel shows
+whatever run is in progress. Moving around Studio cancels nothing. Coming back to the panel shows
+its progress, and a toast says when it finished, with its records already written (D24). **Only
+leaving the page ends a run, and the browser's dialog warns first.** The panel's design needs a
+place for a run in progress.
+
+### D26. Matches are chosen at staging (2026-12-08)
+
+**Decided (Andy):** the scheme panel doesn't ask "all matches or strong only" before a run. The
+choice is made when staging, with **"Apply strong matches"** and **"Apply all matches"** (D6).
+Seeing how many strong matches there are against all of them lets the user decide with the
+numbers in front of them, and the run costs the same either way.
+
+**What it changes:** the matches option affects only selection, never what is searched. So after
+the searches the hook assembles the run twice from the same answers, once for each option, which
+costs nothing. Each staging button can then show its own counts: tags added, documents changed
+and tags removed. `useSchemeRun` takes the option at `prepare` today, so it moves to the outcome.
+The existing-tags choice still comes before the run. It is just as free to defer, and could follow
+if the design wants it.
 
 ## 4. A short plan of pieces after the first
 
