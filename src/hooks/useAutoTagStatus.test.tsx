@@ -1,0 +1,176 @@
+import {act, renderHook, waitFor} from '@testing-library/react'
+import type {ReactNode} from 'react'
+import {describe, expect, it, vi} from 'vitest'
+
+import {SchemeRunProvider} from '../components/SchemeRunProvider'
+import type {Calibration} from '../core/autoTag/calibration'
+import type {AutoTagConfig} from '../core/autoTag/config'
+import {withFilterOptions} from '../core/autoTag/fieldOptions'
+import {emptySchemeRecord} from '../core/autoTag/records'
+import type {RunConcept} from '../core/autoTag/run'
+import {DEFAULT_SELECTION_RULES} from '../core/autoTag/selection'
+import type {TaxonomyDataPort} from '../core/ports'
+import {TaxonomyPortProvider} from '../seams/TaxonomyPortContext'
+import {createFakeDataPort, type FakeDataPortConfig} from '../test/FakeDataPort'
+import {UiProviders} from '../test/renderWithUi'
+
+/** Studio's compiled schema: an article with a themes field bound to the scheme. */
+const mocks = vi.hoisted(() => ({schema: null as unknown}))
+vi.mock('sanity', () => ({useSchema: () => mocks.schema}))
+
+import {useAutoTagStatus} from './useAutoTagStatus'
+import {useSchemeRun} from './useSchemeRun'
+
+const filter = withFilterOptions((props: unknown) => props, {
+  schemeId: 'sch1',
+  branchId: null,
+  autoTag: {contentFields: ['body']},
+})
+const types: Record<string, unknown> = {
+  article: {
+    name: 'article',
+    title: 'Article',
+    jsonType: 'object',
+    type: {name: 'document'},
+    fields: [
+      {
+        name: 'themes',
+        type: {name: 'array', title: 'Themes', jsonType: 'array', of: [{options: {filter}}]},
+      },
+    ],
+  },
+  skosConcept: {
+    name: 'skosConcept',
+    title: 'Concept',
+    jsonType: 'object',
+    type: {name: 'document'},
+    fields: [],
+  },
+}
+mocks.schema = {getTypeNames: () => Object.keys(types), get: (name: string) => types[name]}
+
+const concept = (id: string, over: Partial<RunConcept> = {}): RunConcept => ({
+  id,
+  prefLabel: id,
+  definition: `${id} defined.`,
+  example: `${id} example.`,
+  top: false,
+  hasNarrower: false,
+  broader: [],
+  ...over,
+})
+
+const CALIBRATION: Calibration & {at: string} = {
+  floor: 4.8,
+  mins: [0.36, 0.43],
+  shares: [0.161, 0.051],
+  pairs: 146,
+  documents: 73,
+  concepts: 2,
+  thin: false,
+  at: '2026-12-07T00:00:00Z',
+}
+
+const AUTO_TAG: AutoTagConfig = {enabled: true, rules: DEFAULT_SELECTION_RULES, searchCap: 100}
+
+const config = (over: FakeDataPortConfig = {}): FakeDataPortConfig => ({
+  embeddingsSettings: {
+    enabled: true,
+    projection: '{ _type == "article" => { title } }',
+    status: 'ready',
+  },
+  coverage: {article: 'projected', skosConcept: 'projected'},
+  schemeConcepts: [concept('a'), concept('b', {example: null})],
+  documentCounts: {article: 73},
+  records: {schemes: [{...emptySchemeRecord('scheme'), calibration: CALIBRATION}]},
+  ...over,
+})
+
+function wrapper(port: TaxonomyDataPort) {
+  return function Studio({children}: {children: ReactNode}) {
+    return (
+      <UiProviders>
+        <TaxonomyPortProvider port={port}>
+          <SchemeRunProvider autoTag={AUTO_TAG}>{children}</SchemeRunProvider>
+        </TaxonomyPortProvider>
+      </UiProviders>
+    )
+  }
+}
+
+const params = {scheme: 'scheme', schemeId: 'sch1', perspective: undefined}
+
+describe('useAutoTagStatus', () => {
+  it("reads the scheme's status: its fields with counts and coverage, its concepts and its calibration", async () => {
+    const port = createFakeDataPort(config())
+    const {result} = renderHook(() => useAutoTagStatus(params), {wrapper: wrapper(port)})
+
+    await waitFor(() => expect(result.current.status).not.toBeNull())
+    const {status} = result.current
+    expect(status?.fields.map((f) => [f.documentType, f.field, f.coverage, f.documents])).toEqual([
+      ['article', 'themes', 'projected', 73],
+    ])
+    expect(status?.concepts).toMatchObject({canTag: 2, noExample: 1})
+    expect(status?.calibration).toEqual(CALIBRATION)
+    expect(status?.readiness.canRun).toBe(true)
+    expect(port.lastCountParams).toEqual({types: ['article'], perspective: undefined})
+    expect(result.current.loading).toBe(false)
+  })
+
+  it('is loading until the embeddings settings have been read', () => {
+    const port = createFakeDataPort(config({embeddingsSettings: undefined}))
+    const {result} = renderHook(() => useAutoTagStatus(params), {wrapper: wrapper(port)})
+    expect(result.current).toMatchObject({loading: true, status: null})
+  })
+
+  it('reads again on refresh', async () => {
+    const fixtures = config()
+    const port = createFakeDataPort(fixtures)
+    const {result} = renderHook(() => useAutoTagStatus(params), {wrapper: wrapper(port)})
+    await waitFor(() => expect(result.current.status?.fields[0].documents).toBe(73))
+
+    fixtures.documentCounts = {article: 74}
+    act(() => result.current.refresh())
+    await waitFor(() => expect(result.current.status?.fields[0].documents).toBe(74))
+  })
+
+  it('reads again when a run of the scheme finishes', async () => {
+    const fake = createFakeDataPort(
+      config({
+        runDocuments: [
+          {
+            id: 'd1',
+            fingerprint: 'f1',
+            chunks: [],
+            fields: [{field: 'themes', existing: [], limit: null}],
+          },
+        ],
+        forwardScores: {a: {self: 9, scores: {d1: 8}}, b: {self: 9, scores: {d1: 6}}},
+        records: undefined,
+      }),
+    )
+    const counted = vi.fn(fake.useCountDocuments())
+    const port: TaxonomyDataPort = {...fake, useCountDocuments: () => counted}
+    const {result} = renderHook(
+      () => ({status: useAutoTagStatus(params), run: useSchemeRun(params)}),
+      {wrapper: wrapper(port)},
+    )
+    await waitFor(() => expect(result.current.status.status).not.toBeNull())
+    expect(counted).toHaveBeenCalledTimes(1)
+
+    const specs = [
+      {
+        documentType: 'article',
+        field: 'themes',
+        kind: 'array' as const,
+        limit: null,
+        contentFields: ['body'],
+      },
+    ]
+    await act(() =>
+      result.current.run.prepare({specs, recalibrate: false, existingTags: 'reevaluate'}),
+    )
+    await act(() => result.current.run.start())
+    await waitFor(() => expect(counted).toHaveBeenCalledTimes(2))
+  })
+})

@@ -13,6 +13,7 @@ import type {
   AutoTagRecords,
   ChunkSearchParams,
   ConceptVersionsParams,
+  CountDocumentsParams,
   EmbeddingsSettingsResult,
   ForwardSearchParams,
   ReadRecordsParams,
@@ -70,6 +71,8 @@ export interface FakeDataPortConfig {
   schemeConcepts?: RunConcept[]
   /** The documents in a run's scope. */
   runDocuments?: RunDocument[]
+  /** Documents by type; a type missing has none. */
+  documentCounts?: Record<string, number>
 }
 
 /** A {@link TaxonomyDataPort} that also exposes recorded interactions for assertions. */
@@ -98,6 +101,8 @@ export interface FakeDataPort extends TaxonomyDataPort {
   lastRunDocumentsParams: ReadRunDocumentsParams | null
   /** Every staging, in call order. */
   readonly stagings: StageToReleaseParams[]
+  /** Params from the most recent `useCountDocuments` call. */
+  lastCountParams: CountDocumentsParams | null
 }
 
 /**
@@ -165,6 +170,12 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     fake.lastRunDocumentsParams = params
     return Promise.resolve(config.runDocuments ?? [])
   }
+  const countDocuments = (params: CountDocumentsParams): Promise<ReadonlyMap<string, number>> => {
+    fake.lastCountParams = params
+    return Promise.resolve(
+      new Map(params.types.map((type) => [type, config.documentCounts?.[type] ?? 0])),
+    )
+  }
   // Every changed document is staged; a test that needs failures overrides the member.
   const stage = (params: StageToReleaseParams): Promise<StageResult> => {
     fake.stagings.push(params)
@@ -199,6 +210,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     chunkSearches: [],
     recordWrites: [],
     stagings: [],
+    lastCountParams: null,
     lastRunDocumentsParams: null,
     useWatchTree: (params: ConceptTreeParams) => {
       fake.lastWatchParams = params
@@ -228,6 +240,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     useReadRecords: () => readRecords,
     useWriteRecords: () => writeRecords,
     useStageToRelease: () => stage,
+    useCountDocuments: () => countDocuments,
     useReadSchemeConcepts: () => readSchemeConcepts,
     useReadRunDocuments: () => readRunDocuments,
   }

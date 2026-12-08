@@ -91,6 +91,11 @@ export interface TaxonomyDataPort {
    * created throws before any document is touched.
    */
   useStageToRelease(): (params: StageToReleaseParams) => Promise<StageResult>
+  /**
+   * How many documents of each type there are, under a perspective, in one
+   * ordinary query (`core/autoTag/counts`): the scheme panel's fields list.
+   */
+  useCountDocuments(): (params: CountDocumentsParams) => Promise<ReadonlyMap<string, number>>
 }
 
 /**
@@ -295,4 +300,10 @@ export type StageToReleaseParams = {
 export type StageResult = {
   staged: string[]
   failed: {document: string; error: unknown}[]
+}
+
+/** Which types to count, and under which perspective. */
+export type CountDocumentsParams = {
+  types: readonly string[]
+  perspective: TaxonomyPerspective
 }

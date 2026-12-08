@@ -12,6 +12,7 @@ import {
 
 import {mergeRules, type AutoTagConfig} from '../core/autoTag/config'
 import {driveRun, type DriveProgress} from '../core/autoTag/drive'
+import type {EmbeddingsSettings} from '../core/autoTag/readiness'
 import {
   assembleRun,
   planRun,
@@ -107,6 +108,14 @@ export type HeldRun = {scheme: string; perspective: TaxonomyPerspective; state: 
 /** What `SchemeRunProvider` gives `useSchemeRun`. */
 export type SchemeRunHolder = {
   run: HeldRun | null
+  /** Auto Tag's resolved option: the project's rules and the search cap. */
+  autoTag: AutoTagConfig
+  /**
+   * The dataset's embeddings settings, read once when the Studio loads and
+   * shared, so the panel doesn't ask again. `null` when they can't be read.
+   */
+  settings: EmbeddingsSettings | null
+  settingsLoading: boolean
   /** Auto Tag is on and the embeddings settings have been read. */
   canPrepare: boolean
   prepare: (
@@ -478,8 +487,18 @@ export function SchemeRunProvider({
   }, [isSearching])
 
   const holder = useMemo<SchemeRunHolder>(
-    () => ({run, canPrepare, prepare, start, cancel, apply}),
-    [run, canPrepare, prepare, start, cancel, apply],
+    () => ({
+      run,
+      autoTag,
+      settings,
+      settingsLoading: loading,
+      canPrepare,
+      prepare,
+      start,
+      cancel,
+      apply,
+    }),
+    [run, autoTag, settings, loading, canPrepare, prepare, start, cancel, apply],
   )
   return <SchemeRunContext.Provider value={holder}>{children}</SchemeRunContext.Provider>
 }

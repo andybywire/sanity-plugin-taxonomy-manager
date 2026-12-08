@@ -11,6 +11,7 @@ import type {
   ConceptTreeParams,
   ConceptUsageParams,
   ConceptVersionsParams,
+  CountDocumentsParams,
   TaxonomyDataPort,
   WatchResult,
   AutoTagRecords,
@@ -25,6 +26,7 @@ import type {
   TypeCoverageParams,
   TypeCoverageResult,
 } from '../core/ports'
+import {documentCountsFrom, documentCountsQuery} from '../core/autoTag/counts'
 import {coverageFromResult, coverageQuery, parseEmbeddingsSettings} from '../core/autoTag/coverage'
 import type {Coverage, EmbeddingsSettings} from '../core/autoTag/readiness'
 import type {RecordMutation} from '../core/autoTag/recordWrites'
@@ -666,6 +668,24 @@ function useStageToRelease(): (params: StageToReleaseParams) => Promise<StageRes
   )
 }
 
+/** Documents of each type, under a perspective, in one ordinary query (`core/autoTag/counts`). */
+function useCountDocuments(): (
+  params: CountDocumentsParams,
+) => Promise<ReadonlyMap<string, number>> {
+  const client = useClient({apiVersion: MUTATION_API_VERSION})
+  return useCallback(
+    async (params: CountDocumentsParams) => {
+      if (params.types.length === 0) return new Map()
+      const {query, params: queryParams} = documentCountsQuery(params.types)
+      const result = await client.fetch<Record<string, number | null> | null>(query, queryParams, {
+        perspective: perspectiveOption(params.perspective),
+      })
+      return documentCountsFrom(result, params.types)
+    },
+    [client],
+  )
+}
+
 export const studioDataAdapter: TaxonomyDataPort = {
   useWatchTree,
   useSearchConcepts,
@@ -682,4 +702,5 @@ export const studioDataAdapter: TaxonomyDataPort = {
   useReadSchemeConcepts,
   useReadRunDocuments,
   useStageToRelease,
+  useCountDocuments,
 }

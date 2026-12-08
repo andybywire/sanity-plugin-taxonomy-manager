@@ -86,6 +86,21 @@ const SETTINGS_PROBLEMS: Record<EmbeddingsSettings['status'], ReadinessProblem |
   error: 'embeddings-error',
 }
 
+/**
+ * #### Type Coverage
+ * How a type's documents are embedded: with embeddings on and no projection,
+ * every document is embedded whole; otherwise as the coverage probe found,
+ * or `unknown` for a type it didn't test.
+ */
+export function typeCoverage(
+  settings: EmbeddingsSettings | null,
+  coverage: ReadonlyMap<string, Coverage>,
+  type: string,
+): Coverage {
+  const wholeDocuments = settings?.enabled === true && settings.projection === null
+  return wholeDocuments ? 'unprojected' : (coverage.get(type) ?? 'unknown')
+}
+
 /** #### Readiness Report: what the panel shows, from what it read. */
 export function readinessReport(input: ReadinessInput): ReadinessReport {
   const problems: ReadinessProblem[] = []
@@ -103,8 +118,7 @@ export function readinessReport(input: ReadinessInput): ReadinessReport {
   // With embeddings on and no projection, every document is embedded whole,
   // which the one `no-projection` warning says for every type at once.
   const wholeDocuments = settings?.enabled === true && settings.projection === null
-  const coverageOf = (type: string): Coverage =>
-    wholeDocuments ? 'unprojected' : (input.coverage.get(type) ?? 'unknown')
+  const coverageOf = (type: string): Coverage => typeCoverage(settings, input.coverage, type)
 
   if (!wholeDocuments) {
     const conceptCoverage = coverageOf('skosConcept')
