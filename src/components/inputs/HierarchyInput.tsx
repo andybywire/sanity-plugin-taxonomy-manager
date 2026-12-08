@@ -4,7 +4,7 @@ import {useToast} from '@sanity/ui/toast'
 import {uuid} from '@sanity/uuid'
 import {useCallback, useEffect, useMemo, useState} from 'react'
 import type {ArrayFieldProps, ObjectFieldProps} from 'sanity'
-import {FormField, insert, set, setIfMissing, unset, useClient, usePerspective} from 'sanity'
+import {insert, set, setIfMissing, unset, useClient, usePerspective} from 'sanity'
 
 import {ReleaseContext, SchemeContext} from '../../context'
 import {planTermToggle, selectedConceptIds, type TermToggle} from '../../core/fieldValue'
@@ -249,28 +249,15 @@ export function HierarchyInput({
     // array input leaves between its list and "Add item", which is what this
     // button stands beside.
     <Stack gap={2}>
-      {filterValues.browseOnly && !hasValue ? (
-        // Wrapped in `FormField` so the empty field exposes the same DOM
-        // target Sanity's Validation panel uses for scroll-to-field and
-        // highlight on click. Without it, clicking a required browse-only
-        // field's validation error has no effect.
-        <FormField
-          title={title}
-          path={props.path}
-          description={props.description}
-          level={props.level}
-          validation={props.validation}
-          __unstable_presence={props.presence}
-        >
-          <Card padding={3} radius={2} border>
-            <Text muted align="center" size={1}>
-              No items
-            </Text>
-          </Card>
-        </FormField>
-      ) : (
-        props.renderDefault(props)
-      )}
+      {filterValues.browseOnly && !hasValue
+        ? // Studio's own field, with an empty preview where the default input
+          // would be. The field is the DOM target Sanity's Validation panel
+          // uses for scroll-to-field and highlight on click: without it,
+          // clicking a required browse-only field's validation error has no
+          // effect. `renderDefault` rather than Studio's `FormField`, which
+          // Studio 7 no longer publishes (#216).
+          props.renderDefault({...props, children: <EmptyField />})
+        : props.renderDefault(props)}
 
       {/* No scheme, no tree: the notice says why rather than offering a
           button that would open onto nothing. */}
@@ -322,6 +309,17 @@ export function HierarchyInput({
         </Dialog>
       )}
     </Stack>
+  )
+}
+
+/** A browse-only field with nothing chosen yet: its default input is suppressed. */
+function EmptyField() {
+  return (
+    <Card padding={3} radius={2} border>
+      <Text muted align="center" size={1}>
+        No items
+      </Text>
+    </Card>
   )
 }
 

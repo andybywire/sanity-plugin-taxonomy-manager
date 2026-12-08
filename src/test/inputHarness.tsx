@@ -1,3 +1,4 @@
+import type {ReactNode} from 'react'
 import {vi} from 'vitest'
 
 import type {ArrayHierarchyInput} from '../components/inputs/ArrayHierarchyInput'
@@ -5,9 +6,9 @@ import type {ReferenceHierarchyInput} from '../components/inputs/ReferenceHierar
 
 /**
  * Shared fixtures for the input-component jsdom tests. The components read Studio
- * primitives (`useClient`/`useFormValue`/`usePerspective`, `FormField`) that each
- * test file stubs via `vi.mock('sanity', …)`; this module supplies the bulky,
- * mock-independent pieces: a chainable client stub and field-props factories.
+ * hooks (`useClient`/`useFormValue`/`usePerspective`) that each test file stubs
+ * via `vi.mock('sanity', …)`; this module supplies the bulky, mock-independent
+ * pieces: a chainable client stub and field-props factories.
  */
 
 /**
@@ -45,12 +46,23 @@ export const filterFor =
   (_opts: unknown) =>
     Promise.resolve({filter: 'scheme-filter', params, ...extra})
 
+/**
+ * A field's props as Studio hands them to `components.field`: `children` is the
+ * default input, already rendered, and `renderDefault` draws Studio's own field
+ * — its title and validation — around whatever `children` it is given.
+ */
 const sharedProps = {
   level: 0,
   value: undefined,
   validation: [],
   presence: [],
-  renderDefault: () => <div data-testid="default-input">default input</div>,
+  children: <div data-testid="default-input">default input</div>,
+  renderDefault: ({title, children}: {title?: string; children?: ReactNode}) => (
+    <div data-testid="default-field">
+      <span>{title}</span>
+      {children}
+    </div>
+  ),
 }
 
 /**
@@ -59,7 +71,7 @@ const sharedProps = {
  */
 const freshInputProps = () => ({onChange: vi.fn()})
 
-/** Minimal `ReferenceHierarchyInput` props; `renderDefault` renders a recognizable marker. */
+/** Minimal `ReferenceHierarchyInput` props. */
 export function referenceFieldProps(overrides: Record<string, unknown> = {}) {
   return {
     ...sharedProps,

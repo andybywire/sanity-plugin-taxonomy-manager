@@ -1,6 +1,5 @@
-import {screen} from '@testing-library/react'
+import {screen, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type {ReactNode} from 'react'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {TaxonomyPortProvider} from '../../seams/TaxonomyPortContext'
@@ -11,9 +10,10 @@ import {renderWithUi} from '../../test/renderWithUi'
 import {ReferenceHierarchyInput} from './ReferenceHierarchyInput'
 
 // jsdom has no Studio runtime, so the Studio hooks the input pulls from `sanity`
-// are replaced with controllable fakes and FormField with a passthrough. The data
-// seam goes through an injected FakeDataPort, so the real recommendations hook
-// (which also reads the client) is never reached. isDraftId/isVersionId stay real.
+// are replaced with controllable fakes, and the harness's `renderDefault` stands
+// in for Studio's own field. The data seam goes through an injected FakeDataPort,
+// so the real recommendations hook (which also reads the client) is never
+// reached. isDraftId/isVersionId stay real.
 const mocks = vi.hoisted(() => ({
   useClient: vi.fn(),
   useFormValue: vi.fn(),
@@ -27,12 +27,6 @@ vi.mock('sanity', async (importOriginal) => {
     useClient: mocks.useClient,
     useFormValue: mocks.useFormValue,
     usePerspective: mocks.usePerspective,
-    FormField: ({title, children}: {title?: string; children?: ReactNode}) => (
-      <div data-testid="form-field">
-        {title}
-        {children}
-      </div>
-    ),
   }
 })
 
@@ -77,6 +71,9 @@ describe('ReferenceHierarchyInput', () => {
     expect(await screen.findByRole('button', {name: /browse taxonomy tree/i})).toBeEnabled()
   })
 
+  // Studio draws the empty field, with an empty preview where the default input
+  // would be. Studio's field is what its Validation panel scrolls to and
+  // highlights, so a required browse-only field's error has somewhere to land.
   it('suppresses the default input in browse-only mode, showing an empty preview', async () => {
     renderInput(
       referenceFieldProps({
@@ -84,7 +81,9 @@ describe('ReferenceHierarchyInput', () => {
       }),
     )
 
-    expect(await screen.findByText('No items')).toBeInTheDocument()
+    const field = await screen.findByTestId('default-field')
+    expect(within(field).getByText('Subject')).toBeInTheDocument()
+    expect(within(field).getByText('No items')).toBeInTheDocument()
     expect(screen.queryByTestId('default-input')).not.toBeInTheDocument()
   })
 
