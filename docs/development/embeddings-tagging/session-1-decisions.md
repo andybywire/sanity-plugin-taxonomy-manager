@@ -38,6 +38,7 @@ own section has been updated to match.*
 | D24. Driving a run (2026-12-07) | **Records are written when the searches finish**, before anything is staged; **a canceled or failed run writes nothing** and says what it spent; **searches go one at a time** |
 | D25. Leaving mid-run (2026-12-08) | **A run keeps going while the user moves around Studio**, held above the panel; **leaving the page warns** with the browser's own dialog |
 | D26. Matches are chosen at staging (2026-12-08) | **"Apply strong matches" or "Apply all matches" after the run**, with each one's counts shown, not a choice made before it |
+| D27. Staging to a Release (2026-12-08) | **No which-documents filter in v1**: applying stages every document the chosen option changes; **one atomic request per document** |
 
 ## Where things stand
 
@@ -1054,6 +1055,58 @@ if the design wants it.
 - **Concepts that matched nothing** are candidates no field picks under all matches, leaving out
   the ones the run skipped. **Documents on their minimum tag** have a field holding one.
 - **Records are written once.** A test pins that both options write the same records.
+
+### D27. Staging to a Release (2026-12-08)
+
+**Decided (Andy):**
+
+- **No which-documents filter in v1.** Applying stages every document the chosen option changes.
+  The apply cards show the counts, and the review-by-document screen will give per-document
+  control. The filter (all, untagged, or changed since the last run) came from the session-1
+  inventory, not the brief, and the panel's design has no place for it.
+- **One atomic request per document.** Each document lands whole or not at all, progress can be
+  counted, a failure names its document, and rerunning is safe. The Actions API documents no
+  limit on actions per request, so one request for everything would be untested.
+
+**The write path** (Sanity's Actions API reference, read 2026-12-08):
+
+- **The seed is copied, not held.** `sanity.action.document.version.create` takes `baseId` with
+  `versionId` and copies the base. With `ifBaseRevisionId`, it fails if the base changed after
+  it was read. So the version is seeded from the draft, or from published when there is no draft
+  (D7), and a `document.edit` on the `versionId` in the same request sets the tag fields.
+- **A document already in the release** gets the edit alone. That's what makes a rerun safe.
+- **Creating a release is its own request:** release actions and document actions can't share
+  one.
+- **Whether a project can use Releases** can't be asked. The docs give no way, so the writer
+  tries and reports a refusal. The review screen is the fallback (D7).
+
+**Built (#221):**
+
+- **`core/autoTag/stage`** holds every decision: the changes per document and field, the seed,
+  each field's new value, and the actions.
+- **In an array field,** the items for concepts that stay are kept as they are, keys and
+  strength included, and added concepts are appended once. A reference to an unpublished concept
+  is weak and strengthened on publish, as the Tree View's references are. A single-reference
+  field takes its added concept, or is cleared when its concept is only removed.
+- **A new release is created as `undecided`,** for the user to schedule or publish.
+- **`RunFieldSpec` carries the field's kind,** reference or array, which the writer needs.
+- **A document with no version left** is reported as failed, and nothing is sent for it.
+
+**Checked on `autotag` (2026-12-08, no search, Andy's go-ahead):** `stage-check.ts` planned from
+stored scores (0 searches), then sent the core's actions as the adapter does:
+
+| Step | Result |
+|---|---|
+| Plan | No pass, 0 searches. All matches would change all 73 articles, whose theme fields are empty |
+| Create the release, in its own request | Created |
+| Stage three articles, one request each | `version.create` then `document.edit`, seeded from published, since the corpus has no drafts |
+| Read the versions back | All 3 exist, copied whole (title and body), with the themes as planned |
+| Stage one again | The edit alone, and its themes unchanged: no duplicate |
+| The drafts and published documents | Untouched: the same revisions before and after |
+| Archive, then delete the release | Both succeed, and nothing is left: no versions, no release |
+
+**Not covered by the check:** seeding from a draft, since the corpus has none; a weak reference,
+since every concept here is published; and a project that refuses Releases.
 
 ## 4. A short plan of pieces after the first
 
