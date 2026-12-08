@@ -1,4 +1,4 @@
-import {screen, within} from '@testing-library/react'
+import {act, screen, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 
@@ -85,6 +85,27 @@ describe('ReferenceHierarchyInput', () => {
     expect(within(field).getByText('Subject')).toBeInTheDocument()
     expect(within(field).getByText('No items')).toBeInTheDocument()
     expect(screen.queryByTestId('default-input')).not.toBeInTheDocument()
+  })
+
+  // Studio scrolls to a field by focusing the element its input spreads
+  // `elementProps` on. The empty preview stands in for the input, so it takes
+  // them, and takes focus without joining the Tab order (#226).
+  it('lets Studio focus the empty browse-only preview, so a validation click reaches it', async () => {
+    const props = referenceFieldProps({
+      schemaType: {options: {filter: filterFor({schemeId: 'scheme-x'}, {browseOnly: true})}},
+    })
+    renderInput(props)
+
+    const field = await screen.findByTestId('default-field')
+    const target = props.inputProps.elementProps.ref.current as HTMLElement | null
+    expect(target).not.toBeNull()
+    expect(field).toContainElement(target)
+    expect(target).toHaveTextContent('No items')
+    expect(target).toHaveAttribute('tabindex', '-1')
+
+    act(() => target!.focus())
+    expect(target).toHaveFocus()
+    expect(props.inputProps.elementProps.onFocus).toHaveBeenCalled()
   })
 
   it('renders the default input when not browse-only', async () => {

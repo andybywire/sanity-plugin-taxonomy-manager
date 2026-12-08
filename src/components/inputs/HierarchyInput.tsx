@@ -251,12 +251,12 @@ export function HierarchyInput({
     <Stack gap={2}>
       {filterValues.browseOnly && !hasValue
         ? // Studio's own field, with an empty preview where the default input
-          // would be. The field is the DOM target Sanity's Validation panel
-          // uses for scroll-to-field and highlight on click: without it,
-          // clicking a required browse-only field's validation error has no
-          // effect. `renderDefault` rather than Studio's `FormField`, which
+          // would be: `renderDefault` rather than Studio's `FormField`, which
           // Studio 7 no longer publishes (#216).
-          props.renderDefault({...props, children: <EmptyField />})
+          props.renderDefault({
+            ...props,
+            children: <EmptyField elementProps={props.inputProps.elementProps} />,
+          })
         : props.renderDefault(props)}
 
       {/* No scheme, no tree: the notice says why rather than offering a
@@ -312,10 +312,22 @@ export function HierarchyInput({
   )
 }
 
-/** A browse-only field with nothing chosen yet: its default input is suppressed. */
-function EmptyField() {
+/**
+ * A browse-only field with nothing chosen yet, in place of its default input.
+ *
+ * It takes the input's `elementProps`, as the default input would. When a
+ * field's error is clicked in the Validation panel, Studio focuses the element
+ * they are spread on, and focusing it is what scrolls the field into view; the
+ * focus ring is the highlight. `tabIndex={-1}` lets Studio focus it without
+ * adding it to the Tab order: the browse button below is the control (#226).
+ */
+function EmptyField({
+  elementProps,
+}: {
+  elementProps: ObjectFieldProps['inputProps']['elementProps']
+}) {
   return (
-    <Card padding={3} radius={2} border>
+    <Card {...elementProps} tabIndex={-1} __unstable_focusRing padding={3} radius={2} border>
       <Text muted align="center" size={1}>
         No items
       </Text>
