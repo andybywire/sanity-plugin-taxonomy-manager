@@ -28,7 +28,7 @@ import type {Coverage, EmbeddingsSettings} from './readiness'
  * True when `projection`, trimmed, is one object projection: it opens with
  * `{` and that brace closes at the end. Braces inside strings don't count.
  */
-function isObjectProjection(projection: string): boolean {
+export function isObjectProjection(projection: string): boolean {
   const text = projection.trim()
   if (!text.startsWith('{')) return false
   let depth = 0

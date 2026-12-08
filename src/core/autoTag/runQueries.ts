@@ -1,0 +1,185 @@
+/**
+ * #### Run Queries
+ * What a scheme run reads before it plans (`./run`), as GROQ and as the
+ * engine's inputs: the scheme's concepts, and the documents in scope. Both are
+ * ordinary queries, never semantic ones, so reading them costs no search.
+ *
+ * The documents' fingerprints are of exactly what the index embeds: the
+ * dataset's projection, applied to each document in the same query
+ * (`@{…}`, measured on `autotag`, 2026-12-07), or with no projection the whole
+ * document, less its system fields and the tag fields being written, so tagging
+ * a document doesn't make it look changed (D3).
+ *
+ * Pure.
+ */
+
+import {getPublishedId, type DocumentId} from '@sanity/id-utils'
+
+import {chunkContent} from './chunks'
+import {isObjectProjection} from './coverage'
+import {documentFingerprint} from './fingerprint'
+import type {RunConcept, RunDocument} from './run'
+
+/**
+ * The scheme's concepts: their ids in the scheme's order, which are top
+ * concepts, and each concept's text and broader concepts. `$scheme` is the
+ * scheme document's published id.
+ */
+export const SCHEME_CONCEPTS_QUERY = `*[_type == "skosConceptScheme" && _id == $scheme][0]{
+  "top": coalesce(topConcepts[]._ref, []),
+  "ids": coalesce(topConcepts[]._ref, []) + coalesce(concepts[]._ref, []),
+  "concepts": *[_type == "skosConcept" && _id in coalesce(^.topConcepts[]._ref, []) + coalesce(^.concepts[]._ref, [])]{
+    _id, prefLabel, definition, scopeNote, example, "broader": coalesce(broader[]._ref, [])
+  }
+}`
+
+/** What {@link SCHEME_CONCEPTS_QUERY} answers. */
+export type SchemeConceptsResult = {
+  top: string[]
+  ids: string[]
+  concepts: {
+    _id: string
+    prefLabel: string
+    definition?: string | null
+    scopeNote?: string | null
+    example?: string | null
+    broader: string[]
+  }[]
+} | null
+
+/**
+ * #### Run Concepts From
+ * The engine's concepts, in the scheme's order. A broader concept outside the
+ * scheme isn't part of its hierarchy, so it's left out, and whether a concept
+ * has narrower concepts is read from the others' broader concepts.
+ */
+export function runConceptsFrom(result: SchemeConceptsResult): RunConcept[] {
+  if (!result) return []
+  const order = new Map(result.ids.map((id, i) => [id, i]))
+  const inScheme = new Set(result.ids)
+  const top = new Set(result.top)
+  const broaderOf = new Map(
+    result.concepts.map((c) => [c._id, c.broader.filter((id) => inScheme.has(id))]),
+  )
+  const narrowed = new Set([...broaderOf.values()].flat())
+  return [...result.concepts]
+    .sort((a, b) => (order.get(a._id) ?? 0) - (order.get(b._id) ?? 0))
+    .map(({_id, broader: _broader, ...text}) => ({
+      id: _id,
+      ...text,
+      top: top.has(_id),
+      hasNarrower: narrowed.has(_id),
+      broader: broaderOf.get(_id) ?? [],
+    }))
+}
+
+/** One field a run tags, on one document type, with what Auto Tag needs to read it. */
+export type RunFieldSpec = {
+  documentType: string
+  /** A top-level field's name. */
+  field: string
+  limit: number | null
+  /** The fields its documents' text is chunked from (`./fieldOptions`). */
+  contentFields: readonly string[]
+}
+
+/** A top-level field name: safe to write into a query. */
+const FIELD_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
+
+function unique<T>(values: readonly T[]): T[] {
+  return [...new Set(values)]
+}
+
+function checkedField(name: string): string {
+  if (!FIELD_NAME.test(name)) {
+    throw new Error(`[autoTag] "${name}" is not a top-level field name a run can read`)
+  }
+  return name
+}
+
+/**
+ * #### Run Documents Query
+ * One query for every document of the types in scope: each one's tag fields,
+ * its content fields, and what the index embeds of it.
+ *
+ * @throws Error for a field name that isn't a plain top-level name, or a
+ *   projection that isn't one object projection, rather than write either
+ *   into the query
+ */
+export function runDocumentsQuery(
+  specs: readonly RunFieldSpec[],
+  projection: string | null,
+): {query: string; params: {types: string[]}} {
+  const fields = unique(specs.map((s) => checkedField(s.field)))
+  const content = unique(specs.flatMap((s) => s.contentFields.map(checkedField)))
+  if (projection !== null && !isObjectProjection(projection)) {
+    throw new Error('[autoTag] the embeddings projection is not an object projection')
+  }
+  const object = (names: string[]) => `{${names.map((n) => `"${n}": ${n}`).join(', ')}}`
+  const embedded = projection === null ? '@' : `@${projection.trim()}`
+  return {
+    query:
+      `*[_type in $types] | order(_id) {_id, _type, ` +
+      `"fields": ${object(fields)}, "content": ${object(content)}, "embedded": ${embedded}}`,
+    params: {types: unique(specs.map((s) => s.documentType))},
+  }
+}
+
+/** One row of {@link runDocumentsQuery}'s answer. */
+export type RunDocumentRow = {
+  _id: string
+  _type: string
+  fields: Record<string, unknown>
+  content: Record<string, unknown>
+  embedded: unknown
+}
+
+/** A field's terms, by published id: one reference, or an array of them. */
+function termIds(value: unknown): string[] {
+  const refs = Array.isArray(value) ? value : value ? [value] : []
+  return refs.flatMap((item) => {
+    const ref = (item as {_ref?: unknown} | null)?._ref
+    return typeof ref === 'string' ? [getPublishedId(ref as DocumentId)] : []
+  })
+}
+
+/**
+ * #### Run Documents From
+ * The engine's documents. Each gets its fields' terms and limits, its text
+ * chunked from its content fields (each read once, in the order its fields
+ * name them), and its fingerprint. A document of a type no spec names is
+ * skipped.
+ */
+export function runDocumentsFrom(
+  rows: readonly RunDocumentRow[],
+  specs: readonly RunFieldSpec[],
+  projection: string | null,
+): RunDocument[] {
+  const specsByType = new Map<string, RunFieldSpec[]>()
+  for (const spec of specs) {
+    const list = specsByType.get(spec.documentType)
+    if (list) list.push(spec)
+    else specsByType.set(spec.documentType, [spec])
+  }
+  return rows.flatMap((row): RunDocument[] => {
+    const typeSpecs = specsByType.get(row._type)
+    if (!typeSpecs) return []
+    const contentFields = unique(typeSpecs.flatMap((s) => s.contentFields))
+    const tagFields = typeSpecs.map((s) => s.field)
+    return [
+      {
+        id: row._id,
+        fingerprint:
+          projection === null
+            ? documentFingerprint(row.embedded, tagFields)
+            : documentFingerprint(row.embedded),
+        chunks: chunkContent(contentFields.map((field) => row.content?.[field])),
+        fields: typeSpecs.map((s) => ({
+          field: s.field,
+          existing: termIds(row.fields?.[s.field]),
+          limit: s.limit,
+        })),
+      },
+    ]
+  })
+}

@@ -1,6 +1,7 @@
 import type {Coverage, EmbeddingsSettings} from '../core/autoTag/readiness'
 import type {RecordMutation} from '../core/autoTag/recordWrites'
 import type {ConceptRecord, SchemeRecord} from '../core/autoTag/records'
+import type {RunConcept, RunDocument} from '../core/autoTag/run'
 import type {ForwardScores} from '../core/autoTag/search'
 import type {ChunkScore} from '../core/autoTag/shortlist'
 import type {
@@ -15,6 +16,8 @@ import type {
   EmbeddingsSettingsResult,
   ForwardSearchParams,
   ReadRecordsParams,
+  ReadRunDocumentsParams,
+  ReadSchemeConceptsParams,
   TaxonomyDataPort,
   TypeCoverageParams,
   TypeCoverageResult,
@@ -61,6 +64,10 @@ export interface FakeDataPortConfig {
   chunkScores?: ChunkScore[]
   /** The records a read finds. */
   records?: {concepts?: ConceptRecord[]; schemes?: SchemeRecord[]}
+  /** The scheme's concepts a run reads. */
+  schemeConcepts?: RunConcept[]
+  /** The documents in a run's scope. */
+  runDocuments?: RunDocument[]
 }
 
 /** A {@link TaxonomyDataPort} that also exposes recorded interactions for assertions. */
@@ -85,6 +92,8 @@ export interface FakeDataPort extends TaxonomyDataPort {
   readonly chunkSearches: ChunkSearchParams[]
   /** Every record write, in call order. */
   readonly recordWrites: (readonly RecordMutation[])[]
+  /** Params from the most recent `useReadRunDocuments` call. */
+  lastRunDocumentsParams: ReadRunDocumentsParams | null
 }
 
 /**
@@ -146,6 +155,12 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
       schemes: (config.records?.schemes ?? []).filter((r) => schemes.has(r.scheme)),
     })
   }
+  const readSchemeConcepts = (_params: ReadSchemeConceptsParams): Promise<RunConcept[]> =>
+    Promise.resolve(config.schemeConcepts ?? [])
+  const readRunDocuments = (params: ReadRunDocumentsParams): Promise<RunDocument[]> => {
+    fake.lastRunDocumentsParams = params
+    return Promise.resolve(config.runDocuments ?? [])
+  }
   const writeRecords = (mutations: readonly RecordMutation[]): Promise<void> => {
     fake.recordWrites.push(mutations)
     return Promise.resolve()
@@ -174,6 +189,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     forwardSearches: [],
     chunkSearches: [],
     recordWrites: [],
+    lastRunDocumentsParams: null,
     useWatchTree: (params: ConceptTreeParams) => {
       fake.lastWatchParams = params
       return watchResult
@@ -201,6 +217,8 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     useChunkSearch: () => chunk,
     useReadRecords: () => readRecords,
     useWriteRecords: () => writeRecords,
+    useReadSchemeConcepts: () => readSchemeConcepts,
+    useReadRunDocuments: () => readRunDocuments,
   }
   return fake
 }
