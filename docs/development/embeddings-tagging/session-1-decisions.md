@@ -1013,6 +1013,23 @@ its progress, and a toast says when it finished, with its records already writte
 leaving the page ends a run, and the browser's dialog warns first.** The panel's design needs a
 place for a run in progress.
 
+**Built (#217):**
+
+- **Where it lives:** `SchemeRunProvider` is mounted through `studio.components.layout`, only when
+  Auto Tag is on. The docs call the layout the Studio's root UI component, and wrapping its
+  default render in a provider is the documented use. `useSchemeRun` reads it for one scheme.
+- **One run at a time.** While one scheme's run is preparing or searching, another scheme's
+  panel sees it as `busy` and can't prepare. When it ends, the next scheme's prepare replaces it.
+  That run's records are already written, so its own panel can plan again from them for free.
+- **A toast when a run ends:** done, canceled or failed, with the searches spent. The wording is
+  a draft until it's approved in Figma with the panel's copy.
+- **What still ends a run:** leaving the page, where the browser asks first, and most likely
+  leaving the workspace. Switching workspaces should unmount the layout, but that isn't checked
+  yet. Neither writes anything.
+- **The settings are read when the Studio loads,** not when the panel opens, since the holder
+  sits around the layout. That is one ordinary request per Studio load with Auto Tag on, and no
+  search.
+
 ### D26. Matches are chosen at staging (2026-12-08)
 
 **Decided (Andy):** the scheme panel doesn't ask "all matches or strong only" before a run. The

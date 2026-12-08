@@ -1,8 +1,8 @@
-import {act, renderHook, waitFor} from '@testing-library/react'
+import {act, render, renderHook, screen, waitFor} from '@testing-library/react'
 import type {ReactNode} from 'react'
 import {describe, expect, it} from 'vitest'
 
-import {TaxonomyConfigContext} from '../context'
+import {SchemeRunProvider} from '../components/SchemeRunProvider'
 import type {Calibration} from '../core/autoTag/calibration'
 import type {AutoTagConfig} from '../core/autoTag/config'
 import {conceptFingerprint} from '../core/autoTag/fingerprint'
@@ -19,6 +19,7 @@ import {DEFAULT_SELECTION_OPTIONS, DEFAULT_SELECTION_RULES} from '../core/autoTa
 import type {ForwardSearchParams, TaxonomyDataPort} from '../core/ports'
 import {TaxonomyPortProvider} from '../seams/TaxonomyPortContext'
 import {createFakeDataPort, type FakeDataPortConfig} from '../test/FakeDataPort'
+import {UiProviders} from '../test/renderWithUi'
 
 import {useSchemeRun, type SchemeRunChoices} from './useSchemeRun'
 
@@ -98,14 +99,54 @@ const current = (): FakeDataPortConfig['records'] => ({
   schemes: [{...emptySchemeRecord('scheme'), calibration: {...HELD, at: 't0'}}],
 })
 
+/** The Studio around a panel: the port, and the holder the plugin mounts around the layout. */
+function Studio({
+  port,
+  autoTag = AUTO_TAG,
+  children,
+}: {
+  port: TaxonomyDataPort
+  autoTag?: AutoTagConfig
+  children?: ReactNode
+}) {
+  return (
+    <UiProviders>
+      <TaxonomyPortProvider port={port}>
+        <SchemeRunProvider autoTag={autoTag}>{children}</SchemeRunProvider>
+      </TaxonomyPortProvider>
+    </UiProviders>
+  )
+}
+
 function renderRun(port: TaxonomyDataPort, autoTag: AutoTagConfig = AUTO_TAG) {
   return renderHook(() => useSchemeRun({scheme: 'scheme', perspective: undefined}), {
     wrapper: ({children}: {children: ReactNode}) => (
-      <TaxonomyConfigContext.Provider value={{autoTag}}>
-        <TaxonomyPortProvider port={port}>{children}</TaxonomyPortProvider>
-      </TaxonomyConfigContext.Provider>
+      <Studio port={port} autoTag={autoTag}>
+        {children}
+      </Studio>
     ),
   })
+}
+
+/** A panel for one scheme that can come and go, and what it last read. */
+function panel(scheme: string) {
+  const latest: {current: ReturnType<typeof useSchemeRun> | null} = {current: null}
+  function Panel() {
+    latest.current = useSchemeRun({scheme, perspective: undefined})
+    return null
+  }
+  const read = () => {
+    if (!latest.current) throw new Error(`the ${scheme} panel never rendered`)
+    return latest.current
+  }
+  return {Panel, read}
+}
+
+/** Whether the page asks before it unloads. */
+function unloadIsBlocked() {
+  const event = new Event('beforeunload', {cancelable: true})
+  window.dispatchEvent(event)
+  return event.defaultPrevented
 }
 
 /** A port whose forward searches wait until released, one at a time. */
@@ -284,5 +325,167 @@ describe('useSchemeRun', () => {
     const {result} = renderRun(port)
     await act(() => result.current.prepare(choices))
     expect(result.current.state).toEqual({status: 'failed', spent: 0, error})
+  })
+})
+
+describe('a run held above the panel (D25)', () => {
+  it('keeps running when the panel goes away, writes its records, and shows its outcome when the panel comes back', async () => {
+    const fake = createFakeDataPort(corpus())
+    const {port, release, waiting} = gated(fake)
+    const p = panel('scheme')
+    const view = render(
+      <Studio port={port}>
+        <p.Panel />
+      </Studio>,
+    )
+    await act(() => p.read().prepare(choices))
+    let run!: Promise<void>
+    act(() => {
+      run = p.read().start()
+    })
+    await waitFor(() => expect(waiting).toHaveLength(1))
+    view.rerender(<Studio port={port} />)
+    await act(async () => {
+      release()
+      await waitFor(() => expect(waiting).toHaveLength(1))
+      release()
+      await waitFor(() => expect(waiting).toHaveLength(1))
+      release()
+      await run
+    })
+    expect(fake.forwardSearches).toHaveLength(3)
+    expect(fake.recordWrites).toHaveLength(1)
+    view.rerender(
+      <Studio port={port}>
+        <p.Panel />
+      </Studio>,
+    )
+    expect(p.read().state).toMatchObject({status: 'done', spent: 3})
+  })
+
+  it("runs one scheme at a time: another scheme's panel sees it as busy and can't prepare", async () => {
+    const fake = createFakeDataPort(corpus())
+    const {port, release, waiting} = gated(fake)
+    const subjects = panel('scheme')
+    const places = panel('places')
+    render(
+      <Studio port={port}>
+        <subjects.Panel />
+        <places.Panel />
+      </Studio>,
+    )
+    await act(() => subjects.read().prepare(choices))
+    let run!: Promise<void>
+    act(() => {
+      run = subjects.read().start()
+    })
+    await waitFor(() => expect(waiting).toHaveLength(1))
+    expect(places.read()).toMatchObject({busy: {scheme: 'scheme'}, canPrepare: false})
+    expect(places.read().state).toEqual({status: 'idle'})
+    await act(() => places.read().prepare(choices))
+    expect(places.read().state).toEqual({status: 'idle'})
+    await act(async () => {
+      release()
+      await waitFor(() => expect(waiting).toHaveLength(1))
+      release()
+      await waitFor(() => expect(waiting).toHaveLength(1))
+      release()
+      await run
+    })
+    expect(places.read()).toMatchObject({busy: null, canPrepare: true})
+  })
+
+  it('asks before the page unloads only while a run is searching', async () => {
+    const fake = createFakeDataPort(corpus())
+    const {port, release, waiting} = gated(fake)
+    const p = panel('scheme')
+    render(
+      <Studio port={port}>
+        <p.Panel />
+      </Studio>,
+    )
+    await act(() => p.read().prepare(choices))
+    expect(unloadIsBlocked()).toBe(false)
+    let run!: Promise<void>
+    act(() => {
+      run = p.read().start()
+    })
+    await waitFor(() => expect(waiting).toHaveLength(1))
+    expect(unloadIsBlocked()).toBe(true)
+    await act(async () => {
+      release()
+      await waitFor(() => expect(waiting).toHaveLength(1))
+      release()
+      await waitFor(() => expect(waiting).toHaveLength(1))
+      release()
+      await run
+    })
+    expect(unloadIsBlocked()).toBe(false)
+  })
+
+  it('says in a toast when a run finishes, and what it spent', async () => {
+    const p = panel('scheme')
+    render(
+      <Studio port={createFakeDataPort(corpus())}>
+        <p.Panel />
+      </Studio>,
+    )
+    await act(() => p.read().prepare(choices))
+    await act(() => p.read().start())
+    const toast = (await screen.findByText('3 searches spent.')).closest('[data-ui="Toast"]')
+    expect(toast).toHaveAttribute('data-tone', 'positive')
+  })
+
+  it('says in a toast when a run is canceled, and that nothing was saved', async () => {
+    const fake = createFakeDataPort(corpus())
+    const {port, release, waiting} = gated(fake)
+    const p = panel('scheme')
+    render(
+      <Studio port={port}>
+        <p.Panel />
+      </Studio>,
+    )
+    await act(() => p.read().prepare(choices))
+    let run!: Promise<void>
+    act(() => {
+      run = p.read().start()
+    })
+    await waitFor(() => expect(waiting).toHaveLength(1))
+    await act(async () => {
+      p.read().cancel()
+      release()
+      await run
+    })
+    expect(await screen.findByText('1 search spent. Nothing was saved.')).toBeInTheDocument()
+    expect(fake.recordWrites).toEqual([])
+  })
+
+  it('cancels the run when the Studio goes away, and writes nothing', async () => {
+    const fake = createFakeDataPort(corpus())
+    const {port, release, waiting} = gated(fake)
+    const p = panel('scheme')
+    const view = render(
+      <Studio port={port}>
+        <p.Panel />
+      </Studio>,
+    )
+    await act(() => p.read().prepare(choices))
+    let run!: Promise<void>
+    act(() => {
+      run = p.read().start()
+    })
+    await waitFor(() => expect(waiting).toHaveLength(1))
+    view.unmount()
+    release()
+    await run
+    expect(fake.forwardSearches).toHaveLength(1)
+    expect(fake.recordWrites).toEqual([])
+    expect(unloadIsBlocked()).toBe(false)
+  })
+
+  it('needs the holder the plugin mounts around the Studio', () => {
+    expect(() =>
+      renderHook(() => useSchemeRun({scheme: 'scheme', perspective: undefined})),
+    ).toThrow(/SchemeRunProvider/)
   })
 })
