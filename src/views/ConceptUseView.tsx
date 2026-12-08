@@ -1,12 +1,14 @@
 import {Flex, Spinner, Stack, Box, Card, Inline, Text, Button} from '@sanity/ui'
 import {useCallback} from 'react'
-import {Preview, useSchema, usePerspective, getPublishedId, stringToPath} from 'sanity'
+import {useSchema, usePerspective, getPublishedId, stringToPath} from 'sanity'
 import type {UserViewComponent} from 'sanity/structure'
 import {usePaneRouter} from 'sanity/structure'
 import {Feedback, useListeningQuery} from 'sanity-plugin-utils'
 
 import {perspectiveOption} from '../core/perspective'
 import {conceptUseBuilder} from '../core/queries'
+
+import {ConceptUseRow} from './ConceptUseRow'
 
 // Built once, outside the component: `useListeningQuery` keys its subscription
 // effect on the query's identity, so a fresh string per render would tear the
@@ -107,7 +109,7 @@ export const ConceptUseView: UserViewComponent<Record<string, never>> = ({
                   padding={2}
                   mode="bleed"
                 >
-                  <Preview value={d} schemaType={schemaType} layout="block" />
+                  <ConceptUseRow document={d} schemaType={schemaType} />
                 </Button>
               )
             )
