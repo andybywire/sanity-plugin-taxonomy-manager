@@ -1044,6 +1044,17 @@ and tags removed. `useSchemeRun` takes the option at `prepare` today, so it move
 The existing-tags choice still comes before the run. It is just as free to defer, and could follow
 if the design wants it.
 
+**Built (#219):** a finished run holds both outcomes and a summary (`core/autoTag/summary`):
+
+- **For each option:** tags added, documents that gain or lose a tag, and existing tags
+  replaced.
+- **The tier counts** are the tags applying all matches would add, by strength on the run's own
+  calibration, with a field's minimum tag counted apart. Drafted: Andy's call on whether a
+  refresh should also count tags kept in a band waits until the panel can be clicked through.
+- **Concepts that matched nothing** are candidates no field picks under all matches, leaving out
+  the ones the run skipped. **Documents on their minimum tag** have a field holding one.
+- **Records are written once.** A test pins that both options write the same records.
+
 ## 4. A short plan of pieces after the first
 
 This follows the phases in `auto-tag-direction.md`. The one change: its phase 1 is split, so the

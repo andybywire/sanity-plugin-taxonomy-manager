@@ -212,9 +212,14 @@ Layout A (a guided form) gave B two of its blocks.
   - **The footer:** what changed since the last run, the cost against the cap, Recalibrate, and
     the run button, labeled for a first run or a later one. While a run is going, the footer
     becomes its progress, with Cancel and the note that leaving the view doesn't stop it (D25).
-- **Results:** the tier counts, then two apply cards, one each for strong matches and all
-  matches, with their own counts (D26). Then links to the concepts that matched nothing and the
-  documents left on their minimum tag, and a way to review by document.
+- **The last run's results, right under the tiles** (Andy, 2026-12-08), not below the run
+  card: they aren't downstream of pressing the run button. They show the tier counts, then two
+  apply cards, one each for strong matches and all matches, with their own counts (D26). Then
+  links to the concepts that matched nothing and the documents left on their minimum tag, and a
+  way to review by document.
+
+The order is a start. Andy expects to rearrange it once the panel can be clicked through a few
+times, so the interaction follows the content and the actions.
 
 **The copy lives in Figma** (Andy, 2026-12-08): labels, descriptions, warnings and the popovers'
 text are approved there and fine-tuned in one place. This brief records structure and behavior,
