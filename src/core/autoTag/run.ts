@@ -239,6 +239,16 @@ export function firstSearches(input: RunInput, plan: RunPlan): ForwardRequest[] 
   return requests
 }
 
+/**
+ * #### Concepts In Play
+ * The candidates a stale document is scored against: every one but the stale
+ * concepts, which are already searched over every document.
+ */
+export function conceptsInPlay(plan: RunPlan): string[] {
+  const stale = new Set(plan.staleConcepts)
+  return plan.candidates.filter((c) => !stale.has(c))
+}
+
 /** #### Chunk Searches: on the shortlist path, each stale document's chunks, one search each. */
 export function chunkSearches(input: RunInput, plan: RunPlan): {document: string; text: string}[] {
   if (plan.documentPath !== 'shortlist') return []
@@ -262,8 +272,7 @@ export function shortlistSearches(
   chunkResults: ReadonlyMap<string, readonly (readonly ChunkScore[])[]>,
 ): ForwardRequest[] {
   if (plan.documentPath !== 'shortlist') return []
-  const stale = new Set(plan.staleConcepts)
-  const inPlay = new Set(plan.candidates.filter((c) => !stale.has(c)))
+  const inPlay = new Set(conceptsInPlay(plan))
   const staleDocuments = new Set(plan.staleDocuments)
   const byConcept = new Map<string, string[]>()
   for (const document of input.documents.filter((d) => staleDocuments.has(d.id))) {
