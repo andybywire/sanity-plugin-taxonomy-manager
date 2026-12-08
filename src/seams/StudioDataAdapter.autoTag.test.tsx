@@ -307,3 +307,25 @@ describe('StudioDataAdapter — staging to a release (D7, D27)', () => {
     expect(mocks.client.fetch).not.toHaveBeenCalled()
   })
 })
+
+describe('StudioDataAdapter — document counts', () => {
+  it('counts each type in one query under the given perspective, and asks nothing for none', async () => {
+    mocks.client.fetch.mockResolvedValue({t0: 73, t1: 12})
+    const {result} = renderHook(() => studioDataAdapter.useCountDocuments())
+    const counts = await result.current({types: ['article', 'presentation'], perspective: 'rTag'})
+
+    expect(mocks.client.fetch).toHaveBeenCalledWith(
+      '{"t0": count(*[_type == $t0]), "t1": count(*[_type == $t1])}',
+      {t0: 'article', t1: 'presentation'},
+      {perspective: ['rTag']},
+    )
+    expect(counts).toEqual(
+      new Map([
+        ['article', 73],
+        ['presentation', 12],
+      ]),
+    )
+    expect(await result.current({types: [], perspective: undefined})).toEqual(new Map())
+    expect(mocks.client.fetch).toHaveBeenCalledTimes(1)
+  })
+})

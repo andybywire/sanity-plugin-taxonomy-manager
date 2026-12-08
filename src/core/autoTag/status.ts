@@ -1,0 +1,85 @@
+/**
+ * #### Status
+ * What the scheme panel shows before a run, whatever its layout: the readiness
+ * report, every field bound to the scheme with its coverage and document
+ * count, the concepts, and the scheme's calibration. It's read when the panel
+ * opens and again after each run (Andy, 2026-12-08), so it's computed from
+ * one-shot reads, never listeners.
+ *
+ * Pure.
+ */
+
+import type {SchemeField} from './fields'
+import {conceptTextNotes, type ConceptTextNote} from './query'
+import {
+  readinessReport,
+  typeCoverage,
+  type Coverage,
+  type ReadinessInput,
+  type ReadinessReport,
+} from './readiness'
+import type {SchemeRecord} from './records'
+import type {RunConcept} from './run'
+import {isCandidateConcept, type SelectionRules} from './selection'
+
+/** A field bound to the scheme, Auto Tag on or off, with what the fields list shows. */
+export type FieldStatus = SchemeField & {
+  coverage: Coverage
+  /** Documents of the field's type, under the panel's perspective; `null` before they're counted. */
+  documents: number | null
+}
+
+/** The scheme's concepts, counted. The notes count only the concepts that can tag. */
+export type ConceptCounts = {
+  total: number
+  /** Candidates under the scheme's rules. */
+  canTag: number
+  /** Top concepts the rules leave out: they group the others rather than tag. */
+  grouping: number
+  noDefinition: number
+  noExample: number
+  tooLong: number
+}
+
+export type AutoTagStatus = {
+  readiness: ReadinessReport
+  fields: FieldStatus[]
+  concepts: ConceptCounts
+  /** The held calibration and when it was made, or `null` before the first run. */
+  calibration: SchemeRecord['calibration']
+}
+
+/**
+ * #### Auto Tag Status
+ * @param input.counts - documents by type, or `null` before they're counted
+ * @param input.rules - the scheme's rules: the project's, with the scheme's own
+ */
+export function autoTagStatus(
+  input: Omit<ReadinessInput, 'concepts'> & {
+    concepts: readonly RunConcept[]
+    counts: ReadonlyMap<string, number> | null
+    schemeRecord: SchemeRecord | null
+    rules: SelectionRules
+  },
+): AutoTagStatus {
+  const candidates = input.concepts.filter((c) => isCandidateConcept(c, input.rules))
+  const notes = candidates.map(conceptTextNotes)
+  const count = (note: ConceptTextNote) => notes.filter((n) => n.includes(note)).length
+  return {
+    readiness: readinessReport(input),
+    fields: input.fields.map((f) => ({
+      ...f,
+      coverage: typeCoverage(input.settings, input.coverage, f.documentType),
+      documents: input.counts?.get(f.documentType) ?? null,
+    })),
+    concepts: {
+      total: input.concepts.length,
+      canTag: candidates.length,
+      grouping: input.concepts.length - candidates.length,
+      noDefinition: count('no-definition'),
+      noExample: count('no-example'),
+      tooLong: count('too-long'),
+    },
+    calibration: input.schemeRecord?.calibration ?? null,
+  }
+}

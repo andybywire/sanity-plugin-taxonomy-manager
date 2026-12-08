@@ -1,4 +1,5 @@
 export * from './useAddTitle'
+export * from './useAutoTagStatus'
 export * from './useConceptDrop'
 export * from './useConceptRowDnd'
 export * from './useCreateConcept'

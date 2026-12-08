@@ -185,4 +185,17 @@ describe('createFakeDataPort — concept usage', () => {
     expect(await stage(params)).toEqual({staged: ['d1'], failed: []})
     expect(port.stagings).toEqual([params])
   })
+
+  it('answers document counts from fixtures, and records what it was asked', async () => {
+    const port = createFakeDataPort({documentCounts: {article: 73}})
+    const countDocuments = renderHook(() => port.useCountDocuments()).result.current
+    const params = {types: ['article', 'page'], perspective: undefined}
+    expect(await countDocuments(params)).toEqual(
+      new Map([
+        ['article', 73],
+        ['page', 0],
+      ]),
+    )
+    expect(port.lastCountParams).toEqual(params)
+  })
 })

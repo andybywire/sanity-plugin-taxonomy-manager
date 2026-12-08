@@ -40,6 +40,7 @@ own section has been updated to match.*
 | D26. Matches are chosen at staging (2026-12-08) | **"Apply strong matches" or "Apply all matches" after the run**, with each one's counts shown, not a choice made before it |
 | D27. Staging to a Release (2026-12-08) | **No which-documents filter in v1**: applying stages every document the chosen option changes; **one atomic request per document** |
 | D28. Applying a run (2026-12-08) | **Applying goes through the run holder** and **a finished run can be applied again**: the other option, or another release |
+| D29. The panel's status data (2026-12-08) | **Read when the panel opens, again after each run or apply, and on refresh**: no listeners |
 
 ## Where things stand
 
@@ -1129,6 +1130,32 @@ Applying into the same release again only edits the versions already there (D27)
   a refused release does.
 - **An option that changes nothing** creates no release, and says so.
 - **A toast when staging ends,** with draft wording for Figma.
+
+### D29. The panel's status data (2026-12-08)
+
+**Decided (Andy):** the panel's status is **read when the panel opens, again when a run of the
+scheme finishes or is applied, and on refresh.** It uses no listeners. An edit made elsewhere
+while the panel is open shows on the next read.
+
+**Built (#225):**
+
+- **`core/autoTag/status`** puts what the tiles and the fields list show into one object:
+  - the readiness report;
+  - every field bound to the scheme, Auto Tag on or off, with its coverage and document count;
+  - the concepts: total, how many can tag under the scheme's rules, how many only group others,
+    and the candidates' missing definitions or examples, or text too long;
+  - the scheme's calibration.
+
+  Readiness's rule for a type's coverage is exported, so both use the same one.
+- **`useCountDocuments`** counts documents per type in one ordinary query, each type passed as
+  a parameter, under the panel's perspective.
+- **`useAutoTagStatus`:**
+  - It walks Studio's compiled schema, reads coverage, the scheme's concepts, the counts and the
+    scheme record through the port, and merges the scheme's rules over the project's.
+  - **The embeddings settings and the project's rules come from the run holder,** so the
+    settings are read once per Studio load, not again by the panel.
+  - It reads again only when a new finished state arrives, so staging between two doesn't
+    trigger a read.
 
 ## 4. A short plan of pieces after the first
 
