@@ -35,6 +35,7 @@ own section has been updated to match.*
 | D21. The first pass over the dev corpus (2026-12-07) | **Calibrates to floor 4.8, bands 0.36 and 0.43**; tags 58 of 72 articles with their main intended concept; **the research's held values would under-tag this corpus**: 98 tags against 206, with 17 articles on the minimum against 2 |
 | D22. The run engine and its cap (2026-12-07) | **A run is capped at 100 searches by default** (`autoTag.searchCap`), and **a run over the cap is refused**, with the reason shown |
 | D23. A run's inputs, checked (2026-12-07) | **Read through the port, the first pass's inputs plan 0 searches** and **reproduce its tags on 73 of 73 articles** from stored scores, with no search |
+| D24. Driving a run (2026-12-07) | **Records are written when the searches finish**, before anything is staged; **a canceled or failed run writes nothing** and says what it spent; **searches go one at a time** |
 
 ## Where things stand
 
@@ -943,6 +944,50 @@ are checked together, end to end.
 **Still open:** concepts and documents are read under the `drafts` perspective, while what the
 index scores under that perspective is unmeasured. `autotag` has no drafts, so this check can't
 tell. The staging writers will measure it.
+
+### D24. Driving a run (2026-12-07)
+
+**Decided (Andy):**
+
+- **Records are written when the searches finish,** before anything is staged. The spend is kept
+  even if the user closes the panel or stages nothing, and the next run plans from stored scores.
+  Records hold scores, not tags, so no content changes.
+- **A canceled or failed run writes nothing.** It stops and says how many searches it spent. On a
+  first full pass, partial scores couldn't be used anyway, with no calibration to hold.
+- **Searches go one at a time,** as the first pass sent its 36. Progress is exact, and nothing
+  bursts against rate limits nobody has measured. The first real run in the panel gets timed,
+  and pacing is revisited if it's slow.
+
+**The shape** (#214), Scenario 2 without its panel:
+
+- **`core/autoTag/drive`** sends the engine's searches in order: first searches, chunk searches,
+  then the shortlist searches their answers call for. It's given the search functions, so it's
+  pure and tested directly. It reports progress, and stops between searches when aborted.
+- **`useSchemeRun`** wires it to the port, in two steps:
+  - **Preparing is free.** It reads the settings, the scheme's concepts, the documents and the
+    records with ordinary queries, then plans. That gives the estimate, or a refusal over the cap
+    (D22).
+  - **Starting spends.** It's allowed only from a prepared plan within the cap. It assembles,
+    writes the records, and ends done, canceled or failed.
+- **A run scores every document in scope,** because calibration and the stored scores need all
+  of them. The inventory's "which documents" choice filters what gets staged. "Changed since the
+  last run" is already what an incremental run spends on.
+
+**Drafted along the way:**
+
+- **Progress counts answered searches** against the estimate. On the shortlist path the estimate
+  tightens from the plan's upper bound to the exact count once the chunks have answered.
+- **`spent` counts every search sent,** a failed one included, since it may have been billed.
+- **If the records can't be written, the run still ends done,** with the error beside its
+  outcome. The tags can still be staged, but the next run pays again.
+- **Closing the panel mid-run cancels it,** so nothing is written. A failed read ends the run
+  as failed, having spent nothing.
+
+**Still open:** when the settings can't be read (D2, D17), the projection is unknown. The run
+then fingerprints whole documents, which won't match records fingerprinted from the projection.
+Every document looks edited, and the estimate shows that cost. It's honest, but it could
+ping-pong between an editor's runs and an administrator's. It's worth settling once editor access
+to the settings is measured.
 
 ## 4. A short plan of pieces after the first
 
