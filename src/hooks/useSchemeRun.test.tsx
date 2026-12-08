@@ -15,8 +15,14 @@ import {
 import type {RunConcept, RunDocument} from '../core/autoTag/run'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
 import type {ForwardScores} from '../core/autoTag/search'
+import {tagChanges} from '../core/autoTag/stage'
 import {DEFAULT_SELECTION_RULES} from '../core/autoTag/selection'
-import type {ForwardSearchParams, TaxonomyDataPort} from '../core/ports'
+import type {
+  ForwardSearchParams,
+  StageResult,
+  StageToReleaseParams,
+  TaxonomyDataPort,
+} from '../core/ports'
 import {TaxonomyPortProvider} from '../seams/TaxonomyPortContext'
 import {createFakeDataPort, type FakeDataPortConfig} from '../test/FakeDataPort'
 import {UiProviders} from '../test/renderWithUi'
@@ -515,5 +521,177 @@ describe('a run held above the panel (D25)', () => {
     expect(() =>
       renderHook(() => useSchemeRun({scheme: 'scheme', perspective: undefined})),
     ).toThrow(/SchemeRunProvider/)
+  })
+})
+
+/** Run a full pass to done, in a Studio around one panel, and hand back the panel. */
+async function finishedRun(port: TaxonomyDataPort) {
+  const p = panel('scheme')
+  render(
+    <Studio port={port}>
+      <p.Panel />
+    </Studio>,
+  )
+  await act(() => p.read().prepare(choices))
+  await act(() => p.read().start())
+  const {state} = p.read()
+  if (state.status !== 'done') throw new Error(state.status)
+  return {p, done: state}
+}
+
+/** A port whose staging waits until released, reporting one document done first. */
+function gatedStaging(port: ReturnType<typeof createFakeDataPort>) {
+  let release!: () => void
+  const stage = async (params: StageToReleaseParams): Promise<StageResult> => {
+    port.stagings.push(params)
+    params.onProgress?.(1, params.changes.length)
+    await new Promise<void>((resolve) => {
+      release = resolve
+    })
+    return {staged: params.changes.map((c) => c.document), failed: []}
+  }
+  return {
+    port: {...port, useStageToRelease: () => stage} as TaxonomyDataPort,
+    release: () => release(),
+  }
+}
+
+describe('applying a run (D7, D26, D27)', () => {
+  it("stages the chosen option's changes into a new release, and keeps the results to apply again", async () => {
+    const fake = createFakeDataPort(corpus())
+    const {p, done} = await finishedRun(fake)
+    await act(() => p.read().apply({matches: 'all', release: {title: 'Auto Tag: Subjects'}}))
+
+    expect(fake.stagings).toHaveLength(1)
+    const [staging] = fake.stagings
+    expect(staging.release).toMatch(/^r[0-9A-Za-z]{8}$/)
+    expect(staging.create).toEqual({title: 'Auto Tag: Subjects'})
+    expect(staging.changes).toEqual(tagChanges(done.outcomes.all))
+    expect(staging.specs).toEqual(specs)
+    expect(p.read().state).toMatchObject({
+      status: 'done',
+      outcomes: done.outcomes,
+      applied: {
+        matches: 'all',
+        release: staging.release,
+        staged: staging.changes.map((c) => c.document),
+        failed: [],
+        error: null,
+      },
+    })
+
+    // Again, strong matches only, into the release it just made.
+    await act(() => p.read().apply({matches: 'strong', release: {id: staging.release}}))
+    expect(fake.stagings[1]).toMatchObject({release: staging.release, create: undefined})
+    expect(fake.stagings[1].changes).toEqual(tagChanges(done.outcomes.strong))
+  })
+
+  it('creates no release when the option changes nothing, and says so', async () => {
+    // Each document already holds what the stored scores would give it.
+    const fake = createFakeDataPort(
+      corpus({
+        records: current(),
+        runDocuments: [
+          {...doc('d1'), fields: [{field: 'topics', existing: ['a'], limit: null}]},
+          {...doc('d2'), fields: [{field: 'topics', existing: ['b'], limit: null}]},
+        ],
+      }),
+    )
+    const {p} = await finishedRun(fake)
+    await act(() => p.read().apply({matches: 'all', release: {title: 'Auto Tag: Subjects'}}))
+
+    expect(fake.stagings).toEqual([])
+    expect(p.read().state).toMatchObject({
+      status: 'done',
+      applied: {matches: 'all', release: null, staged: [], failed: [], error: null},
+    })
+    expect(await screen.findByText('This option changes no documents.')).toBeInTheDocument()
+  })
+
+  it('shows its progress while staging, counts as busy, and asks before the page unloads', async () => {
+    const fake = createFakeDataPort(corpus())
+    const {port, release} = gatedStaging(fake)
+    const p = panel('scheme')
+    const other = panel('places')
+    render(
+      <Studio port={port}>
+        <p.Panel />
+        <other.Panel />
+      </Studio>,
+    )
+    await act(() => p.read().prepare(choices))
+    await act(() => p.read().start())
+    let applying!: Promise<void>
+    act(() => {
+      applying = p.read().apply({matches: 'all', release: {id: 'rExisting'}})
+    })
+    await waitFor(() => expect(p.read().state.status).toBe('staging'))
+    expect(p.read().state).toMatchObject({
+      status: 'staging',
+      matches: 'all',
+      release: 'rExisting',
+      progress: {done: 1, total: 2},
+    })
+    expect(other.read()).toMatchObject({busy: {scheme: 'scheme'}, canPrepare: false})
+    expect(unloadIsBlocked()).toBe(true)
+    await act(async () => {
+      release()
+      await applying
+    })
+    expect(p.read().state).toMatchObject({status: 'done', applied: {staged: ['d1', 'd2']}})
+    expect(unloadIsBlocked()).toBe(false)
+    expect(await screen.findByText('2 documents staged.')).toBeInTheDocument()
+  })
+
+  it('reports a release that was refused, keeping the results to try again', async () => {
+    const fake = createFakeDataPort(corpus())
+    const error = Object.assign(new Error('Forbidden'), {statusCode: 403})
+    const port: TaxonomyDataPort = {...fake, useStageToRelease: () => () => Promise.reject(error)}
+    const {p, done} = await finishedRun(port)
+    await act(() => p.read().apply({matches: 'all', release: {title: 'Auto Tag: Subjects'}}))
+
+    expect(p.read().state).toMatchObject({
+      status: 'done',
+      outcomes: done.outcomes,
+      applied: {matches: 'all', staged: [], failed: [], error},
+    })
+    const toast = (await screen.findByText('Nothing was staged. Forbidden')).closest(
+      '[data-ui="Toast"]',
+    )
+    expect(toast).toHaveAttribute('data-tone', 'critical')
+  })
+
+  it('names the documents that failed, beside the ones staged', async () => {
+    const fake = createFakeDataPort(corpus())
+    const error = new Error('409 revision changed')
+    const port: TaxonomyDataPort = {
+      ...fake,
+      useStageToRelease: () => (params) =>
+        Promise.resolve({
+          staged: params.changes.slice(1).map((c) => c.document),
+          failed: [{document: params.changes[0].document, error}],
+        }),
+    }
+    const {p} = await finishedRun(port)
+    await act(() => p.read().apply({matches: 'all', release: {id: 'rExisting'}}))
+
+    expect(p.read().state).toMatchObject({
+      applied: {staged: ['d2'], failed: [{document: 'd1', error}], error: null},
+    })
+    expect(await screen.findByText('1 document staged, 1 failed.')).toBeInTheDocument()
+  })
+
+  it('applies only a finished run', async () => {
+    const fake = createFakeDataPort(corpus())
+    const p = panel('scheme')
+    render(
+      <Studio port={fake}>
+        <p.Panel />
+      </Studio>,
+    )
+    await act(() => p.read().prepare(choices))
+    await act(() => p.read().apply({matches: 'all', release: {id: 'rExisting'}}))
+    expect(fake.stagings).toEqual([])
+    expect(p.read().state.status).toBe('ready')
   })
 })

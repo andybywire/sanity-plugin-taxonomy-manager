@@ -1,4 +1,5 @@
 import {useToast} from '@sanity/ui/toast'
+import {customAlphabet} from 'nanoid'
 import {
   createContext,
   useCallback,
@@ -20,8 +21,9 @@ import {
 } from '../core/autoTag/run'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
 import type {SelectionOptions} from '../core/autoTag/selection'
+import {tagChanges} from '../core/autoTag/stage'
 import {summarizeRun, type RunSummary} from '../core/autoTag/summary'
-import type {TaxonomyPerspective} from '../core/ports'
+import type {StageResult, TaxonomyPerspective} from '../core/ports'
 import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
 
 /** What the user chooses before a run. */
@@ -37,6 +39,39 @@ export type SchemeRunChoices = {
   existingTags: SelectionOptions['existingTags']
 }
 
+/** Which matches to apply: the strong band only, or every match (D26). */
+export type Matches = 'strong' | 'all'
+
+/** What to apply, and where: an existing release by id, or a new one by title. */
+export type ApplyRequest = {matches: Matches; release: {id: string} | {title: string}}
+
+/**
+ * How applying went. `release` is `null` when nothing changed, so none was
+ * created. `error` is set when staging stopped before any document, as a
+ * refused release does.
+ */
+export type AppliedResult = {
+  matches: Matches
+  release: string | null
+  staged: string[]
+  failed: StageResult['failed']
+  error: unknown
+}
+
+/**
+ * What a finished run holds: searched, and assembled once per matches option
+ * from the same answers (D26), with the counts each would apply.
+ * `recordsError` is set when the records couldn't be written: the outcomes
+ * still stand, but the next run pays again.
+ */
+type Finished = {
+  plan: RunPlan
+  spent: number
+  outcomes: {strong: RunOutcome; all: RunOutcome}
+  summary: RunSummary
+  recordsError: unknown
+}
+
 /**
  * Where a scheme run stands. `spent` counts every search sent, a failed one
  * included, since it may have been billed.
@@ -50,19 +85,17 @@ export type SchemeRunState =
   | {status: 'refused'; plan: RunPlan; cap: number}
   | {status: 'running'; plan: RunPlan; progress: DriveProgress}
   /**
-   * Searched, and assembled once per matches option from the same answers
-   * (D26), with the counts each would apply. `recordsError` is set when the
-   * records couldn't be written: the outcomes still stand, but the next run
-   * pays again.
+   * Finished. `applied` is the last time it was applied, or `null`; it can be
+   * applied again, since the outcomes stay.
    */
-  | {
-      status: 'done'
-      plan: RunPlan
-      spent: number
-      outcomes: {strong: RunOutcome; all: RunOutcome}
-      summary: RunSummary
-      recordsError: unknown
-    }
+  | ({status: 'done'; applied: AppliedResult | null} & Finished)
+  /** Applying: documents staged so far, out of the total. */
+  | ({
+      status: 'staging'
+      matches: Matches
+      release: string
+      progress: {done: number; total: number}
+    } & Finished)
   /** Stopped by the user between searches. Nothing was written (D24). */
   | {status: 'canceled'; spent: number}
   /** A read or a search failed. Nothing was written (D24). */
@@ -83,13 +116,14 @@ export type SchemeRunHolder = {
   ) => Promise<void>
   start: (scheme: string) => Promise<void>
   cancel: (scheme: string) => void
+  apply: (scheme: string, request: ApplyRequest) => Promise<void>
 }
 
 export const SchemeRunContext = createContext<SchemeRunHolder | null>(null)
 
-/** Preparing or searching: the holder is busy, and no other scheme may prepare. */
+/** Preparing, searching or staging: the holder is busy, and no other scheme may prepare. */
 export const isActive = (state: SchemeRunState): boolean =>
-  state.status === 'preparing' || state.status === 'running'
+  state.status === 'preparing' || state.status === 'running' || state.status === 'staging'
 
 type Prepared = {
   scheme: string
@@ -97,9 +131,18 @@ type Prepared = {
   input: RunInput
   plan: RunPlan
   existingTags: SelectionOptions['existingTags']
+  specs: readonly RunFieldSpec[]
 }
 
 const searches = (n: number) => `${n} ${n === 1 ? 'search' : 'searches'} spent.`
+const documents = (n: number) => `${n} ${n === 1 ? 'document' : 'documents'}`
+
+/** A release id in Studio's form: `r`, then eight letters and digits. */
+const releaseSuffix = customAlphabet(
+  '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',
+  8,
+)
+export const newReleaseId = (): string => `r${releaseSuffix()}`
 
 /**
  * #### Scheme Run Provider
@@ -113,10 +156,14 @@ const searches = (n: number) => `${n} ${n === 1 ? 'search' : 'searches'} spent.`
  *   when they finish the run assembles and writes its records before anything
  *   is staged (D24). A canceled or failed run writes nothing.
  * - **Leaving the page asks first,** with the browser's own dialog, while a run
- *   is searching. Studio's own navigation can't be stopped, which is why the
+ *   is searching or staging. Studio's own navigation can't be stopped, which is why the
  *   run is held here (D25).
- * - **A toast says when a run ends,** and what it spent. Its wording is a draft
- *   until it's approved with the panel's copy in Figma.
+ * - **A finished run can be applied,** strong or all matches, into an existing
+ *   release or a new one (D7, D26, D27), and applied again: the outcomes stay.
+ *   An option that changes nothing creates no release.
+ * - **A toast says when a run ends,** and what it spent, and when applying
+ *   ends. Its wording is a draft until it's approved with the panel's copy in
+ *   Figma.
  * - **Unmounting cancels,** as leaving the workspace or the Studio does.
  */
 export function SchemeRunProvider({
@@ -135,12 +182,15 @@ export function SchemeRunProvider({
   const forwardSearch = port.useForwardSearch()
   const chunkSearch = port.useChunkSearch()
   const writeRecords = port.useWriteRecords()
+  const stageToRelease = port.useStageToRelease()
 
   const [run, setRun] = useState<HeldRun | null>(null)
   // The run as callbacks need it, ahead of the next render.
   const current = useRef<HeldRun | null>(null)
   const prepared = useRef<Prepared | null>(null)
   const searching = useRef<AbortController | null>(null)
+  // The finished run's fields, which staging needs for their kinds.
+  const finishedSpecs = useRef<{scheme: string; specs: readonly RunFieldSpec[]} | null>(null)
   const mounted = useRef(false)
   useEffect(() => {
     mounted.current = true
@@ -190,7 +240,14 @@ export function SchemeRunProvider({
           cap: config.searchCap,
         }
         const plan = planRun(input)
-        prepared.current = {scheme, perspective, input, plan, existingTags: choices.existingTags}
+        prepared.current = {
+          scheme,
+          perspective,
+          input,
+          plan,
+          existingTags: choices.existingTags,
+          specs: choices.specs,
+        }
         update({
           scheme,
           perspective,
@@ -241,7 +298,7 @@ export function SchemeRunProvider({
       const ready = prepared.current
       if (!ready || ready.scheme !== scheme || ready.plan.overCap || searching.current) return
       prepared.current = null
-      const {perspective, input, plan, existingTags} = ready
+      const {perspective, input, plan, existingTags, specs} = ready
       const controller = new AbortController()
       searching.current = controller
       const end = (state: SchemeRunState) => {
@@ -300,7 +357,16 @@ export function SchemeRunProvider({
             recordsError = error
           }
         }
-        end({status: 'done', plan, spent: driven.spent, outcomes, summary, recordsError})
+        finishedSpecs.current = {scheme, specs}
+        end({
+          status: 'done',
+          plan,
+          spent: driven.spent,
+          outcomes,
+          summary,
+          recordsError,
+          applied: null,
+        })
       } finally {
         searching.current = null
       }
@@ -312,8 +378,94 @@ export function SchemeRunProvider({
     if (current.current?.scheme === scheme) searching.current?.abort()
   }, [])
 
-  // Leaving the page while a run is searching asks first (D25).
-  const isSearching = run?.state.status === 'running'
+  const announceApplied = useCallback(
+    (applied: AppliedResult) => {
+      if (!mounted.current) return
+      const message = applied.error instanceof Error ? ` ${applied.error.message}` : ''
+      if (applied.error) {
+        toast.push({
+          status: 'error',
+          title: 'Couldn’t stage the matches',
+          description: `Nothing was staged.${message}`,
+          closable: true,
+        })
+      } else if (applied.release === null) {
+        toast.push({
+          status: 'info',
+          title: 'Nothing to stage',
+          description: 'This option changes no documents.',
+          closable: true,
+        })
+      } else if (applied.failed.length > 0) {
+        toast.push({
+          status: 'warning',
+          title: 'Matches partly staged',
+          description: `${documents(applied.staged.length)} staged, ${applied.failed.length} failed.`,
+          closable: true,
+        })
+      } else {
+        toast.push({
+          status: 'success',
+          title: 'Matches staged',
+          description: `${documents(applied.staged.length)} staged.`,
+          closable: true,
+        })
+      }
+    },
+    [toast],
+  )
+
+  const apply = useCallback(
+    async (scheme: string, request: ApplyRequest): Promise<void> => {
+      const held = current.current
+      if (!held || held.scheme !== scheme || held.state.status !== 'done') return
+      const specs = finishedSpecs.current?.scheme === scheme ? finishedSpecs.current.specs : null
+      if (!specs) return
+      const {perspective} = held
+      const {applied: _previous, status: _status, ...finished} = held.state
+      const {matches} = request
+      const changes = tagChanges(finished.outcomes[matches])
+      const existing = 'id' in request.release ? request.release.id : null
+      const finish = (applied: AppliedResult) => {
+        update({scheme, perspective, state: {status: 'done', ...finished, applied}})
+        announceApplied(applied)
+      }
+      if (changes.length === 0) {
+        finish({matches, release: existing, staged: [], failed: [], error: null})
+        return
+      }
+      const release = existing ?? newReleaseId()
+      const staging = (done: number) =>
+        update({
+          scheme,
+          perspective,
+          state: {
+            status: 'staging',
+            ...finished,
+            matches,
+            release,
+            progress: {done, total: changes.length},
+          },
+        })
+      staging(0)
+      try {
+        const result = await stageToRelease({
+          release,
+          create: 'title' in request.release ? {title: request.release.title} : undefined,
+          changes,
+          specs,
+          onProgress: (done) => staging(done),
+        })
+        finish({matches, release, staged: result.staged, failed: result.failed, error: null})
+      } catch (error) {
+        finish({matches, release, staged: [], failed: [], error})
+      }
+    },
+    [announceApplied, stageToRelease, update],
+  )
+
+  // Leaving the page while a run is searching or staging asks first (D25).
+  const isSearching = run?.state.status === 'running' || run?.state.status === 'staging'
   useEffect(() => {
     if (!isSearching) return undefined
     const ask = (event: BeforeUnloadEvent) => {
@@ -326,8 +478,8 @@ export function SchemeRunProvider({
   }, [isSearching])
 
   const holder = useMemo<SchemeRunHolder>(
-    () => ({run, canPrepare, prepare, start, cancel}),
-    [run, canPrepare, prepare, start, cancel],
+    () => ({run, canPrepare, prepare, start, cancel, apply}),
+    [run, canPrepare, prepare, start, cancel, apply],
   )
   return <SchemeRunContext.Provider value={holder}>{children}</SchemeRunContext.Provider>
 }

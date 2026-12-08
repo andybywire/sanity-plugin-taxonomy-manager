@@ -3,12 +3,19 @@ import {useCallback, useContext} from 'react'
 import {
   isActive,
   SchemeRunContext,
+  type ApplyRequest,
   type SchemeRunChoices,
   type SchemeRunState,
 } from '../components/SchemeRunProvider'
 import type {TaxonomyPerspective} from '../core/ports'
 
-export type {SchemeRunChoices, SchemeRunState} from '../components/SchemeRunProvider'
+export type {
+  ApplyRequest,
+  AppliedResult,
+  Matches,
+  SchemeRunChoices,
+  SchemeRunState,
+} from '../components/SchemeRunProvider'
 
 const IDLE: SchemeRunState = {status: 'idle'}
 
@@ -21,7 +28,10 @@ const IDLE: SchemeRunState = {status: 'idle'}
  *   the estimate, or a refusal over the cap.
  * - **`start()` spends,** from a prepared plan within the cap only, and
  *   `cancel()` stops it between searches, writing nothing (D24).
- * - **`busy`** names the other scheme whose run is preparing or searching.
+ * - **`apply(request)`** stages a finished run's strong or all matches into a
+ *   release, existing or new (D7, D26, D27), and can be called again.
+ * - **`busy`** names the other scheme whose run is preparing, searching or
+ *   staging.
  *   While it is, this scheme can't prepare: one run at a time.
  *
  * @param perspective - which version of each concept and document is read and
@@ -42,7 +52,14 @@ export function useSchemeRun({
       '[autoTag] useSchemeRun needs the SchemeRunProvider the plugin mounts around the Studio',
     )
   }
-  const {run, canPrepare, prepare: prepareRun, start: startRun, cancel: cancelRun} = holder
+  const {
+    run,
+    canPrepare,
+    prepare: prepareRun,
+    start: startRun,
+    cancel: cancelRun,
+    apply: applyRun,
+  } = holder
   const busy = run && run.scheme !== scheme && isActive(run.state) ? {scheme: run.scheme} : null
 
   const prepare = useCallback(
@@ -51,6 +68,10 @@ export function useSchemeRun({
   )
   const start = useCallback(() => startRun(scheme), [startRun, scheme])
   const cancel = useCallback(() => cancelRun(scheme), [cancelRun, scheme])
+  const apply = useCallback(
+    (request: ApplyRequest) => applyRun(scheme, request),
+    [applyRun, scheme],
+  )
 
   return {
     state: run?.scheme === scheme ? run.state : IDLE,
@@ -59,5 +80,6 @@ export function useSchemeRun({
     prepare,
     start,
     cancel,
+    apply,
   }
 }

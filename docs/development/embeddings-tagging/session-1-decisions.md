@@ -39,6 +39,7 @@ own section has been updated to match.*
 | D25. Leaving mid-run (2026-12-08) | **A run keeps going while the user moves around Studio**, held above the panel; **leaving the page warns** with the browser's own dialog |
 | D26. Matches are chosen at staging (2026-12-08) | **"Apply strong matches" or "Apply all matches" after the run**, with each one's counts shown, not a choice made before it |
 | D27. Staging to a Release (2026-12-08) | **No which-documents filter in v1**: applying stages every document the chosen option changes; **one atomic request per document** |
+| D28. Applying a run (2026-12-08) | **Applying goes through the run holder** and **a finished run can be applied again**: the other option, or another release |
 
 ## Where things stand
 
@@ -1107,6 +1108,27 @@ stored scores (0 searches), then sent the core's actions as the adapter does:
 
 **Not covered by the check:** seeding from a draft, since the corpus has none; a weak reference,
 since every concept here is published; and a project that refuses Releases.
+
+### D28. Applying a run (2026-12-08)
+
+**Decided (Andy, as drafted):** a finished run is applied through the run holder, and **the
+results stay, so it can be applied again**: the other matches option, or into another release.
+Applying into the same release again only edits the versions already there (D27).
+
+**Built (#223):**
+
+- **`apply({matches, release})`,** where matches is strong or all, and the release is an
+  existing one's id or a new one's title. A new release gets an id in Studio's form (`r` and eight
+  letters and digits), created as `undecided`.
+- **The changes come from that option's outcome** (`tagChanges`). The fields' kinds come from the
+  specs the run was prepared with.
+- **While staging,** the run shows `staging` with documents done out of total. It counts as busy,
+  so no other scheme can prepare, and leaving the page asks first.
+- **Afterward,** the run is `done` again, with `applied`: the option, the release, the documents
+  staged, the ones that failed and why, and an error when staging stopped before any document, as
+  a refused release does.
+- **An option that changes nothing** creates no release, and says so.
+- **A toast when staging ends,** with draft wording for Figma.
 
 ## 4. A short plan of pieces after the first
 
