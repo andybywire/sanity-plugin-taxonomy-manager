@@ -4,7 +4,8 @@ import {beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {buildTheme} from '@sanity/ui/theme'
 
-import {RouterContext, type RouterContextValue} from 'sanity/router'
+import {RouterContext} from 'sanity/_singletons'
+import type {RouterContextValue} from 'sanity/router'
 
 import {NEW_CONCEPT_TEMPLATE_ID} from '../../core/newConcept'
 import type {VersionStatusLine} from '../../core/versionStatus'
@@ -18,11 +19,6 @@ import {ConceptDetailLink} from './ConceptDetailLink'
 const mocks = vi.hoisted(() => ({usePaneRouter: vi.fn()}))
 
 vi.mock('sanity/structure', () => ({usePaneRouter: mocks.usePaneRouter}))
-// The version tooltip phrases its dates in Studio's locale.
-vi.mock('sanity', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('sanity')>()),
-  useCurrentLocale: () => ({id: 'en-US'}),
-}))
 
 /**
  * The current-row colors, read from the theme the test renders with — the same

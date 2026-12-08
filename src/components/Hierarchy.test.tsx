@@ -22,13 +22,6 @@ vi.mock('sanity/structure', async (importOriginal) => ({
   usePaneRouter: mocks.usePaneRouter,
 }))
 
-// The label tooltip phrases its dates in Studio's locale, which jsdom has no
-// provider for.
-vi.mock('sanity', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('sanity')>()),
-  useCurrentLocale: () => ({id: 'en-US'}),
-}))
-
 /*
  * Finding things without naming them.
  *
