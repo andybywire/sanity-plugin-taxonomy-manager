@@ -324,6 +324,24 @@ describe('assembleRun', () => {
     ).toBe(false)
   })
 
+  // D26: the panel assembles once per matches option and writes the records once.
+  it('writes the same records whichever matches option it plans with', () => {
+    const run = input()
+    const forward = {
+      a: [9, {d1: 8, d2: 6}],
+      b: [9, {d1: 6, d2: 8}],
+      c: [9, {d1: 5.5, d2: 5.5}],
+    } as Record<string, [number, Record<string, number>]>
+    const withMatches = (matches: 'any' | 'strong') =>
+      assembleRun(
+        {...run, options: {existingTags: 'reevaluate', matches}, now: 't1'},
+        planRun(run),
+        results(forward),
+      )
+    expect(withMatches('strong').mutations).toEqual(withMatches('any').mutations)
+    expect(withMatches('strong').mutations.length).toBeGreaterThan(0)
+  })
+
   it("feeds each field's marks and limit to selection", () => {
     const records = currentRecords()
     records[2] = withMark(records[2], {doc: 'd1', field: 'topics', kind: 'sticky', at: 't'})

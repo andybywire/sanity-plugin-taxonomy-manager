@@ -15,7 +15,7 @@ import {
 import type {RunConcept, RunDocument} from '../core/autoTag/run'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
 import type {ForwardScores} from '../core/autoTag/search'
-import {DEFAULT_SELECTION_OPTIONS, DEFAULT_SELECTION_RULES} from '../core/autoTag/selection'
+import {DEFAULT_SELECTION_RULES} from '../core/autoTag/selection'
 import type {ForwardSearchParams, TaxonomyDataPort} from '../core/ports'
 import {TaxonomyPortProvider} from '../seams/TaxonomyPortContext'
 import {createFakeDataPort, type FakeDataPortConfig} from '../test/FakeDataPort'
@@ -52,7 +52,7 @@ const specs: RunFieldSpec[] = [
 const choices: SchemeRunChoices = {
   specs,
   recalibrate: false,
-  options: DEFAULT_SELECTION_OPTIONS,
+  existingTags: 'reevaluate',
 }
 
 const HELD: Calibration = {
@@ -212,11 +212,39 @@ describe('useSchemeRun', () => {
     const {state} = result.current
     expect(state).toMatchObject({status: 'done', spent: 3, recordsError: null})
     if (state.status !== 'done') return
-    expect(state.outcome.plans.get('d1')?.get('topics')?.tags[0]?.concept).toBe('a')
-    expect(port.recordWrites).toEqual([state.outcome.mutations])
-    expect(state.outcome.mutations.some((m) => JSON.stringify(m).includes('calibration'))).toBe(
-      true,
+    expect(state.outcomes.all.plans.get('d1')?.get('topics')?.tags[0]?.concept).toBe('a')
+    expect(port.recordWrites).toEqual([state.outcomes.all.mutations])
+    expect(
+      state.outcomes.all.mutations.some((m) => JSON.stringify(m).includes('calibration')),
+    ).toBe(true)
+  })
+
+  // D26: matches are chosen when staging, so a run plans both from one set of searches.
+  it('plans both matches options from the same searches, writes the records once, and counts each', async () => {
+    // d3 matches nothing well: all matches gives it its minimum tag, strong matches nothing.
+    const port = createFakeDataPort(
+      corpus({
+        runDocuments: [doc('d1'), doc('d2'), doc('d3')],
+        forwardScores: {
+          a: {self: 9, scores: {d1: 8, d2: 6, d3: 5.6}},
+          b: {self: 9, scores: {d1: 6, d2: 8, d3: 5.6}},
+          c: {self: 9, scores: {d1: 5.5, d2: 5.5, d3: 5.7}},
+        },
+      }),
     )
+    const {result} = renderRun(port)
+    await act(() => result.current.prepare(choices))
+    await act(() => result.current.start())
+    expect(port.forwardSearches).toHaveLength(3)
+    expect(port.recordWrites).toHaveLength(1)
+    const {state} = result.current
+    if (state.status !== 'done') throw new Error(state.status)
+    const {strong, all, tiers} = state.summary
+    expect(all.tagsAdded).toBeGreaterThan(strong.tagsAdded)
+    expect(tiers.minimum).toBeGreaterThan(0)
+    expect(state.summary.documentsOnMinimum).toContain('d3')
+    expect(tiers.strong + tiers.good + tiers.minimum).toBe(all.tagsAdded)
+    expect(state.outcomes.strong.plans.size).toBe(3)
   })
 
   it("plans from the scheme record's calibration and stored scores: nothing to search or write", async () => {
@@ -230,8 +258,8 @@ describe('useSchemeRun', () => {
     const {state} = result.current
     expect(state).toMatchObject({status: 'done', spent: 0})
     if (state.status !== 'done') return
-    expect(state.outcome.calibration).toMatchObject(HELD)
-    expect(state.outcome.plans.get('d2')?.get('topics')?.tags[0]?.concept).toBe('b')
+    expect(state.outcomes.all.calibration).toMatchObject(HELD)
+    expect(state.outcomes.all.plans.get('d2')?.get('topics')?.tags[0]?.concept).toBe('b')
   })
 
   it('reports progress, one search at a time', async () => {
