@@ -20,6 +20,7 @@ import {
 } from '../core/autoTag/run'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
 import type {SelectionOptions} from '../core/autoTag/selection'
+import {summarizeRun, type RunSummary} from '../core/autoTag/summary'
 import type {TaxonomyPerspective} from '../core/ports'
 import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
 
@@ -29,8 +30,11 @@ export type SchemeRunChoices = {
   specs: readonly RunFieldSpec[]
   /** Re-derive the floor and bands from this pass, rather than hold them (D12). */
   recalibrate: boolean
-  /** Existing tags and matches, for every field (D13). */
-  options: SelectionOptions
+  /**
+   * Whether existing tags can be replaced, for every field (D13). Matches are
+   * chosen when staging, from the outcome of each (D26).
+   */
+  existingTags: SelectionOptions['existingTags']
 }
 
 /**
@@ -46,10 +50,19 @@ export type SchemeRunState =
   | {status: 'refused'; plan: RunPlan; cap: number}
   | {status: 'running'; plan: RunPlan; progress: DriveProgress}
   /**
-   * Searched and assembled. `recordsError` is set when the records couldn't
-   * be written: the outcome still stands, but the next run pays again.
+   * Searched, and assembled once per matches option from the same answers
+   * (D26), with the counts each would apply. `recordsError` is set when the
+   * records couldn't be written: the outcomes still stand, but the next run
+   * pays again.
    */
-  | {status: 'done'; plan: RunPlan; spent: number; outcome: RunOutcome; recordsError: unknown}
+  | {
+      status: 'done'
+      plan: RunPlan
+      spent: number
+      outcomes: {strong: RunOutcome; all: RunOutcome}
+      summary: RunSummary
+      recordsError: unknown
+    }
   /** Stopped by the user between searches. Nothing was written (D24). */
   | {status: 'canceled'; spent: number}
   /** A read or a search failed. Nothing was written (D24). */
@@ -83,7 +96,7 @@ type Prepared = {
   perspective: TaxonomyPerspective
   input: RunInput
   plan: RunPlan
-  options: SelectionOptions
+  existingTags: SelectionOptions['existingTags']
 }
 
 const searches = (n: number) => `${n} ${n === 1 ? 'search' : 'searches'} spent.`
@@ -177,7 +190,7 @@ export function SchemeRunProvider({
           cap: config.searchCap,
         }
         const plan = planRun(input)
-        prepared.current = {scheme, perspective, input, plan, options: choices.options}
+        prepared.current = {scheme, perspective, input, plan, existingTags: choices.existingTags}
         update({
           scheme,
           perspective,
@@ -228,7 +241,7 @@ export function SchemeRunProvider({
       const ready = prepared.current
       if (!ready || ready.scheme !== scheme || ready.plan.overCap || searching.current) return
       prepared.current = null
-      const {perspective, input, plan, options} = ready
+      const {perspective, input, plan, existingTags} = ready
       const controller = new AbortController()
       searching.current = controller
       const end = (state: SchemeRunState) => {
@@ -265,26 +278,29 @@ export function SchemeRunProvider({
           end({status: 'failed', spent: driven.spent, error: driven.error})
           return
         }
-        let outcome: RunOutcome
+        // Both matches options from the same answers: it costs nothing (D26).
+        let outcomes: {strong: RunOutcome; all: RunOutcome}
+        let summary: RunSummary
         try {
-          outcome = assembleRun(
-            {...input, options, now: new Date().toISOString()},
-            plan,
-            driven.results,
-          )
+          const now = new Date().toISOString()
+          const assemble = (matches: SelectionOptions['matches']) =>
+            assembleRun({...input, options: {existingTags, matches}, now}, plan, driven.results)
+          outcomes = {strong: assemble('strong'), all: assemble('any')}
+          summary = summarizeRun(outcomes, {candidates: plan.candidates, rules: input.rules})
         } catch (error) {
           end({status: 'failed', spent: driven.spent, error})
           return
         }
+        // Records hold scores, which don't depend on the option: written once.
         let recordsError: unknown = null
-        if (outcome.mutations.length > 0) {
+        if (outcomes.all.mutations.length > 0) {
           try {
-            await writeRecords(outcome.mutations)
+            await writeRecords(outcomes.all.mutations)
           } catch (error) {
             recordsError = error
           }
         }
-        end({status: 'done', plan, spent: driven.spent, outcome, recordsError})
+        end({status: 'done', plan, spent: driven.spent, outcomes, summary, recordsError})
       } finally {
         searching.current = null
       }
