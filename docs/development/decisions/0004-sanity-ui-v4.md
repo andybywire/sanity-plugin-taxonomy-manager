@@ -1,7 +1,8 @@
 # ADR 0004 — `@sanity/ui` v4 and the 6.0.0 peer floor
 
 **Status:** accepted — supersedes the peer-range decision in
-[ADR 0003](0003-5.0.0-platform-modernization.md).
+[ADR 0003](0003-5.0.0-platform-modernization.md). Amended in 6.5.1: `@sanity/ui` is now a regular
+dependency, not a peer (see [the amendment](#amendment-651-sanityui-becomes-a-dependency)).
 
 ## Context
 
@@ -101,10 +102,13 @@ ever reachable via the inlined `sanity-plugin-utils@2.0.13`; `2.0.18` uses `dequ
   `node_modules`. `sanityPlugin.verifyPackage.dependencies` is `false`, so `pkg-utils build --check`
   won't flag a stale peer range either. **`pnpm test:studio-install`**
   ([`scripts/test-studio-install.mjs`](../../../scripts/test-studio-install.mjs)) is the check that
-  closes this: it packs the plugin, npm-installs it into throwaway Studios at both ends of the peer
-  range (`sanity@^6.9.2` and `^6.15.0`), and asserts exactly one `@sanity/ui` and one `@sanity/icons`,
-  shared by plugin and Studio. It runs as its own CI job and the release job depends on it. See
-  [#97](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/97).
+  closes this: it packs the plugin, installs it with npm and with pnpm 10 into throwaway Studios
+  across the peer range (the 6.9.2 floor, the newest 6.x, Studio 7), and asserts the plugin shares
+  the Studio's own `@sanity/ui`, `@sanity/icons` and peers rather than nesting a copy of its own. It
+  runs as its own CI job and the release job depends on it. See
+  [#97](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/97),
+  [#216](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/216) and
+  [#231](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/231).
 
 ## Consequences
 
@@ -114,3 +118,36 @@ ever reachable via the inlined `sanity-plugin-utils@2.0.13`; `2.0.18` uses `dequ
 - The standing instruction from ADR 0003 still applies, and now has teeth: **re-verify `@sanity/ui`,
   `@sanity/icons` and `sanity-plugin-utils` whenever the `sanity` peer range moves** — and verify it with
   the dry-run install, not by reading `package.json`.
+
+## Amendment (6.5.1): `@sanity/ui` becomes a dependency
+
+**`@sanity/ui` moves from a `^4` peer to a regular `^4` dependency**, beside `@sanity/icons`
+([#231](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/231)).
+
+The peer was meant to guarantee one copy shared with the Studio. Under pnpm 10 it guaranteed the
+opposite. Sanity's own tree now carries a `@sanity/ui` v5 alpha (through `@sanity/access-ui`), and
+pnpm 10 satisfied the plugin's `^4` peer with it, though it doesn't match the range:
+
+| pnpm 10.27 | Plugin's `@sanity/ui` | Studio's |
+|---|---|---|
+| 6.5.0 on Studio 7.0.0 | 5.0.0-alpha.30 | 4.4.16 |
+| 6.5.0 on Studio 6.28.1 | 5.0.0-alpha.30 | 4.4.16 |
+| 6.4.5 on Studio 6.28.1 | 5.0.0-alpha.30 | 4.4.16 |
+
+That is this ADR's two-contexts failure, for every pnpm 10 user on a recent Studio. npm and pnpm
+12 resolved the peer to the Studio's copy, so the npm-only install test passed. Sanity's v7 reporter,
+which installs with pnpm 10, failed the package on it, and separately for listing `@sanity/ui` in
+`peerDependencies` at all. The plugins it passes declare it as a regular dependency.
+
+As a dependency on `^4`, the plugin's `@sanity/ui` resolves by its own range, and both npm and pnpm 10
+dedupe it with the Studio's 4.x. Measured: the plugin shares the Studio's 4.4.16 on Studio 6.9.2,
+6.28.1 and 7.0.0, under both.
+
+- **The floor stays at `^4`,** not the newest 4.x, so a user's existing 4.x copy can serve both
+  rather than the plugin forcing a second, newer one.
+- **The cost is the same one `@sanity/icons` already carries:** when a Studio moves to `@sanity/ui`
+  v5, the plugin installs its own v4 until a release moves the range. The install test fails on that
+  case, naming the package and the fix.
+- **The install test now installs with pnpm 10 as well as npm,** since pnpm 10 is where this
+  surfaced, and checks the plugin's peers resolve to the Studio's copies too. It ignores the peer
+  warnings pnpm prints for Sanity's own packages, under `sanity`, which aren't the plugin's.

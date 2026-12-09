@@ -54,6 +54,7 @@
     "@dnd-kit/core": "^6.3.1",
     "@sanity/icons": "^5.2.3",
     "@sanity/id-utils": "^1.1.0",
+    "@sanity/ui": "^4",
     "@sanity/uuid": "^3.0.2",
     "nanoid": "^6.0.2"
   },
@@ -63,7 +64,6 @@
     "@sanity/eslint-config-studio": "^7.0.0",
     "@sanity/pkg-utils": "^10.9.2",
     "@sanity/semantic-release-preset": "^6.0.0",
-    "@sanity/ui": "^4.4.16",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
@@ -88,7 +88,6 @@
     "vitest": "^5.0.5"
   },
   "peerDependencies": {
-    "@sanity/ui": "^4",
     "react": "^19.2",
     "react-dom": "^19.2",
     "sanity": "^6.9.2 || ^7.0.0-0",
