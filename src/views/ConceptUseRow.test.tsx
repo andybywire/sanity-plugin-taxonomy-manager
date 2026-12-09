@@ -60,6 +60,22 @@ describe('ConceptUseRow', () => {
     expect(screen.getByText('Raw title')).toBeInTheDocument()
   })
 
+  it('shows the type’s title in the subtitle line when the preview prepares no subtitle', () => {
+    preparedPreview({title: 'Prepared title'})
+    renderWithUi(<ConceptUseRow document={tagged} schemaType={article} />)
+
+    expect(screen.getByText('Article')).toBeInTheDocument()
+  })
+
+  // Studio fills in a type's title from its name when the schema gives none.
+  it('falls back to the type’s name when it has no title', () => {
+    preparedPreview({title: 'Prepared title'})
+    const untitled = {...article, title: undefined} as unknown as SchemaType
+    renderWithUi(<ConceptUseRow document={tagged} schemaType={untitled} />)
+
+    expect(screen.getByText('article')).toBeInTheDocument()
+  })
+
   // As `Preview` did: a resource in the open release or in draft is shown as
   // it stands there, not as published.
   it('prepares the preview in the selected perspective', () => {
@@ -79,6 +95,20 @@ describe('ConceptUseRow', () => {
 
     unmount()
     expect(unsubscribe).toHaveBeenCalled()
+  })
+
+  // Another Studio's type in a shared dataset: there is no preview to prepare
+  // without the schema type, so the row says what it can (#229).
+  it('draws a resource of a type this Studio doesn’t define from its own title', () => {
+    preparedPreview({title: 'Prepared title'})
+    const {container} = renderWithUi(
+      <ConceptUseRow document={{_id: 'post-1', _type: 'post', title: 'Ryegrass'}} />,
+    )
+
+    expect(screen.getByText('Ryegrass')).toBeInTheDocument()
+    expect(screen.getByText('Type "post" isn\'t in this Studio\'s schema')).toBeInTheDocument()
+    expect(container.querySelector('[data-sanity-icon="document"]')).not.toBeNull()
+    expect(mocks.observeForPreview).not.toHaveBeenCalled()
   })
 
   // No thumbnails: the type's icon stands in for whatever media its preview

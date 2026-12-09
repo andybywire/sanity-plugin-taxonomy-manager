@@ -4,7 +4,11 @@ import {Box, Flex, Stack, Text} from '@sanity/ui'
 import {isValidElement, useEffect, useState, type ComponentType, type ReactNode} from 'react'
 import {useDocumentPreviewStore, usePerspective} from 'sanity'
 
-import {conceptUseRowText, type ConceptUsePreview} from '../core/conceptUse'
+import {
+  conceptUseRowText,
+  conceptUseUnknownTypeText,
+  type ConceptUsePreview,
+} from '../core/conceptUse'
 
 /**
  * #### Concept Use Row
@@ -16,13 +20,17 @@ import {conceptUseRowText, type ConceptUsePreview} from '../core/conceptUse'
  * prepared preview there and draws it (#216). It is prepared in the selected
  * perspective, so a resource in a release or in draft reads as it stands
  * there. No thumbnails: the type's icon stands in for its preview's media.
+ *
+ * Without a `schemaType` — a resource of a type this Studio's schema doesn't
+ * define — there is no preview to prepare, and the row shows the resource's
+ * own title with the document icon and a note on its type (#229).
  */
 export function ConceptUseRow({
   document,
   schemaType,
 }: {
   document: {_id: string; _type: string; title?: string}
-  schemaType: SchemaType
+  schemaType?: SchemaType
 }) {
   const previewStore = useDocumentPreviewStore()
   const {perspectiveStack} = usePerspective()
@@ -30,19 +38,23 @@ export function ConceptUseRow({
 
   const {_id, _type} = document
   useEffect(() => {
+    if (!schemaType) return undefined
     const subscription = previewStore
       .observeForPreview({_id, _type}, schemaType, {perspective: perspectiveStack})
       .subscribe(({snapshot}) => setPreview(snapshot ?? null))
     return () => subscription.unsubscribe()
   }, [previewStore, _id, _type, schemaType, perspectiveStack])
 
-  const {title, subtitle} = conceptUseRowText(preview, document.title)
+  // A type's title falls back to its name, as Studio fills it in.
+  const {title, subtitle} = schemaType
+    ? conceptUseRowText(preview, document.title, schemaType.title || schemaType.name)
+    : conceptUseUnknownTypeText(document.title, _type)
 
   return (
     <Flex align="center" gap={2}>
       <Flex align="center" justify="center" flex="none" style={{width: 33, height: 33}}>
         <Text size={2}>
-          <TypeIcon icon={schemaType.icon} />
+          <TypeIcon icon={schemaType?.icon} />
         </Text>
       </Flex>
       <Stack flex={1} gap={2}>
