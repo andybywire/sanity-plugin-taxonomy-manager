@@ -8,11 +8,11 @@
     "start": "sanity start"
   },
   "dependencies": {
-    "@sanity/vision": "^6.20.0",
+    "@sanity/vision": "^7.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sanity": "^6.20.0",
+    "sanity": "^7.0.0",
     "sanity-plugin-taxonomy-manager": "workspace:*",
-    "styled-components": "^6.6.0"
+    "styled-components": "^6.7.0"
   }
 }

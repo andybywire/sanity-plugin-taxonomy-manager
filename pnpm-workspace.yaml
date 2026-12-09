@@ -52,3 +52,4 @@ minimumReleaseAgeExclude:
   - '@sanity/validation@7.0.0'
   - sanity-plugin-utils@3.0.1
   - sanity@7.0.0
+  - '@sanity/vision@7.0.0'
