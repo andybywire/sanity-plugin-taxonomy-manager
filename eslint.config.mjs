@@ -10,6 +10,25 @@ export default [
   ...studio,
   prettier,
   {
+    // Studio's types come from `sanity` itself, through `src/types.tsx`. A copy of
+    // `@sanity/types` the plugin asked for can be another version than the one its
+    // Studio pins, and users' fields then stop matching the plugin's options (#216).
+    files: ['src/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@sanity/types',
+              message: "Take Studio types from src/types.tsx, derived from 'sanity' (#216).",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Repo tooling that runs under Node, not in the Studio bundle: it needs the
     // Node globals (`console`, `process`) the browser-oriented studio config
     // doesn't provide. Linted rather than ignored — it gates releases.

@@ -1,4 +1,3 @@
-import type {Reference} from '@sanity/types'
 import {Button, Card, Dialog, Label, Stack, Text} from '@sanity/ui'
 import {useToast} from '@sanity/ui/toast'
 import {uuid} from '@sanity/uuid'
@@ -17,7 +16,12 @@ import {
 import {inputTreePerspective, perspectiveOption} from '../../core/perspective'
 import {useTaxonomyDataPort} from '../../seams/TaxonomyPortContext'
 import {HierarchyIcon} from '../../static/HierarchyIcon'
-import type {ConceptSchemeDocument, PickedConcept, SemanticSearchConfig} from '../../types'
+import type {
+  ConceptSchemeDocument,
+  PickedConcept,
+  Reference,
+  SemanticSearchConfig,
+} from '../../types'
 import {LoadingBlock} from '../LoadingBlock'
 
 import {InputHierarchy} from './InputHierarchy'

@@ -37,8 +37,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # Packs the plugin and npm-installs it into throwaway Studios, asserting the
-      # plugin shares the Studio's own @sanity/ui, @sanity/icons and @sanity/types
-      # rather than nesting copies of its own. This is the check a plugin dev
+      # plugin shares the Studio's own @sanity/ui and @sanity/icons rather than
+      # nesting copies of its own. This is the check a plugin dev
       # Studio structurally cannot make: pnpm workspaces and Vite's dep-optimizer
       # both collapse a duplicate major into one copy, so the bug is invisible
       # locally while breaking real installs. See ADR 0004.

@@ -63,7 +63,6 @@
     "@sanity/eslint-config-studio": "^7.0.0",
     "@sanity/pkg-utils": "^10.9.2",
     "@sanity/semantic-release-preset": "^6.0.0",
-    "@sanity/types": "^7.0.0",
     "@sanity/ui": "^4.4.16",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^7.0.1",
@@ -89,7 +88,6 @@
     "vitest": "^5.0.5"
   },
   "peerDependencies": {
-    "@sanity/types": "^6.9.2 || ^7.0.0-0",
     "@sanity/ui": "^4",
     "react": "^19.2",
     "react-dom": "^19.2",

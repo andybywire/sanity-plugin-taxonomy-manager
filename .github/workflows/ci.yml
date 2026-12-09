@@ -56,11 +56,11 @@ jobs:
           node-version: lts/*
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Swapped in on the runner, never committed. `sanity` pins its own
-      # `@sanity/types` exactly, so the two move together. `sanity-plugin-utils` 3
-      # warns that it wants ^6.27: it is compiled into the bundle, so its range
+      # Swapped in on the runner, never committed. The plugin's Studio types come
+      # from `sanity` itself (`src/types.tsx`), so they move with it. `sanity-plugin-utils`
+      # 3 warns that it wants ^6.27: it is compiled into the bundle, so its range
       # never reaches a user, and the tests run its code on 6.9.2 here.
-      - run: pnpm add -D -w sanity@6.9.2 @sanity/types@6.9.2
+      - run: pnpm add -D -w sanity@6.9.2
       - run: pnpm typecheck
       - run: pnpm test
 
@@ -86,8 +86,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # Packs the plugin and npm-installs it into throwaway Studios, asserting the
-      # plugin shares the Studio's own @sanity/ui, @sanity/icons and @sanity/types
-      # rather than nesting copies of its own. This is the check a plugin dev
+      # plugin shares the Studio's own @sanity/ui and @sanity/icons rather than
+      # nesting copies of its own. This is the check a plugin dev
       # Studio structurally cannot make: pnpm workspaces and Vite's dep-optimizer
       # both collapse a duplicate major into one copy, so the bug is invisible
       # locally while breaking real installs. See ADR 0004.

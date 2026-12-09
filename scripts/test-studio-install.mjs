@@ -5,9 +5,9 @@
  * React 19. Fails if any install errors or emits peer-dependency warnings — i.e.
  * it verifies a real consumer can `npm install` the published package cleanly.
  *
- * It also asserts the plugin **shares the Studio's own copy** of `@sanity/ui`,
- * `@sanity/icons` and `@sanity/types`: the plugin and `sanity` resolve the *same*
- * install, and the plugin carries no copy nested under itself. This is the check a
+ * It also asserts the plugin **shares the Studio's own copy** of `@sanity/ui` and
+ * `@sanity/icons`: the plugin and `sanity` resolve the *same* install, and the
+ * plugin carries no copy nested under itself. This is the check a
  * plugin dev Studio structurally cannot make: in a pnpm workspace (and in Vite's
  * dev dep-optimizer) a single bare specifier is shared app-wide, so a
  * duplicate-major bug is invisible locally while breaking real installs. That is
@@ -16,8 +16,12 @@
  *
  * It does not ask for one copy in the whole tree. Sanity's own dependencies carry
  * copies of their own — at 6.9.2, an old `@sanity/icons` under `@sanity-labs/ui-poc`
- * and ten `@sanity/types` under its CLI and SDK packages — which the plugin neither
- * brings nor uses. Those are counted in the output, not failed (#216).
+ * — which the plugin neither brings nor uses. Those are counted in the output, not
+ * failed (#216).
+ *
+ * `@sanity/types` is not checked, because the plugin takes none: its Studio types
+ * come from `sanity` itself (`src/types.tsx`). As a peer spanning Studio 6 and 7,
+ * npm installed 7.0.0 for the plugin beside a Studio 6's own copy (#216).
  *
  * Scope: dependency resolution only. It does **not** assert Node `engines`
  * (`npm install` only warns on EBADENGINE unless engine-strict is set), and it
@@ -43,7 +47,10 @@ import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const testDir = path.join(root, 'tmp-studio-install-test')
+// Each Studio installs into its own folder under this one. Node caches module
+// resolution by path for the life of the process, so a folder reused by the next
+// Studio would be answered from the last one's tree (#216).
+const testRoot = path.join(root, 'tmp-studio-install-test')
 const PKG = 'sanity-plugin-taxonomy-manager'
 
 // The packages the plugin must share with the Studio, and why a copy of its own
@@ -63,14 +70,6 @@ const SHARED_PACKAGES = [
       `            bundle bloat and version skew rather than breakage. It means the\n` +
       `            Studio has moved past our declared range: bump the @sanity/icons\n` +
       `            dependency to match.`,
-  },
-  {
-    name: '@sanity/types',
-    why:
-      `Users type their fields with the Studio's copy and pass them to the\n` +
-      `            plugin's options, typed with the plugin's. Copies of two versions\n` +
-      `            don't type-check against each other (#216). @sanity/types must\n` +
-      `            stay a peer dependency.`,
   },
 ]
 
@@ -153,8 +152,8 @@ function findCopies(nodeModulesDir, pkgName, found = []) {
 }
 
 // The installed version at a package.json path, read from disk. Not through
-// `require`: every Studio installs into the same testDir, and `require` caches by
-// path, so it would hand back an earlier Studio's version for the same file.
+// `require`, which caches what it loads by path: read from disk, a version can
+// never be one an earlier install left behind.
 function versionAt(packageJsonPath) {
   return JSON.parse(readFileSync(packageJsonPath, 'utf8')).version
 }
@@ -204,7 +203,8 @@ function checkShared(dir, pkgName) {
 // Install the packed plugin into a throwaway studio and report whether it
 // installed cleanly with no peer-dependency problems, sharing the Studio's copy
 // of each package in SHARED_PACKAGES. Cleans up its testDir on every path.
-function installStudio(studio, tarball) {
+function installStudio(studio, tarball, index) {
+  const testDir = path.join(testRoot, String(index))
   if (existsSync(testDir)) rmSync(testDir, {recursive: true})
   mkdirSync(testDir, {recursive: true})
 
@@ -282,14 +282,16 @@ function main() {
   console.log(`Tarball: ${path.basename(tarball)}`)
 
   // Run every studio (don't short-circuit) so one failure still reports the
-  // status of the others; tidy up the shared tarball regardless of outcome.
+  // status of the others; tidy up the shared tarball and the install folders
+  // regardless of outcome.
   const failures = []
   try {
-    for (const studio of STUDIOS) {
-      if (!reportStudio(studio, installStudio(studio, tarball))) failures.push(studio.name)
-    }
+    STUDIOS.forEach((studio, index) => {
+      if (!reportStudio(studio, installStudio(studio, tarball, index))) failures.push(studio.name)
+    })
   } finally {
     rmSync(tarball, {force: true})
+    rmSync(testRoot, {recursive: true, force: true})
   }
 
   if (failures.length) {

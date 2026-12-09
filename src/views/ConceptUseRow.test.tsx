@@ -1,9 +1,9 @@
 import {TagIcon} from '@sanity/icons/Tag'
-import type {SchemaType} from '@sanity/types'
 import {screen} from '@testing-library/react'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {renderWithUi} from '../test/renderWithUi'
+import type {SchemaType} from '../types'
 
 import {ConceptUseRow} from './ConceptUseRow'
 

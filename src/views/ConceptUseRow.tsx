@@ -1,5 +1,4 @@
 import {DocumentIcon} from '@sanity/icons/Document'
-import type {SchemaType} from '@sanity/types'
 import {Box, Flex, Stack, Text} from '@sanity/ui'
 import {isValidElement, useEffect, useState, type ComponentType, type ReactNode} from 'react'
 import {useDocumentPreviewStore, usePerspective} from 'sanity'
@@ -9,6 +8,7 @@ import {
   conceptUseUnknownTypeText,
   type ConceptUsePreview,
 } from '../core/conceptUse'
+import type {SchemaType} from '../types'
 
 /**
  * #### Concept Use Row

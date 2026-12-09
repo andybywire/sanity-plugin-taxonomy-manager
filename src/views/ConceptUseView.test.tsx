@@ -1,10 +1,10 @@
-import type {SchemaType} from '@sanity/types'
 import {screen} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type {ComponentProps} from 'react'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {renderWithUi} from '../test/renderWithUi'
+import type {SchemaType} from '../types'
 
 import {ConceptUseView} from './ConceptUseView'
 
