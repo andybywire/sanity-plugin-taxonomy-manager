@@ -5,6 +5,12 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.5.1](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.5.0...v6.5.1) (2026-12-09)
+
+### Bug Fixes
+
+* share the Studio's @sanity/ui under pnpm ([815f875](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/815f8752978bd478c8991c0fc609ed36046a97ef)), closes [#231](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/231)
+
 ## [6.5.0](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.4.5...v6.5.0) (2026-12-09)
 
 ### Features
