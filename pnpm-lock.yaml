@@ -179,6 +179,9 @@ importers:
       '@sanity/id-utils':
         specifier: ^1.1.0
         version: 1.1.0
+      '@sanity/ui':
+        specifier: ^4
+        version: 4.4.16(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(styled-components@6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
       '@sanity/uuid':
         specifier: ^3.0.2
         version: 3.0.3
@@ -201,9 +204,6 @@ importers:
       '@sanity/semantic-release-preset':
         specifier: ^6.0.0
         version: 6.0.0(semantic-release@25.0.9(supports-color@8.1.1)(typescript@5.9.3))(supports-color@8.1.1)
-      '@sanity/ui':
-        specifier: ^4.4.16
-        version: 4.4.16(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(styled-components@6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
       '@testing-library/dom':
         specifier: ^10.4.2
         version: 10.4.2
