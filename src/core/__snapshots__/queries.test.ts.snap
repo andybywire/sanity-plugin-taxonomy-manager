@@ -25,7 +25,7 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
   select($branchId != null => 
     *[_id == $id][0] {
       _updatedAt,
-      "concepts": concepts[$branchId in @->broader[]->.conceptId]->|order(prefLabel) {
+      "concepts": coalesce(concepts, [])[$branchId in @->broader[]->.conceptId]->|order(prefLabel) {
         "id": _id,
         "level": 0,
         "isOrphan": true,
@@ -111,7 +111,7 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
     },
     *[_id == $id][0] {
       _updatedAt,
-      "topConcepts":topConcepts[defined(@->)]->|order(prefLabel){
+      "topConcepts": coalesce(topConcepts, [])[defined(@->)]->|order(prefLabel){
         "id": _id,
         "level": 0,
         _originalId,
@@ -193,7 +193,7 @@ exports[`inputBuilder > matches the characterized GROQ output 1`] = `
     }
     }
       }, 
-      "concepts": concepts[defined(@->)]->|order(prefLabel){
+      "concepts": coalesce(concepts, [])[defined(@->)]->|order(prefLabel){
         "id": _id,
         "level": 0,
         "isOrphan": 
@@ -308,7 +308,7 @@ exports[`trunkBuilder > matches the characterized GROQ output 1`] = `
     _updatedAt,
     "pendingTopConcepts": topConcepts[!defined(@->) && defined(_strengthenOnPublish)]{"id": _ref, "template": _strengthenOnPublish.template},
     "pendingConcepts": concepts[!defined(@->) && defined(_strengthenOnPublish)]{"id": _ref, "template": _strengthenOnPublish.template},
-    "topConcepts": topConcepts[defined(@->)]->|order(prefLabel) {
+    "topConcepts": coalesce(topConcepts, [])[defined(@->)]->|order(prefLabel) {
       "id": _id,
       "level": 0,
       _originalId,
@@ -392,7 +392,7 @@ exports[`trunkBuilder > matches the characterized GROQ output 1`] = `
     }
     }
     },
-    "concepts": concepts[defined(@->)]->|order(prefLabel) {
+    "concepts": coalesce(concepts, [])[defined(@->)]->|order(prefLabel) {
       "id": _id,
       "level": 0,
       "isOrphan": 

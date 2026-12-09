@@ -187,7 +187,8 @@ function fullMonths(later: Date, earlier: Date): number {
  *
  * Reproduced rather than imported: Studio's hook is marked `@internal`, and
  * the plugin supports a range of Studio versions. `locale` is Studio's own
- * (`useCurrentLocale().id`), so a date reads the same in both tooltips.
+ * (its locale context's `currentLocale.id`), so a date reads the same in both
+ * tooltips.
  *
  * Pure: `now` is passed in.
  */

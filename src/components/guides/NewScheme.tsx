@@ -1,5 +1,5 @@
 import {AddIcon} from '@sanity/icons/Add'
-import type {SanityDocument} from '@sanity/types'
+import type {SanityDocument} from '../../types'
 import {Card, Label, Stack, Text, Button, Dialog, Box, TextArea, TextInput} from '@sanity/ui'
 import {useCallback, useState} from 'react'
 

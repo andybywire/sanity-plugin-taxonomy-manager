@@ -1,10 +1,9 @@
-import type {Reference} from '@sanity/types'
 import {Button, Card, Dialog, Label, Stack, Text} from '@sanity/ui'
 import {useToast} from '@sanity/ui/toast'
 import {uuid} from '@sanity/uuid'
 import {useCallback, useEffect, useMemo, useState} from 'react'
 import type {ArrayFieldProps, ObjectFieldProps} from 'sanity'
-import {FormField, insert, set, setIfMissing, unset, useClient, usePerspective} from 'sanity'
+import {insert, set, setIfMissing, unset, useClient, usePerspective} from 'sanity'
 
 import {ReleaseContext, SchemeContext} from '../../context'
 import {planTermToggle, selectedConceptIds, type TermToggle} from '../../core/fieldValue'
@@ -17,7 +16,12 @@ import {
 import {inputTreePerspective, perspectiveOption} from '../../core/perspective'
 import {useTaxonomyDataPort} from '../../seams/TaxonomyPortContext'
 import {HierarchyIcon} from '../../static/HierarchyIcon'
-import type {ConceptSchemeDocument, PickedConcept, SemanticSearchConfig} from '../../types'
+import type {
+  ConceptSchemeDocument,
+  PickedConcept,
+  Reference,
+  SemanticSearchConfig,
+} from '../../types'
 import {LoadingBlock} from '../LoadingBlock'
 
 import {InputHierarchy} from './InputHierarchy'
@@ -249,28 +253,15 @@ export function HierarchyInput({
     // array input leaves between its list and "Add item", which is what this
     // button stands beside.
     <Stack gap={2}>
-      {filterValues.browseOnly && !hasValue ? (
-        // Wrapped in `FormField` so the empty field exposes the same DOM
-        // target Sanity's Validation panel uses for scroll-to-field and
-        // highlight on click. Without it, clicking a required browse-only
-        // field's validation error has no effect.
-        <FormField
-          title={title}
-          path={props.path}
-          description={props.description}
-          level={props.level}
-          validation={props.validation}
-          __unstable_presence={props.presence}
-        >
-          <Card padding={3} radius={2} border>
-            <Text muted align="center" size={1}>
-              No items
-            </Text>
-          </Card>
-        </FormField>
-      ) : (
-        props.renderDefault(props)
-      )}
+      {filterValues.browseOnly && !hasValue
+        ? // Studio's own field, with an empty preview where the default input
+          // would be: `renderDefault` rather than Studio's `FormField`, which
+          // Studio 7 no longer publishes (#216).
+          props.renderDefault({
+            ...props,
+            children: <EmptyField elementProps={props.inputProps.elementProps} />,
+          })
+        : props.renderDefault(props)}
 
       {/* No scheme, no tree: the notice says why rather than offering a
           button that would open onto nothing. */}
@@ -322,6 +313,29 @@ export function HierarchyInput({
         </Dialog>
       )}
     </Stack>
+  )
+}
+
+/**
+ * A browse-only field with nothing chosen yet, in place of its default input.
+ *
+ * It takes the input's `elementProps`, as the default input would. When a
+ * field's error is clicked in the Validation panel, Studio focuses the element
+ * they are spread on, and focusing it is what scrolls the field into view; the
+ * focus ring is the highlight. `tabIndex={-1}` lets Studio focus it without
+ * adding it to the Tab order: the browse button below is the control (#226).
+ */
+function EmptyField({
+  elementProps,
+}: {
+  elementProps: ObjectFieldProps['inputProps']['elementProps']
+}) {
+  return (
+    <Card {...elementProps} tabIndex={-1} __unstable_focusRing padding={3} radius={2} border>
+      <Text muted align="center" size={1}>
+        No items
+      </Text>
+    </Card>
   )
 }
 

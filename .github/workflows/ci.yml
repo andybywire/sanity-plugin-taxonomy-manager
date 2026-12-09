@@ -40,6 +40,30 @@ jobs:
       # this is the headless integration check that the plugin still composes.
       - run: pnpm --filter studio build
 
+  studio-floor:
+    # The peer range promises Studio 6 back to 6.9.2 (`^6.9.2 || ^7.0.0-0`), but the
+    # repo develops on Studio 7, so nothing else would notice code that leans on a
+    # newer release. This puts the floor in place and runs typecheck and tests on it.
+    # `Consumer install` proves the floor installs; this proves the code holds on it
+    # (#216). Keep 6.9.2 in step with the peer range and test-studio-install.mjs.
+    name: Studio 6.9.2 floor
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Swapped in on the runner, never committed. The plugin's Studio types come
+      # from `sanity` itself (`src/types.tsx`), so they move with it. `sanity-plugin-utils`
+      # 3 warns that it wants ^6.27: it is compiled into the bundle, so its range
+      # never reaches a user, and the tests run its code on 6.9.2 here.
+      - run: pnpm add -D -w sanity@6.9.2
+      - run: pnpm typecheck
+      - run: pnpm test
+
   consumer-install:
     # Its own job, not a step in `gate`: this is the only check that exercises a
     # real consumer dependency layout, so a failure means something categorically
@@ -61,8 +85,9 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Packs the plugin and npm-installs it into throwaway Studios, asserting a
-      # single shared @sanity/ui and @sanity/icons. This is the check a plugin dev
+      # Packs the plugin and npm-installs it into throwaway Studios, asserting the
+      # plugin shares the Studio's own @sanity/ui and @sanity/icons rather than
+      # nesting copies of its own. This is the check a plugin dev
       # Studio structurally cannot make: pnpm workspaces and Vite's dep-optimizer
       # both collapse a duplicate major into one copy, so the bug is invisible
       # locally while breaking real installs. See ADR 0004.

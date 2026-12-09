@@ -2,14 +2,14 @@ import {act, screen, within} from '@testing-library/react'
 import {Activity} from 'react'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 
-import type {VersionStatusLine} from '../../core/versionStatus'
+import {versionDate, type VersionStatusLine} from '../../core/versionStatus'
 import {renderWithUi} from '../../test/renderWithUi'
 
 import {VersionStatusTooltip} from './VersionStatusTooltip'
 
-// Studio's locale. The dates below are years back, so they read as dates
-// rather than as relative times whatever day the test runs.
-vi.mock('sanity', () => ({useCurrentLocale: () => ({id: 'en-US'})}))
+// Studio's locale is `en-US`, as `renderWithUi` gives it. The dates below are
+// years back, so they read as dates rather than as relative times whatever day
+// the test runs.
 
 const published: VersionStatusLine = {
   key: 'published',
@@ -79,6 +79,28 @@ describe('VersionStatusTooltip', () => {
 
     expect(screen.getByText('Draft')).toBeInTheDocument()
     expect(screen.queryByText(/^Edited/)).not.toBeInTheDocument()
+  })
+})
+
+/*
+ * The locale is read from Studio's own locale context, which is the one entry
+ * both Studio 6 and 7 publish it from (#216). Outside a Studio locale — a test,
+ * or a host that renders the component bare — dates fall back to the
+ * runtime's locale rather than failing to render.
+ */
+describe('VersionStatusTooltip (locale)', () => {
+  it('phrases dates in Studio’s locale', () => {
+    renderWithUi(<VersionStatusTooltip lines={[published]} />, {locale: 'de-DE'})
+
+    expect(screen.getByText('Published 17. Nov. 2020')).toBeInTheDocument()
+  })
+
+  it('falls back to the runtime’s locale outside a Studio locale', () => {
+    renderWithUi(<VersionStatusTooltip lines={[published]} />, {locale: null})
+
+    const runtimeLocale = new Intl.DateTimeFormat().resolvedOptions().locale
+    const date = versionDate(published.at!, new Date(), runtimeLocale)
+    expect(screen.getByText(`Published ${date}`)).toBeInTheDocument()
   })
 })
 

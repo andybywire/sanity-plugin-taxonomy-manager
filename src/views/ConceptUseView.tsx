@@ -1,12 +1,14 @@
 import {Flex, Spinner, Stack, Box, Card, Inline, Text, Button} from '@sanity/ui'
 import {useCallback} from 'react'
-import {Preview, useSchema, usePerspective, getPublishedId, stringToPath} from 'sanity'
+import {useSchema, usePerspective, getPublishedId, stringToPath} from 'sanity'
 import type {UserViewComponent} from 'sanity/structure'
 import {usePaneRouter} from 'sanity/structure'
 import {Feedback, useListeningQuery} from 'sanity-plugin-utils'
 
 import {perspectiveOption} from '../core/perspective'
 import {conceptUseBuilder} from '../core/queries'
+
+import {ConceptUseRow} from './ConceptUseRow'
 
 // Built once, outside the component: `useListeningQuery` keys its subscription
 // effect on the query's identity, so a fresh string per render would tear the
@@ -16,7 +18,7 @@ const CONCEPT_USE_QUERY = conceptUseBuilder()
 interface TagReference {
   _id: string
   _type: string
-  title: string
+  title?: string
 }
 
 export const ConceptUseView: UserViewComponent<Record<string, never>> = ({
@@ -96,20 +98,25 @@ export const ConceptUseView: UserViewComponent<Record<string, never>> = ({
             </Text>
           </Inline>
         </Card>
+        {/* Every resource the count counts. One of a type this Studio's schema
+            doesn't define, such as another Studio's in a shared dataset, is
+            listed too, but can't be opened from here (#229). */}
         <Stack gap={1}>
           {data?.map((d: TagReference) => {
             const schemaType = schema.get(d._type)
-            return (
-              schemaType && (
-                <Button
-                  key={d._id}
-                  onClick={() => handleClick(d._id, d._type)}
-                  padding={2}
-                  mode="bleed"
-                >
-                  <Preview value={d} schemaType={schemaType} layout="block" />
-                </Button>
-              )
+            return schemaType ? (
+              <Button
+                key={d._id}
+                onClick={() => handleClick(d._id, d._type)}
+                padding={2}
+                mode="bleed"
+              >
+                <ConceptUseRow document={d} schemaType={schemaType} />
+              </Button>
+            ) : (
+              <Box key={d._id} padding={2}>
+                <ConceptUseRow document={d} />
+              </Box>
             )
           })}
         </Stack>

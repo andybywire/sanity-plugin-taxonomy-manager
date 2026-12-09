@@ -1,5 +1,6 @@
 import {useCallback, useContext} from 'react'
-import {RouterContext} from 'sanity/router'
+// On `sanity/_singletons`, the one entry Studio 6 and 7 both publish it from (#216).
+import {RouterContext} from 'sanity/_singletons'
 import {usePaneRouter} from 'sanity/structure'
 
 import {conceptPane, type NewConceptTemplate} from '../core/newConcept'

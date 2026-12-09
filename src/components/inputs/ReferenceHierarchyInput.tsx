@@ -1,7 +1,6 @@
-import type {Reference} from '@sanity/types'
 import type {ObjectFieldProps} from 'sanity'
 
-import type {SemanticSearchConfig} from '../../types'
+import type {Reference, SemanticSearchConfig} from '../../types'
 
 import {HierarchyInput} from './HierarchyInput'
 
