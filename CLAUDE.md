@@ -56,12 +56,14 @@ input components' field writes (the form's own `inputProps.onChange`, never the 
   toast) — not visual correctness, which stays the author's eyeball check.
 - **The studio is outside the gate** (eslint-ignored; not in typecheck/build/test). `pnpm --filter studio
   build` is the headless integration check.
-- **`pnpm test:studio-install`** packs the plugin and npm-installs it into throwaway Studios at both ends
-  of the `sanity` peer range, asserting a single shared `@sanity/ui` and `@sanity/icons`. Two copies mean
-  two React contexts (`useToast` no-ops, theming falls back) — the failure that forced 6.0.0. No build
-  step can see it, and a dev Studio structurally cannot either. It runs two real npm installs, so it
-  lives in CI (its own **Consumer install** job, which the release depends on) rather than the
-  pre-commit gate. See [ADR 0004](docs/development/decisions/0004-sanity-ui-v4.md).
+- **`pnpm test:studio-install`** packs the plugin and npm-installs it into throwaway Studios across the
+  `sanity` peer range (the 6.9.2 floor, the newest 6.x, Studio 7), asserting the plugin shares the
+  Studio's own `@sanity/ui`, `@sanity/icons` and `@sanity/types` rather than nesting a copy of its own.
+  Two copies mean two React contexts (`useToast` no-ops, theming falls back) — the failure that forced
+  6.0.0. No build step can see it, and a dev Studio structurally cannot either. It does not ask for one
+  copy in the whole tree: Sanity's own dependencies carry copies of their own. It runs real npm
+  installs, so it lives in CI (its own **Consumer install** job, which the release depends on) rather
+  than the pre-commit gate. See [ADR 0004](docs/development/decisions/0004-sanity-ui-v4.md).
 - **Colors come from the theme, and none of them are where you would guess.** `color.selectable` is
   the palette Studio styles its current pane items from and **no `@sanity/ui` component consumes it**;
   `Badge` wraps its children in a `Text` declaring `color: var(--card-fg-color)`, so set the
