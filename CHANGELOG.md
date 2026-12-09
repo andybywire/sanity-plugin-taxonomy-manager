@@ -5,6 +5,18 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.5.0](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.4.5...v6.5.0) (2026-12-09)
+
+### Features
+
+* support Sanity Studio v7 ([b2192b5](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/b2192b5ba4adb1170d908bfa7bd672d10d24d70d)), closes [#216](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/216)
+
+### Bug Fixes
+
+* keep the Tree View up in a scheme with no top concepts ([8654ee8](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/8654ee85c9e68c7b8a57a22189e498fc5a70d4d3)), closes [#228](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/228)
+* let the validation panel reach an empty browse-only field ([54f8d58](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/54f8d585a9a24feddccc1f146dc0f26e0f7bafcd)), closes [#226](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/226)
+* list every tagged resource, and name each one's type ([ec9eae0](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/ec9eae0e9095bed25565295aaa20bb01d47bb637)), closes [#229](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/229)
+
 ## [6.4.5](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.4.4...v6.4.5) (2026-12-05)
 
 ### Bug Fixes
