@@ -69,6 +69,12 @@ const branchBuilder = (level = 1): string | void => {
  * editor to do, and it took the whole tool down. `core/tree/dropMissingConcepts`
  * closes the same hole on the way in.
  *
+ * A scheme with no `topConcepts` field, or no `concepts` field, gets an empty
+ * array rather than `null`, with `coalesce(…, [])`: adding a concept to one took
+ * the Tree View down the same way (#228). Measured on the dev dataset: `[]` for
+ * a scheme without the field; the same concepts, order and `isOrphan` for one
+ * with it.
+ *
  * Used in Hierarchy.tsx
  */
 const PENDING_CONCEPT_PROJECTION =
@@ -79,7 +85,7 @@ export const trunkBuilder = (): string => {
     _updatedAt,
     "pendingTopConcepts": topConcepts${PENDING_CONCEPT_PROJECTION},
     "pendingConcepts": concepts${PENDING_CONCEPT_PROJECTION},
-    "topConcepts": topConcepts[defined(@->)]->|order(prefLabel) {
+    "topConcepts": coalesce(topConcepts, [])[defined(@->)]->|order(prefLabel) {
       "id": _id,
       "level": 0,
       _originalId,
@@ -91,7 +97,7 @@ export const trunkBuilder = (): string => {
       scopeNote,
       ${branchBuilder() || ''}
     },
-    "concepts": concepts[defined(@->)]->|order(prefLabel) {
+    "concepts": coalesce(concepts, [])[defined(@->)]->|order(prefLabel) {
       "id": _id,
       "level": 0,
       "isOrphan": 
@@ -122,7 +128,8 @@ export const trunkBuilder = (): string => {
  *
  * Deleted concepts are filtered out the same way `trunkBuilder` filters them.
  * The branch-scoped arm needs no filter: its predicate is false for a reference
- * that resolves to nothing, so the hole never opens.
+ * that resolves to nothing, so the hole never opens. A missing field is an
+ * empty array in both arms, as in `trunkBuilder` (#228).
  *
  * - trunkBuilder() is called in Hierarchy.tsx
  * - inputBuilder() is called in InputHierarchy.tsx
@@ -132,7 +139,7 @@ export const inputBuilder = (): string => {
   select($branchId != null => 
     *[_id == $id][0] {
       _updatedAt,
-      "concepts": concepts[$branchId in @->broader[]->.conceptId]->|order(prefLabel) {
+      "concepts": coalesce(concepts, [])[$branchId in @->broader[]->.conceptId]->|order(prefLabel) {
         "id": _id,
         "level": 0,
         "isOrphan": true,
@@ -146,7 +153,7 @@ export const inputBuilder = (): string => {
     },
     *[_id == $id][0] {
       _updatedAt,
-      "topConcepts":topConcepts[defined(@->)]->|order(prefLabel){
+      "topConcepts": coalesce(topConcepts, [])[defined(@->)]->|order(prefLabel){
         "id": _id,
         "level": 0,
         _originalId,
@@ -156,7 +163,7 @@ export const inputBuilder = (): string => {
         scopeNote,
         ${branchBuilder() || ''}
       }, 
-      "concepts": concepts[defined(@->)]->|order(prefLabel){
+      "concepts": coalesce(concepts, [])[defined(@->)]->|order(prefLabel){
         "id": _id,
         "level": 0,
         "isOrphan": 
