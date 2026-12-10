@@ -195,6 +195,10 @@ written (D24). Only leaving the page will end it, and the browser's dialog warns
 
 ## 6. Design direction (Andy, 2026-12-08)
 
+> **Superseded 2026-12-10 by D30** (`session-1-decisions.md`): an ordered three-step workflow,
+> redesigned in Figma ("Auto Tag — Subjects First Run"). What follows is kept as the history of
+> how the layout got there.
+
 In the design file, on the Plugin page: **B1 · Ready**, **B2 · Running** and **B3 · First run**.
 Layout A (a guided form) gave B two of its blocks.
 

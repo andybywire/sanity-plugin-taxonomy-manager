@@ -41,6 +41,7 @@ own section has been updated to match.*
 | D27. Staging to a Release (2026-12-08) | **No which-documents filter in v1**: applying stages every document the chosen option changes; **one atomic request per document** |
 | D28. Applying a run (2026-12-08) | **Applying goes through the run holder** and **a finished run can be applied again**: the other option, or another release |
 | D29. The panel's status data (2026-12-08) | **Read when the panel opens, again after each run or apply, and on refresh**: no listeners |
+| D30. The scheme panel's workflow (2026-12-10) | **Three ordered steps in Figma**, with **three matches options** and **both staging choices made after the run**; **`lastRun` is stored**; **one release at a time**, cleared by deleting it after a confirmation; **read-only fields are skipped** |
 
 ## Where things stand
 
@@ -1156,6 +1157,137 @@ while the panel is open shows on the next read.
     settings are read once per Studio load, not again by the panel.
   - It reads again only when a new finished state arrives, so staging between two doesn't
     trigger a read.
+
+### D30. The scheme panel's workflow (2026-12-10)
+
+**Decided (Andy), from his redesign in Figma.** The pane is "Auto Tag — Subjects First Run", and
+the states drafted from it are in "Auto Tag — draft states for review". This supersedes the
+panel brief's section 6 layout. Figma is canonical for layout and copy; this records structure
+and behavior.
+
+**The layout:**
+
+- **Three ordered steps:** 1. Select Documents, 2. Find Matching Tags, 3. Stage Tags. Each
+  block responds to the one above it. A Body Header and a Description block open the pane, as
+  on Studio's Editor pane. Where Figma and Studio's default pane differ, follow the pane.
+- **Where messages go:**
+  - An info or alert box sits directly below the element it's about: a document type, the
+    concepts, or a heading.
+  - A problem that disables a button sits in that button's block, after its heading and before
+    its details.
+  - A message that's affected by the actions above it, and that decides whether the button
+    below is enabled, sits below the rule. The staging outcomes are the example.
+- **Build with standard Sanity UI elements.** Figma shows how they look on screen, so a Figma
+  setting may differ from the code that produces it. Message text, for example, has standard
+  vertical trim in Figma, while `@sanity/ui`'s `Text` keeps its own trim in code.
+
+**Step 1, Select Documents:**
+
+- **Each field bound to the scheme gets a row,** grouped by type, with its limit and document
+  count. A field with no `Rule.max` says it uses the rules' cap (D5).
+- **A field with Auto Tag off can't be selected.** When every bound field is off, a safeguard
+  message sits **in step 1, above the rows**, and Find matches stays disabled.
+- **Changing the selection re-plans:** the estimate shows what completing the current selection
+  costs. When it costs nothing, the matches are rebuilt from stored scores.
+- **`lastRun` is recorded** on the scheme record: when it ran, the searches it spent, and its
+  field configuration. A hidden "Reset to the most recent run" link restores that
+  configuration, and with it the previous step 3 cards.
+
+**Step 2, Find Matching Tags:**
+
+- **Current matches show whenever the panel opens,** rebuilt from stored scores at no cost when
+  nothing has changed. The search count comes from `lastRun`.
+- **The info boxes for added and edited documents (per type) and concepts need a small engine
+  change.** The plan lumps new and edited together today. A document or concept with no stored
+  score is new; one with an old fingerprint was edited. Documents also need their type.
+- **Concepts missing examples or definitions** are counted among the concepts that can tag.
+- **"Included plan queries"** links to Sanity's pricing page. Studio can't read the
+  organization's usage.
+- **Over the cap, the run is refused (D22).** There are no partial runs or multiple passes:
+  - a run over the cap never starts;
+  - a canceled or failed run writes nothing (D24);
+  - a first run or a recalibration has to search every concept at once, for calibration.
+
+  The over-cap message states what to change: raise `searchCap`, or, for a run that covers only
+  changes, select fewer documents. It says "per run", not "per session".
+- **Under "Most recent matches",** the "Tagged documents" chip counts **documents gaining tags**.
+  "Concepts with no matches" is collected already (#219).
+- **Concepts not yet embedded should block a run before anything is spent.**
+  - **The candidate free signal is the settings reporting `updating`.** Whether one new concept
+    flips it, and for how long, is unmeasured. Measuring it needs a write to `autotag`, so it
+    waits for a go-ahead.
+  - **The waiting state shows a real-time countdown to the next check,** not a progress bar. It
+    checks every 30 seconds and can be canceled.
+- **Another scheme running in this Studio:** a notice in step 2, where Find matches is disabled,
+  and in step 3, between Existing tags and the cards, where both Stage buttons are disabled
+  (D25).
+- **Runs in other Studios** aren't detected. A lock in the scheme record (`running {by,
+  since}`), checked for free when preparing, is on the radar.
+
+**Step 3, Stage Tags:**
+
+- **Both choices are made after the run:** existing tags (re-evaluate or keep all) and matches.
+  The holder assembles every combination from the same searches, 3 × 2 = 6, at no cost. The
+  records are identical across them.
+- **Three matches options,** which supersede D26's two:
+  - **Strong only:** no minimum, so slots may stay empty.
+  - **Strong and good:** the band slots, with no minimum.
+  - **Every field:** the band slots, then a top-up to the rules' minimum (1 by default) with the
+    next best candidates, however weak.
+
+  Candidates are ranked by score, so strong matches come first. Good matches fill only the
+  first band's slots, 3 by default. The only change to selection is that the minimum top-up
+  runs for the third option alone. The code's option names change too, since `any` would no
+  longer mean everything.
+- **Staging uses Releases.**
+  - **Clicking a Stage button opens the plugin's own New release dialog,** copying Studio's
+    fields: release time (as soon as possible, at a time, or undecided), title and description.
+    Studio's own dialog isn't in its public API.
+  - **"View staged documents" opens the release** through Studio's public `RELEASES_INTENT`.
+- **One release at a time from the panel.** The Stage buttons are disabled once a release
+  exists. **"Clear staged documents" deletes the release** (archive, then delete) after a
+  confirmation, and that re-enables them.
+- **Staging progress and its outcomes are drafted:** in progress, staged, partly staged (naming
+  each document and why), and refused. A refusal most likely means the plan's release limit:
+  Studio handles that error itself, and the error carries the limit.
+- **Read-only fields are skipped:** Studio's rules apply. Fields that are always read-only are
+  already left out. A field whose `readOnly` is a function is checked for each document at
+  staging, with the document and the current user, as Studio does. Documents it rules out are
+  skipped and listed.
+
+**Releases, from Studio 6.20's code and Andy's screenshots:**
+
+- **Studio's "bundle"** (image 2's "Add to bundle", `agent-…`) is an **anonymous bundle**:
+  versions grouped by id with no release document. Content Agent's "Proposed changes" makes
+  them. Unknown: whether a plugin may write one, whether bundles count against a plan's release
+  limit, and how a user reviews one, since the Releases tool lists releases only. These are
+  added to Andy's question to Sanity. A test write to `autotag` waits for a go-ahead.
+
+**The calibration measures available for showing thresholds** (dev corpus values):
+
+| Measure | Example | Meaning |
+|---|---|---|
+| Floor | 4.8 | The lowest raw score in the calibrating run, rounded down: the scale's zero |
+| Good threshold | 0.36 | On the 0–1 scale, where 1.0 is "as close as the concept's own text" |
+| Strong threshold | 0.43 | |
+| Share at or above each | 16.1%, 5.1% | Of all concept–document pairs scored |
+| Target shares | 15%, 5% | From the rules |
+| Pairs, documents, concepts | 2,628; 73; 36 | What it was measured on |
+| Thin | false | Fewer than 20 documents |
+| Date | Dec 7, 2026 | |
+| Slots | 3 good + 3 strong, minimum 1 | From the rules |
+| Drift (recalibration only) | e.g. 22% against 15% | The share of the new run's pairs that clear the old thresholds |
+
+**Open:**
+
+- **"2 documents not tagged"** under Most recent matches. What's collected is documents with a
+  field on its minimum tag, a weak match. Under every-field matching, "not tagged" is normally
+  zero. It needs a label or should be dropped.
+- **"2 included tags had not yet"** in step 3 is unfinished.
+- **Staging has no Cancel in the drafts.** The writer can stop between documents, so one could
+  be added.
+- **Two tests wait for a go-ahead:** the embeddings status when a concept is added, and a write
+  to an anonymous bundle.
 
 ## 4. A short plan of pieces after the first
 
