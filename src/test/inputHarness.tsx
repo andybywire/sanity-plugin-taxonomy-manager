@@ -1,3 +1,4 @@
+import {createRef, type ReactNode} from 'react'
 import {vi} from 'vitest'
 
 import type {ArrayHierarchyInput} from '../components/inputs/ArrayHierarchyInput'
@@ -5,9 +6,9 @@ import type {ReferenceHierarchyInput} from '../components/inputs/ReferenceHierar
 
 /**
  * Shared fixtures for the input-component jsdom tests. The components read Studio
- * primitives (`useClient`/`useFormValue`/`usePerspective`, `FormField`) that each
- * test file stubs via `vi.mock('sanity', …)`; this module supplies the bulky,
- * mock-independent pieces: a chainable client stub and field-props factories.
+ * hooks (`useClient`/`useFormValue`/`usePerspective`) that each test file stubs
+ * via `vi.mock('sanity', …)`; this module supplies the bulky, mock-independent
+ * pieces: a chainable client stub and field-props factories.
  */
 
 /**
@@ -45,21 +46,43 @@ export const filterFor =
   (_opts: unknown) =>
     Promise.resolve({filter: 'scheme-filter', params, ...extra})
 
+/**
+ * A field's props as Studio hands them to `components.field`: `children` is the
+ * default input, already rendered, and `renderDefault` draws Studio's own field
+ * — its title and validation — around whatever `children` it is given.
+ */
 const sharedProps = {
   level: 0,
   value: undefined,
   validation: [],
   presence: [],
-  renderDefault: () => <div data-testid="default-input">default input</div>,
+  children: <div data-testid="default-input">default input</div>,
+  renderDefault: ({title, children}: {title?: string; children?: ReactNode}) => (
+    <div data-testid="default-field">
+      <span>{title}</span>
+      {children}
+    </div>
+  ),
 }
 
 /**
  * The field's own input props. The components save through `inputProps.onChange`
  * — the form's patch channel — so each props object gets a fresh spy to assert on.
+ * `elementProps` are what the input spreads on the element Studio focuses, and
+ * scrolls to, when the field's error is clicked in the Validation panel.
  */
-const freshInputProps = () => ({onChange: vi.fn()})
+const freshInputProps = () => ({
+  onChange: vi.fn(),
+  elementProps: {
+    id: 'field-input',
+    ref: createRef<HTMLElement>(),
+    onFocus: vi.fn(),
+    onBlur: vi.fn(),
+    'aria-describedby': undefined,
+  },
+})
 
-/** Minimal `ReferenceHierarchyInput` props; `renderDefault` renders a recognizable marker. */
+/** Minimal `ReferenceHierarchyInput` props. */
 export function referenceFieldProps(overrides: Record<string, unknown> = {}) {
   return {
     ...sharedProps,

@@ -37,8 +37,19 @@ describe('trunkBuilder', () => {
 
   it('selects the scheme by $id and projects topConcepts + concepts, ordered by prefLabel', () => {
     expect(query).toContain('*[_id == $id][0]')
-    expect(query).toContain('"topConcepts": topConcepts[defined(@->)]->|order(prefLabel)')
-    expect(query).toContain('"concepts": concepts[defined(@->)]->|order(prefLabel)')
+    expect(query).toContain(
+      '"topConcepts": coalesce(topConcepts, [])[defined(@->)]->|order(prefLabel)',
+    )
+    expect(query).toContain('"concepts": coalesce(concepts, [])[defined(@->)]->|order(prefLabel)')
+  })
+
+  // A scheme with no `topConcepts` field, or no `concepts` field, would come
+  // back with that array as null, and adding a concept to one took the Tree
+  // View down (#228). Measured on the dev dataset: an empty array instead, and
+  // no change to a scheme that has the field.
+  it('returns an empty array for a missing topConcepts or concepts field', () => {
+    expect(query).not.toMatch(/"topConcepts": topConcepts\[/)
+    expect(query).not.toMatch(/"concepts": concepts\[/)
   })
 
   it('skips references whose concept has been deleted', () => {
@@ -87,6 +98,14 @@ describe('inputBuilder', () => {
   it('branches on the presence of $branchId via select()', () => {
     expect(query).toContain('select($branchId != null =>')
     expect(query).toContain('$branchId in @->broader[]->.conceptId')
+  })
+
+  // As in the trunk (#228): a missing field is an empty array, in both arms.
+  it('returns an empty array for a missing topConcepts or concepts field', () => {
+    expect(query).toContain('"topConcepts": coalesce(topConcepts, [])[defined(@->)]->')
+    expect(query).toContain('"concepts": coalesce(concepts, [])[defined(@->)]->')
+    expect(query).toContain('"concepts": coalesce(concepts, [])[$branchId in')
+    expect(query).not.toMatch(/"(topConcepts|concepts)": ?(topConcepts|concepts)\[/)
   })
 
   it('skips references whose concept has been deleted', () => {

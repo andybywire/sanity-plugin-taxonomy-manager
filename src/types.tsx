@@ -1,7 +1,31 @@
-import type {FieldDefinition, SanityDocument} from '@sanity/types'
+import type {defineField, DocumentActionProps, ReferenceInputProps, useSchema} from 'sanity'
 
 import type {AutoTagOptions} from './core/autoTag/config'
 import type {HierarchyFieldKind} from './core/hierarchyField'
+
+/*
+ * Studio's own types, taken from `sanity` rather than from `@sanity/types`.
+ *
+ * `sanity` pins its own `@sanity/types`, and a copy the plugin asked for could
+ * be another version: with the peer range spanning Studio 6 and 7, npm installed
+ * 7.0.0 for the plugin beside a Studio 6's own, and a user's `defineField`
+ * output stopped matching the plugin's options (#216). Taken from `sanity`, each
+ * is the user's Studio's own, whatever installed it. Studio 7's `sanity` no
+ * longer re-exports `@sanity/types`, so each is reached through an export both
+ * majors publish.
+ */
+
+/** A schema field, as `defineField` makes one. */
+export type FieldDefinition = ReturnType<typeof defineField>
+
+/** A reference, as a reference field stores it. */
+export type Reference = NonNullable<ReferenceInputProps['value']>
+
+/** A stored document. */
+export type SanityDocument = NonNullable<DocumentActionProps['published']>
+
+/** A compiled schema type, as the Studio's schema holds it. */
+export type SchemaType = NonNullable<ReturnType<ReturnType<typeof useSchema>['get']>>
 
 export interface Options {
   baseUri?: string

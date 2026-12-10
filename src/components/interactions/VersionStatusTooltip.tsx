@@ -1,6 +1,6 @@
 import {Box, Flex, Stack, Text} from '@sanity/ui'
-import {useEffect, useState} from 'react'
-import {useCurrentLocale} from 'sanity'
+import {useContext, useEffect, useState} from 'react'
+import {LocaleContext} from 'sanity/_singletons'
 
 import {versionDate, type VersionStatusLine} from '../../core/versionStatus'
 
@@ -21,7 +21,7 @@ import {ConceptStatusMarkers} from './ConceptStatusMarkers'
  * Studio's does.
  */
 export function VersionStatusTooltip({lines}: {lines: readonly VersionStatusLine[]}) {
-  const {id: locale} = useCurrentLocale()
+  const locale = useStudioLocale()
   const now = useShownAt()
 
   return (
@@ -58,6 +58,21 @@ export function VersionStatusTooltip({lines}: {lines: readonly VersionStatusLine
     </Box>
   )
 }
+
+/**
+ * Studio's locale id, or the runtime's outside a Studio locale.
+ *
+ * Read from Studio's own context rather than through `useCurrentLocale`: that
+ * hook is on `sanity` in Studio 6 and only on `sanity/i18n` in Studio 7, which
+ * Studio 6 publishes from 6.25.0 — above this plugin's floor. The context is on
+ * `sanity/_singletons` in both (#216). The hook also throws without a provider;
+ * this falls back, as the pane links do without a router.
+ */
+function useStudioLocale(): string {
+  return useContext(LocaleContext)?.currentLocale.id ?? RUNTIME_LOCALE
+}
+
+const RUNTIME_LOCALE = new Intl.DateTimeFormat().resolvedOptions().locale
 
 /**
  * The moment this was last shown.

@@ -1,5 +1,6 @@
-import type {Reference} from '@sanity/types'
 import type {ObjectFieldProps} from 'sanity'
+
+import type {Reference} from '../../types'
 
 import {HierarchyInput} from './HierarchyInput'
 

@@ -60,12 +60,24 @@ input components' field writes (the form's own `inputProps.onChange`, never the 
   toast) — not visual correctness, which stays the author's eyeball check.
 - **The studio is outside the gate** (eslint-ignored; not in typecheck/build/test). `pnpm --filter studio
   build` is the headless integration check.
-- **`pnpm test:studio-install`** packs the plugin and npm-installs it into throwaway Studios at both ends
-  of the `sanity` peer range, asserting a single shared `@sanity/ui` and `@sanity/icons`. Two copies mean
-  two React contexts (`useToast` no-ops, theming falls back) — the failure that forced 6.0.0. No build
-  step can see it, and a dev Studio structurally cannot either. It runs two real npm installs, so it
-  lives in CI (its own **Consumer install** job, which the release depends on) rather than the
-  pre-commit gate. See [ADR 0004](docs/development/decisions/0004-sanity-ui-v4.md).
+- **`pnpm test:studio-install`** packs the plugin and installs it, with npm and with pnpm 10, into
+  throwaway Studios across the `sanity` peer range (the 6.9.2 floor, the newest 6.x, Studio 7),
+  asserting the plugin shares the Studio's own `@sanity/ui`, `@sanity/icons` and peers rather than
+  nesting a copy of its own. Two copies mean two React contexts (`useToast` no-ops, theming falls
+  back) — the failure that forced 6.0.0. No build step can see it, and a dev Studio structurally
+  cannot either. It does not ask for one copy in the whole tree: Sanity's own dependencies carry
+  copies of their own. It runs real installs, so it lives in CI (its own **Consumer install** job,
+  which the release depends on) rather than the pre-commit gate. See
+  [ADR 0004](docs/development/decisions/0004-sanity-ui-v4.md).
+- **`@sanity/ui` is a regular dependency on `^4`, not a peer.** As a peer, pnpm 10 satisfied it with
+  the `@sanity/ui` v5 alpha in Sanity's own tree, giving the plugin a different copy from its
+  Studio's (#231). Only `sanity`, React and styled-components are peers. When Studio moves to another
+  `@sanity/ui` major, move the range with it; the install test fails until you do.
+- **Never import `@sanity/types`; lint refuses it in `src/`.** Studio types (`FieldDefinition`,
+  `Reference`, `SanityDocument`, `SchemaType`) come from [`src/types.tsx`](src/types.tsx), derived from
+  `sanity`'s own exports, so they are always the user's Studio's. A copy the plugin asks for can be
+  another version: as a peer spanning Studio 6 and 7, npm installed 7.0.0 beside a Studio 6's own, and
+  users' `defineField` output stopped matching `customConceptFields` (#216).
 - **Colors come from the theme, and none of them are where you would guess.** `color.selectable` is
   the palette Studio styles its current pane items from and **no `@sanity/ui` component consumes it**;
   `Badge` wraps its children in a `Text` declaring `color: var(--card-fg-color)`, so set the
