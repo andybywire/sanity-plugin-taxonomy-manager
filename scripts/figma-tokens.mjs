@@ -207,9 +207,12 @@ const SURFACES = [
   ),
 ]
 
-/** The weights exported as text styles, by type role. Every size of each role is exported. */
+/**
+ * The weights exported as text styles, by type role. Every size of each role is exported. Text
+ * includes bold because the plugin renders top-concept labels as Text weight=bold.
+ */
 const TEXT_STYLE_WEIGHTS = {
-  text: ['regular', 'medium', 'semibold'],
+  text: ['regular', 'medium', 'semibold', 'bold'],
   heading: ['regular'],
   label: ['regular'],
   code: ['regular'],
