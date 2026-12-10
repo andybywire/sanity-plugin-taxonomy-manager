@@ -22,13 +22,6 @@ vi.mock('sanity/structure', async (importOriginal) => ({
   usePaneRouter: mocks.usePaneRouter,
 }))
 
-// The label tooltip phrases its dates in Studio's locale, which jsdom has no
-// provider for.
-vi.mock('sanity', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('sanity')>()),
-  useCurrentLocale: () => ({id: 'en-US'}),
-}))
-
 /*
  * Finding things without naming them.
  *
@@ -538,6 +531,19 @@ describe('Hierarchy (promote and demote)', () => {
       unsetPaths: ['concepts[_ref=="orphan-1"]'],
       appendField: 'topConcepts',
     })
+  })
+
+  // A scheme without a `topConcepts` field comes back with it as null (#228).
+  it('promotes an orphan in a scheme with no top concepts yet', async () => {
+    const tree = {topConcepts: null, concepts: ORPHAN.concepts} as unknown as DocumentConcepts
+    const port = createFakeDataPort({tree})
+    renderHierarchy(port)
+
+    const user = await openRowMenu('Minerals')
+    await user.click(menuItem(ICON.promote)!)
+
+    expect(port.appliedPlans[0]).toMatchObject({kind: 'setTopConcept', appendField: 'topConcepts'})
+    expect(screen.getByRole('button', {name: /^Minerals/})).toBeInTheDocument()
   })
 
   it('offers demotion on a top concept, and routes it through the port', async () => {
@@ -1147,5 +1153,18 @@ describe('Hierarchy (concepts not yet created)', () => {
     renderHierarchy(createFakeDataPort({tree: TREE}), undefined, true, schemeWithTopConcepts)
 
     expect(screen.queryByText('[new concept]')).not.toBeInTheDocument()
+  })
+
+  // A scheme without a `topConcepts` field comes back with it as null (#228).
+  it('shows it in a scheme with no top concepts yet', () => {
+    const tree = {
+      topConcepts: null,
+      concepts: [{id: 'orphan-1', prefLabel: 'Rocks', isOrphan: true, _originalId: 'orphan-1'}],
+      pendingConcepts: [{id: 'new-1', template: {...template, params: {broaderId: 'orphan-1'}}}],
+    } as unknown as DocumentConcepts
+    renderHierarchy(createFakeDataPort({tree}))
+
+    expect(screen.getByRole('button', {name: /^Rocks/})).toBeInTheDocument()
+    expect(screen.getByText('[new concept]')).toBeInTheDocument()
   })
 })

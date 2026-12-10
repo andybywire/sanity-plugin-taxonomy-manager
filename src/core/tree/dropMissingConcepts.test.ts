@@ -62,12 +62,23 @@ describe('dropMissingConcepts', () => {
     expect(dropMissingConcepts(tree)?.topConcepts[0]).toBe(survivor)
   })
 
-  it('tolerates a scheme with no top concepts at all', () => {
-    // `topConcepts[]->` on a scheme without the field returns null, not [].
+  // `topConcepts[]->` on a scheme without the field returns null, not []. Passed
+  // through, it reached the first walk that mapped over it, and adding a concept
+  // to such a scheme took the Tree View down (#228).
+  it('treats a scheme with no top concepts field as having none', () => {
     const tree = {topConcepts: null, concepts: [null]} as unknown as DocumentConcepts
     const result = dropMissingConcepts(tree)
 
-    expect(result?.topConcepts ?? null).toBeNull()
+    expect(result?.topConcepts).toEqual([])
     expect(result?.concepts).toEqual([])
+  })
+
+  it('treats a scheme with no concepts field as having none, keeping its top concepts', () => {
+    const topConcepts = [{id: 'top-1', prefLabel: 'Animals'}]
+    const tree = {topConcepts, concepts: null} as unknown as DocumentConcepts
+    const result = dropMissingConcepts(tree)
+
+    expect(result?.concepts).toEqual([])
+    expect(result?.topConcepts).toBe(topConcepts)
   })
 })

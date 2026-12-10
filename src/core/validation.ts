@@ -1,5 +1,14 @@
 import {DocumentId, getPublishedId} from '@sanity/id-utils'
-import type {SanityDocument} from '@sanity/types'
+
+/**
+ * The parts of the current document `conceptFilter` reads. Structural, so the
+ * core takes no Studio types (#216); Studio's own document satisfies it.
+ */
+interface FilteredDocument {
+  _id: string
+  broader?: unknown
+  related?: unknown
+}
 
 /**
  * #### Concept reference filter
@@ -8,7 +17,7 @@ import type {SanityDocument} from '@sanity/types'
  * the two relationship sets mutually exclusive. Pure — the host calls it with
  * the current document.
  */
-export function conceptFilter({document}: {document: SanityDocument}) {
+export function conceptFilter({document}: {document: FilteredDocument}) {
   const publishedId = getPublishedId(DocumentId(document._id))
   return {
     filter: '!(_id in $broader || _id in $related || _id == $self)',

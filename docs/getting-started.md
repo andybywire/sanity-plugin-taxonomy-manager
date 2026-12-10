@@ -1,16 +1,24 @@
 # Getting Started
 
+[filename](_includes/shields.md ':include')
+
 ## Installation
 
 > [!NOTE]
-> Compatible with **Sanity Studio v6.9.2 or later**, with React 19.2+ and Node 22.12+.
-> Studio v6.9.2 is where Sanity moved to `@sanity/ui` v4, which this plugin builds on.
-> For Sanity Studio v5, use the plugin's `5.x` line.
+> Compatible with **Sanity Studio v6.9.2 and later — including Studio v7** (React 19.2+, Node 22.12+). For Sanity Studio v5, use plugin `5.x`.
 
-In your Sanity project folder, run:
+In your Sanity project folder, install with your package manager of choice:
 
 ```sh
 npm install sanity-plugin-taxonomy-manager
+```
+or
+```sh
+pnpm add sanity-plugin-taxonomy-manager
+```
+or
+```sh
+yarn add sanity-plugin-taxonomy-manager
 ```
 
 ## Configuration

@@ -1,6 +1,5 @@
-import {screen} from '@testing-library/react'
+import {act, screen, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type {ReactNode} from 'react'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {TaxonomyPortProvider} from '../../seams/TaxonomyPortContext'
@@ -11,7 +10,7 @@ import {renderWithUi} from '../../test/renderWithUi'
 import {ArrayHierarchyInput} from './ArrayHierarchyInput'
 
 // See ReferenceHierarchyInput.test.tsx for the harness rationale: stub the Studio
-// hooks/chrome from `sanity`, drive the data seam through an injected FakeDataPort.
+// hooks from `sanity`, drive the data seam through an injected FakeDataPort.
 const mocks = vi.hoisted(() => ({
   useClient: vi.fn(),
   useFormValue: vi.fn(),
@@ -25,12 +24,6 @@ vi.mock('sanity', async (importOriginal) => {
     useClient: mocks.useClient,
     useFormValue: mocks.useFormValue,
     usePerspective: mocks.usePerspective,
-    FormField: ({title, children}: {title?: string; children?: ReactNode}) => (
-      <div data-testid="form-field">
-        {title}
-        {children}
-      </div>
-    ),
   }
 })
 
@@ -92,8 +85,33 @@ describe('ArrayHierarchyInput', () => {
       }),
     )
 
-    expect(await screen.findByText('No items')).toBeInTheDocument()
+    const field = await screen.findByTestId('default-field')
+    expect(within(field).getByText('Topics')).toBeInTheDocument()
+    expect(within(field).getByText('No items')).toBeInTheDocument()
     expect(screen.queryByTestId('default-input')).not.toBeInTheDocument()
+  })
+
+  // See ReferenceHierarchyInput.test.tsx: the empty preview takes the input's
+  // `elementProps`, so Studio can focus it and scroll to it (#226).
+  it('lets Studio focus the empty browse-only preview, so a validation click reaches it', async () => {
+    const props = arrayFieldProps({
+      schemaType: {
+        jsonType: 'array',
+        of: [{options: {filter: filterFor({schemeId: 'scheme-x'}, {browseOnly: true})}}],
+      },
+    })
+    renderInput(props)
+
+    const field = await screen.findByTestId('default-field')
+    const target = props.inputProps.elementProps.ref.current as HTMLElement | null
+    expect(target).not.toBeNull()
+    expect(field).toContainElement(target)
+    expect(target).toHaveTextContent('No items')
+    expect(target).toHaveAttribute('tabindex', '-1')
+
+    act(() => target!.focus())
+    expect(target).toHaveFocus()
+    expect(props.inputProps.elementProps.onFocus).toHaveBeenCalled()
   })
 
   it('appends a selected term through the form, keyed, without writing to the client', async () => {
