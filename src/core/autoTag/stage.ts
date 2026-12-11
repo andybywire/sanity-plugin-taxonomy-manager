@@ -22,7 +22,7 @@ import {DocumentId, getDraftId, getPublishedId, getVersionId} from '@sanity/id-u
 import type {HierarchyFieldKind} from '../hierarchyField'
 import {conceptReferenceStrength} from '../ids'
 
-import type {RunOutcome} from './run'
+import type {RunSelection} from './run'
 import {checkedField, type RunFieldSpec} from './runQueries'
 
 /** One field's change: the concepts to add, and the ones to take off. */
@@ -39,12 +39,13 @@ export type StagingAction = {actionType: string; [key: string]: unknown}
 
 /**
  * #### Tag Changes
- * Per document, the fields that change under the chosen outcome. Documents
- * and fields that don't change are left out.
+ * Per document, the fields that change under the chosen selection: one
+ * combination of the staging choices. Documents and fields that don't change
+ * are left out.
  */
-export function tagChanges(outcome: RunOutcome): DocumentChange[] {
+export function tagChanges(selection: RunSelection): DocumentChange[] {
   const changes: DocumentChange[] = []
-  for (const [document, plans] of outcome.plans) {
+  for (const [document, plans] of selection) {
     const fields: FieldChange[] = []
     for (const [field, plan] of plans) {
       const add = plan.tags.filter((t) => t.status === 'added').map((t) => t.concept)

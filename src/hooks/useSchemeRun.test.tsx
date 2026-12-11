@@ -29,6 +29,9 @@ import {UiProviders} from '../test/renderWithUi'
 
 import {useSchemeRun, type SchemeRunChoices} from './useSchemeRun'
 
+/** Re-evaluating with every field: the defaults. */
+const DEFAULTS = {existingTags: 'reevaluate', matches: 'every-field'} as const
+
 const concept = (id: string): RunConcept => ({
   id,
   prefLabel: id.toUpperCase(),
@@ -55,11 +58,7 @@ const AUTO_TAG: AutoTagConfig = {enabled: true, rules: DEFAULT_SELECTION_RULES, 
 const specs: RunFieldSpec[] = [
   {documentType: 'article', field: 'topics', kind: 'array', limit: null, contentFields: ['body']},
 ]
-const choices: SchemeRunChoices = {
-  specs,
-  recalibrate: false,
-  existingTags: 'reevaluate',
-}
+const choices: SchemeRunChoices = {specs, recalibrate: false}
 
 const HELD: Calibration = {
   floor: 5,
@@ -218,16 +217,18 @@ describe('useSchemeRun', () => {
     const {state} = result.current
     expect(state).toMatchObject({status: 'done', spent: 3, recordsError: null})
     if (state.status !== 'done') return
-    expect(state.outcomes.all.plans.get('d1')?.get('topics')?.tags[0]?.concept).toBe('a')
-    expect(port.recordWrites).toEqual([state.outcomes.all.mutations])
-    expect(
-      state.outcomes.all.mutations.some((m) => JSON.stringify(m).includes('calibration')),
-    ).toBe(true)
+    const selection = state.outcome.selections.reevaluate['every-field']
+    expect(selection.get('d1')?.get('topics')?.tags[0]?.concept).toBe('a')
+    expect(port.recordWrites).toEqual([state.outcome.mutations])
+    expect(state.outcome.mutations.some((m) => JSON.stringify(m).includes('calibration'))).toBe(
+      true,
+    )
   })
 
-  // D26: matches are chosen when staging, so a run plans both from one set of searches.
-  it('plans both matches options from the same searches, writes the records once, and counts each', async () => {
-    // d3 matches nothing well: all matches gives it its minimum tag, strong matches nothing.
+  // D30: both choices are made when staging, so a run selects every combination from one set of
+  // searches.
+  it('selects every combination from the same searches, writes the records once, and counts each', async () => {
+    // d3 matches nothing well: every field gives it its minimum tag, the other options nothing.
     const port = createFakeDataPort(
       corpus({
         runDocuments: [doc('d1'), doc('d2'), doc('d3')],
@@ -245,12 +246,17 @@ describe('useSchemeRun', () => {
     expect(port.recordWrites).toHaveLength(1)
     const {state} = result.current
     if (state.status !== 'done') throw new Error(state.status)
-    const {strong, all, tiers} = state.summary
-    expect(all.tagsAdded).toBeGreaterThan(strong.tagsAdded)
+    const {counts, tiers} = state.summary
+    const {strong, 'strong-and-good': strongAndGood, 'every-field': everyField} = counts.reevaluate
+    expect(everyField.tagsAdded).toBeGreaterThan(strongAndGood.tagsAdded)
+    expect(strongAndGood.tagsAdded).toBeGreaterThanOrEqual(strong.tagsAdded)
+    expect(everyField.fieldsEmpty).toBe(0)
+    expect(strongAndGood.fieldsEmpty).toBeGreaterThan(0)
     expect(tiers.minimum).toBeGreaterThan(0)
     expect(state.summary.documentsOnMinimum).toContain('d3')
-    expect(tiers.strong + tiers.good + tiers.minimum).toBe(all.tagsAdded)
-    expect(state.outcomes.strong.plans.size).toBe(3)
+    expect(tiers.strong + tiers.good + tiers.minimum).toBe(everyField.tagsAdded)
+    expect(Object.keys(counts.keep)).toEqual(['strong', 'strong-and-good', 'every-field'])
+    expect(state.outcome.selections.keep.strong.size).toBe(3)
   })
 
   it("plans from the scheme record's calibration and stored scores: nothing to search or write", async () => {
@@ -264,8 +270,10 @@ describe('useSchemeRun', () => {
     const {state} = result.current
     expect(state).toMatchObject({status: 'done', spent: 0})
     if (state.status !== 'done') return
-    expect(state.outcomes.all.calibration).toMatchObject(HELD)
-    expect(state.outcomes.all.plans.get('d2')?.get('topics')?.tags[0]?.concept).toBe('b')
+    expect(state.outcome.calibration).toMatchObject(HELD)
+    expect(
+      state.outcome.selections.reevaluate['every-field'].get('d2')?.get('topics')?.tags[0]?.concept,
+    ).toBe('b')
   })
 
   it('reports progress, one search at a time', async () => {
@@ -556,23 +564,23 @@ function gatedStaging(port: ReturnType<typeof createFakeDataPort>) {
   }
 }
 
-describe('applying a run (D7, D26, D27)', () => {
+describe('applying a run (D7, D27, D30)', () => {
   it("stages the chosen option's changes into a new release, and keeps the results to apply again", async () => {
     const fake = createFakeDataPort(corpus())
     const {p, done} = await finishedRun(fake)
-    await act(() => p.read().apply({matches: 'all', release: {title: 'Auto Tag: Subjects'}}))
+    await act(() => p.read().apply({...DEFAULTS, release: {title: 'Auto Tag: Subjects'}}))
 
     expect(fake.stagings).toHaveLength(1)
     const [staging] = fake.stagings
     expect(staging.release).toMatch(/^r[0-9A-Za-z]{8}$/)
     expect(staging.create).toEqual({title: 'Auto Tag: Subjects'})
-    expect(staging.changes).toEqual(tagChanges(done.outcomes.all))
+    expect(staging.changes).toEqual(tagChanges(done.outcome.selections.reevaluate['every-field']))
     expect(staging.specs).toEqual(specs)
     expect(p.read().state).toMatchObject({
       status: 'done',
-      outcomes: done.outcomes,
+      outcome: done.outcome,
       applied: {
-        matches: 'all',
+        ...DEFAULTS,
         release: staging.release,
         staged: staging.changes.map((c) => c.document),
         failed: [],
@@ -581,9 +589,46 @@ describe('applying a run (D7, D26, D27)', () => {
     })
 
     // Again, strong matches only, into the release it just made.
-    await act(() => p.read().apply({matches: 'strong', release: {id: staging.release}}))
+    await act(() =>
+      p.read().apply({
+        existingTags: 'reevaluate',
+        matches: 'strong',
+        release: {id: staging.release},
+      }),
+    )
     expect(fake.stagings[1]).toMatchObject({release: staging.release, create: undefined})
-    expect(fake.stagings[1].changes).toEqual(tagChanges(done.outcomes.strong))
+    expect(fake.stagings[1].changes).toEqual(tagChanges(done.outcome.selections.reevaluate.strong))
+  })
+
+  it('stages under the existing-tags choice made when applying', async () => {
+    // d1 holds c, weak, in a field with room for one tag; a is strong on d1, and b on d2.
+    const fake = createFakeDataPort(
+      corpus({
+        records: current(),
+        runDocuments: [
+          {...doc('d1'), fields: [{field: 'topics', existing: ['c'], limit: 1}]},
+          doc('d2'),
+        ],
+      }),
+    )
+    const {p} = await finishedRun(fake)
+    await act(() =>
+      p.read().apply({
+        existingTags: 'keep',
+        matches: 'every-field',
+        release: {title: 'Auto Tag: Subjects'},
+      }),
+    )
+    expect(fake.stagings[0].changes).toEqual([
+      {document: 'd2', fields: [{field: 'topics', add: ['b'], remove: []}]},
+    ])
+    expect(p.read().state).toMatchObject({applied: {existingTags: 'keep'}})
+
+    await act(() => p.read().apply({...DEFAULTS, release: {id: fake.stagings[0].release}}))
+    expect(fake.stagings[1].changes).toEqual([
+      {document: 'd1', fields: [{field: 'topics', add: ['a'], remove: ['c']}]},
+      {document: 'd2', fields: [{field: 'topics', add: ['b'], remove: []}]},
+    ])
   })
 
   it('creates no release when the option changes nothing, and says so', async () => {
@@ -598,12 +643,12 @@ describe('applying a run (D7, D26, D27)', () => {
       }),
     )
     const {p} = await finishedRun(fake)
-    await act(() => p.read().apply({matches: 'all', release: {title: 'Auto Tag: Subjects'}}))
+    await act(() => p.read().apply({...DEFAULTS, release: {title: 'Auto Tag: Subjects'}}))
 
     expect(fake.stagings).toEqual([])
     expect(p.read().state).toMatchObject({
       status: 'done',
-      applied: {matches: 'all', release: null, staged: [], failed: [], error: null},
+      applied: {...DEFAULTS, release: null, staged: [], failed: [], error: null},
     })
     expect(await screen.findByText('This option changes no documents.')).toBeInTheDocument()
   })
@@ -623,12 +668,12 @@ describe('applying a run (D7, D26, D27)', () => {
     await act(() => p.read().start())
     let applying!: Promise<void>
     act(() => {
-      applying = p.read().apply({matches: 'all', release: {id: 'rExisting'}})
+      applying = p.read().apply({...DEFAULTS, release: {id: 'rExisting'}})
     })
     await waitFor(() => expect(p.read().state.status).toBe('staging'))
     expect(p.read().state).toMatchObject({
       status: 'staging',
-      matches: 'all',
+      ...DEFAULTS,
       release: 'rExisting',
       progress: {done: 1, total: 2},
     })
@@ -648,12 +693,12 @@ describe('applying a run (D7, D26, D27)', () => {
     const error = Object.assign(new Error('Forbidden'), {statusCode: 403})
     const port: TaxonomyDataPort = {...fake, useStageToRelease: () => () => Promise.reject(error)}
     const {p, done} = await finishedRun(port)
-    await act(() => p.read().apply({matches: 'all', release: {title: 'Auto Tag: Subjects'}}))
+    await act(() => p.read().apply({...DEFAULTS, release: {title: 'Auto Tag: Subjects'}}))
 
     expect(p.read().state).toMatchObject({
       status: 'done',
-      outcomes: done.outcomes,
-      applied: {matches: 'all', staged: [], failed: [], error},
+      outcome: done.outcome,
+      applied: {...DEFAULTS, staged: [], failed: [], error},
     })
     const toast = (await screen.findByText('Nothing was staged. Forbidden')).closest(
       '[data-ui="Toast"]',
@@ -673,7 +718,7 @@ describe('applying a run (D7, D26, D27)', () => {
         }),
     }
     const {p} = await finishedRun(port)
-    await act(() => p.read().apply({matches: 'all', release: {id: 'rExisting'}}))
+    await act(() => p.read().apply({...DEFAULTS, release: {id: 'rExisting'}}))
 
     expect(p.read().state).toMatchObject({
       applied: {staged: ['d2'], failed: [{document: 'd1', error}], error: null},
@@ -690,7 +735,7 @@ describe('applying a run (D7, D26, D27)', () => {
       </Studio>,
     )
     await act(() => p.read().prepare(choices))
-    await act(() => p.read().apply({matches: 'all', release: {id: 'rExisting'}}))
+    await act(() => p.read().apply({...DEFAULTS, release: {id: 'rExisting'}}))
     expect(fake.stagings).toEqual([])
     expect(p.read().state.status).toBe('ready')
   })

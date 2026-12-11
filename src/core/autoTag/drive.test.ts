@@ -13,7 +13,7 @@ import {
   type RunInput,
 } from './run'
 import type {ForwardScores} from './search'
-import {DEFAULT_SELECTION_OPTIONS, DEFAULT_SELECTION_RULES} from './selection'
+import {DEFAULT_SELECTION_RULES} from './selection'
 import type {ChunkScore} from './shortlist'
 
 const concept = (id: string): RunConcept => ({
@@ -232,14 +232,12 @@ describe('driveRun', () => {
     const plan = planRun(run)
     const driven = await driveRun(run, plan, searchers().fns)
     if (driven.status !== 'complete') throw new Error(driven.status)
-    const outcome = assembleRun(
-      {...run, options: DEFAULT_SELECTION_OPTIONS, now: 't1'},
-      plan,
-      driven.results,
-    )
+    const outcome = assembleRun({...run, now: 't1'}, plan, driven.results)
     expect(outcome.skipped).toEqual([])
     expect(outcome.calibration.floor).toBe(5.5)
     expect(outcome.mutations.length).toBeGreaterThan(0)
-    expect(outcome.plans.get('d1')?.get('topics')?.tags[0]?.concept).toBe('a')
+    expect(
+      outcome.selections.reevaluate['every-field'].get('d1')?.get('topics')?.tags[0]?.concept,
+    ).toBe('a')
   })
 })

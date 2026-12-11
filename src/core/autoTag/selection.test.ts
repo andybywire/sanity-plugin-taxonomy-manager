@@ -296,8 +296,8 @@ describe('selectionRulesProblems', () => {
 })
 
 describe('DEFAULT_SELECTION_OPTIONS', () => {
-  it('re-evaluates existing tags and takes any match', () => {
-    expect(DEFAULT_SELECTION_OPTIONS).toEqual({existingTags: 'reevaluate', matches: 'any'})
+  it('re-evaluates existing tags and tags every field', () => {
+    expect(DEFAULT_SELECTION_OPTIONS).toEqual({existingTags: 'reevaluate', matches: 'every-field'})
     expect(Object.isFrozen(DEFAULT_SELECTION_OPTIONS)).toBe(true)
   })
 })
@@ -597,6 +597,37 @@ describe('planField', () => {
       )
       expect(none.tags).toEqual([])
     })
+
+    it("fills the band slots with 'strong-and-good', but adds no minimum tag", () => {
+      const strongAndGood = options({matches: 'strong-and-good'})
+      const some = planField(
+        [candidate('A', 0.6), candidate('B', 0.5), candidate('C', 0.3)],
+        context(),
+        field(),
+        DEFAULT_SELECTION_RULES,
+        strongAndGood,
+      )
+      expect(outcome(some).tags).toEqual(['A:added:band 1', 'B:added:band 1'])
+
+      const none = planField(
+        [candidate('C', 0.3)],
+        context(),
+        field(),
+        DEFAULT_SELECTION_RULES,
+        strongAndGood,
+      )
+      expect(none.tags).toEqual([])
+    })
+
+    it("tops a field up to the minimum with 'every-field' alone", () => {
+      const candidates = [candidate('C', 0.3), candidate('D', 0.2)]
+      const topUp = rules({minimum: 2})
+      const plan = (matches: SelectionOptions['matches']) =>
+        outcome(planField(candidates, context(), field(), topUp, options({matches}))).tags
+      expect(plan('every-field')).toEqual(['C:added:minimum', 'D:added:minimum'])
+      expect(plan('strong-and-good')).toEqual([])
+      expect(plan('strong')).toEqual([])
+    })
   })
 
   describe('a single-reference field (limit 1)', () => {
@@ -633,7 +664,7 @@ describe('planField', () => {
       expect(outcome(plan).tags).toEqual(['E:kept:existing'])
     })
 
-    it("tags an empty field with its best match with 'any', but not with 'strong'", () => {
+    it("tags an empty field with its best match with 'every-field' only", () => {
       const candidates = [candidate('A', 0.3)]
       expect(outcome(planField(candidates, context(), single())).tags).toEqual(['A:added:minimum'])
       expect(
@@ -643,6 +674,15 @@ describe('planField', () => {
           single(),
           DEFAULT_SELECTION_RULES,
           options({matches: 'strong'}),
+        ).tags,
+      ).toEqual([])
+      expect(
+        planField(
+          candidates,
+          context(),
+          single(),
+          DEFAULT_SELECTION_RULES,
+          options({matches: 'strong-and-good'}),
         ).tags,
       ).toEqual([])
     })

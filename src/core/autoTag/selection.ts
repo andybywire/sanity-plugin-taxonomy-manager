@@ -123,29 +123,46 @@ export const DEFAULT_SELECTION_RULES: Readonly<SelectionRules> = Object.freeze({
 })
 
 /**
- * The choices made for one run, for every field it tags (D13). On a
- * single-reference field they are the direction's two options: whether to
- * replace the held term, and whether to apply only a strong match or tag every
- * field.
+ * What happens to a field's existing tags.
+ *
+ * - `reevaluate`: existing tags that aren't sticky can be bumped by stronger
+ *   matches, or replaced by their narrower concept.
+ * - `keep`: every existing tag stays; new tags only fill free room.
  */
-export type SelectionOptions = {
-  /**
-   * - `reevaluate`: existing tags that aren't sticky can be bumped by stronger
-   *   matches, or replaced by their narrower concept.
-   * - `keep`: every existing tag stays; new tags only fill free room.
-   */
-  existingTags: 'reevaluate' | 'keep'
-  /**
-   * - `any`: a match in any band, and the minimum tag for a field left short.
-   * - `strong`: only matches at or above the highest band's minimum, and no
-   *   minimum tag.
-   */
-  matches: 'any' | 'strong'
-}
+export type ExistingTags = 'reevaluate' | 'keep'
+
+/**
+ * Which matches a field takes (D30, superseding D26's two). Candidates are
+ * ranked by score, so strong matches come first in every option.
+ *
+ * - `strong`: only matches at or above the highest band's minimum. No minimum
+ *   tag, so slots may stay empty.
+ * - `strong-and-good`: a match in any band. No minimum tag.
+ * - `every-field`: a match in any band, then the best of what is left tops a
+ *   field up to the rules' minimum, however weak.
+ */
+export type Matches = 'strong' | 'strong-and-good' | 'every-field'
+
+/** Every existing-tags choice, in the panel's order. */
+export const EXISTING_TAGS: readonly ExistingTags[] = Object.freeze(['reevaluate', 'keep'])
+
+/** Every matches option, in the panel's order. */
+export const MATCHES: readonly Matches[] = Object.freeze([
+  'strong',
+  'strong-and-good',
+  'every-field',
+])
+
+/**
+ * The choices for every field a run tags (D13, D30), both made when staging.
+ * On a single-reference field they decide whether to replace the held term,
+ * and whether an empty field gets its best match however weak.
+ */
+export type SelectionOptions = {existingTags: ExistingTags; matches: Matches}
 
 export const DEFAULT_SELECTION_OPTIONS: Readonly<SelectionOptions> = Object.freeze({
   existingTags: 'reevaluate',
-  matches: 'any',
+  matches: 'every-field',
 })
 
 /** A candidate concept's anchored score for one document. */
@@ -324,8 +341,8 @@ type Entry = {concept: string; score: number; existing: boolean}
  *    ahead of it. Existing tags ranked below the candidates that took the room
  *    are removed, weakest first, but never more of them than candidates were
  *    added, so a field already over its limit is reported, not trimmed.
- * 5. **The minimum** tops up a field left short, unless only strong matches
- *    are wanted.
+ * 5. **The minimum** tops up a field left short, with `every-field` matches
+ *    alone.
  *
  * Ties keep the order given, existing tags ahead of candidates.
  *
@@ -366,6 +383,7 @@ export function planField(
   const limit = field.limit ?? slots.length
   const strongMin = Math.max(...rules.bands.map((band) => band.min))
   const strongOnly = options.matches === 'strong'
+  const topUp = options.matches === 'every-field'
 
   const isBroaderOf = (broader: string, narrower: string) =>
     context.broaderOf.get(narrower)?.includes(broader) ?? false
@@ -464,7 +482,7 @@ export function planField(
     ...added.map((e) => e.concept),
   ]
   const minimumTags: Entry[] = []
-  if (!strongOnly) {
+  if (topUp) {
     for (const entry of newcomers.slice().sort((a, b) => b.score - a.score)) {
       if (tagged.length >= rules.minimum || tagged.length >= limit) break
       if (tagged.some((t) => t === entry.concept || beside(t, entry.concept))) continue

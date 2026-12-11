@@ -58,7 +58,6 @@ import {
 } from '../../../src/core/autoTag/runQueries'
 import {forwardScoresFrom, forwardSearch} from '../../../src/core/autoTag/search'
 import {
-  DEFAULT_SELECTION_OPTIONS,
   DEFAULT_SELECTION_RULES,
   isCandidateConcept,
   type Tag,
@@ -359,18 +358,16 @@ async function checkAgainstEvidence() {
     console.log('Something changed since the pass, so the tags are not compared.')
     return
   }
-  const outcome = assembleRun(
-    {...input, options: DEFAULT_SELECTION_OPTIONS, now: new Date().toISOString()},
-    plan,
-    {forward: new Map()},
-  )
+  const outcome = assembleRun({...input, now: new Date().toISOString()}, plan, {forward: new Map()})
   const evidence = JSON.parse(readFileSync(EVIDENCE, 'utf8')) as {
     docs: {_id: string; tags: {concept: string; slot: string; score: number}[]}[]
   }
+  // The first pass tagged empty fields with every-field matches; existing tags don't come in.
+  const selection = outcome.selections.reevaluate['every-field']
   let same = 0
   const differences: string[] = []
   for (const doc of evidence.docs) {
-    const planned = (outcome.plans.get(doc._id)?.get('themes')?.tags ?? []).map((t) => ({
+    const planned = (selection.get(doc._id)?.get('themes')?.tags ?? []).map((t) => ({
       concept: t.concept,
       slot: t.slot.kind === 'band' ? `band ${t.slot.band}` : t.slot.kind,
       score: t.score === null ? null : Math.round(t.score * 1e4) / 1e4,

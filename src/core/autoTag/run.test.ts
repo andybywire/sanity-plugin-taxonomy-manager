@@ -12,9 +12,10 @@ import {
   type RunConcept,
   type RunDocument,
   type RunInput,
+  type RunOutcome,
 } from './run'
 import type {ForwardScores} from './search'
-import {DEFAULT_SELECTION_OPTIONS, DEFAULT_SELECTION_RULES} from './selection'
+import {DEFAULT_SELECTION_RULES, EXISTING_TAGS, MATCHES, type FieldPlan} from './selection'
 
 /** A leaf concept, with a definition so its query text is more than its label. */
 const concept = (id: string, over: Partial<RunConcept> = {}): RunConcept => ({
@@ -251,11 +252,11 @@ const results = (byConcept: Record<string, [number, Record<string, number>]>) =>
 })
 
 const assemble = (run: RunInput, forward: Record<string, [number, Record<string, number>]>) =>
-  assembleRun(
-    {...run, options: DEFAULT_SELECTION_OPTIONS, now: 't1'},
-    planRun(run),
-    results(forward),
-  )
+  assembleRun({...run, now: 't1'}, planRun(run), results(forward))
+
+/** A field's plan under the default choices: re-evaluate, every field. */
+const planned = (outcome: RunOutcome, document: string, field = 'topics'): FieldPlan | undefined =>
+  outcome.selections.reevaluate['every-field'].get(document)?.get(field)
 
 describe('assembleRun', () => {
   it('calibrates a full pass from its own matrix, and plans every field from it', () => {
@@ -267,7 +268,7 @@ describe('assembleRun', () => {
     expect(outcome.calibration.floor).toBe(5.2)
     expect(outcome.drift).toBeNull()
     expect(outcome.skipped).toEqual([])
-    const d1 = outcome.plans.get('d1')?.get('topics')
+    const d1 = planned(outcome, 'd1')
     expect(d1?.tags[0]).toMatchObject({concept: 'a', status: 'added'})
   })
 
@@ -285,20 +286,11 @@ describe('assembleRun', () => {
 
   it('plans from stored scores alone when nothing changed, and writes nothing', () => {
     const run = input({calibration: HELD, records: currentRecords()})
-    const outcome = assembleRun(
-      {...run, options: DEFAULT_SELECTION_OPTIONS, now: 't1'},
-      planRun(run),
-      {forward: new Map()},
-    )
+    const outcome = assembleRun({...run, now: 't1'}, planRun(run), {forward: new Map()})
     expect(outcome.calibration).toBe(HELD)
     expect(outcome.mutations).toEqual([])
     // d2: b scores 0.75 on the held floor of 5, a 0.25.
-    expect(
-      outcome.plans
-        .get('d2')
-        ?.get('topics')
-        ?.tags.map((t) => t.concept),
-    ).toEqual(['b'])
+    expect(planned(outcome, 'd2')?.tags.map((t) => t.concept)).toEqual(['b'])
   })
 
   it("uses an edited document's fresh scores, not its stale ones, and rewrites only those", () => {
@@ -312,7 +304,7 @@ describe('assembleRun', () => {
       b: [9, {d1: 5.5}],
       c: [9, {d1: 8}],
     })
-    expect(outcome.plans.get('d1')?.get('topics')?.tags[0].concept).toBe('c')
+    expect(planned(outcome, 'd1')?.tags[0].concept).toBe('c')
     const patched = outcome.mutations.flatMap((m) => ('patch' in m && m.patch.set ? [m.patch] : []))
     const scoresOfA = patched.find((p) => p.id === 'autoTag.a')?.set?.scores as {doc: string}[]
     // d1 replaced with its fresh score; d2 kept as it was.
@@ -324,22 +316,41 @@ describe('assembleRun', () => {
     ).toBe(false)
   })
 
-  // D26: the panel assembles once per matches option and writes the records once.
-  it('writes the same records whichever matches option it plans with', () => {
-    const run = input()
-    const forward = {
-      a: [9, {d1: 8, d2: 6}],
-      b: [9, {d1: 6, d2: 8}],
-      c: [9, {d1: 5.5, d2: 5.5}],
-    } as Record<string, [number, Record<string, number>]>
-    const withMatches = (matches: 'any' | 'strong') =>
-      assembleRun(
-        {...run, options: {existingTags: 'reevaluate', matches}, now: 't1'},
-        planRun(run),
-        results(forward),
-      )
-    expect(withMatches('strong').mutations).toEqual(withMatches('any').mutations)
-    expect(withMatches('strong').mutations.length).toBeGreaterThan(0)
+  // D30: both staging choices are made after the run, from the same scores.
+  it('selects every field under each combination of the staging choices', () => {
+    // On the held floor of 5 with self-matches of 9: a is strong on d1 (0.75),
+    // good on d2 (0.5) and weak on d3 (0.15); b and c are weak everywhere.
+    // d1 holds c, and has room for one tag.
+    const run = input({
+      calibration: HELD,
+      records: [
+        recorded(A, 9, {d1: 8, d2: 7, d3: 5.6}),
+        recorded(B, 9, {d1: 6, d2: 5.4, d3: 5.4}),
+        recorded(C, 9, {d1: 5.5, d2: 5.2, d3: 5.2}),
+      ],
+      documents: [
+        doc('d1', {fields: [{field: 'topics', existing: ['c'], limit: 1}]}),
+        doc('d2'),
+        doc('d3'),
+      ],
+    })
+    const outcome = assembleRun({...run, now: 't1'}, planRun(run), {forward: new Map()})
+    const table = EXISTING_TAGS.flatMap((existingTags) =>
+      MATCHES.map((matches) => {
+        const selection = outcome.selections[existingTags][matches]
+        const tags = (d: string) =>
+          (selection.get(d)?.get('topics')?.tags ?? []).map((t) => t.concept).join(',')
+        return `${existingTags} ${matches}: d1 ${tags('d1')}; d2 ${tags('d2')}; d3 ${tags('d3')}`
+      }),
+    )
+    expect(table).toEqual([
+      'reevaluate strong: d1 a; d2 ; d3 ',
+      'reevaluate strong-and-good: d1 a; d2 a; d3 ',
+      'reevaluate every-field: d1 a; d2 a; d3 a',
+      'keep strong: d1 c; d2 ; d3 ',
+      'keep strong-and-good: d1 c; d2 a; d3 ',
+      'keep every-field: d1 c; d2 a; d3 a',
+    ])
   })
 
   it("feeds each field's marks and limit to selection", () => {
@@ -350,18 +361,11 @@ describe('assembleRun', () => {
       records,
       documents: [doc('d1', {fields: [{field: 'topics', existing: ['c'], limit: 1}]}), doc('d2')],
     })
-    const outcome = assembleRun(
-      {...run, options: DEFAULT_SELECTION_OPTIONS, now: 't1'},
-      planRun(run),
-      {forward: new Map()},
-    )
+    const outcome = assembleRun({...run, now: 't1'}, planRun(run), {forward: new Map()})
     // c is sticky and the field holds one tag, so a's strong match can't take its place.
-    expect(
-      outcome.plans
-        .get('d1')
-        ?.get('topics')
-        ?.tags.map((t) => [t.concept, t.slot.kind]),
-    ).toEqual([['c', 'sticky']])
+    expect(planned(outcome, 'd1')?.tags.map((t) => [t.concept, t.slot.kind])).toEqual([
+      ['c', 'sticky'],
+    ])
   })
 
   it('skips a concept with no self-match, and says so', () => {

@@ -27,6 +27,11 @@
  * those; other concepts' entries aren't evicted, so a document can briefly
  * hold one more, until the next full pass.
  *
+ * **Every field is selected under each combination of the staging choices,**
+ * existing tags and matches (D30), from the same scores. The choices change
+ * only selection, never what is searched or what the records hold, so a run is
+ * scored once and both choices are made after it.
+ *
  * The estimate is an upper bound, and a run over the cap is refused (Andy,
  * 2026-12-07): `planRun` reports it, and the caller doesn't start.
  *
@@ -48,11 +53,15 @@ import {
 import {anchored} from './scale'
 import type {ForwardScores} from './search'
 import {
+  EXISTING_TAGS,
   isCandidateConcept,
+  MATCHES,
   planField,
   type Candidate,
+  type ExistingTags,
   type FieldPlan,
-  type SelectionOptions,
+  type FieldState,
+  type Matches,
   type SelectionRules,
 } from './selection'
 import {forwardConcepts, shortlistConcepts, type ChunkScore} from './shortlist'
@@ -299,6 +308,12 @@ export type RunResults = {
   forward: ReadonlyMap<string, ForwardScores>
 }
 
+/** Each document's fields' plans, by document and field: a run's tags under one set of choices. */
+export type RunSelection = Map<string, Map<string, FieldPlan>>
+
+/** A run's selection under every combination of the staging choices (D30). */
+export type RunSelections = Record<ExistingTags, Record<Matches, RunSelection>>
+
 export type RunOutcome = {
   /** The calibration the run tagged with: new on a full pass, held otherwise. */
   calibration: Calibration
@@ -308,8 +323,8 @@ export type RunOutcome = {
    * otherwise.
    */
   drift: number[] | null
-  /** Each document's fields' plans, by document and field. */
-  plans: Map<string, Map<string, FieldPlan>>
+  /** Every field's plan, under each combination of the staging choices. */
+  selections: RunSelections
   /** The record writes, for `useWriteRecords`. Empty when nothing was searched. */
   mutations: RecordMutation[]
   /** Candidates left out for lack of a self-match, as a concept not yet embedded is. */
@@ -318,13 +333,15 @@ export type RunOutcome = {
 
 /**
  * #### Assemble Run
- * A run's outcome, from its plan and its searches' answers.
+ * A run's outcome, from its plan and its searches' answers: the scores
+ * assembled once, then every field selected under each combination of the
+ * staging choices.
  *
  * @throws Error when the plan didn't calibrate and there's no calibration to
  *   hold, which `planRun` never plans
  */
 export function assembleRun(
-  input: RunInput & {options: SelectionOptions; now: string},
+  input: RunInput & {now: string},
   plan: RunPlan,
   results: RunResults,
 ): RunOutcome {
@@ -380,8 +397,9 @@ export function assembleRun(
   const anchorable = scored.filter((c) => (selves.get(c.id) as number) > calibration.floor)
   for (const concept of scored) if (!anchorable.includes(concept)) skipped.push(concept.id)
 
-  const broaderOf = new Map(input.concepts.map((c) => [c.id, c.broader]))
-  const plans = new Map<string, Map<string, FieldPlan>>()
+  // Each document's candidates and fields, once: selection runs over them per set of choices.
+  const pools = new Map<string, Candidate[]>()
+  const fieldStates = new Map<string, Map<string, FieldState>>()
   const topConcepts = new Map<string, Set<string>>()
   for (const document of input.documents) {
     const pool: Candidate[] = anchorable.flatMap((concept) => {
@@ -400,27 +418,46 @@ export function assembleRun(
       document.id,
       new Set(ranked.slice(0, RETAINED_PER_DOCUMENT).map((c) => c.concept)),
     )
-    const fields = new Map<string, FieldPlan>()
-    for (const field of document.fields) {
-      const marks = fieldMarks(input.records, document.id, field.field)
-      fields.set(
-        field.field,
-        planField(
-          pool,
-          {broaderOf},
-          {
+    pools.set(document.id, pool)
+    fieldStates.set(
+      document.id,
+      new Map(
+        document.fields.map((field) => {
+          const marks = fieldMarks(input.records, document.id, field.field)
+          const state: FieldState = {
             existing: field.existing,
             sticky: marks.sticky,
             excluded: marks.excluded,
             limit: field.limit,
-          },
-          rules,
-          input.options,
-        ),
-      )
-    }
-    plans.set(document.id, fields)
+          }
+          return [field.field, state]
+        }),
+      ),
+    )
   }
+
+  const broaderOf = new Map(input.concepts.map((c) => [c.id, c.broader]))
+  const select = (existingTags: ExistingTags, matches: Matches): RunSelection =>
+    new Map(
+      input.documents.map((document) => [
+        document.id,
+        new Map(
+          [...(fieldStates.get(document.id) ?? [])].map(([field, state]) => [
+            field,
+            planField(pools.get(document.id) ?? [], {broaderOf}, state, rules, {
+              existingTags,
+              matches,
+            }),
+          ]),
+        ),
+      ]),
+    )
+  const selections = Object.fromEntries(
+    EXISTING_TAGS.map((existingTags) => [
+      existingTags,
+      Object.fromEntries(MATCHES.map((matches) => [matches, select(existingTags, matches)])),
+    ]),
+  ) as RunSelections
 
   // The records: each searched concept's kept scores, over the documents it was searched for.
   const mutations: RecordMutation[] = []
@@ -445,5 +482,5 @@ export function assembleRun(
   }
   if (plan.calibrate) mutations.push(...calibrationWrite(input.scheme, calibration, input.now))
 
-  return {calibration, drift, plans, mutations, skipped}
+  return {calibration, drift, selections, mutations, skipped}
 }

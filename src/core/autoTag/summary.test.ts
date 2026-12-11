@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest'
 
 import type {Calibration} from './calibration'
-import type {RunOutcome} from './run'
+import type {RunOutcome, RunSelection} from './run'
 import {DEFAULT_SELECTION_RULES, type FieldPlan, type FieldTag} from './selection'
 import {summarizeRun} from './summary'
 
@@ -22,81 +22,117 @@ const added = (concept: string, score: number, band: number): FieldTag => ({
   status: 'added',
 })
 
-function outcome(
-  plans: Record<string, Record<string, FieldPlan>>,
-  skipped: string[] = [],
-): RunOutcome {
-  return {
-    calibration: CALIBRATION,
-    drift: null,
-    plans: new Map(
-      Object.entries(plans).map(([doc, fields]) => [doc, new Map(Object.entries(fields))]),
-    ),
-    mutations: [],
-    skipped,
-  }
-}
+const selection = (plans: Record<string, Record<string, FieldPlan>>): RunSelection =>
+  new Map(Object.entries(plans).map(([doc, fields]) => [doc, new Map(Object.entries(fields))]))
 
 const kept: FieldTag = {concept: 'x', score: null, slot: {kind: 'existing'}, status: 'kept'}
+const sticky: FieldTag = {concept: 's', score: 0.3, slot: {kind: 'sticky'}, status: 'kept'}
 const bumped = {concept: 'y', score: 0.2, reason: 'field-full' as const, by: 'a'}
+const besideSticky = {concept: 'p', score: 0.5, reason: 'specificity' as const, by: 's'}
 
-/** All matches: d1 gains two and loses one, d2 gets its minimum tag, d3 keeps what it has. */
-const all = outcome(
-  {
-    d1: {
-      topics: {
-        tags: [kept, added('a', 0.52, 2), added('b', 0.42, 1)],
-        removed: [bumped],
-        overLimit: false,
-      },
-    },
-    d2: {
-      topics: {
-        tags: [{concept: 'c', score: 0.3, slot: {kind: 'minimum'}, status: 'added'}],
-        removed: [],
-        overLimit: false,
-      },
-    },
-    d3: {
-      topics: {
-        tags: [{concept: 'b', score: 0.42, slot: {kind: 'band', band: 1}, status: 'kept'}],
-        removed: [],
-        overLimit: false,
-      },
+/** d3 keeps the tag it has; d4 loses the broader tag beside its sticky one, and gains nothing. */
+const d3: Record<string, FieldPlan> = {
+  topics: {
+    tags: [{concept: 'b', score: 0.42, slot: {kind: 'band', band: 1}, status: 'kept'}],
+    removed: [],
+    overLimit: false,
+  },
+}
+const d4: Record<string, FieldPlan> = {
+  topics: {tags: [sticky], removed: [besideSticky], overLimit: false},
+}
+
+/** Every field: d1 gains two and loses one, and d2 gets its minimum tag. */
+const EVERY_FIELD = selection({
+  d1: {
+    topics: {
+      tags: [kept, added('a', 0.52, 2), added('b', 0.42, 1)],
+      removed: [bumped],
+      overLimit: false,
     },
   },
-  ['e'],
-)
-
-/** Strong matches only: d1 gains one, and nothing else changes. */
-const strong = outcome(
-  {
-    d1: {topics: {tags: [kept, added('a', 0.52, 2)], removed: [bumped], overLimit: false}},
-    d2: {topics: {tags: [], removed: [], overLimit: false}},
-    d3: {
-      topics: {
-        tags: [{concept: 'b', score: 0.42, slot: {kind: 'existing'}, status: 'kept'}],
-        removed: [],
-        overLimit: false,
-      },
+  d2: {
+    topics: {
+      tags: [{concept: 'c', score: 0.3, slot: {kind: 'minimum'}, status: 'added'}],
+      removed: [],
+      overLimit: false,
     },
   },
-  ['e'],
-)
+  d3,
+  d4,
+})
+
+/** Strong only: d1 gains one and loses one, and d2 is left empty. */
+const STRONG = selection({
+  d1: {topics: {tags: [kept, added('a', 0.52, 2)], removed: [bumped], overLimit: false}},
+  d2: {topics: {tags: [], removed: [], overLimit: false}},
+  d3,
+  d4,
+})
+
+/** Nothing changes. */
+const UNCHANGED = selection({
+  d1: {topics: {tags: [kept], removed: [], overLimit: false}},
+  d2: {topics: {tags: [], removed: [], overLimit: false}},
+  d3,
+  d4: {topics: {tags: [sticky], removed: [], overLimit: false}},
+})
+
+const outcome: RunOutcome = {
+  calibration: CALIBRATION,
+  drift: null,
+  selections: {
+    reevaluate: {strong: STRONG, 'strong-and-good': UNCHANGED, 'every-field': EVERY_FIELD},
+    keep: {strong: UNCHANGED, 'strong-and-good': UNCHANGED, 'every-field': UNCHANGED},
+  },
+  mutations: [],
+  skipped: ['e'],
+}
 
 const summary = () =>
-  summarizeRun(
-    {strong, all},
-    {candidates: ['a', 'b', 'c', 'd', 'e'], rules: DEFAULT_SELECTION_RULES},
-  )
-
-describe('summarizeRun', () => {
-  it('counts what applying each option would do: tags added, documents changed, tags replaced', () => {
-    expect(summary().all).toEqual({tagsAdded: 3, documentsChanged: 2, tagsReplaced: 1})
-    expect(summary().strong).toEqual({tagsAdded: 1, documentsChanged: 1, tagsReplaced: 1})
+  summarizeRun(outcome, {
+    candidates: ['a', 'b', 'c', 'd', 'e'],
+    rules: DEFAULT_SELECTION_RULES,
   })
 
-  it("sorts the tags all matches would add by strength, on the run's own calibration", () => {
+describe('summarizeRun', () => {
+  it('counts what staging each combination of the choices would do', () => {
+    expect(summary().counts.reevaluate['every-field']).toEqual({
+      tagsAdded: 3,
+      documentsTagged: 2,
+      documentsChanged: 3,
+      tagsReplaced: 2,
+      fieldsWithoutNewTags: 2,
+      fieldsEmpty: 0,
+    })
+    expect(summary().counts.reevaluate.strong).toEqual({
+      tagsAdded: 1,
+      documentsTagged: 1,
+      documentsChanged: 2,
+      tagsReplaced: 2,
+      fieldsWithoutNewTags: 3,
+      fieldsEmpty: 1,
+    })
+  })
+
+  it('counts each combination from its own selection', () => {
+    const nothing = {
+      tagsAdded: 0,
+      documentsTagged: 0,
+      documentsChanged: 0,
+      tagsReplaced: 0,
+      fieldsWithoutNewTags: 4,
+      fieldsEmpty: 1,
+    }
+    expect(summary().counts.reevaluate['strong-and-good']).toEqual(nothing)
+    expect(summary().counts.keep).toEqual({
+      strong: nothing,
+      'strong-and-good': nothing,
+      'every-field': nothing,
+    })
+  })
+
+  it("sorts the tags every field would add by strength, re-evaluating, on the run's calibration", () => {
     // 0.52 is strong and 0.42 good against this run's 0.5 and 0.4; against the default rules'
     // 0.54 and 0.45, neither would be. Tags kept in place aren't counted.
     expect(summary().tiers).toEqual({strong: 1, good: 1, minimum: 1})
