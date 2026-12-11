@@ -80,9 +80,10 @@ export type SelectedStyle = {
  *
  * The colors come from `color.selectable`, the palette Studio styles those
  * items from. It carries both schemes, so dark mode needs no second set of
- * values. Nothing in `@sanity/ui` consumes `selectable` — no component offers
- * this state — so the behavior is reproduced from the theme rather than
- * imported from Studio.
+ * values. `@sanity/ui` applies `selectable` only to a `Card` rendered as a
+ * button or link, and to `MenuItem` and `TreeItem`. These rows are bleed
+ * `Button`s, which draw a selected state in their own pale pressed colors, so
+ * the behavior is reproduced from the theme.
  *
  * - **The fill is a background only, never a `boxShadow`.** `@sanity/ui`
  *   draws the focus ring with one, and an inline shadow would override it and

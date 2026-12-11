@@ -79,10 +79,13 @@ input components' field writes (the form's own `inputProps.onChange`, never the 
   another version: as a peer spanning Studio 6 and 7, npm installed 7.0.0 beside a Studio 6's own, and
   users' `defineField` output stopped matching `customConceptFields` (#216).
 - **Colors come from the theme, and none of them are where you would guess.** `color.selectable` is
-  the palette Studio styles its current pane items from and **no `@sanity/ui` component consumes it**;
-  `Badge` wraps its children in a `Text` declaring `color: var(--card-fg-color)`, so set the
-  *variable*, not `color`; never set an inline `boxShadow` on a control, which is how the focus ring
-  is drawn; and the space scale is Fibonacci-ish — `paddingTop={5}` is 32px, not 20.
+  the palette Studio styles its current pane items from. `@sanity/ui` applies it only to a `Card`
+  rendered `as="button"` or `as="a"`, and to `MenuItem` and `TreeItem`. The plugin's rows are bleed
+  `Button`s, which draw `selected` in their own pale pressed colors, so `useSelectedStyle` applies
+  the palette by hand. `Badge` wraps its children in a `Text` declaring
+  `color: var(--card-fg-color)`, so set the *variable*, not `color`; never set an inline `boxShadow`
+  on a control, which is how the focus ring is drawn; and the space scale is Fibonacci-ish —
+  `paddingTop={5}` is 32px, not 20.
   [ADR 0006](docs/development/decisions/0006-governance-view.md) has the rest.
 - **`@sanity/ui`'s `Tooltip` renders its content ahead of time, hidden, in a React `<Activity>`.** Tooltip
   text is in the DOM before any hover, so a test must assert it is *visible*, not present; and a clock read

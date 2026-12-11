@@ -279,10 +279,13 @@ column, so toggling the perspective does not slide the tree sideways.
 This is the ADR 0005 trap in its color form: the values are all in the theme, and none of them
 are where you would guess.
 
-- **`color.selectable` is the palette Studio styles its current pane items from, and no
-  `@sanity/ui` component consumes it.** It appears in the type files and never in the runtime JS,
-  so Studio styles those items itself and so must we — reproduce from the theme, do not import.
-  `Button mode="bleed" tone="primary" selected` gives a *pale* fill, not this one.
+- **`color.selectable` is the palette Studio styles its current pane items from.** *Corrected
+  2026-12-10:* this note said no `@sanity/ui` component consumes it. In 4.4.16, a `Card` rendered
+  `as="button"` or `as="a"` takes its hovered, pressed and `selected` colors from
+  `selectable.default`, and `MenuItem` and `TreeItem` read it too. The plugin's rows are bleed
+  `Button`s instead, and `Button mode="bleed" tone="primary" selected` gives a *pale* fill, not
+  this one, because a selected `Button` draws its own pressed colors. So `useSelectedStyle`
+  reproduces the palette from the theme.
 - **`Badge` wraps its children in a `Text` that declares `color: var(--card-fg-color)`.** A
   `color` set on the Badge is overridden before it reaches the glyph. Set the **variable**. The
   same trap `ConceptStatusMarkers` already documented for `Text`, walked into again — and a test
