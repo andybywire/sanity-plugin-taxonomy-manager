@@ -42,6 +42,7 @@ own section has been updated to match.*
 | D28. Applying a run (2026-12-08) | **Applying goes through the run holder** and **a finished run can be applied again**: the other option, or another release |
 | D29. The panel's status data (2026-12-08) | **Read when the panel opens, again after each run or apply, and on refresh**: no listeners |
 | D30. The scheme panel's workflow (2026-12-10) | **Three ordered steps in Figma**, with **three matches options** and **both staging choices made after the run**; **`lastRun` is stored**; **one release at a time**, cleared by deleting it after a confirmation; **read-only fields are skipped** |
+| D31. Both staging choices after the run (2026-12-11) | **`strong`, `strong-and-good` and `every-field`**, with the minimum top-up for `every-field` alone; **a run scores once and selects all six combinations**; **existing tags is chosen when applying**; **step 2's counts read re-evaluate with every field** |
 
 ## Where things stand
 
@@ -1288,6 +1289,61 @@ and behavior.
   be added.
 - **Two tests wait for a go-ahead:** the embeddings status when a concept is added, and a write
   to an anonymous bundle.
+
+### D31. Both staging choices after the run (2026-12-11)
+
+**Decided (Andy, as recommended),** the first engine piece of D30:
+
+- **The matches options are `strong`, `strong-and-good` and `every-field`,** named as the panel
+  names them and kebab-cased like `narrower-wins`. `every-field` is the default. Its minimum
+  top-up is the only change to selection. One `Matches` type replaces selection's
+  `'any' | 'strong'` and the holder's `'strong' | 'all'`.
+- **A run scores once, then selects every combination.** `assembleRun` assembles the scores,
+  calibration and record writes once. It then plans every field under each combination of
+  existing tags and matches. Calling it six times would have scored six times.
+- **Step 2's counts read re-evaluate with every field:** the tiers, the concepts with no
+  matches, and the documents on their minimum tag. Step 2 sits above step 3's choices, so it
+  doesn't change with them.
+- **The summary carries both document counts.** Figma's "16 tags on 15 documents" could mean
+  documents that gain a tag or documents that change, which staging writes. The second includes
+  a document that only loses a tag. The panel picks.
+
+**Built (#235):**
+
+- **`core/autoTag/selection`:** `ExistingTags` and `Matches`, with `EXISTING_TAGS` and `MATCHES`
+  in the panel's order.
+- **`core/autoTag/run`:** a run's outcome holds `selections[existingTags][matches]`. It replaces
+  `plans`, and each document's candidates and field states are worked out once. The records
+  don't depend on the choices, so there is one list of record writes.
+- **The holder:**
+  - `SchemeRunChoices` is now only the fields and `recalibrate`.
+  - `apply` takes `{existingTags, matches, release}`.
+  - The staging state and the applied result carry both choices.
+  - `tagChanges` takes one selection.
+- **`core/autoTag/summary`:** counts for each of the six combinations:
+  - tags added;
+  - documents tagged;
+  - documents changed;
+  - existing tags replaced;
+  - fields with no new tags, Figma's "10 fields get no new tags";
+  - fields left empty.
+- **The fixture scripts** read the default selection. `pass.ts --check` still matches the first
+  pass on 73 of 73 articles, with 0 searches and no record writes.
+
+**Found:**
+
+- **"Every field gets at least one tag" isn't guaranteed.** A field stays empty when every
+  candidate is excluded or sits beside a sticky tag, or when nothing scored for its document.
+  `fieldsEmpty` counts these. Read for the default combination, it is a true count for D30's
+  open "2 documents not tagged". The label is still open.
+- **Figma shows two step-3 cards.** The pane and the draft states still have "Strong matches
+  only" and "All matches". The third card's copy is needed before the panel.
+- **Scoring does more work than it needs to,** and did before this piece. For every
+  concept–document pair it looks up the concept's record, hashes the concept's query text, and
+  scans the record's stored scores. On 73 articles and 36 concepts this costs nothing. At
+  10,000 documents and 100 concepts it is a million hashes. Indexing the records and their
+  scores once would fix it. It is worth a piece if a large scheme feels slow. D26 scored twice;
+  this piece scores once.
 
 ## 4. A short plan of pieces after the first
 

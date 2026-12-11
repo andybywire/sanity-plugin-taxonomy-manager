@@ -21,30 +21,34 @@ import {
   type RunPlan,
 } from '../core/autoTag/run'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
-import type {SelectionOptions} from '../core/autoTag/selection'
+import type {ExistingTags, Matches} from '../core/autoTag/selection'
 import {tagChanges} from '../core/autoTag/stage'
 import {summarizeRun, type RunSummary} from '../core/autoTag/summary'
 import type {StageResult, TaxonomyPerspective} from '../core/ports'
 import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
 
-/** What the user chooses before a run. */
+export type {ExistingTags, Matches}
+
+/**
+ * What the user chooses before a run. Existing tags and matches are chosen
+ * when staging, from the outcome of each (D30).
+ */
 export type SchemeRunChoices = {
   /** The fields being tagged, by document type. */
   specs: readonly RunFieldSpec[]
   /** Re-derive the floor and bands from this pass, rather than hold them (D12). */
   recalibrate: boolean
-  /**
-   * Whether existing tags can be replaced, for every field (D13). Matches are
-   * chosen when staging, from the outcome of each (D26).
-   */
-  existingTags: SelectionOptions['existingTags']
 }
 
-/** Which matches to apply: the strong band only, or every match (D26). */
-export type Matches = 'strong' | 'all'
-
-/** What to apply, and where: an existing release by id, or a new one by title. */
-export type ApplyRequest = {matches: Matches; release: {id: string} | {title: string}}
+/**
+ * What to apply, and where: both staging choices (D30), and an existing
+ * release by id, or a new one by title.
+ */
+export type ApplyRequest = {
+  existingTags: ExistingTags
+  matches: Matches
+  release: {id: string} | {title: string}
+}
 
 /**
  * How applying went. `release` is `null` when nothing changed, so none was
@@ -52,6 +56,7 @@ export type ApplyRequest = {matches: Matches; release: {id: string} | {title: st
  * refused release does.
  */
 export type AppliedResult = {
+  existingTags: ExistingTags
   matches: Matches
   release: string | null
   staged: string[]
@@ -60,15 +65,15 @@ export type AppliedResult = {
 }
 
 /**
- * What a finished run holds: searched, and assembled once per matches option
- * from the same answers (D26), with the counts each would apply.
- * `recordsError` is set when the records couldn't be written: the outcomes
- * still stand, but the next run pays again.
+ * What a finished run holds: searched, with every field selected under each
+ * combination of the staging choices from the same answers (D30), and the
+ * counts each would stage. `recordsError` is set when the records couldn't be
+ * written: the outcome still stands, but the next run pays again.
  */
 type Finished = {
   plan: RunPlan
   spent: number
-  outcomes: {strong: RunOutcome; all: RunOutcome}
+  outcome: RunOutcome
   summary: RunSummary
   recordsError: unknown
 }
@@ -93,6 +98,7 @@ export type SchemeRunState =
   /** Applying: documents staged so far, out of the total. */
   | ({
       status: 'staging'
+      existingTags: ExistingTags
       matches: Matches
       release: string
       progress: {done: number; total: number}
@@ -139,7 +145,6 @@ type Prepared = {
   perspective: TaxonomyPerspective
   input: RunInput
   plan: RunPlan
-  existingTags: SelectionOptions['existingTags']
   specs: readonly RunFieldSpec[]
 }
 
@@ -167,9 +172,10 @@ export const newReleaseId = (): string => `r${releaseSuffix()}`
  * - **Leaving the page asks first,** with the browser's own dialog, while a run
  *   is searching or staging. Studio's own navigation can't be stopped, which is why the
  *   run is held here (D25).
- * - **A finished run can be applied,** strong or all matches, into an existing
- *   release or a new one (D7, D26, D27), and applied again: the outcomes stay.
- *   An option that changes nothing creates no release.
+ * - **A finished run can be applied** under any combination of the staging
+ *   choices, existing tags and matches, into an existing release or a new one
+ *   (D7, D27, D30), and applied again: the outcome stays. Choices that change
+ *   nothing create no release.
  * - **A toast says when a run ends,** and what it spent, and when applying
  *   ends. Its wording is a draft until it's approved with the panel's copy in
  *   Figma.
@@ -249,14 +255,7 @@ export function SchemeRunProvider({
           cap: config.searchCap,
         }
         const plan = planRun(input)
-        prepared.current = {
-          scheme,
-          perspective,
-          input,
-          plan,
-          existingTags: choices.existingTags,
-          specs: choices.specs,
-        }
+        prepared.current = {scheme, perspective, input, plan, specs: choices.specs}
         update({
           scheme,
           perspective,
@@ -307,7 +306,7 @@ export function SchemeRunProvider({
       const ready = prepared.current
       if (!ready || ready.scheme !== scheme || ready.plan.overCap || searching.current) return
       prepared.current = null
-      const {perspective, input, plan, existingTags, specs} = ready
+      const {perspective, input, plan, specs} = ready
       const controller = new AbortController()
       searching.current = controller
       const end = (state: SchemeRunState) => {
@@ -344,24 +343,21 @@ export function SchemeRunProvider({
           end({status: 'failed', spent: driven.spent, error: driven.error})
           return
         }
-        // Both matches options from the same answers: it costs nothing (D26).
-        let outcomes: {strong: RunOutcome; all: RunOutcome}
+        // Every combination of the staging choices from the same answers: it costs nothing (D30).
+        let outcome: RunOutcome
         let summary: RunSummary
         try {
-          const now = new Date().toISOString()
-          const assemble = (matches: SelectionOptions['matches']) =>
-            assembleRun({...input, options: {existingTags, matches}, now}, plan, driven.results)
-          outcomes = {strong: assemble('strong'), all: assemble('any')}
-          summary = summarizeRun(outcomes, {candidates: plan.candidates, rules: input.rules})
+          outcome = assembleRun({...input, now: new Date().toISOString()}, plan, driven.results)
+          summary = summarizeRun(outcome, {candidates: plan.candidates, rules: input.rules})
         } catch (error) {
           end({status: 'failed', spent: driven.spent, error})
           return
         }
-        // Records hold scores, which don't depend on the option: written once.
+        // Records hold scores, which don't depend on the choices: written once.
         let recordsError: unknown = null
-        if (outcomes.all.mutations.length > 0) {
+        if (outcome.mutations.length > 0) {
           try {
-            await writeRecords(outcomes.all.mutations)
+            await writeRecords(outcome.mutations)
           } catch (error) {
             recordsError = error
           }
@@ -371,7 +367,7 @@ export function SchemeRunProvider({
           status: 'done',
           plan,
           spent: driven.spent,
-          outcomes,
+          outcome,
           summary,
           recordsError,
           applied: null,
@@ -432,15 +428,15 @@ export function SchemeRunProvider({
       if (!specs) return
       const {perspective} = held
       const {applied: _previous, status: _status, ...finished} = held.state
-      const {matches} = request
-      const changes = tagChanges(finished.outcomes[matches])
+      const {existingTags, matches} = request
+      const changes = tagChanges(finished.outcome.selections[existingTags][matches])
       const existing = 'id' in request.release ? request.release.id : null
       const finish = (applied: AppliedResult) => {
         update({scheme, perspective, state: {status: 'done', ...finished, applied}})
         announceApplied(applied)
       }
       if (changes.length === 0) {
-        finish({matches, release: existing, staged: [], failed: [], error: null})
+        finish({existingTags, matches, release: existing, staged: [], failed: [], error: null})
         return
       }
       const release = existing ?? newReleaseId()
@@ -451,6 +447,7 @@ export function SchemeRunProvider({
           state: {
             status: 'staging',
             ...finished,
+            existingTags,
             matches,
             release,
             progress: {done, total: changes.length},
@@ -465,9 +462,16 @@ export function SchemeRunProvider({
           specs,
           onProgress: (done) => staging(done),
         })
-        finish({matches, release, staged: result.staged, failed: result.failed, error: null})
+        finish({
+          existingTags,
+          matches,
+          release,
+          staged: result.staged,
+          failed: result.failed,
+          error: null,
+        })
       } catch (error) {
-        finish({matches, release, staged: [], failed: [], error})
+        finish({existingTags, matches, release, staged: [], failed: [], error})
       }
     },
     [announceApplied, stageToRelease, update],

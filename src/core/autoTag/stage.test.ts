@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 
-import type {RunOutcome} from './run'
+import type {RunSelection} from './run'
 import type {FieldPlan} from './selection'
 import {
   fieldKinds,
@@ -21,68 +21,54 @@ const plan = (over: Partial<FieldPlan>): FieldPlan => ({
   ...over,
 })
 
-const outcome: RunOutcome = {
-  calibration: {
-    floor: 5,
-    mins: [0.4, 0.5],
-    shares: [0.15, 0.05],
-    pairs: 9,
-    documents: 3,
-    concepts: 3,
-    thin: true,
-  },
-  drift: null,
-  mutations: [],
-  skipped: [],
-  plans: new Map([
-    [
-      'd1',
-      new Map([
-        [
-          'themes',
-          plan({
-            tags: [
-              {concept: 'c2', score: 0.5, slot: {kind: 'band', band: 2}, status: 'kept'},
-              {concept: 'c3', score: 0.45, slot: {kind: 'band', band: 1}, status: 'added'},
-            ],
-            removed: [{concept: 'c1', score: 0.1, reason: 'field-full', by: 'c3'}],
-          }),
-        ],
-        [
-          'primary',
-          plan({
-            tags: [{concept: 'c2', score: 0.5, slot: {kind: 'band', band: 2}, status: 'kept'}],
-          }),
-        ],
-      ]),
-    ],
-    [
-      'd2',
-      new Map([
-        [
-          'themes',
-          plan({tags: [{concept: 'c2', score: null, slot: {kind: 'existing'}, status: 'kept'}]}),
-        ],
-      ]),
-    ],
-    [
-      'd3',
-      new Map([
-        [
-          'primary',
-          plan({
-            tags: [{concept: 'c5', score: 0.6, slot: {kind: 'band', band: 2}, status: 'added'}],
-            removed: [{concept: 'c4', score: 0.2, reason: 'field-full', by: 'c5'}],
-          }),
-        ],
-      ]),
-    ],
-  ]),
-}
+const selection: RunSelection = new Map([
+  [
+    'd1',
+    new Map([
+      [
+        'themes',
+        plan({
+          tags: [
+            {concept: 'c2', score: 0.5, slot: {kind: 'band', band: 2}, status: 'kept'},
+            {concept: 'c3', score: 0.45, slot: {kind: 'band', band: 1}, status: 'added'},
+          ],
+          removed: [{concept: 'c1', score: 0.1, reason: 'field-full', by: 'c3'}],
+        }),
+      ],
+      [
+        'primary',
+        plan({
+          tags: [{concept: 'c2', score: 0.5, slot: {kind: 'band', band: 2}, status: 'kept'}],
+        }),
+      ],
+    ]),
+  ],
+  [
+    'd2',
+    new Map([
+      [
+        'themes',
+        plan({tags: [{concept: 'c2', score: null, slot: {kind: 'existing'}, status: 'kept'}]}),
+      ],
+    ]),
+  ],
+  [
+    'd3',
+    new Map([
+      [
+        'primary',
+        plan({
+          tags: [{concept: 'c5', score: 0.6, slot: {kind: 'band', band: 2}, status: 'added'}],
+          removed: [{concept: 'c4', score: 0.2, reason: 'field-full', by: 'c5'}],
+        }),
+      ],
+    ]),
+  ],
+])
 
 describe('tagChanges', () => {
   it('lists, per document, only the fields that change: the concepts to add and to remove', () => {
-    expect(tagChanges(outcome)).toEqual([
+    expect(tagChanges(selection)).toEqual([
       {document: 'd1', fields: [{field: 'themes', add: ['c3'], remove: ['c1']}]},
       {document: 'd3', fields: [{field: 'primary', add: ['c5'], remove: ['c4']}]},
     ])

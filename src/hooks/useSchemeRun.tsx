@@ -12,6 +12,7 @@ import type {TaxonomyPerspective} from '../core/ports'
 export type {
   ApplyRequest,
   AppliedResult,
+  ExistingTags,
   Matches,
   SchemeRunChoices,
   SchemeRunState,
@@ -28,8 +29,9 @@ const IDLE: SchemeRunState = {status: 'idle'}
  *   the estimate, or a refusal over the cap.
  * - **`start()` spends,** from a prepared plan within the cap only, and
  *   `cancel()` stops it between searches, writing nothing (D24).
- * - **`apply(request)`** stages a finished run's strong or all matches into a
- *   release, existing or new (D7, D26, D27), and can be called again.
+ * - **`apply(request)`** stages a finished run's tags under the chosen existing
+ *   tags and matches into a release, existing or new (D7, D27, D30), and can
+ *   be called again.
  * - **`busy`** names the other scheme whose run is preparing, searching or
  *   staging.
  *   While it is, this scheme can't prepare: one run at a time.

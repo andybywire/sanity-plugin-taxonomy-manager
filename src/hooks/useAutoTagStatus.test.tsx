@@ -167,9 +167,7 @@ describe('useAutoTagStatus', () => {
         contentFields: ['body'],
       },
     ]
-    await act(() =>
-      result.current.run.prepare({specs, recalibrate: false, existingTags: 'reevaluate'}),
-    )
+    await act(() => result.current.run.prepare({specs, recalibrate: false}))
     await act(() => result.current.run.start())
     await waitFor(() => expect(counted).toHaveBeenCalledTimes(2))
   })

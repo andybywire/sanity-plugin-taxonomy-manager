@@ -118,12 +118,8 @@ if (plan.mode !== 'none') {
   console.error(`The plan is ${plan.mode}, not none. Stopping: this check spends nothing.`)
   process.exit(1)
 }
-const outcome = assembleRun(
-  {...input, options: {existingTags: 'reevaluate', matches: 'any'}, now: new Date().toISOString()},
-  plan,
-  {forward: new Map()},
-)
-const allChanges = tagChanges(outcome)
+const outcome = assembleRun({...input, now: new Date().toISOString()}, plan, {forward: new Map()})
+const allChanges = tagChanges(outcome.selections.reevaluate['every-field'])
 console.log(`All matches would change ${allChanges.length} of ${documents.length} articles.`)
 const changes: DocumentChange[] = allChanges.slice(0, 3)
 if (changes.length === 0) {
