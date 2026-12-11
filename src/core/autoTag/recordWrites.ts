@@ -16,6 +16,7 @@
  * - **A mark** is replaced by its key, one per document and field (D13):
  *   whatever mark was there is unset, then the new one appended.
  * - **A scheme's calibration** is set whole (D12).
+ * - **A scheme's last run** is set whole, by a run that searched (D30).
  *
  * Pure.
  */
@@ -24,9 +25,12 @@ import type {Calibration} from './calibration'
 import {
   emptyConceptRecord,
   emptySchemeRecord,
+  fieldKey,
   markKey,
   recordId,
   type ConceptRecord,
+  type LastRun,
+  type LastRunField,
   type MarkKind,
 } from './records'
 
@@ -103,5 +107,35 @@ export function calibrationWrite(
   return [
     {createIfNotExists: emptySchemeRecord(scheme)},
     {patch: {id: recordId(scheme), set: {calibration: {...calibration, at}}}},
+  ]
+}
+
+/**
+ * #### Last Run Write
+ * A scheme's most recent run, for the panel's "Most recent matches" and its
+ * reset (D30). The caller sends it with the run's records, so the two land
+ * together.
+ *
+ * A run that spent no search writes nothing. A free rebuild spends nothing
+ * and runs again whenever the selection changes, so it mustn't replace the
+ * configuration a reset returns to.
+ *
+ * @param run.fields - the fields the run tagged, such as its `RunFieldSpec`s;
+ *   only their identity is kept, once each
+ */
+export function lastRunWrite(
+  scheme: string,
+  run: {at: string; spent: number; fields: readonly {documentType: string; field: string}[]},
+): RecordMutation[] {
+  if (run.spent === 0) return []
+  const fields = new Map<string, LastRunField>()
+  for (const {documentType, field} of run.fields) {
+    const _key = fieldKey(documentType, field)
+    if (!fields.has(_key)) fields.set(_key, {_key, documentType, field})
+  }
+  const lastRun: LastRun = {at: run.at, spent: run.spent, fields: [...fields.values()]}
+  return [
+    {createIfNotExists: emptySchemeRecord(scheme)},
+    {patch: {id: recordId(scheme), set: {lastRun}}},
   ]
 }

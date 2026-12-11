@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest'
 
 import {withFilterOptions, type FilterOptions} from './fieldOptions'
-import {schemeFields, type SchemaTypeLike} from './fields'
+import {isTaggable, schemeFields, type SchemaTypeLike, type SchemeField} from './fields'
 
 /** A filter as `schemeFilter()` or `branchFilter()` returns it, carrying its options. */
 const filter = (options: Partial<FilterOptions> = {}) =>
@@ -118,5 +118,31 @@ describe('schemeFields', () => {
     const object = {...documentType('seo', [arrayField('topics')]), type: {name: 'object'}}
     const concept = documentType('skosConcept', [arrayField('broader')])
     expect(schemeFields([object, concept], 'sch1')).toEqual([])
+  })
+})
+
+describe('isTaggable', () => {
+  const field = (over: Partial<SchemeField>): SchemeField => ({
+    documentType: 'article',
+    documentTitle: 'Article',
+    field: 'themes',
+    fieldTitle: 'Themes',
+    kind: 'array',
+    schemeId: 's1',
+    branchId: null,
+    autoTag: {contentFields: ['body']},
+    limit: null,
+    readOnly: false,
+    ...over,
+  })
+
+  it('takes a field with Auto Tag on that can be written, always or only sometimes', () => {
+    expect(isTaggable(field({}))).toBe(true)
+    expect(isTaggable(field({readOnly: 'conditional'}))).toBe(true)
+  })
+
+  it('refuses a field with Auto Tag off, or one that is always read-only', () => {
+    expect(isTaggable(field({autoTag: null}))).toBe(false)
+    expect(isTaggable(field({readOnly: true}))).toBe(false)
   })
 })

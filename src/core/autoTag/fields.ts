@@ -60,6 +60,16 @@ export type SchemeField = {
   readOnly: boolean | 'conditional'
 }
 
+/**
+ * #### Is Taggable
+ * Whether Auto Tag can tag a field: it's on for the field, and the field isn't
+ * always read-only. A field whose `readOnly` is a function is decided per
+ * document when staging (D30).
+ */
+export function isTaggable(field: SchemeField): boolean {
+  return field.autoTag !== null && field.readOnly !== true
+}
+
 /** The plugin's own types, whose fields hold the scheme's structure, not its tags. */
 const PLUGIN_TYPES = new Set(['skosConcept', 'skosConceptScheme'])
 
