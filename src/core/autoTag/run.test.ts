@@ -243,6 +243,35 @@ describe('planRun', () => {
   })
 })
 
+// D37: how many pairs the held thresholds catch now, counted free from the scores held.
+describe('the shares the held thresholds catch now', () => {
+  it('counts the pairs clearing each threshold, over every document and candidate', () => {
+    // On the held floor of 5: a/d1 and b/d2 score 0.75, clearing both 0.45 and 0.54.
+    const run = input({calibration: HELD, records: currentRecords()})
+    const outcome = assembleRun({...run, now: 't1'}, planRun(run), {forward: new Map()})
+    expect(outcome.currentShares).toEqual({
+      shares: [2 / 6, 2 / 6],
+      pairs: 6,
+      documents: 2,
+      cutShort: [0, 0],
+    })
+  })
+
+  // Records keep each document's best 12 concepts: past that, a count can only be a minimum.
+  it('counts a document whose every kept score clears a threshold as possibly cut short', () => {
+    const many = Array.from({length: 14}, (_, i) => concept(`k${i}`))
+    const records = many.map((c, i) => recorded(c, 9, i < 12 ? {d1: 8, d2: 5.2} : {}))
+    const run = input({calibration: HELD, records, concepts: many})
+    const outcome = assembleRun({...run, now: 't1'}, planRun(run), {forward: new Map()})
+    expect(outcome.currentShares).toEqual({
+      shares: [12 / 28, 12 / 28],
+      pairs: 28,
+      documents: 2,
+      cutShort: [1, 1],
+    })
+  })
+})
+
 describe('costsNothing', () => {
   it('is true of a plan with nothing to search or calibrate', () => {
     expect(costsNothing(planRun(input({calibration: HELD, records: currentRecords()})))).toBe(true)

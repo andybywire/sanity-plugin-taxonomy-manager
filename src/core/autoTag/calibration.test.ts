@@ -2,7 +2,16 @@ import {describe, expect, it} from 'vitest'
 
 import v5Matrix from '../../../docs/development/embeddings-tagging/evidence/v5-matrix.json'
 
-import {CALIBRATION_MIN_DOCUMENTS, calibrate, pairShares, withCalibration} from './calibration'
+import {
+  CALIBRATION_MIN_DOCUMENTS,
+  calibrate,
+  DRIFT_TOLERANCE,
+  pairShares,
+  recalibrationAdvice,
+  withCalibration,
+  type Calibration,
+  type CurrentShares,
+} from './calibration'
 import type {ScoreMatrix} from './matrix'
 import {DEFAULT_SELECTION_RULES, selectionRulesProblems, type SelectionRules} from './selection'
 
@@ -136,5 +145,65 @@ describe('withCalibration', () => {
       bands: [{count: 3, min: 0.45, share: 0.15}],
     })
     expect(() => withCalibration(DEFAULT_SELECTION_RULES, oneBand)).toThrow(/bands/)
+  })
+})
+
+// D37: when to recalibrate, as a rule of thumb rather than bands and shares.
+describe('recalibrationAdvice', () => {
+  const HELD: Calibration = {
+    floor: 4.8,
+    mins: [0.36, 0.43],
+    shares: [0.161, 0.051],
+    pairs: 2628,
+    documents: 73,
+    concepts: 36,
+    thin: false,
+  }
+  const current = (strong: number, over: Partial<CurrentShares> = {}): CurrentShares => ({
+    shares: [0.15, strong],
+    pairs: 2628,
+    documents: 73,
+    cutShort: [0, 0],
+    ...over,
+  })
+  const advise = (calibration: Calibration, shares: CurrentShares) =>
+    recalibrationAdvice(calibration, shares, DEFAULT_SELECTION_RULES)
+
+  it('says nothing while strong matches stay within a third of their target', () => {
+    expect(DRIFT_TOLERANCE).toBe(1 / 3)
+    expect(advise(HELD, current(0.05))).toBeNull()
+    expect(advise(HELD, current(0.034))).toBeNull()
+    expect(advise(HELD, current(0.066))).toBeNull()
+  })
+
+  it('advises recalibrating when strong matches run more than a third off target', () => {
+    expect(advise(HELD, current(0.03))).toEqual({
+      reason: 'drift',
+      direction: 'below',
+      share: 0.03,
+      target: 0.05,
+    })
+    expect(advise(HELD, current(0.07))).toEqual({
+      reason: 'drift',
+      direction: 'above',
+      share: 0.07,
+      target: 0.05,
+    })
+  })
+
+  // A count that may be cut short is a minimum: it can show too many, never too few.
+  it("doesn't say below when the strong count may be cut short, but still says above", () => {
+    expect(advise(HELD, current(0.03, {cutShort: [9, 2]}))).toBeNull()
+    expect(advise(HELD, current(0.07, {cutShort: [9, 2]}))).toMatchObject({direction: 'above'})
+  })
+
+  it('advises recalibrating a thin calibration once enough documents are in scope', () => {
+    const thin = {...HELD, documents: 12, thin: true}
+    expect(advise(thin, current(0.05, {documents: 30}))).toEqual({reason: 'thin', documents: 30})
+    expect(advise(thin, current(0.02, {documents: 15}))).toBeNull()
+  })
+
+  it('says nothing about drift over fewer documents than a calibration needs', () => {
+    expect(advise(HELD, current(0.02, {documents: CALIBRATION_MIN_DOCUMENTS - 1}))).toBeNull()
   })
 })

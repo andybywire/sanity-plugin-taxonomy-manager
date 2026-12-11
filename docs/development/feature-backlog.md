@@ -52,6 +52,25 @@ cycles, disconnected clusters, missing or overlapping labels, omitted top concep
 plugin can already compute from the tree it holds. That is a stronger backbone than usage alone,
 and it is something Contentful's native taxonomy does not offer.
 
+**From Auto Tag: content the scheme doesn't cover** (measured 2026-12-11, D37). Documents that
+match a scheme much less often than the rest are a strong Health signal. In an offline simulation
+on the dev corpus's full matrix (36 concepts × 73 articles, no searches), articles about topics a
+calibration hadn't seen matched about a third less often than the articles it had:
+
+| | Good matches | Strong matches |
+|---|---|---|
+| A new kind of content, against the calibrated articles | 65–82% | 56–63% |
+| Same-kind content (random halves, 5th–95th percentile) | 75–127% | 70–134% |
+
+It points to a gap in the scheme, or to content outside its subject, **not to calibration**.
+Recalibrating on the whole corpus moved the thresholds only from 0.37 / 0.45 to 0.36 / 0.43, so
+the panel's recalibration advice (D37) rightly stays quiet. It can be computed for free from the
+scores Auto Tag already keeps, each document's best 12 concepts, per document or per type.
+Grouping documents by when they arrived needs a source records don't have: entries carry no
+timestamp, and `_createdAt` under the drafts perspective is unmeasured. It joins the other Auto
+Tag inputs the panel brief lists for Health: concepts with no matches, concepts skipped, concepts
+whose text costs them results, documents left on their minimum tag, and drift.
+
 ## Left open by the governance view
 
 Shipped in [ADR 0006](decisions/0006-governance-view.md); these are the parts it deliberately did
