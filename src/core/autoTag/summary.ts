@@ -12,7 +12,12 @@
  * Pure.
  */
 
-import {withCalibration} from './calibration'
+import {
+  recalibrationAdvice,
+  withCalibration,
+  type CurrentShares,
+  type RecalibrationAdvice,
+} from './calibration'
 import type {RunOutcome, RunSelection} from './run'
 import {
   EXISTING_TAGS,
@@ -57,6 +62,11 @@ export type RunSummary = {
   conceptsWithoutMatches: string[]
   /** Documents with a field holding its minimum tag, re-evaluating with every field. */
   documentsOnMinimum: string[]
+  /**
+   * The share of all pairs each held minimum catches now, and whether that
+   * says to recalibrate (D37): for the panel's Tag Calibration section.
+   */
+  recalibration: {shares: CurrentShares; advice: RecalibrationAdvice | null}
 }
 
 const fieldsOf = (selection: RunSelection): [string, FieldPlan[]][] =>
@@ -136,5 +146,9 @@ export function summarizeRun(
     tiers,
     conceptsWithoutMatches: context.candidates.filter((c) => !picked.has(c) && !skipped.has(c)),
     documentsOnMinimum,
+    recalibration: {
+      shares: outcome.currentShares,
+      advice: recalibrationAdvice(outcome.calibration, outcome.currentShares, context.rules),
+    },
   }
 }

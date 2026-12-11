@@ -29,7 +29,11 @@ import {fileURLToPath} from 'node:url'
 
 import {getCliClient} from 'sanity/cli'
 
-import {calibrate, withCalibration} from '../../../src/core/autoTag/calibration'
+import {
+  calibrate,
+  recalibrationAdvice,
+  withCalibration,
+} from '../../../src/core/autoTag/calibration'
 import {DEFAULT_SEARCH_CAP} from '../../../src/core/autoTag/config'
 import {parseEmbeddingsSettings} from '../../../src/core/autoTag/coverage'
 import {conceptFingerprint, documentFingerprint} from '../../../src/core/autoTag/fingerprint'
@@ -363,6 +367,12 @@ async function checkAgainstEvidence() {
     return
   }
   const outcome = assembleRun({...input, now: new Date().toISOString()}, plan, {forward: new Map()})
+  const {shares, cutShort} = outcome.currentShares
+  const advice = recalibrationAdvice(outcome.calibration, outcome.currentShares, input.rules)
+  console.log(
+    `Held thresholds catch ${shares.map((v) => `${(v * 100).toFixed(1)}%`).join(' / ')} of all pairs` +
+      ` (documents possibly cut short: ${cutShort.join(' / ')}); advice: ${advice ? JSON.stringify(advice) : 'none'}.`,
+  )
   const evidence = JSON.parse(readFileSync(EVIDENCE, 'utf8')) as {
     docs: {_id: string; tags: {concept: string; slot: string; score: number}[]}[]
   }

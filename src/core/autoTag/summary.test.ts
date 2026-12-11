@@ -81,6 +81,8 @@ const UNCHANGED = selection({
 const outcome: RunOutcome = {
   calibration: CALIBRATION,
   drift: null,
+  // Strong matches at 2% against a 5% target, over 20 documents.
+  currentShares: {shares: [0.1, 0.02], pairs: 40, documents: 20, cutShort: [0, 0]},
   selections: {
     reevaluate: {strong: STRONG, 'strong-and-good': UNCHANGED, 'every-field': EVERY_FIELD},
     keep: {strong: UNCHANGED, 'strong-and-good': UNCHANGED, 'every-field': UNCHANGED},
@@ -140,6 +142,14 @@ describe('summarizeRun', () => {
 
   it('names the concepts no field picks, leaving out the ones the run skipped', () => {
     expect(summary().conceptsWithoutMatches).toEqual(['d'])
+  })
+
+  // D37: the panel's Tag Calibration section says when recalibrating would change the matches.
+  it('carries the shares the held thresholds catch now, and the advice they give', () => {
+    expect(summary().recalibration).toEqual({
+      shares: outcome.currentShares,
+      advice: {reason: 'drift', direction: 'below', share: 0.02, target: 0.05},
+    })
   })
 
   it('names the documents with a field left on its minimum tag', () => {

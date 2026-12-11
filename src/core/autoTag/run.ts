@@ -38,7 +38,13 @@
  * Pure.
  */
 
-import {calibrate, pairShares, withCalibration, type Calibration} from './calibration'
+import {
+  calibrate,
+  pairShares,
+  withCalibration,
+  type Calibration,
+  type CurrentShares,
+} from './calibration'
 import {conceptFingerprint} from './fingerprint'
 import type {ScoreMatrix} from './matrix'
 import {conceptQueryText, type ConceptText} from './query'
@@ -401,6 +407,11 @@ export type RunOutcome = {
    * otherwise.
    */
   drift: number[] | null
+  /**
+   * The share of all pairs each minimum catches now, from the scores this run
+   * holds (D37): the drift, free, whether or not it recalibrated.
+   */
+  currentShares: CurrentShares
   /** Every field's plan, under each combination of the staging choices. */
   selections: RunSelections
   /** The record writes, for `useWriteRecords`. Empty when nothing was searched. */
@@ -514,6 +525,8 @@ export function assembleRun(
     )
   }
 
+  const currentShares = sharesOfPairs(input.documents, pools, anchorable.length, calibration.mins)
+
   const broaderOf = new Map(input.concepts.map((c) => [c.id, c.broader]))
   const select = (existingTags: ExistingTags, matches: Matches): RunSelection =>
     new Map(
@@ -560,5 +573,40 @@ export function assembleRun(
   }
   if (plan.calibrate) mutations.push(...calibrationWrite(input.scheme, calibration, input.now))
 
-  return {calibration, drift, selections, mutations, skipped}
+  return {calibration, drift, currentShares, selections, mutations, skipped}
+}
+
+/**
+ * The share of every document-and-candidate pair at or above each minimum,
+ * from each document's pool: a whole row where it was searched, its kept
+ * scores otherwise. A kept pool whose lowest score clears a minimum may be
+ * cut short for that band.
+ */
+function sharesOfPairs(
+  documents: readonly RunDocument[],
+  pools: ReadonlyMap<string, readonly Candidate[]>,
+  candidates: number,
+  mins: readonly number[],
+): CurrentShares {
+  const hits = mins.map(() => 0)
+  const cutShort = mins.map(() => 0)
+  for (const document of documents) {
+    const pool = pools.get(document.id) ?? []
+    mins.forEach((min, i) => {
+      hits[i] += pool.filter((c) => c.score >= min).length
+    })
+    if (pool.length > 0 && pool.length < candidates) {
+      const lowest = Math.min(...pool.map((c) => c.score))
+      mins.forEach((min, i) => {
+        if (lowest >= min) cutShort[i] += 1
+      })
+    }
+  }
+  const pairs = documents.length * candidates
+  return {
+    shares: hits.map((hit) => (pairs > 0 ? hit / pairs : 0)),
+    pairs,
+    documents: documents.length,
+    cutShort,
+  }
 }

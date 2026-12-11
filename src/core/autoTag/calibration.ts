@@ -47,6 +47,23 @@ export type Calibration = {
   thin: boolean
 }
 
+/**
+ * The share of all concept–document pairs each held minimum catches now,
+ * counted from the scores a run holds (D37). Fresh rows are whole; a
+ * document's stored scores are only its best few (`RETAINED_PER_DOCUMENT`),
+ * so where every stored score clears a minimum, more might, and that
+ * document's count is a minimum: `cutShort` counts them, by band.
+ */
+export type CurrentShares = {
+  /** By band: pairs at or above the held minimum, over every pair. */
+  shares: number[]
+  /** Every document in scope times every candidate scored. */
+  pairs: number
+  documents: number
+  /** By band: documents whose count may be cut short. */
+  cutShort: number[]
+}
+
 /** Every pair's raw score, with its concept's self-match; throws on a gap, naming it. */
 function rawPairs(matrix: ScoreMatrix): {raw: number; self: number}[] {
   return matrix.concepts.flatMap((concept) =>
@@ -145,4 +162,59 @@ export function withCalibration(
     ...rules,
     bands: rules.bands.map((band, i) => ({...band, min: calibration.mins[i]})),
   }
+}
+
+/**
+ * How far strong matches may run from their target share before the panel
+ * suggests recalibrating: a third, either way (D37). Measured offline on the
+ * dev corpus's full matrix, growth with more of the same kind of content kept
+ * strong matches at 3.5–7.0% against a 5% target even after nearly four
+ * times the content, so ordinary growth stays inside it.
+ */
+export const DRIFT_TOLERANCE = 1 / 3
+
+/**
+ * When to recalibrate, as a rule of thumb (D37):
+ *
+ * - `thin`: the calibration rests on fewer than {@link CALIBRATION_MIN_DOCUMENTS}
+ *   documents, and at least that many are in scope now.
+ * - `drift`: strong matches, the highest band, run more than
+ *   {@link DRIFT_TOLERANCE} off their target share, `above` or `below` it.
+ */
+export type RecalibrationAdvice =
+  | {reason: 'thin'; documents: number}
+  | {reason: 'drift'; direction: 'above' | 'below'; share: number; target: number}
+
+/**
+ * #### Recalibration Advice
+ * Whether recalibrating would change the matches, from the shares the held
+ * thresholds catch now; `null` when it wouldn't, or there's too little to
+ * tell.
+ *
+ * Strong matches drive it: their count from kept scores stays exact until a
+ * document clears the band on more concepts than records keep. A count that
+ * may be cut short is a minimum, so it can still say `above`, never `below`.
+ * Over fewer than {@link CALIBRATION_MIN_DOCUMENTS} documents, drift is noise.
+ *
+ * @param rules - the scheme's rules, whose bands hold the target shares
+ */
+export function recalibrationAdvice(
+  calibration: Calibration,
+  current: CurrentShares,
+  rules: Readonly<SelectionRules>,
+): RecalibrationAdvice | null {
+  const enough = current.documents >= CALIBRATION_MIN_DOCUMENTS
+  if (calibration.thin) return enough ? {reason: 'thin', documents: current.documents} : null
+  if (!enough) return null
+  const strong = Math.min(rules.bands.length, current.shares.length) - 1
+  if (strong < 0) return null
+  const target = rules.bands[strong].share
+  const share = current.shares[strong]
+  if (share > target * (1 + DRIFT_TOLERANCE)) {
+    return {reason: 'drift', direction: 'above', share, target}
+  }
+  if (share < target * (1 - DRIFT_TOLERANCE) && current.cutShort[strong] === 0) {
+    return {reason: 'drift', direction: 'below', share, target}
+  }
+  return null
 }
