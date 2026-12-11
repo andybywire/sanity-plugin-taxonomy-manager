@@ -296,10 +296,16 @@ export type StageToReleaseParams = {
   onProgress?: (done: number, total: number) => void
 }
 
-/** Which documents were staged, and which failed, with why. */
+/**
+ * Which documents were staged, which failed, with why, and the fields skipped
+ * because the current user can't edit them (D35). A document can be staged and
+ * have a field skipped; one whose every changed field was skipped isn't staged.
+ * `error` is the first error a `readOnly` function threw.
+ */
 export type StageResult = {
   staged: string[]
   failed: {document: string; error: unknown}[]
+  skipped: {document: string; fields: string[]; error?: unknown}[]
 }
 
 /** Which types to count, and under which perspective. */

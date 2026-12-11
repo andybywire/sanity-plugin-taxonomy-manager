@@ -20,6 +20,7 @@ import {
 } from '../hierarchyField'
 
 import {readFilterOptions, type AutoTagFieldConfig} from './fieldOptions'
+import {readOnlyOf, type ReadOnlyChecks} from './readOnly'
 import {readRuleMax} from './ruleMax'
 
 /** A field as a compiled schema holds it: what the walk reads of one. */
@@ -39,6 +40,8 @@ export type SchemaTypeLike = {
   title?: string
   jsonType?: string
   type?: {name?: string}
+  /** A document type's own `readOnly`, which Studio applies to every field in it. */
+  readOnly?: unknown
   fields?: readonly SchemaFieldLike[]
 }
 
@@ -56,8 +59,14 @@ export type SchemeField = {
   autoTag: AutoTagFieldConfig | null
   /** From `Rule.max` for an array; 1 for a single reference; `null` when none is set or readable. */
   limit: number | null
-  /** `conditional` when `readOnly` is a function, decided per document. */
+  /**
+   * The field's `readOnly` with its document type's folded in (`./readOnly`):
+   * `true` when either is always read-only, `conditional` when either is a
+   * function, decided per document when staging.
+   */
   readOnly: boolean | 'conditional'
+  /** The functions to check when `readOnly` is `conditional`. */
+  readOnlyChecks?: ReadOnlyChecks
 }
 
 /**
@@ -75,11 +84,6 @@ const PLUGIN_TYPES = new Set(['skosConcept', 'skosConceptScheme'])
 
 const isDocumentType = (type: SchemaTypeLike) => type.type?.name === 'document'
 
-function readOnlyOf(value: unknown): boolean | 'conditional' {
-  if (typeof value === 'function') return 'conditional'
-  return value === true
-}
-
 /**
  * #### Scheme Fields
  * Every top-level field of a document type bound to the scheme with this
@@ -94,6 +98,7 @@ export function schemeFields(types: readonly SchemaTypeLike[], schemeId: string)
         const options = readFilterOptions(hierarchyFieldFilter(field.type))
         if (!options || options.schemeId !== schemeId) return []
         const kind = hierarchyFieldKind(field.type)
+        const {readOnly, checks} = readOnlyOf(type.readOnly, field.type.readOnly)
         return [
           {
             documentType: type.name,
@@ -105,7 +110,8 @@ export function schemeFields(types: readonly SchemaTypeLike[], schemeId: string)
             branchId: options.branchId,
             autoTag: options.autoTag,
             limit: kind === 'reference' ? 1 : readRuleMax(field.type.validation),
-            readOnly: readOnlyOf(field.type.readOnly),
+            readOnly,
+            ...(checks ? {readOnlyChecks: checks} : {}),
           },
         ]
       }),

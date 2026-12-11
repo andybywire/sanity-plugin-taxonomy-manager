@@ -142,5 +142,6 @@ export function runSpecs(fields: readonly SchemeField[]): RunFieldSpec[] {
     kind: field.kind,
     limit: field.limit,
     contentFields: [...(field.autoTag?.contentFields ?? [])],
+    ...(field.readOnlyChecks ? {readOnly: field.readOnlyChecks} : {}),
   }))
 }

@@ -179,7 +179,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
   // Every changed document is staged; a test that needs failures overrides the member.
   const stage = (params: StageToReleaseParams): Promise<StageResult> => {
     fake.stagings.push(params)
-    return Promise.resolve({staged: params.changes.map((c) => c.document), failed: []})
+    return Promise.resolve({staged: params.changes.map((c) => c.document), failed: [], skipped: []})
   }
   const writeRecords = (mutations: readonly RecordMutation[]): Promise<void> => {
     fake.recordWrites.push(mutations)

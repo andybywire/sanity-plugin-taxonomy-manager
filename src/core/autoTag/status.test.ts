@@ -205,6 +205,13 @@ describe('runSpecs', () => {
     ])
   })
 
+  it('carries the readOnly functions to check at staging, when there are any', () => {
+    const check = () => false
+    const [spec] = runSpecs([field({readOnly: 'conditional', readOnlyChecks: {field: check}})])
+    expect(spec.readOnly).toEqual({field: check})
+    expect(runSpecs([ARTICLE])[0]).not.toHaveProperty('readOnly')
+  })
+
   it("leaves out a field Auto Tag can't tag", () => {
     expect(runSpecs([PAGE, field({readOnly: true})])).toEqual([])
   })

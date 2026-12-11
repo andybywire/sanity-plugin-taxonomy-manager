@@ -55,8 +55,9 @@ export type ApplyRequest = {
 
 /**
  * How applying went. `release` is `null` when nothing changed, so none was
- * created. `error` is set when staging stopped before any document, as a
- * refused release does.
+ * created. `skipped` lists the fields the current user couldn't edit (D35).
+ * `error` is set when staging stopped before any document, as a refused
+ * release does.
  */
 export type AppliedResult = {
   existingTags: ExistingTags
@@ -64,6 +65,7 @@ export type AppliedResult = {
   release: string | null
   staged: string[]
   failed: StageResult['failed']
+  skipped: StageResult['skipped']
   error: unknown
 }
 
@@ -468,11 +470,16 @@ export function SchemeRunProvider({
           description: 'This option changes no documents.',
           closable: true,
         })
-      } else if (applied.failed.length > 0) {
+      } else if (applied.failed.length > 0 || applied.skipped.length > 0) {
+        const parts = [`${documents(applied.staged.length)} staged`]
+        if (applied.failed.length > 0) parts.push(`${applied.failed.length} failed`)
+        if (applied.skipped.length > 0) {
+          parts.push(`${applied.skipped.length} with read-only fields skipped`)
+        }
         toast.push({
           status: 'warning',
           title: 'Matches partly staged',
-          description: `${documents(applied.staged.length)} staged, ${applied.failed.length} failed.`,
+          description: `${parts.join(', ')}.`,
           closable: true,
         })
       } else {
@@ -503,7 +510,15 @@ export function SchemeRunProvider({
         announceApplied(applied)
       }
       if (changes.length === 0) {
-        finish({existingTags, matches, release: existing, staged: [], failed: [], error: null})
+        finish({
+          existingTags,
+          matches,
+          release: existing,
+          staged: [],
+          failed: [],
+          skipped: [],
+          error: null,
+        })
         return
       }
       const release = existing ?? newReleaseId()
@@ -536,10 +551,11 @@ export function SchemeRunProvider({
           release,
           staged: result.staged,
           failed: result.failed,
+          skipped: result.skipped,
           error: null,
         })
       } catch (error) {
-        finish({existingTags, matches, release, staged: [], failed: [], error})
+        finish({existingTags, matches, release, staged: [], failed: [], skipped: [], error})
       } finally {
         spending.current = null
       }

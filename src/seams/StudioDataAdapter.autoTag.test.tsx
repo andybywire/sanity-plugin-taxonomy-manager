@@ -13,11 +13,16 @@ const mocks = vi.hoisted(() => {
     fetch: vi.fn(),
     mutate: vi.fn(),
   }
-  return {client}
+  const user = {id: 'u1', name: 'Editor', email: 'editor@example.com', roles: []}
+  return {client, user}
 })
 
 vi.mock('sanity-plugin-utils', () => ({useListeningQuery: vi.fn()}))
-vi.mock('sanity', () => ({useClient: () => mocks.client, useDocumentStore: () => ({})}))
+vi.mock('sanity', () => ({
+  useClient: () => mocks.client,
+  useCurrentUser: () => mocks.user,
+  useDocumentStore: () => ({}),
+}))
 
 import {studioDataAdapter} from './StudioDataAdapter'
 
@@ -265,7 +270,7 @@ describe('StudioDataAdapter — staging to a release (D7, D27)', () => {
         ['sanity.action.document.edit', undefined],
       ],
     ])
-    expect(outcome).toEqual({staged: ['d1', 'd2'], failed: []})
+    expect(outcome).toEqual({staged: ['d1', 'd2'], failed: [], skipped: []})
     expect(progress).toEqual([
       [1, 2],
       [2, 2],
@@ -280,7 +285,7 @@ describe('StudioDataAdapter — staging to a release (D7, D27)', () => {
     const outcome = await result.current({release: 'rTag', changes, specs})
 
     expect(sent()).toHaveLength(2)
-    expect(outcome).toEqual({staged: ['d2'], failed: [{document: 'd1', error}]})
+    expect(outcome).toEqual({staged: ['d2'], failed: [{document: 'd1', error}], skipped: []})
   })
 
   it('reports a document with no version left as failed, and sends nothing for it', async () => {
@@ -292,6 +297,33 @@ describe('StudioDataAdapter — staging to a release (D7, D27)', () => {
     expect(sent()).toHaveLength(1)
     expect(outcome.staged).toEqual(['d2'])
     expect(outcome.failed.map((f) => f.document)).toEqual(['d1'])
+  })
+
+  // D35: Studio's rules for who may edit a field apply, checked against the whole version.
+  it("skips the fields the current user can't edit, sending nothing for a document left with none", async () => {
+    const asked: unknown[] = []
+    const locked = (context: {document: unknown; currentUser: unknown}) => {
+      asked.push(context.currentUser)
+      return (context.document as {locked?: boolean}).locked === true
+    }
+    const checked = [{...specs[0], readOnly: {field: locked}}]
+    const whole = [
+      {...seeds[0], locked: true, body: []},
+      {...seeds[1], locked: false},
+    ]
+    mocks.client.fetch.mockResolvedValueOnce(whole).mockResolvedValueOnce(['c3'])
+    mocks.client.request.mockResolvedValue({})
+    const {result} = renderHook(() => studioDataAdapter.useStageToRelease())
+    const outcome = await result.current({release: 'rTag', changes, specs: checked})
+
+    expect(mocks.client.fetch.mock.calls[0][0]).toBe('*[_id in $ids]')
+    expect(asked).toEqual([mocks.user, mocks.user])
+    expect(sent()).toHaveLength(1)
+    expect(outcome).toEqual({
+      staged: ['d2'],
+      failed: [],
+      skipped: [{document: 'd1', fields: ['themes']}],
+    })
   })
 
   // Whether a project can use Releases can't be asked (D27): the attempt is the test.
