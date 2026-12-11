@@ -43,6 +43,7 @@ own section has been updated to match.*
 | D29. The panel's status data (2026-12-08) | **Read when the panel opens, again after each run or apply, and on refresh**: no listeners |
 | D30. The scheme panel's workflow (2026-12-10) | **Three ordered steps in Figma**, with **three matches options** and **both staging choices made after the run**; **`lastRun` is stored**; **one release at a time**, cleared by deleting it after a confirmation; **read-only fields are skipped** |
 | D31. Both staging choices after the run (2026-12-11) | **`strong`, `strong-and-good` and `every-field`**, with the minimum top-up for `every-field` alone; **a run scores once and selects all six combinations**; **existing tags is chosen when applying**; **step 2's counts read re-evaluate with every field** |
+| D32. The most recent run (2026-12-11) | **`lastRun` holds when, what it spent, and each field's identity only**; **written only by a run that searched, with its records**; **a pure reset maps it onto the current fields**; **the status carries it** |
 
 ## Where things stand
 
@@ -1344,6 +1345,57 @@ and behavior.
   10,000 documents and 100 concepts it is a million hashes. Indexing the records and their
   scores once would fix it. It is worth a piece if a large scheme feels slow. D26 scored twice;
   this piece scores once.
+
+### D32. The most recent run (2026-12-11)
+
+**Decided (Andy, as recommended),** D30's `lastRun`:
+
+- **The scheme record holds `lastRun: {at, spent, fields}`.** `at` is the run's own time, the
+  same one its scores and calibration carry. `fields` holds each field's identity only, its
+  document type and name, keyed like marks. A field's kind, limit and content fields come from
+  the schema when it's read, so a stored copy could go stale.
+- **Only a run that searched writes it, in the same transaction as its records.**
+  - A canceled or failed run writes nothing, as before (D24).
+  - A run that spent nothing leaves it alone. The free rebuild spends nothing and reruns whenever
+    the selection changes, so writing there would make "Reset" return to what's already on
+    screen.
+  - The records and `lastRun` land together or not at all. A failed write shows the toast that
+    already says the scores weren't saved.
+- **A pure `lastRunSelection(fields, lastRun)`** gives what "Reset to the most recent run"
+  selects, and the fields it can't. The step 3 cards come back with the free rebuild, since a
+  restored selection usually costs nothing.
+- **The status carries `lastRun`,** beside the calibration. Comparing it with the current
+  selection, to decide whether the reset link shows, is the panel's job.
+
+**Built (#237):**
+
+- **`core/autoTag/records`:** `LastRun`, `fieldKey`, and `lastRun: null` on an empty scheme
+  record. It's optional on the type, since a record written before #237 has none.
+- **`core/autoTag/recordWrites`:** `lastRunWrite`, which writes nothing for a run that spent
+  nothing and keeps each field once.
+- **The holder** adds it after the run's records.
+- **`core/autoTag/status`:** `lastRun`, read as `null` from an older record, and
+  `lastRunSelection`. The selection keeps the schema's order. The dropped fields keep the run's.
+- **`core/autoTag/fields`:** `isTaggable`, the rule readiness already used: Auto Tag on, and not
+  always read-only. Readiness and the reset now share it.
+- **`studio/fixtures/auto-tag-corpus/lastrun-check.ts`:** the check below, which can be run
+  again.
+
+**Checked on `autotag` (2026-12-11, no search, Andy's go-ahead).** A first full pass's
+transaction creates the scheme record twice when it's missing: once for the calibration and once
+for `lastRun`, each with `createIfNotExists`. `lastrun-check.ts` sent the core's two writes as
+one transaction, the way the adapter sends records, on a throwaway record
+(`autoTag.lastrun-check`):
+
+| Step | Result |
+|---|---|
+| The transaction: `createIfNotExists`, patch, `createIfNotExists`, patch | Committed, reporting one `create` for the record |
+| Read it back | The calibration and `lastRun` both landed, with the same time; `spent` 36; one field; `rules` still `null` |
+| Delete it | Deleted, and nothing left |
+
+So the second create finds the record the first made and does nothing. That matches the docs:
+transactions are strongly consistent, and their own example creates a document and patches it in
+one transaction.
 
 ## 4. A short plan of pieces after the first
 

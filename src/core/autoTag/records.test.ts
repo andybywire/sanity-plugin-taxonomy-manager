@@ -67,6 +67,7 @@ describe('empty records', () => {
       scheme: 's1',
       calibration: null,
       rules: null,
+      lastRun: null,
     })
     expect(SCHEME_RECORD_TYPE).toBe('skosConceptSchemeAutoTag')
   })

@@ -13,6 +13,7 @@ import {
 import {mergeRules, type AutoTagConfig} from '../core/autoTag/config'
 import {driveRun, type DriveProgress} from '../core/autoTag/drive'
 import type {EmbeddingsSettings} from '../core/autoTag/readiness'
+import {lastRunWrite} from '../core/autoTag/recordWrites'
 import {
   assembleRun,
   planRun,
@@ -168,7 +169,8 @@ export const newReleaseId = (): string => `r${releaseSuffix()}`
  *   no other scheme may prepare.
  * - **Preparing is free; starting spends.** Searches go one at a time, and
  *   when they finish the run assembles and writes its records before anything
- *   is staged (D24). A canceled or failed run writes nothing.
+ *   is staged (D24), with itself as the scheme's most recent run (D30). A
+ *   canceled or failed run writes nothing.
  * - **Leaving the page asks first,** with the browser's own dialog, while a run
  *   is searching or staging. Studio's own navigation can't be stopped, which is why the
  *   run is held here (D25).
@@ -344,20 +346,26 @@ export function SchemeRunProvider({
           return
         }
         // Every combination of the staging choices from the same answers: it costs nothing (D30).
+        const now = new Date().toISOString()
         let outcome: RunOutcome
         let summary: RunSummary
         try {
-          outcome = assembleRun({...input, now: new Date().toISOString()}, plan, driven.results)
+          outcome = assembleRun({...input, now}, plan, driven.results)
           summary = summarizeRun(outcome, {candidates: plan.candidates, rules: input.rules})
         } catch (error) {
           end({status: 'failed', spent: driven.spent, error})
           return
         }
-        // Records hold scores, which don't depend on the choices: written once.
+        // Records hold scores, which don't depend on the choices: written once. The run is
+        // kept as the most recent in the same transaction, so the two land together (D30).
+        const mutations = [
+          ...outcome.mutations,
+          ...lastRunWrite(scheme, {at: now, spent: driven.spent, fields: specs}),
+        ]
         let recordsError: unknown = null
-        if (outcome.mutations.length > 0) {
+        if (mutations.length > 0) {
           try {
-            await writeRecords(outcome.mutations)
+            await writeRecords(mutations)
           } catch (error) {
             recordsError = error
           }

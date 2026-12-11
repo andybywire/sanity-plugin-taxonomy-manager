@@ -88,6 +88,17 @@ export type ConceptRecord = {
   marks: MarkEntry[]
 }
 
+/** A field a run tagged, by identity: its type and name, keyed for the record's array. */
+export type LastRunField = {_key: string; documentType: string; field: string}
+
+/**
+ * The most recent run that searched (D30): when it finished, the searches it
+ * spent, and the fields it tagged. A field's kind, limit and content fields
+ * aren't kept: they come from the schema when it's read, so a stored copy
+ * could go stale.
+ */
+export type LastRun = {at: string; spent: number; fields: LastRunField[]}
+
 export type SchemeRecord = {
   _id: string
   _type: typeof SCHEME_RECORD_TYPE
@@ -97,6 +108,8 @@ export type SchemeRecord = {
   calibration: (Calibration & {at: string}) | null
   /** Rules set for this scheme over the project's defaults (D4). */
   rules: Partial<SelectionRules> | null
+  /** The most recent run that searched. Absent from a record written before it was kept. */
+  lastRun?: LastRun | null
 }
 
 export function emptyConceptRecord(concept: string): ConceptRecord {
@@ -113,7 +126,14 @@ export function emptyConceptRecord(concept: string): ConceptRecord {
 }
 
 export function emptySchemeRecord(scheme: string): SchemeRecord {
-  return {_id: recordId(scheme), _type: SCHEME_RECORD_TYPE, scheme, calibration: null, rules: null}
+  return {
+    _id: recordId(scheme),
+    _type: SCHEME_RECORD_TYPE,
+    scheme,
+    calibration: null,
+    rules: null,
+    lastRun: null,
+  }
 }
 
 /**
@@ -204,6 +224,10 @@ export function currentScores(
 
 /** The key of a document field's mark: one per document and field (D13). */
 export const markKey = (doc: string, field: string) => hashText(`${doc}\n${field}`)
+
+/** The key of a field in the last run's list, one per document type and field. */
+export const fieldKey = (documentType: string, field: string) =>
+  hashText(`${documentType}\n${field}`)
 
 /** #### With Mark: one mark per document and field, replacing any there was. */
 export function withMark(

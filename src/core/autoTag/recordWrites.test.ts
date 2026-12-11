@@ -1,8 +1,8 @@
 import {describe, expect, it} from 'vitest'
 
 import type {Calibration} from './calibration'
-import {calibrationWrite, markClear, markWrite, scoresWrite} from './recordWrites'
-import {emptyConceptRecord, markKey, withScores} from './records'
+import {calibrationWrite, lastRunWrite, markClear, markWrite, scoresWrite} from './recordWrites'
+import {emptyConceptRecord, emptySchemeRecord, fieldKey, markKey, withScores} from './records'
 
 const record = withScores(emptyConceptRecord('c1'), {
   queryFingerprint: 'q1',
@@ -97,9 +97,48 @@ describe('calibrationWrite', () => {
           scheme: 's1',
           calibration: null,
           rules: null,
+          lastRun: null,
         },
       },
       {patch: {id: 'autoTag.s1', set: {calibration: {...calibration, at: 't'}}}},
     ])
+  })
+})
+
+describe('lastRunWrite', () => {
+  const article = {documentType: 'article', field: 'themes'}
+  const post = {documentType: 'post', field: 'topics'}
+
+  it("creates the scheme's record if it's missing, then sets its last run whole", () => {
+    const [create, patch] = lastRunWrite('s1', {at: 't', spent: 36, fields: [article, post]})
+    expect(create).toEqual({createIfNotExists: emptySchemeRecord('s1')})
+    expect(patch).toEqual({
+      patch: {
+        id: 'autoTag.s1',
+        set: {
+          lastRun: {
+            at: 't',
+            spent: 36,
+            fields: [
+              {_key: fieldKey('article', 'themes'), ...article},
+              {_key: fieldKey('post', 'topics'), ...post},
+            ],
+          },
+        },
+      },
+    })
+  })
+
+  it("keeps only each field's identity, once", () => {
+    const spec = {...article, kind: 'array', limit: 3, contentFields: ['body']}
+    const [, patch] = lastRunWrite('s1', {at: 't', spent: 1, fields: [spec, spec]})
+    expect(patch).toMatchObject({
+      patch: {set: {lastRun: {fields: [{_key: fieldKey('article', 'themes'), ...article}]}}},
+    })
+  })
+
+  // A free rebuild spends nothing, and mustn't replace the configuration Reset returns to.
+  it('writes nothing for a run that spent no search', () => {
+    expect(lastRunWrite('s1', {at: 't', spent: 0, fields: [article]})).toEqual([])
   })
 })

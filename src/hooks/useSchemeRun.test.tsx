@@ -15,6 +15,7 @@ import {
 import type {RunConcept, RunDocument} from '../core/autoTag/run'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
 import type {ForwardScores} from '../core/autoTag/search'
+import {lastRunWrite} from '../core/autoTag/recordWrites'
 import {tagChanges} from '../core/autoTag/stage'
 import {DEFAULT_SELECTION_RULES} from '../core/autoTag/selection'
 import type {
@@ -219,9 +220,29 @@ describe('useSchemeRun', () => {
     if (state.status !== 'done') return
     const selection = state.outcome.selections.reevaluate['every-field']
     expect(selection.get('d1')?.get('topics')?.tags[0]?.concept).toBe('a')
-    expect(port.recordWrites).toEqual([state.outcome.mutations])
+    expect(port.recordWrites).toHaveLength(1)
+    const [written] = port.recordWrites
+    expect(written.slice(0, state.outcome.mutations.length)).toEqual(state.outcome.mutations)
     expect(state.outcome.mutations.some((m) => JSON.stringify(m).includes('calibration'))).toBe(
       true,
+    )
+  })
+
+  // D30: the panel shows the most recent run, and can reset to its fields.
+  it('writes the run as the most recent, with its records: when, what it spent, and its fields', async () => {
+    const port = createFakeDataPort(corpus())
+    const {result} = renderRun(port)
+    await act(() => result.current.prepare(choices))
+    await act(() => result.current.start())
+    expect(port.recordWrites).toHaveLength(1)
+    const [written] = port.recordWrites
+    // The run's own time, as its calibration has it.
+    const calibration = written.flatMap((m) =>
+      'patch' in m && m.patch.set?.calibration ? [m.patch.set.calibration as {at: string}] : [],
+    )
+    expect(calibration).toHaveLength(1)
+    expect(written.slice(-2)).toEqual(
+      lastRunWrite('scheme', {at: calibration[0].at, spent: 3, fields: specs}),
     )
   })
 

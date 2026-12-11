@@ -9,7 +9,7 @@
  * Pure.
  */
 
-import type {SchemeField} from './fields'
+import {isTaggable, type SchemeField} from './fields'
 import {conceptTextNotes, type ConceptTextNote} from './query'
 import {
   readinessReport,
@@ -18,7 +18,7 @@ import {
   type ReadinessInput,
   type ReadinessReport,
 } from './readiness'
-import type {SchemeRecord} from './records'
+import type {LastRun, SchemeRecord} from './records'
 import type {RunConcept} from './run'
 import {isCandidateConcept, type SelectionRules} from './selection'
 
@@ -47,6 +47,8 @@ export type AutoTagStatus = {
   concepts: ConceptCounts
   /** The held calibration and when it was made, or `null` before the first run. */
   calibration: SchemeRecord['calibration']
+  /** The most recent run that searched (D30), or `null` before one. */
+  lastRun: LastRun | null
 }
 
 /**
@@ -81,5 +83,34 @@ export function autoTagStatus(
       tooLong: count('too-long'),
     },
     calibration: input.schemeRecord?.calibration ?? null,
+    lastRun: input.schemeRecord?.lastRun ?? null,
   }
+}
+
+/** A field the last run tagged, by identity. */
+export type FieldIdentity = {documentType: string; field: string}
+
+/**
+ * #### Last Run Selection
+ * What "Reset to the most recent run" selects (D30): the fields the last run
+ * tagged that can still be tagged, in the schema's order, and the ones it
+ * can't select, in the run's order, so the panel can say why one was left out.
+ * A field can't be selected when it's gone from the schema or no longer bound
+ * to the scheme, when Auto Tag is off for it, or when it's always read-only.
+ *
+ * @param fields - every field bound to the scheme, from the schema walk
+ */
+export function lastRunSelection(
+  fields: readonly SchemeField[],
+  lastRun: LastRun,
+): {selected: SchemeField[]; dropped: FieldIdentity[]} {
+  const same = (a: FieldIdentity, b: FieldIdentity) =>
+    a.documentType === b.documentType && a.field === b.field
+  const selected = fields.filter(
+    (field) => isTaggable(field) && lastRun.fields.some((ran) => same(ran, field)),
+  )
+  const dropped = lastRun.fields
+    .filter((ran) => !selected.some((field) => same(field, ran)))
+    .map(({documentType, field}) => ({documentType, field}))
+  return {selected, dropped}
 }

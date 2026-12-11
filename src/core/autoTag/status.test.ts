@@ -2,10 +2,10 @@ import {describe, expect, it} from 'vitest'
 
 import type {Calibration} from './calibration'
 import type {SchemeField} from './fields'
-import {emptySchemeRecord} from './records'
+import {emptySchemeRecord, fieldKey, type LastRun} from './records'
 import type {RunConcept} from './run'
 import {DEFAULT_SELECTION_RULES} from './selection'
-import {autoTagStatus} from './status'
+import {autoTagStatus, lastRunSelection} from './status'
 
 const field = (over: Partial<SchemeField>): SchemeField => ({
   documentType: 'article',
@@ -35,6 +35,19 @@ const PAGE = field({
   autoTag: null,
   limit: null,
 })
+
+const ran = (documentType: string, field: string) => ({
+  _key: fieldKey(documentType, field),
+  documentType,
+  field,
+})
+
+/** The last run tagged the article's and the page's fields, and a type since removed. */
+const LAST_RUN: LastRun = {
+  at: '2026-12-07T00:00:00Z',
+  spent: 36,
+  fields: [ran('page', 'subjects'), ran('article', 'themes'), ran('note', 'subjects')],
+}
 
 const concept = (id: string, over: Partial<RunConcept> = {}): RunConcept => ({
   id,
@@ -123,8 +136,41 @@ describe('autoTagStatus', () => {
     expect(input({schemeRecord: null}).calibration).toBeNull()
   })
 
+  it("takes the most recent run from the scheme's record, or none without one", () => {
+    const record = {...emptySchemeRecord('scheme'), lastRun: LAST_RUN}
+    expect(input({schemeRecord: record}).lastRun).toEqual(LAST_RUN)
+    expect(input({schemeRecord: null}).lastRun).toBeNull()
+    // A record written before the last run was kept has no field for it.
+    const {lastRun: _, ...older} = emptySchemeRecord('scheme')
+    expect(input({schemeRecord: older}).lastRun).toBeNull()
+  })
+
   it('carries the readiness report, which a scheme with no field to tag fails', () => {
     expect(input().readiness.canRun).toBe(true)
     expect(input({fields: [PAGE]}).readiness.problems).toEqual(['no-fields'])
+  })
+})
+
+describe('lastRunSelection', () => {
+  const READ_ONLY = field({documentType: 'note', documentTitle: 'Note', readOnly: true})
+
+  it("selects the last run's fields that can still be tagged, in the schema's order", () => {
+    const lastRun = {...LAST_RUN, fields: [ran('presentation', 'topics'), ran('article', 'themes')]}
+    expect(lastRunSelection([ARTICLE, PRESENTATION, PAGE], lastRun)).toEqual({
+      selected: [ARTICLE, PRESENTATION],
+      dropped: [],
+    })
+  })
+
+  it("names the fields it can't select: gone from the schema, Auto Tag off, or read-only", () => {
+    const lastRun = {...LAST_RUN, fields: [...LAST_RUN.fields, ran('note', 'themes')]}
+    expect(lastRunSelection([ARTICLE, PAGE, READ_ONLY], lastRun)).toEqual({
+      selected: [ARTICLE],
+      dropped: [
+        {documentType: 'page', field: 'subjects'},
+        {documentType: 'note', field: 'subjects'},
+        {documentType: 'note', field: 'themes'},
+      ],
+    })
   })
 })

@@ -25,7 +25,7 @@
  * Pure.
  */
 
-import type {SchemeField} from './fields'
+import {isTaggable, type SchemeField} from './fields'
 import {conceptTextNotes, type ConceptText, type ConceptTextNote} from './query'
 
 /** The dataset's embeddings settings, as the project API returns them. */
@@ -126,7 +126,7 @@ export function readinessReport(input: ReadinessInput): ReadinessReport {
     else if (conceptCoverage === 'unknown') warnings.push('concepts-coverage-unknown')
   }
 
-  const writable = input.fields.filter((field) => field.autoTag && field.readOnly !== true)
+  const writable = input.fields.filter(isTaggable)
   const types: TypeReadiness[] = []
   for (const field of writable) {
     let type = types.find((t) => t.documentType === field.documentType)
