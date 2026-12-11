@@ -182,7 +182,7 @@ describe('createFakeDataPort — concept usage', () => {
       changes: [{document: 'd1', fields: [{field: 'themes', add: ['c1'], remove: []}]}],
       specs: [],
     }
-    expect(await stage(params)).toEqual({staged: ['d1'], failed: []})
+    expect(await stage(params)).toEqual({staged: ['d1'], failed: [], skipped: []})
     expect(port.stagings).toEqual([params])
   })
 

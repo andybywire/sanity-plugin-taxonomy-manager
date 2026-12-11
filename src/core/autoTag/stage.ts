@@ -211,12 +211,16 @@ export function seedIds(changes: readonly DocumentChange[], release: string): st
 
 /**
  * #### Staging Seeds Query
- * The seeds' identity, revision and tag fields, each field once.
+ * The seeds' identity, revision and tag fields, each field once. When a field
+ * being staged, or its document type, has a `readOnly` function, the seeds are
+ * read whole: the function may read any field of the document, as Studio's
+ * form gives it the whole document (D35).
  *
  * @throws Error for a field name that isn't a plain top-level name
  */
 export function stagingSeedsQuery(specs: readonly RunFieldSpec[]): string {
   const fields = [...new Set(specs.map((s) => checkedField(s.field)))]
+  if (specs.some((s) => s.readOnly)) return '*[_id in $ids]'
   return `*[_id in $ids]{_id, _rev, _type, ${fields.map((f) => `"${f}": ${f}`).join(', ')}}`
 }
 

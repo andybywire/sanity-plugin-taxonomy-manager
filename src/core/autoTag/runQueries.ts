@@ -20,6 +20,7 @@ import type {HierarchyFieldKind} from '../hierarchyField'
 import {chunkContent} from './chunks'
 import {isObjectProjection} from './coverage'
 import {documentFingerprint} from './fingerprint'
+import type {ReadOnlyChecks} from './readOnly'
 import type {RunConcept, RunDocument} from './run'
 
 /**
@@ -85,6 +86,11 @@ export type RunFieldSpec = {
   limit: number | null
   /** The fields its documents' text is chunked from (`./fieldOptions`). */
   contentFields: readonly string[]
+  /**
+   * The `readOnly` functions to check per document when staging: the field's
+   * and its document type's (`./readOnly`). Absent when neither is a function.
+   */
+  readOnly?: ReadOnlyChecks
 }
 
 /** A top-level field name: safe to write into a query. */

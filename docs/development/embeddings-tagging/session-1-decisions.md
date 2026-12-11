@@ -46,6 +46,7 @@ own section has been updated to match.*
 | D32. The most recent run (2026-12-11) | **`lastRun` holds when, what it spent, and each field's identity only**; **written only by a run that searched, with its records**; **a pure reset maps it onto the current fields**; **the status carries it** |
 | D33. The free rebuild (2026-12-11) | **A plan that costs nothing finishes when prepared**; **each scheme's state is kept, and only searching and staging are one at a time**; **the panel opens on the last run's fields**; **cards show only for a finished run** |
 | D34. Added versus edited (2026-12-11) | **Documents added or edited, with their type, drive the info boxes**; **concepts are told apart too, at no extra cost**; **on the plan, from the records it reads, whatever the mode** |
+| D35. Read-only fields at staging (2026-12-11) | **Studio's own rules, its own contexts**: the type's `readOnly` first, then the field's; **only the read-only field is skipped**, and listed; **a check that throws skips its field**; **seeds read whole only when a check needs it** |
 
 ## Where things stand
 
@@ -1487,6 +1488,62 @@ one transaction.
   and its change. Documents need one more pass over the records' entries.
 - **`pass.ts --check` prints the changes.** On `autotag` it reports none: 0 documents and 0 concepts
   added or edited, a plan of 0 searches, and the first pass's tags still on 73 of 73 articles.
+
+### D35. Read-only fields at staging (2026-12-11)
+
+**Decided (Andy, as recommended),** D30's last rule for staging:
+
+- **Per field.** A read-only field is skipped, and the document's other changed fields are
+  staged. The document is listed with the fields skipped. A document whose every changed field
+  is read-only gets no version. This matches Figma's "its Themes field is read-only here, so it's
+  skipped".
+- **The document type's `readOnly` counts too,** as Studio applies it to every field in it:
+  - a type that's always read-only leaves its fields out, as an always-read-only field is;
+  - a type with a `readOnly` function is checked per document, like a field's.
+- **Seeds are read whole only when a field being staged, or its type, has a `readOnly`
+  function,** so the function sees the document as Studio's form does. Otherwise the narrow read
+  stays.
+- **A function that throws skips its field,** listed with the error. A field whose check failed
+  is never written.
+
+**Measured, in Studio 7's code and with its own schema compiler:**
+
+| | Finding |
+|---|---|
+| Where `readOnly` lives | The compiler keeps a document type's `readOnly` on the type and a field's on the field's type. **It doesn't copy the type's onto its fields**, so the walk folds it in |
+| The document type's call | `{document, parent: null, value: document, currentUser, path: []}`. If it answers `true`, the form stops there and calls no field's function |
+| A top-level field's call | `{document, parent: document, value: document[field], currentUser, path: [field]}` |
+| What counts | Only a strict `true` (`property(context) === true`) |
+| A function that throws | Nothing in the form state catches it, so Studio defines no result |
+| The context's type | The same in 6.20, 6.27 and 7.0 |
+
+Sanity 7 moved `resolveConditionalProperty` to its private internals. Its deprecation note says to
+"call the property with a `ConditionalPropertyCallbackContext` … when it is a function. You build
+the context yourself." The plugin does exactly that. Studio 7's `sanity` no longer re-exports
+`@sanity/types`, so the core declares the context structurally and passes the current user through
+untouched.
+
+**Built (#243):**
+
+- **`core/autoTag/readOnly`:**
+  - `readOnlyOf` folds a type's `readOnly` into its field's.
+  - `splitReadOnly` divides a document's change into the fields to stage and the fields skipped.
+    It asks the type's function once per document, first.
+- **The walk** (`schemeFields`) keeps the functions as `readOnlyChecks`, and `runSpecs` carries
+  them onto each spec.
+- **`stagingSeedsQuery`** reads seeds whole when a spec has checks.
+- **The adapter** checks each seed with Studio's `useCurrentUser()` before building its request,
+  and sends nothing for a document left with no field to stage.
+- **`StageResult` and the applied result** list `skipped`. Anything skipped makes the toast read
+  "partly staged", with draft wording.
+- **The dev Studio builds** with the new Studio import.
+
+**Not checked live:** no dataset field has a `readOnly` function yet. A conditional field in the
+dev Studio's schema would let the panel's staging be checked by eye, once the panel exists.
+
+**The cards count before the check.** Step 3's counts can overstate by what staging skips.
+Checking earlier would mean reading every document whole while preparing, and D30 put the check at
+staging.
 
 ## 4. A short plan of pieces after the first
 

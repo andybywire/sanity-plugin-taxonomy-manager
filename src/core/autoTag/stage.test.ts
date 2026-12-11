@@ -287,6 +287,12 @@ describe('reading the seeds', () => {
     )
   })
 
+  // A readOnly function may read any field of the document, as Studio's form gives it (D35).
+  it('reads each version whole when a field it stages has a readOnly function', () => {
+    const checked = [specs[0], {...specs[1], readOnly: {field: () => false}}]
+    expect(stagingSeedsQuery(checked)).toBe('*[_id in $ids]')
+  })
+
   it('refuses a field name it would have to write into the query unchecked', () => {
     expect(() => stagingSeedsQuery([{...specs[0], field: 'themes} | {"x": 1'}])).toThrow(/field/)
   })

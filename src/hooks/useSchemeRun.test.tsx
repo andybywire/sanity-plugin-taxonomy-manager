@@ -688,7 +688,7 @@ function gatedStaging(port: ReturnType<typeof createFakeDataPort>) {
     await new Promise<void>((resolve) => {
       release = resolve
     })
-    return {staged: params.changes.map((c) => c.document), failed: []}
+    return {staged: params.changes.map((c) => c.document), failed: [], skipped: []}
   }
   return {
     port: {...port, useStageToRelease: () => stage} as TaxonomyDataPort,
@@ -847,15 +847,38 @@ describe('applying a run (D7, D27, D30)', () => {
         Promise.resolve({
           staged: params.changes.slice(1).map((c) => c.document),
           failed: [{document: params.changes[0].document, error}],
+          skipped: [],
         }),
     }
     const {p} = await finishedRun(port)
     await act(() => p.read().apply({...DEFAULTS, release: {id: 'rExisting'}}))
 
     expect(p.read().state).toMatchObject({
-      applied: {staged: ['d2'], failed: [{document: 'd1', error}], error: null},
+      applied: {staged: ['d2'], failed: [{document: 'd1', error}], skipped: [], error: null},
     })
     expect(await screen.findByText('1 document staged, 1 failed.')).toBeInTheDocument()
+  })
+
+  // D35: fields the current user can't edit are skipped at staging, and listed.
+  it('lists the fields skipped as read-only, and says staging was only partly done', async () => {
+    const fake = createFakeDataPort(corpus())
+    const port: TaxonomyDataPort = {
+      ...fake,
+      useStageToRelease: () => (params) =>
+        Promise.resolve({
+          staged: params.changes.slice(1).map((c) => c.document),
+          failed: [],
+          skipped: [{document: params.changes[0].document, fields: ['topics']}],
+        }),
+    }
+    const {p} = await finishedRun(port)
+    await act(() => p.read().apply({...DEFAULTS, release: {id: 'rExisting'}}))
+
+    expect(p.read().state).toMatchObject({
+      applied: {staged: ['d2'], failed: [], skipped: [{document: 'd1', fields: ['topics']}]},
+    })
+    const toast = (await screen.findByText('Matches partly staged')).closest('[data-ui="Toast"]')
+    expect(toast).toHaveTextContent('1 document staged, 1 with read-only fields skipped.')
   })
 
   it('applies only a finished run', async () => {

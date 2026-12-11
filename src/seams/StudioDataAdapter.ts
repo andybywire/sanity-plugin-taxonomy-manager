@@ -1,7 +1,7 @@
 import {DocumentId, isVersionId} from '@sanity/id-utils'
 import {nanoid} from 'nanoid'
 import {useCallback, useEffect, useMemo, useState} from 'react'
-import {type ListenQueryOptions, useClient, useDocumentStore} from 'sanity'
+import {type ListenQueryOptions, useClient, useCurrentUser, useDocumentStore} from 'sanity'
 import {useListeningQuery} from 'sanity-plugin-utils'
 
 import type {
@@ -58,6 +58,7 @@ import {
   type SeedDocument,
   type StagingAction,
 } from '../core/autoTag/stage'
+import {readOnlyChecksOf, splitReadOnly} from '../core/autoTag/readOnly'
 import {chunkListenerIds, mergeChunkRows} from '../core/listenerChunks'
 import {type ConceptEdit, conceptPlanEdits} from '../core/mutations'
 import {perspectiveOption} from '../core/perspective'
@@ -612,6 +613,8 @@ function useReadRunDocuments(): (params: ReadRunDocumentsParams) => Promise<RunD
  */
 function useStageToRelease(): (params: StageToReleaseParams) => Promise<StageResult> {
   const client = useClient({apiVersion: MUTATION_API_VERSION})
+  // Studio's rules for who may edit a field are checked with Studio's own user (D35).
+  const currentUser = useCurrentUser()
   return useCallback(
     async (params: StageToReleaseParams): Promise<StageResult> => {
       const post = (actions: readonly StagingAction[]) =>
@@ -633,9 +636,11 @@ function useStageToRelease(): (params: StageToReleaseParams) => Promise<StageRes
       )
       const found = new Map(seeds.map((seed) => [seed._id, seed]))
       const kindOf = fieldKinds(params.specs)
+      const checksOf = readOnlyChecksOf(params.specs)
 
       const staged: string[] = []
       const failed: StageResult['failed'] = []
+      const skipped: StageResult['skipped'] = []
       for (const [i, change] of params.changes.entries()) {
         const seed = seedFor(change.document, params.release, found)
         if (!seed) {
@@ -644,27 +649,31 @@ function useStageToRelease(): (params: StageToReleaseParams) => Promise<StageRes
             error: new Error(`[autoTag] ${change.document} has no version left to stage`),
           })
         } else {
-          try {
-            await post(
-              stagingActions({
-                release: params.release,
-                ...seed,
-                change,
-                kindOf,
-                published,
-                newKey: () => nanoid(12),
-              }),
-            )
-            staged.push(change.document)
-          } catch (error) {
-            failed.push({document: change.document, error})
+          const split = splitReadOnly({seed: seed.seed, change, checksOf, currentUser})
+          if (split.skipped) skipped.push({document: change.document, ...split.skipped})
+          if (split.writable) {
+            try {
+              await post(
+                stagingActions({
+                  release: params.release,
+                  ...seed,
+                  change: split.writable,
+                  kindOf,
+                  published,
+                  newKey: () => nanoid(12),
+                }),
+              )
+              staged.push(change.document)
+            } catch (error) {
+              failed.push({document: change.document, error})
+            }
           }
         }
         params.onProgress?.(i + 1, params.changes.length)
       }
-      return {staged, failed}
+      return {staged, failed, skipped}
     },
-    [client],
+    [client, currentUser],
   )
 }
 

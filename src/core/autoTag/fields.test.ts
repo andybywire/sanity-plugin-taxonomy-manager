@@ -33,12 +33,17 @@ const arrayField = (name: string, options: Partial<FilterOptions> = {}, extra = 
     ...extra,
   },
 })
-const documentType = (name: string, fields: SchemaTypeLike['fields']): SchemaTypeLike => ({
+const documentType = (
+  name: string,
+  fields: SchemaTypeLike['fields'],
+  extra: Partial<SchemaTypeLike> = {},
+): SchemaTypeLike => ({
   name,
   title: `${name} title`,
   jsonType: 'object',
   type: {name: 'document'},
   fields,
+  ...extra,
 })
 
 describe('schemeFields', () => {
@@ -112,6 +117,32 @@ describe('schemeFields', () => {
       ]),
     ]
     expect(schemeFields(types, 'sch1').map((f) => f.readOnly)).toEqual([true, 'conditional'])
+  })
+
+  // Studio's compiled schema keeps a type's readOnly on the type, not on its fields (D35).
+  it("folds the document type's readOnly into its fields, keeping the functions to check", () => {
+    const locked = () => true
+    const mine = () => false
+    const types = [
+      documentType('always', [arrayField('themes')], {readOnly: true}),
+      documentType('sometimes', [arrayField('themes'), arrayField('own', {}, {readOnly: mine})], {
+        readOnly: locked,
+      }),
+      documentType('never', [arrayField('themes')]),
+    ]
+    expect(
+      schemeFields(types, 'sch1').map((f) => [
+        f.documentType,
+        f.field,
+        f.readOnly,
+        f.readOnlyChecks,
+      ]),
+    ).toEqual([
+      ['always', 'themes', true, undefined],
+      ['sometimes', 'themes', 'conditional', {document: locked}],
+      ['sometimes', 'own', 'conditional', {document: locked, field: mine}],
+      ['never', 'themes', false, undefined],
+    ])
   })
 
   it('walks document types only, never objects or the plugin`s own types', () => {
