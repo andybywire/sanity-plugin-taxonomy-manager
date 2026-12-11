@@ -1,6 +1,7 @@
 import type {Coverage, EmbeddingsSettings} from './autoTag/readiness'
 import type {RecordMutation} from './autoTag/recordWrites'
 import type {ConceptRecord, SchemeRecord} from './autoTag/records'
+import type {ReleaseState} from './autoTag/staged'
 import type {RunConcept, RunDocument} from './autoTag/run'
 import type {RunFieldSpec} from './autoTag/runQueries'
 import type {DocumentChange} from './autoTag/stage'
@@ -91,6 +92,18 @@ export interface TaxonomyDataPort {
    * created throws before any document is touched.
    */
   useStageToRelease(): (params: StageToReleaseParams) => Promise<StageResult>
+  /**
+   * A release's document, read once under `raw` (`core/autoTag/staged`, D36):
+   * its state and metadata, or `null` when it's gone. The scheme panel checks
+   * the release it staged into with it.
+   */
+  useReadRelease(): (name: string) => Promise<ReleaseState | null>
+  /**
+   * Clear a release the panel staged into: archive it, then delete it, each in
+   * a request of its own (D36). Never throws: says how far it got, with the
+   * error that stopped it.
+   */
+  useClearRelease(): (name: string) => Promise<ClearReleaseResult>
   /**
    * How many documents of each type there are, under a perspective, in one
    * ordinary query (`core/autoTag/counts`): the scheme panel's fields list.
@@ -307,6 +320,9 @@ export type StageResult = {
   failed: {document: string; error: unknown}[]
   skipped: {document: string; fields: string[]; error?: unknown}[]
 }
+
+/** How far clearing a release got. A release that wasn't archived isn't deleted. */
+export type ClearReleaseResult = {archived: boolean; deleted: boolean; error: unknown}
 
 /** Which types to count, and under which perspective. */
 export type CountDocumentsParams = {

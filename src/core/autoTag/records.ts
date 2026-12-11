@@ -99,6 +99,9 @@ export type LastRunField = {_key: string; documentType: string; field: string}
  */
 export type LastRun = {at: string; spent: number; fields: LastRunField[]}
 
+/** The release the scheme panel staged into, and when (D36): one at a time (`./staged`). */
+export type StagedRelease = {release: string; at: string}
+
 export type SchemeRecord = {
   _id: string
   _type: typeof SCHEME_RECORD_TYPE
@@ -110,6 +113,8 @@ export type SchemeRecord = {
   rules: Partial<SelectionRules> | null
   /** The most recent run that searched. Absent from a record written before it was kept. */
   lastRun?: LastRun | null
+  /** The release the panel staged into. Absent from a record written before it was kept. */
+  staged?: StagedRelease | null
 }
 
 export function emptyConceptRecord(concept: string): ConceptRecord {
@@ -133,6 +138,7 @@ export function emptySchemeRecord(scheme: string): SchemeRecord {
     calibration: null,
     rules: null,
     lastRun: null,
+    staged: null,
   }
 }
 

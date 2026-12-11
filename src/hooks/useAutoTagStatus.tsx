@@ -6,6 +6,7 @@ import {mergeRules} from '../core/autoTag/config'
 import {schemeFields, type SchemaTypeLike} from '../core/autoTag/fields'
 import type {Coverage} from '../core/autoTag/readiness'
 import type {SchemeRecord} from '../core/autoTag/records'
+import type {ReleaseState} from '../core/autoTag/staged'
 import type {RunConcept} from '../core/autoTag/run'
 import {DEFAULT_SELECTION_RULES} from '../core/autoTag/selection'
 import {autoTagStatus, type AutoTagStatus} from '../core/autoTag/status'
@@ -16,6 +17,8 @@ type Reads = {
   concepts: RunConcept[]
   counts: ReadonlyMap<string, number>
   schemeRecord: SchemeRecord | null
+  /** The document of the release the scheme record names as staged (D36). */
+  release: ReleaseState | null
 }
 
 const NO_COVERAGE: ReadonlyMap<string, Coverage> = new Map()
@@ -52,7 +55,9 @@ export function useAutoTagStatus({
       '[autoTag] useAutoTagStatus needs the SchemeRunProvider the plugin mounts around the Studio',
     )
   }
-  const {settings, settingsLoading, autoTag, runs} = holder
+  const {settings, settingsLoading, autoTag, runs, cleared} = holder
+  // Clearing the staged release changes what the panel shows: read again (D36).
+  const clears = cleared.get(scheme) ?? 0
   const port = useTaxonomyDataPort()
   const schema = useSchema()
 
@@ -74,6 +79,7 @@ export function useAutoTagStatus({
   const readSchemeConcepts = port.useReadSchemeConcepts()
   const countDocuments = port.useCountDocuments()
   const readRecords = port.useReadRecords()
+  const readRelease = port.useReadRelease()
 
   // A run of this scheme that searched, or staging, changes what the panel
   // shows. A free rebuild doesn't: it runs on every selection change, and
@@ -100,16 +106,16 @@ export function useAutoTagStatus({
     Promise.all([
       readSchemeConcepts({scheme, perspective}),
       countDocuments({types: documentTypes, perspective}),
-      readRecords({schemes: [scheme]}),
+      readRecords({schemes: [scheme]}).then(async (records) => {
+        const schemeRecord = records.schemes.find((r) => r.scheme === scheme) ?? null
+        const staged = schemeRecord?.staged
+        return {schemeRecord, release: staged ? await readRelease(staged.release) : null}
+      }),
     ]).then(
-      ([concepts, counts, records]) => {
+      ([concepts, counts, {schemeRecord, release}]) => {
         if (cancelled) return
         setError(null)
-        setReads({
-          concepts,
-          counts,
-          schemeRecord: records.schemes.find((r) => r.scheme === scheme) ?? null,
-        })
+        setReads({concepts, counts, schemeRecord, release})
       },
       (reason: unknown) => {
         if (!cancelled) setError(reason)
@@ -120,7 +126,17 @@ export function useAutoTagStatus({
     }
     // `typesKey` stands for `documentTypes`, whose identity changes with the schema.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scheme, perspective, typesKey, refreshes, readSchemeConcepts, countDocuments, readRecords])
+  }, [
+    scheme,
+    perspective,
+    typesKey,
+    refreshes,
+    clears,
+    readSchemeConcepts,
+    countDocuments,
+    readRecords,
+    readRelease,
+  ])
 
   const loading = settingsLoading || reads === null
   const status = useMemo<AutoTagStatus | null>(() => {
@@ -133,6 +149,7 @@ export function useAutoTagStatus({
       concepts: reads.concepts,
       counts: reads.counts,
       schemeRecord: reads.schemeRecord,
+      release: reads.release,
       rules: mergeRules(projectRules, reads.schemeRecord?.rules),
     })
   }, [autoTag, coverage, fields, loading, reads, settings])

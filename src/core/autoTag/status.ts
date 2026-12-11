@@ -21,6 +21,7 @@ import {
 import type {LastRun, SchemeRecord} from './records'
 import type {RunConcept} from './run'
 import type {RunFieldSpec} from './runQueries'
+import {stagedStatus, type OpenStaged, type ReleaseState} from './staged'
 import {isCandidateConcept, type SelectionRules} from './selection'
 
 /** A field bound to the scheme, Auto Tag on or off, with what the fields list shows. */
@@ -50,6 +51,8 @@ export type AutoTagStatus = {
   calibration: SchemeRecord['calibration']
   /** The most recent run that searched (D30), or `null` before one. */
   lastRun: LastRun | null
+  /** The open release the scheme last staged into (D36), or `null`: Stage is blocked while there's one. */
+  staged: OpenStaged | null
 }
 
 /**
@@ -62,6 +65,8 @@ export function autoTagStatus(
     concepts: readonly RunConcept[]
     counts: ReadonlyMap<string, number> | null
     schemeRecord: SchemeRecord | null
+    /** The document of the release the scheme record names as staged, or `null`. */
+    release: ReleaseState | null
     rules: SelectionRules
   },
 ): AutoTagStatus {
@@ -85,6 +90,7 @@ export function autoTagStatus(
     },
     calibration: input.schemeRecord?.calibration ?? null,
     lastRun: input.schemeRecord?.lastRun ?? null,
+    staged: stagedStatus(input.schemeRecord?.staged, input.release),
   }
 }
 

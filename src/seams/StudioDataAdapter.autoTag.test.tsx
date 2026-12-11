@@ -340,6 +340,49 @@ describe('StudioDataAdapter — staging to a release (D7, D27)', () => {
   })
 })
 
+describe('StudioDataAdapter — the staged release (D36)', () => {
+  it("reads a release's document by its system id, under raw, or null when it's gone", async () => {
+    const release = {name: 'rTag', state: 'active', title: 'Auto Tag', releaseType: 'undecided'}
+    mocks.client.fetch.mockResolvedValueOnce(release).mockResolvedValueOnce(null)
+    const {result} = renderHook(() => studioDataAdapter.useReadRelease())
+
+    expect(await result.current('rTag')).toEqual(release)
+    expect(mocks.client.fetch.mock.calls[0][1]).toEqual({id: '_.releases.rTag'})
+    expect(mocks.client.fetch.mock.calls[0][2]).toEqual({perspective: 'raw'})
+    expect(await result.current('rGone')).toBeNull()
+  })
+
+  it('archives a release, then deletes it, each in a request of its own', async () => {
+    mocks.client.request.mockResolvedValue({})
+    const {result} = renderHook(() => studioDataAdapter.useClearRelease())
+
+    expect(await result.current('rTag')).toEqual({archived: true, deleted: true, error: null})
+    const actions = mocks.client.request.mock.calls.map(
+      ([req]) => (req as {uri: string; body: {actions: unknown[]}}).body.actions,
+    )
+    expect(actions).toEqual([
+      [{actionType: 'sanity.action.release.archive', releaseId: 'rTag'}],
+      [{actionType: 'sanity.action.release.delete', releaseId: 'rTag'}],
+    ])
+    expect(mocks.client.request.mock.calls[0][0]).toMatchObject({
+      uri: '/data/actions/autotag',
+      method: 'POST',
+    })
+  })
+
+  it('says how far it got: archived but not deleted, or neither', async () => {
+    const error = new Error('Forbidden')
+    mocks.client.request.mockResolvedValueOnce({}).mockRejectedValueOnce(error)
+    const {result} = renderHook(() => studioDataAdapter.useClearRelease())
+    expect(await result.current('rTag')).toEqual({archived: true, deleted: false, error})
+
+    mocks.client.request.mockRejectedValueOnce(error)
+    expect(await result.current('rTag')).toEqual({archived: false, deleted: false, error})
+    // A release that wasn't archived isn't deleted either.
+    expect(mocks.client.request).toHaveBeenCalledTimes(3)
+  })
+})
+
 describe('StudioDataAdapter — document counts', () => {
   it('counts each type in one query under the given perspective, and asks nothing for none', async () => {
     mocks.client.fetch.mockResolvedValue({t0: 73, t1: 12})

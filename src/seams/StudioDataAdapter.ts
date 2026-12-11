@@ -22,6 +22,7 @@ import type {
   ReadRunDocumentsParams,
   ReadSchemeConceptsParams,
   StageResult,
+  ClearReleaseResult,
   StageToReleaseParams,
   TypeCoverageParams,
   TypeCoverageResult,
@@ -59,6 +60,13 @@ import {
   type StagingAction,
 } from '../core/autoTag/stage'
 import {readOnlyChecksOf, splitReadOnly} from '../core/autoTag/readOnly'
+import {
+  RELEASE_STATE_QUERY,
+  releaseArchiveAction,
+  releaseDeleteAction,
+  releaseDocumentId,
+  type ReleaseState,
+} from '../core/autoTag/staged'
 import {chunkListenerIds, mergeChunkRows} from '../core/listenerChunks'
 import {type ConceptEdit, conceptPlanEdits} from '../core/mutations'
 import {perspectiveOption} from '../core/perspective'
@@ -677,6 +685,47 @@ function useStageToRelease(): (params: StageToReleaseParams) => Promise<StageRes
   )
 }
 
+/** A release's document, read once under `raw` (`core/autoTag/staged`), or `null` when it's gone. */
+function useReadRelease(): (name: string) => Promise<ReleaseState | null> {
+  const client = useClient({apiVersion: MUTATION_API_VERSION})
+  return useCallback(
+    async (name: string) =>
+      (await client.fetch<ReleaseState | null>(
+        RELEASE_STATE_QUERY,
+        {id: releaseDocumentId(name)},
+        {perspective: 'raw'},
+      )) ?? null,
+    [client],
+  )
+}
+
+/** Archive a release, then delete it, each in a request of its own (D36). */
+function useClearRelease(): (name: string) => Promise<ClearReleaseResult> {
+  const client = useClient({apiVersion: MUTATION_API_VERSION})
+  return useCallback(
+    async (name: string): Promise<ClearReleaseResult> => {
+      const post = (action: StagingAction) =>
+        client.request({
+          uri: `/data/actions/${client.config().dataset}`,
+          method: 'POST',
+          body: {actions: [action]},
+        })
+      try {
+        await post(releaseArchiveAction(name))
+      } catch (error) {
+        return {archived: false, deleted: false, error}
+      }
+      try {
+        await post(releaseDeleteAction(name))
+      } catch (error) {
+        return {archived: true, deleted: false, error}
+      }
+      return {archived: true, deleted: true, error: null}
+    },
+    [client],
+  )
+}
+
 /** Documents of each type, under a perspective, in one ordinary query (`core/autoTag/counts`). */
 function useCountDocuments(): (
   params: CountDocumentsParams,
@@ -711,5 +760,7 @@ export const studioDataAdapter: TaxonomyDataPort = {
   useReadSchemeConcepts,
   useReadRunDocuments,
   useStageToRelease,
+  useReadRelease,
+  useClearRelease,
   useCountDocuments,
 }

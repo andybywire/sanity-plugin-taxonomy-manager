@@ -94,6 +94,7 @@ const input = (over: Partial<Parameters<typeof autoTagStatus>[0]> = {}) =>
       ['page', 18],
     ]),
     schemeRecord: {...emptySchemeRecord('scheme'), calibration: CALIBRATION},
+    release: null,
     rules: DEFAULT_SELECTION_RULES,
     ...over,
   })
@@ -143,6 +144,22 @@ describe('autoTagStatus', () => {
     // A record written before the last run was kept has no field for it.
     const {lastRun: _, ...older} = emptySchemeRecord('scheme')
     expect(input({schemeRecord: older}).lastRun).toBeNull()
+  })
+
+  // D36: Stage is blocked, and Clear offered, while the release the scheme staged into is open.
+  it('carries the open release the scheme staged into, or none', () => {
+    const staged = {release: 'rTag', at: 't'}
+    const schemeRecord = {...emptySchemeRecord('scheme'), staged}
+    const release = {name: 'rTag', state: 'active', title: 'Auto Tag', releaseType: 'undecided'}
+    expect(input({schemeRecord, release}).staged).toEqual({
+      ...staged,
+      title: 'Auto Tag',
+      state: 'active',
+      clearable: true,
+    })
+    expect(input({schemeRecord, release: {...release, state: 'published'}}).staged).toBeNull()
+    expect(input({schemeRecord, release: null}).staged).toBeNull()
+    expect(input().staged).toBeNull()
   })
 
   it('carries the readiness report, which a scheme with no field to tag fails', () => {

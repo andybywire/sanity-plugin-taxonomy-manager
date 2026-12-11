@@ -1,7 +1,15 @@
 import {describe, expect, it} from 'vitest'
 
 import type {Calibration} from './calibration'
-import {calibrationWrite, lastRunWrite, markClear, markWrite, scoresWrite} from './recordWrites'
+import {
+  calibrationWrite,
+  lastRunWrite,
+  markClear,
+  markWrite,
+  scoresWrite,
+  stagedClear,
+  stagedWrite,
+} from './recordWrites'
 import {emptyConceptRecord, emptySchemeRecord, fieldKey, markKey, withScores} from './records'
 
 const record = withScores(emptyConceptRecord('c1'), {
@@ -98,6 +106,7 @@ describe('calibrationWrite', () => {
           calibration: null,
           rules: null,
           lastRun: null,
+          staged: null,
         },
       },
       {patch: {id: 'autoTag.s1', set: {calibration: {...calibration, at: 't'}}}},
@@ -140,5 +149,22 @@ describe('lastRunWrite', () => {
   // A free rebuild spends nothing, and mustn't replace the configuration Reset returns to.
   it('writes nothing for a run that spent no search', () => {
     expect(lastRunWrite('s1', {at: 't', spent: 0, fields: [article]})).toEqual([])
+  })
+})
+
+describe('stagedWrite and stagedClear', () => {
+  it("records the release the panel staged into, creating the scheme's record if it's missing", () => {
+    const staged = {release: 'rTag12345', at: 't'}
+    expect(stagedWrite('s1', staged)).toEqual([
+      {createIfNotExists: emptySchemeRecord('s1')},
+      {patch: {id: 'autoTag.s1', set: {staged}}},
+    ])
+  })
+
+  it('clears it', () => {
+    expect(stagedClear('s1')).toEqual([
+      {createIfNotExists: emptySchemeRecord('s1')},
+      {patch: {id: 'autoTag.s1', set: {staged: null}}},
+    ])
   })
 })

@@ -4,6 +4,7 @@ import type {ConceptRecord, SchemeRecord} from '../core/autoTag/records'
 import type {RunConcept, RunDocument} from '../core/autoTag/run'
 import type {ForwardScores} from '../core/autoTag/search'
 import type {ChunkScore} from '../core/autoTag/shortlist'
+import type {ReleaseState} from '../core/autoTag/staged'
 import type {
   ConceptPlan,
   ConceptSearchParams,
@@ -20,6 +21,7 @@ import type {
   ReadRunDocumentsParams,
   ReadSchemeConceptsParams,
   StageResult,
+  ClearReleaseResult,
   StageToReleaseParams,
   TaxonomyDataPort,
   TypeCoverageParams,
@@ -73,6 +75,11 @@ export interface FakeDataPortConfig {
   runDocuments?: RunDocument[]
   /** Documents by type; a type missing has none. */
   documentCounts?: Record<string, number>
+  /**
+   * Release documents by name, for `useReadRelease`. Staging that creates a
+   * release adds it, active; clearing one removes it.
+   */
+  releaseStates?: Record<string, ReleaseState>
 }
 
 /** A {@link TaxonomyDataPort} that also exposes recorded interactions for assertions. */
@@ -101,6 +108,8 @@ export interface FakeDataPort extends TaxonomyDataPort {
   lastRunDocumentsParams: ReadRunDocumentsParams | null
   /** Every staging, in call order. */
   readonly stagings: StageToReleaseParams[]
+  /** Every release cleared, in call order. */
+  readonly clears: string[]
   /** Params from the most recent `useCountDocuments` call. */
   lastCountParams: CountDocumentsParams | null
 }
@@ -179,7 +188,27 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
   // Every changed document is staged; a test that needs failures overrides the member.
   const stage = (params: StageToReleaseParams): Promise<StageResult> => {
     fake.stagings.push(params)
+    if (params.create) {
+      config.releaseStates = {
+        ...config.releaseStates,
+        [params.release]: {
+          name: params.release,
+          state: 'active',
+          title: params.create.title,
+          releaseType: 'undecided',
+        },
+      }
+    }
     return Promise.resolve({staged: params.changes.map((c) => c.document), failed: [], skipped: []})
+  }
+  const readRelease = (name: string): Promise<ReleaseState | null> =>
+    Promise.resolve(config.releaseStates?.[name] ?? null)
+  // Every clear archives and deletes; a test that needs a failure overrides the member.
+  const clearRelease = (name: string): Promise<ClearReleaseResult> => {
+    fake.clears.push(name)
+    const {[name]: _cleared, ...rest} = config.releaseStates ?? {}
+    config.releaseStates = rest
+    return Promise.resolve({archived: true, deleted: true, error: null})
   }
   const writeRecords = (mutations: readonly RecordMutation[]): Promise<void> => {
     fake.recordWrites.push(mutations)
@@ -210,6 +239,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     chunkSearches: [],
     recordWrites: [],
     stagings: [],
+    clears: [],
     lastCountParams: null,
     lastRunDocumentsParams: null,
     useWatchTree: (params: ConceptTreeParams) => {
@@ -240,6 +270,8 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     useReadRecords: () => readRecords,
     useWriteRecords: () => writeRecords,
     useStageToRelease: () => stage,
+    useReadRelease: () => readRelease,
+    useClearRelease: () => clearRelease,
     useCountDocuments: () => countDocuments,
     useReadSchemeConcepts: () => readSchemeConcepts,
     useReadRunDocuments: () => readRunDocuments,

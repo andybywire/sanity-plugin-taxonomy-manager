@@ -15,7 +15,7 @@ import {
 import type {RunConcept, RunDocument} from '../core/autoTag/run'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
 import type {ForwardScores} from '../core/autoTag/search'
-import {lastRunWrite} from '../core/autoTag/recordWrites'
+import {lastRunWrite, stagedClear, stagedWrite} from '../core/autoTag/recordWrites'
 import {tagChanges} from '../core/autoTag/stage'
 import {DEFAULT_SELECTION_RULES} from '../core/autoTag/selection'
 import type {
@@ -697,17 +697,35 @@ function gatedStaging(port: ReturnType<typeof createFakeDataPort>) {
 }
 
 describe('applying a run (D7, D27, D30)', () => {
-  it("stages the chosen option's changes into a new release, and keeps the results to apply again", async () => {
+  it("records the new release on the scheme, then stages the chosen option's changes into it", async () => {
     const fake = createFakeDataPort(corpus())
-    const {p, done} = await finishedRun(fake)
+    const order: string[] = []
+    const write = fake.useWriteRecords()
+    const stage = fake.useStageToRelease()
+    const port: TaxonomyDataPort = {
+      ...fake,
+      useWriteRecords: () => (mutations) => {
+        order.push('record')
+        return write(mutations)
+      },
+      useStageToRelease: () => (params) => {
+        order.push('stage')
+        return stage(params)
+      },
+    }
+    const {p, done} = await finishedRun(port)
+    order.length = 0
     await act(() => p.read().apply({...DEFAULTS, release: {title: 'Auto Tag: Subjects'}}))
 
-    expect(fake.stagings).toHaveLength(1)
+    expect(order).toEqual(['record', 'stage'])
     const [staging] = fake.stagings
     expect(staging.release).toMatch(/^r[0-9A-Za-z]{8}$/)
     expect(staging.create).toEqual({title: 'Auto Tag: Subjects'})
     expect(staging.changes).toEqual(tagChanges(done.outcome.selections.reevaluate['every-field']))
     expect(staging.specs).toEqual(specs)
+    expect(fake.recordWrites.at(-1)).toEqual(
+      stagedWrite('scheme', {release: staging.release, at: expect.any(String) as string}),
+    )
     expect(p.read().state).toMatchObject({
       status: 'done',
       outcome: done.outcome,
@@ -719,48 +737,70 @@ describe('applying a run (D7, D27, D30)', () => {
         error: null,
       },
     })
-
-    // Again, strong matches only, into the release it just made.
-    await act(() =>
-      p.read().apply({
-        existingTags: 'reevaluate',
-        matches: 'strong',
-        release: {id: staging.release},
-      }),
-    )
-    expect(fake.stagings[1]).toMatchObject({release: staging.release, create: undefined})
-    expect(fake.stagings[1].changes).toEqual(tagChanges(done.outcome.selections.reevaluate.strong))
   })
 
   it('stages under the existing-tags choice made when applying', async () => {
     // d1 holds c, weak, in a field with room for one tag; a is strong on d1, and b on d2.
-    const fake = createFakeDataPort(
-      corpus({
-        records: current(),
-        runDocuments: [
-          {...doc('d1'), fields: [{field: 'topics', existing: ['c'], limit: 1}]},
-          doc('d2'),
-        ],
-      }),
-    )
-    const {p} = await finishedRun(fake)
-    await act(() =>
-      p.read().apply({
-        existingTags: 'keep',
-        matches: 'every-field',
-        release: {title: 'Auto Tag: Subjects'},
-      }),
-    )
-    expect(fake.stagings[0].changes).toEqual([
+    const staged = async (existingTags: 'keep' | 'reevaluate') => {
+      const fake = createFakeDataPort(
+        corpus({
+          records: current(),
+          runDocuments: [
+            {...doc('d1'), fields: [{field: 'topics', existing: ['c'], limit: 1}]},
+            doc('d2'),
+          ],
+        }),
+      )
+      const {p} = await finishedRun(fake)
+      await act(() =>
+        p.read().apply({existingTags, matches: 'every-field', release: {title: 'Auto Tag'}}),
+      )
+      expect(p.read().state).toMatchObject({applied: {existingTags}})
+      return fake.stagings[0].changes
+    }
+    expect(await staged('keep')).toEqual([
       {document: 'd2', fields: [{field: 'topics', add: ['b'], remove: []}]},
     ])
-    expect(p.read().state).toMatchObject({applied: {existingTags: 'keep'}})
-
-    await act(() => p.read().apply({...DEFAULTS, release: {id: fake.stagings[0].release}}))
-    expect(fake.stagings[1].changes).toEqual([
+    expect(await staged('reevaluate')).toEqual([
       {document: 'd1', fields: [{field: 'topics', add: ['a'], remove: ['c']}]},
       {document: 'd2', fields: [{field: 'topics', add: ['b'], remove: []}]},
     ])
+  })
+
+  // D36: one release at a time, read from the scheme record, so another Studio's staging counts.
+  it('refuses to stage while the release it last staged into is open', async () => {
+    const fake = createFakeDataPort(
+      corpus({
+        records: {schemes: [{...emptySchemeRecord('scheme'), staged: {release: 'rOpen', at: 't'}}]},
+        releaseStates: {
+          rOpen: {name: 'rOpen', state: 'active', title: 'Earlier', releaseType: 'undecided'},
+        },
+      }),
+    )
+    const {p} = await finishedRun(fake)
+    const writes = fake.recordWrites.length
+    await act(() => p.read().apply({...DEFAULTS, release: {title: 'Auto Tag: Subjects'}}))
+
+    expect(fake.stagings).toEqual([])
+    expect(fake.recordWrites).toHaveLength(writes)
+    expect(p.read().state).toMatchObject({applied: {release: null, staged: []}})
+    expect(
+      await screen.findByText(/Documents are already staged in .Earlier.\./),
+    ).toBeInTheDocument()
+  })
+
+  it('stages again once that release is published, archived or gone', async () => {
+    const fake = createFakeDataPort(
+      corpus({
+        records: {schemes: [{...emptySchemeRecord('scheme'), staged: {release: 'rDone', at: 't'}}]},
+        releaseStates: {
+          rDone: {name: 'rDone', state: 'published', title: 'Earlier', releaseType: 'asap'},
+        },
+      }),
+    )
+    const {p} = await finishedRun(fake)
+    await act(() => p.read().apply({...DEFAULTS, release: {title: 'Auto Tag: Subjects'}}))
+    expect(fake.stagings).toHaveLength(1)
   })
 
   it('creates no release when the option changes nothing, and says so', async () => {
@@ -800,13 +840,13 @@ describe('applying a run (D7, D27, D30)', () => {
     await act(() => p.read().start())
     let applying!: Promise<void>
     act(() => {
-      applying = p.read().apply({...DEFAULTS, release: {id: 'rExisting'}})
+      applying = p.read().apply({...DEFAULTS, release: {title: 'Auto Tag: Subjects'}})
     })
     await waitFor(() => expect(p.read().state.status).toBe('staging'))
     expect(p.read().state).toMatchObject({
       status: 'staging',
       ...DEFAULTS,
-      release: 'rExisting',
+      release: expect.stringMatching(/^r[0-9A-Za-z]{8}$/) as string,
       progress: {done: 1, total: 2},
     })
     expect(other.read()).toMatchObject({busy: {scheme: 'scheme'}, canPrepare: true})
@@ -836,6 +876,8 @@ describe('applying a run (D7, D27, D30)', () => {
       '[data-ui="Toast"]',
     )
     expect(toast).toHaveAttribute('data-tone', 'critical')
+    // The release was never made, so the record of it is cleared again (D36).
+    expect(fake.recordWrites.at(-1)).toEqual(stagedClear('scheme'))
   })
 
   it('names the documents that failed, beside the ones staged', async () => {
@@ -851,7 +893,7 @@ describe('applying a run (D7, D27, D30)', () => {
         }),
     }
     const {p} = await finishedRun(port)
-    await act(() => p.read().apply({...DEFAULTS, release: {id: 'rExisting'}}))
+    await act(() => p.read().apply({...DEFAULTS, release: {title: 'Auto Tag: Subjects'}}))
 
     expect(p.read().state).toMatchObject({
       applied: {staged: ['d2'], failed: [{document: 'd1', error}], skipped: [], error: null},
@@ -872,7 +914,7 @@ describe('applying a run (D7, D27, D30)', () => {
         }),
     }
     const {p} = await finishedRun(port)
-    await act(() => p.read().apply({...DEFAULTS, release: {id: 'rExisting'}}))
+    await act(() => p.read().apply({...DEFAULTS, release: {title: 'Auto Tag: Subjects'}}))
 
     expect(p.read().state).toMatchObject({
       applied: {staged: ['d2'], failed: [], skipped: [{document: 'd1', fields: ['topics']}]},
@@ -890,8 +932,73 @@ describe('applying a run (D7, D27, D30)', () => {
       </Studio>,
     )
     await act(() => p.read().prepare(choices))
-    await act(() => p.read().apply({...DEFAULTS, release: {id: 'rExisting'}}))
+    await act(() => p.read().apply({...DEFAULTS, release: {title: 'Auto Tag: Subjects'}}))
     expect(fake.stagings).toEqual([])
     expect(p.read().state.status).toBe('ready')
+  })
+})
+
+describe('clearing the staged release (D36)', () => {
+  const recorded = (state: string) =>
+    corpus({
+      records: {schemes: [{...emptySchemeRecord('scheme'), staged: {release: 'rOpen', at: 't'}}]},
+      releaseStates: {
+        rOpen: {name: 'rOpen', state, title: 'Auto Tag: Subjects', releaseType: 'undecided'},
+      },
+    })
+  const mounted = (port: TaxonomyDataPort) => {
+    const p = panel('scheme')
+    render(
+      <Studio port={port}>
+        <p.Panel />
+      </Studio>,
+    )
+    return p
+  }
+
+  it('archives and deletes the open release, then clears the record, and says so', async () => {
+    const fake = createFakeDataPort(recorded('active'))
+    const p = mounted(fake)
+    await act(() => p.read().clear())
+
+    expect(fake.clears).toEqual(['rOpen'])
+    expect(fake.recordWrites).toEqual([stagedClear('scheme')])
+    expect(await screen.findByText('Staged documents cleared')).toBeInTheDocument()
+  })
+
+  // A scheduled release has to be unscheduled before it can be archived.
+  it("won't clear a release that isn't active, and says why", async () => {
+    const fake = createFakeDataPort(recorded('scheduled'))
+    const p = mounted(fake)
+    await act(() => p.read().clear())
+
+    expect(fake.clears).toEqual([])
+    expect(fake.recordWrites).toEqual([])
+    expect(await screen.findByText(/Unschedule it in Releases first/)).toBeInTheDocument()
+  })
+
+  it('keeps the record when the release was archived but not deleted', async () => {
+    const fake = createFakeDataPort(recorded('active'))
+    const error = new Error('Forbidden')
+    const port: TaxonomyDataPort = {
+      ...fake,
+      useClearRelease: () => () => Promise.resolve({archived: true, deleted: false, error}),
+    }
+    const p = mounted(port)
+    await act(() => p.read().clear())
+
+    expect(fake.recordWrites).toEqual([])
+    const toast = (await screen.findByText('Release archived, not deleted')).closest(
+      '[data-ui="Toast"]',
+    )
+    expect(toast).toHaveAttribute('data-tone', 'caution')
+  })
+
+  it('does nothing when no open release is recorded', async () => {
+    const fake = createFakeDataPort(corpus())
+    const p = mounted(fake)
+    await act(() => p.read().clear())
+    expect(fake.clears).toEqual([])
+    expect(fake.recordWrites).toEqual([])
   })
 })
