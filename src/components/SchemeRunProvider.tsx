@@ -13,7 +13,7 @@ import {
 import {mergeRules, type AutoTagConfig} from '../core/autoTag/config'
 import {driveRun, type DriveProgress} from '../core/autoTag/drive'
 import type {EmbeddingsSettings} from '../core/autoTag/readiness'
-import {lastRunWrite} from '../core/autoTag/recordWrites'
+import {lastRunWrite, stagedClear, stagedWrite} from '../core/autoTag/recordWrites'
 import {
   assembleRun,
   costsNothing,
@@ -26,6 +26,7 @@ import {
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
 import type {ExistingTags, Matches} from '../core/autoTag/selection'
 import {tagChanges} from '../core/autoTag/stage'
+import {stagedStatus, type OpenStaged} from '../core/autoTag/staged'
 import {summarizeRun, type RunSummary} from '../core/autoTag/summary'
 import type {StageResult, TaxonomyPerspective} from '../core/ports'
 import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
@@ -44,13 +45,14 @@ export type SchemeRunChoices = {
 }
 
 /**
- * What to apply, and where: both staging choices (D30), and an existing
- * release by id, or a new one by title.
+ * What to apply: both staging choices (D30), and the title of the new release
+ * to stage into. The panel stages into one release at a time (D36), so there
+ * is no staging into an existing one.
  */
 export type ApplyRequest = {
   existingTags: ExistingTags
   matches: Matches
-  release: {id: string} | {title: string}
+  release: {title: string}
 }
 
 /**
@@ -140,6 +142,10 @@ export type SchemeRunHolder = {
   start: (scheme: string) => Promise<void>
   cancel: (scheme: string) => void
   apply: (scheme: string, request: ApplyRequest) => Promise<void>
+  /** Archive and delete the open release a scheme staged into, then clear its record (D36). */
+  clear: (scheme: string) => Promise<void>
+  /** How many times each scheme's staged release has been cleared: the status reads again on each. */
+  cleared: ReadonlyMap<string, number>
 }
 
 export const SchemeRunContext = createContext<SchemeRunHolder | null>(null)
@@ -190,9 +196,15 @@ export const newReleaseId = (): string => `r${releaseSuffix()}`
  *   is searching or staging. Studio's own navigation can't be stopped, which is why the
  *   run is held here (D25).
  * - **A finished run can be applied** under any combination of the staging
- *   choices, existing tags and matches, into an existing release or a new one
- *   (D7, D27, D30), and applied again: the outcome stays. Choices that change
- *   nothing create no release.
+ *   choices, existing tags and matches, into a new release (D7, D27, D30). The
+ *   outcome stays, so it can be applied again. Choices that change nothing
+ *   create no release.
+ * - **One release at a time** (D36). The release is recorded on the scheme
+ *   before anything is staged, and its record cleared again if it was never
+ *   made. Applying re-reads the record first and refuses while that release is
+ *   open, so a staging made in another Studio counts. `clear` archives and
+ *   deletes an active release, then clears its record. Clearing counts as
+ *   staging: one at a time.
  * - **A toast says when a run ends,** and what it spent, and when applying
  *   ends. Its wording is a draft until it's approved with the panel's copy in
  *   Figma.
@@ -215,8 +227,11 @@ export function SchemeRunProvider({
   const chunkSearch = port.useChunkSearch()
   const writeRecords = port.useWriteRecords()
   const stageToRelease = port.useStageToRelease()
+  const readRelease = port.useReadRelease()
+  const clearRelease = port.useClearRelease()
 
   const [runs, setRuns] = useState<ReadonlyMap<string, HeldRun>>(() => new Map())
+  const [cleared, setCleared] = useState<ReadonlyMap<string, number>>(() => new Map())
   // The runs as callbacks need them, ahead of the next render.
   const current = useRef<Map<string, HeldRun>>(new Map())
   const prepared = useRef(new Map<string, Prepared>())
@@ -494,6 +509,17 @@ export function SchemeRunProvider({
     [toast],
   )
 
+  // The open release a scheme last staged into, read fresh: the record, then its release (D36).
+  const readStaged = useCallback(
+    async (scheme: string): Promise<OpenStaged | null> => {
+      const records = await readRecords({schemes: [scheme]})
+      const staged = records.schemes.find((r) => r.scheme === scheme)?.staged ?? null
+      if (!staged) return null
+      return stagedStatus(staged, await readRelease(staged.release))
+    },
+    [readRecords, readRelease],
+  )
+
   const apply = useCallback(
     async (scheme: string, request: ApplyRequest): Promise<void> => {
       const held = current.current.get(scheme)
@@ -504,63 +530,109 @@ export function SchemeRunProvider({
       const {applied: _previous, status: _status, ...finished} = held.state
       const {existingTags, matches} = request
       const changes = tagChanges(finished.outcome.selections[existingTags][matches])
-      const existing = 'id' in request.release ? request.release.id : null
-      const finish = (applied: AppliedResult) => {
-        update({scheme, perspective, state: {status: 'done', ...finished, applied}})
-        announceApplied(applied)
+      const finish = (applied: Omit<AppliedResult, 'existingTags' | 'matches'>) => {
+        const result: AppliedResult = {existingTags, matches, ...applied}
+        update({scheme, perspective, state: {status: 'done', ...finished, applied: result}})
+        announceApplied(result)
       }
+      const nothing = {staged: [], failed: [], skipped: []}
       if (changes.length === 0) {
-        finish({
-          existingTags,
-          matches,
-          release: existing,
-          staged: [],
-          failed: [],
-          skipped: [],
-          error: null,
-        })
+        finish({release: null, ...nothing, error: null})
         return
       }
-      const release = existing ?? newReleaseId()
       spending.current = {scheme, controller: null}
-      const staging = (done: number) =>
-        update({
-          scheme,
-          perspective,
-          state: {
-            status: 'staging',
-            ...finished,
-            existingTags,
-            matches,
-            release,
-            progress: {done, total: changes.length},
-          },
-        })
-      staging(0)
       try {
-        const result = await stageToRelease({
-          release,
-          create: 'title' in request.release ? {title: request.release.title} : undefined,
-          changes,
-          specs,
-          onProgress: (done) => staging(done),
-        })
-        finish({
-          existingTags,
-          matches,
-          release,
-          staged: result.staged,
-          failed: result.failed,
-          skipped: result.skipped,
-          error: null,
-        })
+        const open = await readStaged(scheme)
+        if (open) {
+          const error = new Error(
+            `Documents are already staged in “${open.title ?? open.release}”. Clear them, or ` +
+              'publish or archive that release, then stage again.',
+          )
+          finish({release: null, ...nothing, error})
+          return
+        }
+        const release = newReleaseId()
+        await writeRecords(stagedWrite(scheme, {release, at: new Date().toISOString()}))
+        const staging = (done: number) =>
+          update({
+            scheme,
+            perspective,
+            state: {
+              status: 'staging',
+              ...finished,
+              existingTags,
+              matches,
+              release,
+              progress: {done, total: changes.length},
+            },
+          })
+        staging(0)
+        try {
+          const result = await stageToRelease({
+            release,
+            create: {title: request.release.title},
+            changes,
+            specs,
+            onProgress: (done) => staging(done),
+          })
+          finish({release, ...result, error: null})
+        } catch (error) {
+          // A release that was never made isn't left recorded.
+          const made = await readRelease(release).catch(() => undefined)
+          if (made === null) await writeRecords(stagedClear(scheme)).catch(() => undefined)
+          finish({release, ...nothing, error})
+        }
       } catch (error) {
-        finish({existingTags, matches, release, staged: [], failed: [], skipped: [], error})
+        // The record couldn't be read or written: nothing was staged.
+        finish({release: null, ...nothing, error})
       } finally {
         spending.current = null
       }
     },
-    [announceApplied, stageToRelease, update],
+    [announceApplied, readRelease, readStaged, stageToRelease, update, writeRecords],
+  )
+
+  const clear = useCallback(
+    async (scheme: string): Promise<void> => {
+      if (spending.current) return
+      spending.current = {scheme, controller: null}
+      const say = (status: 'success' | 'warning' | 'error', title: string, description: string) => {
+        if (mounted.current) toast.push({status, title, description, closable: true})
+      }
+      try {
+        const open = await readStaged(scheme)
+        if (!open) return
+        const name = `“${open.title ?? open.release}”`
+        if (!open.clearable) {
+          say(
+            'warning',
+            'This release can’t be cleared here',
+            `${name} is ${open.state}. Unschedule it in Releases first, then clear it.`,
+          )
+          return
+        }
+        const result = await clearRelease(open.release)
+        const message = result.error instanceof Error ? ` ${result.error.message}` : ''
+        if (result.deleted) {
+          // A record left behind reads as nothing staged once the release is gone.
+          await writeRecords(stagedClear(scheme)).catch(() => undefined)
+          say('success', 'Staged documents cleared', `${name} was deleted, with its versions.`)
+        } else if (result.archived) {
+          say('warning', 'Release archived, not deleted', `${name} was archived.${message}`)
+        } else {
+          say('error', 'Couldn’t clear the staged documents', `Nothing was changed.${message}`)
+        }
+        if (mounted.current) {
+          setCleared((counts) => new Map(counts).set(scheme, (counts.get(scheme) ?? 0) + 1))
+        }
+      } catch (error) {
+        const message = error instanceof Error ? ` ${error.message}` : ''
+        say('error', 'Couldn’t clear the staged documents', `Nothing was changed.${message}`)
+      } finally {
+        spending.current = null
+      }
+    },
+    [clearRelease, readStaged, toast, writeRecords],
   )
 
   // Leaving the page while a run is searching or staging asks first (D25).
@@ -588,8 +660,23 @@ export function SchemeRunProvider({
       start,
       cancel,
       apply,
+      clear,
+      cleared,
     }),
-    [runs, spendingScheme, autoTag, settings, loading, canPrepare, prepare, start, cancel, apply],
+    [
+      runs,
+      spendingScheme,
+      autoTag,
+      settings,
+      loading,
+      canPrepare,
+      prepare,
+      start,
+      cancel,
+      apply,
+      clear,
+      cleared,
+    ],
   )
   return <SchemeRunContext.Provider value={holder}>{children}</SchemeRunContext.Provider>
 }

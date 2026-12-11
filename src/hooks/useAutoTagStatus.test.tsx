@@ -200,4 +200,38 @@ describe('useAutoTagStatus', () => {
     )
     await waitFor(() => expect(counted).toHaveBeenCalledTimes(2))
   })
+
+  // D36: the panel blocks Stage while the release it staged into is open, and reads again on Clear.
+  it('reads the open release the scheme staged into, and again after it is cleared', async () => {
+    const fake = createFakeDataPort(
+      config({
+        records: {
+          schemes: [
+            {
+              ...emptySchemeRecord('scheme'),
+              calibration: CALIBRATION,
+              staged: {release: 'rOpen', at: 't'},
+            },
+          ],
+        },
+        releaseStates: {
+          rOpen: {name: 'rOpen', state: 'active', title: 'Auto Tag', releaseType: 'undecided'},
+        },
+      }),
+    )
+    const {result} = renderHook(
+      () => ({status: useAutoTagStatus(params), run: useSchemeRun(params)}),
+      {wrapper: wrapper(fake)},
+    )
+    await waitFor(() =>
+      expect(result.current.status.status?.staged).toMatchObject({
+        release: 'rOpen',
+        clearable: true,
+      }),
+    )
+
+    await act(() => result.current.run.clear())
+    expect(fake.clears).toEqual(['rOpen'])
+    await waitFor(() => expect(result.current.status.status?.staged).toBeNull())
+  })
 })

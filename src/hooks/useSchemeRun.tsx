@@ -32,8 +32,10 @@ const IDLE: SchemeRunState = {status: 'idle'}
  * - **`start()` spends,** from a prepared plan within the cap only, and
  *   `cancel()` stops it between searches, writing nothing (D24).
  * - **`apply(request)`** stages a finished run's tags under the chosen existing
- *   tags and matches into a release, existing or new (D7, D27, D30), and can
- *   be called again.
+ *   tags and matches into a new release (D7, D27, D30). It refuses while the
+ *   release the scheme last staged into is open (D36).
+ * - **`clear()`** archives and deletes that release, if it's active, and clears
+ *   its record (D36).
  * - **`busy`** names another scheme that is searching or staging. While it
  *   is, this scheme can prepare, and rebuild for free, but not start or stage:
  *   one scheme spends at a time (D33).
@@ -66,6 +68,7 @@ export function useSchemeRun({
     start: startRun,
     cancel: cancelRun,
     apply: applyRun,
+    clear: clearRun,
   } = holder
   const held = runs.get(scheme)
   const busy = spending !== null && spending !== scheme ? {scheme: spending} : null
@@ -81,6 +84,7 @@ export function useSchemeRun({
     (request: ApplyRequest) => applyRun(scheme, request),
     [applyRun, scheme],
   )
+  const clear = useCallback(() => clearRun(scheme), [clearRun, scheme])
 
   return {
     state: held?.state ?? IDLE,
@@ -90,5 +94,6 @@ export function useSchemeRun({
     start,
     cancel,
     apply,
+    clear,
   }
 }

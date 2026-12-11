@@ -17,6 +17,8 @@
  *   whatever mark was there is unset, then the new one appended.
  * - **A scheme's calibration** is set whole (D12).
  * - **A scheme's last run** is set whole, by a run that searched (D30).
+ * - **A scheme's staged release** is set when staging starts, and cleared when
+ *   its release can't be created or is cleared (D36).
  *
  * Pure.
  */
@@ -32,6 +34,7 @@ import {
   type LastRun,
   type LastRunField,
   type MarkKind,
+  type StagedRelease,
 } from './records'
 
 /** A mutation as `@sanity/client`'s `mutate()` takes one. */
@@ -137,5 +140,21 @@ export function lastRunWrite(
   return [
     {createIfNotExists: emptySchemeRecord(scheme)},
     {patch: {id: recordId(scheme), set: {lastRun}}},
+  ]
+}
+
+/** #### Staged Write: the release the panel is staging into, recorded before it stages (D36). */
+export function stagedWrite(scheme: string, staged: StagedRelease): RecordMutation[] {
+  return [
+    {createIfNotExists: emptySchemeRecord(scheme)},
+    {patch: {id: recordId(scheme), set: {staged}}},
+  ]
+}
+
+/** #### Staged Clear: no release recorded, once it's cleared or was never created. */
+export function stagedClear(scheme: string): RecordMutation[] {
+  return [
+    {createIfNotExists: emptySchemeRecord(scheme)},
+    {patch: {id: recordId(scheme), set: {staged: null}}},
   ]
 }
