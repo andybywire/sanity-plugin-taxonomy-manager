@@ -20,6 +20,7 @@ import {
 } from './readiness'
 import type {LastRun, SchemeRecord} from './records'
 import type {RunConcept} from './run'
+import type {RunFieldSpec} from './runQueries'
 import {isCandidateConcept, type SelectionRules} from './selection'
 
 /** A field bound to the scheme, Auto Tag on or off, with what the fields list shows. */
@@ -113,4 +114,33 @@ export function lastRunSelection(
     .filter((ran) => !selected.some((field) => same(field, ran)))
     .map(({documentType, field}) => ({documentType, field}))
   return {selected, dropped}
+}
+
+/**
+ * #### Initial Selection
+ * What's selected when the panel opens (D30, D33): the last run's fields that
+ * can still be tagged, or, before any run, every field that can be.
+ *
+ * @param fields - every field bound to the scheme, from the schema walk
+ */
+export function initialSelection(
+  fields: readonly SchemeField[],
+  lastRun: LastRun | null,
+): SchemeField[] {
+  return lastRun ? lastRunSelection(fields, lastRun).selected : fields.filter(isTaggable)
+}
+
+/**
+ * #### Run Specs
+ * The selected fields, as a run prepares with them. A field Auto Tag can't tag
+ * is left out.
+ */
+export function runSpecs(fields: readonly SchemeField[]): RunFieldSpec[] {
+  return fields.filter(isTaggable).map((field) => ({
+    documentType: field.documentType,
+    field: field.field,
+    kind: field.kind,
+    limit: field.limit,
+    contentFields: [...(field.autoTag?.contentFields ?? [])],
+  }))
 }

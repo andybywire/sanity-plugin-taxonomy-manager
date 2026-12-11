@@ -171,4 +171,32 @@ describe('useAutoTagStatus', () => {
     await act(() => result.current.run.start())
     await waitFor(() => expect(counted).toHaveBeenCalledTimes(2))
   })
+
+  // D33: a free rebuild runs on every selection change, and mustn't cost three more queries.
+  it('reads again after staging, but not after a free rebuild', async () => {
+    // A held calibration and nothing to score: the plan costs nothing.
+    const fake = createFakeDataPort(config({schemeConcepts: [], runDocuments: []}))
+    const counted = vi.fn(fake.useCountDocuments())
+    const port: TaxonomyDataPort = {...fake, useCountDocuments: () => counted}
+    const {result} = renderHook(
+      () => ({status: useAutoTagStatus(params), run: useSchemeRun(params)}),
+      {wrapper: wrapper(port)},
+    )
+    await waitFor(() => expect(result.current.status.status).not.toBeNull())
+    expect(counted).toHaveBeenCalledTimes(1)
+
+    await act(() => result.current.run.prepare({specs: [], recalibrate: false}))
+    expect(result.current.run.state).toMatchObject({status: 'done', spent: 0})
+    await act(() => result.current.run.prepare({specs: [], recalibrate: false}))
+    expect(counted).toHaveBeenCalledTimes(1)
+
+    await act(() =>
+      result.current.run.apply({
+        existingTags: 'reevaluate',
+        matches: 'every-field',
+        release: {title: 'Auto Tag: Subjects'},
+      }),
+    )
+    await waitFor(() => expect(counted).toHaveBeenCalledTimes(2))
+  })
 })

@@ -44,6 +44,7 @@ own section has been updated to match.*
 | D30. The scheme panel's workflow (2026-12-10) | **Three ordered steps in Figma**, with **three matches options** and **both staging choices made after the run**; **`lastRun` is stored**; **one release at a time**, cleared by deleting it after a confirmation; **read-only fields are skipped** |
 | D31. Both staging choices after the run (2026-12-11) | **`strong`, `strong-and-good` and `every-field`**, with the minimum top-up for `every-field` alone; **a run scores once and selects all six combinations**; **existing tags is chosen when applying**; **step 2's counts read re-evaluate with every field** |
 | D32. The most recent run (2026-12-11) | **`lastRun` holds when, what it spent, and each field's identity only**; **written only by a run that searched, with its records**; **a pure reset maps it onto the current fields**; **the status carries it** |
+| D33. The free rebuild (2026-12-11) | **A plan that costs nothing finishes when prepared**; **each scheme's state is kept, and only searching and staging are one at a time**; **the panel opens on the last run's fields**; **cards show only for a finished run** |
 
 ## Where things stand
 
@@ -1396,6 +1397,56 @@ one transaction, the way the adapter sends records, on a throwaway record
 So the second create finds the record the first made and does nothing. That matches the docs:
 transactions are strongly consistent, and their own example creates a document and patches it in
 one transaction.
+
+### D33. The free rebuild (2026-12-11)
+
+**Decided (Andy, as recommended),** D30's rebuild from stored scores:
+
+- **A plan that costs nothing finishes when it's prepared,** without a click. "Costs nothing"
+  means no searches and no calibration. A full pass over a scheme with no candidates searches
+  nothing too, but has nothing to calibrate from. The rebuild ends `done` with nothing spent,
+  sends no toast and writes nothing. A plan that costs something stops at `ready` or `refused`,
+  as before.
+- **The holder keeps each scheme's latest state, and only searching and staging are one at a
+  time.** This changes D25's rule:
+  - another scheme may prepare, and rebuild for free, while one searches or stages, but can't
+    start or stage;
+  - a scheme can't be prepared again while it searches or stages.
+
+  Figma's "Another scheme is running" draft shows this scheme's step 3 cards while another
+  searches. One slot for the whole Studio couldn't hold both.
+- **The panel opens on the last run's fields** that can still be tagged, or every field that can
+  be, before any run.
+- **Step 3 shows cards only for a finished run,** so they always describe the selection on screen.
+  While the selection needs a search, there are none.
+- **The panel calls `prepare` on open and on each selection change,** debounced. The holder
+  decides whether the plan is free. The newest prepare of a scheme wins over one still reading.
+
+**Built (#239):**
+
+- **`core/autoTag/run`:** `costsNothing(plan)`.
+- **`core/autoTag/status`:** `initialSelection(fields, lastRun)`, and `runSpecs(fields)`, which
+  turns the selected fields into the specs a run prepares with.
+- **The holder:**
+  - `runs`, each scheme's latest state, replaces `run`.
+  - `spending` names the scheme searching or staging.
+  - `isSpending` replaces `isActive`, which also counted preparing.
+  - A prepare that a newer one replaced is dropped when it finishes reading.
+- **`useSchemeRun`:** `busy` names another scheme that is searching or staging. `canPrepare` is
+  false only while this scheme itself is.
+- **`useAutoTagStatus`** re-reads after a run that searched, or after staging, and not after a
+  free rebuild. Otherwise each selection change would cost three more queries. Its test was
+  checked against the old rule, which fails it.
+
+**Notes:**
+
+- **Every prepare reads every document in scope,** content fields included. These are ordinary
+  queries, not billed searches, but on a large dataset a burst of clicks is real load, hence the
+  debounce.
+- **A rebuild forgets what was staged.** Re-preparing replaces the held `applied` result, which
+  holds the release behind "View staged documents". "One release at a time" has to keep the
+  release somewhere that survives a rebuild and a reload, most likely the scheme record.
+- **Held states last until the Studio unloads,** one per scheme visited.
 
 ## 4. A short plan of pieces after the first
 
