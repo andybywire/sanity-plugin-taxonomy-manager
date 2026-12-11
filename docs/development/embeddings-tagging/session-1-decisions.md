@@ -48,6 +48,7 @@ own section has been updated to match.*
 | D34. Added versus edited (2026-12-11) | **Documents added or edited, with their type, drive the info boxes**; **concepts are told apart too, at no extra cost**; **on the plan, from the records it reads, whatever the mode** |
 | D35. Read-only fields at staging (2026-12-11) | **Studio's own rules, its own contexts**: the type's `readOnly` first, then the field's; **only the read-only field is skipped**, and listed; **a check that throws skips its field**; **seeds read whole only when a check needs it** |
 | D36. One release at a time (2026-12-11) | **The staged release is kept on the scheme record**, recorded before staging and checked against its release on every read; **only an open release blocks Stage**; **Clear archives and deletes an active release**; **no staging into an existing release** |
+| D37. When to recalibrate (2026-12-11) | **Drift, free, from the scores records keep**; **strong matches drive the advice**; **a third off target**; **advice plus its numbers**; the "new kind of content" signal goes to Scheme Health |
 
 ## Where things stand
 
@@ -1608,6 +1609,71 @@ live check.
 
 **Release metadata:** the New release dialog's other fields, release time and description, come
 with the dialog in the panel piece. Releases are still created with a title, `undecided`.
+
+### D37. When to recalibrate (2026-12-11)
+
+**The question (Andy):** most users won't know or care how calibration works, and bands and
+shares don't translate to "this calibration is fine" or "recalibrate". The panel should offer a
+rule of thumb. "If a lot of content or terms change" needs a measure for "a lot". Poor matches
+may also come from poor definitions, which calibration can't fix.
+
+**Measured offline, no searches.** The first pass's evidence holds its full matrix: 36 concepts by
+73 articles, every pair. Recalibrating on parts of it:
+
+| Scenario | Strong matches caught by the held thresholds (target 5%) |
+|---|---|
+| Calibrated on 20 of the 73 articles (27%), then all arrive | 3.5–7.0% (good: 12–19% against 15%) |
+| Calibrated on 40 (55%) | 4.1–6.2% |
+| Calibrated on some topics, then articles about the others arrive | 4.0–4.1% overall; 2.7–3.3% for the new ones alone |
+
+- **More of the same kind of content barely moves a calibration,** even nearly four times as much.
+  That's about the size of the research's drift after rewriting definitions (13.7% against 15%).
+- **A new kind of content matches less, but recalibrating barely helps.** The thresholds move only
+  from 0.37 / 0.45 to 0.36 / 0.43. The new content matches less because it's less like the
+  concepts. That's a gap in the scheme, or content outside its subject: a Scheme Health signal,
+  recorded in `feature-backlog.md`, not a reason to recalibrate.
+- **Drift can be counted for free from the scores records keep,** each document's best 12
+  concepts:
+  - For strong matches the count is exact on this corpus: 5.1% against 5.1%.
+  - For good matches it runs low, 15.5% against 16.1%, because 9 articles clear the band on more
+    than 12 concepts, as many as 19 of 36.
+  - Over 300 simulated calibrations the count never strayed more than 2.6 points from the exact
+    drift.
+
+**Decided (Andy, as recommended):**
+
+- **Drift from the scores already held,** on every assembly, free rebuilds included, so the panel
+  can say whether recalibrating would change the matches. It doesn't try to tell which documents
+  arrived after calibration: entries carry no timestamp, and a document's `_updatedAt` changes
+  whenever its tags are staged.
+- **Strong matches drive the advice.** Their count stays exact until a document clears the band on
+  more concepts than records keep, which is rare below a couple of hundred concepts. Good matches
+  are reported as a minimum where cut short. A count that may be cut short can still say `above`,
+  never `below`.
+- **A third off target:** strong matches below about 3.3% or above about 6.7%, against 5%. That's
+  just outside what same-kind growth produced, so ordinary growth won't trigger it.
+- **Advice plus the numbers behind it:** `thin`, once enough documents are in scope for a thin
+  calibration, or `drift` with its direction, share and target. The panel leads with plain
+  language. The copy is Andy's.
+- **Definitions, not calibration,** is a concept-local hint the panel can already give from its
+  counts: concepts with no matches that also miss definitions or examples. No engine change.
+
+**Built (#247):**
+
+- **`RunOutcome.currentShares`:** by band, the share of every document-and-candidate pair at or
+  above the held minimum, and the documents whose count may be cut short.
+- **`recalibrationAdvice` and `DRIFT_TOLERANCE`** in `core/autoTag/calibration`.
+- **`RunSummary.recalibration`:** the shares and the advice.
+- **`pass.ts --check` prints them.** On `autotag`, through the port, with 0 searches, it reads
+  15.5% / 5.1%, with 9 documents possibly cut short on good matches and none on strong ones, and no
+  advice. Those are the offline estimate's own numbers.
+
+**Limits:**
+
+- One scheme of 73 articles on one subject.
+- Rewritten concept text can't be simulated offline, since it needs new embeddings.
+- The advice exists only once a run has finished, including a free rebuild. While the selection
+  needs a search, there's no outcome to read.
 
 ## 4. A short plan of pieces after the first
 
