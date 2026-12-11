@@ -110,6 +110,11 @@ describe('runDocumentsFrom', () => {
     embedded: {title: 'A title', body},
   }
 
+  it("keeps each document's id and type", () => {
+    const [doc] = runDocumentsFrom([row], specs, PROJECTION)
+    expect([doc.id, doc.type]).toEqual(['a1', 'article'])
+  })
+
   it("reads each field's terms, by published id, and its limit", () => {
     const [doc] = runDocumentsFrom([row], specs, PROJECTION)
     expect(doc.fields).toEqual([

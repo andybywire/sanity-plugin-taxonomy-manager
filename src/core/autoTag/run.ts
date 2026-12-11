@@ -83,6 +83,8 @@ export type RunField = {field: string; existing: readonly string[]; limit: numbe
 export type RunDocument = {
   /** Published id. */
   id: string
+  /** Its document type. */
+  type: string
   /** Of what the index embeds (`documentFingerprint`). */
   fingerprint: string
   /** Its text, chunked from the field's content fields (`chunkContent`). */
@@ -122,6 +124,29 @@ export type RunPlan = {
   estimate: number
   /** True when the estimate is over the cap: the run is refused. */
   overCap: boolean
+  /** What changed since the records were written, whatever the mode (D34). */
+  changes: RunChanges
+}
+
+/** A document in scope, by published id, with its type. */
+export type DocumentRef = {id: string; type: string}
+
+/**
+ * What changed since the records were written, for the panel's info boxes
+ * (D30, D34). Worked out from the records the plan reads; nothing is stored.
+ *
+ * - **A document is added** when no record has an entry for it, and **edited**
+ *   when records hold it only under older fingerprints: what the index embeds
+ *   of it has changed. A document re-scored only because the concepts that kept
+ *   it were edited is neither.
+ * - **A concept is added** when no record has scored it, and **edited** when it
+ *   was scored under other query text.
+ *
+ * In the scheme's order for concepts, and the read's for documents.
+ */
+export type RunChanges = {
+  concepts: {added: string[]; edited: string[]}
+  documents: {added: DocumentRef[]; edited: DocumentRef[]}
 }
 
 /** A forward search to send, before the caller adds its perspective. */
@@ -154,6 +179,17 @@ export function planRun(input: RunInput): RunPlan {
   const candidates = candidatesOf(input)
   const ids = candidates.map((c) => c.id)
   const allDocuments = input.documents.map((d) => d.id)
+  const fingerprints = new Map(input.documents.map((d) => [d.id, d.fingerprint]))
+
+  // Each candidate's record, found and its query fingerprinted once.
+  const known = candidates.map((concept) => {
+    const record = input.records.find((r) => r.concept === concept.id) ?? null
+    const fingerprint = conceptFingerprint(concept)
+    const current =
+      record !== null && record.self !== null && record.queryFingerprint === fingerprint
+    return {concept, record: current ? record : null, previous: record, fingerprint}
+  })
+  const changes = runChanges(input, known, fingerprints)
 
   if (!input.calibration || input.recalibrate) {
     return {
@@ -165,14 +201,13 @@ export function planRun(input: RunInput): RunPlan {
       documentPath: null,
       estimate: ids.length,
       overCap: ids.length > input.cap,
+      changes,
     }
   }
 
-  const fingerprints = new Map(input.documents.map((d) => [d.id, d.fingerprint]))
   const scored = new Set<string>()
   const staleConcepts: string[] = []
-  for (const concept of candidates) {
-    const record = currentRecord(input, concept)
+  for (const {concept, record} of known) {
     if (!record) {
       staleConcepts.push(concept.id)
       continue
@@ -214,6 +249,38 @@ export function planRun(input: RunInput): RunPlan {
     documentPath,
     estimate,
     overCap: estimate > input.cap,
+    changes,
+  }
+}
+
+/** What changed since the records were written: see {@link RunChanges}. */
+function runChanges(
+  input: RunInput,
+  known: readonly {concept: RunConcept; previous: ConceptRecord | null; fingerprint: string}[],
+  fingerprints: ReadonlyMap<string, string>,
+): RunChanges {
+  const concepts: RunChanges['concepts'] = {added: [], edited: []}
+  for (const {concept, previous, fingerprint} of known) {
+    if (previous === null || previous.queryFingerprint === null) concepts.added.push(concept.id)
+    else if (previous.queryFingerprint !== fingerprint) concepts.edited.push(concept.id)
+  }
+
+  // Every document any record has an entry for, and those held under their current fingerprint.
+  const seen = new Set<string>()
+  const current = new Set<string>()
+  for (const record of input.records) {
+    for (const entry of record.scores) {
+      seen.add(entry.doc)
+      if (fingerprints.get(entry.doc) === entry.docFingerprint) current.add(entry.doc)
+    }
+  }
+  const ref = (d: RunDocument): DocumentRef => ({id: d.id, type: d.type})
+  return {
+    concepts,
+    documents: {
+      added: input.documents.filter((d) => !seen.has(d.id)).map(ref),
+      edited: input.documents.filter((d) => seen.has(d.id) && !current.has(d.id)).map(ref),
+    },
   }
 }
 

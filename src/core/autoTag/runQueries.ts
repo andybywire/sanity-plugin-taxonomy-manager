@@ -174,6 +174,7 @@ export function runDocumentsFrom(
     return [
       {
         id: row._id,
+        type: row._type,
         fingerprint:
           projection === null
             ? documentFingerprint(row.embedded, tagFields)

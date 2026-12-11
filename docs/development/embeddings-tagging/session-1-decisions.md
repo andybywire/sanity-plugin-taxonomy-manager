@@ -45,6 +45,7 @@ own section has been updated to match.*
 | D31. Both staging choices after the run (2026-12-11) | **`strong`, `strong-and-good` and `every-field`**, with the minimum top-up for `every-field` alone; **a run scores once and selects all six combinations**; **existing tags is chosen when applying**; **step 2's counts read re-evaluate with every field** |
 | D32. The most recent run (2026-12-11) | **`lastRun` holds when, what it spent, and each field's identity only**; **written only by a run that searched, with its records**; **a pure reset maps it onto the current fields**; **the status carries it** |
 | D33. The free rebuild (2026-12-11) | **A plan that costs nothing finishes when prepared**; **each scheme's state is kept, and only searching and staging are one at a time**; **the panel opens on the last run's fields**; **cards show only for a finished run** |
+| D34. Added versus edited (2026-12-11) | **Documents added or edited, with their type, drive the info boxes**; **concepts are told apart too, at no extra cost**; **on the plan, from the records it reads, whatever the mode** |
 
 ## Where things stand
 
@@ -1447,6 +1448,45 @@ one transaction.
   holds the release behind "View staged documents". "One release at a time" has to keep the
   release somewhere that survives a rebuild and a reload, most likely the scheme record.
 - **Held states last until the Studio unloads,** one per scheme visited.
+
+### D34. Added versus edited (2026-12-11)
+
+**Decided (Andy):**
+
+- **The info boxes show documents added or edited,** per type. Those are the changes that make
+  a document tag differently.
+- **Concepts are told apart too, only because it costs nothing.** No use for them is planned yet.
+  Andy's rule was to keep them only if they add no weight or slowdown while processing. They
+  don't:
+  - It's one check per candidate, in the loop that already finds each concept's record.
+  - Nothing is stored. Both kinds of change are worked out when planning, from records the plan
+    has already read.
+- **The changes go on the plan,** so every state that carries a plan carries them.
+- **They're computed whatever the plan's mode.** A recalibration still says what changed. On a
+  first run everything is added, and the panel can hide the boxes when there's no `lastRun`.
+
+**What "added" and "edited" mean:**
+
+- **A document is added** when no record has an entry for it.
+- **A document is edited** when records hold it only under older fingerprints: what the index
+  embeds of it has changed. Re-scoring an edited document keeps other concepts' older entries
+  (D22), so a document with any entry under its current fingerprint isn't edited.
+- **A document re-scored only because the concepts that kept it were edited** is neither. It
+  still counts toward the cost.
+- **A concept is added** when no record has scored it. That includes a record holding only an
+  author's mark, and a concept skipped last time for want of a self-match.
+- **A concept is edited** when it was scored under other query text.
+
+**Built (#241):**
+
+- **`RunDocument` gets `type`,** kept from the row the documents query already returned. No query
+  or fingerprint changes.
+- **`RunPlan.changes`:** concepts added and edited by id, and documents added and edited as
+  `{id, type}`.
+- **`planRun` finds each candidate's record and hashes its query text once,** for both its staleness
+  and its change. Documents need one more pass over the records' entries.
+- **`pass.ts --check` prints the changes.** On `autotag` it reports none: 0 documents and 0 concepts
+  added or edited, a plan of 0 searches, and the first pass's tags still on 73 of 73 articles.
 
 ## 4. A short plan of pieces after the first
 

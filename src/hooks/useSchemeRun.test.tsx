@@ -44,6 +44,7 @@ const concept = (id: string): RunConcept => ({
 
 const doc = (id: string): RunDocument => ({
   id,
+  type: 'article',
   fingerprint: `fp-${id}`,
   chunks: [`${id} text.`],
   fields: [{field: 'topics', existing: [], limit: null}],

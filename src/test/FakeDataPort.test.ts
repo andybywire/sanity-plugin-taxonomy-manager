@@ -162,7 +162,7 @@ describe('createFakeDataPort — concept usage', () => {
 
   it("answers a run's inputs from fixtures, and records the documents it was asked for", async () => {
     const concept = {id: 'c1', prefLabel: 'C1', top: false, hasNarrower: false, broader: []}
-    const document = {id: 'd1', fingerprint: 'f', chunks: [], fields: []}
+    const document = {id: 'd1', type: 'article', fingerprint: 'f', chunks: [], fields: []}
     const port = createFakeDataPort({schemeConcepts: [concept], runDocuments: [document]})
     const readConcepts = renderHook(() => port.useReadSchemeConcepts()).result.current
     const readDocuments = renderHook(() => port.useReadRunDocuments()).result.current
