@@ -47,6 +47,7 @@ own section has been updated to match.*
 | D33. The free rebuild (2026-12-11) | **A plan that costs nothing finishes when prepared**; **each scheme's state is kept, and only searching and staging are one at a time**; **the panel opens on the last run's fields**; **cards show only for a finished run** |
 | D34. Added versus edited (2026-12-11) | **Documents added or edited, with their type, drive the info boxes**; **concepts are told apart too, at no extra cost**; **on the plan, from the records it reads, whatever the mode** |
 | D35. Read-only fields at staging (2026-12-11) | **Studio's own rules, its own contexts**: the type's `readOnly` first, then the field's; **only the read-only field is skipped**, and listed; **a check that throws skips its field**; **seeds read whole only when a check needs it** |
+| D36. One release at a time (2026-12-11) | **The staged release is kept on the scheme record**, recorded before staging and checked against its release on every read; **only an open release blocks Stage**; **Clear archives and deletes an active release**; **no staging into an existing release** |
 
 ## Where things stand
 
@@ -1544,6 +1545,69 @@ dev Studio's schema would let the panel's staging be checked by eye, once the pa
 **The cards count before the check.** Step 3's counts can overstate by what staging skips.
 Checking earlier would mean reading every document whole while preparing, and D30 put the check at
 staging.
+
+### D36. One release at a time (2026-12-11)
+
+**Decided (Andy, as recommended),** the last of D30's engine pieces:
+
+- **The release is recorded on the scheme record before staging starts,** as soon as its id is
+  chosen: `staged: {release, at}`.
+  - If the release turns out never to have been made, the record is cleared again.
+  - If the tab closes mid-staging, the release still exists, and the record means it can still be
+    cleared.
+- **It's checked against the release's own document on every read.** Only an open release blocks
+  Stage: active, scheduled, or between states, and any state the plugin doesn't know. A
+  published, archived or deleted release reads as nothing staged, including when that happened in
+  Studio's Releases tool. So a stale record is harmless, and reads never write.
+- **`apply` re-reads the record and refuses** while its release is open, as well as the panel
+  disabling the buttons. That also catches a staging made from another Studio.
+- **Clear archives, then deletes, then clears the record.**
+  - It's offered only for an active release. A scheduled one has to be unscheduled first, and the
+    panel says so.
+  - Clearing counts as staging: one at a time.
+  - Archived but not deleted is reported, and reads as nothing staged.
+- **No staging into an existing release.** D30 supersedes D28's "apply again into the same
+  release". The panel always creates a new one. Staging the other option means Clear, then Stage.
+
+**Measured on `dev`** (a plain read):
+
+- **A release is a `system.release` document** at `_.releases.<name>`, with `state` and `metadata
+  {title, releaseType, intendedPublishAt}`.
+- **A published release stays,** with `state: "published"`. D27 found a deleted one gone, its
+  versions with it.
+- **A data point for the anonymous-bundle question:** `agent-7qg5Tc`, Content Agent's "Test
+  Articles" from June, is an ordinary release document, `state: "published"`.
+
+**Built (#245):**
+
+- **`core/autoTag/staged`:**
+  - the release's document query and id;
+  - `isOpenRelease`;
+  - `stagedStatus`, the open release with whether it can be cleared;
+  - the archive and delete actions.
+- **The records:** `StagedRelease` on the scheme record, with `stagedWrite` and `stagedClear`.
+- **The port:**
+  - `useReadRelease`, one ordinary read under `raw`;
+  - `useClearRelease`, which archives then deletes, each in a request of its own, and says how far
+    it got without throwing.
+- **The holder:**
+  - `apply` takes only a new release's title, reads the staged release first, records the new
+    one, then stages;
+  - `clear` archives and deletes, then clears the record;
+  - `cleared` counts clears per scheme, so the status reads again.
+- **The status** carries `staged`, the open release, read with the scheme record in the same
+  one-shot pass.
+- **Toasts for refusing and clearing,** with draft wording.
+
+**Costs:** each staging now reads the scheme record and its release first, two ordinary queries.
+The status reads the release when one is recorded, one more.
+
+**Not checked live:** clearing uses the same archive-then-delete D27 checked on `autotag`, and
+the record uses the same patch path as `lastRun` (D32). The panel's first real Clear will be its
+live check.
+
+**Release metadata:** the New release dialog's other fields, release time and description, come
+with the dialog in the panel piece. Releases are still created with a title, `undecided`.
 
 ## 4. A short plan of pieces after the first
 
