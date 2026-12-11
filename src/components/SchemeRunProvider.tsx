@@ -16,10 +16,12 @@ import type {EmbeddingsSettings} from '../core/autoTag/readiness'
 import {lastRunWrite} from '../core/autoTag/recordWrites'
 import {
   assembleRun,
+  costsNothing,
   planRun,
   type RunInput,
   type RunOutcome,
   type RunPlan,
+  type RunResults,
 } from '../core/autoTag/run'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
 import type {ExistingTags, Matches} from '../core/autoTag/selection'
@@ -109,12 +111,15 @@ export type SchemeRunState =
   /** A read or a search failed. Nothing was written (D24). */
   | {status: 'failed'; spent: number; error: unknown}
 
-/** The run the holder has: whose it is, and where it stands. */
+/** A scheme's run as the holder has it: whose it is, and where it stands. */
 export type HeldRun = {scheme: string; perspective: TaxonomyPerspective; state: SchemeRunState}
 
 /** What `SchemeRunProvider` gives `useSchemeRun`. */
 export type SchemeRunHolder = {
-  run: HeldRun | null
+  /** Each scheme's latest run, by scheme (D33). */
+  runs: ReadonlyMap<string, HeldRun>
+  /** The scheme searching or staging, if any: only one may at a time. */
+  spending: string | null
   /** Auto Tag's resolved option: the project's rules and the search cap. */
   autoTag: AutoTagConfig
   /**
@@ -137,12 +142,14 @@ export type SchemeRunHolder = {
 
 export const SchemeRunContext = createContext<SchemeRunHolder | null>(null)
 
-/** Preparing, searching or staging: the holder is busy, and no other scheme may prepare. */
-export const isActive = (state: SchemeRunState): boolean =>
-  state.status === 'preparing' || state.status === 'running' || state.status === 'staging'
+/**
+ * Searching or staging: one scheme at a time, and while it does, no other may
+ * start or stage (D33). Preparing reads and spends nothing, so any scheme may.
+ */
+export const isSpending = (state: SchemeRunState): boolean =>
+  state.status === 'running' || state.status === 'staging'
 
 type Prepared = {
-  scheme: string
   perspective: TaxonomyPerspective
   input: RunInput
   plan: RunPlan
@@ -165,12 +172,18 @@ export const newReleaseId = (): string => `r${releaseSuffix()}`
  * cancel it (D25). The plugin mounts it around the Studio's layout when Auto
  * Tag is on; `useSchemeRun` reads it for one scheme.
  *
- * - **One run at a time.** While a scheme's run is preparing or searching,
- *   no other scheme may prepare.
- * - **Preparing is free; starting spends.** Searches go one at a time, and
- *   when they finish the run assembles and writes its records before anything
- *   is staged (D24), with itself as the scheme's most recent run (D30). A
- *   canceled or failed run writes nothing.
+ * - **Each scheme's latest run is kept** (D33), so a panel shows its own
+ *   matches whatever another scheme is doing.
+ * - **One scheme searches or stages at a time.** While one does, another may
+ *   prepare, and rebuild for free, but not start or stage. A scheme that is
+ *   searching or staging can't be prepared again until it's done.
+ * - **Preparing is free; starting spends.** A plan that costs nothing finishes
+ *   when it's prepared, from stored scores, with no toast and nothing written
+ *   (D30, D33). The newest prepare of a scheme wins over one still reading.
+ *   Otherwise searches go one at a time, and when they finish the run
+ *   assembles and writes its records before anything is staged (D24), with
+ *   itself as the scheme's most recent run (D30). A canceled or failed run
+ *   writes nothing.
  * - **Leaving the page asks first,** with the browser's own dialog, while a run
  *   is searching or staging. Studio's own navigation can't be stopped, which is why the
  *   run is held here (D25).
@@ -201,29 +214,56 @@ export function SchemeRunProvider({
   const writeRecords = port.useWriteRecords()
   const stageToRelease = port.useStageToRelease()
 
-  const [run, setRun] = useState<HeldRun | null>(null)
-  // The run as callbacks need it, ahead of the next render.
-  const current = useRef<HeldRun | null>(null)
-  const prepared = useRef<Prepared | null>(null)
-  const searching = useRef<AbortController | null>(null)
-  // The finished run's fields, which staging needs for their kinds.
-  const finishedSpecs = useRef<{scheme: string; specs: readonly RunFieldSpec[]} | null>(null)
+  const [runs, setRuns] = useState<ReadonlyMap<string, HeldRun>>(() => new Map())
+  // The runs as callbacks need them, ahead of the next render.
+  const current = useRef<Map<string, HeldRun>>(new Map())
+  const prepared = useRef(new Map<string, Prepared>())
+  // Each scheme's newest prepare: an older one still reading is dropped when it finishes.
+  const preparing = useRef(new Map<string, object>())
+  // The scheme searching or staging, and the controller that stops a search.
+  const spending = useRef<{scheme: string; controller: AbortController | null} | null>(null)
+  // Each finished run's fields, which staging needs for their kinds.
+  const finishedSpecs = useRef(new Map<string, readonly RunFieldSpec[]>())
   const mounted = useRef(false)
   useEffect(() => {
     mounted.current = true
     return () => {
       mounted.current = false
-      searching.current?.abort()
+      spending.current?.controller?.abort()
     }
   }, [])
 
   const update = useCallback((next: HeldRun) => {
-    current.current = next
-    if (mounted.current) setRun(next)
+    current.current = new Map(current.current).set(next.scheme, next)
+    if (mounted.current) setRuns(current.current)
   }, [])
 
   const config = autoTag.enabled ? autoTag : null
   const canPrepare = config !== null && !loading
+
+  // A run assembled from its answers: every combination of the staging choices, from the
+  // same scores, at no cost (D30). The fields are kept for staging.
+  const assemble = useCallback(
+    (
+      scheme: string,
+      ready: Pick<Prepared, 'input' | 'plan' | 'specs'>,
+      results: RunResults,
+      now: string = new Date().toISOString(),
+    ) => {
+      try {
+        const outcome = assembleRun({...ready.input, now}, ready.plan, results)
+        const summary = summarizeRun(outcome, {
+          candidates: ready.plan.candidates,
+          rules: ready.input.rules,
+        })
+        finishedSpecs.current.set(scheme, ready.specs)
+        return {plan: ready.plan, outcome, summary}
+      } catch (error) {
+        return {error}
+      }
+    },
+    [],
+  )
 
   const prepare = useCallback(
     async (
@@ -232,8 +272,11 @@ export function SchemeRunProvider({
       choices: SchemeRunChoices,
     ): Promise<void> => {
       if (!config || loading) return
-      if (current.current && isActive(current.current.state)) return
-      prepared.current = null
+      if (spending.current?.scheme === scheme) return
+      const token = {}
+      preparing.current.set(scheme, token)
+      const newest = () => preparing.current.get(scheme) === token
+      prepared.current.delete(scheme)
       update({scheme, perspective, state: {status: 'preparing'}})
       try {
         const concepts = await readSchemeConcepts({scheme, perspective})
@@ -257,7 +300,25 @@ export function SchemeRunProvider({
           cap: config.searchCap,
         }
         const plan = planRun(input)
-        prepared.current = {scheme, perspective, input, plan, specs: choices.specs}
+        if (!newest()) return
+        if (costsNothing(plan)) {
+          // Rebuilt from stored scores, without a click: nothing to write or announce (D33).
+          const finished = assemble(
+            scheme,
+            {input, plan, specs: choices.specs},
+            {forward: new Map()},
+          )
+          update({
+            scheme,
+            perspective,
+            state:
+              'error' in finished
+                ? {status: 'failed', spent: 0, error: finished.error}
+                : {status: 'done', ...finished, spent: 0, recordsError: null, applied: null},
+          })
+          return
+        }
+        prepared.current.set(scheme, {perspective, input, plan, specs: choices.specs})
         update({
           scheme,
           perspective,
@@ -266,10 +327,21 @@ export function SchemeRunProvider({
             : {status: 'ready', plan},
         })
       } catch (error) {
-        update({scheme, perspective, state: {status: 'failed', spent: 0, error}})
+        if (newest()) update({scheme, perspective, state: {status: 'failed', spent: 0, error}})
+      } finally {
+        if (newest()) preparing.current.delete(scheme)
       }
     },
-    [config, loading, readRecords, readRunDocuments, readSchemeConcepts, settings, update],
+    [
+      assemble,
+      config,
+      loading,
+      readRecords,
+      readRunDocuments,
+      readSchemeConcepts,
+      settings,
+      update,
+    ],
   )
 
   const announce = useCallback(
@@ -305,12 +377,12 @@ export function SchemeRunProvider({
 
   const start = useCallback(
     async (scheme: string): Promise<void> => {
-      const ready = prepared.current
-      if (!ready || ready.scheme !== scheme || ready.plan.overCap || searching.current) return
-      prepared.current = null
+      const ready = prepared.current.get(scheme)
+      if (!ready || ready.plan.overCap || spending.current) return
+      prepared.current.delete(scheme)
       const {perspective, input, plan, specs} = ready
       const controller = new AbortController()
-      searching.current = controller
+      spending.current = {scheme, controller}
       const end = (state: SchemeRunState) => {
         update({scheme, perspective, state})
         announce(state)
@@ -345,17 +417,13 @@ export function SchemeRunProvider({
           end({status: 'failed', spent: driven.spent, error: driven.error})
           return
         }
-        // Every combination of the staging choices from the same answers: it costs nothing (D30).
         const now = new Date().toISOString()
-        let outcome: RunOutcome
-        let summary: RunSummary
-        try {
-          outcome = assembleRun({...input, now}, plan, driven.results)
-          summary = summarizeRun(outcome, {candidates: plan.candidates, rules: input.rules})
-        } catch (error) {
-          end({status: 'failed', spent: driven.spent, error})
+        const finished = assemble(scheme, ready, driven.results, now)
+        if ('error' in finished) {
+          end({status: 'failed', spent: driven.spent, error: finished.error})
           return
         }
+        const {outcome} = finished
         // Records hold scores, which don't depend on the choices: written once. The run is
         // kept as the most recent in the same transaction, so the two land together (D30).
         const mutations = [
@@ -370,25 +438,16 @@ export function SchemeRunProvider({
             recordsError = error
           }
         }
-        finishedSpecs.current = {scheme, specs}
-        end({
-          status: 'done',
-          plan,
-          spent: driven.spent,
-          outcome,
-          summary,
-          recordsError,
-          applied: null,
-        })
+        end({status: 'done', ...finished, spent: driven.spent, recordsError, applied: null})
       } finally {
-        searching.current = null
+        spending.current = null
       }
     },
-    [announce, chunkSearch, forwardSearch, update, writeRecords],
+    [announce, assemble, chunkSearch, forwardSearch, update, writeRecords],
   )
 
   const cancel = useCallback((scheme: string) => {
-    if (current.current?.scheme === scheme) searching.current?.abort()
+    if (spending.current?.scheme === scheme) spending.current.controller?.abort()
   }, [])
 
   const announceApplied = useCallback(
@@ -430,9 +489,9 @@ export function SchemeRunProvider({
 
   const apply = useCallback(
     async (scheme: string, request: ApplyRequest): Promise<void> => {
-      const held = current.current
-      if (!held || held.scheme !== scheme || held.state.status !== 'done') return
-      const specs = finishedSpecs.current?.scheme === scheme ? finishedSpecs.current.specs : null
+      const held = current.current.get(scheme)
+      if (!held || held.state.status !== 'done' || spending.current) return
+      const specs = finishedSpecs.current.get(scheme)
       if (!specs) return
       const {perspective} = held
       const {applied: _previous, status: _status, ...finished} = held.state
@@ -448,6 +507,7 @@ export function SchemeRunProvider({
         return
       }
       const release = existing ?? newReleaseId()
+      spending.current = {scheme, controller: null}
       const staging = (done: number) =>
         update({
           scheme,
@@ -480,15 +540,17 @@ export function SchemeRunProvider({
         })
       } catch (error) {
         finish({existingTags, matches, release, staged: [], failed: [], error})
+      } finally {
+        spending.current = null
       }
     },
     [announceApplied, stageToRelease, update],
   )
 
   // Leaving the page while a run is searching or staging asks first (D25).
-  const isSearching = run?.state.status === 'running' || run?.state.status === 'staging'
+  const spendingScheme = [...runs.values()].find((r) => isSpending(r.state))?.scheme ?? null
   useEffect(() => {
-    if (!isSearching) return undefined
+    if (spendingScheme === null) return undefined
     const ask = (event: BeforeUnloadEvent) => {
       event.preventDefault()
       // Older browsers ask only when this is set.
@@ -496,11 +558,12 @@ export function SchemeRunProvider({
     }
     window.addEventListener('beforeunload', ask)
     return () => window.removeEventListener('beforeunload', ask)
-  }, [isSearching])
+  }, [spendingScheme])
 
   const holder = useMemo<SchemeRunHolder>(
     () => ({
-      run,
+      runs,
+      spending: spendingScheme,
       autoTag,
       settings,
       settingsLoading: loading,
@@ -510,7 +573,7 @@ export function SchemeRunProvider({
       cancel,
       apply,
     }),
-    [run, autoTag, settings, loading, canPrepare, prepare, start, cancel, apply],
+    [runs, spendingScheme, autoTag, settings, loading, canPrepare, prepare, start, cancel, apply],
   )
   return <SchemeRunContext.Provider value={holder}>{children}</SchemeRunContext.Provider>
 }

@@ -5,7 +5,7 @@ import type {SchemeField} from './fields'
 import {emptySchemeRecord, fieldKey, type LastRun} from './records'
 import type {RunConcept} from './run'
 import {DEFAULT_SELECTION_RULES} from './selection'
-import {autoTagStatus, lastRunSelection} from './status'
+import {autoTagStatus, initialSelection, lastRunSelection, runSpecs} from './status'
 
 const field = (over: Partial<SchemeField>): SchemeField => ({
   documentType: 'article',
@@ -172,5 +172,40 @@ describe('lastRunSelection', () => {
         {documentType: 'note', field: 'themes'},
       ],
     })
+  })
+})
+
+describe('initialSelection', () => {
+  const READ_ONLY = field({documentType: 'note', documentTitle: 'Note', readOnly: true})
+
+  it("selects the last run's fields that can still be tagged", () => {
+    const lastRun = {...LAST_RUN, fields: [ran('presentation', 'topics')]}
+    expect(initialSelection([ARTICLE, PRESENTATION, PAGE], lastRun)).toEqual([PRESENTATION])
+  })
+
+  it('selects every field that can be tagged when there is no last run', () => {
+    expect(initialSelection([ARTICLE, PRESENTATION, PAGE, READ_ONLY], null)).toEqual([
+      ARTICLE,
+      PRESENTATION,
+    ])
+  })
+})
+
+describe('runSpecs', () => {
+  it('turns the selected fields into what a run prepares with', () => {
+    expect(runSpecs([ARTICLE, PRESENTATION])).toEqual([
+      {documentType: 'article', field: 'themes', kind: 'array', limit: 6, contentFields: ['body']},
+      {
+        documentType: 'presentation',
+        field: 'topics',
+        kind: 'array',
+        limit: 3,
+        contentFields: ['body'],
+      },
+    ])
+  })
+
+  it("leaves out a field Auto Tag can't tag", () => {
+    expect(runSpecs([PAGE, field({readOnly: true})])).toEqual([])
   })
 })

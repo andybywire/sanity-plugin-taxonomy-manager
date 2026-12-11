@@ -217,6 +217,17 @@ export function planRun(input: RunInput): RunPlan {
   }
 }
 
+/**
+ * #### Costs Nothing
+ * Whether a plan can be assembled from stored scores alone: nothing to search,
+ * and no calibration to make. Such a plan is rebuilt without a click, when the
+ * panel opens and when its selection changes (D30). A full pass with no
+ * candidates searches nothing too, but has nothing to calibrate from.
+ */
+export function costsNothing(plan: RunPlan): boolean {
+  return plan.estimate === 0 && !plan.calibrate
+}
+
 const conceptText = (input: RunInput) =>
   new Map(input.concepts.map((c) => [c.id, conceptQueryText(c)]))
 

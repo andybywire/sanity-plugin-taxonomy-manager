@@ -1,7 +1,7 @@
 import {useCallback, useContext} from 'react'
 
 import {
-  isActive,
+  isSpending,
   SchemeRunContext,
   type ApplyRequest,
   type SchemeRunChoices,
@@ -26,15 +26,19 @@ const IDLE: SchemeRunState = {status: 'idle'}
  * (D25), so a panel that goes away and comes back finds the run where it is.
  *
  * - **`prepare(choices)` is free.** It reads with ordinary queries and plans:
- *   the estimate, or a refusal over the cap.
+ *   the estimate, or a refusal over the cap. A plan that costs nothing
+ *   finishes there, rebuilt from stored scores (D33). The panel calls it on
+ *   open and when its selection changes; the newest call wins.
  * - **`start()` spends,** from a prepared plan within the cap only, and
  *   `cancel()` stops it between searches, writing nothing (D24).
  * - **`apply(request)`** stages a finished run's tags under the chosen existing
  *   tags and matches into a release, existing or new (D7, D27, D30), and can
  *   be called again.
- * - **`busy`** names the other scheme whose run is preparing, searching or
+ * - **`busy`** names another scheme that is searching or staging. While it
+ *   is, this scheme can prepare, and rebuild for free, but not start or stage:
+ *   one scheme spends at a time (D33).
+ * - **`canPrepare`** is false while this scheme itself is searching or
  *   staging.
- *   While it is, this scheme can't prepare: one run at a time.
  *
  * @param perspective - which version of each concept and document is read and
  *   scored
@@ -55,14 +59,17 @@ export function useSchemeRun({
     )
   }
   const {
-    run,
+    runs,
+    spending,
     canPrepare,
     prepare: prepareRun,
     start: startRun,
     cancel: cancelRun,
     apply: applyRun,
   } = holder
-  const busy = run && run.scheme !== scheme && isActive(run.state) ? {scheme: run.scheme} : null
+  const held = runs.get(scheme)
+  const busy = spending !== null && spending !== scheme ? {scheme: spending} : null
+  const own = held !== undefined && isSpending(held.state)
 
   const prepare = useCallback(
     (choices: SchemeRunChoices) => prepareRun(scheme, perspective, choices),
@@ -76,9 +83,9 @@ export function useSchemeRun({
   )
 
   return {
-    state: run?.scheme === scheme ? run.state : IDLE,
+    state: held?.state ?? IDLE,
     busy,
-    canPrepare: canPrepare && busy === null,
+    canPrepare: canPrepare && !own,
     prepare,
     start,
     cancel,

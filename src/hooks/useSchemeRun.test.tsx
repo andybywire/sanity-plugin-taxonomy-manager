@@ -280,16 +280,21 @@ describe('useSchemeRun', () => {
     expect(state.outcome.selections.keep.strong.size).toBe(3)
   })
 
-  it("plans from the scheme record's calibration and stored scores: nothing to search or write", async () => {
+  // D30, D33: a plan that costs nothing is rebuilt from stored scores without a click.
+  it('finishes a plan that costs nothing when it is prepared: nothing searched, written or announced', async () => {
     const port = createFakeDataPort(corpus({records: current()}))
     const {result} = renderRun(port)
     await act(() => result.current.prepare(choices))
-    expect(result.current.state).toMatchObject({status: 'ready', plan: {mode: 'none', estimate: 0}})
-    await act(() => result.current.start())
     expect(port.forwardSearches).toEqual([])
     expect(port.recordWrites).toEqual([])
+    expect(screen.queryByText(/Auto Tag run finished/)).toBeNull()
     const {state} = result.current
-    expect(state).toMatchObject({status: 'done', spent: 0})
+    expect(state).toMatchObject({
+      status: 'done',
+      spent: 0,
+      plan: {mode: 'none', estimate: 0},
+      applied: null,
+    })
     if (state.status !== 'done') return
     expect(state.outcome.calibration).toMatchObject(HELD)
     expect(
@@ -426,8 +431,17 @@ describe('a run held above the panel (D25)', () => {
     expect(p.read().state).toMatchObject({status: 'done', spent: 3})
   })
 
-  it("runs one scheme at a time: another scheme's panel sees it as busy and can't prepare", async () => {
-    const fake = createFakeDataPort(corpus())
+  // D33: only searching and staging are one at a time; preparing reads, and spends nothing.
+  it('searches one scheme at a time: another scheme can prepare and rebuild, but not start', async () => {
+    // Places is calibrated and scored, so it rebuilds for free; Subjects has never run.
+    const fake = createFakeDataPort(
+      corpus({
+        records: {
+          concepts: current()?.concepts ?? [],
+          schemes: [{...emptySchemeRecord('places'), calibration: {...HELD, at: 't0'}}],
+        },
+      }),
+    )
     const {port, release, waiting} = gated(fake)
     const subjects = panel('scheme')
     const places = panel('places')
@@ -443,10 +457,19 @@ describe('a run held above the panel (D25)', () => {
       run = subjects.read().start()
     })
     await waitFor(() => expect(waiting).toHaveLength(1))
-    expect(places.read()).toMatchObject({busy: {scheme: 'scheme'}, canPrepare: false})
-    expect(places.read().state).toEqual({status: 'idle'})
+    expect(places.read()).toMatchObject({busy: {scheme: 'scheme'}, canPrepare: true})
+
     await act(() => places.read().prepare(choices))
-    expect(places.read().state).toEqual({status: 'idle'})
+    expect(places.read().state).toMatchObject({status: 'done', spent: 0})
+    expect(subjects.read().state.status).toBe('running')
+
+    // Places, recalibrating, would search: it plans, but can't start while Subjects searches.
+    await act(() => places.read().prepare({...choices, recalibrate: true}))
+    expect(places.read().state.status).toBe('ready')
+    await act(() => places.read().start())
+    expect(places.read().state.status).toBe('ready')
+    expect(waiting).toHaveLength(1)
+
     await act(async () => {
       release()
       await waitFor(() => expect(waiting).toHaveLength(1))
@@ -456,6 +479,93 @@ describe('a run held above the panel (D25)', () => {
       await run
     })
     expect(places.read()).toMatchObject({busy: null, canPrepare: true})
+    expect(subjects.read().state).toMatchObject({status: 'done', spent: 3})
+  })
+
+  it("can't prepare a scheme while it searches", async () => {
+    const fake = createFakeDataPort(corpus())
+    const {port, release, waiting} = gated(fake)
+    const p = panel('scheme')
+    render(
+      <Studio port={port}>
+        <p.Panel />
+      </Studio>,
+    )
+    await act(() => p.read().prepare(choices))
+    let run!: Promise<void>
+    act(() => {
+      run = p.read().start()
+    })
+    await waitFor(() => expect(waiting).toHaveLength(1))
+    expect(p.read().canPrepare).toBe(false)
+    await act(() => p.read().prepare(choices))
+    expect(p.read().state.status).toBe('running')
+    await act(async () => {
+      release()
+      await waitFor(() => expect(waiting).toHaveLength(1))
+      release()
+      await waitFor(() => expect(waiting).toHaveLength(1))
+      release()
+      await run
+    })
+    expect(p.read().canPrepare).toBe(true)
+  })
+
+  it('keeps the newest prepare of a scheme when an older one finishes reading after it', async () => {
+    const fake = createFakeDataPort(corpus({records: current()}))
+    // The first read of the documents waits until released; later ones answer at once.
+    const inner = fake.useReadRunDocuments()
+    let releaseFirst!: () => void
+    let calls = 0
+    const port: TaxonomyDataPort = {
+      ...fake,
+      useReadRunDocuments: () => (params) => {
+        calls += 1
+        if (calls > 1) return inner(params)
+        return new Promise((resolve) => {
+          releaseFirst = () => resolve(inner(params))
+        })
+      },
+    }
+    const {result} = renderRun(port)
+    let first!: Promise<void>
+    act(() => {
+      // Recalibrating: it would plan a full pass.
+      first = result.current.prepare({...choices, recalibrate: true})
+    })
+    await act(() => result.current.prepare(choices))
+    expect(result.current.state).toMatchObject({status: 'done', spent: 0})
+    await act(async () => {
+      releaseFirst()
+      await first
+    })
+    expect(result.current.state).toMatchObject({status: 'done', spent: 0})
+  })
+
+  it("keeps each scheme's own state: one scheme's rebuild leaves another's finished run alone", async () => {
+    const fake = createFakeDataPort(
+      corpus({
+        records: {
+          concepts: current()?.concepts ?? [],
+          schemes: [{...emptySchemeRecord('places'), calibration: {...HELD, at: 't0'}}],
+        },
+      }),
+    )
+    const subjects = panel('scheme')
+    const places = panel('places')
+    render(
+      <Studio port={fake}>
+        <subjects.Panel />
+        <places.Panel />
+      </Studio>,
+    )
+    await act(() => subjects.read().prepare(choices))
+    await act(() => subjects.read().start())
+    const finished = subjects.read().state
+    expect(finished).toMatchObject({status: 'done', spent: 3})
+    await act(() => places.read().prepare(choices))
+    expect(places.read().state).toMatchObject({status: 'done', spent: 0})
+    expect(subjects.read().state).toBe(finished)
   })
 
   it('asks before the page unloads only while a run is searching', async () => {
@@ -698,7 +808,7 @@ describe('applying a run (D7, D27, D30)', () => {
       release: 'rExisting',
       progress: {done: 1, total: 2},
     })
-    expect(other.read()).toMatchObject({busy: {scheme: 'scheme'}, canPrepare: false})
+    expect(other.read()).toMatchObject({busy: {scheme: 'scheme'}, canPrepare: true})
     expect(unloadIsBlocked()).toBe(true)
     await act(async () => {
       release()

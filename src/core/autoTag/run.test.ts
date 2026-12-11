@@ -6,6 +6,7 @@ import {emptyConceptRecord, withMark, withScores, type ConceptRecord} from './re
 import {
   assembleRun,
   chunkSearches,
+  costsNothing,
   firstSearches,
   planRun,
   shortlistSearches,
@@ -156,6 +157,24 @@ describe('planRun', () => {
   it('refuses nothing itself, but says when the estimate is over the cap', () => {
     expect(planRun(input({cap: 2})).overCap).toBe(true)
     expect(planRun(input({cap: 3})).overCap).toBe(false)
+  })
+})
+
+describe('costsNothing', () => {
+  it('is true of a plan with nothing to search or calibrate', () => {
+    expect(costsNothing(planRun(input({calibration: HELD, records: currentRecords()})))).toBe(true)
+  })
+
+  it('is false of a plan that searches', () => {
+    expect(costsNothing(planRun(input({calibration: HELD})))).toBe(false)
+    expect(costsNothing(planRun(input()))).toBe(false)
+  })
+
+  // A scheme with no candidates plans a full pass of no searches, which can't calibrate.
+  it('is false of a plan that calibrates, even one with no searches', () => {
+    const plan = planRun(input({concepts: [GROUP]}))
+    expect(plan).toMatchObject({calibrate: true, estimate: 0})
+    expect(costsNothing(plan)).toBe(false)
   })
 })
 

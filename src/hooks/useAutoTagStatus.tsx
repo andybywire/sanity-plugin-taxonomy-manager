@@ -52,7 +52,7 @@ export function useAutoTagStatus({
       '[autoTag] useAutoTagStatus needs the SchemeRunProvider the plugin mounts around the Studio',
     )
   }
-  const {settings, settingsLoading, autoTag, run} = holder
+  const {settings, settingsLoading, autoTag, runs} = holder
   const port = useTaxonomyDataPort()
   const schema = useSchema()
 
@@ -75,18 +75,22 @@ export function useAutoTagStatus({
   const countDocuments = port.useCountDocuments()
   const readRecords = port.useReadRecords()
 
-  // A run of this scheme that finishes, or is applied, changes what the panel
-  // shows. Only a new finished state counts: staging between two doesn't, and
-  // a run already finished when the panel opens is read once, with the rest.
-  const finished = run?.scheme === scheme && run.state.status === 'done' ? run.state : null
+  // A run of this scheme that searched, or staging, changes what the panel
+  // shows. A free rebuild doesn't: it runs on every selection change, and
+  // reading again each time would cost three queries a click (D33). A run
+  // already finished when the panel opens is read once, with the rest.
+  const held = runs.get(scheme)?.state
+  const finished = held?.status === 'done' ? held : null
   const seen = useRef(finished)
   const [refreshes, setRefreshes] = useState(0)
   const refresh = useCallback(() => setRefreshes((n) => n + 1), [])
   useEffect(() => {
-    if (finished && finished !== seen.current) {
-      seen.current = finished
-      setRefreshes((n) => n + 1)
-    }
+    if (!finished || finished === seen.current) return
+    const previous = seen.current
+    seen.current = finished
+    const searched = finished.spent > 0 && finished.outcome !== previous?.outcome
+    const staged = finished.applied !== null && finished.applied !== previous?.applied
+    if (searched || staged) setRefreshes((n) => n + 1)
   }, [finished])
 
   const [reads, setReads] = useState<Reads | null>(null)
