@@ -31,6 +31,7 @@ const concept = (id: string, over: Partial<RunConcept> = {}): RunConcept => ({
 
 const doc = (id: string, over: Partial<RunDocument> = {}): RunDocument => ({
   id,
+  type: 'article',
   fingerprint: `fp-${id}`,
   chunks: [`${id} text.`],
   fields: [{field: 'topics', existing: [], limit: null}],
@@ -93,6 +94,16 @@ describe('planRun', () => {
       documentPath: null,
       estimate: 3,
       overCap: false,
+      changes: {
+        concepts: {added: ['a', 'b', 'c'], edited: []},
+        documents: {
+          added: [
+            {id: 'd1', type: 'article'},
+            {id: 'd2', type: 'article'},
+          ],
+          edited: [],
+        },
+      },
     })
   })
 
@@ -152,6 +163,78 @@ describe('planRun', () => {
     const documents = [doc('d1'), doc('d2'), doc('d3')]
     const plan = planRun(input({calibration: HELD, records: currentRecords(), documents}))
     expect(plan.staleDocuments).toEqual(['d3'])
+  })
+
+  // D30, D34: the panel says, per type, which documents are new and which were edited.
+  describe('what changed since the records were written', () => {
+    it('tells added documents from edited ones, with their types', () => {
+      const documents = [
+        doc('d1', {fingerprint: 'fp-d1-edited'}),
+        doc('d2'),
+        doc('d3', {type: 'post'}),
+      ]
+      const plan = planRun(input({calibration: HELD, records: currentRecords(), documents}))
+      expect(plan.changes.documents).toEqual({
+        added: [{id: 'd3', type: 'post'}],
+        edited: [{id: 'd1', type: 'article'}],
+      })
+    })
+
+    // Re-scoring an edited document keeps other concepts' older entries (D22).
+    it("doesn't count a document as edited when a record also holds its current fingerprint", () => {
+      const records = currentRecords()
+      records[0] = recorded(A, 9, {d1: 8, d2: 6})
+      records[1] = withScores(records[1], {
+        queryFingerprint: conceptFingerprint(B),
+        self: 9,
+        scoredAt: 't0',
+        scope: ['d1'],
+        scores: [{doc: 'd1', raw: 6, docFingerprint: 'fp-d1-older'}],
+      })
+      const plan = planRun(input({calibration: HELD, records}))
+      expect(plan.changes.documents.edited).toEqual([])
+    })
+
+    it('tells added concepts from edited ones', () => {
+      const D = concept('d')
+      const changedB = {...B, definition: 'B, defined anew.'}
+      // c has no record; d's record holds only an author's mark, so it was never scored.
+      const records = [
+        recorded(A, 9, {d1: 8, d2: 6}),
+        recorded(B, 9, {d1: 6, d2: 8}),
+        withMark(emptyConceptRecord('d'), {doc: 'd1', field: 'topics', kind: 'sticky', at: 't'}),
+      ]
+      const plan = planRun(
+        input({calibration: HELD, records, concepts: [A, changedB, C, D, GROUP]}),
+      )
+      expect(plan.changes.concepts).toEqual({added: ['c', 'd'], edited: ['b']})
+    })
+
+    it('says nothing changed when nothing did', () => {
+      const plan = planRun(input({calibration: HELD, records: currentRecords()}))
+      expect(plan.changes).toEqual({
+        concepts: {added: [], edited: []},
+        documents: {added: [], edited: []},
+      })
+    })
+
+    it('says what changed on a recalibration too', () => {
+      const documents = [doc('d1', {fingerprint: 'fp-d1-edited'}), doc('d2')]
+      const plan = planRun(
+        input({calibration: HELD, records: currentRecords(), documents, recalibrate: true}),
+      )
+      expect(plan.mode).toBe('full')
+      expect(plan.changes.documents).toEqual({added: [], edited: [{id: 'd1', type: 'article'}]})
+    })
+
+    // Its only scores are from a concept since edited: it's searched again, but didn't change.
+    it('counts a document re-scored only because its concepts were edited as neither', () => {
+      const changedA = {...A, definition: 'A, defined anew.'}
+      const records = [recorded(A, 9, {d1: 8}), recorded(B, 9, {d2: 8}), recorded(C, 9, {d2: 5.5})]
+      const plan = planRun(input({calibration: HELD, records, concepts: [changedA, B, C, GROUP]}))
+      expect(plan.staleDocuments).toEqual(['d1'])
+      expect(plan.changes.documents).toEqual({added: [], edited: []})
+    })
   })
 
   it('refuses nothing itself, but says when the estimate is over the cap', () => {

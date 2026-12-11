@@ -140,6 +140,7 @@ describe('useAutoTagStatus', () => {
         runDocuments: [
           {
             id: 'd1',
+            type: 'article',
             fingerprint: 'f1',
             chunks: [],
             fields: [{field: 'themes', existing: [], limit: null}],

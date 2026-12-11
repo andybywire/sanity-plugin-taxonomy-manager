@@ -354,6 +354,10 @@ async function checkAgainstEvidence() {
   console.log(
     `Plan: ${plan.mode}, ${plan.estimate} searches; stale concepts ${plan.staleConcepts.length}, stale documents ${plan.staleDocuments.length}.`,
   )
+  const {changes} = plan
+  console.log(
+    `Changed: documents ${changes.documents.added.length} added, ${changes.documents.edited.length} edited; concepts ${changes.concepts.added.length} added, ${changes.concepts.edited.length} edited.`,
+  )
   if (plan.estimate > 0) {
     console.log('Something changed since the pass, so the tags are not compared.')
     return
