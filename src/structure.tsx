@@ -1,6 +1,7 @@
 import {BarChartIcon} from '@sanity/icons/BarChart'
 import {DocumentsIcon} from '@sanity/icons/Documents'
 import {EditIcon} from '@sanity/icons/Edit'
+import {TagsIcon} from '@sanity/icons/Tags'
 import type {StructureBuilder, ListBuilder, DefaultDocumentNodeResolver} from 'sanity/structure'
 
 import {TreeView} from './components/TreeView'
@@ -9,6 +10,7 @@ import type {AutoTagConfig} from './core/autoTag/config'
 import {HierarchyIcon} from './static/HierarchyIcon'
 import type {Options, TreeViewProps} from './types'
 import {ConceptUseView} from './views/ConceptUseView'
+import {AutoTagView} from './views/AutoTagView'
 import {StatsView} from './views/StatsView'
 
 /**
@@ -57,6 +59,11 @@ export const createDefaultDocumentNode = (
           // highlight the same way and switching tabs preserves it.
           S.view.component(StatsView).title('Stats').icon(BarChartIcon),
           S.view.form().icon(EditIcon),
+          // Only with AutoTag on: the run it drives is held by the provider the
+          // plugin mounts only then (D25, D38).
+          ...(config.autoTag?.enabled
+            ? [S.view.component(AutoTagView).title('AutoTag').icon(TagsIcon)]
+            : []),
         ])
       case 'skosConcept':
         return S.document().views([

@@ -53,6 +53,8 @@ export type AutoTagStatus = {
   lastRun: LastRun | null
   /** The open release the scheme last staged into (D36), or `null`: Stage is blocked while there's one. */
   staged: OpenStaged | null
+  /** The scheme's rules: the project's, with the scheme's own. A field's default limit reads them. */
+  rules: SelectionRules
 }
 
 /**
@@ -91,6 +93,7 @@ export function autoTagStatus(
     calibration: input.schemeRecord?.calibration ?? null,
     lastRun: input.schemeRecord?.lastRun ?? null,
     staged: stagedStatus(input.schemeRecord?.staged, input.release),
+    rules: input.rules,
   }
 }
 

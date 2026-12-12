@@ -162,6 +162,10 @@ describe('autoTagStatus', () => {
     expect(input().staged).toBeNull()
   })
 
+  it("carries the scheme's rules, for a field's default limit", () => {
+    expect(input().rules).toBe(DEFAULT_SELECTION_RULES)
+  })
+
   it('carries the readiness report, which a scheme with no field to tag fails', () => {
     expect(input().readiness.canRun).toBe(true)
     expect(input({fields: [PAGE]}).readiness.problems).toEqual(['no-fields'])

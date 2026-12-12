@@ -369,13 +369,13 @@ export function SchemeRunProvider({
           state.recordsError
             ? {
                 status: 'warning',
-                title: 'Auto Tag run finished, but its scores weren’t saved',
+                title: 'AutoTag run finished, but its scores weren’t saved',
                 description: `${searches(state.spent)} The next run will search again.`,
                 closable: true,
               }
             : {
                 status: 'success',
-                title: 'Auto Tag run finished',
+                title: 'AutoTag run finished',
                 description: searches(state.spent),
                 closable: true,
               },
@@ -383,7 +383,7 @@ export function SchemeRunProvider({
       } else if (state.status === 'canceled' || state.status === 'failed') {
         toast.push({
           status: state.status === 'canceled' ? 'info' : 'error',
-          title: state.status === 'canceled' ? 'Auto Tag run canceled' : 'Auto Tag run failed',
+          title: state.status === 'canceled' ? 'AutoTag run canceled' : 'AutoTag run failed',
           description: `${searches(state.spent)} Nothing was saved.`,
           closable: true,
         })

@@ -49,6 +49,7 @@ own section has been updated to match.*
 | D35. Read-only fields at staging (2026-12-11) | **Studio's own rules, its own contexts**: the type's `readOnly` first, then the field's; **only the read-only field is skipped**, and listed; **a check that throws skips its field**; **seeds read whole only when a check needs it** |
 | D36. One release at a time (2026-12-11) | **The staged release is kept on the scheme record**, recorded before staging and checked against its release on every read; **only an open release blocks Stage**; **Clear archives and deletes an active release**; **no staging into an existing release** |
 | D37. When to recalibrate (2026-12-11) | **Drift, free, from the scores records keep**; **strong matches drive the advice**; **a third off target**; **advice plus its numbers**; the "new kind of content" signal goes to Scheme Health |
+| D38. The panel, piece 1: the view and step 1 (2026-12-11) | **Four PRs** (step 1, step 2, step 3, the New release dialog); **the tab only with AutoTag on**; **"AutoTag" in the UI**; **no "Read more" link yet**; **changes boxes only from a plan, after a first run** |
 
 ## Where things stand
 
@@ -1674,6 +1675,112 @@ may also come from poor definitions, which calibration can't fix.
 - Rewritten concept text can't be simulated offline, since it needs new embeddings.
 - The advice exists only once a run has finished, including a free rebuild. While the selection
   needs a search, there's no outcome to read.
+
+### D38. The panel, piece 1: the view and step 1 (2026-12-11)
+
+**Decided (Andy, as recommended):**
+
+- **The panel lands in four PRs:**
+  1. the view, and step 1, Select Documents;
+  2. step 2, Find Matching Tags;
+  3. step 3, Stage Tags;
+  4. the New release dialog, with the release metadata it needs at creation.
+
+  The waiting-for-embeddings countdown follows the `updating` test on `autotag`.
+- **The "AutoTag" tab appears only when `autoTag` is on.** The run it drives is held by the
+  provider the plugin mounts only then (D25). It's the last tab, after Editor, with the
+  `@sanity/icons/Tags` icon, as Figma places it.
+- **The feature is "AutoTag", one word, in the UI** (Andy). The run holder's toasts follow. The
+  code's identifiers and the docs keep "Auto Tag" for now, pending a separate rename.
+- **No "Read more about AutoTag" link** until the user docs exist. Figma's Description Block has
+  since dropped it too.
+- **Step 1's "Changes since last matching run" boxes come from the held plan** (D34), so they show
+  once a prepare finishes, with no box while preparing. They show only after a first run, since on
+  a first run everything would read as added.
+
+**Figma** (`365:4213`, styles; `415:692`, messages), read with `get_design_context`. Mapped to
+`@sanity/ui`:
+
+- the card: `Card border radius={2}` with padding 20 / 20 / 32;
+- the Body Header: muted `Text size={1}` above `Heading size={4}`, 20 apart, 52 below;
+- the checkboxes: `Checkbox`, with Figma's "Neither" as `indeterminate`;
+- the boxes: `primary`, `transparent` and `caution` cards;
+- the icons: `@sanity/icons/ErrorOutline` and `WarningOutline`, which Figma's own component notes
+  name.
+
+No Figma asset is used.
+
+**Built (#249):**
+
+- **`core/autoTag/panelSelection`:**
+  - a selection as a set of fields;
+  - `typeGroups`;
+  - `toggleField` and `toggleType`;
+  - `typeState`, as all, some or none of the fields a type can tag;
+  - `selectedFields` and `sameSelection`;
+  - `fieldLimit`, which uses the rules' slots, marked as the default, for an array with no limit
+    (D5);
+  - `changesOfType`.
+- **`useAutoTagPanel`:**
+  - seeds the selection once, with `initialSelection`;
+  - prepares on open and on each change, debounced 400 ms, and never twice for the same selection,
+    so a run that ends doesn't set off another read;
+  - prepares nothing with nothing selected;
+  - offers Reset only when the selection differs from the last run's.
+- **The status carries the scheme's merged rules,** for the default limit.
+- **`AutoTagView`, `AutoTagPanel`, `SelectDocuments` and `AutoTagMessage`.**
+
+**Where it departs from Figma, for Andy:**
+
+- **A type with several fields lists every field beneath it,** each with its own checkbox, and the
+  type's row shows no field. Figma shows Post's first field (Themes) on the type's row, with the
+  type's checkbox mixed. That leaves Themes with no checkbox of its own.
+- **"AutoTag is off for this field"** where Figma says "Auto Tag is off", following the name.
+- **"to the document fields checked below"** where Figma says "documents fields".
+- **Not in Figma, drafted:**
+  - "Reset to the most recent run", as a bleed button below the rows;
+  - a field that's always read-only, disabled with no message;
+  - the loading state, the shared `LoadingBlock`;
+  - a failed status read, a caution box.
+
+**Visual checks are Andy's.** The DOM tests cover wiring, not layout: the rows and labels, the
+mixed checkbox, disabled fields, the coverage warning, the safeguard, and the changes box.
+
+**After Andy's first look (2026-12-11):**
+
+- **Step 1's Article row in Human Past looks right.**
+- **The header matches the Editor tab exactly, in every scheme view.** Moving between Tree View,
+  Stats, Editor and AutoTag keeps the header still. Figma's Tree View and Stats panes gained the
+  same header, so `SchemeHeader` serves all three plugin views. It reproduces Studio 7's own form
+  header (`FormHeader`) rather than approximating it:
+  - **Studio draws that header with a private `@sanity/ui` v5, aliased `ui5`.** It shipped somewhere
+    between 6.9.2 and 6.20; 6.20, 6.27, 6.28 and 7.0 all carry it. Its text trims by a fixed
+    `--trim` per size, and its sizes differ from v4's.
+  - **The title is a `Heading` with no size of its own,** so it takes size 2's 6px trim. Container
+    queries then set the theme's heading size 4 on it: 33/41px, then 27/35 at 560px or less, and
+    21/29 at 420px or less.
+  - **Drawn with v4's `Text` and `Heading`, our title sat 4.0px higher** than the Editor's, and the
+    label 0.25px higher, by Inter's metrics. Andy's screenshots measured about 4.5px and 1.5px.
+  - **So `SchemeHeader` is Studio's CSS:**
+    - the column 20px apart with 52px below;
+    - the label at `var(--body-1)`, trimmed 5px;
+    - the title at `var(--heading-2)` with the theme's size by container query, trimmed 6px;
+    - the colors `--foreground-high` and `--foreground-low`, "Untitled" in the low one;
+    - hidden in a browser without container queries, as Studio's is.
+
+    `ui5`'s variables live on `:root`. A Studio from before `ui5` falls back to the v4 theme's
+    colors, and its Editor header may sit a pixel or two apart.
+  - **An earlier draft** measured the header's width to choose a v4 `Heading` size. Writing the CSS
+    made that unnecessary, and it was removed.
+  - **Andy, on the result: "much better", still the tiniest hair off, and not worth more time now.**
+    Once the plugin takes a breaking release for Studio 7, it can move to `@sanity/ui` v5 and draw
+    the header with the same components Studio uses, which should close the rest.
+- **Tree View and Stats take Figma's Description Block:** the header, then the scheme's description
+  titled "Scheme Description", both `Text size={1}`, title medium, body muted. That replaces
+  `SchemeDescription`. `SchemePaneTop` is shared, so the two trees still start at the same height.
+  Below the description, 12px plus the hierarchy's own 20px make Figma's 32.
+- **Later: a scheme with no bound fields** needs its own message and lockup, explaining how to bind
+  one and turn AutoTag on. For now it shows the step 1 safeguard.
 
 ## 4. A short plan of pieces after the first
 

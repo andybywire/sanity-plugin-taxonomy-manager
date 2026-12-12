@@ -5,7 +5,7 @@ import {ReleaseContext, SchemeContext} from '../context'
 import type {ConceptSchemeDocument, TreeViewProps} from '../types'
 
 import {Hierarchy} from './Hierarchy'
-import {SchemeDescription} from './SchemeDescription'
+import {SchemePaneTop} from './SchemePaneTop'
 import {InputHierarchy} from './inputs'
 
 /**
@@ -38,7 +38,10 @@ export const TreeView = ({
           />
         ) : (
           <Container width={1}>
-            <SchemeDescription description={document?.displayed?.description} />
+            <SchemePaneTop
+              title={document?.displayed?.title}
+              description={document?.displayed?.description}
+            />
             <Hierarchy inputComponent={inputComponent} branchId={branchId} />
           </Container>
         )}
