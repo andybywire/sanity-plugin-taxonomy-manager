@@ -288,7 +288,7 @@ describe('useSchemeRun', () => {
     await act(() => result.current.prepare(choices))
     expect(port.forwardSearches).toEqual([])
     expect(port.recordWrites).toEqual([])
-    expect(screen.queryByText(/Auto Tag run finished/)).toBeNull()
+    expect(screen.queryByText(/AutoTag run finished/)).toBeNull()
     const {state} = result.current
     expect(state).toMatchObject({
       status: 'done',

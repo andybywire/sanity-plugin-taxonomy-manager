@@ -2,6 +2,7 @@ import {defineArrayMember, defineField, defineType} from 'sanity'
 
 import {Identifier, ManagementControls} from './components/inputs'
 import baseIriField from './helpers/baseIriField'
+import {SCHEME_TYPE_TITLE} from './schemeTypes'
 import {createId} from './core/createId'
 import {HierarchyIcon} from './static/HierarchyIcon'
 import type {Options} from './types'
@@ -16,7 +17,7 @@ export default function skosConceptScheme(
 ) {
   return defineType({
     name: 'skosConceptScheme',
-    title: 'Concept Scheme',
+    title: SCHEME_TYPE_TITLE,
     type: 'document',
     icon: HierarchyIcon,
     initialValue: async (_, context) => {

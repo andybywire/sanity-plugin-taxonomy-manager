@@ -1,7 +1,7 @@
 import {Container} from '@sanity/ui'
 import {usePerspective} from 'sanity'
 
-import {SchemeDescription} from '../components/SchemeDescription'
+import {SchemePaneTop} from '../components/SchemePaneTop'
 import {StatsHierarchy} from '../components/stats'
 import {ReleaseContext, SchemeContext} from '../context'
 import type {ConceptSchemeDocument} from '../types'
@@ -33,10 +33,13 @@ export const StatsView = ({document}: {document?: ConceptSchemeDocument}) => {
     <SchemeContext.Provider value={document || ({} as ConceptSchemeDocument)}>
       <ReleaseContext.Provider value={selectedPerspectiveName}>
         <Container width={1}>
-          {/* The same block the Tree View renders, in the same place. It is
+          {/* The same top the Tree View renders, in the same place. It is
               what makes the two trees start at the same height, so switching
               tabs does not shift every row. */}
-          <SchemeDescription description={document?.displayed?.description} />
+          <SchemePaneTop
+            title={document?.displayed?.title}
+            description={document?.displayed?.description}
+          />
           <StatsHierarchy />
         </Container>
       </ReleaseContext.Provider>
