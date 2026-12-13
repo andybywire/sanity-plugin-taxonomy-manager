@@ -16,7 +16,9 @@ Until this lands, the site uses the plugin as it is today, with no assisted tagg
 | `kickoff-prompt.md` | The prompt that starts the first session: what to read, the ground rules, and what that session delivers. Paste it whole |
 | `session-1-decisions.md` | What the first session delivered (2026-12-05): the first piece's shape, an inventory of each scenario's inputs, checks and outputs, decisions D0–D12 with Andy's answers, and the plan of pieces |
 | `panel-brief.md` | Input for the scheme panel's UI design (2026-12-08): what it can offer, show and do from what's built and decided, where each option is set, and leaving mid-run |
+| `capacity.md` | **AutoTag at scale** (2026-12-12): what a run costs, what it stores, the Sanity limits that apply, and how staging handles large collections. The facts for the user docs |
 | `kickoff-prompt-session-2.md` | The prompt that starts session 2 (2026-12-10): what's built, D30's next pieces, and the ground rules. Paste it whole |
+| `kickoff-prompt-session-3.md` | The prompt that starts session 3 (2026-12-12): what session 2 built, the three engine pieces next, then the panel's step 2, and what's still open. Paste it whole |
 | `research/` | The research's own record, copied unchanged: `plan.md` (decisions, phases, specs), `report-spike.md` (how scores behave), `how.md` and `value-add.md` (the article material), `what-goes-where.md`, `related-algorithm.md` |
 | `prototype/` | The site's tagger, for reference only: nothing here builds or is linted |
 | `evidence/` | The v5 tag set and the score matrix it was selected from: the golden reference |

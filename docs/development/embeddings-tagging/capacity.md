@@ -1,0 +1,116 @@
+# AutoTag at scale: capacity notes for the user docs
+
+*Written 2026-12-12, for the feature documentation. Users ask whether AutoTag works on large
+content collections. These are the facts to answer from, each marked **measured** (on the dev
+corpus, `autotag`), **documented** (in Sanity's docs, as read on 2026-12-12) or **projected** (worked
+out from the two). Re-check the documented limits before publishing: Sanity's numbers can change.*
+
+## The short answer
+
+- **What a run costs doesn't grow with the collection.** A run that calibrates spends one
+  semantic search per concept that can tag, whether it scores 50 documents or 5,000. A later run
+  spends only on what changed: concepts whose text changed, and documents added or edited since
+  they were last scored. A run where nothing changed spends nothing.
+- **Several hundred documents is comfortably inside every limit.** Thousands work too, with two
+  changes planned (below).
+- **One release holds at most 1,000 documents,** so a staging that changes more needs to go in
+  rounds. That's covered in "Staging" below.
+
+## Cost
+
+| | |
+|---|---|
+| A run that calibrates | One search per candidate concept, over every document in scope (**measured**: the first pass on `autotag` spent 36 searches on 36 concepts over 73 articles) |
+| A run with nothing changed | No searches: matches are rebuilt from stored scores (**measured**, D23, D33) |
+| What a search counts against | The organization's monthly semantic-search quota (**documented**). The research recorded one quota read per search. Sanity's docs don't say whether the quota counts per search or per document scored |
+
+## What AutoTag stores
+
+- **Per concept, a record of its best matches:** each document keeps the scores of its 12
+  best-matching concepts, filed under those concepts. **Measured:** 73 articles stored 876 scores,
+  exactly 12 each, about 125 bytes per score. That's about **1.5 KB per document** in all. The
+  largest record held 54 entries: one concept was in the best 12 of 54 of the 73 articles.
+- **Per scheme, the calibration:** a handful of numbers. It's the same size for any collection.
+
+**Projected:**
+
+| Documents | Scores stored | Largest concept record, worst case | Written by one run that calibrates |
+|---|---|---|---|
+| 500 | 6,000 | about 62 KB | about 0.75 MB |
+| 1,000 | 12,000 | about 125 KB | about 1.5 MB |
+| 2,500 | 30,000 | about 310 KB | about 3.75 MB |
+| 10,000 | 120,000 | about 1.25 MB | about 15 MB |
+
+## Limits that apply
+
+| Limit | Value (**documented**) | What it means for AutoTag |
+|---|---|---|
+| Document size | 32 MB | A concept record reaches it at roughly 250,000 documents. No concern |
+| Attributes | Counted per unique field path, not per array item (1,000 per document on Free and Growth) | Stored scores add no attributes as they grow. No concern |
+| Mutation request body | 4 MB | A run that calibrates writes all its records at once, which fails around 2,500 documents. **Planned:** split the write into several requests when needed |
+| Query time | 1 minute per query | Each search scores every document in scope. Unmeasured past 73 documents |
+| Embedded text | 10 chunks per document; "later chunks are dropped" | Very long documents are matched on their opening sections |
+| Document versions per release | 1,000 | Staging that changes more than 1,000 documents can't fit one release. See "Staging" |
+| Mutation rate | 25 requests per second | Staging sends one request per document, well under it |
+
+## Calibration
+
+**Planned (Andy, 2026-12-12):** a run that calibrates (the first run, or a recalibration) covers
+every field AutoTag can tag, whatever is selected in step 1. A subset can skew a calibration for
+the other types tagged from the same scheme, and it never improves one. It costs no extra searches.
+The selection still decides what a run that covers only changes spends on, and what's staged.
+
+**Measured:** more of the same kind of content barely moves a calibration. Calibrated on 27% of an
+eventual collection, the held thresholds still caught 12–19% of all pairs for good matches (target
+15%) and 3.5–7.0% for strong ones (target 5%). The panel suggests recalibrating when strong matches
+drift more than a third off target (D37).
+
+## Staging
+
+**Documented** (Content Releases user guide and document flow, read 2026-12-12):
+
+- **A release holds at most 1,000 documents,** and its documents' JSON may not exceed 100 MB in
+  all.
+- **"Your plan dictates how many active releases your organization can have at a time."** The docs
+  give no numbers per plan, and describe Content Releases as available on certain Enterprise
+  plans. Every dataset is also capped at 200 active releases. Archived and published releases
+  don't count as active.
+- **A document can have versions in more than one release.** Releases that share documents publish
+  in order of their release time.
+- **Large releases publish in batches,** not in one transaction.
+
+**What fits today:** a staging that changes up to 1,000 documents goes into one release. AutoTag
+stages one release at a time from the panel (D36), so it needs only one active release on any plan.
+
+**Decided (Andy, 2026-12-12): stage in rounds.**
+
+- **A round takes up to 1,000 documents,** or fewer when they'd pass the release's 100 MB first.
+  The panel says how many remain.
+- **Once that release is published, archived or cleared,** Stage is available again for the rest.
+  The matches are rebuilt from stored scores, and documents already tagged drop out.
+- **A type with 1,500 documents to change takes two rounds,** still with one active release at a
+  time.
+
+**Rounds survive closing the window.** Nothing a later round needs is held in the browser:
+
+- **The scores are written** when a run's searches finish, before anything is staged (D24).
+- **The staged release is kept** on the scheme record (D36).
+- **What remains is worked out again** each time the panel opens, from the stored scores and each
+  document's current tags.
+
+So a user can stage a round, close Studio, publish the release days later, and come back to stage
+the next. Two moments do depend on the window:
+
+- **While a run is searching,** closing it ends the run. Nothing is written, and the searches
+  already sent are spent (D24). The browser asks first.
+- **While a round is staging,** closing it leaves the release with the documents staged so far. The
+  rest come in the next round.
+
+**To check when building rounds:** a document with an unpublished draft. Its staged version is
+seeded from the draft (D7). If publishing the release leaves the draft without the new tags, the
+panel, which reads drafts, would propose that document again in the next round. Measuring it needs
+a test write to `autotag`.
+
+**Beyond a few rounds** (tens of thousands of documents), staging through releases stops being
+practical, though matching itself still scales. Applying tags in bulk, for example with a migration
+script, would be the different tool.
