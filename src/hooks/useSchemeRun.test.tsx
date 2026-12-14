@@ -72,13 +72,18 @@ const HELD: Calibration = {
   thin: true,
 }
 
-function recorded(c: RunConcept, scores: Record<string, number>): ConceptRecord {
+function recorded(c: RunConcept, scores: Record<string, number>, scheme = 'scheme'): ConceptRecord {
   return withScores(emptyConceptRecord(c.id), {
+    scheme,
     queryFingerprint: conceptFingerprint(c),
     self: 9,
     scoredAt: 't0',
-    scope: Object.keys(scores),
-    scores: Object.entries(scores).map(([d, raw]) => ({doc: d, raw, docFingerprint: `fp-${d}`})),
+    scores: Object.entries(scores).map(([d, raw]) => ({
+      doc: d,
+      raw,
+      docFingerprint: `fp-${d}`,
+      kept: true,
+    })),
   })
 }
 
@@ -96,14 +101,14 @@ const corpus = (over: FakeDataPortConfig = {}): FakeDataPortConfig => ({
   ...over,
 })
 
-/** Records and a calibration that leave nothing to search. */
-const current = (): FakeDataPortConfig['records'] => ({
+/** Records and a calibration that leave nothing to search, for `scheme`. */
+const current = (scheme = 'scheme'): NonNullable<FakeDataPortConfig['records']> => ({
   concepts: [
-    recorded(A, {d1: 8, d2: 6}),
-    recorded(B, {d1: 6, d2: 8}),
-    recorded(C, {d1: 5.5, d2: 5.5}),
+    recorded(A, {d1: 8, d2: 6}, scheme),
+    recorded(B, {d1: 6, d2: 8}, scheme),
+    recorded(C, {d1: 5.5, d2: 5.5}, scheme),
   ],
-  schemes: [{...emptySchemeRecord('scheme'), calibration: {...HELD, at: 't0'}}],
+  schemes: [{...emptySchemeRecord(scheme), calibration: {...HELD, at: 't0'}}],
 })
 
 /** The Studio around a panel: the port, and the holder the plugin mounts around the layout. */
@@ -435,14 +440,7 @@ describe('a run held above the panel (D25)', () => {
   // D33: only searching and staging are one at a time; preparing reads, and spends nothing.
   it('searches one scheme at a time: another scheme can prepare and rebuild, but not start', async () => {
     // Places is calibrated and scored, so it rebuilds for free; Subjects has never run.
-    const fake = createFakeDataPort(
-      corpus({
-        records: {
-          concepts: current()?.concepts ?? [],
-          schemes: [{...emptySchemeRecord('places'), calibration: {...HELD, at: 't0'}}],
-        },
-      }),
-    )
+    const fake = createFakeDataPort(corpus({records: current('places')}))
     const {port, release, waiting} = gated(fake)
     const subjects = panel('scheme')
     const places = panel('places')
@@ -544,14 +542,7 @@ describe('a run held above the panel (D25)', () => {
   })
 
   it("keeps each scheme's own state: one scheme's rebuild leaves another's finished run alone", async () => {
-    const fake = createFakeDataPort(
-      corpus({
-        records: {
-          concepts: current()?.concepts ?? [],
-          schemes: [{...emptySchemeRecord('places'), calibration: {...HELD, at: 't0'}}],
-        },
-      }),
-    )
+    const fake = createFakeDataPort(corpus({records: current('places')}))
     const subjects = panel('scheme')
     const places = panel('places')
     render(

@@ -8,8 +8,8 @@
  * Studio to do. Each write starts with `createIfNotExists`, so it works
  * whether or not the record exists yet, and then patches only what it owns:
  *
- * - **A run** sets its concept's query fingerprint, self-match and scores,
- *   and never touches the marks, so an author marking a tag while a pass runs
+ * - **A run** sets its concept's query fingerprint, self-match, the schemes
+ *   that have scored it and its scores, and never touches the marks, so an author marking a tag while a pass runs
  *   doesn't lose the mark. Optionally conditional on the revision read, so a
  *   run that merged against stale scores fails rather than overwrite newer
  *   ones.
@@ -66,6 +66,7 @@ export function scoresWrite(
           queryFingerprint: record.queryFingerprint,
           self: record.self,
           scoredAt: record.scoredAt,
+          scoredFor: record.scoredFor,
           scores: record.scores,
         },
       },

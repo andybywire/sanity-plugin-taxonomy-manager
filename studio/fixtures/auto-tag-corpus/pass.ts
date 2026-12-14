@@ -283,15 +283,18 @@ const fingerprints = new Map(
 const retained = retainScores(matrix, calibration.floor)
 const mutations: RecordMutation[] = []
 for (const concept of candidates) {
+  const kept = new Set((retained.get(concept._id) ?? []).map(({doc}) => doc))
+  const searched = scored.find((c) => c.id === concept._id)!
   const record = withScores(emptyConceptRecord(concept._id), {
+    scheme: scheme._id,
     queryFingerprint: conceptFingerprint(concept),
-    self: scored.find((c) => c.id === concept._id)!.self,
+    self: searched.self,
     scoredAt: takenAt,
-    scope: articles.map((a) => a._id),
-    scores: (retained.get(concept._id) ?? []).map(({doc, raw}) => ({
-      doc,
-      raw,
-      docFingerprint: fingerprints.get(doc)!,
+    scores: articles.map((a) => ({
+      doc: a._id,
+      raw: searched.scores[a._id],
+      docFingerprint: fingerprints.get(a._id)!,
+      kept: kept.has(a._id),
     })),
   })
   mutations.push(...scoresWrite(record))

@@ -46,11 +46,16 @@ const HELD: Calibration = {
 
 function recorded(c: RunConcept, scores: Record<string, number>): ConceptRecord {
   return withScores(emptyConceptRecord(c.id), {
+    scheme: 'scheme',
     queryFingerprint: conceptFingerprint(c),
     self: 9,
     scoredAt: 't0',
-    scope: Object.keys(scores),
-    scores: Object.entries(scores).map(([d, raw]) => ({doc: d, raw, docFingerprint: `fp-${d}`})),
+    scores: Object.entries(scores).map(([d, raw]) => ({
+      doc: d,
+      raw,
+      docFingerprint: `fp-${d}`,
+      kept: true,
+    })),
   })
 }
 

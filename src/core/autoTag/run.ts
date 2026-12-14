@@ -12,8 +12,9 @@
  *   (D12): one forward search per candidate over every document, the matrix
  *   calibration needs.
  * - **Otherwise only what changed.** A concept whose query text changed, or
- *   that has no record, is searched over every document. Documents no current
- *   record has scored, because they are new or were edited, are scored the
+ *   that has no record current for this scheme, is searched over every
+ *   document. Documents none of the scheme's current records keep for it,
+ *   because they are new or were edited, are scored the
  *   cheaper way (`./shortlist`, `planScoring`): a forward search per other
  *   candidate narrowed to them, or each one's chunks, then one forward search
  *   per shortlisted concept, shared by every document that shortlisted it.
@@ -22,7 +23,9 @@
  *
  * **Scores** come fresh where searched, and from the records where both the
  * concept's query and the document are unchanged (`currentScores`). Each
- * document keeps its best {@link RETAINED_PER_DOCUMENT} concepts' scores. A
+ * document keeps its best {@link RETAINED_PER_DOCUMENT} concepts' scores,
+ * ranked within this scheme, and the records name the scheme as keeping them;
+ * a concept another scheme shares keeps that scheme's entries too (#251). A
  * concept re-queried alone is kept for the documents where it ranks among
  * those; other concepts' entries aren't evicted, so a document can briefly
  * hold one more, until the next full pass.
@@ -50,8 +53,10 @@ import type {ScoreMatrix} from './matrix'
 import {conceptQueryText, type ConceptText} from './query'
 import {calibrationWrite, scoresWrite, type RecordMutation} from './recordWrites'
 import {
+  currentScores,
   emptyConceptRecord,
   fieldMarks,
+  isCurrentFor,
   RETAINED_PER_DOCUMENT,
   withScores,
   type ConceptRecord,
@@ -140,13 +145,15 @@ export type DocumentRef = {id: string; type: string}
 /**
  * What changed since the records were written, for the panel's info boxes
  * (D30, D34). Worked out from the records the plan reads; nothing is stored.
+ * Only this scheme's entries count (#251).
  *
- * - **A document is added** when no record has an entry for it, and **edited**
- *   when records hold it only under older fingerprints: what the index embeds
- *   of it has changed. A document re-scored only because the concepts that kept
- *   it were edited is neither.
- * - **A concept is added** when no record has scored it, and **edited** when it
- *   was scored under other query text.
+ * - **A document is added** when no record keeps it for this scheme, and
+ *   **edited** when they keep it only under older fingerprints: what the index
+ *   embeds of it has changed. A document re-scored only because the concepts
+ *   that kept it were edited is neither.
+ * - **A concept is added** when no run has scored it, or none of this
+ *   scheme's has under its current text, and **edited** when it was scored
+ *   under other query text.
  *
  * In the scheme's order for concepts, and the read's for documents.
  */
@@ -164,12 +171,10 @@ const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0)
 const candidatesOf = (input: RunInput) =>
   input.concepts.filter((concept) => isCandidateConcept(concept, input.rules))
 
-/** A concept's record, if it answers the concept's current query. */
+/** A concept's record, if it answers the concept's current query for this scheme. */
 function currentRecord(input: RunInput, concept: RunConcept): ConceptRecord | null {
   const record = input.records.find((r) => r.concept === concept.id)
-  return record && record.self !== null && record.queryFingerprint === conceptFingerprint(concept)
-    ? record
-    : null
+  return record && isCurrentFor(record, conceptFingerprint(concept), input.scheme) ? record : null
 }
 
 /** The concepts in play for a document's shortlist: its existing tags among them. */
@@ -191,8 +196,7 @@ export function planRun(input: RunInput): RunPlan {
   const known = candidates.map((concept) => {
     const record = input.records.find((r) => r.concept === concept.id) ?? null
     const fingerprint = conceptFingerprint(concept)
-    const current =
-      record !== null && record.self !== null && record.queryFingerprint === fingerprint
+    const current = record !== null && isCurrentFor(record, fingerprint, input.scheme)
     return {concept, record: current ? record : null, previous: record, fingerprint}
   })
   const changes = runChanges(input, known, fingerprints)
@@ -218,9 +222,7 @@ export function planRun(input: RunInput): RunPlan {
       staleConcepts.push(concept.id)
       continue
     }
-    for (const entry of record.scores) {
-      if (fingerprints.get(entry.doc) === entry.docFingerprint) scored.add(entry.doc)
-    }
+    for (const entry of currentScores(record, input.scheme, fingerprints)) scored.add(entry.doc)
   }
   const staleDocuments = input.documents.filter((d) => !scored.has(d.id))
   const stale = new Set(staleConcepts)
@@ -269,13 +271,15 @@ function runChanges(
   for (const {concept, previous, fingerprint} of known) {
     if (previous === null || previous.queryFingerprint === null) concepts.added.push(concept.id)
     else if (previous.queryFingerprint !== fingerprint) concepts.edited.push(concept.id)
+    else if (!previous.scoredFor.includes(input.scheme)) concepts.added.push(concept.id)
   }
 
-  // Every document any record has an entry for, and those held under their current fingerprint.
+  // Every document a record keeps for this scheme, and those kept under their current fingerprint.
   const seen = new Set<string>()
   const current = new Set<string>()
   for (const record of input.records) {
     for (const entry of record.scores) {
+      if (!entry.keptBy.includes(input.scheme)) continue
       seen.add(entry.doc)
       if (fingerprints.get(entry.doc) === entry.docFingerprint) current.add(entry.doc)
     }
@@ -550,24 +554,26 @@ export function assembleRun(
     ]),
   ) as RunSelections
 
-  // The records: each searched concept's kept scores, over the documents it was searched for.
+  // The records: each searched concept's scores over the documents in scope it was searched for,
+  // each marked kept by this scheme or not. Other schemes' entries stay (#251).
   const mutations: RecordMutation[] = []
   for (const concept of anchorable) {
     const fresh = results.forward.get(concept.id)
     if (!fresh) continue
-    const scope = [...fresh.scores.keys()]
-    const kept = scope.filter((doc) => topConcepts.get(doc)?.has(concept.id))
     const previous = input.records.find((r) => r.concept === concept.id)
     const record = withScores(previous ?? emptyConceptRecord(concept.id), {
+      scheme: input.scheme,
       queryFingerprint: conceptFingerprint(concept),
       self: selves.get(concept.id) as number,
       scoredAt: input.now,
-      scope,
-      scores: kept.map((doc) => ({
-        doc,
-        raw: fresh.scores.get(doc) as number,
-        docFingerprint: fingerprints.get(doc) as string,
-      })),
+      scores: [...fresh.scores.keys()]
+        .filter((doc) => fingerprints.has(doc))
+        .map((doc) => ({
+          doc,
+          raw: fresh.scores.get(doc) as number,
+          docFingerprint: fingerprints.get(doc) as string,
+          kept: topConcepts.get(doc)?.has(concept.id) ?? false,
+        })),
     })
     mutations.push(...scoresWrite(record))
   }
