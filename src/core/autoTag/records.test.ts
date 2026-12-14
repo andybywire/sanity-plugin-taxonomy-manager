@@ -11,6 +11,7 @@ import {
   emptyConceptRecord,
   emptySchemeRecord,
   fieldMarks,
+  isCurrentFor,
   recordId,
   retainScores,
   schemeRecordWithCalibration,
@@ -21,15 +22,28 @@ import {
 } from './records'
 
 const run = (over: Partial<Parameters<typeof withScores>[1]> = {}) => ({
+  scheme: 's1',
   queryFingerprint: 'q1',
   self: 9.5,
   scoredAt: '2026-12-06T10:00:00Z',
-  scope: ['d1', 'd2'],
   scores: [
-    {doc: 'd2', raw: 6.5, docFingerprint: 'f2'},
-    {doc: 'd1', raw: 7, docFingerprint: 'f1'},
+    {doc: 'd2', raw: 6.5, docFingerprint: 'f2', kept: true},
+    {doc: 'd1', raw: 7, docFingerprint: 'f1', kept: true},
   ],
   ...over,
+})
+
+/** One document's score, as a run that searched it reports it. */
+const searched = (
+  doc: string,
+  raw: number,
+  kept: boolean,
+  docFingerprint = `f${doc.slice(1)}`,
+) => ({
+  doc,
+  raw,
+  docFingerprint,
+  kept,
 })
 
 describe('recordId', () => {
@@ -57,6 +71,7 @@ describe('empty records', () => {
       queryFingerprint: null,
       self: null,
       scoredAt: null,
+      scoredFor: [],
       scores: [],
       marks: [],
     })
@@ -117,40 +132,80 @@ describe('retainScores', () => {
 })
 
 describe('withScores', () => {
-  it("records a run's scores, keyed by document, in document order", () => {
+  it("records a run's kept scores, keyed by document, in document order, with the scheme that kept them", () => {
     const record = withScores(emptyConceptRecord('c1'), run())
     expect(record).toMatchObject({
       queryFingerprint: 'q1',
       self: 9.5,
       scoredAt: '2026-12-06T10:00:00Z',
+      scoredFor: ['s1'],
     })
     expect(record.scores).toEqual([
-      {_key: hashText('d1'), doc: 'd1', raw: 7, docFingerprint: 'f1'},
-      {_key: hashText('d2'), doc: 'd2', raw: 6.5, docFingerprint: 'f2'},
+      {_key: hashText('d1'), doc: 'd1', raw: 7, docFingerprint: 'f1', keptBy: ['s1']},
+      {_key: hashText('d2'), doc: 'd2', raw: 6.5, docFingerprint: 'f2', keptBy: ['s1']},
     ])
   })
 
-  it("replaces the documents in the run's scope and keeps the rest", () => {
+  it('rewrites the documents the run searched, deletes those no scheme keeps, and leaves the rest', () => {
     const before = withScores(emptyConceptRecord('c1'), run())
     const after = withScores(
       before,
-      run({scope: ['d2', 'd3'], scores: [{doc: 'd3', raw: 8, docFingerprint: 'f3'}]}),
+      run({scores: [searched('d2', 6.5, false), searched('d3', 8, true)]}),
     )
-    // d2 was in scope and not kept, so it goes; d1 was outside it.
+    // d2 was searched and not kept, by its only scheme, so it goes; d1 wasn't searched.
     expect(after.scores.map((s) => s.doc)).toEqual(['d1', 'd3'])
   })
 
-  it('drops every earlier score when the query changed, since they answered another query', () => {
-    const before = withScores(emptyConceptRecord('c1'), run())
+  it('drops every earlier score when the query changed, and lists only the scheme that ran', () => {
+    const before = withScores(
+      withScores(emptyConceptRecord('c1'), run()),
+      run({scheme: 's2', scores: [searched('d1', 7, true)]}),
+    )
+    expect(before.scoredFor).toEqual(['s1', 's2'])
     const after = withScores(
       before,
-      run({
-        queryFingerprint: 'q2',
-        scope: ['d3'],
-        scores: [{doc: 'd3', raw: 8, docFingerprint: 'f3'}],
-      }),
+      run({scheme: 's2', queryFingerprint: 'q2', scores: [searched('d3', 8, true)]}),
     )
-    expect(after.scores.map((s) => s.doc)).toEqual(['d3'])
+    expect(after.scores.map((s) => [s.doc, s.keptBy])).toEqual([['d3', ['s2']]])
+    expect(after.scoredFor).toEqual(['s2'])
+  })
+
+  describe('a concept several schemes share', () => {
+    const keptByS1 = withScores(emptyConceptRecord('c1'), run({scores: [searched('d1', 7, true)]}))
+
+    it("keeps another scheme's entry for a document this scheme searched and doesn't keep, with the fresh score", () => {
+      const after = withScores(keptByS1, run({scheme: 's2', scores: [searched('d1', 7.01, false)]}))
+      expect(after.scores).toEqual([
+        {_key: hashText('d1'), doc: 'd1', raw: 7.01, docFingerprint: 'f1', keptBy: ['s1']},
+      ])
+      expect(after.scoredFor).toEqual(['s1', 's2'])
+    })
+
+    it('adds this scheme beside another that already keeps the document', () => {
+      const after = withScores(keptByS1, run({scheme: 's2', scores: [searched('d1', 7, true)]}))
+      expect(after.scores[0].keptBy).toEqual(['s1', 's2'])
+    })
+
+    it('removes only this scheme when it stops keeping a document', () => {
+      const both = withScores(keptByS1, run({scheme: 's2', scores: [searched('d1', 7, true)]}))
+      const after = withScores(both, run({scores: [searched('d1', 7, false)]}))
+      expect(after.scores[0].keptBy).toEqual(['s2'])
+    })
+
+    it('clears other schemes from a document whose text changed, since they decided on the old text', () => {
+      const kept = withScores(
+        keptByS1,
+        run({scheme: 's2', scores: [searched('d1', 6.8, true, 'f1-edited')]}),
+      )
+      expect(kept.scores).toEqual([
+        {_key: hashText('d1'), doc: 'd1', raw: 6.8, docFingerprint: 'f1-edited', keptBy: ['s2']},
+      ])
+      const notKept = withScores(
+        keptByS1,
+        run({scheme: 's2', scores: [searched('d1', 6.8, false, 'f1-edited')]}),
+      )
+      expect(notKept.scores).toEqual([])
+    })
   })
 
   it('keeps the marks', () => {
@@ -164,14 +219,36 @@ describe('withScores', () => {
   })
 })
 
+describe('isCurrentFor', () => {
+  const record = withScores(emptyConceptRecord('c1'), run())
+
+  it("is true for a scheme that has searched the concept's current query", () => {
+    expect(isCurrentFor(record, 'q1', 's1')).toBe(true)
+  })
+
+  it('is false for another scheme, even with the query current, since it never chose what to keep', () => {
+    expect(isCurrentFor(record, 'q1', 's2')).toBe(false)
+  })
+
+  it('is false for another query, or a record never scored', () => {
+    expect(isCurrentFor(record, 'q2', 's1')).toBe(false)
+    expect(isCurrentFor(emptyConceptRecord('c1'), 'q1', 's1')).toBe(false)
+  })
+})
+
 describe('currentScores', () => {
-  it("keeps only the scores whose document hasn't changed since", () => {
-    const record = withScores(emptyConceptRecord('c1'), run())
+  it("keeps the scheme's own entries whose document hasn't changed since", () => {
+    const record = withScores(
+      withScores(emptyConceptRecord('c1'), run()),
+      run({scheme: 's2', scores: [searched('d3', 8, true)]}),
+    )
     const fingerprints = new Map([
       ['d1', 'f1'],
       ['d2', 'changed'],
+      ['d3', 'f3'],
     ])
-    expect(currentScores(record, fingerprints).map((s) => s.doc)).toEqual(['d1'])
+    expect(currentScores(record, 's1', fingerprints).map((s) => s.doc)).toEqual(['d1'])
+    expect(currentScores(record, 's2', fingerprints).map((s) => s.doc)).toEqual(['d3'])
   })
 })
 

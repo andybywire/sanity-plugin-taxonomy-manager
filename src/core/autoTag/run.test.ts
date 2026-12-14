@@ -48,14 +48,24 @@ const HELD: Calibration = {
   thin: true,
 }
 
-/** A concept's record holding current scores for the given documents. */
-function recorded(c: RunConcept, self: number, scores: Record<string, number>): ConceptRecord {
+/** A concept's record holding current scores for the given documents, kept by `scheme`. */
+function recorded(
+  c: RunConcept,
+  self: number,
+  scores: Record<string, number>,
+  scheme = 'scheme',
+): ConceptRecord {
   return withScores(emptyConceptRecord(c.id), {
+    scheme,
     queryFingerprint: conceptFingerprint(c),
     self,
     scoredAt: 't0',
-    scope: Object.keys(scores),
-    scores: Object.entries(scores).map(([d, raw]) => ({doc: d, raw, docFingerprint: `fp-${d}`})),
+    scores: Object.entries(scores).map(([d, raw]) => ({
+      doc: d,
+      raw,
+      docFingerprint: `fp-${d}`,
+      kept: true,
+    })),
   })
 }
 
@@ -185,11 +195,11 @@ describe('planRun', () => {
       const records = currentRecords()
       records[0] = recorded(A, 9, {d1: 8, d2: 6})
       records[1] = withScores(records[1], {
+        scheme: 'scheme',
         queryFingerprint: conceptFingerprint(B),
         self: 9,
         scoredAt: 't0',
-        scope: ['d1'],
-        scores: [{doc: 'd1', raw: 6, docFingerprint: 'fp-d1-older'}],
+        scores: [{doc: 'd1', raw: 6, docFingerprint: 'fp-d1-older', kept: true}],
       })
       const plan = planRun(input({calibration: HELD, records}))
       expect(plan.changes.documents.edited).toEqual([])
@@ -516,5 +526,75 @@ describe('assembleRun', () => {
     })
     // At the held floor of 5: a/d1 and b/d2 score 0.75, a/d2 and b/d1 0.25, c 0.05 and 0.1.
     expect(outcome.drift).toEqual([2 / 6, 2 / 6])
+  })
+})
+
+// #251: a concept can sit in several schemes, and its record is shared.
+describe('concepts shared by several schemes', () => {
+  /** c's record, also kept for d2 by another scheme that tags the same documents. */
+  const sharedC = () =>
+    withScores(recorded(C, 9, {d1: 5.5}), {
+      scheme: 'other',
+      queryFingerprint: conceptFingerprint(C),
+      self: 9,
+      scoredAt: 't0',
+      scores: [{doc: 'd2', raw: 7, docFingerprint: 'fp-d2', kept: true}],
+    })
+
+  it("counts a document as scored only where this scheme's own records keep it", () => {
+    // The other scheme scored d2 and kept c for it; this scheme's concepts never saw d2.
+    const records = [recorded(A, 9, {d1: 8}), recorded(B, 9, {d1: 6}), sharedC()]
+    const plan = planRun(input({calibration: HELD, records}))
+    expect(plan.staleDocuments).toEqual(['d2'])
+    expect(plan.changes.documents.added).toEqual([{id: 'd2', type: 'article'}])
+  })
+
+  it('searches a shared concept again when another scheme searched its new text first', () => {
+    const changedC = {...C, definition: 'C, defined anew.'}
+    const byOther = withScores(recorded(C, 9, {d1: 5.5, d2: 5.5}), {
+      scheme: 'other',
+      queryFingerprint: conceptFingerprint(changedC),
+      self: 9,
+      scoredAt: 't1',
+      scores: [{doc: 'd1', raw: 7, docFingerprint: 'fp-d1', kept: true}],
+    })
+    const records = [recorded(A, 9, {d1: 8, d2: 6}), recorded(B, 9, {d1: 6, d2: 8}), byOther]
+    const plan = planRun(input({calibration: HELD, records, concepts: [A, B, changedC, GROUP]}))
+    expect(plan.staleConcepts).toEqual(['c'])
+    expect(plan.estimate).toBe(1)
+    // New to this scheme under its current text, whatever the other scheme saw.
+    expect(plan.changes.concepts).toEqual({added: ['c'], edited: []})
+  })
+
+  it("leaves another scheme's score in place when this scheme's run doesn't keep the concept", () => {
+    // Thirteen concepts, so one falls outside d1's best twelve: c, scored lowest.
+    const own = Array.from({length: 12}, (_, i) => concept(`k${i + 1}`))
+    const keptByOther = withScores(emptyConceptRecord('c'), {
+      scheme: 'other',
+      queryFingerprint: conceptFingerprint(C),
+      self: 9,
+      scoredAt: 't0',
+      scores: [{doc: 'd1', raw: 8.9, docFingerprint: 'fp-d1', kept: true}],
+    })
+    const run = input({concepts: [...own, C], documents: [doc('d1')], records: [keptByOther]})
+    const outcome = assemble(
+      run,
+      Object.fromEntries([
+        ...own.map((k, i): [string, [number, Record<string, number>]] => [
+          k.id,
+          [9, {d1: 8.5 - i * 0.01}],
+        ]),
+        ['c', [9, {d1: 6}]],
+      ]),
+    )
+    const patched = outcome.mutations.flatMap((m) => ('patch' in m && m.patch.set ? [m.patch] : []))
+    const ofC = patched.find((p) => p.id === 'autoTag.c')?.set
+    expect(ofC?.scores).toEqual([
+      {_key: expect.any(String), doc: 'd1', raw: 6, docFingerprint: 'fp-d1', keptBy: ['other']},
+    ])
+    expect(ofC?.scoredFor).toEqual(['other', 'scheme'])
+    // The twelve this scheme keeps are marked as its own.
+    const ofK1 = patched.find((p) => p.id === 'autoTag.k1')?.set
+    expect((ofK1?.scores as {keptBy: string[]}[])[0].keptBy).toEqual(['scheme'])
   })
 })

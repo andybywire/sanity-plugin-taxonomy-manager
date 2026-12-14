@@ -28,26 +28,33 @@ out from the two). Re-check the documented limits before publishing: Sanity's nu
 
 - **Per concept, a record of its best matches:** each document keeps the scores of its 12
   best-matching concepts, filed under those concepts. **Measured:** 73 articles stored 876 scores,
-  exactly 12 each, about 125 bytes per score. That's about **1.5 KB per document** in all. The
-  largest record held 54 entries: one concept was in the best 12 of 54 of the 73 articles.
+  exactly 12 each, about 125 bytes per score. The largest record held 54 entries: one concept was
+  in the best 12 of 54 of the 73 articles.
+- **Each score names the schemes that kept it** (D39, 2026-12-14), since a concept can sit in
+  several schemes. **Measured** after the backfill: 149 bytes per score on `autotag`, whose scheme
+  id is 24 characters. A scheme with a UUID id, as Studio creates them, makes it about 175 bytes,
+  so about **2 KB per document** in all. A document tagged from several schemes that share
+  concepts keeps up to 12 scores for each.
 - **Per scheme, the calibration:** a handful of numbers. It's the same size for any collection.
 
 **Projected:**
 
 | Documents | Scores stored | Largest concept record, worst case | Written by one run that calibrates |
 |---|---|---|---|
-| 500 | 6,000 | about 62 KB | about 0.75 MB |
-| 1,000 | 12,000 | about 125 KB | about 1.5 MB |
-| 2,500 | 30,000 | about 310 KB | about 3.75 MB |
-| 10,000 | 120,000 | about 1.25 MB | about 15 MB |
+| 500 | 6,000 | about 90 KB | about 1 MB |
+| 1,000 | 12,000 | about 175 KB | about 2.1 MB |
+| 2,500 | 30,000 | about 440 KB | about 5.3 MB |
+| 10,000 | 120,000 | about 1.75 MB | about 21 MB |
+
+At about 175 bytes per score, one scheme. Before D39 it was about 125.
 
 ## Limits that apply
 
 | Limit | Value (**documented**) | What it means for AutoTag |
 |---|---|---|
-| Document size | 32 MB | A concept record reaches it at roughly 250,000 documents. No concern |
+| Document size | 32 MB | A concept record reaches it at roughly 180,000 documents. No concern |
 | Attributes | Counted per unique field path, not per array item (1,000 per document on Free and Growth) | Stored scores add no attributes as they grow. No concern |
-| Mutation request body | 4 MB | A run that calibrates writes all its records at once, which fails around 2,500 documents. **Planned:** split the write into several requests when needed |
+| Mutation request body | 4 MB | A run that calibrates writes all its records at once, which fails around 1,900 documents. **Planned:** split the write into several requests when needed |
 | Query time | 1 minute per query | Each search scores every document in scope. Unmeasured past 73 documents |
 | Embedded text | 10 chunks per document; "later chunks are dropped" | Very long documents are matched on their opening sections |
 | Document versions per release | 1,000 | Staging that changes more than 1,000 documents can't fit one release. See "Staging" |

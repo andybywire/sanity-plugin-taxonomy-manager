@@ -13,11 +13,11 @@ import {
 import {emptyConceptRecord, emptySchemeRecord, fieldKey, markKey, withScores} from './records'
 
 const record = withScores(emptyConceptRecord('c1'), {
+  scheme: 's1',
   queryFingerprint: 'q1',
   self: 9.4,
   scoredAt: '2026-12-07T10:00:00Z',
-  scope: ['d1'],
-  scores: [{doc: 'd1', raw: 6.5, docFingerprint: 'f1'}],
+  scores: [{doc: 'd1', raw: 6.5, docFingerprint: 'f1', kept: true}],
 })
 
 describe('scoresWrite', () => {
@@ -31,6 +31,7 @@ describe('scoresWrite', () => {
           queryFingerprint: null,
           self: null,
           scoredAt: null,
+          scoredFor: [],
           scores: [],
           marks: [],
         },
@@ -42,6 +43,7 @@ describe('scoresWrite', () => {
             queryFingerprint: 'q1',
             self: 9.4,
             scoredAt: '2026-12-07T10:00:00Z',
+            scoredFor: ['s1'],
             scores: record.scores,
           },
         },

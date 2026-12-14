@@ -21,6 +21,13 @@
  * **Ids carry a dot,** `autoTag.<published id>`, and Sanity keeps any id with a
  * dot private in a public dataset, so scores stay out of anonymous reads.
  *
+ * **A concept can sit in several schemes, and its record is shared** (#251,
+ * D39). A raw score doesn't depend on the scheme, but two things about a
+ * record do: which documents it keeps, each document's best concepts ranked
+ * within the scheme that ran, and whether it is current for a scheme. So each
+ * entry names the schemes that kept it, `keptBy`, and the record names the
+ * schemes that have searched its current query, `scoredFor`.
+ *
  * This module is the records' shape and every change a run makes to one, as
  * record in, record out; the Studio adapter turns them into writes.
  *
@@ -67,8 +74,18 @@ export function recordId(ownerId: string): string {
 
 export type MarkKind = 'sticky' | 'excluded'
 
-/** One document's raw score against the record's concept, with the fingerprint of the text scored. */
-export type ScoreEntry = {_key: string; doc: string; raw: number; docFingerprint: string}
+/**
+ * One document's raw score against the record's concept, with the fingerprint
+ * of the text scored, and the schemes whose runs kept it (sorted). Each
+ * scheme's membership was decided on that text.
+ */
+export type ScoreEntry = {
+  _key: string
+  doc: string
+  raw: number
+  docFingerprint: string
+  keptBy: string[]
+}
 
 /** An author's mark on the record's concept, for one document's field (D13). */
 export type MarkEntry = {_key: string; doc: string; field: string; kind: MarkKind; at: string}
@@ -83,6 +100,11 @@ export type ConceptRecord = {
   /** The raw score of the concept's own document in that query. */
   self: number | null
   scoredAt: string | null
+  /**
+   * The schemes whose runs have searched that query and chosen what to keep
+   * (sorted). A changed query resets it to the scheme that ran.
+   */
+  scoredFor: string[]
   /** Sorted by document id. */
   scores: ScoreEntry[]
   marks: MarkEntry[]
@@ -125,6 +147,7 @@ export function emptyConceptRecord(concept: string): ConceptRecord {
     queryFingerprint: null,
     self: null,
     scoredAt: null,
+    scoredFor: [],
     scores: [],
     marks: [],
   }
@@ -182,50 +205,96 @@ export function retainScores(
 
 const byDoc = (a: {doc: string}, b: {doc: string}) => (a.doc < b.doc ? -1 : a.doc > b.doc ? 1 : 0)
 
+/** One document a run searched for the record's concept: its score, and whether the run's scheme keeps it. */
+export type SearchedScore = {doc: string; raw: number; docFingerprint: string; kept: boolean}
+
+const sortedUnique = (values: Iterable<string>) => [...new Set(values)].sort()
+
 /**
  * #### With Scores
- * `record` after a run that queried its concept over the documents in
- * `run.scope`: their entries become the run's scores (a document in scope and
- * not among them is dropped), and entries for documents outside the scope are
- * kept. When the query itself changed, every earlier entry goes, since it
- * answered another query. Marks are kept.
+ * `record` after a run of `run.scheme` that queried its concept over the
+ * documents in `run.scores`, every one it searched.
+ *
+ * - **Each searched document's membership for the scheme is set:** in where
+ *   the run keeps it, out where it doesn't. Its score is the fresh one.
+ * - **Other schemes' memberships stay while the document's text is
+ *   unchanged.** A changed text clears them, since they were decided on the
+ *   old text; those schemes then find the document edited and score it
+ *   themselves.
+ * - **An entry no scheme keeps is deleted.** Documents the run didn't search
+ *   keep their entries as they were.
+ * - **A changed query drops every earlier entry,** since each answered
+ *   another query, and `scoredFor` restarts with the scheme that ran.
+ *
+ * Marks are kept.
  */
 export function withScores(
   record: ConceptRecord,
   run: {
+    scheme: string
     queryFingerprint: string
     self: number
     scoredAt: string
-    scope: readonly string[]
-    scores: readonly {doc: string; raw: number; docFingerprint: string}[]
+    scores: readonly SearchedScore[]
   },
 ): ConceptRecord {
-  const scope = new Set(run.scope)
-  const kept =
-    record.queryFingerprint === run.queryFingerprint
-      ? record.scores.filter((entry) => !scope.has(entry.doc))
-      : []
-  const fresh = run.scores.map((score): ScoreEntry => ({_key: hashText(score.doc), ...score}))
+  const sameQuery = record.queryFingerprint === run.queryFingerprint
+  const earlier = new Map((sameQuery ? record.scores : []).map((entry) => [entry.doc, entry]))
+  const searchedDocs = new Set(run.scores.map((score) => score.doc))
+  const unsearched = [...earlier.values()].filter((entry) => !searchedDocs.has(entry.doc))
+  const searched = run.scores.flatMap(({kept, ...score}): ScoreEntry[] => {
+    const before = earlier.get(score.doc)
+    const others =
+      before && before.docFingerprint === score.docFingerprint
+        ? before.keptBy.filter((scheme) => scheme !== run.scheme)
+        : []
+    const keptBy = sortedUnique(kept ? [...others, run.scheme] : others)
+    return keptBy.length > 0 ? [{_key: hashText(score.doc), ...score, keptBy}] : []
+  })
   return {
     ...record,
     queryFingerprint: run.queryFingerprint,
     self: run.self,
     scoredAt: run.scoredAt,
-    scores: [...kept, ...fresh].sort(byDoc),
+    scoredFor: sameQuery ? sortedUnique([...record.scoredFor, run.scheme]) : [run.scheme],
+    scores: [...unsearched, ...searched].sort(byDoc),
   }
 }
 
 /**
+ * #### Is Current For
+ * Whether `record` answers the query with this fingerprint for `scheme`: the
+ * query is the one its scores answer, and the scheme has searched it and chosen
+ * what to keep. A record current for another scheme isn't, for this one: what
+ * it keeps was chosen against that scheme's concepts.
+ */
+export function isCurrentFor(
+  record: ConceptRecord,
+  queryFingerprint: string,
+  scheme: string,
+): boolean {
+  return (
+    record.self !== null &&
+    record.queryFingerprint === queryFingerprint &&
+    record.scoredFor.includes(scheme)
+  )
+}
+
+/**
  * #### Current Scores
- * The entries still true of their documents: those whose fingerprint matches
- * the document's text now. A stale entry is ignored rather than deleted, and
- * the next run that scores its document replaces it.
+ * The entries `scheme` kept that are still true of their documents: those
+ * whose fingerprint matches the document's text now. A stale entry is ignored
+ * rather than deleted, and the next run that scores its document replaces it.
  */
 export function currentScores(
   record: ConceptRecord,
+  scheme: string,
   docFingerprints: ReadonlyMap<string, string>,
 ): ScoreEntry[] {
-  return record.scores.filter((entry) => docFingerprints.get(entry.doc) === entry.docFingerprint)
+  return record.scores.filter(
+    (entry) =>
+      entry.keptBy.includes(scheme) && docFingerprints.get(entry.doc) === entry.docFingerprint,
+  )
 }
 
 /** The key of a document field's mark: one per document and field (D13). */
