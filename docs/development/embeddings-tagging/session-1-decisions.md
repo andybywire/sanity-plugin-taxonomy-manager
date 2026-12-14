@@ -50,6 +50,7 @@ own section has been updated to match.*
 | D36. One release at a time (2026-12-11) | **The staged release is kept on the scheme record**, recorded before staging and checked against its release on every read; **only an open release blocks Stage**; **Clear archives and deletes an active release**; **no staging into an existing release** |
 | D37. When to recalibrate (2026-12-11) | **Drift, free, from the scores records keep**; **strong matches drive the advice**; **a third off target**; **advice plus its numbers**; the "new kind of content" signal goes to Scheme Health |
 | D38. The panel, piece 1: the view and step 1 (2026-12-11) | **Four PRs** (step 1, step 2, step 3, the New release dialog); **the tab only with AutoTag on**; **"AutoTag" in the UI**; **no "Read more" link yet**; **changes boxes only from a plan, after a first run** |
+| D39. Concepts shared by several schemes (2026-12-14) | **Each score names the schemes that kept it, `keptBy`**; **each concept record names the schemes that searched its current text, `scoredFor`**; **"scored" is per scheme**; **a changed document clears the other schemes**; **`autotag` backfilled, no fallback** |
 
 ## Where things stand
 
@@ -368,6 +369,9 @@ such as a JSON-LD export or a `_type match "skos*"` filter, has to leave these t
 | `queryFingerprint`, `self`, `scoredAt` | What was queried, its self-match, and when |
 | `scores[]` | `{doc, raw, docFingerprint}` per document, with `doc` as a string id |
 | `marks[]` | `{doc, field, kind: 'sticky' \| 'excluded', at}`: explicit marks only (D13). Named `decisions[]` until D16 |
+
+*Extended by D39 (2026-12-14): each score names the schemes that kept it, `keptBy`, and the record
+names the schemes that have searched its current query, `scoredFor`.*
 
 - **Why strings and not references.** A reference would make Stats and Tagged Resources count
   the record as a tagged resource, since both use `references()`. A strong reference would also
@@ -1781,6 +1785,90 @@ mixed checkbox, disabled fields, the coverage warning, the safeguard, and the ch
   Below the description, 12px plus the hierarchy's own 20px make Figma's 32.
 - **Later: a scheme with no bound fields** needs its own message and lockup, explaining how to bind
   one and turn AutoTag on. For now it shows the step 1 safeguard.
+
+### D39. Concepts shared by several schemes (2026-12-14)
+
+**Found in session 3, and proven against the core with no search.** A concept can sit in several
+schemes (ADR 0006 checked Sociology in two on `dev`), and its record is shared. A raw score doesn't
+depend on the scheme, but two things about a record do: which documents it keeps, each document's
+best 12 ranked within the scheme that ran (D16), and whether it counts as current. Three cases
+lost matches without a word:
+
+| Case | What happened |
+|---|---|
+| A new document | Scheme A scored it and kept the shared concept for it. B's plan then counted it as scored: mode `none`, 0 searches, and B's own concepts never saw it |
+| One scheme re-scores a document | The shared concept missed B's best 12, so B's write removed the entry A had kept |
+| A shared concept's text changed | B searched the new text first. A read the record as current and never searched it for its own documents |
+
+**Decided (Andy):**
+
+- **Each entry names the schemes that kept it, `keptBy`** (sorted). A run sets its own scheme's
+  membership for every document it searched, in or out, and leaves other schemes' alone while the
+  document's text is unchanged. The score is the fresh one, since raw scores don't depend on the
+  scheme.
+- **A changed document text clears the other schemes' memberships.** They were decided on the old
+  text. Kept, they'd make the edited document read as scored for those schemes: the first case
+  again. Cleared, each scheme finds it edited and scores it itself.
+- **An entry no scheme keeps is deleted.**
+- **Each concept record names the schemes that have searched its current query, `scoredFor`.** A
+  changed query resets it to the scheme that ran. A concept is current for a scheme only when the
+  scheme is listed (`isCurrentFor`). Editing a shared concept costs each scheme one search for it,
+  which is right: each chooses its own best 12.
+- **"Scored" is per scheme.** A document is scored for a scheme when one of its concept records
+  keeps it for that scheme under its current text (`currentScores`). D34's counts read only the
+  scheme's own entries. A concept another scheme searched under its current text, and this one
+  didn't, reads here as added, even when it was edited. Nothing uses the concept counts yet.
+- **No fallback for older records.** AutoTag hasn't shipped, and only `autotag` held records. They
+  were backfilled once instead.
+
+**Records stay keyed by their owners' `_id`s, not `conceptId` or `schemeId`** (Andy, 2026-12-14).
+An `_id` never changes and is unique. A `conceptId` can be regenerated (it's the concept's IRI), is
+copied by Studio's Duplicate action, and is missing on 17 of the 155 concepts on `dev`. The
+corpus's ids read like labels only because its build script chose them. **No labels are stored on
+records;** to inspect one, join in Vision:
+`*[_type == "skosConceptAutoTag"]{"label": *[_id == ^.concept][0].prefLabel, scoredFor, "scores": count(scores)}`.
+
+**Built (#251):**
+
+- **`core/autoTag/records`:**
+  - `keptBy` on `ScoreEntry`, and `scoredFor` on `ConceptRecord`;
+  - `withScores` takes the run's scheme and every document it searched, each with whether it's
+    kept (`SearchedScore`), in place of a scope and the kept scores;
+  - `isCurrentFor`, and `currentScores` by scheme.
+- **`core/autoTag/recordWrites`:** a run's write sets `scoredFor` with the scores.
+- **`core/autoTag/run`:** the plan's staleness and changes, and the assembly's writes, by scheme. A
+  run now writes an entry for every document in scope it searched, kept or not, so that other
+  schemes' memberships survive it. A document a search returns that the run didn't read, such as
+  one deleted in between, is now left alone; before, its entries were dropped. Either way it's
+  ignored when read, having no current fingerprint.
+- **`studio/fixtures/auto-tag-corpus/`:** `pass.ts` writes records the same way, and
+  `keptby-backfill.ts` is the one-off backfill, a dry run unless given `--write`.
+- **Tests:** the three cases, at the record layer and through the plan and assembly. Two hook tests
+  ran a second scheme over records only the first had scored. Their fixtures now score the records
+  for the second scheme, which is what their premise said.
+
+**Checked on `autotag`, with no search and Andy's go-ahead for the write:**
+
+| Step | Result |
+|---|---|
+| The backfill, dry run | 36 records with 876 entries to backfill, all for `corpus-scheme-human-past` |
+| With `--write` | One transaction, each record patched on the revision read. Afterward, 0 records not scored for the scheme and 0 entries not kept by it |
+| Run again | Nothing to backfill |
+| `pass.ts --check` | 0 searches, nothing changed, 15.5% / 5.1% with no advice, and the first pass's tags on 73 of 73 articles, as in D37 |
+
+The first dry run found nothing to do. GROQ reads a missing field as `null`, and the script had
+tested for `undefined`; the dry run caught it before anything was written.
+
+**Size:** an entry grew from about 125 bytes to 149 on `autotag`, and to about 175 with a UUID
+scheme id: about 2 KB per document. `capacity.md` has the new table. One write from a run that
+calibrates now passes 4 MB around 1,900 documents, not 2,500.
+
+**Not covered: two Studios running different schemes over a shared concept at the same moment.**
+`scoresWrite` sets a record's whole score list, worked out from the record as read, so the later
+write wins, as it did before. Now it can also drop the other scheme's memberships, and that scheme
+would score those documents again on its next run. The write's optional revision check would
+refuse it instead, but the run doesn't send it. It belongs with D30's lock for runs in other
+Studios.
 
 ## 4. A short plan of pieces after the first
 
