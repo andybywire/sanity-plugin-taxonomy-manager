@@ -97,48 +97,6 @@ export function autoTagStatus(
   }
 }
 
-/** A field the last run tagged, by identity. */
-export type FieldIdentity = {documentType: string; field: string}
-
-/**
- * #### Last Run Selection
- * What "Reset to the most recent run" selects (D30): the fields the last run
- * tagged that can still be tagged, in the schema's order, and the ones it
- * can't select, in the run's order, so the panel can say why one was left out.
- * A field can't be selected when it's gone from the schema or no longer bound
- * to the scheme, when Auto Tag is off for it, or when it's always read-only.
- *
- * @param fields - every field bound to the scheme, from the schema walk
- */
-export function lastRunSelection(
-  fields: readonly SchemeField[],
-  lastRun: LastRun,
-): {selected: SchemeField[]; dropped: FieldIdentity[]} {
-  const same = (a: FieldIdentity, b: FieldIdentity) =>
-    a.documentType === b.documentType && a.field === b.field
-  const selected = fields.filter(
-    (field) => isTaggable(field) && lastRun.fields.some((ran) => same(ran, field)),
-  )
-  const dropped = lastRun.fields
-    .filter((ran) => !selected.some((field) => same(field, ran)))
-    .map(({documentType, field}) => ({documentType, field}))
-  return {selected, dropped}
-}
-
-/**
- * #### Initial Selection
- * What's selected when the panel opens (D30, D33): the last run's fields that
- * can still be tagged, or, before any run, every field that can be.
- *
- * @param fields - every field bound to the scheme, from the schema walk
- */
-export function initialSelection(
-  fields: readonly SchemeField[],
-  lastRun: LastRun | null,
-): SchemeField[] {
-  return lastRun ? lastRunSelection(fields, lastRun).selected : fields.filter(isTaggable)
-}
-
 /**
  * #### Run Specs
  * The selected fields, as a run prepares with them. A field Auto Tag can't tag

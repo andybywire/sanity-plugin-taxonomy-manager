@@ -115,7 +115,7 @@ export type LastRunField = {_key: string; documentType: string; field: string}
 
 /**
  * The most recent run that searched (D30): when it finished, the searches it
- * spent, and the fields it tagged. A field's kind, limit and content fields
+ * spent, and the fields it covered. A field's kind, limit and content fields
  * aren't kept: they come from the schema when it's read, so a stored copy
  * could go stale.
  */

@@ -14,17 +14,22 @@
  * - **Otherwise only what changed.** A concept whose query text changed, or
  *   that has no record current for this scheme, is searched over every
  *   document. Documents none of the scheme's current records keep for it,
- *   because they are new or were edited, are scored the
- *   cheaper way (`./shortlist`, `planScoring`): a forward search per other
- *   candidate narrowed to them, or each one's chunks, then one forward search
+ *   because they are new or were edited, are scored from their own text when
+ *   that's cheaper (`./shortlist`): each one's chunks, then one forward search
  *   per shortlisted concept, shared by every document that shortlisted it.
+ * - **An update that would cost as much as a full pass is one** (D41): the
+ *   same searches, one per candidate, widened to every document, so every
+ *   stored score is refreshed. It holds the calibration. Scoring changed
+ *   documents by a forward search per other candidate, narrowed to them,
+ *   always cost that much, so it's gone.
  * - **Nothing changed costs nothing.** Every field is still planned, from
  *   stored scores.
  *
  * **Scores** come fresh where searched, and from the records where both the
  * concept's query and the document are unchanged (`currentScores`). Each
  * document keeps its best {@link RETAINED_PER_DOCUMENT} concepts' scores,
- * ranked within this scheme, and the records name the scheme as keeping them;
+ * ranked within this scheme, and its existing tags' scores (#254), and the
+ * records name the scheme as keeping them;
  * a concept another scheme shares keeps that scheme's entries too (#251). A
  * concept re-queried alone is kept for the documents where it ranks among
  * those; other concepts' entries aren't evicted, so a document can briefly
@@ -129,8 +134,11 @@ export type RunPlan = {
   staleConcepts: string[]
   /** Documents no current record has scored. */
   staleDocuments: string[]
-  /** How the stale documents are scored by the other candidates. */
-  documentPath: 'forward' | 'shortlist' | null
+  /**
+   * How the stale documents are scored by the other candidates, when a full
+   * pass doesn't score them: from their own text, `'shortlist'`.
+   */
+  documentPath: 'shortlist' | null
   /** Searches, at most. */
   estimate: number
   /** True when the estimate is over the cap: the run is refused. */
@@ -232,7 +240,6 @@ export function planRun(input: RunInput): RunPlan {
   let documentPath: RunPlan['documentPath'] = null
   let documentCost = 0
   if (staleDocuments.length > 0 && others.length > 0) {
-    const forwardCost = others.length
     const shortlistCost = staleDocuments.every((d) => d.chunks.length > 0)
       ? sum(staleDocuments.map((d) => d.chunks.length)) +
         Math.min(
@@ -242,11 +249,29 @@ export function planRun(input: RunInput): RunPlan {
           ),
         )
       : Infinity
-    documentPath = shortlistCost < forwardCost ? 'shortlist' : 'forward'
-    documentCost = Math.min(forwardCost, shortlistCost)
+    // Otherwise a forward search per other candidate: with the stale concepts, a full pass.
+    if (shortlistCost < others.length) {
+      documentPath = 'shortlist'
+      documentCost = shortlistCost
+    } else documentCost = others.length
   }
 
   const estimate = staleConcepts.length + documentCost
+  // D41: costing as much as a full pass, it is one, widened to every document. It holds the
+  // calibration; only a recalibration measures a new one.
+  if (ids.length > 0 && estimate >= ids.length) {
+    return {
+      mode: 'full',
+      calibrate: false,
+      candidates: ids,
+      staleConcepts: ids,
+      staleDocuments: staleDocuments.map((d) => d.id),
+      documentPath: null,
+      estimate: ids.length,
+      overCap: ids.length > input.cap,
+      changes,
+    }
+  }
   const changed = staleConcepts.length > 0 || staleDocuments.length > 0
   return {
     mode: changed ? 'incremental' : 'none',
@@ -311,29 +336,17 @@ const conceptText = (input: RunInput) =>
 /**
  * #### First Searches
  * The forward searches a run sends first: the stale concepts over every
- * document (all candidates, on a full pass), and on the forward path the
- * other candidates narrowed to the stale documents.
+ * document, which on a full pass is every candidate. Stale documents scored
+ * from their own text follow (`chunkSearches`, `shortlistSearches`).
  */
 export function firstSearches(input: RunInput, plan: RunPlan): ForwardRequest[] {
   const text = conceptText(input)
   const all = input.documents.map((d) => d.id)
-  const requests: ForwardRequest[] = plan.staleConcepts.map((concept) => ({
+  return plan.staleConcepts.map((concept) => ({
     concept,
     text: text.get(concept) ?? '',
     scope: {ids: all},
   }))
-  if (plan.documentPath === 'forward') {
-    const stale = new Set(plan.staleConcepts)
-    for (const concept of plan.candidates) {
-      if (stale.has(concept)) continue
-      requests.push({
-        concept,
-        text: text.get(concept) ?? '',
-        scope: {ids: [...plan.staleDocuments]},
-      })
-    }
-  }
-  return requests
 }
 
 /**
@@ -402,6 +415,47 @@ export type RunSelection = Map<string, Map<string, FieldPlan>>
 /** A run's selection under every combination of the staging choices (D30). */
 export type RunSelections = Record<ExistingTags, Record<Matches, RunSelection>>
 
+/** A field by identity: its document type and name. */
+export type FieldRef = {documentType: string; field: string}
+
+/**
+ * #### Narrow Outcome
+ * A finished run's outcome with its selections kept to the chosen fields,
+ * under every combination of the staging choices (#253, D41). A run covers
+ * every field AutoTag can tag; what's chosen decides only what's staged and
+ * counted. A document left with no chosen field is dropped. What the run
+ * measured, and the records it writes, stay as they were: they describe the
+ * whole run.
+ *
+ * @param documents - the run's documents, for each one's type
+ */
+export function narrowOutcome(
+  outcome: RunOutcome,
+  documents: readonly Pick<RunDocument, 'id' | 'type'>[],
+  fields: readonly FieldRef[],
+): RunOutcome {
+  const types = new Map(documents.map((d) => [d.id, d.type]))
+  const chosen = new Set(fields.map((f) => `${f.documentType}\u0000${f.field}`))
+  const narrow = (selection: RunSelection): RunSelection => {
+    const narrowed: RunSelection = new Map()
+    for (const [document, plans] of selection) {
+      const type = types.get(document)
+      const kept = new Map([...plans].filter(([field]) => chosen.has(`${type}\u0000${field}`)))
+      if (kept.size > 0) narrowed.set(document, kept)
+    }
+    return narrowed
+  }
+  const selections = Object.fromEntries(
+    EXISTING_TAGS.map((existingTags) => [
+      existingTags,
+      Object.fromEntries(
+        MATCHES.map((matches) => [matches, narrow(outcome.selections[existingTags][matches])]),
+      ),
+    ]),
+  ) as RunSelections
+  return {...outcome, selections}
+}
+
 export type RunOutcome = {
   /** The calibration the run tagged with: new on a full pass, held otherwise. */
   calibration: Calibration
@@ -422,6 +476,13 @@ export type RunOutcome = {
   mutations: RecordMutation[]
   /** Candidates left out for lack of a self-match, as a concept not yet embedded is. */
   skipped: string[]
+  /**
+   * Existing tags the run couldn't weigh (#254): candidates with no current
+   * score for their document, such as a tag added by hand since the last run
+   * that searched it. Selection keeps them as they are. Updating the matches
+   * would weigh them; a concept no run would score isn't listed.
+   */
+  unweighed: {document: string; field: string; concept: string}[]
 }
 
 /**
@@ -493,7 +554,11 @@ export function assembleRun(
   // Each document's candidates and fields, once: selection runs over them per set of choices.
   const pools = new Map<string, Candidate[]>()
   const fieldStates = new Map<string, Map<string, FieldState>>()
-  const topConcepts = new Map<string, Set<string>>()
+  // What each document's records keep: its best concepts, and its existing tags, so that
+  // re-evaluating weighs them the same from stored scores as here (#254).
+  const retained = new Map<string, Set<string>>()
+  const unweighed: RunOutcome['unweighed'] = []
+  const canScore = new Set(anchorable.map((c) => c.id))
   for (const document of input.documents) {
     const pool: Candidate[] = anchorable.flatMap((concept) => {
       const raw = rawScore(concept, document.id)
@@ -507,10 +572,16 @@ export function assembleRun(
           ]
     })
     const ranked = [...pool].sort((a, b) => b.score - a.score)
-    topConcepts.set(
-      document.id,
-      new Set(ranked.slice(0, RETAINED_PER_DOCUMENT).map((c) => c.concept)),
-    )
+    const scored = new Set(pool.map((c) => c.concept))
+    const keep = new Set(ranked.slice(0, RETAINED_PER_DOCUMENT).map((c) => c.concept))
+    for (const field of document.fields) {
+      for (const concept of field.existing) {
+        if (scored.has(concept)) keep.add(concept)
+        else if (canScore.has(concept))
+          unweighed.push({document: document.id, field: field.field, concept})
+      }
+    }
+    retained.set(document.id, keep)
     pools.set(document.id, pool)
     fieldStates.set(
       document.id,
@@ -572,14 +643,14 @@ export function assembleRun(
           doc,
           raw: fresh.scores.get(doc) as number,
           docFingerprint: fingerprints.get(doc) as string,
-          kept: topConcepts.get(doc)?.has(concept.id) ?? false,
+          kept: retained.get(doc)?.has(concept.id) ?? false,
         })),
     })
     mutations.push(...scoresWrite(record))
   }
   if (plan.calibrate) mutations.push(...calibrationWrite(input.scheme, calibration, input.now))
 
-  return {calibration, drift, currentShares, selections, mutations, skipped}
+  return {calibration, drift, currentShares, selections, mutations, skipped, unweighed}
 }
 
 /**

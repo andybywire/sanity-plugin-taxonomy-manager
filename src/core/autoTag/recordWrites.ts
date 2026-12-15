@@ -116,16 +116,16 @@ export function calibrationWrite(
 
 /**
  * #### Last Run Write
- * A scheme's most recent run, for the panel's "Most recent matches" and its
- * reset (D30). The caller sends it with the run's records, so the two land
- * together.
+ * A scheme's most recent run, for the panel's "Most recent matches" (D30):
+ * when, what it spent, and the fields it covered. The caller sends it with
+ * the run's records, so the two land together.
  *
- * A run that spent no search writes nothing. A free rebuild spends nothing
- * and runs again whenever the selection changes, so it mustn't replace the
- * configuration a reset returns to.
+ * A run that spent no search writes nothing: a free rebuild changes nothing a
+ * run measured.
  *
- * @param run.fields - the fields the run tagged, such as its `RunFieldSpec`s;
- *   only their identity is kept, once each
+ * @param run.fields - the fields the run covered, such as its `RunFieldSpec`s:
+ *   since #253 (D41), every field AutoTag can tag. Only their identity is
+ *   kept, once each
  */
 export function lastRunWrite(
   scheme: string,

@@ -102,7 +102,8 @@ describe('useAutoTagPanel', () => {
     expect(result.current.typeState('page')).toBe('none')
   })
 
-  it("selects the last run's fields when there is one", async () => {
+  // #253, D41: a run covers every field it can tag; the selection only narrows staging.
+  it('prepares every field that can be tagged, whatever the last run covered', async () => {
     const lastRun = {
       at: 't',
       spent: 36,
@@ -111,57 +112,41 @@ describe('useAutoTagPanel', () => {
     const {port, prepared} = counting(
       createFakeDataPort(config({records: {schemes: [{...emptySchemeRecord('scheme'), lastRun}]}})),
     )
-    render(port)
+    const {result} = render(port)
     await waitFor(() => expect(prepared).toHaveLength(1))
-    expect(fieldsOf(prepared[0])).toEqual(['post.topics'])
+    expect(fieldsOf(prepared[0])).toEqual(['article.themes', 'post.topics'])
+    expect(result.current.typeState('article')).toBe('all')
   })
 
-  it('prepares again after a change, once, for the newest selection', async () => {
+  it("doesn't prepare again when the selection changes, even to nothing", async () => {
     const {port, prepared} = counting(createFakeDataPort(config()))
     const {result} = render(port, 20)
     await waitFor(() => expect(prepared).toHaveLength(1))
-    act(() => {
-      result.current.toggleType('article')
-      result.current.toggleType('article')
-      result.current.toggleType('post')
-    })
-    await waitFor(() => expect(prepared).toHaveLength(2))
-    expect(fieldsOf(prepared[1])).toEqual(['article.themes'])
+    act(() => result.current.toggleType('article'))
+    expect(result.current.selectedCount).toBe(1)
     await new Promise((resolve) => setTimeout(resolve, 60))
-    expect(prepared).toHaveLength(2)
+    expect(prepared).toHaveLength(1)
+    act(() => result.current.toggleType('post'))
+    expect(result.current.selectedCount).toBe(0)
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    expect(prepared).toHaveLength(1)
   })
 
-  it('prepares nothing with nothing selected', async () => {
+  it('prepares again when Recalibrate changes, with every field', async () => {
     const {port, prepared} = counting(createFakeDataPort(config()))
     const {result} = render(port)
     await waitFor(() => expect(prepared).toHaveLength(1))
-    act(() => {
-      result.current.toggleType('article')
-      result.current.toggleType('post')
-    })
-    await new Promise((resolve) => setTimeout(resolve, 30))
-    expect(prepared).toHaveLength(1)
-    expect(result.current.selectedCount).toBe(0)
+    act(() => result.current.toggleType('post'))
+    act(() => result.current.setRecalibrate(true))
+    await waitFor(() => expect(prepared).toHaveLength(2))
+    expect(fieldsOf(prepared[1])).toEqual(['article.themes', 'post.topics'])
   })
 
-  it('offers a reset once the selection differs from the last run, and restores it', async () => {
-    const lastRun = {
-      at: 't',
-      spent: 36,
-      fields: [{_key: fieldKey('post', 'topics'), documentType: 'post', field: 'topics'}],
-    }
-    const {port, prepared} = counting(
-      createFakeDataPort(config({records: {schemes: [{...emptySchemeRecord('scheme'), lastRun}]}})),
-    )
+  it('offers no reset to the most recent run, since every run covers every field', async () => {
+    const {port, prepared} = counting(createFakeDataPort(config()))
     const {result} = render(port)
     await waitFor(() => expect(prepared).toHaveLength(1))
-    expect(result.current.canReset).toBe(false)
-
-    act(() => result.current.toggleType('article'))
-    expect(result.current.canReset).toBe(true)
-    act(() => result.current.reset())
-    expect(result.current.canReset).toBe(false)
-    expect(result.current.typeState('article')).toBe('none')
-    expect(result.current.typeState('post')).toBe('all')
+    expect(result.current).not.toHaveProperty('reset')
+    expect(result.current).not.toHaveProperty('canReset')
   })
 })

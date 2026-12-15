@@ -4,7 +4,6 @@ import type {SchemeField} from './fields'
 import {
   changesOfType,
   fieldLimit,
-  sameSelection,
   selectedFields,
   selectionOf,
   toggleField,
@@ -92,13 +91,6 @@ describe('the selection', () => {
   it("lists the selected fields that can be tagged, in the schema's order", () => {
     const selection = selectionOf([POST_MOOD, POST_TOPICS, ARTICLE])
     expect(selectedFields(selection, FIELDS)).toEqual([ARTICLE, POST_MOOD])
-  })
-
-  it('compares two selections by the fields in them', () => {
-    expect(
-      sameSelection(selectionOf([ARTICLE, POST_MOOD]), selectionOf([POST_MOOD, ARTICLE])),
-    ).toBe(true)
-    expect(sameSelection(selectionOf([ARTICLE]), selectionOf([POST_MOOD]))).toBe(false)
   })
 })
 

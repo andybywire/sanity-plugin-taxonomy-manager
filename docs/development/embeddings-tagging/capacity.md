@@ -29,7 +29,8 @@ out from the two). Re-check the documented limits before publishing: Sanity's nu
 ## What AutoTag stores
 
 - **Per concept, a record of its best matches:** each document keeps the scores of its 12
-  best-matching concepts, filed under those concepts. **Measured:** 73 articles stored 876 scores,
+  best-matching concepts, filed under those concepts, and of its existing tags (D43). A scheme
+  with 12 concepts or fewer stores every pair. **Measured:** 73 articles stored 876 scores,
   exactly 12 each, about 125 bytes per score. The largest record held 54 entries: one concept was
   in the best 12 of 54 of the 73 articles.
 - **Each score names the schemes that kept it** (D39, 2026-12-14), since a concept can sit in

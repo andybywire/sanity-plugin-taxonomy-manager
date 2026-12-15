@@ -53,6 +53,8 @@ own section has been updated to match.*
 | D39. Concepts shared by several schemes (2026-12-14) | **Each score names the schemes that kept it, `keptBy`**; **each concept record names the schemes that searched its current text, `scoredFor`**; **"scored" is per scheme**; **a changed document clears the other schemes**; **`autotag` backfilled, no fallback** |
 | D40. Pinned and Blocked (2026-12-14) | **"Pin" and "Pinned" replace "sticky"**; **"Block" and "Blocked" replace "excluded"**, in the UI and the docs; **the code keeps `'sticky'` and `'excluded'`** until a separate rename; **re-evaluating replaces an existing tag with a better-scoring match unless it's pinned** |
 | D41. Strictness, tuned at staging (2026-12-14) | **Every run covers every field AutoTag can tag; documents are chosen at staging**; **four strictness levels set both thresholds**, from the share of documents that land a strong match; **floors from the full matrix** keep "good" out of chance territory; **strong, good and minimum are totals per field**; **step 2 only finds matches**; **an update that costs as much as a full pass becomes one**; **recalibration only when advised**: a thin first run, or a new embedding model |
+| D42. Every run covers every field (2026-12-14) | **The panel prepares every field AutoTag can tag**, and the selection only narrows staging; **`narrowOutcome`** keeps a run to the chosen fields; **`apply` stages only the fields chosen**; **an update that costs a full pass is one**, and the forward path is gone; **"Reset to the most recent run" is removed** |
+| D43. Existing tags keep their scores (2026-12-15) | **Records keep each document's existing tags' scores, beside its best 12**, so re-evaluating weighs them the same from stored scores as in a run; **a run lists the existing tags it couldn't weigh** |
 
 ## Where things stand
 
@@ -1986,6 +1988,99 @@ intended concepts. Those are a yardstick, not ground truth, and this is one sche
 - **The selection change:** counts as capacities per field instead of slots in order, existing
   tags filling them, and the minimum allowed above strong plus good.
 - **Readiness:** warn when the embeddings projection includes a tag field.
+
+*D42 (2026-12-14) settled the run-scope items: Reset is removed, `lastRun.fields` stays as the
+fields a run covered, and every field that can be tagged starts selected.*
+
+### D42. Every run covers every field (2026-12-14)
+
+**The first engine piece of D41.** Its choices followed the recommendations made when the piece
+was proposed, for Andy to review here.
+
+**Built (#253):**
+
+- **The panel prepares every field AutoTag can tag** (`useAutoTagPanel`), on open and again when
+  Recalibrate changes, debounced. Changing the selection reads nothing. The selection starts with
+  every field that can be tagged, not the last run's.
+- **`narrowOutcome`** (`core/autoTag/run`) keeps a finished run's selections to the chosen fields,
+  by document type and name, under every combination of the staging choices. A document left with
+  no chosen field is dropped. The calibration, the shares and the record writes stay whole: they
+  describe the run.
+- **`apply` takes the fields to stage** (`ApplyRequest.fields`). Staging narrows the outcome to
+  them, and reads only them. Omitted, it stages every field the run covered.
+- **An update that would cost as much as a full pass is one** (`planRun`): one search per
+  candidate over every document, `mode: 'full'` with `calibrate: false`, so it holds the
+  calibration. `staleDocuments` still names the documents that changed.
+- **The forward path is gone.** Scoring changed documents with a search per other candidate,
+  narrowed to them, always cost exactly a full pass, which now replaces it. `documentPath` is
+  `'shortlist'` or `null`.
+- **"Reset to the most recent run" is removed,** with `lastRunSelection`, `initialSelection` and
+  `sameSelection`. A run's fields no longer vary. `lastRun` still records the fields a run
+  covered, now every field that can be tagged.
+
+**Checked:** the gate, and `pass.ts --check` on `autotag` with no search: a plan of 0 searches,
+nothing changed, and the first pass's tags on 73 of 73 articles.
+
+**Left for Andy and later pieces:**
+
+- **Step 1's copy** still says AutoTag matches concepts "to the document fields checked below",
+  which is no longer so: the checked fields decide only what's staged. The copy is Andy's, and his
+  redesign moves the selection to staging.
+- **Nothing shows the narrowed counts yet.** That's step 3, which passes the panel's `selected`
+  fields to `apply` and to `summarizeRun` over `narrowOutcome`.
+- **A full pass that doesn't recalibrate** doesn't measure D41's floors yet. That comes with the
+  strictness piece.
+- **Every update that becomes a full pass rewrites every concept record,** so splitting the record
+  write (piece 2) matters sooner.
+
+### D43. Existing tags keep their scores (2026-12-15)
+
+**The question (Andy):** with few concepts and many documents (say 10 concepts and 2,000
+documents, a scheme of high-level categories), could keeping 12 scores leave some documents with
+only one stored score, or none?
+
+**No: the limit is per document, not per concept.** Each document keeps its own best 12 (D3,
+D16), and a concept's record holds however many documents chose it. With 10 concepts, every
+document keeps all 10 scores, and each record lists all 2,000 documents. On `autotag`, 876 scores
+is exactly 73 × 12, and records hold up to 54 entries. D3 chose this side because a cap per concept
+could drop a document's best concept. What that case does cost is size: 20,000 scores, about
+3.5 MB for one full pass, which piece 2's split write covers.
+
+**Found while answering, and proven against the core:** a tag already in a field whose concept
+isn't among its document's best 12 had no stored score. Selection protects an existing tag it has
+no score for, so re-evaluating weighed it in a run, which has fresh scores, but kept it in a
+rebuild. A field with room for one tag, holding its document's 13th-best concept by hand:
+
+| | Result |
+|---|---|
+| The run | k1 added, k13 removed |
+| A rebuild from its records, 0 searches | k13 kept, nothing added |
+
+D41 tunes at staging, from stored scores, so the rebuild is the usual case.
+
+**Decided (Andy, as recommended):**
+
+- **Each document's existing tags keep their scores,** beside its best 12, kept for the scheme that
+  ran. It's a few entries per document.
+- **A tag added by hand since the last run still has no score.** It's kept as it is, which respects
+  recent hand work, and listed, so the panel can say how many and that updating the matches
+  weighs them. Having an update search them is possible, at a cost in searches, and left for
+  later.
+
+**Built (#254):**
+
+- **`assembleRun`** keeps each document's existing tags that have a score with its best 12, and
+  writes them kept for the scheme.
+- **`RunOutcome.unweighed`** lists, by document, field and concept, the existing tags that are
+  candidates with no current score. A concept no run would score, such as a grouping top concept,
+  or one skipped for want of a self-match, isn't listed.
+
+**Checked:** the gate, and `pass.ts --check` on `autotag` with no search: 0 searches, the first
+pass's tags on 73 of 73 articles. Its articles have no tags, so nothing changed there.
+
+**Two smaller limits of the same rule:** strong plus good plus the minimum can't exceed 12 and stay
+exact, so D41's controls should cap there; and D37's good-match share could undercount, which
+D41's levels replace.
 
 ## 4. A short plan of pieces after the first
 

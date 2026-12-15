@@ -5,7 +5,7 @@ import type {SchemeField} from './fields'
 import {emptySchemeRecord, fieldKey, type LastRun} from './records'
 import type {RunConcept} from './run'
 import {DEFAULT_SELECTION_RULES} from './selection'
-import {autoTagStatus, initialSelection, lastRunSelection, runSpecs} from './status'
+import {autoTagStatus, runSpecs} from './status'
 
 const field = (over: Partial<SchemeField>): SchemeField => ({
   documentType: 'article',
@@ -169,46 +169,6 @@ describe('autoTagStatus', () => {
   it('carries the readiness report, which a scheme with no field to tag fails', () => {
     expect(input().readiness.canRun).toBe(true)
     expect(input({fields: [PAGE]}).readiness.problems).toEqual(['no-fields'])
-  })
-})
-
-describe('lastRunSelection', () => {
-  const READ_ONLY = field({documentType: 'note', documentTitle: 'Note', readOnly: true})
-
-  it("selects the last run's fields that can still be tagged, in the schema's order", () => {
-    const lastRun = {...LAST_RUN, fields: [ran('presentation', 'topics'), ran('article', 'themes')]}
-    expect(lastRunSelection([ARTICLE, PRESENTATION, PAGE], lastRun)).toEqual({
-      selected: [ARTICLE, PRESENTATION],
-      dropped: [],
-    })
-  })
-
-  it("names the fields it can't select: gone from the schema, Auto Tag off, or read-only", () => {
-    const lastRun = {...LAST_RUN, fields: [...LAST_RUN.fields, ran('note', 'themes')]}
-    expect(lastRunSelection([ARTICLE, PAGE, READ_ONLY], lastRun)).toEqual({
-      selected: [ARTICLE],
-      dropped: [
-        {documentType: 'page', field: 'subjects'},
-        {documentType: 'note', field: 'subjects'},
-        {documentType: 'note', field: 'themes'},
-      ],
-    })
-  })
-})
-
-describe('initialSelection', () => {
-  const READ_ONLY = field({documentType: 'note', documentTitle: 'Note', readOnly: true})
-
-  it("selects the last run's fields that can still be tagged", () => {
-    const lastRun = {...LAST_RUN, fields: [ran('presentation', 'topics')]}
-    expect(initialSelection([ARTICLE, PRESENTATION, PAGE], lastRun)).toEqual([PRESENTATION])
-  })
-
-  it('selects every field that can be tagged when there is no last run', () => {
-    expect(initialSelection([ARTICLE, PRESENTATION, PAGE, READ_ONLY], null)).toEqual([
-      ARTICLE,
-      PRESENTATION,
-    ])
   })
 })
 

@@ -89,6 +89,7 @@ const outcome: RunOutcome = {
   },
   mutations: [],
   skipped: ['e'],
+  unweighed: [],
 }
 
 const summary = () =>

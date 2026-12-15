@@ -1,11 +1,12 @@
 /**
  * #### Panel Selection
- * Step 1 of the scheme panel, Select Documents (D30, D38): which of the
- * fields bound to the scheme a run will tag, grouped by document type as the
- * panel lists them.
+ * The scheme panel's choice of fields (D30, D38): which of the fields bound
+ * to the scheme are staged, grouped by document type as the panel lists them.
+ * A run covers every field AutoTag can tag; the selection decides only what's
+ * staged and counted (#253, D41).
  *
- * - **A selection is a set of fields,** by document type and name. It's seeded
- *   by `initialSelection` and reset by `lastRunSelection` (`./status`).
+ * - **A selection is a set of fields,** by document type and name. It starts
+ *   with every field AutoTag can tag.
  * - **Only fields AutoTag can tag count** (`isTaggable`): a field with AutoTag
  *   off, or one that's always read-only, can't be selected, so it never makes
  *   a type read as partly selected.
@@ -16,11 +17,10 @@
  */
 
 import {isTaggable, type SchemeField} from './fields'
-import type {RunChanges} from './run'
+import type {FieldRef, RunChanges} from './run'
 import type {SelectionRules} from './selection'
 
-/** A field by identity: its document type and name. */
-export type FieldRef = {documentType: string; field: string}
+export type {FieldRef} from './run'
 
 /** The fields selected, by {@link fieldId}. */
 export type PanelSelection = ReadonlySet<string>
@@ -106,11 +106,6 @@ export function selectedFields(
   fields: readonly SchemeField[],
 ): SchemeField[] {
   return fields.filter((f) => isTaggable(f) && selection.has(fieldId(f)))
-}
-
-/** #### Same Selection: whether two selections hold the same fields. */
-export function sameSelection(a: PanelSelection, b: PanelSelection): boolean {
-  return a.size === b.size && [...a].every((id) => b.has(id))
 }
 
 /**
