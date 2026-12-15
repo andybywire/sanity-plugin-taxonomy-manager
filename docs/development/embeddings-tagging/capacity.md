@@ -21,8 +21,10 @@ out from the two). Re-check the documented limits before publishing: Sanity's nu
 | | |
 |---|---|
 | A run that calibrates | One search per candidate concept, over every document in scope (**measured**: the first pass on `autotag` spent 36 searches on 36 concepts over 73 articles) |
+| A run that covers changes | One search per edited or new concept, plus the cheaper way to score changed documents: one search per concept, or each document's chunks and its shortlist. Never more than a full pass, and one that would cost as much becomes a full pass (D41). **Projected** by the planner: one edited concept costs 1 search, one new article 18; at 36 concepts two new articles cost a full pass, at 300 concepts five cost 90 |
 | A run with nothing changed | No searches: matches are rebuilt from stored scores (**measured**, D23, D33) |
-| What a search counts against | The organization's monthly semantic-search quota (**documented**). The research recorded one quota read per search. Sanity's docs don't say whether the quota counts per search or per document scored |
+| Tuning the matches | No searches: the strictness level and the counts work on stored scores, at staging (D41) |
+| What a search counts against | The organization's monthly semantic-search quota (**documented**), one read per search, not per document scored (**measured**: the organization logged 43 reads on 2026-12-07, a day of 41 recorded searches, 36 of them the first pass, which scored 2,628 pairs) |
 
 ## What AutoTag stores
 
@@ -62,15 +64,19 @@ At about 175 bytes per score, one scheme. Before D39 it was about 125.
 
 ## Calibration
 
-**Planned (Andy, 2026-12-12):** a run that calibrates (the first run, or a recalibration) covers
-every field AutoTag can tag, whatever is selected in step 1. A subset can skew a calibration for
-the other types tagged from the same scheme, and it never improves one. It costs no extra searches.
-The selection still decides what a run that covers only changes spends on, and what's staged.
+**Decided (Andy, 2026-12-14, D41):** every run covers every field AutoTag can tag, and the
+selection decides only what's staged. A subset can skew a calibration for the other types tagged
+from the same scheme, and it never improves one.
+
+- **Thresholds come from a strictness level,** the share of documents that land a strong match,
+  worked out from stored scores at staging, with no searches. So a large collection can be tuned as
+  often as wanted, for free.
+- **A paid recalibration is advised only** after a thin first run (fewer than 20 documents) or a
+  change to Sanity's embedding model. It costs a full pass: one search per concept.
 
 **Measured:** more of the same kind of content barely moves a calibration. Calibrated on 27% of an
 eventual collection, the held thresholds still caught 12–19% of all pairs for good matches (target
-15%) and 3.5–7.0% for strong ones (target 5%). The panel suggests recalibrating when strong matches
-drift more than a third off target (D37).
+15%) and 3.5–7.0% for strong ones (target 5%).
 
 ## Staging
 

@@ -71,6 +71,14 @@ timestamp, and `_createdAt` under the drafts perspective is unmeasured. It joins
 Tag inputs the panel brief lists for Health: concepts with no matches, concepts skipped, concepts
 whose text costs them results, documents left on their minimum tag, and drift.
 
+**From AutoTag: concepts with no matches** (Andy, 2026-12-14). Concepts that no document matches,
+even at the loosest strictness level, belong in Health rather than in the AutoTag panel. That isn't
+necessarily a problem, and the panel has to say so. Some schemes have structural terms that
+organize narrower ones and will rarely, if ever, tag a document directly. Showing the count with
+that context means telling concepts with narrower terms apart from leaf concepts, where no match
+more likely points to content the scheme expects but doesn't have, or to a definition or example
+that doesn't say enough. It's free to compute from the scores AutoTag already keeps.
+
 ## Left open by the governance view
 
 Shipped in [ADR 0006](decisions/0006-governance-view.md); these are the parts it deliberately did

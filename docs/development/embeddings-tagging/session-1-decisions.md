@@ -51,6 +51,8 @@ own section has been updated to match.*
 | D37. When to recalibrate (2026-12-11) | **Drift, free, from the scores records keep**; **strong matches drive the advice**; **a third off target**; **advice plus its numbers**; the "new kind of content" signal goes to Scheme Health |
 | D38. The panel, piece 1: the view and step 1 (2026-12-11) | **Four PRs** (step 1, step 2, step 3, the New release dialog); **the tab only with AutoTag on**; **"AutoTag" in the UI**; **no "Read more" link yet**; **changes boxes only from a plan, after a first run** |
 | D39. Concepts shared by several schemes (2026-12-14) | **Each score names the schemes that kept it, `keptBy`**; **each concept record names the schemes that searched its current text, `scoredFor`**; **"scored" is per scheme**; **a changed document clears the other schemes**; **`autotag` backfilled, no fallback** |
+| D40. Pinned and Blocked (2026-12-14) | **"Pin" and "Pinned" replace "sticky"**; **"Block" and "Blocked" replace "excluded"**, in the UI and the docs; **the code keeps `'sticky'` and `'excluded'`** until a separate rename; **re-evaluating replaces an existing tag with a better-scoring match unless it's pinned** |
+| D41. Strictness, tuned at staging (2026-12-14) | **Every run covers every field AutoTag can tag; documents are chosen at staging**; **four strictness levels set both thresholds**, from the share of documents that land a strong match; **floors from the full matrix** keep "good" out of chance territory; **strong, good and minimum are totals per field**; **step 2 only finds matches**; **an update that costs as much as a full pass becomes one**; **recalibration only when advised**: a thin first run, or a new embedding model |
 
 ## Where things stand
 
@@ -622,6 +624,9 @@ both. Applied to v5's own matrix it gives 5.0, not 4.9. That doesn't touch the g
 which takes v5's floor as given, but the calibration piece's test should expect 5.0.
 
 ### D13. Explicit marks: sticky and excluded (2026-12-06)
+
+*Renamed by D40 (2026-12-14): sticky is now **Pinned**, and excluded is now **Blocked**, in the UI and
+the docs. The code's identifiers keep the old names for now.*
 
 **Decided (Andy): Auto Tag reads nothing into tags an author adds or removes by hand.** Only two
 explicit marks carry intent:
@@ -1869,6 +1874,118 @@ write wins, as it did before. Now it can also drop the other scheme's membership
 would score those documents again on its next run. The write's optional revision check would
 refuse it instead, but the run doesn't send it. It belongs with D30's lock for runs in other
 Studios.
+
+### D40. Pinned and Blocked (2026-12-14)
+
+**Decided (Andy):** D13's two marks get clearer names, each an action with an icon:
+
+| Was | Now | The action | Icon |
+|---|---|---|---|
+| Sticky | **Pinned** | Pin, Unpin | `@sanity/icons` has `Pin`, `PinFilled` and `PinRemoved` |
+| Excluded | **Blocked** | Block, Unblock | No icon named Block in `@sanity/icons` 5.4.1. The nearest are `AccessDenied`, `RemoveCircle` and `Stop` |
+
+- **The UI, the docs and new D-entries use the new names.** Earlier entries keep the words they
+  were written with.
+- **The code keeps `MarkKind`'s `'sticky' | 'excluded'`,** and the records store them, until a
+  separate rename, as with "Auto Tag" and "AutoTag" (D38). Nothing in the UI shows marks yet.
+- **Re-evaluating existing tags replaces them with better-scoring matches unless they're pinned**
+  (Andy, restating D10 and D13). Keep all, the other choice, keeps every existing tag.
+
+### D41. Strictness, tuned at staging (2026-12-14)
+
+**Decided (Andy), from iterating the panel with live sketches on `autotag`'s stored scores.** Not
+built. It reshapes D30's steps 2 and 3, and replaces D30's three matches options (D31), the target
+shares (D14) and the drift advice (D37).
+
+**Tuning moves to staging, and needs no run:**
+
+- **Every run covers every field AutoTag can tag.** The step 1 selection stops setting a run's
+  scope. It decides only which fields and documents are staged. That extends `capacity.md`'s
+  "calibrate on all fields" (2026-12-12) to every run.
+- **A strictness level sets both thresholds.** Each level fixes the share of documents that land a
+  strong match:
+
+  | Level | Share of documents with a strong match |
+  |---|---|
+  | Stringent | about half |
+  | Strict | about two-thirds |
+  | Attentive | about four-fifths |
+  | Accommodating | about nine-tenths |
+
+  The strong threshold is the score that share of documents' best matches reach. Good is, for
+  now, the same share of their third-best match. Records keep each document's best 12 matches, so
+  both are exact and free, at any time. They're worked out over every document in the scheme's
+  scope, never the staging selection, which would skew them.
+- **The level adapts to a vocabulary's character.** It decides how many documents get a strong
+  match. How many each document gets is the data's answer: in a vocabulary where two terms are
+  typically strong, both clear the bar. The panel recommends the strong count from it: the median
+  document's strong matches at the level.
+- **Floors keep the levels out of "anything goes".** Strong never drops below the top 8% of all
+  concept–document pairs, and good never below the top 20%. A full pass measures them, from its
+  whole matrix, and the scheme record holds them.
+- **Strong, good and minimum are totals per field,** counting the tags already there. Andy's
+  defaults: strong 2, minimum 0. Good's default is open.
+- **Existing tags: Re-evaluate or Keep all.** Re-evaluate replaces an existing tag only with a
+  better-scoring match, never more removals than additions, and never a pinned tag (D10, D40).
+  Keep all keeps every one, and they fill the targets first.
+- **Values are held, as D12 has it.** Thresholds are worked out again only when the level changes
+  or is re-applied, so tags don't shift under people. D37's drift advice becomes a free note at
+  staging: "this level would now give different thresholds".
+
+**Step 2 only finds matches:**
+
+- **The first run** is a full pass. It sets the scale's zero point (the floor), measures the
+  floors above, and stores each document's best 12.
+- **Updates** run when what's scored changed: documents added or edited, concepts added or
+  edited, or a newly bound type or field. Tags added, removed, pinned or blocked never need a run,
+  since staging reads each document's current tags. The exception: a dataset whose embeddings
+  projection includes a tag field. Tagging then changes what's embedded, and readiness doesn't
+  check for that yet.
+- **An update that would cost as much as a full pass becomes one.** It's the same searches,
+  widened to every document, and it refreshes every stored score and the floors. It keeps the
+  zero point.
+- **Recalibration re-measures the zero point, and is only advised:** after a thin first run, once
+  20 documents are in scope, or when Sanity changes its embedding model. The model check, each
+  concept's score against its own text (D3), isn't built. It isn't avoided for cost, since it
+  costs a full pass. It's avoided because moving the zero nudges every score, and a few borderline
+  tags can change though no content did. D30's Recalibrate checkbox gives way to the advice.
+- **Concepts with no matches go to Scheme Health,** with context: structural terms that organize
+  narrower ones may rarely tag anything (`feature-backlog.md`).
+
+**Measured on `autotag`, with no search.** The hand tags were simulated from each article's
+intended concepts. Those are a yardstick, not ground truth, and this is one scheme of 73 articles.
+
+| Level | Strong | Good | Articles with a strong match | With two |
+|---|---|---|---|---|
+| Stringent | 0.52 | 0.40 | 39 | 8 |
+| Strict | 0.48 | 0.38 | 50 | 15 |
+| Attentive | 0.46 | 0.35 | 59 | 20 |
+| Accommodating | 0.42 | 0.33, raised to its floor of 0.344 | 66 | 37 |
+
+- **Each article's best match is an intended concept 97–100% of the time,** at every level. The
+  median article has one strong match at every level but Accommodating: this is a one-clear-match
+  vocabulary.
+- **Agreement falls with the score:** 78% of matches above 0.55 are intended, 30% at 0.42–0.45,
+  and 9–11% at 0.33–0.39, against 6% by chance. That's why good needs a floor.
+- **A target the content doesn't support stretches "strong".** Setting thresholds so 80% of
+  articles get two strong matches pulls strong down to 0.37. Strong tags that are intended fall
+  from 80% to 69%, and one broad concept becomes strong on 9 articles. Levels and floors prevent it.
+- **What updates cost, from the planner** (synthetic schemes, no searches): one edited concept
+  costs 1 search; one new article 18. At 36 concepts, two new articles already cost a full pass;
+  at 300, five cost 90 and twenty a full pass.
+
+**Open:**
+
+- **The numbers:** the levels' shares, the floors (20% for good, or 15%, which would also hold up
+  Attentive), good from the third-best match or the second, the default level, and good's default
+  count.
+- **Where the level and counts are saved:** the scheme record (recommended), or the browser.
+- **From the run-scope proposal:** `lastRun.fields` and "Reset" (drop, or remember the last
+  staging selection), the default staging selection (every field), and which counts follow the
+  selection.
+- **The selection change:** counts as capacities per field instead of slots in order, existing
+  tags filling them, and the minimum allowed above strong plus good.
+- **Readiness:** warn when the embeddings projection includes a tag field.
 
 ## 4. A short plan of pieces after the first
 
