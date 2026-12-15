@@ -54,6 +54,7 @@ own section has been updated to match.*
 | D40. Pinned and Blocked (2026-12-14) | **"Pin" and "Pinned" replace "sticky"**; **"Block" and "Blocked" replace "excluded"**, in the UI and the docs; **the code keeps `'sticky'` and `'excluded'`** until a separate rename; **re-evaluating replaces an existing tag with a better-scoring match unless it's pinned** |
 | D41. Strictness, tuned at staging (2026-12-14) | **Every run covers every field AutoTag can tag; documents are chosen at staging**; **four strictness levels set both thresholds**, from the share of documents that land a strong match; **floors from the full matrix** keep "good" out of chance territory; **strong, good and minimum are totals per field**; **step 2 only finds matches**; **an update that costs as much as a full pass becomes one**; **recalibration only when advised**: a thin first run, or a new embedding model |
 | D42. Every run covers every field (2026-12-14) | **The panel prepares every field AutoTag can tag**, and the selection only narrows staging; **`narrowOutcome`** keeps a run to the chosen fields; **`apply` stages only the fields chosen**; **an update that costs a full pass is one**, and the forward path is gone; **"Reset to the most recent run" is removed** |
+| D43. Existing tags keep their scores (2026-12-15) | **Records keep each document's existing tags' scores, beside its best 12**, so re-evaluating weighs them the same from stored scores as in a run; **a run lists the existing tags it couldn't weigh** |
 
 ## Where things stand
 
@@ -2031,6 +2032,55 @@ nothing changed, and the first pass's tags on 73 of 73 articles.
   strictness piece.
 - **Every update that becomes a full pass rewrites every concept record,** so splitting the record
   write (piece 2) matters sooner.
+
+### D43. Existing tags keep their scores (2026-12-15)
+
+**The question (Andy):** with few concepts and many documents (say 10 concepts and 2,000
+documents, a scheme of high-level categories), could keeping 12 scores leave some documents with
+only one stored score, or none?
+
+**No: the limit is per document, not per concept.** Each document keeps its own best 12 (D3,
+D16), and a concept's record holds however many documents chose it. With 10 concepts, every
+document keeps all 10 scores, and each record lists all 2,000 documents. On `autotag`, 876 scores
+is exactly 73 × 12, and records hold up to 54 entries. D3 chose this side because a cap per concept
+could drop a document's best concept. What that case does cost is size: 20,000 scores, about
+3.5 MB for one full pass, which piece 2's split write covers.
+
+**Found while answering, and proven against the core:** a tag already in a field whose concept
+isn't among its document's best 12 had no stored score. Selection protects an existing tag it has
+no score for, so re-evaluating weighed it in a run, which has fresh scores, but kept it in a
+rebuild. A field with room for one tag, holding its document's 13th-best concept by hand:
+
+| | Result |
+|---|---|
+| The run | k1 added, k13 removed |
+| A rebuild from its records, 0 searches | k13 kept, nothing added |
+
+D41 tunes at staging, from stored scores, so the rebuild is the usual case.
+
+**Decided (Andy, as recommended):**
+
+- **Each document's existing tags keep their scores,** beside its best 12, kept for the scheme that
+  ran. It's a few entries per document.
+- **A tag added by hand since the last run still has no score.** It's kept as it is, which respects
+  recent hand work, and listed, so the panel can say how many and that updating the matches
+  weighs them. Having an update search them is possible, at a cost in searches, and left for
+  later.
+
+**Built (#254):**
+
+- **`assembleRun`** keeps each document's existing tags that have a score with its best 12, and
+  writes them kept for the scheme.
+- **`RunOutcome.unweighed`** lists, by document, field and concept, the existing tags that are
+  candidates with no current score. A concept no run would score, such as a grouping top concept,
+  or one skipped for want of a self-match, isn't listed.
+
+**Checked:** the gate, and `pass.ts --check` on `autotag` with no search: 0 searches, the first
+pass's tags on 73 of 73 articles. Its articles have no tags, so nothing changed there.
+
+**Two smaller limits of the same rule:** strong plus good plus the minimum can't exceed 12 and stay
+exact, so D41's controls should cap there; and D37's good-match share could undercount, which
+D41's levels replace.
 
 ## 4. A short plan of pieces after the first
 
