@@ -8,6 +8,7 @@ import {
   chunkSearches,
   costsNothing,
   firstSearches,
+  narrowOutcome,
   planRun,
   shortlistSearches,
   type RunConcept,
@@ -145,16 +146,20 @@ describe('planRun', () => {
     })
   })
 
-  it('scores an edited document by narrowed forward searches when that is cheaper', () => {
+  // D41: one search per candidate, narrowed to the edited documents, costs a full pass anyway.
+  it('makes an update that would cost as much as a full pass into one, holding the calibration', () => {
     const documents = [doc('d1', {fingerprint: 'fp-d1-edited'}), doc('d2')]
     const plan = planRun(input({calibration: HELD, records: currentRecords(), documents}))
     // Shortlisting would cost a chunk search plus up to every candidate: no cheaper than 3.
     expect(plan).toMatchObject({
-      mode: 'incremental',
+      mode: 'full',
+      calibrate: false,
+      staleConcepts: ['a', 'b', 'c'],
       staleDocuments: ['d1'],
-      documentPath: 'forward',
+      documentPath: null,
       estimate: 3,
     })
+    expect(plan.changes.documents.edited).toEqual([{id: 'd1', type: 'article'}])
   })
 
   it('shortlists a few edited documents against a large vocabulary', () => {
@@ -312,7 +317,7 @@ describe('the searches a run sends', () => {
     expect(searches[0].text).toBe('A\n\na defined.')
   })
 
-  it('narrows the other candidates to the edited documents on the forward path', () => {
+  it('searches every candidate over every document when an update becomes a full pass', () => {
     const changedB = {...B, definition: 'B, defined anew.'}
     const run = input({
       calibration: HELD,
@@ -322,9 +327,9 @@ describe('the searches a run sends', () => {
     })
     const searches = firstSearches(run, planRun(run))
     expect(searches.map((s) => [s.concept, s.scope])).toEqual([
+      ['a', {ids: ['d1', 'd2']}],
       ['b', {ids: ['d1', 'd2']}],
-      ['a', {ids: ['d1']}],
-      ['c', {ids: ['d1']}],
+      ['c', {ids: ['d1', 'd2']}],
     ])
   })
 
@@ -411,6 +416,25 @@ describe('assembleRun', () => {
     expect(outcome.skipped).toEqual([])
     const d1 = planned(outcome, 'd1')
     expect(d1?.tags[0]).toMatchObject({concept: 'a', status: 'added'})
+  })
+
+  it('holds the calibration on a full pass that does not recalibrate, and rewrites every record', () => {
+    const run = input({
+      calibration: HELD,
+      records: currentRecords(),
+      documents: [doc('d1', {fingerprint: 'fp-d1-edited'}), doc('d2')],
+    })
+    const outcome = assemble(run, {
+      a: [9, {d1: 5.5, d2: 6}],
+      b: [9, {d1: 5.5, d2: 8}],
+      c: [9, {d1: 8, d2: 5.5}],
+    })
+    expect(outcome.calibration).toBe(HELD)
+    expect(outcome.drift).toBeNull()
+    const created = outcome.mutations.flatMap((m) =>
+      'createIfNotExists' in m ? [m.createIfNotExists._id] : [],
+    )
+    expect(created).toEqual(['autoTag.a', 'autoTag.b', 'autoTag.c'])
   })
 
   it("writes every searched concept's kept scores, and the new calibration", () => {
@@ -596,5 +620,53 @@ describe('concepts shared by several schemes', () => {
     // The twelve this scheme keeps are marked as its own.
     const ofK1 = patched.find((p) => p.id === 'autoTag.k1')?.set
     expect((ofK1?.scores as {keptBy: string[]}[])[0].keptBy).toEqual(['scheme'])
+  })
+})
+
+// #253, D41: a run covers every field it can tag; staging and its counts work on the fields chosen.
+describe('narrowOutcome', () => {
+  const both = (id: string): RunDocument =>
+    doc(id, {
+      fields: [
+        {field: 'topics', existing: [], limit: null},
+        {field: 'primary', existing: [], limit: 1},
+      ],
+    })
+  const post = doc('p1', {type: 'post', fields: [{field: 'themes', existing: [], limit: null}]})
+  const run = input({documents: [both('d1'), both('d2'), post]})
+  const outcome = assemble(run, {
+    a: [9, {d1: 8, d2: 6, p1: 7.5}],
+    b: [9, {d1: 6, d2: 8, p1: 5.5}],
+    c: [9, {d1: 5.2, d2: 5.4, p1: 5.3}],
+  })
+  const fieldsIn = (narrowed: RunOutcome) =>
+    [...narrowed.selections.reevaluate['every-field']].map(([d, plans]) => [d, [...plans.keys()]])
+
+  it('keeps only the chosen fields, on the chosen document types, under every combination', () => {
+    const narrowed = narrowOutcome(outcome, run.documents, [
+      {documentType: 'article', field: 'primary'},
+    ])
+    expect(fieldsIn(narrowed)).toEqual([
+      ['d1', ['primary']],
+      ['d2', ['primary']],
+    ])
+    expect([...narrowed.selections.keep.strong.keys()]).toEqual(['d1', 'd2'])
+  })
+
+  it('matches a field by its document type too, and drops documents left with none', () => {
+    const narrowed = narrowOutcome(outcome, run.documents, [
+      {documentType: 'post', field: 'themes'},
+    ])
+    expect(fieldsIn(narrowed)).toEqual([['p1', ['themes']]])
+    expect(
+      narrowOutcome(outcome, run.documents, [{documentType: 'post', field: 'topics'}]),
+    ).toMatchObject({selections: {reevaluate: {'every-field': new Map()}}})
+  })
+
+  it('leaves what the run measured, and its record writes, as they were', () => {
+    const narrowed = narrowOutcome(outcome, run.documents, [])
+    expect(narrowed.calibration).toBe(outcome.calibration)
+    expect(narrowed.currentShares).toBe(outcome.currentShares)
+    expect(narrowed.mutations).toBe(outcome.mutations)
   })
 })

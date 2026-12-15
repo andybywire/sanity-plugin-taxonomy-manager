@@ -759,6 +759,51 @@ describe('applying a run (D7, D27, D30)', () => {
   })
 
   // D36: one release at a time, read from the scheme record, so another Studio's staging counts.
+  // #253, D41: a run covers every field; staging takes only the fields chosen.
+  it('stages only the fields chosen, and reads only those', async () => {
+    const primary: RunFieldSpec = {
+      documentType: 'article',
+      field: 'primary',
+      kind: 'reference',
+      limit: 1,
+      contentFields: ['body'],
+    }
+    const fields = [
+      {field: 'topics', existing: [], limit: null},
+      {field: 'primary', existing: [], limit: 1},
+    ]
+    const fake = createFakeDataPort(
+      corpus({
+        runDocuments: [
+          {...doc('d1'), fields},
+          {...doc('d2'), fields},
+        ],
+      }),
+    )
+    const p = panel('scheme')
+    render(
+      <Studio port={fake}>
+        <p.Panel />
+      </Studio>,
+    )
+    await act(() => p.read().prepare({specs: [...specs, primary], recalibrate: false}))
+    await act(() => p.read().start())
+    await act(() =>
+      p.read().apply({
+        ...DEFAULTS,
+        fields: [{documentType: 'article', field: 'primary'}],
+        release: {title: 'AutoTag'},
+      }),
+    )
+    const [staging] = fake.stagings
+    expect(staging.changes.map((c) => c.document)).toEqual(['d1', 'd2'])
+    expect(staging.changes.flatMap((c) => c.fields.map((f) => f.field))).toEqual([
+      'primary',
+      'primary',
+    ])
+    expect(staging.specs).toEqual([primary])
+  })
+
   it('refuses to stage while the release it last staged into is open', async () => {
     const fake = createFakeDataPort(
       corpus({

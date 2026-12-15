@@ -1,4 +1,4 @@
-import {Box, Button, Card, Checkbox, Flex, Heading, Stack, Text} from '@sanity/ui'
+import {Box, Card, Checkbox, Flex, Heading, Stack, Text} from '@sanity/ui'
 
 import {isTaggable} from '../../core/autoTag/fields'
 import {changesOfType, fieldLimit, type TypeGroup} from '../../core/autoTag/panelSelection'
@@ -39,11 +39,13 @@ const OFF = 'AutoTag is off for this field. Turn it on with autoTag in the field
  *   matching run, and a type the projection leaves out, under the type; AutoTag
  *   being off, under the field. The safeguard, when nothing can be tagged,
  *   sits above the rows.
- * - **"Reset to the most recent run"** shows only when the selection differs
- *   from it.
+ *
+ * A run covers every field AutoTag can tag; the checked fields decide only
+ * what's staged (#253, D41). "Reset to the most recent run" went with that,
+ * since a run's fields no longer vary.
  */
 export function SelectDocuments({panel}: {panel: Panel}) {
-  const {status, groups, canReset, reset} = panel
+  const {status, groups} = panel
   const nothingToTag = Boolean(status) && !status?.fields.some(isTaggable)
 
   return (
@@ -71,18 +73,6 @@ export function SelectDocuments({panel}: {panel: Panel}) {
               <TypeChoice key={group.documentType} group={group} panel={panel} />
             ))}
           </Stack>
-        ) : null}
-        {canReset ? (
-          <Flex>
-            <Button
-              mode="bleed"
-              tone="primary"
-              fontSize={1}
-              padding={2}
-              text="Reset to the most recent run"
-              onClick={reset}
-            />
-          </Flex>
         ) : null}
       </Stack>
     </Card>

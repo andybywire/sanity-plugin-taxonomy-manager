@@ -17,7 +17,10 @@ import {lastRunWrite, stagedClear, stagedWrite} from '../core/autoTag/recordWrit
 import {
   assembleRun,
   costsNothing,
+  narrowOutcome,
   planRun,
+  type FieldRef,
+  type RunDocument,
   type RunInput,
   type RunOutcome,
   type RunPlan,
@@ -52,6 +55,12 @@ export type SchemeRunChoices = {
 export type ApplyRequest = {
   existingTags: ExistingTags
   matches: Matches
+  /**
+   * The fields to stage, by document type and name (#253, D41). A run covers
+   * every field AutoTag can tag; these decide what's staged. Omitted, every
+   * field the run covered is.
+   */
+  fields?: readonly FieldRef[]
   release: {title: string}
 }
 
@@ -239,8 +248,14 @@ export function SchemeRunProvider({
   const preparing = useRef(new Map<string, object>())
   // The scheme searching or staging, and the controller that stops a search.
   const spending = useRef<{scheme: string; controller: AbortController | null} | null>(null)
-  // Each finished run's fields, which staging needs for their kinds.
-  const finishedSpecs = useRef(new Map<string, readonly RunFieldSpec[]>())
+  // Each finished run's fields, which staging needs for their kinds, and its documents' types,
+  // which narrowing to the chosen fields needs.
+  const finishedSpecs = useRef(
+    new Map<
+      string,
+      {specs: readonly RunFieldSpec[]; documents: readonly Pick<RunDocument, 'id' | 'type'>[]}
+    >(),
+  )
   const mounted = useRef(false)
   useEffect(() => {
     mounted.current = true
@@ -273,7 +288,10 @@ export function SchemeRunProvider({
           candidates: ready.plan.candidates,
           rules: ready.input.rules,
         })
-        finishedSpecs.current.set(scheme, ready.specs)
+        finishedSpecs.current.set(scheme, {
+          specs: ready.specs,
+          documents: ready.input.documents.map(({id, type}) => ({id, type})),
+        })
         return {plan: ready.plan, outcome, summary}
       } catch (error) {
         return {error}
@@ -524,12 +542,20 @@ export function SchemeRunProvider({
     async (scheme: string, request: ApplyRequest): Promise<void> => {
       const held = current.current.get(scheme)
       if (!held || held.state.status !== 'done' || spending.current) return
-      const specs = finishedSpecs.current.get(scheme)
-      if (!specs) return
+      const ran = finishedSpecs.current.get(scheme)
+      if (!ran) return
       const {perspective} = held
       const {applied: _previous, status: _status, ...finished} = held.state
-      const {existingTags, matches} = request
-      const changes = tagChanges(finished.outcome.selections[existingTags][matches])
+      const {existingTags, matches, fields} = request
+      // Only the chosen fields are staged, and only they are read (#253, D41).
+      const chosen = (spec: FieldRef) =>
+        !fields ||
+        fields.some((f) => f.documentType === spec.documentType && f.field === spec.field)
+      const specs = ran.specs.filter(chosen)
+      const outcome = fields
+        ? narrowOutcome(finished.outcome, ran.documents, fields)
+        : finished.outcome
+      const changes = tagChanges(outcome.selections[existingTags][matches])
       const finish = (applied: Omit<AppliedResult, 'existingTags' | 'matches'>) => {
         const result: AppliedResult = {existingTags, matches, ...applied}
         update({scheme, perspective, state: {status: 'done', ...finished, applied: result}})

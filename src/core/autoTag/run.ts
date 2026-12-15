@@ -14,10 +14,14 @@
  * - **Otherwise only what changed.** A concept whose query text changed, or
  *   that has no record current for this scheme, is searched over every
  *   document. Documents none of the scheme's current records keep for it,
- *   because they are new or were edited, are scored the
- *   cheaper way (`./shortlist`, `planScoring`): a forward search per other
- *   candidate narrowed to them, or each one's chunks, then one forward search
+ *   because they are new or were edited, are scored from their own text when
+ *   that's cheaper (`./shortlist`): each one's chunks, then one forward search
  *   per shortlisted concept, shared by every document that shortlisted it.
+ * - **An update that would cost as much as a full pass is one** (D41): the
+ *   same searches, one per candidate, widened to every document, so every
+ *   stored score is refreshed. It holds the calibration. Scoring changed
+ *   documents by a forward search per other candidate, narrowed to them,
+ *   always cost that much, so it's gone.
  * - **Nothing changed costs nothing.** Every field is still planned, from
  *   stored scores.
  *
@@ -129,8 +133,11 @@ export type RunPlan = {
   staleConcepts: string[]
   /** Documents no current record has scored. */
   staleDocuments: string[]
-  /** How the stale documents are scored by the other candidates. */
-  documentPath: 'forward' | 'shortlist' | null
+  /**
+   * How the stale documents are scored by the other candidates, when a full
+   * pass doesn't score them: from their own text, `'shortlist'`.
+   */
+  documentPath: 'shortlist' | null
   /** Searches, at most. */
   estimate: number
   /** True when the estimate is over the cap: the run is refused. */
@@ -232,7 +239,6 @@ export function planRun(input: RunInput): RunPlan {
   let documentPath: RunPlan['documentPath'] = null
   let documentCost = 0
   if (staleDocuments.length > 0 && others.length > 0) {
-    const forwardCost = others.length
     const shortlistCost = staleDocuments.every((d) => d.chunks.length > 0)
       ? sum(staleDocuments.map((d) => d.chunks.length)) +
         Math.min(
@@ -242,11 +248,29 @@ export function planRun(input: RunInput): RunPlan {
           ),
         )
       : Infinity
-    documentPath = shortlistCost < forwardCost ? 'shortlist' : 'forward'
-    documentCost = Math.min(forwardCost, shortlistCost)
+    // Otherwise a forward search per other candidate: with the stale concepts, a full pass.
+    if (shortlistCost < others.length) {
+      documentPath = 'shortlist'
+      documentCost = shortlistCost
+    } else documentCost = others.length
   }
 
   const estimate = staleConcepts.length + documentCost
+  // D41: costing as much as a full pass, it is one, widened to every document. It holds the
+  // calibration; only a recalibration measures a new one.
+  if (ids.length > 0 && estimate >= ids.length) {
+    return {
+      mode: 'full',
+      calibrate: false,
+      candidates: ids,
+      staleConcepts: ids,
+      staleDocuments: staleDocuments.map((d) => d.id),
+      documentPath: null,
+      estimate: ids.length,
+      overCap: ids.length > input.cap,
+      changes,
+    }
+  }
   const changed = staleConcepts.length > 0 || staleDocuments.length > 0
   return {
     mode: changed ? 'incremental' : 'none',
@@ -311,29 +335,17 @@ const conceptText = (input: RunInput) =>
 /**
  * #### First Searches
  * The forward searches a run sends first: the stale concepts over every
- * document (all candidates, on a full pass), and on the forward path the
- * other candidates narrowed to the stale documents.
+ * document, which on a full pass is every candidate. Stale documents scored
+ * from their own text follow (`chunkSearches`, `shortlistSearches`).
  */
 export function firstSearches(input: RunInput, plan: RunPlan): ForwardRequest[] {
   const text = conceptText(input)
   const all = input.documents.map((d) => d.id)
-  const requests: ForwardRequest[] = plan.staleConcepts.map((concept) => ({
+  return plan.staleConcepts.map((concept) => ({
     concept,
     text: text.get(concept) ?? '',
     scope: {ids: all},
   }))
-  if (plan.documentPath === 'forward') {
-    const stale = new Set(plan.staleConcepts)
-    for (const concept of plan.candidates) {
-      if (stale.has(concept)) continue
-      requests.push({
-        concept,
-        text: text.get(concept) ?? '',
-        scope: {ids: [...plan.staleDocuments]},
-      })
-    }
-  }
-  return requests
 }
 
 /**
@@ -401,6 +413,47 @@ export type RunSelection = Map<string, Map<string, FieldPlan>>
 
 /** A run's selection under every combination of the staging choices (D30). */
 export type RunSelections = Record<ExistingTags, Record<Matches, RunSelection>>
+
+/** A field by identity: its document type and name. */
+export type FieldRef = {documentType: string; field: string}
+
+/**
+ * #### Narrow Outcome
+ * A finished run's outcome with its selections kept to the chosen fields,
+ * under every combination of the staging choices (#253, D41). A run covers
+ * every field AutoTag can tag; what's chosen decides only what's staged and
+ * counted. A document left with no chosen field is dropped. What the run
+ * measured, and the records it writes, stay as they were: they describe the
+ * whole run.
+ *
+ * @param documents - the run's documents, for each one's type
+ */
+export function narrowOutcome(
+  outcome: RunOutcome,
+  documents: readonly Pick<RunDocument, 'id' | 'type'>[],
+  fields: readonly FieldRef[],
+): RunOutcome {
+  const types = new Map(documents.map((d) => [d.id, d.type]))
+  const chosen = new Set(fields.map((f) => `${f.documentType}\u0000${f.field}`))
+  const narrow = (selection: RunSelection): RunSelection => {
+    const narrowed: RunSelection = new Map()
+    for (const [document, plans] of selection) {
+      const type = types.get(document)
+      const kept = new Map([...plans].filter(([field]) => chosen.has(`${type}\u0000${field}`)))
+      if (kept.size > 0) narrowed.set(document, kept)
+    }
+    return narrowed
+  }
+  const selections = Object.fromEntries(
+    EXISTING_TAGS.map((existingTags) => [
+      existingTags,
+      Object.fromEntries(
+        MATCHES.map((matches) => [matches, narrow(outcome.selections[existingTags][matches])]),
+      ),
+    ]),
+  ) as RunSelections
+  return {...outcome, selections}
+}
 
 export type RunOutcome = {
   /** The calibration the run tagged with: new on a full pass, held otherwise. */
