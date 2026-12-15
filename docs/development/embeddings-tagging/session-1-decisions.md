@@ -55,6 +55,7 @@ own section has been updated to match.*
 | D41. Strictness, tuned at staging (2026-12-14) | **Every run covers every field AutoTag can tag; documents are chosen at staging**; **four strictness levels set both thresholds**, from the share of documents that land a strong match; **floors from the full matrix** keep "good" out of chance territory; **strong, good and minimum are totals per field**; **step 2 only finds matches**; **an update that costs as much as a full pass becomes one**; **recalibration only when advised**: a thin first run, or a new embedding model |
 | D42. Every run covers every field (2026-12-14) | **The panel prepares every field AutoTag can tag**, and the selection only narrows staging; **`narrowOutcome`** keeps a run to the chosen fields; **`apply` stages only the fields chosen**; **an update that costs a full pass is one**, and the forward path is gone; **"Reset to the most recent run" is removed** |
 | D43. Existing tags keep their scores (2026-12-15) | **Records keep each document's existing tags' scores, beside its best 12**, so re-evaluating weighs them the same from stored scores as in a run; **a run lists the existing tags it couldn't weigh** |
+| D44. Branch-filtered fields (2026-12-15) | **A branch-filtered field takes only its branch's terms**, for its matches and its minimum, by `branchFilter`'s own rule; **scoring and calibration stay scheme-wide** |
 
 ## Where things stand
 
@@ -2081,6 +2082,38 @@ pass's tags on 73 of 73 articles. Its articles have no tags, so nothing changed 
 **Two smaller limits of the same rule:** strong plus good plus the minimum can't exceed 12 and stay
 exact, so D41's controls should cap there; and D37's good-match share could undercount, which
 D41's levels replace.
+
+### D44. Branch-filtered fields (2026-12-15)
+
+**The question (Andy):** for a field with a branch filter, does AutoTag only propose terms from
+that branch?
+
+**It didn't.** `branchFilter` accepts `autoTag`, and the walk read the field's `branchId`
+(`core/autoTag/fields`), but `runSpecs` dropped it, and selection picked from every candidate in
+the scheme. A test reproduced it: a branch field took the document's strongest match, from outside
+the branch. A plain `schemeFilter` has no such gap: it allows the scheme's top concepts and
+concepts, and AutoTag's candidates are always among them.
+
+**Built (#256), mirroring the field's own filter:**
+
+- **`branchMembers`** (`core/autoTag/branch`): the scheme's concepts, not its top concepts, whose
+  broader chain reaches the concept carrying the branch's `conceptId` within five levels, as
+  `branchFilter`'s GROQ does. The branch concept itself isn't one. The chain is followed through the
+  scheme's own broader concepts; the filter follows references anywhere, which matters only for a
+  branch reached through a concept outside the scheme.
+- **The branch reaches the run:** `conceptId` is read with each concept (`SCHEME_CONCEPTS_QUERY`),
+  and `branchId` travels on the field's spec and its documents' fields.
+- **Selection for a branch-filtered field draws only on the branch's members,** for its matches and
+  its minimum. An existing tag from outside the branch isn't a candidate there, so it stays.
+  Scoring, calibration and the stored scores stay scheme-wide.
+
+**Measured on `dev`, two plain reads:** scheme `f3deba`'s Subjects branch (`25f826`), through
+`branchMembers`, gives the same 6 concepts as `branchFilter`'s own query. `pass.ts --check` on
+`autotag`: 0 searches, nothing changed, 73 of 73. Reading `conceptId` didn't change any concept's
+fingerprint.
+
+**Not covered:** a branch no concept carries leaves its field nothing to propose. Readiness could
+warn about it.
 
 ## 4. A short plan of pieces after the first
 
