@@ -670,3 +670,74 @@ describe('narrowOutcome', () => {
     expect(narrowed.mutations).toBe(outcome.mutations)
   })
 })
+
+// #254: records keep each document's best twelve; its existing tags keep their scores too, so
+// re-evaluating weighs them the same from stored scores as in the run.
+describe('existing tags outside the best twelve', () => {
+  const ks = Array.from({length: 13}, (_, i) => concept(`k${i + 1}`))
+  // d1 holds k13, its weakest match, by hand, in a field with room for one tag; k1 is its best.
+  const holding = (existing: string[]) =>
+    doc('d1', {fields: [{field: 'topics', existing, limit: 1}]})
+  const others = Array.from({length: 20}, (_, i) => doc(`o${i}`))
+  const results = (documents: readonly RunDocument[]) =>
+    Object.fromEntries(
+      ks.map((k, i): [string, [number, Record<string, number>]] => [
+        k.id,
+        [
+          9.5,
+          Object.fromEntries(
+            documents.map((d) => [d.id, d.id === 'd1' ? 9 - (i + 1) * 0.25 : 5.5 + (i % 5) * 0.1]),
+          ),
+        ],
+      ]),
+    )
+  /** The records a run wrote, as a later read returns them. */
+  const written = (outcome: RunOutcome): ConceptRecord[] =>
+    outcome.mutations.flatMap((m) =>
+      'patch' in m && m.patch.set?.scores
+        ? [{...emptyConceptRecord(m.patch.id.slice('autoTag.'.length)), ...m.patch.set}]
+        : [],
+    ) as ConceptRecord[]
+  const tagsOf = (outcome: RunOutcome) => {
+    const plan = planned(outcome, 'd1')
+    return {
+      tags: plan?.tags.map((t) => `${t.concept} ${t.status}`),
+      removed: plan?.removed.map((r) => r.concept),
+    }
+  }
+  const rebuild = (run: RunInput, ran: RunOutcome) => {
+    const held = {...run, records: written(ran), calibration: ran.calibration}
+    return assembleRun({...held, now: 't2'}, planRun(held), {forward: new Map()})
+  }
+
+  it("keeps a score for each document's existing tags, beside its best twelve", () => {
+    const documents = [holding(['k13']), ...others]
+    const ran = assemble(input({concepts: ks, documents}), results(documents))
+    const k13 = written(ran).find((r) => r.concept === 'k13')
+    expect(k13?.scores.find((e) => e.doc === 'd1')).toMatchObject({keptBy: ['scheme']})
+  })
+
+  it('weighs them the same in a rebuild from stored scores as in the run', () => {
+    const documents = [holding(['k13']), ...others]
+    const run = input({concepts: ks, documents})
+    const ran = assemble(run, results(documents))
+    expect(tagsOf(ran)).toEqual({tags: ['k1 added'], removed: ['k13']})
+    expect(tagsOf(rebuild(run, ran))).toEqual({tags: ['k1 added'], removed: ['k13']})
+  })
+
+  it("lists the existing tags it couldn't weigh: candidates with no score, added since", () => {
+    const before = [holding([]), ...others]
+    const ran = assemble(input({concepts: ks, documents: before}), results(before))
+    const since = input({concepts: ks, documents: [holding(['k13']), ...others]})
+    const rebuilt = rebuild(since, ran)
+    expect(rebuilt.unweighed).toEqual([{document: 'd1', field: 'topics', concept: 'k13'}])
+    // Kept as it is, since nothing can weigh it.
+    expect(tagsOf(rebuilt)).toEqual({tags: ['k13 kept'], removed: []})
+  })
+
+  it("doesn't list a tag no run would score, such as a grouping top concept", () => {
+    const documents = [holding(['group']), ...others]
+    const ran = assemble(input({concepts: [...ks, GROUP], documents}), results(documents))
+    expect(ran.unweighed).toEqual([])
+  })
+})

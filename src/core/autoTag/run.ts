@@ -28,7 +28,8 @@
  * **Scores** come fresh where searched, and from the records where both the
  * concept's query and the document are unchanged (`currentScores`). Each
  * document keeps its best {@link RETAINED_PER_DOCUMENT} concepts' scores,
- * ranked within this scheme, and the records name the scheme as keeping them;
+ * ranked within this scheme, and its existing tags' scores (#254), and the
+ * records name the scheme as keeping them;
  * a concept another scheme shares keeps that scheme's entries too (#251). A
  * concept re-queried alone is kept for the documents where it ranks among
  * those; other concepts' entries aren't evicted, so a document can briefly
@@ -475,6 +476,13 @@ export type RunOutcome = {
   mutations: RecordMutation[]
   /** Candidates left out for lack of a self-match, as a concept not yet embedded is. */
   skipped: string[]
+  /**
+   * Existing tags the run couldn't weigh (#254): candidates with no current
+   * score for their document, such as a tag added by hand since the last run
+   * that searched it. Selection keeps them as they are. Updating the matches
+   * would weigh them; a concept no run would score isn't listed.
+   */
+  unweighed: {document: string; field: string; concept: string}[]
 }
 
 /**
@@ -546,7 +554,11 @@ export function assembleRun(
   // Each document's candidates and fields, once: selection runs over them per set of choices.
   const pools = new Map<string, Candidate[]>()
   const fieldStates = new Map<string, Map<string, FieldState>>()
-  const topConcepts = new Map<string, Set<string>>()
+  // What each document's records keep: its best concepts, and its existing tags, so that
+  // re-evaluating weighs them the same from stored scores as here (#254).
+  const retained = new Map<string, Set<string>>()
+  const unweighed: RunOutcome['unweighed'] = []
+  const canScore = new Set(anchorable.map((c) => c.id))
   for (const document of input.documents) {
     const pool: Candidate[] = anchorable.flatMap((concept) => {
       const raw = rawScore(concept, document.id)
@@ -560,10 +572,16 @@ export function assembleRun(
           ]
     })
     const ranked = [...pool].sort((a, b) => b.score - a.score)
-    topConcepts.set(
-      document.id,
-      new Set(ranked.slice(0, RETAINED_PER_DOCUMENT).map((c) => c.concept)),
-    )
+    const scored = new Set(pool.map((c) => c.concept))
+    const keep = new Set(ranked.slice(0, RETAINED_PER_DOCUMENT).map((c) => c.concept))
+    for (const field of document.fields) {
+      for (const concept of field.existing) {
+        if (scored.has(concept)) keep.add(concept)
+        else if (canScore.has(concept))
+          unweighed.push({document: document.id, field: field.field, concept})
+      }
+    }
+    retained.set(document.id, keep)
     pools.set(document.id, pool)
     fieldStates.set(
       document.id,
@@ -625,14 +643,14 @@ export function assembleRun(
           doc,
           raw: fresh.scores.get(doc) as number,
           docFingerprint: fingerprints.get(doc) as string,
-          kept: topConcepts.get(doc)?.has(concept.id) ?? false,
+          kept: retained.get(doc)?.has(concept.id) ?? false,
         })),
     })
     mutations.push(...scoresWrite(record))
   }
   if (plan.calibrate) mutations.push(...calibrationWrite(input.scheme, calibration, input.now))
 
-  return {calibration, drift, currentShares, selections, mutations, skipped}
+  return {calibration, drift, currentShares, selections, mutations, skipped, unweighed}
 }
 
 /**
