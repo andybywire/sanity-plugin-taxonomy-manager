@@ -57,6 +57,7 @@ import {conceptFingerprint} from './fingerprint'
 import type {ScoreMatrix} from './matrix'
 import {conceptQueryText, type ConceptText} from './query'
 import {calibrationWrite, scoresWrite, type RecordMutation} from './recordWrites'
+import {branchMembers} from './branch'
 import {
   currentScores,
   emptyConceptRecord,
@@ -86,6 +87,8 @@ import {forwardConcepts, shortlistConcepts, type ChunkScore} from './shortlist'
 export type RunConcept = ConceptText & {
   /** Published id. */
   id: string
+  /** The concept's `conceptId`, which a branch filter names its branch by (#256). */
+  conceptId?: string | null
   top: boolean
   hasNarrower: boolean
   /** Its broader concepts in the scheme, by id. */
@@ -93,7 +96,13 @@ export type RunConcept = ConceptText & {
 }
 
 /** One field of a document in scope. */
-export type RunField = {field: string; existing: readonly string[]; limit: number | null}
+export type RunField = {
+  field: string
+  existing: readonly string[]
+  limit: number | null
+  /** The branch its filter names, when it has one: it takes only that branch's terms (#256). */
+  branchId?: string
+}
 
 /** One document in scope. */
 export type RunDocument = {
@@ -603,6 +612,26 @@ export function assembleRun(
   const currentShares = sharesOfPairs(input.documents, pools, anchorable.length, calibration.mins)
 
   const broaderOf = new Map(input.concepts.map((c) => [c.id, c.broader]))
+  // A branch-filtered field takes only its branch's terms, for its matches and its minimum (#256).
+  const members = new Map<string, Set<string>>()
+  const membersOf = (branchId: string) => {
+    if (!members.has(branchId)) members.set(branchId, branchMembers(input.concepts, branchId))
+    return members.get(branchId) as Set<string>
+  }
+  const fieldPools = new Map(
+    input.documents.map((document) => {
+      const pool = pools.get(document.id) ?? []
+      return [
+        document.id,
+        new Map(
+          document.fields.map((field) => [
+            field.field,
+            field.branchId ? pool.filter((c) => membersOf(field.branchId!).has(c.concept)) : pool,
+          ]),
+        ),
+      ]
+    }),
+  )
   const select = (existingTags: ExistingTags, matches: Matches): RunSelection =>
     new Map(
       input.documents.map((document) => [
@@ -610,7 +639,7 @@ export function assembleRun(
         new Map(
           [...(fieldStates.get(document.id) ?? [])].map(([field, state]) => [
             field,
-            planField(pools.get(document.id) ?? [], {broaderOf}, state, rules, {
+            planField(fieldPools.get(document.id)?.get(field) ?? [], {broaderOf}, state, rules, {
               existingTags,
               matches,
             }),

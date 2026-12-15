@@ -109,6 +109,7 @@ export function runSpecs(fields: readonly SchemeField[]): RunFieldSpec[] {
     kind: field.kind,
     limit: field.limit,
     contentFields: [...(field.autoTag?.contentFields ?? [])],
+    ...(field.branchId ? {branchId: field.branchId} : {}),
     ...(field.readOnlyChecks ? {readOnly: field.readOnlyChecks} : {}),
   }))
 }
