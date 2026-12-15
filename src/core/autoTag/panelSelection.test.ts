@@ -101,6 +101,11 @@ describe('fieldLimit', () => {
     expect(fieldLimit(POST_MOOD, DEFAULT_SELECTION_RULES)).toEqual({tags: 6, isDefault: true})
   })
 
+  it('takes the minimum instead when it asks for more than the slots (#258)', () => {
+    const rules = {...DEFAULT_SELECTION_RULES, minimum: 8}
+    expect(fieldLimit(POST_MOOD, rules)).toEqual({tags: 8, isDefault: true})
+  })
+
   // Figma's Page row: AutoTag is off, so the rules' slots don't apply.
   it('has nothing to say for a field with no limit and AutoTag off', () => {
     expect(fieldLimit(field({autoTag: null, limit: null}), DEFAULT_SELECTION_RULES)).toBeNull()

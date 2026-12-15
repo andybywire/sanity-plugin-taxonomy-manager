@@ -196,13 +196,8 @@ describe('selectTags', () => {
   })
 
   it('refuses rules that have problems, naming them', () => {
-    const falling = rules({
-      bands: [
-        {count: 3, min: 0.54, share: 0.15},
-        {count: 3, min: 0.45, share: 0.05},
-      ],
-    })
-    expect(() => selectTags([], context(), falling)).toThrow(/band-min-falls/)
+    const broken = rules({bands: [{count: 3, min: Number.NaN, share: 0.15}]})
+    expect(() => selectTags([], context(), broken)).toThrow(/band-min/)
   })
 })
 
@@ -215,13 +210,14 @@ describe('selectionRulesProblems', () => {
     expect(selectionRulesProblems(rules({bands: [], minimum: 0}))).toEqual([{code: 'no-bands'}])
   })
 
-  it('reports a band without a whole, positive number of slots', () => {
+  it('reports a band without a whole number of slots, zero or more', () => {
     expect(
       selectionRulesProblems(
         rules({
           bands: [
-            {count: 0, min: 0.45, share: 0.15},
+            {count: -1, min: 0.45, share: 0.15},
             {count: 1.5, min: 0.54, share: 0.05},
+            {count: 0, min: 0.6, share: 0.01},
           ],
           minimum: 0,
         }),
@@ -238,17 +234,18 @@ describe('selectionRulesProblems', () => {
     ).toEqual([{code: 'band-min', band: 1}])
   })
 
-  it('reports a band minimum below the one before it', () => {
+  // #258, D41: bands are room, so the strong band can come first.
+  it('accepts bands in any order, their minimums and shares falling or rising', () => {
     expect(
       selectionRulesProblems(
         rules({
           bands: [
-            {count: 3, min: 0.54, share: 0.15},
-            {count: 3, min: 0.45, share: 0.05},
+            {count: 2, min: 0.54, share: 0.05},
+            {count: 1, min: 0.45, share: 0.15},
           ],
         }),
       ),
-    ).toEqual([{code: 'band-min-falls', band: 2}])
+    ).toEqual([])
   })
 
   it('reports a band share that is not above 0 and at most 1', () => {
@@ -267,19 +264,6 @@ describe('selectionRulesProblems', () => {
     ])
   })
 
-  it('reports a band share above the one before it', () => {
-    expect(
-      selectionRulesProblems(
-        rules({
-          bands: [
-            {count: 3, min: 0.45, share: 0.05},
-            {count: 3, min: 0.54, share: 0.15},
-          ],
-        }),
-      ),
-    ).toEqual([{code: 'band-share-rises', band: 2}])
-  })
-
   it('reports a shortlist size that is not a whole number of at least one', () => {
     expect(selectionRulesProblems(rules({shortlistSize: 0}))).toEqual([{code: 'shortlist-size'}])
     expect(selectionRulesProblems(rules({shortlistSize: 2.5}))).toEqual([{code: 'shortlist-size'}])
@@ -290,8 +274,19 @@ describe('selectionRulesProblems', () => {
     expect(selectionRulesProblems(rules({minimum: 0.5}))).toEqual([{code: 'minimum'}])
   })
 
-  it('reports a minimum larger than the slots the bands provide', () => {
-    expect(selectionRulesProblems(rules({minimum: 7}))).toEqual([{code: 'minimum-exceeds-slots'}])
+  it('accepts a minimum larger than the slots the bands provide (#258, D41)', () => {
+    expect(selectionRulesProblems(rules({minimum: 7}))).toEqual([])
+  })
+
+  it('reports slots, or a minimum, past the 12 scores records keep per document', () => {
+    const many = rules({
+      bands: [
+        {count: 8, min: 0.45, share: 0.15},
+        {count: 5, min: 0.54, share: 0.05},
+      ],
+    })
+    expect(selectionRulesProblems(many)).toEqual([{code: 'beyond-stored'}])
+    expect(selectionRulesProblems(rules({minimum: 13}))).toEqual([{code: 'beyond-stored'}])
   })
 })
 
@@ -710,5 +705,110 @@ describe('isCandidateConcept', () => {
 
   it("leaves out no concept with 'always'", () => {
     expect(isCandidateConcept(concept(true, true), rules({topConcepts: 'always'}))).toBe(true)
+  })
+})
+
+// #258, D41: strong, good and minimum as totals per field, filled strong first.
+describe('filling by room', () => {
+  /** Two strong slots, then one good one: D41's controls at strong 2, good 1. */
+  const strongFirst = (over: Partial<SelectionRules> = {}) =>
+    rules({
+      bands: [
+        {count: 2, min: 0.54, share: 0.05},
+        {count: 1, min: 0.45, share: 0.15},
+      ],
+      minimum: 0,
+      ...over,
+    })
+  const plan = (
+    candidates: Candidate[],
+    state: FieldState = field(),
+    over: Partial<SelectionRules> = {},
+    opts: Partial<SelectionOptions> = {},
+  ) => outcome(planField(candidates, context(), state, strongFirst(over), options(opts)))
+
+  it('gives each candidate the first band with room whose minimum it clears', () => {
+    // One strong match and two good: the strong slot, then the good one; the second good has none.
+    expect(plan([candidate('S', 0.7), candidate('G1', 0.5), candidate('G2', 0.48)]).tags).toEqual([
+      'S:added:band 1',
+      'G1:added:band 2',
+    ])
+  })
+
+  it('lets a strong match take a good slot once the strong slots are full', () => {
+    expect(plan([candidate('S1', 0.7), candidate('S2', 0.65), candidate('S3', 0.6)]).tags).toEqual([
+      'S1:added:band 1',
+      'S2:added:band 1',
+      'S3:added:band 2',
+    ])
+  })
+
+  it('counts kept tags toward the targets first, by their own scores', () => {
+    const kept = plan(
+      [candidate('E', 0.6), candidate('S', 0.7), candidate('G', 0.5), candidate('G2', 0.47)],
+      field(['E']),
+      {},
+      {existingTags: 'keep'},
+    )
+    // E is strong, so it holds a strong slot: S takes the other, and G the good one.
+    expect(kept.tags).toEqual(['E:kept:existing', 'S:added:band 1', 'G:added:band 2'])
+  })
+
+  it('replaces an existing tag past the targets only with a better-scoring match', () => {
+    const one = {bands: [{count: 1, min: 0.54, share: 0.05}]}
+    expect(plan([candidate('E', 0.3), candidate('A', 0.7)], field(['E']), one)).toEqual({
+      tags: ['A:added:band 1'],
+      removed: ['E:replaced'],
+      overLimit: false,
+    })
+    // With nothing to take their place, both stay, past the target.
+    expect(
+      plan([candidate('E1', 0.3), candidate('E2', 0.2)], field(['E1', 'E2']), one).tags,
+    ).toEqual(['E1:kept:existing', 'E2:kept:existing'])
+  })
+
+  it('never replaces more existing tags than it adds', () => {
+    const one = {bands: [{count: 1, min: 0.54, share: 0.05}]}
+    expect(
+      plan(
+        [candidate('E1', 0.3), candidate('E2', 0.2), candidate('A', 0.7)],
+        field(['E1', 'E2']),
+        one,
+      ),
+    ).toEqual({
+      tags: ['E1:kept:existing', 'A:added:band 1'],
+      removed: ['E2:replaced'],
+      overLimit: false,
+    })
+  })
+
+  it('never replaces a pinned tag: it holds its room first', () => {
+    const one = {bands: [{count: 1, min: 0.54, share: 0.05}]}
+    expect(
+      plan([candidate('E', 0.3), candidate('A', 0.7)], field(['E'], {sticky: new Set(['E'])}), one),
+    ).toEqual({tags: ['E:kept:sticky'], removed: [], overLimit: false})
+  })
+
+  it('tops a field up to a minimum above its slots, within the field limit', () => {
+    const one = {bands: [{count: 1, min: 0.54, share: 0.05}], minimum: 2}
+    expect(
+      plan([candidate('S', 0.7), candidate('W1', 0.2), candidate('W2', 0.1)], field(), one).tags,
+    ).toEqual(['S:added:band 1', 'W1:added:minimum'])
+    expect(
+      plan([candidate('S', 0.7), candidate('W1', 0.2)], field([], {limit: 1}), one).tags,
+    ).toEqual(['S:added:band 1'])
+  })
+
+  it('takes nothing for a band with no slots', () => {
+    const goodOnly = {
+      bands: [
+        {count: 0, min: 0.54, share: 0.05},
+        {count: 2, min: 0.45, share: 0.15},
+      ],
+    }
+    expect(plan([candidate('S', 0.7), candidate('G', 0.5)], field(), goodOnly).tags).toEqual([
+      'S:added:band 2',
+      'G:added:band 2',
+    ])
   })
 })
