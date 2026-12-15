@@ -186,6 +186,12 @@ describe('runSpecs', () => {
     ])
   })
 
+  it("carries a field's branch, when its filter names one (#256)", () => {
+    const [spec] = runSpecs([field({branchId: 'bbb111'})])
+    expect(spec.branchId).toBe('bbb111')
+    expect(runSpecs([ARTICLE])[0]).not.toHaveProperty('branchId')
+  })
+
   it('carries the readOnly functions to check at staging, when there are any', () => {
     const check = () => false
     const [spec] = runSpecs([field({readOnly: 'conditional', readOnlyChecks: {field: check}})])

@@ -741,3 +741,31 @@ describe('existing tags outside the best twelve', () => {
     expect(ran.unweighed).toEqual([])
   })
 })
+
+// #256: a branch-filtered field takes only its branch's terms, for its matches and its minimum.
+describe('a branch-filtered field', () => {
+  // r is the branch; n sits under it. o, outside the branch, is d1's strongest match.
+  const R = concept('r', {conceptId: 'rrr111', hasNarrower: true})
+  const N = concept('n', {broader: ['r']})
+  const O = concept('o')
+  const d1 = doc('d1', {
+    fields: [
+      {field: 'topics', existing: [], limit: null},
+      {field: 'region', existing: [], limit: null, branchId: 'rrr111'},
+    ],
+  })
+  const outcome = assemble(input({concepts: [R, N, O], documents: [d1, doc('d2')]}), {
+    o: [9, {d1: 8.5, d2: 5.4}],
+    r: [9, {d1: 6.5, d2: 5.3}],
+    n: [9, {d1: 5.6, d2: 5.2}],
+  })
+
+  it("draws only on the branch's members", () => {
+    const region = planned(outcome, 'd1', 'region')
+    expect(region?.tags.map((t) => t.concept)).toEqual(['n'])
+  })
+
+  it('leaves the other fields to every candidate', () => {
+    expect(planned(outcome, 'd1', 'topics')?.tags.map((t) => t.concept)).toContain('o')
+  })
+})

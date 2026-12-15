@@ -32,7 +32,7 @@ export const SCHEME_CONCEPTS_QUERY = `*[_type == "skosConceptScheme" && _id == $
   "top": coalesce(topConcepts[]._ref, []),
   "ids": coalesce(topConcepts[]._ref, []) + coalesce(concepts[]._ref, []),
   "concepts": *[_type == "skosConcept" && _id in coalesce(^.topConcepts[]._ref, []) + coalesce(^.concepts[]._ref, [])]{
-    _id, prefLabel, definition, scopeNote, example, "broader": coalesce(broader[]._ref, [])
+    _id, conceptId, prefLabel, definition, scopeNote, example, "broader": coalesce(broader[]._ref, [])
   }
 }`
 
@@ -42,6 +42,7 @@ export type SchemeConceptsResult = {
   ids: string[]
   concepts: {
     _id: string
+    conceptId?: string | null
     prefLabel: string
     definition?: string | null
     scopeNote?: string | null
@@ -91,6 +92,8 @@ export type RunFieldSpec = {
    * and its document type's (`./readOnly`). Absent when neither is a function.
    */
   readOnly?: ReadOnlyChecks
+  /** The branch its filter names, when it has one (#256). */
+  branchId?: string
 }
 
 /** A top-level field name: safe to write into a query. */
@@ -190,6 +193,7 @@ export function runDocumentsFrom(
           field: s.field,
           existing: termIds(row.fields?.[s.field]),
           limit: s.limit,
+          ...(s.branchId ? {branchId: s.branchId} : {}),
         })),
       },
     ]

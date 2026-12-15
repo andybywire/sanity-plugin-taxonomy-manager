@@ -19,6 +19,8 @@ describe('SCHEME_CONCEPTS_QUERY', () => {
       '"ids": coalesce(topConcepts[]._ref, []) + coalesce(concepts[]._ref, [])',
     )
     expect(SCHEME_CONCEPTS_QUERY).toContain('prefLabel, definition, scopeNote, example')
+    // #256: a branch filter names its branch by the concept's conceptId.
+    expect(SCHEME_CONCEPTS_QUERY).toContain('conceptId')
   })
 })
 
@@ -52,6 +54,15 @@ describe('runConceptsFrom', () => {
 
   it('answers no concepts for no scheme', () => {
     expect(runConceptsFrom(null)).toEqual([])
+  })
+
+  it("keeps each concept's conceptId, which a branch filter names", () => {
+    const [concept] = runConceptsFrom({
+      top: [],
+      ids: ['c1'],
+      concepts: [{_id: 'c1', conceptId: 'abc123', prefLabel: 'C1', broader: []}],
+    })
+    expect(concept.conceptId).toBe('abc123')
   })
 })
 
@@ -120,6 +131,15 @@ describe('runDocumentsFrom', () => {
     expect(doc.fields).toEqual([
       {field: 'themes', existing: ['c1', 'c2'], limit: 6},
       {field: 'primary', existing: ['c3'], limit: 1},
+    ])
+  })
+
+  it("carries a field's branch, when its filter names one (#256)", () => {
+    const branched = specs.map((s) => (s.field === 'primary' ? {...s, branchId: 'bbb111'} : s))
+    const [doc] = runDocumentsFrom([row], branched, PROJECTION)
+    expect(doc.fields).toEqual([
+      {field: 'themes', existing: ['c1', 'c2'], limit: 6},
+      {field: 'primary', existing: ['c3'], limit: 1, branchId: 'bbb111'},
     ])
   })
 
