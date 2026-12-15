@@ -12,11 +12,14 @@
  * **The rules**, each configurable through {@link SelectionRules}, with the
  * research's values as {@link DEFAULT_SELECTION_RULES}:
  *
- * - **Bands of slots, filled in band order, best score first.** By default
- *   three slots take tags scoring at least 0.45, then three more take tags
- *   scoring at least 0.54. A band's minimum never falls below the one before
- *   it, so scores fall and thresholds don't, and the first candidate to miss
- *   its slot ends the fill.
+ * - **Bands of slots, filled best score first** (#258, D41). Each band is
+ *   room: so many slots for tags at or above its minimum. Each candidate takes
+ *   the first band, in band order, that has room and whose minimum it clears,
+ *   and the first candidate that fits none ends the fill. By default three
+ *   slots take tags scoring at least 0.45, then three more take tags scoring
+ *   at least 0.54: v5's order, which this fill reproduces. With the strong
+ *   band first, strong matches fill the strong slots and good ones the rest,
+ *   D41's strong and good counts.
  * - **The narrower concept wins.** No tag sits beside its own broader concept.
  *   If a concept and one of its broader concepts both *earned a slot on
  *   score*, the broader one gives its slot up, and the fill runs again without
@@ -46,11 +49,12 @@
  *   (`./marks`), so a field never holds one; a stale exclusion on a held term
  *   is ignored here.
  *
- * Every other existing tag faces every rule except the band thresholds. It is
- * never removed for scoring low; it goes only when stronger matches need the
- * room in a full field, or when its narrower concept earns a place. An
- * existing tag the run has no score for is kept, since there is nothing to
- * compare it with. Auto Tag never bumps more tags than it adds.
+ * Every other existing tag faces every rule except the band thresholds. It
+ * takes room like a candidate, and is never removed for scoring low: it goes
+ * only when a better-scoring match takes its room or the field's last place,
+ * or when its narrower concept earns a place. An existing tag the run has no
+ * score for is kept, since there is nothing to compare it with. Auto Tag never
+ * removes more tags than it adds.
  *
  * **Left out for good:** two of the research tagger's options, the rule of N,
  * which it never built, and combining several queries per concept, which it
@@ -58,6 +62,8 @@
  *
  * Pure.
  */
+
+import {RETAINED_PER_DOCUMENT} from './records'
 
 /**
  * One band of slots: up to `count` tags, each scoring at least `min` on the
@@ -89,7 +95,7 @@ export type TopConcepts = 'leaves' | 'never' | 'always'
 
 /** The rules that pick a field's tags. */
 export type SelectionRules = {
-  /** The slots, band by band. A band's `min` may not fall below the one before it. */
+  /** The slots, band by band, in the order they're offered: room, not positions (#258). */
   bands: readonly Band[]
   /** How many tags a field gets at least, whether or not they clear a band. */
   minimum: number
@@ -215,11 +221,13 @@ export type RemovedTag = {
   concept: string
   score: number | null
   /**
-   * - `field-full`: stronger matches needed the room.
+   * - `replaced`: a better-scoring match took its room, the targets being met
+   *   (#258).
+   * - `field-full`: stronger matches needed the field's last places.
    * - `specificity`: it sits beside the concept `by` (its narrower concept, or
    *   a sticky tag).
    */
-  reason: 'field-full' | 'specificity'
+  reason: 'replaced' | 'field-full' | 'specificity'
   by: string | null
 }
 
@@ -229,9 +237,10 @@ export type FieldPlan = {
   tags: FieldTag[]
   removed: RemovedTag[]
   /**
-   * True when the field holds more tags after the run than its limit allows,
-   * or, with no limit read, more than the bands have slots. Only a field that
-   * was already over before the run can be, since a run adds only into room.
+   * True when the field holds more tags after the run than its own limit
+   * allows: its `Rule.max`, or 1 for a single reference. Only a field that was
+   * already over before the run can be, since a run adds only into room. A
+   * field with no limit isn't: tags kept past the targets are allowed (#258).
    */
   overLimit: boolean
 }
@@ -244,11 +253,9 @@ export type SelectionRulesProblem =
   | {code: 'no-bands'}
   | {code: 'band-count'; band: number}
   | {code: 'band-min'; band: number}
-  | {code: 'band-min-falls'; band: number}
   | {code: 'band-share'; band: number}
-  | {code: 'band-share-rises'; band: number}
   | {code: 'minimum'}
-  | {code: 'minimum-exceeds-slots'}
+  | {code: 'beyond-stored'}
   | {code: 'shortlist-size'}
 
 const isWholeNumber = (n: number) => Number.isInteger(n)
@@ -258,17 +265,17 @@ const isShare = (n: number) => Number.isFinite(n) && n > 0 && n <= 1
  * #### Selection Rules Problems
  * Everything wrong with `rules`, in band order; empty when they can be used.
  *
- * - **`no-bands`:** there are no slots to fill.
- * - **`band-count`:** a band's `count` is not a whole number of at least one.
+ * - **`no-bands`:** there are no bands.
+ * - **`band-count`:** a band's `count` is not a whole number of zero or more.
  * - **`band-min`:** a band's `min` is not a finite number.
- * - **`band-min-falls`:** a band's `min` is below the band before it. The fill
- *   stops at the first miss, which is only right while thresholds never fall.
  * - **`band-share`:** a band's `share` is not above 0 and at most 1.
- * - **`band-share-rises`:** a band's `share` is above the band before it, which
- *   would calibrate its `min` below that band's.
  * - **`minimum`:** the minimum is not a whole number of zero or more.
- * - **`minimum-exceeds-slots`:** the minimum asks for more tags than the bands
- *   have slots.
+ * - **`beyond-stored`:** the bands' slots, or the minimum, ask for more tags
+ *   than records keep scores for per document ({@link RETAINED_PER_DOCUMENT}),
+ *   so a rebuild from stored scores couldn't fill them exactly.
+ *
+ * Bands may come in any order, their minimums and shares falling or rising,
+ * and the minimum may exceed their slots (#258, D41).
  * - **`shortlist-size`:** the shortlist size is not a whole number of at least
  *   one.
  */
@@ -276,21 +283,15 @@ export function selectionRulesProblems(rules: Readonly<SelectionRules>): Selecti
   const problems: SelectionRulesProblem[] = []
   if (rules.bands.length === 0) problems.push({code: 'no-bands'})
   rules.bands.forEach((band, i) => {
-    if (!isWholeNumber(band.count) || band.count < 1)
+    if (!isWholeNumber(band.count) || band.count < 0)
       problems.push({code: 'band-count', band: i + 1})
     if (!Number.isFinite(band.min)) problems.push({code: 'band-min', band: i + 1})
-    else if (i > 0 && band.min < rules.bands[i - 1].min) {
-      problems.push({code: 'band-min-falls', band: i + 1})
-    }
     if (!isShare(band.share)) problems.push({code: 'band-share', band: i + 1})
-    else if (i > 0 && isShare(rules.bands[i - 1].share) && band.share > rules.bands[i - 1].share) {
-      problems.push({code: 'band-share-rises', band: i + 1})
-    }
   })
   if (!isWholeNumber(rules.minimum) || rules.minimum < 0) problems.push({code: 'minimum'})
-  else {
-    const slots = rules.bands.reduce((sum, band) => sum + band.count, 0)
-    if (rules.minimum > slots) problems.push({code: 'minimum-exceeds-slots'})
+  const slots = rules.bands.reduce((sum, band) => sum + band.count, 0)
+  if (slots > RETAINED_PER_DOCUMENT || rules.minimum > RETAINED_PER_DOCUMENT) {
+    problems.push({code: 'beyond-stored'})
   }
   if (!isWholeNumber(rules.shortlistSize) || rules.shortlistSize < 1) {
     problems.push({code: 'shortlist-size'})
@@ -331,17 +332,23 @@ type Entry = {concept: string; score: number; existing: boolean}
  *    the run has no score for, and with `existingTags: 'keep'` every existing
  *    tag. No other tag may sit beside one, so an existing tag beside a
  *    protected one is removed, and a candidate beside one is left out.
- * 2. **Every other existing tag competes with the candidates, by score,** but
- *    is exempt from the band thresholds. It holds a place wherever it ranks;
- *    a candidate must clear the threshold of the next slot, counting the
- *    places taken ahead of it.
+ *    Each takes room too, as an existing tag does.
+ * 2. **Every other existing tag competes with the candidates, by score,** for
+ *    the bands' room, exempt from their minimums (#258): it takes the first
+ *    band with room whose minimum it clears, else the band with room whose
+ *    minimum is lowest. A candidate takes the first band with room whose
+ *    minimum it clears, and the first that fits none ends the fill.
  * 3. **The narrower concept wins** among everything that holds a place,
  *    existing or new, and the fill runs again without the broader one.
- * 4. **The limit:** a candidate takes a place only while the field has room
+ * 4. **Replacing:** an existing tag that found no room is removed only when
+ *    candidates ranked above it took the room, weakest first, never more than
+ *    were added (D10). The rest stay, past the targets.
+ * 5. **The limit:** a candidate takes a place only while the field has room
  *    ahead of it. Existing tags ranked below the candidates that took the room
  *    are removed, weakest first, but never more of them than candidates were
- *    added, so a field already over its limit is reported, not trimmed.
- * 5. **The minimum** tops up a field left short, with `every-field` matches
+ *    added, so a field already over its limit is reported, not trimmed. A
+ *    field with no limit takes the bands' slots, or the minimum if larger.
+ * 6. **The minimum** tops up a field left short, with `every-field` matches
  *    alone.
  *
  * Ties keep the order given, existing tags ahead of candidates.
@@ -375,12 +382,9 @@ export function planField(
     )
   }
 
-  // One threshold per slot, in band order: [0.45, 0.45, 0.45, 0.54, 0.54, 0.54]
-  // by default.
-  const slots = rules.bands.flatMap((band, i) =>
-    Array.from({length: band.count}, () => ({min: band.min, band: i + 1})),
-  )
-  const limit = field.limit ?? slots.length
+  // A field with no limit takes the bands' slots, or the minimum if it asks for more (#258).
+  const slotCount = rules.bands.reduce((sum, band) => sum + band.count, 0)
+  const limit = field.limit ?? Math.max(slotCount, rules.minimum)
   const strongMin = Math.max(...rules.bands.map((band) => band.min))
   const strongOnly = options.matches === 'strong'
   const topUp = options.matches === 'every-field'
@@ -419,44 +423,55 @@ export function planField(
   // A stable sort, so ties keep the order given, existing tags first.
   const ranked = [...open, ...newcomers].sort((a, b) => b.score - a.score)
 
-  // Fill by score. If a concept and one of its broader concepts both hold a
-  // place, drop the broader one and fill again. Each pass drops at least one
-  // more concept, so this ends.
+  // Fill by score, taking room in the bands (#258). If a concept and one of its broader concepts
+  // both hold a place, drop the broader one and fill again. Each pass drops at least one more
+  // concept, so this ends.
   const dropped = new Map<string, string>()
   let placed: (Entry & {slot: FieldTag['slot']})[]
+  let over: Entry[]
   for (;;) {
     placed = []
-    let taken = protectedTags.length
+    over = []
+    const room = rules.bands.map((band) => band.count)
+    // A candidate takes the first band with room whose minimum it clears. An existing tag, exempt
+    // from the minimums, takes one too, or else the band with room whose minimum is lowest.
+    const take = (score: number | null, exempt: boolean): number | null => {
+      let band =
+        score === null ? -1 : rules.bands.findIndex((b, i) => room[i] > 0 && score >= b.min)
+      if (band < 0 && exempt) {
+        room.forEach((left, i) => {
+          if (left > 0 && (band < 0 || rules.bands[i].min < rules.bands[band].min)) band = i
+        })
+      }
+      if (band < 0) return null
+      room[band] -= 1
+      return band
+    }
+    for (const concept of protectedTags) take(scores.get(concept) ?? null, true)
     let closed = false
     for (const entry of ranked) {
       if (dropped.has(entry.concept)) continue
       if (entry.existing) {
-        // Exempt from the thresholds: an existing tag holds its place.
-        placed.push({...entry, slot: {kind: 'existing'}})
-        taken += 1
+        if (take(entry.score, true) === null) over.push(entry)
+        else placed.push({...entry, slot: {kind: 'existing'}})
         continue
       }
-      // Scores fall and thresholds and places taken never do, so the first
-      // candidate to miss closes the fill to candidates.
+      // Scores fall, so the first candidate that fits no band closes the fill to candidates.
       if (closed) continue
-      const slot = slots[taken]
-      if (
-        !slot ||
-        taken >= limit ||
-        entry.score < slot.min ||
-        (strongOnly && entry.score < strongMin)
-      ) {
+      const full = protectedTags.length + placed.length >= limit
+      const band = full || (strongOnly && entry.score < strongMin) ? null : take(entry.score, false)
+      if (band === null) {
         closed = true
         continue
       }
-      placed.push({...entry, slot: {kind: 'band', band: slot.band}})
-      taken += 1
+      placed.push({...entry, slot: {kind: 'band', band: band + 1}})
     }
     if (rules.specificity === 'off') break
-    const broader = placed.filter((t) => placed.some((u) => isBroaderOf(t.concept, u.concept)))
+    const holding: Entry[] = [...placed, ...over]
+    const broader = holding.filter((t) => holding.some((u) => isBroaderOf(t.concept, u.concept)))
     if (broader.length === 0) break
     for (const t of broader) {
-      const narrower = placed.find((u) => isBroaderOf(t.concept, u.concept)) as Entry
+      const narrower = holding.find((u) => isBroaderOf(t.concept, u.concept)) as Entry
       dropped.set(t.concept, narrower.concept)
     }
   }
@@ -465,12 +480,19 @@ export function planField(
     if (by) removeExisting(entry.concept, 'specificity', by)
   }
 
+  // Replacing (D10, #258): an existing tag that found no room goes only when better-scoring matches
+  // took it, weakest first, never more than were added. The rest stay, past the targets.
+  const added = placed.filter((e) => !e.existing)
+  const replaced = Math.min(over.length, added.length)
+  for (const entry of over.splice(over.length - replaced, replaced)) {
+    removeExisting(entry.concept, 'replaced', null)
+  }
+
   // The limit: the candidates that took the room displace the existing tags
   // ranked below them, weakest first, never more than were added.
-  const added = placed.filter((e) => !e.existing)
-  const keptOpen = placed.filter((e) => e.existing)
-  const overflow = protectedTags.length + placed.length - limit
-  const bumps = Math.min(Math.max(overflow, 0), added.length, keptOpen.length)
+  const keptOpen = [...placed.filter((e) => e.existing), ...over]
+  const overflow = protectedTags.length + keptOpen.length + added.length - limit
+  const bumps = Math.min(Math.max(overflow, 0), added.length - replaced, keptOpen.length)
   for (const entry of keptOpen.splice(keptOpen.length - bumps, bumps)) {
     removeExisting(entry.concept, 'field-full', null)
   }
@@ -515,7 +537,7 @@ export function planField(
     })),
   ]
 
-  return {tags, removed, overLimit: tags.length > limit}
+  return {tags, removed, overLimit: field.limit !== null && tags.length > field.limit}
 }
 
 /** An empty field with no limit of its own: what a fresh selection picks for. */

@@ -56,6 +56,7 @@ own section has been updated to match.*
 | D42. Every run covers every field (2026-12-14) | **The panel prepares every field AutoTag can tag**, and the selection only narrows staging; **`narrowOutcome`** keeps a run to the chosen fields; **`apply` stages only the fields chosen**; **an update that costs a full pass is one**, and the forward path is gone; **"Reset to the most recent run" is removed** |
 | D43. Existing tags keep their scores (2026-12-15) | **Records keep each document's existing tags' scores, beside its best 12**, so re-evaluating weighs them the same from stored scores as in a run; **a run lists the existing tags it couldn't weigh** |
 | D44. Branch-filtered fields (2026-12-15) | **A branch-filtered field takes only its branch's terms**, for its matches and its minimum, by `branchFilter`'s own rule; **scoring and calibration stay scheme-wide** |
+| D45. Filling by room (2026-12-15) | **Each band is room**: a candidate takes the first band, in order, with room whose minimum it clears, so the strong band can come first; **existing tags take room too**, replaced only by better-scoring matches; **the minimum can exceed the slots**; **v5's golden test still holds** |
 
 ## Where things stand
 
@@ -2114,6 +2115,59 @@ fingerprint.
 
 **Not covered:** a branch no concept carries leaves its field nothing to propose. Readiness could
 warn about it.
+
+### D45. Filling by room (2026-12-15)
+
+**The first piece of D41's count controls.** Selection filled one slot after another in band
+order, and the first candidate to miss its slot ended the fill. That reproduces v5, whose bands
+run from the lower minimum to the higher. It can't fill strong first: with the strong band first,
+a document with one strong match and some good ones would get one tag.
+
+**Built (#258):**
+
+- **Each band is room:** so many slots for tags at or above its minimum. A candidate takes the
+  first band, in band order, with room whose minimum it clears, and the first candidate that fits
+  none ends the fill.
+  - With v5's bands, good then strong, that's the old fill. The golden test still holds.
+  - With the strong band first, it's D41's counts. Strong matches fill the strong slots, good ones
+    the rest, and a strong match takes a good slot once the strong slots are full.
+- **Existing tags take room too,** exempt from the minimums: the first band with room whose minimum
+  they clear, or else the band with room whose minimum is lowest. Kept tags, pinned ones included,
+  take room first, so with Keep all they fill the targets first.
+- **Re-evaluating replaces an existing tag that found no room only when a better-scoring match took
+  it,** weakest first, never more than were added (D10). The rest stay, past the targets.
+  `RemovedTag` gains the reason `'replaced'`. A field's own limit still applies after that, as
+  before (`'field-full'`).
+- **The minimum can exceed the bands' slots.** A field with no `Rule.max` now takes the larger of the
+  two as its limit, in selection and in the panel's default limit (D5).
+- **`overLimit` means the field's own limit:** its `Rule.max`, or 1 for a single reference. Tags kept
+  past the targets in a field with no limit don't set it.
+- **The rules allow** a band with no slots, and bands in any order, their minimums and shares
+  falling or rising. They refuse slots, or a minimum, past the 12 scores records keep per document
+  (`'beyond-stored'`). `'band-min-falls'`, `'band-share-rises'` and `'minimum-exceeds-slots'` are
+  gone.
+
+**The default bands keep v5's order,** good then strong. The held calibration's minimums follow the
+bands by position, so reordering them waits for the strictness piece, which names the thresholds.
+
+**Checked:**
+
+- **The golden test, and `pass.ts --check` on `autotag`:** 0 searches, the first pass's tags on 73
+  of 73 articles.
+- **Against the live sketch, on the corpus's stored scores** (strong first, thresholds 0.43 and
+  0.36, field limit 6, a throwaway script):
+
+  | | Engine | Sketch |
+  |---|---|---|
+  | No hand tags, strong 2 and good 1 | 157 tags added, 2 articles with none | the same |
+  | No hand tags, strong 2 and good 2 / strong 1 | 212 and 64 added | the same |
+  | Hand tags, Keep all, all three settings | 168 kept; 30, 67 and 0 added | the same |
+  | Hand tags, Re-evaluate, strong 2 and good 1 | 151 kept, 47 added, 17 removed | 150, 48, 18 |
+  | Hand tags, Re-evaluate, strong 1 and good 0 | 163 kept, 1 added, 5 removed | 167, 1, 1 |
+
+  Re-evaluate differs because the engine applies the narrower concept rule to every existing tag:
+  Agriculture is removed where the field also holds its narrower concept Domestication. The sketch
+  applied it only to tags inside the targets, so it removed too few at low targets.
 
 ## 4. A short plan of pieces after the first
 
