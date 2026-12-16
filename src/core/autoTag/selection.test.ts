@@ -288,6 +288,32 @@ describe('selectionRulesProblems', () => {
     expect(selectionRulesProblems(many)).toEqual([{code: 'beyond-stored'}])
     expect(selectionRulesProblems(rules({minimum: 13}))).toEqual([{code: 'beyond-stored'}])
   })
+
+  describe('the max (#260, D46)', () => {
+    /** D46's bands: strong, then good, each with the max's slots. */
+    const eightEach = [
+      {count: 8, min: 0.54, share: 0.05},
+      {count: 8, min: 0.45, share: 0.15},
+    ]
+
+    it('tests the max, not the slots, against the scores records keep', () => {
+      expect(selectionRulesProblems(rules({bands: eightEach, max: 8}))).toEqual([])
+      expect(selectionRulesProblems(rules({max: 13}))).toEqual([{code: 'beyond-stored'}])
+      expect(selectionRulesProblems(rules({max: 12}))).toEqual([])
+    })
+
+    it('reports a max that is not a whole number of at least one', () => {
+      expect(selectionRulesProblems(rules({max: 0, minimum: 0}))).toEqual([{code: 'max'}])
+      expect(selectionRulesProblems(rules({max: 2.5}))).toEqual([{code: 'max'}])
+    })
+
+    it('reports a minimum above the max', () => {
+      expect(selectionRulesProblems(rules({max: 2, minimum: 3}))).toEqual([
+        {code: 'minimum-exceeds-max'},
+      ])
+      expect(selectionRulesProblems(rules({max: 3, minimum: 3}))).toEqual([])
+    })
+  })
 })
 
 describe('DEFAULT_SELECTION_OPTIONS', () => {
@@ -809,6 +835,94 @@ describe('filling by room', () => {
     expect(plan([candidate('S', 0.7), candidate('G', 0.5)], field(), goodOnly).tags).toEqual([
       'S:added:band 2',
       'G:added:band 2',
+    ])
+  })
+})
+
+// #260, D46: a max caps a field's total, below its own limit.
+describe('the max', () => {
+  /** D46's bands at a max of 3: strong then good, each with the max's slots, and the cap. */
+  const atMax = (over: Partial<SelectionRules> = {}) =>
+    rules({
+      bands: [
+        {count: 3, min: 0.54, share: 0.05},
+        {count: 3, min: 0.45, share: 0.15},
+      ],
+      minimum: 0,
+      max: 3,
+      ...over,
+    })
+  const plan = (
+    candidates: Candidate[],
+    state: FieldState = field(),
+    over: Partial<SelectionRules> = {},
+    opts: Partial<SelectionOptions> = {},
+  ) => outcome(planField(candidates, context(), state, atMax(over), options(opts)))
+  const five = [
+    candidate('S1', 0.7),
+    candidate('S2', 0.6),
+    candidate('G1', 0.5),
+    candidate('G2', 0.48),
+    candidate('W', 0.2),
+  ]
+
+  it('fills strong first, then good, up to the max though the bands have more room', () => {
+    expect(plan(five).tags).toEqual(['S1:added:band 1', 'S2:added:band 1', 'G1:added:band 2'])
+  })
+
+  it('takes good matches to the max when there are no strong ones', () => {
+    const good = [candidate('G1', 0.5), candidate('G2', 0.48), candidate('W', 0.2)]
+    expect(plan(good).tags).toEqual(['G1:added:band 2', 'G2:added:band 2'])
+  })
+
+  it("takes the smaller of the field's own limit and the max", () => {
+    expect(plan(five, field([], {limit: 6})).tags).toHaveLength(3)
+    expect(plan(five, field([], {limit: 2})).tags).toEqual(['S1:added:band 1', 'S2:added:band 1'])
+  })
+
+  it('counts existing tags toward the max', () => {
+    const kept = plan(five, field(['E1', 'E2']), {}, {existingTags: 'keep'})
+    expect(kept.tags).toEqual(['E1:kept:existing', 'E2:kept:existing', 'S1:added:band 1'])
+  })
+
+  it('removes weaker existing tags for better matches past the max', () => {
+    const scored = [candidate('E1', 0.3), candidate('E2', 0.2), ...five]
+    expect(plan(scored, field(['E1', 'E2']))).toEqual({
+      tags: ['S1:added:band 1', 'S2:added:band 1', 'G1:added:band 2'],
+      removed: ['E1:field-full', 'E2:field-full'],
+      overLimit: false,
+    })
+  })
+
+  it('never removes more existing tags than it adds, leaving a field past the max', () => {
+    const scored = [
+      candidate('E1', 0.3),
+      candidate('E2', 0.25),
+      candidate('E3', 0.2),
+      candidate('E4', 0.1),
+      candidate('S', 0.7),
+    ]
+    expect(plan(scored, field(['E1', 'E2', 'E3', 'E4']))).toEqual({
+      tags: ['E1:kept:existing', 'E2:kept:existing', 'E3:kept:existing', 'S:added:band 1'],
+      removed: ['E4:field-full'],
+      overLimit: false,
+    })
+  })
+
+  it("reports over limit against the field's own limit, never the max", () => {
+    const many = ['E1', 'E2', 'E3', 'E4', 'E5']
+    expect(plan([], field(many), {}, {existingTags: 'keep'}).overLimit).toBe(false)
+    expect(plan([], field(many, {limit: 6}), {}, {existingTags: 'keep'}).overLimit).toBe(false)
+    expect(plan([], field(many, {limit: 4}), {}, {existingTags: 'keep'}).overLimit).toBe(true)
+  })
+
+  it('tops a field up to the minimum, within the max', () => {
+    expect(plan(five.slice(4), field(), {minimum: 2}).tags).toEqual(['W:added:minimum'])
+    const weak = [candidate('W1', 0.2), candidate('W2', 0.1), candidate('W3', 0.05)]
+    expect(plan(weak, field(), {minimum: 3}).tags).toEqual([
+      'W1:added:minimum',
+      'W2:added:minimum',
+      'W3:added:minimum',
     ])
   })
 })

@@ -35,10 +35,13 @@
  * those; other concepts' entries aren't evicted, so a document can briefly
  * hold one more, until the next full pass.
  *
- * **Every field is selected under each combination of the staging choices,**
- * existing tags and matches (D30), from the same scores. The choices change
- * only selection, never what is searched or what the records hold, so a run is
- * scored once and both choices are made after it.
+ * **A run doesn't select; it holds what selection needs** (#260): each field's
+ * candidates and state. {@link selectRun} selects from them on demand, under
+ * whatever the panel's controls set (D46). The choices change only selection,
+ * never what is searched or what the records hold, so a run is scored once and
+ * every choice is made after it. Each document's candidates are held as its
+ * records keep them, its best {@link RETAINED_PER_DOCUMENT} and its existing
+ * tags, so a run selects exactly what a later rebuild from stored scores would.
  *
  * The estimate is an upper bound, and a run over the cap is refused (Andy,
  * 2026-12-07): `planRun` reports it, and the caller doesn't start.
@@ -46,13 +49,7 @@
  * Pure.
  */
 
-import {
-  calibrate,
-  pairShares,
-  withCalibration,
-  type Calibration,
-  type CurrentShares,
-} from './calibration'
+import {calibrate, pairShares, type Calibration, type CurrentShares} from './calibration'
 import {conceptFingerprint} from './fingerprint'
 import type {ScoreMatrix} from './matrix'
 import {conceptQueryText, type ConceptText} from './query'
@@ -70,15 +67,15 @@ import {
 import {anchored} from './scale'
 import type {ForwardScores} from './search'
 import {
-  EXISTING_TAGS,
+  DEFAULT_SELECTION_OPTIONS,
   isCandidateConcept,
-  MATCHES,
   planField,
+  selectionRulesProblems,
   type Candidate,
-  type ExistingTags,
   type FieldPlan,
   type FieldState,
-  type Matches,
+  type SelectionContext,
+  type SelectionOptions,
   type SelectionRules,
 } from './selection'
 import {forwardConcepts, shortlistConcepts, type ChunkScore} from './shortlist'
@@ -421,20 +418,31 @@ export type RunResults = {
 /** Each document's fields' plans, by document and field: a run's tags under one set of choices. */
 export type RunSelection = Map<string, Map<string, FieldPlan>>
 
-/** A run's selection under every combination of the staging choices (D30). */
-export type RunSelections = Record<ExistingTags, Record<Matches, RunSelection>>
+/** What selection needs for one field of one document (#260). */
+export type FieldInput = {
+  /**
+   * The candidates' anchored scores for the document, as its records keep
+   * them: its best {@link RETAINED_PER_DOCUMENT} and its existing tags, in the
+   * scheme's order, narrowed to the field's branch when it has one (#256).
+   */
+  candidates: Candidate[]
+  /** The field as it stands, with its marks and limit. */
+  state: FieldState
+}
+
+/** Each document's fields' inputs, by document and field. */
+export type RunFields = Map<string, Map<string, FieldInput>>
 
 /** A field by identity: its document type and name. */
 export type FieldRef = {documentType: string; field: string}
 
 /**
  * #### Narrow Outcome
- * A finished run's outcome with its selections kept to the chosen fields,
- * under every combination of the staging choices (#253, D41). A run covers
- * every field AutoTag can tag; what's chosen decides only what's staged and
- * counted. A document left with no chosen field is dropped. What the run
- * measured, and the records it writes, stay as they were: they describe the
- * whole run.
+ * A finished run's outcome with its fields kept to the chosen ones (#253,
+ * D41), so a selection from it covers only them. A run covers every field
+ * AutoTag can tag; what's chosen decides only what's staged. A document left
+ * with no chosen field is dropped. What the run measured, and the records it
+ * writes, stay as they were: they describe the whole run.
  *
  * @param documents - the run's documents, for each one's type
  */
@@ -445,24 +453,51 @@ export function narrowOutcome(
 ): RunOutcome {
   const types = new Map(documents.map((d) => [d.id, d.type]))
   const chosen = new Set(fields.map((f) => `${f.documentType}\u0000${f.field}`))
-  const narrow = (selection: RunSelection): RunSelection => {
-    const narrowed: RunSelection = new Map()
-    for (const [document, plans] of selection) {
-      const type = types.get(document)
-      const kept = new Map([...plans].filter(([field]) => chosen.has(`${type}\u0000${field}`)))
-      if (kept.size > 0) narrowed.set(document, kept)
-    }
-    return narrowed
+  const narrowed: RunFields = new Map()
+  for (const [document, inputs] of outcome.fields) {
+    const type = types.get(document)
+    const kept = new Map([...inputs].filter(([field]) => chosen.has(`${type}\u0000${field}`)))
+    if (kept.size > 0) narrowed.set(document, kept)
   }
-  const selections = Object.fromEntries(
-    EXISTING_TAGS.map((existingTags) => [
-      existingTags,
-      Object.fromEntries(
-        MATCHES.map((matches) => [matches, narrow(outcome.selections[existingTags][matches])]),
+  return {...outcome, fields: narrowed}
+}
+
+/**
+ * #### Select Run
+ * Every field a run holds, selected under one set of rules and choices (#260):
+ * on demand, each time the panel's controls change, from the scores the run
+ * assembled. Nothing is searched.
+ *
+ * @param outcome - a run's outcome, or one narrowed to the fields chosen
+ * @param rules - the rules to select with, thresholds included: the panel's
+ *   settings as rules (`settingsRules` in `./settings`), or the scheme's rules
+ *   under the run's calibration (`withCalibration`)
+ * @param options - defaults to re-evaluating, with every field
+ * @throws Error when the rules have problems ({@link selectionRulesProblems}),
+ *   whether or not there is anything to select
+ */
+export function selectRun(
+  outcome: Pick<RunOutcome, 'fields' | 'context'>,
+  rules: Readonly<SelectionRules>,
+  options: Readonly<SelectionOptions> = DEFAULT_SELECTION_OPTIONS,
+): RunSelection {
+  const problems = selectionRulesProblems(rules)
+  if (problems.length > 0) {
+    throw new Error(
+      `[autoTag] the selection rules have problems: ${problems.map((p) => JSON.stringify(p)).join(', ')}`,
+    )
+  }
+  return new Map(
+    [...outcome.fields].map(([document, inputs]) => [
+      document,
+      new Map(
+        [...inputs].map(([field, {candidates, state}]) => [
+          field,
+          planField(candidates, outcome.context, state, rules, options),
+        ]),
       ),
     ]),
-  ) as RunSelections
-  return {...outcome, selections}
+  )
 }
 
 export type RunOutcome = {
@@ -479,8 +514,10 @@ export type RunOutcome = {
    * holds (D37): the drift, free, whether or not it recalibrated.
    */
   currentShares: CurrentShares
-  /** Every field's plan, under each combination of the staging choices. */
-  selections: RunSelections
+  /** What selection needs, for every field the run covered ({@link selectRun}). */
+  fields: RunFields
+  /** What selection needs beyond the scores: each concept's broader concepts. */
+  context: SelectionContext
   /** The record writes, for `useWriteRecords`. Empty when nothing was searched. */
   mutations: RecordMutation[]
   /** Candidates left out for lack of a self-match, as a concept not yet embedded is. */
@@ -497,8 +534,8 @@ export type RunOutcome = {
 /**
  * #### Assemble Run
  * A run's outcome, from its plan and its searches' answers: the scores
- * assembled once, then every field selected under each combination of the
- * staging choices.
+ * assembled once, and what every field needs to be selected on demand
+ * ({@link selectRun}).
  *
  * @throws Error when the plan didn't calibrate and there's no calibration to
  *   hold, which `planRun` never plans
@@ -554,15 +591,22 @@ export function assembleRun(
   } else {
     throw new Error('[autoTag] a run that does not calibrate needs a held calibration')
   }
-  const rules = withCalibration(input.rules, calibration)
-
   // A concept whose self-match isn't above the floor can't be anchored.
   const anchorable = scored.filter((c) => (selves.get(c.id) as number) > calibration.floor)
   for (const concept of scored) if (!anchorable.includes(concept)) skipped.push(concept.id)
 
-  // Each document's candidates and fields, once: selection runs over them per set of choices.
+  const broaderOf = new Map(input.concepts.map((c) => [c.id, c.broader]))
+  // A branch-filtered field takes only its branch's terms, for its matches and its minimum (#256).
+  const members = new Map<string, Set<string>>()
+  const membersOf = (branchId: string) => {
+    if (!members.has(branchId)) members.set(branchId, branchMembers(input.concepts, branchId))
+    return members.get(branchId) as Set<string>
+  }
+
+  // Each document's candidates and fields, once: selection runs over them on demand. `pools` holds
+  // every score the run has, for the shares; each field, only what the records keep (#260).
   const pools = new Map<string, Candidate[]>()
-  const fieldStates = new Map<string, Map<string, FieldState>>()
+  const fields: RunFields = new Map()
   // What each document's records keep: its best concepts, and its existing tags, so that
   // re-evaluating weighs them the same from stored scores as here (#254).
   const retained = new Map<string, Set<string>>()
@@ -592,10 +636,12 @@ export function assembleRun(
     }
     retained.set(document.id, keep)
     pools.set(document.id, pool)
-    fieldStates.set(
+    // Selected from what the records keep, a run picks what a rebuild from them would (#260).
+    const candidates = pool.filter((c) => keep.has(c.concept))
+    fields.set(
       document.id,
       new Map(
-        document.fields.map((field) => {
+        document.fields.map((field): [string, FieldInput] => {
           const marks = fieldMarks(input.records, document.id, field.field)
           const state: FieldState = {
             existing: field.existing,
@@ -603,56 +649,20 @@ export function assembleRun(
             excluded: marks.excluded,
             limit: field.limit,
           }
-          return [field.field, state]
+          const branch = field.branchId ? membersOf(field.branchId) : null
+          return [
+            field.field,
+            {
+              candidates: branch ? candidates.filter((c) => branch.has(c.concept)) : candidates,
+              state,
+            },
+          ]
         }),
       ),
     )
   }
 
   const currentShares = sharesOfPairs(input.documents, pools, anchorable.length, calibration.mins)
-
-  const broaderOf = new Map(input.concepts.map((c) => [c.id, c.broader]))
-  // A branch-filtered field takes only its branch's terms, for its matches and its minimum (#256).
-  const members = new Map<string, Set<string>>()
-  const membersOf = (branchId: string) => {
-    if (!members.has(branchId)) members.set(branchId, branchMembers(input.concepts, branchId))
-    return members.get(branchId) as Set<string>
-  }
-  const fieldPools = new Map(
-    input.documents.map((document) => {
-      const pool = pools.get(document.id) ?? []
-      return [
-        document.id,
-        new Map(
-          document.fields.map((field) => [
-            field.field,
-            field.branchId ? pool.filter((c) => membersOf(field.branchId!).has(c.concept)) : pool,
-          ]),
-        ),
-      ]
-    }),
-  )
-  const select = (existingTags: ExistingTags, matches: Matches): RunSelection =>
-    new Map(
-      input.documents.map((document) => [
-        document.id,
-        new Map(
-          [...(fieldStates.get(document.id) ?? [])].map(([field, state]) => [
-            field,
-            planField(fieldPools.get(document.id)?.get(field) ?? [], {broaderOf}, state, rules, {
-              existingTags,
-              matches,
-            }),
-          ]),
-        ),
-      ]),
-    )
-  const selections = Object.fromEntries(
-    EXISTING_TAGS.map((existingTags) => [
-      existingTags,
-      Object.fromEntries(MATCHES.map((matches) => [matches, select(existingTags, matches)])),
-    ]),
-  ) as RunSelections
 
   // The records: each searched concept's scores over the documents in scope it was searched for,
   // each marked kept by this scheme or not. Other schemes' entries stay (#251).
@@ -679,7 +689,16 @@ export function assembleRun(
   }
   if (plan.calibrate) mutations.push(...calibrationWrite(input.scheme, calibration, input.now))
 
-  return {calibration, drift, currentShares, selections, mutations, skipped, unweighed}
+  return {
+    calibration,
+    drift,
+    currentShares,
+    fields,
+    context: {broaderOf},
+    mutations,
+    skipped,
+    unweighed,
+  }
 }
 
 /**

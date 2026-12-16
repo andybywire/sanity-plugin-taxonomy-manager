@@ -9,6 +9,7 @@ import {withFilterOptions} from '../core/autoTag/fieldOptions'
 import {emptySchemeRecord} from '../core/autoTag/records'
 import type {RunConcept} from '../core/autoTag/run'
 import {DEFAULT_SELECTION_RULES} from '../core/autoTag/selection'
+import {DEFAULT_SELECTION_SETTINGS} from '../core/autoTag/settings'
 import type {TaxonomyDataPort} from '../core/ports'
 import {TaxonomyPortProvider} from '../seams/TaxonomyPortContext'
 import {createFakeDataPort, type FakeDataPortConfig} from '../test/FakeDataPort'
@@ -193,8 +194,7 @@ describe('useAutoTagStatus', () => {
 
     await act(() =>
       result.current.run.apply({
-        existingTags: 'reevaluate',
-        matches: 'every-field',
+        settings: DEFAULT_SELECTION_SETTINGS,
         release: {title: 'Auto Tag: Subjects'},
       }),
     )

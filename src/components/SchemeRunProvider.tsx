@@ -27,18 +27,23 @@ import {
   type RunResults,
 } from '../core/autoTag/run'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
-import type {ExistingTags, Matches} from '../core/autoTag/selection'
+import type {ExistingTags, Matches, SelectionRules} from '../core/autoTag/selection'
+import {
+  calibratedThresholds,
+  selectWithSettings,
+  type SelectionSettings,
+  type Thresholds,
+} from '../core/autoTag/settings'
 import {tagChanges} from '../core/autoTag/stage'
 import {stagedStatus, type OpenStaged} from '../core/autoTag/staged'
-import {summarizeRun, type RunSummary} from '../core/autoTag/summary'
 import type {StageResult, TaxonomyPerspective} from '../core/ports'
 import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
 
-export type {ExistingTags, Matches}
+export type {ExistingTags, Matches, SelectionSettings, Thresholds}
 
 /**
- * What the user chooses before a run. Existing tags and matches are chosen
- * when staging, from the outcome of each (D30).
+ * What the user chooses before a run. The matching settings are chosen after
+ * it, and each selects from the same outcome on demand (D46, #260).
  */
 export type SchemeRunChoices = {
   /** The fields being tagged, by document type. */
@@ -48,13 +53,14 @@ export type SchemeRunChoices = {
 }
 
 /**
- * What to apply: both staging choices (D30), and the title of the new release
- * to stage into. The panel stages into one release at a time (D36), so there
- * is no staging into an existing one.
+ * What to apply: the panel's matching settings and thresholds (D46, #260), and
+ * the title of the new release to stage into. The panel stages into one
+ * release at a time (D36), so there is no staging into an existing one.
  */
 export type ApplyRequest = {
-  existingTags: ExistingTags
-  matches: Matches
+  settings: SelectionSettings
+  /** The strong and good thresholds. Omitted, the run's held calibration's. */
+  thresholds?: Thresholds
   /**
    * The fields to stage, by document type and name (#253, D41). A run covers
    * every field AutoTag can tag; these decide what's staged. Omitted, every
@@ -71,8 +77,9 @@ export type ApplyRequest = {
  * release does.
  */
 export type AppliedResult = {
-  existingTags: ExistingTags
-  matches: Matches
+  settings: SelectionSettings
+  /** The thresholds it was staged under. */
+  thresholds: Thresholds
   release: string | null
   staged: string[]
   failed: StageResult['failed']
@@ -81,16 +88,20 @@ export type AppliedResult = {
 }
 
 /**
- * What a finished run holds: searched, with every field selected under each
- * combination of the staging choices from the same answers (D30), and the
- * counts each would stage. `recordsError` is set when the records couldn't be
- * written: the outcome still stands, but the next run pays again.
+ * What a finished run holds: searched, with what every field needs to be
+ * selected on demand, under whatever the panel's settings are (D46, #260).
+ * `recordsError` is set when the records couldn't be written: the outcome
+ * still stands, but the next run pays again.
  */
 type Finished = {
   plan: RunPlan
   spent: number
   outcome: RunOutcome
-  summary: RunSummary
+  /**
+   * The run's rules: the project's, with the scheme's overrides. Selecting
+   * under the panel's settings starts from them (`selectWithSettings`).
+   */
+  rules: SelectionRules
   recordsError: unknown
 }
 
@@ -114,8 +125,8 @@ export type SchemeRunState =
   /** Applying: documents staged so far, out of the total. */
   | ({
       status: 'staging'
-      existingTags: ExistingTags
-      matches: Matches
+      settings: SelectionSettings
+      thresholds: Thresholds
       release: string
       progress: {done: number; total: number}
     } & Finished)
@@ -204,10 +215,9 @@ export const newReleaseId = (): string => `r${releaseSuffix()}`
  * - **Leaving the page asks first,** with the browser's own dialog, while a run
  *   is searching or staging. Studio's own navigation can't be stopped, which is why the
  *   run is held here (D25).
- * - **A finished run can be applied** under any combination of the staging
- *   choices, existing tags and matches, into a new release (D7, D27, D30). The
- *   outcome stays, so it can be applied again. Choices that change nothing
- *   create no release.
+ * - **A finished run can be applied** under any of the panel's settings, into
+ *   a new release (D7, D27, D46). The outcome stays, so it can be applied
+ *   again. Settings that change nothing create no release.
  * - **One release at a time** (D36). The release is recorded on the scheme
  *   before anything is staged, and its record cleared again if it was never
  *   made. Applying re-reads the record first and refuses while that release is
@@ -273,8 +283,8 @@ export function SchemeRunProvider({
   const config = autoTag.enabled ? autoTag : null
   const canPrepare = config !== null && !loading
 
-  // A run assembled from its answers: every combination of the staging choices, from the
-  // same scores, at no cost (D30). The fields are kept for staging.
+  // A run assembled from its answers, ready to select from under any settings, at no cost
+  // (#260). The fields are kept for staging.
   const assemble = useCallback(
     (
       scheme: string,
@@ -284,15 +294,11 @@ export function SchemeRunProvider({
     ) => {
       try {
         const outcome = assembleRun({...ready.input, now}, ready.plan, results)
-        const summary = summarizeRun(outcome, {
-          candidates: ready.plan.candidates,
-          rules: ready.input.rules,
-        })
         finishedSpecs.current.set(scheme, {
           specs: ready.specs,
           documents: ready.input.documents.map(({id, type}) => ({id, type})),
         })
-        return {plan: ready.plan, outcome, summary}
+        return {plan: ready.plan, outcome, rules: ready.input.rules}
       } catch (error) {
         return {error}
       }
@@ -500,7 +506,7 @@ export function SchemeRunProvider({
         toast.push({
           status: 'info',
           title: 'Nothing to stage',
-          description: 'This option changes no documents.',
+          description: 'These settings change no documents.',
           closable: true,
         })
       } else if (applied.failed.length > 0 || applied.skipped.length > 0) {
@@ -546,7 +552,8 @@ export function SchemeRunProvider({
       if (!ran) return
       const {perspective} = held
       const {applied: _previous, status: _status, ...finished} = held.state
-      const {existingTags, matches, fields} = request
+      const {settings, fields} = request
+      const thresholds = request.thresholds ?? calibratedThresholds(finished.outcome.calibration)
       // Only the chosen fields are staged, and only they are read (#253, D41).
       const chosen = (spec: FieldRef) =>
         !fields ||
@@ -555,13 +562,20 @@ export function SchemeRunProvider({
       const outcome = fields
         ? narrowOutcome(finished.outcome, ran.documents, fields)
         : finished.outcome
-      const changes = tagChanges(outcome.selections[existingTags][matches])
-      const finish = (applied: Omit<AppliedResult, 'existingTags' | 'matches'>) => {
-        const result: AppliedResult = {existingTags, matches, ...applied}
+      const finish = (applied: Omit<AppliedResult, 'settings' | 'thresholds'>) => {
+        const result: AppliedResult = {settings, thresholds, ...applied}
         update({scheme, perspective, state: {status: 'done', ...finished, applied: result}})
         announceApplied(result)
       }
       const nothing = {staged: [], failed: [], skipped: []}
+      let changes: ReturnType<typeof tagChanges>
+      try {
+        changes = tagChanges(selectWithSettings(outcome, finished.rules, thresholds, settings))
+      } catch (error) {
+        // Settings the rules refuse, such as a min above the max: nothing is staged.
+        finish({release: null, ...nothing, error})
+        return
+      }
       if (changes.length === 0) {
         finish({release: null, ...nothing, error: null})
         return
@@ -586,8 +600,8 @@ export function SchemeRunProvider({
             state: {
               status: 'staging',
               ...finished,
-              existingTags,
-              matches,
+              settings,
+              thresholds,
               release,
               progress: {done, total: changes.length},
             },

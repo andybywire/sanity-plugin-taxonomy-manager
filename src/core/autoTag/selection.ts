@@ -99,6 +99,14 @@ export type SelectionRules = {
   bands: readonly Band[]
   /** How many tags a field gets at least, whether or not they clear a band. */
   minimum: number
+  /**
+   * The most tags a field takes in all, existing ones included, below its own
+   * limit (#260, D46). With the strong band first and each band given the
+   * max's slots, strong matches fill first, then good ones, up to it. Absent,
+   * a field with no limit of its own takes the bands' slots, or the minimum if
+   * it asks for more.
+   */
+  max?: number
   specificity: Specificity
   topConcepts: TopConcepts
   /**
@@ -255,6 +263,8 @@ export type SelectionRulesProblem =
   | {code: 'band-min'; band: number}
   | {code: 'band-share'; band: number}
   | {code: 'minimum'}
+  | {code: 'max'}
+  | {code: 'minimum-exceeds-max'}
   | {code: 'beyond-stored'}
   | {code: 'shortlist-size'}
 
@@ -270,14 +280,18 @@ const isShare = (n: number) => Number.isFinite(n) && n > 0 && n <= 1
  * - **`band-min`:** a band's `min` is not a finite number.
  * - **`band-share`:** a band's `share` is not above 0 and at most 1.
  * - **`minimum`:** the minimum is not a whole number of zero or more.
- * - **`beyond-stored`:** the bands' slots, or the minimum, ask for more tags
- *   than records keep scores for per document ({@link RETAINED_PER_DOCUMENT}),
- *   so a rebuild from stored scores couldn't fill them exactly.
- *
- * Bands may come in any order, their minimums and shares falling or rising,
- * and the minimum may exceed their slots (#258, D41).
+ * - **`max`:** the max is not a whole number of at least one.
+ * - **`minimum-exceeds-max`:** the minimum asks for more tags than the max
+ *   allows.
+ * - **`beyond-stored`:** the max, or with none the bands' slots, or the
+ *   minimum, ask for more tags than records keep scores for per document
+ *   ({@link RETAINED_PER_DOCUMENT}), so a rebuild from stored scores couldn't
+ *   fill them exactly. Under a max, the bands' slots may sum past it (#260).
  * - **`shortlist-size`:** the shortlist size is not a whole number of at least
  *   one.
+ *
+ * Bands may come in any order, their minimums and shares falling or rising,
+ * and with no max the minimum may exceed their slots (#258, D41).
  */
 export function selectionRulesProblems(rules: Readonly<SelectionRules>): SelectionRulesProblem[] {
   const problems: SelectionRulesProblem[] = []
@@ -289,8 +303,13 @@ export function selectionRulesProblems(rules: Readonly<SelectionRules>): Selecti
     if (!isShare(band.share)) problems.push({code: 'band-share', band: i + 1})
   })
   if (!isWholeNumber(rules.minimum) || rules.minimum < 0) problems.push({code: 'minimum'})
+  const {max} = rules
+  if (max !== undefined) {
+    if (!isWholeNumber(max) || max < 1) problems.push({code: 'max'})
+    else if (rules.minimum > max) problems.push({code: 'minimum-exceeds-max'})
+  }
   const slots = rules.bands.reduce((sum, band) => sum + band.count, 0)
-  if (slots > RETAINED_PER_DOCUMENT || rules.minimum > RETAINED_PER_DOCUMENT) {
+  if ((max ?? slots) > RETAINED_PER_DOCUMENT || rules.minimum > RETAINED_PER_DOCUMENT) {
     problems.push({code: 'beyond-stored'})
   }
   if (!isWholeNumber(rules.shortlistSize) || rules.shortlistSize < 1) {
@@ -347,7 +366,9 @@ type Entry = {concept: string; score: number; existing: boolean}
  *    ahead of it. Existing tags ranked below the candidates that took the room
  *    are removed, weakest first, but never more of them than candidates were
  *    added, so a field already over its limit is reported, not trimmed. A
- *    field with no limit takes the bands' slots, or the minimum if larger.
+ *    field takes the smaller of its own limit and the rules' max (#260); with
+ *    no max, a field with no limit takes the bands' slots, or the minimum if
+ *    larger.
  * 6. **The minimum** tops up a field left short, with `every-field` matches
  *    alone.
  *
@@ -382,9 +403,13 @@ export function planField(
     )
   }
 
-  // A field with no limit takes the bands' slots, or the minimum if it asks for more (#258).
+  // A field takes the smaller of its own limit and the max (#260). With no max, a field with no
+  // limit takes the bands' slots, or the minimum if it asks for more (#258).
   const slotCount = rules.bands.reduce((sum, band) => sum + band.count, 0)
-  const limit = field.limit ?? Math.max(slotCount, rules.minimum)
+  const limit =
+    rules.max === undefined
+      ? (field.limit ?? Math.max(slotCount, rules.minimum))
+      : Math.min(field.limit ?? rules.max, rules.max)
   const strongMin = Math.max(...rules.bands.map((band) => band.min))
   const strongOnly = options.matches === 'strong'
   const topUp = options.matches === 'every-field'

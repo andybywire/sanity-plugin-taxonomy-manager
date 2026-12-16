@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 
-import type {Calibration} from './calibration'
+import {withCalibration, type Calibration} from './calibration'
 import type {RunOutcome, RunSelection} from './run'
 import {DEFAULT_SELECTION_RULES, type FieldPlan, type FieldTag} from './selection'
 import {summarizeRun} from './summary'
@@ -83,24 +83,26 @@ const outcome: RunOutcome = {
   drift: null,
   // Strong matches at 2% against a 5% target, over 20 documents.
   currentShares: {shares: [0.1, 0.02], pairs: 40, documents: 20, cutShort: [0, 0]},
-  selections: {
-    reevaluate: {strong: STRONG, 'strong-and-good': UNCHANGED, 'every-field': EVERY_FIELD},
-    keep: {strong: UNCHANGED, 'strong-and-good': UNCHANGED, 'every-field': UNCHANGED},
-  },
+  fields: new Map(),
+  context: {broaderOf: new Map()},
   mutations: [],
   skipped: ['e'],
   unweighed: [],
 }
 
-const summary = () =>
-  summarizeRun(outcome, {
+/** The rules the selections were made with: the run's calibration, 0.4 and 0.5. */
+const SELECTED_WITH = withCalibration(DEFAULT_SELECTION_RULES, CALIBRATION)
+
+const summary = (selection: RunSelection = EVERY_FIELD, selectedWith = SELECTED_WITH) =>
+  summarizeRun(outcome, selection, {
     candidates: ['a', 'b', 'c', 'd', 'e'],
     rules: DEFAULT_SELECTION_RULES,
+    selectedWith,
   })
 
 describe('summarizeRun', () => {
-  it('counts what staging each combination of the choices would do', () => {
-    expect(summary().counts.reevaluate['every-field']).toEqual({
+  it('counts what staging the selection would do', () => {
+    expect(summary().counts).toEqual({
       tagsAdded: 3,
       documentsTagged: 2,
       documentsChanged: 3,
@@ -108,7 +110,7 @@ describe('summarizeRun', () => {
       fieldsWithoutNewTags: 2,
       fieldsEmpty: 0,
     })
-    expect(summary().counts.reevaluate.strong).toEqual({
+    expect(summary(STRONG).counts).toEqual({
       tagsAdded: 1,
       documentsTagged: 1,
       documentsChanged: 2,
@@ -118,31 +120,31 @@ describe('summarizeRun', () => {
     })
   })
 
-  it('counts each combination from its own selection', () => {
-    const nothing = {
+  it('counts nothing for a selection that changes nothing', () => {
+    expect(summary(UNCHANGED).counts).toEqual({
       tagsAdded: 0,
       documentsTagged: 0,
       documentsChanged: 0,
       tagsReplaced: 0,
       fieldsWithoutNewTags: 4,
       fieldsEmpty: 1,
-    }
-    expect(summary().counts.reevaluate['strong-and-good']).toEqual(nothing)
-    expect(summary().counts.keep).toEqual({
-      strong: nothing,
-      'strong-and-good': nothing,
-      'every-field': nothing,
     })
   })
 
-  it("sorts the tags every field would add by strength, re-evaluating, on the run's calibration", () => {
-    // 0.52 is strong and 0.42 good against this run's 0.5 and 0.4; against the default rules'
-    // 0.54 and 0.45, neither would be. Tags kept in place aren't counted.
+  it('sorts the tags the selection adds by strength, under the thresholds it was made with', () => {
+    // 0.52 is strong and 0.42 good against 0.5 and 0.4. Tags kept in place aren't counted.
     expect(summary().tiers).toEqual({strong: 1, good: 1, minimum: 1})
+    // Against the default rules' 0.54 and 0.45, 0.52 is good, and 0.42 neither.
+    expect(summary(EVERY_FIELD, DEFAULT_SELECTION_RULES).tiers).toEqual({
+      strong: 0,
+      good: 1,
+      minimum: 1,
+    })
   })
 
   it('names the concepts no field picks, leaving out the ones the run skipped', () => {
     expect(summary().conceptsWithoutMatches).toEqual(['d'])
+    expect(summary(STRONG).conceptsWithoutMatches).toEqual(['c', 'd'])
   })
 
   // D37: the panel's Tag Calibration section says when recalibrating would change the matches.

@@ -1,12 +1,13 @@
 import {describe, expect, it, vi} from 'vitest'
 
-import type {Calibration} from './calibration'
+import {withCalibration, type Calibration} from './calibration'
 import {driveRun, type ChunkRequest, type DriveProgress, type RunSearchers} from './drive'
 import {conceptFingerprint} from './fingerprint'
 import {emptyConceptRecord, withScores, type ConceptRecord} from './records'
 import {
   assembleRun,
   planRun,
+  selectRun,
   type ForwardRequest,
   type RunConcept,
   type RunDocument,
@@ -242,8 +243,7 @@ describe('driveRun', () => {
     expect(outcome.skipped).toEqual([])
     expect(outcome.calibration.floor).toBe(5.5)
     expect(outcome.mutations.length).toBeGreaterThan(0)
-    expect(
-      outcome.selections.reevaluate['every-field'].get('d1')?.get('topics')?.tags[0]?.concept,
-    ).toBe('a')
+    const selection = selectRun(outcome, withCalibration(run.rules, outcome.calibration))
+    expect(selection.get('d1')?.get('topics')?.tags[0]?.concept).toBe('a')
   })
 })

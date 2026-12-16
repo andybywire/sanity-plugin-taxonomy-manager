@@ -16,6 +16,8 @@ export type {
   Matches,
   SchemeRunChoices,
   SchemeRunState,
+  SelectionSettings,
+  Thresholds,
 } from '../components/SchemeRunProvider'
 
 const IDLE: SchemeRunState = {status: 'idle'}
@@ -31,9 +33,10 @@ const IDLE: SchemeRunState = {status: 'idle'}
  *   open and when its selection changes; the newest call wins.
  * - **`start()` spends,** from a prepared plan within the cap only, and
  *   `cancel()` stops it between searches, writing nothing (D24).
- * - **`apply(request)`** stages a finished run's tags under the chosen existing
- *   tags and matches into a new release (D7, D27, D30). It refuses while the
- *   release the scheme last staged into is open (D36).
+ * - **`apply(request)`** stages a finished run's tags under the panel's
+ *   settings and thresholds into a new release (D7, D27, D46). It refuses while
+ *   the release the scheme last staged into is open (D36), and settings the
+ *   rules refuse stage nothing.
  * - **`clear()`** archives and deletes that release, if it's active, and clears
  *   its record (D36).
  * - **`busy`** names another scheme that is searching or staging. While it
