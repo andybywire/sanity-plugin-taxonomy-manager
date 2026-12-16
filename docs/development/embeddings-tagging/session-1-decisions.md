@@ -58,6 +58,7 @@ own section has been updated to match.*
 | D44. Branch-filtered fields (2026-12-15) | **A branch-filtered field takes only its branch's terms**, for its matches and its minimum, by `branchFilter`'s own rule; **scoring and calibration stay scheme-wide** |
 | D45. Filling by room (2026-12-15) | **Each band is room**: a candidate takes the first band, in order, with room whose minimum it clears, so the strong band can come first; **existing tags take room too**, replaced only by better-scoring matches; **the minimum can exceed the slots**; **v5's golden test still holds** |
 | D46. The panel's controls (2026-12-16) | **Precision, existing tags, min and max, and a matches dropdown**; **strong first, then good to the max, next best only to the min**; **good is 85% of strong**; **defaults Strict, Re-evaluate, min 1, max 4, All matches**, the last settings kept on the scheme record; **Recalibrate stays, with its cost**; **a refresh shows its cost first** |
+| D47. Selecting on demand (2026-12-16) | **A run holds what selection needs, and selects once per setting of the controls**; **the settings become rules, adding only a `max`**; **thresholds from the held calibration until precision levels**; **a run holds what records keep, so it selects as a rebuild would**; **a min above the max is refused**; **step 3's checked fields don't narrow step 2's Tag overview**; **each field's bar on a single line, removed tags below 0** |
 
 ## Where things stand
 
@@ -2247,6 +2248,103 @@ intended).
   each document's best 12 scheme-wide (D44), so a rebuild can find fewer than a fresh run. Keeping
   each document's best within each branch its fields use would fix it, as D43 did for existing
   tags.
+
+### D47. Selecting on demand (2026-12-16)
+
+**The first engine piece of D46.** A run selected every combination of the staging choices up
+front: two existing-tags choices by three matches options (D31). D46's precision, min and max don't
+fit in advance, so a run now holds what selection needs, and selects once for whatever the controls
+are set to.
+
+**Decided (Andy, as recommended when the piece was proposed):**
+
+- **The settings become rules, and selection's fill stays.** The strong band comes first, then
+  the good band, each with the max's slots, and a new `max` caps the field's total. The golden test
+  and `pass.ts --check` keep meaning what they did, since they still select with v5's rules.
+  Rewriting the fill around named thresholds would have been simpler, but couldn't reproduce v5.
+- **Until precision levels set them, the thresholds come from the held calibration:** strong is
+  its highest minimum, good its lowest, as `strengthTier` already read them.
+- **A run holds each document's candidates as its records keep them,** its best 12 and its existing
+  tags. A run then selects exactly what reopening the panel would rebuild from stored scores, so
+  the numbers don't move when someone comes back the next day with nothing changed. It also bounds
+  what the browser holds to about 15 candidates per document, rather than every concept. The cost:
+  branch-filtered fields come up short in a fresh run too, not only in a rebuild, until piece 3
+  keeps each document's best within each branch (D46).
+- **A min above the max is refused** by the rules' check. The panel's steppers keep them in order.
+
+**Decided (Andy) for the panel's counts, the next piece:**
+
+- **The Tag overview isn't narrowed by step 3's checked fields.** What's chosen in step 3 doesn't
+  change step 2's readouts. That reverses the old behavior D42 left for step 3, and the session 4
+  kickoff's "all narrowed with `narrowOutcome`". Only staging is narrowed.
+- **Each field's summary bar becomes a graph on a single line,** like the Staging Preview's rows,
+  with removed tags at the negative end of the scale.
+
+**Built (#260):**
+
+- **`core/autoTag/selection`:** an optional `max` on `SelectionRules`. A field takes the smaller of
+  its own limit and the max; `overLimit` still reads the field's own limit. The rules refuse a max
+  that isn't a whole number of at least one (`'max'`), and a minimum above it
+  (`'minimum-exceeds-max'`). `'beyond-stored'` tests the max, or with none the bands' slots, and
+  the minimum against 12, so bands of 8 slots each under a max of 8 pass.
+- **`core/autoTag/settings`, new:**
+  - `SelectionSettings`: existing tags, matches, min and max. `DEFAULT_SELECTION_SETTINGS` holds
+    D46's defaults: re-evaluate, all matches, min 1, max 4.
+  - `Thresholds` (strong and good), kept apart from the settings, since the user chooses one and
+    the other is worked out and held. `calibratedThresholds` reads them from a calibration.
+  - `settingsRules` gives the rules and options, and `selectWithSettings` selects with them. The
+    panel's counts and staging both go through it, so what's staged is what the panel showed.
+- **`core/autoTag/run`:**
+  - `RunOutcome.fields` (each field's candidates and state) and `context` replace `selections`.
+  - `selectRun(outcome, rules, options)` selects every field it holds, checking the rules first.
+  - `narrowOutcome` narrows the fields, so staging selects only the chosen ones.
+- **`core/autoTag/summary`:** `summarizeRun` reads one selection. Its tiers come from the rules
+  that selection was made with, not the run's calibration, since precision levels will differ
+  from it.
+- **The run holder:**
+  - A finished run holds its rules (the project's, with the scheme's overrides) in place of a
+    summary worked out for fixed choices.
+  - `apply` takes the settings, and the thresholds, defaulting to the held calibration's.
+    `AppliedResult` and the staging state carry both.
+  - Settings the rules refuse stage nothing and say why, through the same toast as a refused
+    release.
+  - "Nothing to stage" now says "These settings change no documents." The toast's copy is still a
+    draft.
+- **The fixture scripts:** `pass.ts` and `stage-check.ts` select with `selectRun` under the
+  default rules and the held calibration.
+
+**Checked:**
+
+- **The gate:** 94 files and 1,196 tests.
+- **`pass.ts --check` on `autotag`:** 0 searches, 0 record writes, and the first pass's tags on 73
+  of 73 articles.
+- **The trim is tested both ways.** With every candidate held, a run gives a document whose best 12
+  are all blocked its 13th, which a rebuild can't; with the trim, both give nothing.
+- **What one selection costs,** measured on synthetic outcomes in a throwaway test (Node, one
+  thread): 10 ms at 1,000 documents with 2 fields each; 81 ms at 10,000 with 2; 112 ms at 10,000
+  with 3 fields and 300 concepts. That's fine on each control change. At the largest sizes, the
+  panel may want to debounce its steppers.
+
+**Two smaller consequences:**
+
+- **Under the settings, an existing tag a better match displaces is reported `'field-full'`, not
+  `'replaced'`.** Each band has the max's slots, so existing tags always find band room, and the
+  max is what pushes them out. Either way it's removed for a better-scoring match, never more than
+  were added.
+- **A fresh run selects only from what records keep.** On `autotag` that changes nothing (73 of
+  73). It differs only where a document's 13th match or lower would be picked: its best 12 all
+  blocked or beside a pinned tag, or a branch field (above).
+
+**Left for later pieces:**
+
+- **The panel's counts (1b):** the Tag overview tiles, the tags-per-document histogram, each
+  field's single-line bar, and the Staging Preview's rows, from one selection.
+- **Step 1's field limit** (`fieldLimit`) still shows the bands' slots for a field with no limit
+  of its own: 6 by default. Under D46 it's the smaller of the field's limit and the max. That's for
+  the panel.
+- **Precision levels (piece 2):** thresholds from the level and the floors, held on the scheme
+  record with the last settings used. The bands' target shares and the calibration's minimums
+  then go, and the default bands can take the strong-first order.
 
 ## 4. A short plan of pieces after the first
 
