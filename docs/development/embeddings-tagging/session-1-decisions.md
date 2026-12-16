@@ -57,6 +57,7 @@ own section has been updated to match.*
 | D43. Existing tags keep their scores (2026-12-15) | **Records keep each document's existing tags' scores, beside its best 12**, so re-evaluating weighs them the same from stored scores as in a run; **a run lists the existing tags it couldn't weigh** |
 | D44. Branch-filtered fields (2026-12-15) | **A branch-filtered field takes only its branch's terms**, for its matches and its minimum, by `branchFilter`'s own rule; **scoring and calibration stay scheme-wide** |
 | D45. Filling by room (2026-12-15) | **Each band is room**: a candidate takes the first band, in order, with room whose minimum it clears, so the strong band can come first; **existing tags take room too**, replaced only by better-scoring matches; **the minimum can exceed the slots**; **v5's golden test still holds** |
+| D46. The panel's controls (2026-12-16) | **Precision, existing tags, min and max, and a matches dropdown**; **strong first, then good to the max, next best only to the min**; **good is 85% of strong**; **defaults Strict, Re-evaluate, min 1, max 4, All matches**, the last settings kept on the scheme record; **Recalibrate stays, with its cost**; **a refresh shows its cost first** |
 
 ## Where things stand
 
@@ -2168,6 +2169,84 @@ bands by position, so reordering them waits for the strictness piece, which name
   Re-evaluate differs because the engine applies the narrower concept rule to every existing tag:
   Agriculture is removed where the field also holds its narrower concept Domestication. The sketch
   applied it only to tags inside the targets, so it removed too few at low targets.
+
+### D46. The panel's controls (2026-12-16)
+
+**Decided (Andy), from his redesign in Figma** (file `oj9UKChycjNovpdObXgB0J`): "Auto Tag — New Use,
+Happy Path 3" (`555:10797`) and "5" (`578:16337`), and "Staging Preview" (`571:15474`). It replaces
+D41's strong and good counts, and D30's three staging cards.
+
+**The panel's sections:** a dismissible Getting Started card, then 1. Concept Matches, 2. Matching
+Behavior and 3. Document Staging. Status and error messages move into tooltips on icons beside what
+they're about.
+
+**Matching Behavior:**
+
+- **Precision:** Rigorous, Strict, Acceptable and Permissive, D41's levels, setting the share of
+  documents that land a strong match (about half, two-thirds, four-fifths, nine-tenths).
+- **Existing tags:** Re-evaluate or Keep, as before (D10, D40, D45).
+- **Min and max tag counts replace the strong and good counts.** A field fills with strong matches
+  first, then good ones while it's under the max, then next best ones **only up to the min**. A
+  field with no strong or good match gets the min in next best matches.
+- **A matches dropdown** beside "Tag overview" chooses what's staged: Best matches, Best and good
+  matches, or All matches. These are the engine's `strong`, `strong-and-good` and `every-field`.
+  **The min applies only under All matches,** and shows as inactive otherwise, its tooltip saying
+  why.
+- **The max is capped at 6 or 8.** A field takes the smaller of its own limit and the max, and its
+  row and the preview show that number. A max of 8 needs the rules to carry an explicit `max`, which
+  the `'beyond-stored'` check then tests: today two bands of `max` slots each sum to 16.
+- **Defaults** ("Reset to default"): Strict, Re-evaluate, min 1, max 4, All matches. Letting a
+  developer set them, in the plugin's or a field's options, goes on the roadmap. **The panel opens
+  on the last settings used, stored on the scheme record.**
+
+**Good is 85% of strong.** Andy found D41's rule, good from each document's third-best match,
+arbitrary: a document can have several strong matches and no good one if that's what its scores
+say. Good is now a threshold of its own, 85% of the level's strong threshold on the anchored scale,
+never below D41's good floor (the top 20% of all pairs). Measured on `autotag`'s stored scores
+through the engine, at the defaults (intended means one of the article's intended concepts, a
+yardstick, not ground truth):
+
+| Level | Strong | Good | Good-band pairs, and intended | Tags per article | Intended |
+|---|---|---|---|---|---|
+| Rigorous | 0.523 | 0.445 | 66, 53% | 1.6 | 68% |
+| Strict | 0.478 | 0.406 | 117, 32% | 2.2 | 55% |
+| Acceptable | 0.459 | 0.390 | 161, 21% | 2.6 | 49% |
+| Permissive | 0.425 | 0.361 | 251, 12% | 3.2 | 42% |
+
+The alternatives measured: the next level's strong gave a band as narrow as 0.019 at Strict, since
+the gaps between levels come from the data; 90% gave about 0.05 at every level and 1.7 tags per
+article; 80% gave about 0.09, close to D41's rule (2.8 tags per article, 23% of good tags
+intended).
+
+**Concept Matches:**
+
+- **Recalibrate scheme stays available** for user agency, as when a new kind of content arrives,
+  with its extra cost warned of in a tooltip on the Calibration tile.
+- **When a refresh is advised** (documents or concepts changed), a card above the button gives its
+  cost, "uses up to N Semantic Search Embedding Queries", with the plan link, and Refresh takes its
+  default fill. The plan's estimate is a ceiling, so "up to".
+- **Refreshing when it isn't advised opens a modal with the cost,** and the extra recalibration
+  cost when that's checked.
+
+**Document Staging:**
+
+- **A type's documents edited since the last refresh get a warning tooltip,** since they can't be
+  tagged until the matches are refreshed. Warning tooltips can stack, such as with a type the
+  embeddings projection leaves out.
+- **Each type and field has a summary bar, and Preview opens the Staging Preview:** one bar per
+  document, its removed tags left of 0. It needs sorting and filtering ("changed only"), paging or
+  virtualizing for large collections, and the tags' names on hover.
+- A field with AutoTag off is disabled.
+
+**Engine consequences, for the next pieces:**
+
+- **Selecting on demand** takes precision, existing tags, min, max and the matches option. The rules
+  carry `max`, and bands become `[strong, good]` with thresholds from the level. The default bands
+  can then take that order, since the thresholds are named (D45).
+- **Branch-filtered fields can come up short in a rebuild.** They draw only on branch members among
+  each document's best 12 scheme-wide (D44), so a rebuild can find fewer than a fresh run. Keeping
+  each document's best within each branch its fields use would fix it, as D43 did for existing
+  tags.
 
 ## 4. A short plan of pieces after the first
 
