@@ -59,6 +59,7 @@ own section has been updated to match.*
 | D45. Filling by room (2026-12-15) | **Each band is room**: a candidate takes the first band, in order, with room whose minimum it clears, so the strong band can come first; **existing tags take room too**, replaced only by better-scoring matches; **the minimum can exceed the slots**; **v5's golden test still holds** |
 | D46. The panel's controls (2026-12-16) | **Precision, existing tags, min and max, and a matches dropdown**; **strong first, then good to the max, next best only to the min**; **good is 85% of strong**; **defaults Strict, Re-evaluate, min 1, max 4, All matches**, the last settings kept on the scheme record; **Recalibrate stays, with its cost**; **a refresh shows its cost first** |
 | D47. Selecting on demand (2026-12-16) | **A run holds what selection needs, and selects once per setting of the controls**; **the settings become rules, adding only a `max`**; **thresholds from the held calibration until precision levels**; **a run holds what records keep, so it selects as a rebuild would**; **a min above the max is refused**; **step 3's checked fields don't narrow step 2's Tag overview**; **each field's bar on a single line, removed tags below 0** |
+| D48. The panel's counts (2026-12-16) | **One overview of one selection**: the Tag overview, tags per document, each field's bar and the Preview's rows; **tags per document summed across a document's fields**; **gaining and losing counts as losing**; **no tags means none in any field**; **the Preview's titles open their documents in a pane to the right** |
 
 ## Where things stand
 
@@ -2345,6 +2346,72 @@ are set to.
 - **Precision levels (piece 2):** thresholds from the level and the floors, held on the scheme
   record with the last settings used. The bands' target shares and the calibration's minimums
   then go, and the default bands can take the strong-first order.
+
+### D48. The panel's counts (2026-12-16)
+
+**The second engine piece of D46:** everything the panel shows of one selection, from Andy's
+Figma frames and D47's two rules for them.
+
+**Decided (Andy, as recommended when the piece was proposed):**
+
+- **Tags per document sums a document's tags across all its fields,** as the chart's label says. A
+  post with three fields counts all three.
+- **A document that both gains and loses a tag counts as losing one.** Removals are what an editor
+  checks.
+- **A document has no tags when none of its fields holds one.** A field left empty in a document
+  tagged elsewhere shows in that field's own "with no tags".
+
+**Decided (Andy) for the Staging Preview:** each row's document title links to the document and
+opens it in a pane to the right, as concept links do in Tree View. The rows carry each document's
+id for it.
+
+**Built (#262):**
+
+- **`core/autoTag/overview`, new:** `overviewOf(outcome, selection, thresholds, max)`, from the
+  run's whole selection, never one narrowed to the fields checked for staging (D47).
+  - **The parts of a field's tags after staging,** in the order the bars draw them (`PARTS`):
+    removed, kept, then new strong, good and next best. A new tag's strength is its score against
+    the thresholds the selection was made with. A field's minimum tag is always next best, since
+    it's there because the field had too few matches. Kept includes pinned tags.
+  - **The Tag overview:** new tags by strength, existing tags kept and removed, and documents
+    changed and with no tags. The changed count is exactly the documents staging writes.
+  - **Tags per document:** for each number of tags after staging, how many documents end with that
+    many, as unchanged, gaining or losing. It's indexed from 0 to the most any document holds; the
+    panel chooses the buckets, such as "6+".
+  - **Each field's summary,** by document type and field: totals and per-document averages of each
+    part, for the single-line bar; the average after staging; documents changed and left with no
+    tags; and the field's cap.
+  - **The Staging Preview's rows:** each document's parts, with the concept ids behind each, and
+    whether it changed.
+- **`fieldCap`** (`core/autoTag/selection`): the smaller of a field's own limit and the max. The
+  selection's limit and the overview's cap share it.
+- **`RunOutcome.types`:** each document's type. `narrowOutcome` reads it in place of a document
+  list, and the run holder no longer keeps one.
+- **`summarizeRun`** loses its counts and tiers, which the overview replaces. It keeps the
+  concepts no field picks, the documents on a minimum tag, and the recalibration figures.
+
+**Checked:**
+
+- **The gate:** 95 files and 1,209 tests. **`pass.ts --check`:** 0 searches, 73 of 73.
+- **The overview on `autotag`'s stored scores,** a read-only throwaway script, 0 searches, at D46's
+  default settings (min 1, max 4, all matches). The corpus's articles hold no tags, so nothing is
+  kept or removed:
+
+  | Thresholds | New: strong, good, next best | Tags per article | At the max of 4 |
+  |---|---|---|---|
+  | The held calibration's, 0.43 and 0.36 | 114, 118, 2 | 3.21 | 44 of 73 |
+  | D46's measured Strict, 0.478 and 0.406 | 70, 88, 5 | 2.23 | 15 of 73 |
+
+  Strict's 2.23 agrees with D46's 2.2. The held calibration's thresholds sit near D46's
+  Permissive, so until precision levels replace them the panel would open on looser matching than
+  its Strict default.
+
+**Left for the panel:**
+
+- **Document titles for the Preview.** A run doesn't read them: that changes the run-documents
+  query, a seam to decide with the Preview.
+- **Concept names on hover,** from the scheme's concepts.
+- **Step 1's "max N tags"** still reads `fieldLimit`; under D46 it's `fieldCap`.
 
 ## 4. A short plan of pieces after the first
 
