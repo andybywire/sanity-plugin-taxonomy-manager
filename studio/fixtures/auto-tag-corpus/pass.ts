@@ -51,7 +51,7 @@ import {
   withScores,
   type ConceptRecord,
 } from '../../../src/core/autoTag/records'
-import {assembleRun, planRun, type RunInput} from '../../../src/core/autoTag/run'
+import {assembleRun, planRun, selectRun, type RunInput} from '../../../src/core/autoTag/run'
 import {
   SCHEME_CONCEPTS_QUERY,
   runConceptsFrom,
@@ -379,8 +379,9 @@ async function checkAgainstEvidence() {
   const evidence = JSON.parse(readFileSync(EVIDENCE, 'utf8')) as {
     docs: {_id: string; tags: {concept: string; slot: string; score: number}[]}[]
   }
-  // The first pass tagged empty fields with every-field matches; existing tags don't come in.
-  const selection = outcome.selections.reevaluate['every-field']
+  // The first pass tagged empty fields with every-field matches, under the default rules and the
+  // held calibration; existing tags don't come in.
+  const selection = selectRun(outcome, withCalibration(input.rules, outcome.calibration))
   let same = 0
   const differences: string[] = []
   for (const doc of evidence.docs) {

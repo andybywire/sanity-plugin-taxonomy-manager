@@ -1,35 +1,19 @@
 /**
  * #### Run Summary
- * The counts a finished scheme run shows (D26, D30): what staging each
- * combination of the choices, existing tags and matches, would do, and what the
- * run says about the scheme. A run selects every combination from the same
- * searches; this reads them.
- *
- * What the run says about the scheme comes from re-evaluating with every
- * field, the defaults. The panel shows it in step 2, above the step 3 choices,
- * so it doesn't change with them.
+ * The counts a finished scheme run shows (D26, D30): what staging one
+ * selection from it would do, and what the run says about the scheme. A run
+ * selects on demand, under whatever the panel's controls set (#260); this
+ * reads one selection.
  *
  * Pure.
  */
 
-import {
-  recalibrationAdvice,
-  withCalibration,
-  type CurrentShares,
-  type RecalibrationAdvice,
-} from './calibration'
+import {recalibrationAdvice, type CurrentShares, type RecalibrationAdvice} from './calibration'
 import type {RunOutcome, RunSelection} from './run'
-import {
-  EXISTING_TAGS,
-  MATCHES,
-  type ExistingTags,
-  type FieldPlan,
-  type Matches,
-  type SelectionRules,
-} from './selection'
+import type {FieldPlan, SelectionRules} from './selection'
 import {strengthTier} from './strength'
 
-/** What staging one combination of the choices would do. */
+/** What staging one selection would do. */
 export type StagingCounts = {
   /** Tags the fields would gain. */
   tagsAdded: number
@@ -46,21 +30,20 @@ export type StagingCounts = {
 }
 
 export type RunSummary = {
-  /** What staging each combination would do, by existing tags, then matches. */
-  counts: Record<ExistingTags, Record<Matches, StagingCounts>>
+  /** What staging the selection would do. */
+  counts: StagingCounts
   /**
-   * The tags re-evaluating with every field would add, by strength on the
-   * run's own calibration (D6), and `minimum` for a field's minimum tag. Tags
-   * kept in place aren't counted, so these add up to that combination's
-   * `tagsAdded`.
+   * The tags the selection adds, by strength under the thresholds it was made
+   * with (D6), and `minimum` for a field's minimum tag. Tags kept in place
+   * aren't counted, so these add up to `counts.tagsAdded`.
    */
   tiers: {strong: number; good: number; minimum: number}
   /**
-   * Candidates no field picks, re-evaluating with every field, in the scheme's
-   * order. The concepts the run skipped aren't among them: they weren't scored.
+   * Candidates no field picks in the selection, in the scheme's order. The
+   * concepts the run skipped aren't among them: they weren't scored.
    */
   conceptsWithoutMatches: string[]
-  /** Documents with a field holding its minimum tag, re-evaluating with every field. */
+  /** Documents with a field holding its minimum tag. */
   documentsOnMinimum: string[]
   /**
    * The share of all pairs each held minimum catches now, and whether that
@@ -101,21 +84,24 @@ function counts(selection: RunSelection): StagingCounts {
 
 /**
  * #### Summarize Run
+ * @param selection - one selection from the run (`selectRun`)
  * @param context.candidates - the run's candidate concepts, in the scheme's
  *   order (`RunPlan.candidates`)
- * @param context.rules - the run's rules, before calibration
+ * @param context.rules - the run's rules, before calibration: their bands'
+ *   target shares drive the recalibration advice
+ * @param context.selectedWith - the rules the selection was made with, whose
+ *   bands' minimums set the tiers
  */
 export function summarizeRun(
   outcome: RunOutcome,
-  context: {candidates: readonly string[]; rules: SelectionRules},
+  selection: RunSelection,
+  context: {candidates: readonly string[]; rules: SelectionRules; selectedWith: SelectionRules},
 ): RunSummary {
-  const defaults = outcome.selections.reevaluate['every-field']
-  const rules = withCalibration(context.rules, outcome.calibration)
   const tiers = {strong: 0, good: 0, minimum: 0}
   const picked = new Set<string>()
   const documentsOnMinimum: string[] = []
 
-  for (const [doc, fields] of fieldsOf(defaults)) {
+  for (const [doc, fields] of fieldsOf(selection)) {
     let onMinimum = false
     for (const field of fields) {
       for (const tag of field.tags) {
@@ -125,7 +111,7 @@ export function summarizeRun(
         if (tag.status !== 'added') continue
         if (kind === 'minimum') tiers.minimum += 1
         else {
-          const tier = strengthTier(tag.score, rules)
+          const tier = strengthTier(tag.score, context.selectedWith)
           if (tier) tiers[tier] += 1
         }
       }
@@ -135,14 +121,7 @@ export function summarizeRun(
 
   const skipped = new Set(outcome.skipped)
   return {
-    counts: Object.fromEntries(
-      EXISTING_TAGS.map((existingTags) => [
-        existingTags,
-        Object.fromEntries(
-          MATCHES.map((matches) => [matches, counts(outcome.selections[existingTags][matches])]),
-        ),
-      ]),
-    ) as RunSummary['counts'],
+    counts: counts(selection),
     tiers,
     conceptsWithoutMatches: context.candidates.filter((c) => !picked.has(c) && !skipped.has(c)),
     documentsOnMinimum,

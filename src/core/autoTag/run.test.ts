@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 
-import type {Calibration} from './calibration'
+import {withCalibration, type Calibration} from './calibration'
 import {conceptFingerprint} from './fingerprint'
 import {emptyConceptRecord, withMark, withScores, type ConceptRecord} from './records'
 import {
@@ -10,6 +10,7 @@ import {
   firstSearches,
   narrowOutcome,
   planRun,
+  selectRun,
   shortlistSearches,
   type RunConcept,
   type RunDocument,
@@ -18,6 +19,12 @@ import {
 } from './run'
 import type {ForwardScores} from './search'
 import {DEFAULT_SELECTION_RULES, EXISTING_TAGS, MATCHES, type FieldPlan} from './selection'
+import {
+  calibratedThresholds,
+  DEFAULT_SELECTION_SETTINGS,
+  selectWithSettings,
+  settingsRules,
+} from './settings'
 
 /** A leaf concept, with a definition so its query text is more than its label. */
 const concept = (id: string, over: Partial<RunConcept> = {}): RunConcept => ({
@@ -400,9 +407,13 @@ const results = (byConcept: Record<string, [number, Record<string, number>]>) =>
 const assemble = (run: RunInput, forward: Record<string, [number, Record<string, number>]>) =>
   assembleRun({...run, now: 't1'}, planRun(run), results(forward))
 
-/** A field's plan under the default choices: re-evaluate, every field. */
+/** The run's selection under its own calibration and the default choices: re-evaluate, every field. */
+const selected = (outcome: RunOutcome) =>
+  selectRun(outcome, withCalibration(DEFAULT_SELECTION_RULES, outcome.calibration))
+
+/** A field's plan under the default choices. */
 const planned = (outcome: RunOutcome, document: string, field = 'topics'): FieldPlan | undefined =>
-  outcome.selections.reevaluate['every-field'].get(document)?.get(field)
+  selected(outcome).get(document)?.get(field)
 
 describe('assembleRun', () => {
   it('calibrates a full pass from its own matrix, and plans every field from it', () => {
@@ -481,8 +492,8 @@ describe('assembleRun', () => {
     ).toBe(false)
   })
 
-  // D30: both staging choices are made after the run, from the same scores.
-  it('selects every field under each combination of the staging choices', () => {
+  // D30, #260: the staging choices are made after the run, each selection on demand from its scores.
+  it('selects on demand under any choices, from the same outcome', () => {
     // On the held floor of 5 with self-matches of 9: a is strong on d1 (0.75),
     // good on d2 (0.5) and weak on d3 (0.15); b and c are weak everywhere.
     // d1 holds c, and has room for one tag.
@@ -502,7 +513,11 @@ describe('assembleRun', () => {
     const outcome = assembleRun({...run, now: 't1'}, planRun(run), {forward: new Map()})
     const table = EXISTING_TAGS.flatMap((existingTags) =>
       MATCHES.map((matches) => {
-        const selection = outcome.selections[existingTags][matches]
+        const selection = selectRun(
+          outcome,
+          withCalibration(DEFAULT_SELECTION_RULES, outcome.calibration),
+          {existingTags, matches},
+        )
         const tags = (d: string) =>
           (selection.get(d)?.get('topics')?.tags ?? []).map((t) => t.concept).join(',')
         return `${existingTags} ${matches}: d1 ${tags('d1')}; d2 ${tags('d2')}; d3 ${tags('d3')}`
@@ -623,7 +638,7 @@ describe('concepts shared by several schemes', () => {
   })
 })
 
-// #253, D41: a run covers every field it can tag; staging and its counts work on the fields chosen.
+// #253, D41: a run covers every field it can tag; staging works on the fields chosen.
 describe('narrowOutcome', () => {
   const both = (id: string): RunDocument =>
     doc(id, {
@@ -640,9 +655,9 @@ describe('narrowOutcome', () => {
     c: [9, {d1: 5.2, d2: 5.4, p1: 5.3}],
   })
   const fieldsIn = (narrowed: RunOutcome) =>
-    [...narrowed.selections.reevaluate['every-field']].map(([d, plans]) => [d, [...plans.keys()]])
+    [...narrowed.fields].map(([d, fields]) => [d, [...fields.keys()]])
 
-  it('keeps only the chosen fields, on the chosen document types, under every combination', () => {
+  it('keeps only the chosen fields, on the chosen document types', () => {
     const narrowed = narrowOutcome(outcome, run.documents, [
       {documentType: 'article', field: 'primary'},
     ])
@@ -650,7 +665,16 @@ describe('narrowOutcome', () => {
       ['d1', ['primary']],
       ['d2', ['primary']],
     ])
-    expect([...narrowed.selections.keep.strong.keys()]).toEqual(['d1', 'd2'])
+  })
+
+  it('selects only the chosen fields, as the whole outcome selects them', () => {
+    const narrowed = narrowOutcome(outcome, run.documents, [
+      {documentType: 'article', field: 'primary'},
+    ])
+    const whole = selected(outcome)
+    expect([...selected(narrowed)]).toEqual(
+      ['d1', 'd2'].map((d) => [d, new Map([['primary', whole.get(d)?.get('primary')]])]),
+    )
   })
 
   it('matches a field by its document type too, and drops documents left with none', () => {
@@ -659,8 +683,8 @@ describe('narrowOutcome', () => {
     ])
     expect(fieldsIn(narrowed)).toEqual([['p1', ['themes']]])
     expect(
-      narrowOutcome(outcome, run.documents, [{documentType: 'post', field: 'topics'}]),
-    ).toMatchObject({selections: {reevaluate: {'every-field': new Map()}}})
+      narrowOutcome(outcome, run.documents, [{documentType: 'post', field: 'topics'}]).fields,
+    ).toEqual(new Map())
   })
 
   it('leaves what the run measured, and its record writes, as they were', () => {
@@ -668,6 +692,7 @@ describe('narrowOutcome', () => {
     expect(narrowed.calibration).toBe(outcome.calibration)
     expect(narrowed.currentShares).toBe(outcome.currentShares)
     expect(narrowed.mutations).toBe(outcome.mutations)
+    expect(narrowed.context).toBe(outcome.context)
   })
 })
 
@@ -739,6 +764,91 @@ describe('existing tags outside the best twelve', () => {
     const documents = [holding(['group']), ...others]
     const ran = assemble(input({concepts: [...ks, GROUP], documents}), results(documents))
     expect(ran.unweighed).toEqual([])
+  })
+
+  // #260: a run holds what its records keep, so selecting from it is selecting from stored scores.
+  it("holds each field's candidates as the records keep them: the best twelve and existing tags", () => {
+    const candidatesOf = (existing: string[]) => {
+      const documents = [holding(existing), ...others]
+      const ran = assemble(input({concepts: ks, documents}), results(documents))
+      return ran.fields
+        .get('d1')
+        ?.get('topics')
+        ?.candidates.map((c) => c.concept)
+    }
+    const best = ks.slice(0, 12).map((k) => k.id)
+    expect(candidatesOf([])).toEqual(best)
+    expect(candidatesOf(['k13'])).toEqual([...best, 'k13'])
+  })
+
+  it('selects what a rebuild from stored scores would, though the run searched every concept', () => {
+    // d1's best twelve are all blocked on its field, so only its thirteenth, k13, is left to it.
+    const blocked = new Map(
+      ks.slice(0, 12).map((k) => [
+        k.id,
+        withMark(emptyConceptRecord(k.id), {
+          doc: 'd1',
+          field: 'topics',
+          kind: 'excluded',
+          at: 't',
+        }),
+      ]),
+    )
+    const documents = [holding([]), ...others]
+    const run = input({concepts: ks, documents, records: [...blocked.values()]})
+    const ran = assemble(run, results(documents))
+    // The records keep d1's best twelve, all blocked: a rebuild has nothing to give it, nor the run.
+    const marked = written(ran).map((r) => ({...r, marks: blocked.get(r.concept)?.marks ?? []}))
+    const held = {...run, records: marked, calibration: ran.calibration}
+    const rebuilt = assembleRun({...held, now: 't2'}, planRun(held), {forward: new Map()})
+    expect(tagsOf(rebuilt)).toEqual({tags: [], removed: []})
+    expect(tagsOf(ran)).toEqual({tags: [], removed: []})
+  })
+})
+
+// #260, D46: a run selects on demand, under whatever the panel's controls set.
+describe('selectRun', () => {
+  // On the held floor of 5 with self-matches of 9: a scores 0.75 on d1, b 0.25 and c 0.125.
+  const run = input({calibration: HELD, records: currentRecords()})
+  const outcome = assembleRun({...run, now: 't1'}, planRun(run), {forward: new Map()})
+  const tags = (selection: ReturnType<typeof selectRun>, d: string) =>
+    selection
+      .get(d)
+      ?.get('topics')
+      ?.tags.map((t) => t.concept)
+
+  it('selects under the rules and options it is given', () => {
+    const rules = withCalibration(DEFAULT_SELECTION_RULES, HELD)
+    expect(tags(selectRun(outcome, rules), 'd1')).toEqual(['a'])
+    expect(tags(selectRun(outcome, {...rules, minimum: 2}), 'd1')).toEqual(['a', 'b'])
+    expect(
+      tags(selectRun(outcome, rules, {existingTags: 'reevaluate', matches: 'strong'}), 'd2'),
+    ).toEqual(['b'])
+  })
+
+  it("selects under D46's settings, with the held calibration's thresholds", () => {
+    const {rules, options} = settingsRules(DEFAULT_SELECTION_RULES, calibratedThresholds(HELD), {
+      ...DEFAULT_SELECTION_SETTINGS,
+      min: 3,
+      max: 3,
+    })
+    expect(tags(selectRun(outcome, rules, options), 'd1')).toEqual(['a', 'b', 'c'])
+    expect(tags(selectRun(outcome, rules, {...options, matches: 'strong'}), 'd1')).toEqual(['a'])
+  })
+
+  it('selects under the settings in one step, as the panel and staging both do', () => {
+    const settings = {...DEFAULT_SELECTION_SETTINGS, min: 3, max: 3}
+    const thresholds = calibratedThresholds(HELD)
+    const {rules, options} = settingsRules(DEFAULT_SELECTION_RULES, thresholds, settings)
+    expect(selectWithSettings(outcome, DEFAULT_SELECTION_RULES, thresholds, settings)).toEqual(
+      selectRun(outcome, rules, options),
+    )
+  })
+
+  it('refuses rules that have problems, even with nothing to select', () => {
+    const none = narrowOutcome(outcome, run.documents, [])
+    const bad = {...DEFAULT_SELECTION_RULES, minimum: 3, max: 2}
+    expect(() => selectRun(none, bad)).toThrow(/minimum-exceeds-max/)
   })
 })
 

@@ -16,7 +16,8 @@ import {getCliClient} from 'sanity/cli'
 import {DEFAULT_SEARCH_CAP} from '../../../src/core/autoTag/config'
 import {parseEmbeddingsSettings} from '../../../src/core/autoTag/coverage'
 import {recordId, type ConceptRecord} from '../../../src/core/autoTag/records'
-import {assembleRun, planRun, type RunInput} from '../../../src/core/autoTag/run'
+import {withCalibration} from '../../../src/core/autoTag/calibration'
+import {assembleRun, planRun, selectRun, type RunInput} from '../../../src/core/autoTag/run'
 import {
   SCHEME_CONCEPTS_QUERY,
   runConceptsFrom,
@@ -119,7 +120,7 @@ if (plan.mode !== 'none') {
   process.exit(1)
 }
 const outcome = assembleRun({...input, now: new Date().toISOString()}, plan, {forward: new Map()})
-const allChanges = tagChanges(outcome.selections.reevaluate['every-field'])
+const allChanges = tagChanges(selectRun(outcome, withCalibration(input.rules, outcome.calibration)))
 console.log(`All matches would change ${allChanges.length} of ${documents.length} articles.`)
 const changes: DocumentChange[] = allChanges.slice(0, 3)
 if (changes.length === 0) {
