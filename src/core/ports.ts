@@ -2,6 +2,7 @@ import type {Coverage, EmbeddingsSettings} from './autoTag/readiness'
 import type {RecordMutation} from './autoTag/recordWrites'
 import type {ConceptRecord, SchemeRecord} from './autoTag/records'
 import type {ReleaseState} from './autoTag/staged'
+import type {ReleaseSupport} from './autoTag/target'
 import type {RunConcept, RunDocument} from './autoTag/run'
 import type {RunFieldSpec} from './autoTag/runQueries'
 import type {DocumentChange} from './autoTag/stage'
@@ -61,6 +62,14 @@ export interface TaxonomyDataPort {
    * read, for a role that may not read the project's settings (D17).
    */
   useEmbeddingsSettings(): EmbeddingsSettingsResult
+  /**
+   * Whether the project and workspace allow releases, read once: the
+   * project's `/features` list and the workspace's `releases` option (#270).
+   * Staging goes to a release where they do, and to drafts otherwise
+   * (`core/autoTag/target`). Never throws: a list that can't be read is
+   * `null`.
+   */
+  useReleaseSupport(): ReleaseSupportResult
   /**
    * Which of the given document types the embeddings projection names, read
    * once, with one ordinary query and no semantic search
@@ -221,6 +230,9 @@ export type ConceptSearchResult = {
    */
   broaderRefs?: string[]
 }
+
+/** What {@link TaxonomyDataPort.useReleaseSupport} answers. */
+export type ReleaseSupportResult = ReleaseSupport & {loading: boolean}
 
 /** What {@link TaxonomyDataPort.useEmbeddingsSettings} answers. */
 export type EmbeddingsSettingsResult = {

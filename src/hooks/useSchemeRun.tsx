@@ -45,6 +45,8 @@ const IDLE: SchemeRunState = {status: 'idle'}
  *   one scheme spends at a time (D33).
  * - **`canPrepare`** is false while this scheme itself is searching or
  *   staging.
+ * - **`staging`** says where runs are staged: a release where releases are
+ *   available, drafts otherwise (#270); `null` while that's being read.
  *
  * @param perspective - which version of each concept and document is read and
  *   scored
@@ -67,6 +69,7 @@ export function useSchemeRun({
   const {
     runs,
     spending,
+    staging,
     canPrepare,
     prepare: prepareRun,
     start: startRun,
@@ -93,6 +96,7 @@ export function useSchemeRun({
   return {
     state: held?.state ?? IDLE,
     busy,
+    staging,
     canPrepare: canPrepare && !own,
     prepare,
     start,

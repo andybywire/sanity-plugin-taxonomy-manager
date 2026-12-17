@@ -37,6 +37,7 @@ import {
 } from '../core/autoTag/settings'
 import {tagChanges} from '../core/autoTag/stage'
 import {stagedStatus, type OpenStaged} from '../core/autoTag/staged'
+import {stagingTarget, type StagingTarget} from '../core/autoTag/target'
 import type {StageResult, TaxonomyPerspective} from '../core/ports'
 import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
 
@@ -156,6 +157,12 @@ export type SchemeRunHolder = {
    */
   settings: EmbeddingsSettings | null
   settingsLoading: boolean
+  /**
+   * Where runs are staged (#270): a release where the project has Content
+   * Releases and the workspace allows them, drafts otherwise. `null` while
+   * that's being read.
+   */
+  staging: StagingTarget | null
   /** Auto Tag is on and the embeddings settings have been read. */
   canPrepare: boolean
   prepare: (
@@ -243,6 +250,8 @@ export function SchemeRunProvider({
   const port = useTaxonomyDataPort()
   const toast = useToast()
   const {settings, loading} = port.useEmbeddingsSettings()
+  const releaseSupport = port.useReleaseSupport()
+  const staging = releaseSupport.loading ? null : stagingTarget(releaseSupport)
   const readSchemeConcepts = port.useReadSchemeConcepts()
   const readRunDocuments = port.useReadRunDocuments()
   const readRecords = port.useReadRecords()
@@ -694,6 +703,7 @@ export function SchemeRunProvider({
       autoTag,
       settings,
       settingsLoading: loading,
+      staging,
       canPrepare,
       prepare,
       start,
@@ -708,6 +718,7 @@ export function SchemeRunProvider({
       autoTag,
       settings,
       loading,
+      staging,
       canPrepare,
       prepare,
       start,

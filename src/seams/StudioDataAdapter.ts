@@ -1,7 +1,13 @@
 import {DocumentId, isVersionId} from '@sanity/id-utils'
 import {nanoid} from 'nanoid'
 import {useCallback, useEffect, useMemo, useState} from 'react'
-import {type ListenQueryOptions, useClient, useCurrentUser, useDocumentStore} from 'sanity'
+import {
+  type ListenQueryOptions,
+  useClient,
+  useCurrentUser,
+  useDocumentStore,
+  useWorkspace,
+} from 'sanity'
 import {useListeningQuery} from 'sanity-plugin-utils'
 
 import type {
@@ -18,6 +24,7 @@ import type {
   ChunkSearchParams,
   EmbeddingsSettingsResult,
   ForwardSearchParams,
+  ReleaseSupportResult,
   ReadRecordsParams,
   ReadRunDocumentsParams,
   ReadSchemeConceptsParams,
@@ -30,6 +37,7 @@ import type {
 import {documentCountsFrom, documentCountsQuery} from '../core/autoTag/counts'
 import {coverageFromResult, coverageQuery, parseEmbeddingsSettings} from '../core/autoTag/coverage'
 import type {Coverage, EmbeddingsSettings} from '../core/autoTag/readiness'
+import {parseFeatures} from '../core/autoTag/target'
 import type {RecordMutation} from '../core/autoTag/recordWrites'
 import {recordId, type ConceptRecord, type SchemeRecord} from '../core/autoTag/records'
 import {
@@ -447,6 +455,38 @@ function useEmbeddingsSettings(): EmbeddingsSettingsResult {
   return {settings: current?.settings ?? null, loading: current === null}
 }
 
+/**
+ * Whether releases are available (#270): the project's `/features` list, as
+ * Studio reads it, and the workspace's `releases.enabled`, true unless it's
+ * set false. One request per project; a refusal or a timeout answers `null`.
+ */
+function useReleaseSupport(): ReleaseSupportResult {
+  const client = useClient({apiVersion: MUTATION_API_VERSION})
+  const {releases} = useWorkspace()
+  const releasesEnabled = releases?.enabled !== false
+  const {projectId} = client.config()
+  const [answer, setAnswer] = useState<{
+    projectId: string | undefined
+    features: string[] | null
+  } | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    client
+      .request({uri: '/features', tag: 'features'})
+      .then((raw: unknown) => {
+        if (!cancelled) setAnswer({projectId, features: parseFeatures(raw)})
+      })
+      .catch(() => {
+        if (!cancelled) setAnswer({projectId, features: null})
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [client, projectId])
+  const current = answer?.projectId === projectId ? answer : null
+  return {features: current?.features ?? null, releasesEnabled, loading: current === null}
+}
+
 const NO_COVERAGE: ReadonlyMap<string, Coverage> = new Map()
 
 /**
@@ -752,6 +792,7 @@ export const studioDataAdapter: TaxonomyDataPort = {
   useWatchConceptUsage,
   useApplyConceptPlan,
   useEmbeddingsSettings,
+  useReleaseSupport,
   useTypeCoverage,
   useForwardSearch,
   useChunkSearch,

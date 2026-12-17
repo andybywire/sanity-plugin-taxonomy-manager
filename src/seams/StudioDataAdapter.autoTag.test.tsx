@@ -8,13 +8,14 @@ import {beforeEach, describe, expect, it, vi} from 'vitest'
  */
 const mocks = vi.hoisted(() => {
   const client = {
-    config: () => ({dataset: 'autotag'}),
+    config: () => ({dataset: 'autotag', projectId: 'p1'}),
     request: vi.fn(),
     fetch: vi.fn(),
     mutate: vi.fn(),
   }
   const user = {id: 'u1', name: 'Editor', email: 'editor@example.com', roles: []}
-  return {client, user}
+  const workspace: {releases?: {enabled?: boolean}} = {}
+  return {client, user, workspace}
 })
 
 vi.mock('sanity-plugin-utils', () => ({useListeningQuery: vi.fn()}))
@@ -22,6 +23,7 @@ vi.mock('sanity', () => ({
   useClient: () => mocks.client,
   useCurrentUser: () => mocks.user,
   useDocumentStore: () => ({}),
+  useWorkspace: () => mocks.workspace,
 }))
 
 import {studioDataAdapter} from './StudioDataAdapter'
@@ -30,6 +32,7 @@ const PROJECTION = '{ _type == "skosConcept" => { prefLabel }, _type == "article
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mocks.workspace.releases = undefined
 })
 
 describe('StudioDataAdapter — embeddings settings', () => {
@@ -57,6 +60,40 @@ describe('StudioDataAdapter — embeddings settings', () => {
 
     await waitFor(() => expect(result.current.loading).toBe(false))
     expect(result.current.settings).toBeNull()
+  })
+})
+
+// #270: Studio's own check for releases, read once.
+describe('StudioDataAdapter — release support', () => {
+  it("reads the project's features, and the workspace's releases option", async () => {
+    mocks.client.request.mockResolvedValue(['contentReleases', 'sanityTasks'])
+    const {result} = renderHook(() => studioDataAdapter.useReleaseSupport())
+
+    expect(result.current.loading).toBe(true)
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(mocks.client.request).toHaveBeenCalledWith({uri: '/features', tag: 'features'})
+    expect(result.current).toEqual({
+      features: ['contentReleases', 'sanityTasks'],
+      releasesEnabled: true,
+      loading: false,
+    })
+  })
+
+  it('reads a workspace that turned releases off', async () => {
+    mocks.workspace.releases = {enabled: false}
+    mocks.client.request.mockResolvedValue(['contentReleases'])
+    const {result} = renderHook(() => studioDataAdapter.useReleaseSupport())
+
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.releasesEnabled).toBe(false)
+  })
+
+  it('answers no features when the list is refused, never throwing', async () => {
+    mocks.client.request.mockRejectedValue(new Error('Timed out'))
+    const {result} = renderHook(() => studioDataAdapter.useReleaseSupport())
+
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.features).toBeNull()
   })
 })
 

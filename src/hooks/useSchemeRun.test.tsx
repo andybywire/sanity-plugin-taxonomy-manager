@@ -254,6 +254,16 @@ describe('useSchemeRun', () => {
     expect(written.some((m) => 'patch' in m && m.patch.set?.floors !== undefined)).toBe(true)
   })
 
+  // #270: a release where the project has Content Releases, drafts otherwise.
+  it('says where it stages: a release where releases are available, drafts otherwise', () => {
+    const at = (releaseSupport: FakeDataPortConfig['releaseSupport']) =>
+      renderRun(createFakeDataPort(corpus({releaseSupport}))).result.current.staging
+    expect(at({features: ['contentReleases'], releasesEnabled: true})).toBe('release')
+    expect(at({features: ['singleDocRelease'], releasesEnabled: true})).toBe('drafts')
+    expect(at({features: ['contentReleases'], releasesEnabled: false})).toBe('drafts')
+    expect(at(null)).toBeNull()
+  })
+
   // #267, D12, D46: the panel opens on the settings last staged under; their thresholds are held.
   it('reads the settings last staged under, and holds their thresholds at their level', async () => {
     const held = current()

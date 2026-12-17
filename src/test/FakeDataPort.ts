@@ -5,6 +5,7 @@ import type {RunConcept, RunDocument} from '../core/autoTag/run'
 import type {ForwardScores} from '../core/autoTag/search'
 import type {ChunkScore} from '../core/autoTag/shortlist'
 import type {ReleaseState} from '../core/autoTag/staged'
+import type {ReleaseSupport} from '../core/autoTag/target'
 import type {
   ConceptPlan,
   ConceptSearchParams,
@@ -16,6 +17,7 @@ import type {
   ConceptVersionsParams,
   CountDocumentsParams,
   EmbeddingsSettingsResult,
+  ReleaseSupportResult,
   ForwardSearchParams,
   ReadRecordsParams,
   ReadRunDocumentsParams,
@@ -57,6 +59,11 @@ export interface FakeDataPortConfig {
    * yet"; `null` for settings that couldn't be read.
    */
   embeddingsSettings?: EmbeddingsSettings | null
+  /**
+   * Whether releases are available (#270). Left out, they are, as the staging
+   * tests assume; `null` stands for "not loaded yet".
+   */
+  releaseSupport?: ReleaseSupport | null
   /** Each type's coverage. `undefined` stands for "not loaded yet". */
   coverage?: Record<string, Coverage>
   /**
@@ -148,6 +155,13 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     config.embeddingsSettings === undefined
       ? {settings: null, loading: true}
       : {settings: config.embeddingsSettings, loading: false}
+  const releaseSupportResult: ReleaseSupportResult =
+    config.releaseSupport === null
+      ? {features: null, releasesEnabled: true, loading: true}
+      : {
+          ...(config.releaseSupport ?? {features: ['contentReleases'], releasesEnabled: true}),
+          loading: false,
+        }
   const coverageResult: TypeCoverageResult = config.coverage
     ? {coverage: new Map(Object.entries(config.coverage)), loading: false}
     : {coverage: null, loading: true}
@@ -261,6 +275,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     useSearchConcepts: () => search,
     useApplyConceptPlan: () => apply,
     useEmbeddingsSettings: () => settingsResult,
+    useReleaseSupport: () => releaseSupportResult,
     useTypeCoverage: (params: TypeCoverageParams) => {
       fake.lastCoverageParams = params
       return coverageResult
