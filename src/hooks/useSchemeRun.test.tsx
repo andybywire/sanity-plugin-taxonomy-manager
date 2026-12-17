@@ -20,9 +20,9 @@ import {lastRunWrite, stagedClear, stagedWrite} from '../core/autoTag/recordWrit
 import {tagChanges} from '../core/autoTag/stage'
 import {DEFAULT_SELECTION_RULES} from '../core/autoTag/selection'
 import {
-  calibratedThresholds,
   DEFAULT_SELECTION_SETTINGS,
   selectWithSettings,
+  thresholdsFor,
   type SelectionSettings,
 } from '../core/autoTag/settings'
 import {summarizeRun} from '../core/autoTag/summary'
@@ -38,17 +38,17 @@ import {UiProviders} from '../test/renderWithUi'
 
 import {useSchemeRun, type SchemeRunChoices, type SchemeRunState} from './useSchemeRun'
 
-/** D46's default settings, under the run's own calibration. */
+/** D46's default settings, at their precision level's thresholds over the run. */
 const DEFAULTS = {settings: DEFAULT_SELECTION_SETTINGS}
 
 type Done = Extract<SchemeRunState, {status: 'done'}>
 
-/** A finished run's selection under `settings`, with its calibration's thresholds, as staging makes it. */
+/** A finished run's selection under `settings`, at their level's thresholds, as staging makes it. */
 const selected = (state: Done, settings: SelectionSettings = DEFAULT_SELECTION_SETTINGS) =>
   selectWithSettings(
     state.outcome,
     state.rules,
-    calibratedThresholds(state.outcome.calibration),
+    thresholdsFor(state.outcome, settings.precision),
     settings,
   )
 
@@ -291,7 +291,7 @@ describe('useSchemeRun', () => {
     const {state} = result.current
     if (state.status !== 'done') throw new Error(state.status)
     expect(state.rules).toEqual(DEFAULT_SELECTION_RULES)
-    const thresholds = calibratedThresholds(state.outcome.calibration)
+    const thresholds = thresholdsFor(state.outcome, DEFAULT_SELECTION_SETTINGS.precision)
     const overview = (matches: SelectionSettings['matches']) => {
       const settings = {...DEFAULT_SELECTION_SETTINGS, matches}
       return overviewOf(state.outcome, selected(state, settings), thresholds, settings.max)
@@ -884,8 +884,8 @@ describe('applying a run (D7, D27, D30)', () => {
     expect(await screen.findByText('These settings change no documents.')).toBeInTheDocument()
   })
 
-  // #260: the panel passes the thresholds it shows, so what's staged is what it showed.
-  it('stages under the thresholds given, and records them', async () => {
+  // #260, #264: the panel passes the thresholds it shows, so what's staged is what it showed.
+  it("stages under the thresholds given, or else the level's, and records them", async () => {
     // On the held floor of 5, a scores 0.75 on d1 and b 0.75 on d2: nothing reaches 0.8.
     const fake = createFakeDataPort(corpus({records: current()}))
     const {p} = await finishedRun(fake)
@@ -895,10 +895,14 @@ describe('applying a run (D7, D27, D30)', () => {
     expect(fake.stagings).toEqual([])
     expect(p.read().state).toMatchObject({applied: {settings, thresholds, release: null}})
 
+    // Strict over d1's and d2's best matches, 0.75 each: strong 0.75, and good 85% of it.
     await act(() => p.read().apply({settings, release: {title: 'AutoTag'}}))
     expect(fake.stagings).toHaveLength(1)
     expect(p.read().state).toMatchObject({
-      applied: {thresholds: calibratedThresholds(HELD), release: expect.any(String) as string},
+      applied: {
+        thresholds: {strong: 0.75, good: 0.75 * 0.85},
+        release: expect.any(String) as string,
+      },
     })
   })
 

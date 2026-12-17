@@ -14,6 +14,7 @@ export type {
   AppliedResult,
   ExistingTags,
   Matches,
+  Precision,
   SchemeRunChoices,
   SchemeRunState,
   SelectionSettings,

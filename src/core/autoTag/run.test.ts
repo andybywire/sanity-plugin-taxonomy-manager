@@ -24,6 +24,7 @@ import {
   DEFAULT_SELECTION_SETTINGS,
   selectWithSettings,
   settingsRules,
+  thresholdsFor,
 } from './settings'
 
 /** A leaf concept, with a definition so its query text is more than its label. */
@@ -698,6 +699,7 @@ describe('narrowOutcome', () => {
     expect(narrowed.mutations).toBe(outcome.mutations)
     expect(narrowed.context).toBe(outcome.context)
     expect(narrowed.types).toBe(outcome.types)
+    expect(narrowed.best).toBe(outcome.best)
   })
 })
 
@@ -841,6 +843,14 @@ describe('selectRun', () => {
     expect(tags(selectRun(outcome, rules, {...options, matches: 'strong'}), 'd1')).toEqual(['a'])
   })
 
+  // #264: d1's and d2's best matches both score 0.75, above the held calibration's 0.54 and 0.45.
+  it("works out a level's thresholds from the run's best matches, floored by the held calibration", () => {
+    expect(thresholdsFor(outcome, 'strict')).toEqual({strong: 0.75, good: 0.75 * 0.85})
+    // A best match of 0.3 is raised to the strong floor, 0.54, and good is 85% of that.
+    const floored = {...outcome, best: new Map([['d1', 0.3]])}
+    expect(thresholdsFor(floored, 'strict')).toEqual({strong: 0.54, good: 0.54 * 0.85})
+  })
+
   it('selects under the settings in one step, as the panel and staging both do', () => {
     const settings = {...DEFAULT_SELECTION_SETTINGS, min: 3, max: 3}
     const thresholds = calibratedThresholds(HELD)
@@ -882,5 +892,13 @@ describe('a branch-filtered field', () => {
 
   it('leaves the other fields to every candidate', () => {
     expect(planned(outcome, 'd1', 'topics')?.tags.map((t) => t.concept)).toContain('o')
+  })
+
+  // #264: precision levels read each document's best match, scheme-wide.
+  it("carries each document's best match across every candidate, whatever its fields take", () => {
+    // The pass's floor is 5.2, its lowest score; o is each document's best, outside the branch.
+    expect([...outcome.best.keys()]).toEqual(['d1', 'd2'])
+    expect(outcome.best.get('d1')).toBeCloseTo((8.5 - 5.2) / (9 - 5.2), 10)
+    expect(outcome.best.get('d2')).toBeCloseTo((5.4 - 5.2) / (9 - 5.2), 10)
   })
 })

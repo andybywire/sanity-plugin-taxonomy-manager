@@ -78,6 +78,7 @@ const outcome: RunOutcome = {
   fields: new Map(),
   context: {broaderOf: new Map()},
   types: new Map(),
+  best: new Map(),
   mutations: [],
   skipped: ['e'],
   unweighed: [],

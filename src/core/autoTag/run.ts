@@ -514,6 +514,12 @@ export type RunOutcome = {
   context: SelectionContext
   /** Each document's type, by published id, for narrowing and counting by field (#262). */
   types: Map<string, string>
+  /**
+   * Each document's best match on the anchored scale, across every candidate
+   * the run scored, by published id (#264): what precision levels set the
+   * thresholds from. A document with no score isn't listed.
+   */
+  best: Map<string, number>
   /** The record writes, for `useWriteRecords`. Empty when nothing was searched. */
   mutations: RecordMutation[]
   /** Candidates left out for lack of a self-match, as a concept not yet embedded is. */
@@ -603,6 +609,7 @@ export function assembleRun(
   // every score the run has, for the shares; each field, only what the records keep (#260).
   const pools = new Map<string, Candidate[]>()
   const fields: RunFields = new Map()
+  const best = new Map<string, number>()
   // What each document's records keep: its best concepts, and its existing tags, so that
   // re-evaluating weighs them the same from stored scores as here (#254).
   const retained = new Map<string, Set<string>>()
@@ -632,6 +639,7 @@ export function assembleRun(
     }
     retained.set(document.id, keep)
     pools.set(document.id, pool)
+    if (ranked.length > 0) best.set(document.id, ranked[0].score)
     // Selected from what the records keep, a run picks what a rebuild from them would (#260).
     const candidates = pool.filter((c) => keep.has(c.concept))
     fields.set(
@@ -692,6 +700,7 @@ export function assembleRun(
     fields,
     context: {broaderOf},
     types: new Map(input.documents.map((d) => [d.id, d.type])),
+    best,
     mutations,
     skipped,
     unweighed,

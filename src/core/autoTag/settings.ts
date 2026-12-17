@@ -1,8 +1,9 @@
 /**
  * #### Selection Settings
  * The panel's Matching Behavior controls (D46 in `session-1-decisions.md`), as
- * selection takes them: existing tags, the matches option, and a min and max
- * tag count per field, with the strong and good thresholds they apply.
+ * selection takes them: the precision level, existing tags, the matches
+ * option, and a min and max tag count per field, with the strong and good
+ * thresholds they apply.
  *
  * A field fills with strong matches first, then good ones while it's under the
  * max, then, under `every-field` alone, next best ones up to the min. The
@@ -15,9 +16,16 @@
  * time a control changes.
  *
  * **The thresholds are kept apart from the settings.** The settings are what
- * the user chooses; the thresholds are worked out, and held (D12). Until
- * precision levels set them (D41, D46), they come from the held calibration
- * ({@link calibratedThresholds}).
+ * the user chooses; the thresholds are worked out from the precision level
+ * ({@link levelThresholds}, #264), and held (D12).
+ *
+ * **A precision level sets the share of documents that land a strong match**
+ * (D41): strong is the best match that share of documents reach, and good is
+ * 85% of strong (D46). Each is kept from falling below a floor, a score enough
+ * of all concept–document pairs reach that it's out of chance territory. Until
+ * floors are measured and held, the held calibration's minimums serve as them
+ * ({@link calibratedThresholds}): shares of all pairs too, at 15% and 5%
+ * rather than D41's 20% and 8%, so a little stricter.
  *
  * Pure.
  */
@@ -29,8 +37,38 @@ import type {ExistingTags, Matches, SelectionOptions, SelectionRules} from './se
 /** The strong and good thresholds, on the anchored scale. */
 export type Thresholds = {strong: number; good: number}
 
-/** What the panel's controls set, besides the precision level (D46). */
+/**
+ * How precisely concepts must match to count as strong (D41, D46): from
+ * `rigorous`, where only the closest matches do, to `permissive`.
+ */
+export type Precision = 'rigorous' | 'strict' | 'acceptable' | 'permissive'
+
+/** Every precision level, in the panel's order. */
+export const PRECISIONS: readonly Precision[] = Object.freeze([
+  'rigorous',
+  'strict',
+  'acceptable',
+  'permissive',
+])
+
+/** The share of documents each level lets land a strong match. */
+export const PRECISION_SHARES: Readonly<Record<Precision, number>> = Object.freeze({
+  rigorous: 1 / 2,
+  strict: 2 / 3,
+  acceptable: 4 / 5,
+  permissive: 9 / 10,
+})
+
+/**
+ * Good matches start at this share of the strong threshold (D46). Andy found
+ * D41's rule, good from each document's third-best match, arbitrary; 85% gave
+ * a good band of about 0.07 at every level on the dev corpus.
+ */
+export const GOOD_OF_STRONG = 0.85
+
+/** What the panel's controls set (D46). */
 export type SelectionSettings = {
+  precision: Precision
   existingTags: ExistingTags
   /** `strong`, `strong-and-good` or `every-field`: the panel's Best, Best and good, and All matches. */
   matches: Matches
@@ -40,8 +78,12 @@ export type SelectionSettings = {
   max: number
 }
 
-/** D46's defaults, which "Reset to default" restores: re-evaluate, all matches, min 1, max 4. */
+/**
+ * D46's defaults, which "Reset to default" restores: Strict, re-evaluate, all
+ * matches, min 1, max 4.
+ */
 export const DEFAULT_SELECTION_SETTINGS: Readonly<SelectionSettings> = Object.freeze({
+  precision: 'strict',
   existingTags: 'reevaluate',
   matches: 'every-field',
   min: 1,
@@ -49,9 +91,42 @@ export const DEFAULT_SELECTION_SETTINGS: Readonly<SelectionSettings> = Object.fr
 })
 
 /**
+ * #### Level Thresholds
+ * The strong and good thresholds a precision level gives (#264, D41, D46).
+ * Strong is the best match that the level's share of documents reach, and
+ * never below the strong floor; good is 85% of strong, and never below the
+ * good floor. Unrounded: the panel names levels, not numbers.
+ *
+ * @param best - each document's best match on the anchored scale, over every
+ *   document the run covered, never only those chosen for staging, which
+ *   would skew it (`RunOutcome.best`)
+ * @param floors - the lowest each may be; with no documents, the thresholds
+ *   themselves
+ * @throws RangeError when the good floor is above the strong one
+ */
+export function levelThresholds(
+  best: Iterable<number>,
+  precision: Precision,
+  floors: Thresholds,
+): Thresholds {
+  if (!(floors.good <= floors.strong)) {
+    throw new RangeError(
+      `[autoTag] a good floor of ${floors.good} is above the strong one, ${floors.strong}`,
+    )
+  }
+  const ranked = [...best].sort((a, b) => b - a)
+  if (ranked.length === 0) return {...floors}
+  // The guard keeps a share that lands on a whole count, such as half of six, from rounding up past it.
+  const rank = Math.max(1, Math.ceil(PRECISION_SHARES[precision] * ranked.length - 1e-9))
+  const strong = Math.max(ranked[rank - 1], floors.strong)
+  return {strong, good: Math.max(strong * GOOD_OF_STRONG, floors.good)}
+}
+
+/**
  * #### Calibrated Thresholds
  * A held calibration's thresholds: strong is its highest minimum, good its
  * lowest, whatever order the bands came in, as `strengthTier` reads them.
+ * They serve as the floors until floors are measured and held (#264).
  *
  * @throws Error when the calibration has no minimums
  */
@@ -96,6 +171,24 @@ export function settingsRules(
     max: settings.max,
   }
   return {rules, options: {existingTags: settings.existingTags, matches: settings.matches}}
+}
+
+/**
+ * #### Thresholds For
+ * A run's thresholds at a precision level (#264): {@link levelThresholds} over
+ * each document's best match, floored by the held calibration's minimums
+ * until floors are measured and held. The panel and staging both work them
+ * out through it.
+ */
+export function thresholdsFor(
+  outcome: Pick<RunOutcome, 'best' | 'calibration'>,
+  precision: Precision,
+): Thresholds {
+  return levelThresholds(
+    outcome.best.values(),
+    precision,
+    calibratedThresholds(outcome.calibration),
+  )
 }
 
 /**
