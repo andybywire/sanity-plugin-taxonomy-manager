@@ -40,7 +40,7 @@ import {hashText} from './fingerprint'
 import type {FieldMarks} from './marks'
 import type {ScoreMatrix} from './matrix'
 import {anchored} from './scale'
-import type {SelectionRules} from './selection'
+import type {AutoTagRules} from './selection'
 
 export const CONCEPT_RECORD_TYPE = 'skosConceptAutoTag'
 export const SCHEME_RECORD_TYPE = 'skosConceptSchemeAutoTag'
@@ -146,7 +146,7 @@ export type SchemeRecord = {
    */
   matching?: (HeldMatching & {at: string}) | null
   /** Rules set for this scheme over the project's defaults (D4). */
-  rules: Partial<SelectionRules> | null
+  rules: Partial<AutoTagRules> | null
   /** The most recent run that searched. Absent from a record written before it was kept. */
   lastRun?: LastRun | null
   /** The release the panel staged into. Absent from a record written before it was kept. */

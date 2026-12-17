@@ -192,7 +192,7 @@ for (const concept of candidates) {
 console.log('')
 
 const matrix: ScoreMatrix = {docs: articles.map((a) => ({id: a._id})), concepts: scored}
-const calibration = calibrate(matrix, rules)
+const calibration = calibrate(matrix)
 const calibrated = withCalibration(rules, calibration)
 const tagged = tagMatrix(matrix, calibration.floor, calibrated)
 
@@ -379,7 +379,7 @@ async function checkAgainstEvidence() {
   }
   const outcome = assembleRun({...input, now: new Date().toISOString()}, plan, {forward: new Map()})
   const {shares, cutShort} = outcome.currentShares
-  const advice = recalibrationAdvice(outcome.calibration, outcome.currentShares, input.rules)
+  const advice = recalibrationAdvice(outcome.calibration, outcome.currentShares)
   console.log(
     `Held thresholds catch ${shares.map((v) => `${(v * 100).toFixed(1)}%`).join(' / ')} of all pairs` +
       ` (documents possibly cut short: ${cutShort.join(' / ')}); advice: ${advice ? JSON.stringify(advice) : 'none'}.`,
@@ -387,9 +387,9 @@ async function checkAgainstEvidence() {
   const evidence = JSON.parse(readFileSync(EVIDENCE, 'utf8')) as {
     docs: {_id: string; tags: {concept: string; slot: string; score: number}[]}[]
   }
-  // The first pass tagged empty fields with every-field matches, under the default rules and the
-  // held calibration; existing tags don't come in.
-  const selection = selectRun(outcome, withCalibration(input.rules, outcome.calibration))
+  // The first pass tagged empty fields with every-field matches, under v5's rules
+  // (`DEFAULT_SELECTION_RULES`) at the held calibration; existing tags don't come in.
+  const selection = selectRun(outcome, withCalibration(rules, outcome.calibration))
   let same = 0
   const differences: string[] = []
   for (const doc of evidence.docs) {

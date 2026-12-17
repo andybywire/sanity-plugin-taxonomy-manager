@@ -131,7 +131,9 @@ if (plan.mode !== 'none') {
   process.exit(1)
 }
 const outcome = assembleRun({...input, now: new Date().toISOString()}, plan, {forward: new Map()})
-const allChanges = tagChanges(selectRun(outcome, withCalibration(input.rules, outcome.calibration)))
+const allChanges = tagChanges(
+  selectRun(outcome, withCalibration(DEFAULT_SELECTION_RULES, outcome.calibration)),
+)
 console.log(`All matches would change ${allChanges.length} of ${documents.length} articles.`)
 const changes: DocumentChange[] = allChanges.slice(0, 3)
 if (changes.length === 0) {

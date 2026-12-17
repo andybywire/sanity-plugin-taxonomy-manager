@@ -4,7 +4,7 @@ import {describe, expect, it} from 'vitest'
 
 import {SchemeRunProvider} from '../components/SchemeRunProvider'
 import type {Calibration} from '../core/autoTag/calibration'
-import type {AutoTagConfig} from '../core/autoTag/config'
+import {DEFAULT_AUTO_TAG_RULES, type AutoTagConfig} from '../core/autoTag/config'
 import {conceptFingerprint} from '../core/autoTag/fingerprint'
 import {
   emptyConceptRecord,
@@ -18,7 +18,6 @@ import type {ForwardScores} from '../core/autoTag/search'
 import {overviewOf, type RunOverview} from '../core/autoTag/overview'
 import {lastRunWrite, stagedClear, stagedWrite} from '../core/autoTag/recordWrites'
 import {tagChanges} from '../core/autoTag/stage'
-import {DEFAULT_SELECTION_RULES} from '../core/autoTag/selection'
 import {
   DEFAULT_SELECTION_SETTINGS,
   selectWithSettings,
@@ -74,7 +73,7 @@ const B = concept('b')
 const C = concept('c')
 const PROJECTION = '{ _type == "article" => { title, body } }'
 
-const AUTO_TAG: AutoTagConfig = {enabled: true, rules: DEFAULT_SELECTION_RULES, searchCap: 100}
+const AUTO_TAG: AutoTagConfig = {enabled: true, rules: DEFAULT_AUTO_TAG_RULES, searchCap: 100}
 
 const specs: RunFieldSpec[] = [
   {documentType: 'article', field: 'topics', kind: 'array', limit: null, contentFields: ['body']},
@@ -335,7 +334,7 @@ describe('useSchemeRun', () => {
     expect(port.recordWrites).toHaveLength(1)
     const {state} = result.current
     if (state.status !== 'done') throw new Error(state.status)
-    expect(state.rules).toEqual(DEFAULT_SELECTION_RULES)
+    expect(state.rules).toEqual(DEFAULT_AUTO_TAG_RULES)
     const thresholds = thresholdsFor(state.outcome, DEFAULT_SELECTION_SETTINGS.precision)
     const overview = (matches: SelectionSettings['matches']) => {
       const settings = {...DEFAULT_SELECTION_SETTINGS, matches}
@@ -352,7 +351,6 @@ describe('useSchemeRun', () => {
     expect(strongAndGood.fields[0].empty).toBeGreaterThan(0)
     const summary = summarizeRun(state.outcome, selected(state), {
       candidates: state.plan.candidates,
-      rules: state.rules,
     })
     expect(summary.documentsOnMinimum).toContain('d3')
   })

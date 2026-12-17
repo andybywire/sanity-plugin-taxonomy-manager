@@ -1,22 +1,20 @@
 /**
  * #### Calibration
- * The floor and the band minimums, measured from a full pass: one forward
+ * The floor of the anchored scale, measured from a full pass: one forward
  * search per concept, every concept scored against every document in scope.
+ * With it, the floors for the thresholds (D41, #266), and the minimums a
+ * calibration keeps at the same shares, the floors' fallback (#268).
  *
- * A scheme's first full pass calibrates, and the result is held until the
- * user chooses to recalibrate (D12 in `session-1-decisions.md`). Percentile
- * thresholds drift as a vocabulary improves: better definitions raise scores,
- * so a held 0.45 clears more pairs over time. In v5 the research's 0.45 and
- * 0.54, set for the top 15% and 5% of pairs, cleared 13.7% and 3.5%.
- * Recalibrating on every pass would move a field's tags whenever anyone
- * rewrote a definition; holding them, and showing the drift
- * ({@link pairShares}), leaves the choice with the user.
+ * A scheme's first full pass calibrates, and the floor is held until the user
+ * chooses to recalibrate (D12): moving the zero point nudges every score, so a
+ * few borderline tags could change though no content did.
  *
  * - **The floor** is the pass's lowest raw score, rounded down to one decimal
  *   (D12). The research's 4.9 sat just under its lowest, 4.98.
- * - **Each band's minimum** is set so that the band's target `share` of all
- *   pairs clears it, then rounded to two decimals so it reads as 0.45 did
- *   (D14). Shares are part of the rules (`./selection`).
+ * - **The minimums** are the scores the floors' shares of all pairs reach, 20%
+ *   and 8% ({@link FLOOR_SHARES}), rounded to two decimals (D14). Before #268
+ *   they were measured at the rules' target shares, 15% and 5%; stored
+ *   calibrations keep them.
  * - **A pass over fewer than {@link CALIBRATION_MIN_DOCUMENTS} documents** is
  *   flagged thin: its percentiles rest on too few pairs, so the panel warns
  *   before the result is used (D14).
@@ -26,7 +24,7 @@
 
 import type {ScoreMatrix} from './matrix'
 import {anchored} from './scale'
-import {selectionRulesProblems, type SelectionRules} from './selection'
+import type {SelectionRules} from './selection'
 
 /** Fewer documents than this and a calibration is flagged thin (D14). */
 export const CALIBRATION_MIN_DOCUMENTS = 20
@@ -35,7 +33,11 @@ export const CALIBRATION_MIN_DOCUMENTS = 20
 export type Calibration = {
   /** The floor of the anchored scale. */
   floor: number
-  /** Each band's calibrated minimum, in band order, rounded to two decimals. */
+  /**
+   * The calibrated minimums, the good one then the strong one, rounded to two
+   * decimals: the floors' fallback (`calibratedThresholds`), and, by position,
+   * v5's bands' minimums (`withCalibration`).
+   */
   mins: number[]
   /** The share of pairs at or above each minimum, as rounded. */
   shares: number[]
@@ -86,22 +88,16 @@ function sharesAtOrAbove(scores: readonly number[], mins: readonly number[]): nu
 
 /**
  * #### Calibrate
- * The floor and band minimums a full pass gives, under `rules`' target shares.
+ * The floor a full pass gives, and the minimums at the floors' shares of its
+ * pairs, good then strong (#268).
  *
- * A band's minimum is the anchored score of the pair ranked at its share,
- * counting from the top: the lowest score that the band's share of pairs
- * still reaches. With twenty pairs, a 15% band's minimum is the third best.
+ * A minimum is the anchored score of the pair ranked at its share, counting
+ * from the top: the lowest score that share of pairs still reaches. With
+ * twenty-five pairs, the good minimum, at 20%, is the fifth best.
  *
- * @throws Error when the rules have problems, the matrix has no pairs, or a
- *   pair has no score
+ * @throws Error when the matrix has no pairs, or a pair has no score
  */
-export function calibrate(matrix: ScoreMatrix, rules: Readonly<SelectionRules>): Calibration {
-  const problems = selectionRulesProblems(rules)
-  if (problems.length > 0) {
-    throw new Error(
-      `[autoTag] the selection rules have problems: ${problems.map((p) => JSON.stringify(p)).join(', ')}`,
-    )
-  }
+export function calibrate(matrix: ScoreMatrix): Calibration {
   const pairs = rawPairs(matrix)
   if (pairs.length === 0) throw new Error('[autoTag] the matrix has no pairs to calibrate from')
 
@@ -110,10 +106,10 @@ export function calibrate(matrix: ScoreMatrix, rules: Readonly<SelectionRules>):
   const scores = pairs.map((pair) => anchored(pair.raw, pair.self, floor))
   const ranked = [...scores].sort((a, b) => b - a)
 
-  const mins = rules.bands.map((band) => {
-    // The guard keeps a share that lands on a whole count, such as 15% of
-    // twenty, from rounding up past it.
-    const rank = Math.max(1, Math.ceil(band.share * ranked.length - 1e-9))
+  const mins = [FLOOR_SHARES.good, FLOOR_SHARES.strong].map((share) => {
+    // The guard keeps a share that lands on a whole count, such as 20% of
+    // twenty-five, from rounding up past it.
+    const rank = Math.max(1, Math.ceil(share * ranked.length - 1e-9))
     const min = ranked[Math.min(rank, ranked.length) - 1]
     return Math.round(min * 100) / 100
   })
@@ -197,56 +193,23 @@ export function withCalibration(
 }
 
 /**
- * How far strong matches may run from their target share before the panel
- * suggests recalibrating: a third, either way (D37). Measured offline on the
- * dev corpus's full matrix, growth with more of the same kind of content kept
- * strong matches at 3.5–7.0% against a 5% target even after nearly four
- * times the content, so ordinary growth stays inside it.
+ * When to recalibrate (D37, D41): a calibration resting on fewer than
+ * {@link CALIBRATION_MIN_DOCUMENTS} documents, once at least that many are in
+ * scope. D37's drift, strong matches running off a target share, is gone with
+ * the targets (#268): "this level would now give different thresholds" takes
+ * its place (`levelDrift` in `./settings`, D51).
  */
-export const DRIFT_TOLERANCE = 1 / 3
-
-/**
- * When to recalibrate, as a rule of thumb (D37):
- *
- * - `thin`: the calibration rests on fewer than {@link CALIBRATION_MIN_DOCUMENTS}
- *   documents, and at least that many are in scope now.
- * - `drift`: strong matches, the highest band, run more than
- *   {@link DRIFT_TOLERANCE} off their target share, `above` or `below` it.
- */
-export type RecalibrationAdvice =
-  | {reason: 'thin'; documents: number}
-  | {reason: 'drift'; direction: 'above' | 'below'; share: number; target: number}
+export type RecalibrationAdvice = {reason: 'thin'; documents: number}
 
 /**
  * #### Recalibration Advice
- * Whether recalibrating would change the matches, from the shares the held
- * thresholds catch now; `null` when it wouldn't, or there's too little to
- * tell.
- *
- * Strong matches drive it: their count from kept scores stays exact until a
- * document clears the band on more concepts than records keep. A count that
- * may be cut short is a minimum, so it can still say `above`, never `below`.
- * Over fewer than {@link CALIBRATION_MIN_DOCUMENTS} documents, drift is noise.
- *
- * @param rules - the scheme's rules, whose bands hold the target shares
+ * Whether recalibrating is advised; `null` when it isn't.
  */
 export function recalibrationAdvice(
-  calibration: Calibration,
-  current: CurrentShares,
-  rules: Readonly<SelectionRules>,
+  calibration: Pick<Calibration, 'thin'>,
+  current: Pick<CurrentShares, 'documents'>,
 ): RecalibrationAdvice | null {
-  const enough = current.documents >= CALIBRATION_MIN_DOCUMENTS
-  if (calibration.thin) return enough ? {reason: 'thin', documents: current.documents} : null
-  if (!enough) return null
-  const strong = Math.min(rules.bands.length, current.shares.length) - 1
-  if (strong < 0) return null
-  const target = rules.bands[strong].share
-  const share = current.shares[strong]
-  if (share > target * (1 + DRIFT_TOLERANCE)) {
-    return {reason: 'drift', direction: 'above', share, target}
-  }
-  if (share < target * (1 - DRIFT_TOLERANCE) && current.cutShort[strong] === 0) {
-    return {reason: 'drift', direction: 'below', share, target}
-  }
-  return null
+  return calibration.thin && current.documents >= CALIBRATION_MIN_DOCUMENTS
+    ? {reason: 'thin', documents: current.documents}
+    : null
 }

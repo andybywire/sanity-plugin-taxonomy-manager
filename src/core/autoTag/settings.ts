@@ -22,17 +22,24 @@
  * **A precision level sets the share of documents that land a strong match**
  * (D41): strong is the best match that share of documents reach, and good is
  * 85% of strong (D46). Each is kept from falling below a floor, a score enough
- * of all concept–document pairs reach that it's out of chance territory. Until
- * floors are measured and held, the held calibration's minimums serve as them
- * ({@link calibratedThresholds}): shares of all pairs too, at 15% and 5%
- * rather than D41's 20% and 8%, so a little stricter.
+ * of all concept–document pairs reach that it's out of chance territory: the
+ * floors a full pass measured (#266). Where none have been measured, the held
+ * calibration's minimums serve as them ({@link calibratedThresholds}): shares
+ * of all pairs too, at the floors' 20% and 8% for a calibration made since
+ * #268, and 15% and 5% before, so a little stricter.
  *
  * Pure.
  */
 
 import type {Calibration} from './calibration'
 import {selectRun, type RunOutcome, type RunSelection} from './run'
-import type {ExistingTags, Matches, SelectionOptions, SelectionRules} from './selection'
+import type {
+  AutoTagRules,
+  ExistingTags,
+  Matches,
+  SelectionOptions,
+  SelectionRules,
+} from './selection'
 
 /** The strong and good thresholds, on the anchored scale. */
 export type Thresholds = {strong: number; good: number}
@@ -140,9 +147,8 @@ export function calibratedThresholds(calibration: Pick<Calibration, 'mins'>): Th
 /**
  * #### Settings Rules
  * The rules and options a selection under `settings` takes: `base`'s, with
- * the strong band first, then the good band, each holding the max's slots and
- * carrying the base's target share for its tier, and the min and max as the
- * minimum and max. Problems, such as a min above the max, are left for the
+ * the strong band first, then the good band, each holding the max's slots,
+ * and the min and max as the minimum and max. Problems, such as a min above the max, are left for the
  * rules' own check (`selectionRulesProblems`), which selection runs.
  *
  * @param base - the scheme's rules: its specificity, top concepts and
@@ -150,7 +156,7 @@ export function calibratedThresholds(calibration: Pick<Calibration, 'mins'>): Th
  * @throws RangeError when the good threshold is above the strong one
  */
 export function settingsRules(
-  base: Readonly<SelectionRules>,
+  base: Readonly<AutoTagRules>,
   thresholds: Thresholds,
   settings: Readonly<SelectionSettings>,
 ): {rules: SelectionRules; options: SelectionOptions} {
@@ -159,13 +165,13 @@ export function settingsRules(
       `[autoTag] a good threshold of ${thresholds.good} is above the strong one, ${thresholds.strong}`,
     )
   }
-  // Calibration set each band's minimum from its share, so the smallest share is the strong one's.
-  const shares = base.bands.map((band) => band.share)
   const rules: SelectionRules = {
-    ...base,
+    specificity: base.specificity,
+    topConcepts: base.topConcepts,
+    shortlistSize: base.shortlistSize,
     bands: [
-      {count: settings.max, min: thresholds.strong, share: Math.min(...shares)},
-      {count: settings.max, min: thresholds.good, share: Math.max(...shares)},
+      {count: settings.max, min: thresholds.strong},
+      {count: settings.max, min: thresholds.good},
     ],
     minimum: settings.min,
     max: settings.max,
@@ -216,7 +222,7 @@ export function freshThresholds(
  */
 export function selectWithSettings(
   outcome: Pick<RunOutcome, 'fields' | 'context'>,
-  base: Readonly<SelectionRules>,
+  base: Readonly<AutoTagRules>,
   thresholds: Thresholds,
   settings: Readonly<SelectionSettings>,
 ): RunSelection {
@@ -250,7 +256,7 @@ export type LevelDrift = {
  */
 export function levelDrift(
   outcome: Pick<RunOutcome, 'fields' | 'context' | 'best' | 'calibration' | 'floors' | 'held'>,
-  base: Readonly<SelectionRules>,
+  base: Readonly<AutoTagRules>,
   settings: Readonly<SelectionSettings>,
 ): LevelDrift | null {
   const {held} = outcome

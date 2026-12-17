@@ -84,6 +84,7 @@ import {
   type FieldState,
   type SelectionContext,
   type SelectionOptions,
+  type AutoTagRules,
   type SelectionRules,
 } from './selection'
 import {forwardConcepts, shortlistConcepts, type ChunkScore} from './shortlist'
@@ -133,7 +134,7 @@ export type RunInput = {
   /** The scheme's held calibration, or `null` before its first pass. */
   calibration: Calibration | null
   /** The scheme's rules: the project's, with the scheme's overrides. */
-  rules: SelectionRules
+  rules: AutoTagRules
   recalibrate: boolean
   /** The most searches the run may spend. */
   cap: number
@@ -609,7 +610,7 @@ export function assembleRun(
         scores: Object.fromEntries(results.forward.get(concept.id)?.scores ?? []),
       })),
     }
-    calibration = calibrate(matrix, input.rules)
+    calibration = calibrate(matrix)
     if (input.calibration) {
       drift = pairShares(matrix, input.calibration.floor, input.calibration.mins)
     }

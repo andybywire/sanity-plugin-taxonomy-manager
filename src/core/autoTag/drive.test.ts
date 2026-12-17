@@ -245,7 +245,10 @@ describe('driveRun', () => {
     expect(outcome.skipped).toEqual([])
     expect(outcome.calibration.floor).toBe(5.5)
     expect(outcome.mutations.length).toBeGreaterThan(0)
-    const selection = selectRun(outcome, withCalibration(run.rules, outcome.calibration))
+    const selection = selectRun(
+      outcome,
+      withCalibration(DEFAULT_SELECTION_RULES, outcome.calibration),
+    )
     expect(selection.get('d1')?.get('topics')?.tags[0]?.concept).toBe('a')
   })
 })

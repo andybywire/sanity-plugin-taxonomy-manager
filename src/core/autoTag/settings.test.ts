@@ -125,8 +125,8 @@ describe('settingsRules', () => {
   it('gives the strong band first, then good, each with the max as its slots, and caps at the max', () => {
     const {rules} = settingsRules(DEFAULT_SELECTION_RULES, thresholds, settings({max: 6}))
     expect(rules.bands).toEqual([
-      {count: 6, min: 0.48, share: 0.05},
-      {count: 6, min: 0.41, share: 0.15},
+      {count: 6, min: 0.48},
+      {count: 6, min: 0.41},
     ])
     expect(rules.max).toBe(6)
   })

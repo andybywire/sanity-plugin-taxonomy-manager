@@ -37,8 +37,8 @@ describe('DEFAULT_SELECTION_RULES', () => {
   it("holds the research's values", () => {
     expect(DEFAULT_SELECTION_RULES).toEqual({
       bands: [
-        {count: 3, min: 0.45, share: 0.15},
-        {count: 3, min: 0.54, share: 0.05},
+        {count: 3, min: 0.45},
+        {count: 3, min: 0.54},
       ],
       minimum: 1,
       specificity: 'narrower-wins',
@@ -197,7 +197,7 @@ describe('selectTags', () => {
   })
 
   it('refuses rules that have problems, naming them', () => {
-    const broken = rules({bands: [{count: 3, min: Number.NaN, share: 0.15}]})
+    const broken = rules({bands: [{count: 3, min: Number.NaN}]})
     expect(() => selectTags([], context(), broken)).toThrow(/band-min/)
   })
 })
@@ -216,9 +216,9 @@ describe('selectionRulesProblems', () => {
       selectionRulesProblems(
         rules({
           bands: [
-            {count: -1, min: 0.45, share: 0.15},
-            {count: 1.5, min: 0.54, share: 0.05},
-            {count: 0, min: 0.6, share: 0.01},
+            {count: -1, min: 0.45},
+            {count: 1.5, min: 0.54},
+            {count: 0, min: 0.6},
           ],
           minimum: 0,
         }),
@@ -230,39 +230,23 @@ describe('selectionRulesProblems', () => {
   })
 
   it('reports a band minimum that is not a finite number', () => {
-    expect(
-      selectionRulesProblems(rules({bands: [{count: 3, min: Number.NaN, share: 0.15}]})),
-    ).toEqual([{code: 'band-min', band: 1}])
+    expect(selectionRulesProblems(rules({bands: [{count: 3, min: Number.NaN}]}))).toEqual([
+      {code: 'band-min', band: 1},
+    ])
   })
 
   // #258, D41: bands are room, so the strong band can come first.
-  it('accepts bands in any order, their minimums and shares falling or rising', () => {
+  it('accepts bands in any order, their minimums falling or rising', () => {
     expect(
       selectionRulesProblems(
         rules({
           bands: [
-            {count: 2, min: 0.54, share: 0.05},
-            {count: 1, min: 0.45, share: 0.15},
+            {count: 2, min: 0.54},
+            {count: 1, min: 0.45},
           ],
         }),
       ),
     ).toEqual([])
-  })
-
-  it('reports a band share that is not above 0 and at most 1', () => {
-    expect(
-      selectionRulesProblems(
-        rules({
-          bands: [
-            {count: 3, min: 0.45, share: 0},
-            {count: 3, min: 0.54, share: 1.5},
-          ],
-        }),
-      ),
-    ).toEqual([
-      {code: 'band-share', band: 1},
-      {code: 'band-share', band: 2},
-    ])
   })
 
   it('reports a shortlist size that is not a whole number of at least one', () => {
@@ -282,8 +266,8 @@ describe('selectionRulesProblems', () => {
   it('reports slots, or a minimum, past the 12 scores records keep per document', () => {
     const many = rules({
       bands: [
-        {count: 8, min: 0.45, share: 0.15},
-        {count: 5, min: 0.54, share: 0.05},
+        {count: 8, min: 0.45},
+        {count: 5, min: 0.54},
       ],
     })
     expect(selectionRulesProblems(many)).toEqual([{code: 'beyond-stored'}])
@@ -293,8 +277,8 @@ describe('selectionRulesProblems', () => {
   describe('the max (#260, D46)', () => {
     /** D46's bands: strong, then good, each with the max's slots. */
     const eightEach = [
-      {count: 8, min: 0.54, share: 0.05},
-      {count: 8, min: 0.45, share: 0.15},
+      {count: 8, min: 0.54},
+      {count: 8, min: 0.45},
     ]
 
     it('tests the max, not the slots, against the scores records keep', () => {
@@ -741,8 +725,8 @@ describe('filling by room', () => {
   const strongFirst = (over: Partial<SelectionRules> = {}) =>
     rules({
       bands: [
-        {count: 2, min: 0.54, share: 0.05},
-        {count: 1, min: 0.45, share: 0.15},
+        {count: 2, min: 0.54},
+        {count: 1, min: 0.45},
       ],
       minimum: 0,
       ...over,
@@ -782,7 +766,7 @@ describe('filling by room', () => {
   })
 
   it('replaces an existing tag past the targets only with a better-scoring match', () => {
-    const one = {bands: [{count: 1, min: 0.54, share: 0.05}]}
+    const one = {bands: [{count: 1, min: 0.54}]}
     expect(plan([candidate('E', 0.3), candidate('A', 0.7)], field(['E']), one)).toEqual({
       tags: ['A:added:band 1'],
       removed: ['E:replaced'],
@@ -795,7 +779,7 @@ describe('filling by room', () => {
   })
 
   it('never replaces more existing tags than it adds', () => {
-    const one = {bands: [{count: 1, min: 0.54, share: 0.05}]}
+    const one = {bands: [{count: 1, min: 0.54}]}
     expect(
       plan(
         [candidate('E1', 0.3), candidate('E2', 0.2), candidate('A', 0.7)],
@@ -810,14 +794,14 @@ describe('filling by room', () => {
   })
 
   it('never replaces a pinned tag: it holds its room first', () => {
-    const one = {bands: [{count: 1, min: 0.54, share: 0.05}]}
+    const one = {bands: [{count: 1, min: 0.54}]}
     expect(
       plan([candidate('E', 0.3), candidate('A', 0.7)], field(['E'], {sticky: new Set(['E'])}), one),
     ).toEqual({tags: ['E:kept:sticky'], removed: [], overLimit: false})
   })
 
   it('tops a field up to a minimum above its slots, within the field limit', () => {
-    const one = {bands: [{count: 1, min: 0.54, share: 0.05}], minimum: 2}
+    const one = {bands: [{count: 1, min: 0.54}], minimum: 2}
     expect(
       plan([candidate('S', 0.7), candidate('W1', 0.2), candidate('W2', 0.1)], field(), one).tags,
     ).toEqual(['S:added:band 1', 'W1:added:minimum'])
@@ -829,8 +813,8 @@ describe('filling by room', () => {
   it('takes nothing for a band with no slots', () => {
     const goodOnly = {
       bands: [
-        {count: 0, min: 0.54, share: 0.05},
-        {count: 2, min: 0.45, share: 0.15},
+        {count: 0, min: 0.54},
+        {count: 2, min: 0.45},
       ],
     }
     expect(plan([candidate('S', 0.7), candidate('G', 0.5)], field(), goodOnly).tags).toEqual([
@@ -858,8 +842,8 @@ describe('the max', () => {
   const atMax = (over: Partial<SelectionRules> = {}) =>
     rules({
       bands: [
-        {count: 3, min: 0.54, share: 0.05},
-        {count: 3, min: 0.45, share: 0.15},
+        {count: 3, min: 0.54},
+        {count: 3, min: 0.45},
       ],
       minimum: 0,
       max: 3,

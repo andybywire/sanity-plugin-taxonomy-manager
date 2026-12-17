@@ -27,7 +27,7 @@ import {
   type RunResults,
 } from '../core/autoTag/run'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
-import type {ExistingTags, Matches, SelectionRules} from '../core/autoTag/selection'
+import type {AutoTagRules, ExistingTags, Matches} from '../core/autoTag/selection'
 import {
   selectWithSettings,
   thresholdsFor,
@@ -105,7 +105,7 @@ type Finished = {
    * The run's rules: the project's, with the scheme's overrides. Selecting
    * under the panel's settings starts from them (`selectWithSettings`).
    */
-  rules: SelectionRules
+  rules: AutoTagRules
   recordsError: unknown
 }
 
