@@ -61,6 +61,7 @@ own section has been updated to match.*
 | D47. Selecting on demand (2026-12-16) | **A run holds what selection needs, and selects once per setting of the controls**; **the settings become rules, adding only a `max`**; **thresholds from the held calibration until precision levels**; **a run holds what records keep, so it selects as a rebuild would**; **a min above the max is refused**; **step 3's checked fields don't narrow step 2's Tag overview**; **each field's bar on a single line, removed tags below 0** |
 | D48. The panel's counts (2026-12-16) | **One overview of one selection**: the Tag overview, tags per document, each field's bar and the Preview's rows; **tags per document summed across a document's fields**; **gaining and losing counts as losing**; **no tags means none in any field**; **the Preview's titles open their documents in a pane to the right** |
 | D49. Thresholds from a precision level (2026-12-16) | **Strong from the level's share of documents' best matches, good at 85% of it, each above a floor**; **the held calibration's minimums are the floors until floors are held**; **unrounded**; **Strict by default**; **staging defaults to the level's thresholds** |
+| D50. Floors at every full pass (2026-12-16) | **Measured from every pair at each full pass, 8% and 20%, and held**; **a `floors` field of their own on the scheme record**, the calibration held apart; **the shares are constants for now**; **the calibration's minimums only where none are held**; **no backfill on `autotag`** |
 
 ## Where things stand
 
@@ -2479,6 +2480,56 @@ no search): the plain rule reproduces D46's table, and D41's floors come out at 
 - **The config:** the rules' band counts and minimums no longer drive the panel, and their shares
   then only drive calibration. The golden test pins `DEFAULT_SELECTION_RULES` to v5, so changing
   the defaults needs it to carry its own v5 rules.
+
+### D50. Floors at every full pass (2026-12-16)
+
+**The second part of the strictness piece (D41, D49):** the floors measured at every full pass and
+held on the scheme record. D49's second half is split in two: this, then holding the settings and
+thresholds.
+
+**Decided (Andy, as recommended when the piece was proposed):**
+
+- **The floors are a field of their own on the scheme record,** `floors`: strong, good, and when
+  they were measured. The calibration stays the zero point, with its date, document count and thin
+  flag, held until the user recalibrates (D12). The floors refresh at every full pass (D41). Kept
+  inside the calibration, a pass that doesn't recalibrate would rewrite a calibration it's meant to
+  hold, or need a second date.
+- **The shares are constants,** 8% for strong and 20% for good (`FLOOR_SHARES`): D41's first
+  guesses. Making them configurable belongs with the config cleanup.
+- **No backfill on `autotag`.** It keeps D49's interim floors until its next full pass, which costs
+  36 searches. Only Permissive differs.
+
+**Built (#266):**
+
+- **`core/autoTag/calibration`:** `FLOOR_SHARES`, `Floors`, and `measureFloors(scores)`: the score
+  each share of all pairs reaches, by `calibrate`'s rank rule, unrounded like the thresholds.
+- **`core/autoTag/run`:**
+  - `RunInput.floors`, the held floors as read.
+  - `RunOutcome.floors`: measured from every pair on a full pass, on the scale the run uses, the
+    held zero when it doesn't recalibrate; otherwise the held floors, or `null`.
+  - A full pass writes its floors with its records: beside the calibration in one patch when it
+    recalibrates, alone when it holds it (`floorsWrite`). A partial update writes none.
+- **`core/autoTag/records`:** `SchemeRecord.floors`, optional, `null` on a new record, and
+  `heldFloors`, which takes a record's floors without their date.
+- **`thresholdsFor`** floors by the run's floors, and by the held calibration's minimums only where
+  none have been measured.
+- **The run holder and the fixture scripts** read the floors with the calibration.
+
+**Checked:**
+
+- **The gate:** 95 files and 1,231 tests. **`pass.ts --check`:** 0 searches, 0 record writes, 73
+  of 73.
+- **`measureFloors` on the first pass's full matrix** (`evidence/autotag-pass-1.json`), as a test:
+  0.4037 and 0.3444, D41's floors.
+- **A test the change made stale:** an edited document's update that becomes a full pass asserted
+  that the scheme record wasn't written. It now writes the floors, and the test asserts the
+  calibration isn't.
+
+**Not changed:** `pass.ts --run`, the fixture's own first pass, writes its calibration through its
+own path, without floors. The engine's full passes write them.
+
+**Left for 2c:** holding the settings and the thresholds on the scheme record, and the note "this
+level would now give different thresholds".
 
 ## 4. A short plan of pieces after the first
 
