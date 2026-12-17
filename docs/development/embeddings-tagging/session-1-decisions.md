@@ -63,6 +63,7 @@ own section has been updated to match.*
 | D49. Thresholds from a precision level (2026-12-16) | **Strong from the level's share of documents' best matches, good at 85% of it, each above a floor**; **the held calibration's minimums are the floors until floors are held**; **unrounded**; **Strict by default**; **staging defaults to the level's thresholds** |
 | D50. Floors at every full pass (2026-12-16) | **Measured from every pair at each full pass, 8% and 20%, and held**; **a `floors` field of their own on the scheme record**, the calibration held apart; **the shares are constants for now**; **the calibration's minimums only where none are held**; **no backfill on `autotag`** |
 | D51. Held settings and thresholds (2026-12-16) | **Held at staging, with the release**; **the panel opens on them**; **the held thresholds stand at the held level**; **"different thresholds" only when a tag would change, with tags and documents**; **one PR per batch of pieces** |
+| D52. The configuration, after the strictness piece (2026-12-16) | **`autoTag.rules` keeps specificity, top concepts and the shortlist size**; **a new calibration's minimums at the floors' shares**; **D37's drift advice removed**; **v5's rules are the golden test's, not the plugin's** |
 
 ## Where things stand
 
@@ -2593,6 +2594,54 @@ wrote, and they say so.
   rules.
 - **D37's drift advice** in `recalibrationAdvice` is superseded by `levelDrift`. It goes with piece
   3's recalibration advice, which keeps "thin" and adds the embedding-model check.
+
+### D52. The configuration, after the strictness piece (2026-12-16)
+
+**The cleanup closing the strictness piece's batch.** D46's settings took over the bands' counts and
+minimums, the minimum and the max; D50's floors took over the shares. The `autoTag.rules` option
+still carried them all, and the golden test pinned the plugin's defaults to v5's.
+
+**Decided (Andy, as recommended when the piece was proposed):**
+
+- **`autoTag.rules` keeps the three rules that still change selection:** `specificity`,
+  `topConcepts` and `shortlistSize`, and a scheme overrides the same three. Selection still takes
+  bands internally, built from the panel's settings.
+- **A new calibration measures its minimums at the floors' shares,** 20% and 8% of pairs, so a
+  record's fallback floors equal its measured ones. Stored calibrations keep theirs: `autotag`'s
+  0.36 and 0.43, at 15% and 5%.
+- **D37's drift advice is removed now,** since its targets were the shares, and `levelDrift` (D51)
+  replaces it. "Thin" stays; piece 3 adds the embedding-model check.
+
+**Built (#268):**
+
+- **`core/autoTag/selection`:** `AutoTagRules`, the three rules. `SelectionRules` is
+  `AutoTagRules` with the bands, minimum and max selection takes. A band is `{count, min}`, without
+  a share, and `'band-share'` is gone. `DEFAULT_SELECTION_RULES` is v5's rules, `selectTags`' and the
+  golden test's default, no longer the plugin's.
+- **`core/autoTag/config`:** `DEFAULT_AUTO_TAG_RULES` (narrower wins, top concepts as leaves, a
+  shortlist of 15), `autoTagRulesProblems` (`'specificity'`, `'top-concepts'`,
+  `'shortlist-size'`), and `mergeRules`, which takes only the three rules, so a scheme's stored
+  rules from before #268 lose their bands, minimum or max.
+- **`core/autoTag/calibration`:** `calibrate(matrix)` takes no rules: its minimums are at
+  `FLOOR_SHARES`, good then strong, so `withCalibration` still sets v5's bands by position.
+  `recalibrationAdvice(calibration, current)` gives "thin" only, and `DRIFT_TOLERANCE` is gone.
+- **`strengthTier`** (`core/autoTag/strength`), unused since D48, is gone.
+- **`fieldLimit(field, max)`:** step 1's "max N tags" is the smaller of the field's own limit and
+  the max, marked as the default when the max caps it. Until the panel passes its setting, it's
+  D46's default of 4.
+- **The run, the status, the summary and the holder** take `AutoTagRules`. The fixture scripts select
+  with v5's rules at the held calibration.
+
+**One change to look at:** step 1's label for a field with no limit of its own reads "up to 4 tags
+(default)", where it read 6, and a field whose limit is above 4 reads 4. The panel will show the
+max set in Matching Behavior.
+
+**Checked:** the gate, 94 files and 1,235 tests (strength's test file went with it); `pass.ts
+--check`, 0 searches, 73 of 73; the golden test, under v5's own rules.
+
+**Changed for the fixture:** `pass.ts --run`, the dev corpus's first pass, would now calibrate at 20%
+and 8%, so re-running it gives different minimums than the evidence's. It spends 36 searches and
+isn't run without a go-ahead.
 
 ## 4. A short plan of pieces after the first
 
