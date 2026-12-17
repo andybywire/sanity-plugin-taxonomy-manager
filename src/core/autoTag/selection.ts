@@ -409,7 +409,7 @@ export function planField(
   const limit =
     rules.max === undefined
       ? (field.limit ?? Math.max(slotCount, rules.minimum))
-      : Math.min(field.limit ?? rules.max, rules.max)
+      : fieldCap(field.limit, rules.max)
   const strongMin = Math.max(...rules.bands.map((band) => band.min))
   const strongOnly = options.matches === 'strong'
   const topUp = options.matches === 'every-field'
@@ -563,6 +563,19 @@ export function planField(
   ]
 
   return {tags, removed, overLimit: field.limit !== null && tags.length > field.limit}
+}
+
+/**
+ * #### Field Cap
+ * The most tags a field takes under a max (#260, D46): the smaller of its own
+ * limit and the max, or the max for a field with no limit. The panel's bars
+ * and rows scale to it, and say it as the field's "max N tags".
+ *
+ * @param limit - the field's own limit, from its `Rule.max`, or 1 for a
+ *   single reference; `null` when it has none
+ */
+export function fieldCap(limit: number | null, max: number): number {
+  return Math.min(limit ?? max, max)
 }
 
 /** An empty field with no limit of its own: what a fresh selection picks for. */

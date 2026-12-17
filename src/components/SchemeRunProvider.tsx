@@ -20,7 +20,6 @@ import {
   narrowOutcome,
   planRun,
   type FieldRef,
-  type RunDocument,
   type RunInput,
   type RunOutcome,
   type RunPlan,
@@ -258,14 +257,8 @@ export function SchemeRunProvider({
   const preparing = useRef(new Map<string, object>())
   // The scheme searching or staging, and the controller that stops a search.
   const spending = useRef<{scheme: string; controller: AbortController | null} | null>(null)
-  // Each finished run's fields, which staging needs for their kinds, and its documents' types,
-  // which narrowing to the chosen fields needs.
-  const finishedSpecs = useRef(
-    new Map<
-      string,
-      {specs: readonly RunFieldSpec[]; documents: readonly Pick<RunDocument, 'id' | 'type'>[]}
-    >(),
-  )
+  // Each finished run's fields, which staging needs for their kinds.
+  const finishedSpecs = useRef(new Map<string, readonly RunFieldSpec[]>())
   const mounted = useRef(false)
   useEffect(() => {
     mounted.current = true
@@ -294,10 +287,7 @@ export function SchemeRunProvider({
     ) => {
       try {
         const outcome = assembleRun({...ready.input, now}, ready.plan, results)
-        finishedSpecs.current.set(scheme, {
-          specs: ready.specs,
-          documents: ready.input.documents.map(({id, type}) => ({id, type})),
-        })
+        finishedSpecs.current.set(scheme, ready.specs)
         return {plan: ready.plan, outcome, rules: ready.input.rules}
       } catch (error) {
         return {error}
@@ -548,8 +538,8 @@ export function SchemeRunProvider({
     async (scheme: string, request: ApplyRequest): Promise<void> => {
       const held = current.current.get(scheme)
       if (!held || held.state.status !== 'done' || spending.current) return
-      const ran = finishedSpecs.current.get(scheme)
-      if (!ran) return
+      const ranSpecs = finishedSpecs.current.get(scheme)
+      if (!ranSpecs) return
       const {perspective} = held
       const {applied: _previous, status: _status, ...finished} = held.state
       const {settings, fields} = request
@@ -558,10 +548,8 @@ export function SchemeRunProvider({
       const chosen = (spec: FieldRef) =>
         !fields ||
         fields.some((f) => f.documentType === spec.documentType && f.field === spec.field)
-      const specs = ran.specs.filter(chosen)
-      const outcome = fields
-        ? narrowOutcome(finished.outcome, ran.documents, fields)
-        : finished.outcome
+      const specs = ranSpecs.filter(chosen)
+      const outcome = fields ? narrowOutcome(finished.outcome, fields) : finished.outcome
       const finish = (applied: Omit<AppliedResult, 'settings' | 'thresholds'>) => {
         const result: AppliedResult = {settings, thresholds, ...applied}
         update({scheme, perspective, state: {status: 'done', ...finished, applied: result}})

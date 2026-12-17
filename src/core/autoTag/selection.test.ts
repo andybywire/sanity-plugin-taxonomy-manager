@@ -3,6 +3,7 @@ import {describe, expect, it} from 'vitest'
 import {
   DEFAULT_SELECTION_OPTIONS,
   DEFAULT_SELECTION_RULES,
+  fieldCap,
   isCandidateConcept,
   planField,
   selectionRulesProblems,
@@ -836,6 +837,18 @@ describe('filling by room', () => {
       'S:added:band 2',
       'G:added:band 2',
     ])
+  })
+})
+
+describe('fieldCap', () => {
+  it("is the smaller of the field's own limit and the max", () => {
+    expect(fieldCap(6, 4)).toBe(4)
+    expect(fieldCap(1, 4)).toBe(1)
+    expect(fieldCap(4, 4)).toBe(4)
+  })
+
+  it('is the max for a field with no limit of its own', () => {
+    expect(fieldCap(null, 4)).toBe(4)
   })
 })
 
