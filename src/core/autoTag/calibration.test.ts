@@ -1,11 +1,14 @@
 import {describe, expect, it} from 'vitest'
 
+import autotagPass from '../../../docs/development/embeddings-tagging/evidence/autotag-pass-1.json'
 import v5Matrix from '../../../docs/development/embeddings-tagging/evidence/v5-matrix.json'
 
 import {
   CALIBRATION_MIN_DOCUMENTS,
   calibrate,
   DRIFT_TOLERANCE,
+  FLOOR_SHARES,
+  measureFloors,
   pairShares,
   recalibrationAdvice,
   withCalibration,
@@ -13,6 +16,7 @@ import {
   type CurrentShares,
 } from './calibration'
 import type {ScoreMatrix} from './matrix'
+import {anchored} from './scale'
 import {DEFAULT_SELECTION_RULES, selectionRulesProblems, type SelectionRules} from './selection'
 
 const v5: ScoreMatrix = {
@@ -110,6 +114,36 @@ describe('calibrate', () => {
       concepts: [{id: 'a', broader: [], self: 9, scores: {d1: 8}}],
     }
     expect(() => calibrate(matrix, DEFAULT_SELECTION_RULES)).toThrow(/d2.*\ba\b/)
+  })
+})
+
+// #266, D41: the lowest the strong and good thresholds may go, from a full pass's every pair.
+describe('measureFloors', () => {
+  it("holds D41's shares of all pairs: 8% for strong, 20% for good", () => {
+    expect(FLOOR_SHARES).toEqual({strong: 0.08, good: 0.2})
+    expect(Object.isFrozen(FLOOR_SHARES)).toBe(true)
+  })
+
+  it('takes the score each share of all pairs reaches, unrounded', () => {
+    // Twenty-five pairs: 8% is the second best, 20% the fifth.
+    const scores = Array.from({length: 25}, (_, i) => 0.9 - i * 0.031)
+    expect(measureFloors(scores.reverse())).toEqual({strong: 0.9 - 0.031, good: 0.9 - 4 * 0.031})
+  })
+
+  it("measures D41's floors on the dev corpus's first pass: about 0.404 and 0.344", () => {
+    const zero = autotagPass.summary.calibration.floor
+    const docs = autotagPass.docs.map((d) => d._id)
+    const pairs = autotagPass.concepts.flatMap((c) => {
+      const scores = c.scores as Record<string, number>
+      return docs.map((d) => anchored(scores[d], c.self, zero))
+    })
+    const floors = measureFloors(pairs)
+    expect(floors?.strong).toBeCloseTo(0.4037, 4)
+    expect(floors?.good).toBeCloseTo(0.3444, 4)
+  })
+
+  it('measures nothing from no pairs', () => {
+    expect(measureFloors([])).toBeNull()
   })
 })
 

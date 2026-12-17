@@ -176,19 +176,16 @@ export function settingsRules(
 /**
  * #### Thresholds For
  * A run's thresholds at a precision level (#264): {@link levelThresholds} over
- * each document's best match, floored by the held calibration's minimums
- * until floors are measured and held. The panel and staging both work them
- * out through it.
+ * each document's best match, floored by the run's floors (#266), or by the
+ * held calibration's minimums where none have been measured. The panel and
+ * staging both work them out through it.
  */
 export function thresholdsFor(
-  outcome: Pick<RunOutcome, 'best' | 'calibration'>,
+  outcome: Pick<RunOutcome, 'best' | 'calibration' | 'floors'>,
   precision: Precision,
 ): Thresholds {
-  return levelThresholds(
-    outcome.best.values(),
-    precision,
-    calibratedThresholds(outcome.calibration),
-  )
+  const floors = outcome.floors ?? calibratedThresholds(outcome.calibration)
+  return levelThresholds(outcome.best.values(), precision, floors)
 }
 
 /**

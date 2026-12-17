@@ -23,7 +23,7 @@
  * Pure.
  */
 
-import type {Calibration} from './calibration'
+import type {Calibration, Floors} from './calibration'
 import {
   emptyConceptRecord,
   emptySchemeRecord,
@@ -102,15 +102,37 @@ export function markClear(concept: string, at: {doc: string; field: string}): Re
   ]
 }
 
-/** #### Calibration Write: a scheme's calibration, held until the user recalibrates (D12). */
+/**
+ * #### Calibration Write
+ * A scheme's calibration, held until the user recalibrates (D12), and the
+ * floors the same pass measured, when given, in the same patch (#266).
+ */
 export function calibrationWrite(
   scheme: string,
   calibration: Calibration,
   at: string,
+  floors?: Floors | null,
 ): RecordMutation[] {
   return [
     {createIfNotExists: emptySchemeRecord(scheme)},
-    {patch: {id: recordId(scheme), set: {calibration: {...calibration, at}}}},
+    {
+      patch: {
+        id: recordId(scheme),
+        set: {calibration: {...calibration, at}, ...(floors ? {floors: {...floors, at}} : {})},
+      },
+    },
+  ]
+}
+
+/**
+ * #### Floors Write
+ * The floors a full pass measured that didn't recalibrate (#266, D41): they
+ * refresh at every full pass, while the calibration is held.
+ */
+export function floorsWrite(scheme: string, floors: Floors, at: string): RecordMutation[] {
+  return [
+    {createIfNotExists: emptySchemeRecord(scheme)},
+    {patch: {id: recordId(scheme), set: {floors: {...floors, at}}}},
   ]
 }
 

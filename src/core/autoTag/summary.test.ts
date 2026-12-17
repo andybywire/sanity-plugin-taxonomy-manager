@@ -79,6 +79,7 @@ const outcome: RunOutcome = {
   context: {broaderOf: new Map()},
   types: new Map(),
   best: new Map(),
+  floors: null,
   mutations: [],
   skipped: ['e'],
   unweighed: [],

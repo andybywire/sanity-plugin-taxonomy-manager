@@ -10,6 +10,7 @@ import {
   currentScores,
   emptyConceptRecord,
   emptySchemeRecord,
+  heldFloors,
   fieldMarks,
   isCurrentFor,
   recordId,
@@ -84,6 +85,7 @@ describe('empty records', () => {
       rules: null,
       lastRun: null,
       staged: null,
+      floors: null,
     })
     expect(SCHEME_RECORD_TYPE).toBe('skosConceptSchemeAutoTag')
   })
@@ -304,5 +306,19 @@ describe('schemeRecordWithCalibration', () => {
       calibration: {...calibration, at: 't'},
       rules: null,
     })
+  })
+})
+
+// #266: the floors a full pass measured, as a run takes them.
+describe('heldFloors', () => {
+  it("gives a scheme record's floors, without when they were measured", () => {
+    const record = {...emptySchemeRecord('s1'), floors: {strong: 0.4, good: 0.34, at: 't'}}
+    expect(heldFloors(record)).toEqual({strong: 0.4, good: 0.34})
+  })
+
+  it('gives none for a record without them, or no record', () => {
+    expect(heldFloors(emptySchemeRecord('s1'))).toBeNull()
+    expect(heldFloors({...emptySchemeRecord('s1'), floors: undefined})).toBeNull()
+    expect(heldFloors(null)).toBeNull()
   })
 })

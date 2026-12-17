@@ -13,6 +13,7 @@ import {
 import {mergeRules, type AutoTagConfig} from '../core/autoTag/config'
 import {driveRun, type DriveProgress} from '../core/autoTag/drive'
 import type {EmbeddingsSettings} from '../core/autoTag/readiness'
+import {heldFloors} from '../core/autoTag/records'
 import {lastRunWrite, stagedClear, stagedWrite} from '../core/autoTag/recordWrites'
 import {
   assembleRun,
@@ -330,6 +331,7 @@ export function SchemeRunProvider({
           documents,
           records: records.concepts,
           calibration: schemeRecord?.calibration ?? null,
+          floors: heldFloors(schemeRecord),
           rules: mergeRules(config.rules, schemeRecord?.rules),
           recalibrate: choices.recalibrate,
           cap: config.searchCap,

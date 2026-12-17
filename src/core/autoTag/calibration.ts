@@ -130,6 +130,38 @@ export function calibrate(matrix: ScoreMatrix, rules: Readonly<SelectionRules>):
 }
 
 /**
+ * The shares of all concept–document pairs whose scores floor the strong and
+ * good thresholds (D41): strong never below the score the top 8% of pairs
+ * reach, good never below the top 20%'s, keeping both out of chance
+ * territory. First guesses, measured on one corpus.
+ */
+export const FLOOR_SHARES: Readonly<{strong: number; good: number}> = Object.freeze({
+  strong: 0.08,
+  good: 0.2,
+})
+
+/** The lowest the strong and good thresholds may go (D41, #266). */
+export type Floors = {strong: number; good: number}
+
+/**
+ * #### Measure Floors
+ * The floors a full pass gives (#266): the score that {@link FLOOR_SHARES}'
+ * share of all its concept–document pairs reach, by the same rank rule as
+ * {@link calibrate}, unrounded like the thresholds they floor. Only a full
+ * pass scores every pair, so only one measures them; they're held between.
+ *
+ * @param scores - every pair's anchored score
+ * @returns `null` with no pairs
+ */
+export function measureFloors(scores: Iterable<number>): Floors | null {
+  const ranked = [...scores].sort((a, b) => b - a)
+  if (ranked.length === 0) return null
+  const at = (share: number) =>
+    ranked[Math.min(Math.max(1, Math.ceil(share * ranked.length - 1e-9)), ranked.length) - 1]
+  return {strong: at(FLOOR_SHARES.strong), good: at(FLOOR_SHARES.good)}
+}
+
+/**
  * #### Pair Shares
  * The share of a pass's pairs at or above each minimum, on the scale `floor`
  * anchors. With a held calibration's floor and minimums, it is the drift: how

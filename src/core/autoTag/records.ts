@@ -34,7 +34,7 @@
  * Pure.
  */
 
-import type {Calibration} from './calibration'
+import type {Calibration, Floors} from './calibration'
 import {hashText} from './fingerprint'
 import type {FieldMarks} from './marks'
 import type {ScoreMatrix} from './matrix'
@@ -131,6 +131,12 @@ export type SchemeRecord = {
   scheme: string
   /** The held calibration, and when it was made (D12). */
   calibration: (Calibration & {at: string}) | null
+  /**
+   * The floors the last full pass measured, and when (#266, D41). Absent from
+   * a record written before they were kept: the calibration's minimums stand
+   * in until its next full pass.
+   */
+  floors?: (Floors & {at: string}) | null
   /** Rules set for this scheme over the project's defaults (D4). */
   rules: Partial<SelectionRules> | null
   /** The most recent run that searched. Absent from a record written before it was kept. */
@@ -162,6 +168,7 @@ export function emptySchemeRecord(scheme: string): SchemeRecord {
     rules: null,
     lastRun: null,
     staged: null,
+    floors: null,
   }
 }
 
@@ -350,6 +357,17 @@ export function fieldMarks(
 }
 
 /** #### Scheme Record With Calibration: the calibration held, with when it was made (D12). */
+/**
+ * #### Held Floors
+ * The floors a scheme's record holds (#266), as a run takes them; `null` for
+ * a record written before they were kept, or none, as GROQ and an older record
+ * may give it.
+ */
+export function heldFloors(record: Pick<SchemeRecord, 'floors'> | null): Floors | null {
+  const floors = record?.floors
+  return floors ? {strong: floors.strong, good: floors.good} : null
+}
+
 export function schemeRecordWithCalibration(
   record: SchemeRecord,
   calibration: Calibration,

@@ -15,7 +15,12 @@ import {getCliClient} from 'sanity/cli'
 
 import {DEFAULT_SEARCH_CAP} from '../../../src/core/autoTag/config'
 import {parseEmbeddingsSettings} from '../../../src/core/autoTag/coverage'
-import {recordId, type ConceptRecord} from '../../../src/core/autoTag/records'
+import {
+  heldFloors,
+  recordId,
+  type ConceptRecord,
+  type SchemeRecord,
+} from '../../../src/core/autoTag/records'
 import {withCalibration} from '../../../src/core/autoTag/calibration'
 import {assembleRun, planRun, selectRun, type RunInput} from '../../../src/core/autoTag/run'
 import {
@@ -98,8 +103,8 @@ const records = await client.fetch<ConceptRecord[]>(
   {ids: concepts.map((c) => recordId(c.id))},
   {perspective: 'raw'},
 )
-const schemeRecord = await client.fetch<{calibration: RunInput['calibration']} | null>(
-  `*[_id == $id][0]{calibration}`,
+const schemeRecord = await client.fetch<Pick<SchemeRecord, 'calibration' | 'floors'> | null>(
+  `*[_id == $id][0]{calibration, floors}`,
   {id: recordId(scheme._id)},
   {perspective: 'raw'},
 )
@@ -109,6 +114,7 @@ const input: RunInput = {
   documents,
   records,
   calibration: schemeRecord?.calibration ?? null,
+  floors: heldFloors(schemeRecord),
   rules: DEFAULT_SELECTION_RULES,
   recalibrate: false,
   cap: DEFAULT_SEARCH_CAP,

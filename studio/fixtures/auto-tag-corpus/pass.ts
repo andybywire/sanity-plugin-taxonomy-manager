@@ -46,10 +46,12 @@ import {
 } from '../../../src/core/autoTag/recordWrites'
 import {
   emptyConceptRecord,
+  heldFloors,
   recordId,
   retainScores,
   withScores,
   type ConceptRecord,
+  type SchemeRecord,
 } from '../../../src/core/autoTag/records'
 import {assembleRun, planRun, selectRun, type RunInput} from '../../../src/core/autoTag/run'
 import {
@@ -339,8 +341,8 @@ async function checkAgainstEvidence() {
     {ids: concepts.map((c) => recordId(c.id))},
     {perspective: 'raw'},
   )
-  const schemeRecord = await client.fetch<{calibration: RunInput['calibration']} | null>(
-    `*[_id == $id][0]{calibration}`,
+  const schemeRecord = await client.fetch<Pick<SchemeRecord, 'calibration' | 'floors'> | null>(
+    `*[_id == $id][0]{calibration, floors}`,
     {id: recordId(scheme._id)},
     {perspective: 'raw'},
   )
@@ -350,6 +352,7 @@ async function checkAgainstEvidence() {
     documents,
     records,
     calibration: schemeRecord?.calibration ?? null,
+    floors: heldFloors(schemeRecord),
     rules,
     recalibrate: false,
     cap: DEFAULT_SEARCH_CAP,

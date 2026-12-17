@@ -250,6 +250,24 @@ describe('useSchemeRun', () => {
     expect(state.outcome.mutations.some((m) => JSON.stringify(m).includes('calibration'))).toBe(
       true,
     )
+    // #266: a full pass measures the floors and writes them with the calibration.
+    expect(state.outcome.floors).not.toBeNull()
+    expect(written.some((m) => 'patch' in m && m.patch.set?.floors !== undefined)).toBe(true)
+  })
+
+  // #266: the floors a full pass measured are read back with the calibration, and floor the levels.
+  it('reads the held floors with the calibration, and floors the thresholds by them', async () => {
+    const held = current()
+    const [scheme] = held.schemes ?? []
+    const floors = {strong: 0.8, good: 0.7, at: 't0'}
+    const port = createFakeDataPort(corpus({records: {...held, schemes: [{...scheme, floors}]}}))
+    const {result} = renderRun(port)
+    await act(() => result.current.prepare(choices))
+    const {state} = result.current
+    if (state.status !== 'done') throw new Error(state.status)
+    expect(state.outcome.floors).toEqual({strong: 0.8, good: 0.7})
+    // Strict over best matches of 0.75 would give 0.75, but the floors hold it at 0.8 and 0.7.
+    expect(thresholdsFor(state.outcome, 'strict')).toEqual({strong: 0.8, good: 0.7})
   })
 
   // D30: the panel shows the most recent run, and can reset to its fields.

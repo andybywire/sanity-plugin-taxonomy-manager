@@ -49,11 +49,18 @@
  * Pure.
  */
 
-import {calibrate, pairShares, type Calibration, type CurrentShares} from './calibration'
+import {
+  calibrate,
+  measureFloors,
+  pairShares,
+  type Calibration,
+  type CurrentShares,
+  type Floors,
+} from './calibration'
 import {conceptFingerprint} from './fingerprint'
 import type {ScoreMatrix} from './matrix'
 import {conceptQueryText, type ConceptText} from './query'
-import {calibrationWrite, scoresWrite, type RecordMutation} from './recordWrites'
+import {calibrationWrite, floorsWrite, scoresWrite, type RecordMutation} from './recordWrites'
 import {branchMembers} from './branch'
 import {
   currentScores,
@@ -129,6 +136,8 @@ export type RunInput = {
   recalibrate: boolean
   /** The most searches the run may spend. */
   cap: number
+  /** The scheme's held floors, or `null` before a full pass has measured them (#266). */
+  floors: Floors | null
 }
 
 export type RunPlan = {
@@ -520,6 +529,13 @@ export type RunOutcome = {
    * thresholds from. A document with no score isn't listed.
    */
   best: Map<string, number>
+  /**
+   * The floors the thresholds may not go below (#266): measured from every
+   * pair on a full pass, which writes them; held, as read, otherwise. `null`
+   * when none have been measured, and the held calibration's minimums stand
+   * in (`thresholdsFor`).
+   */
+  floors: Floors | null
   /** The record writes, for `useWriteRecords`. Empty when nothing was searched. */
   mutations: RecordMutation[]
   /** Candidates left out for lack of a self-match, as a concept not yet embedded is. */
@@ -668,6 +684,12 @@ export function assembleRun(
 
   const currentShares = sharesOfPairs(input.documents, pools, anchorable.length, calibration.mins)
 
+  // Only a full pass scores every pair, so only one measures the floors, on the run's own scale.
+  const measured =
+    plan.mode === 'full'
+      ? measureFloors([...pools.values()].flatMap((pool) => pool.map((c) => c.score)))
+      : null
+
   // The records: each searched concept's scores over the documents in scope it was searched for,
   // each marked kept by this scheme or not. Other schemes' entries stay (#251).
   const mutations: RecordMutation[] = []
@@ -691,7 +713,11 @@ export function assembleRun(
     })
     mutations.push(...scoresWrite(record))
   }
-  if (plan.calibrate) mutations.push(...calibrationWrite(input.scheme, calibration, input.now))
+  if (plan.calibrate) {
+    mutations.push(...calibrationWrite(input.scheme, calibration, input.now, measured))
+  } else if (measured) {
+    mutations.push(...floorsWrite(input.scheme, measured, input.now))
+  }
 
   return {
     calibration,
@@ -701,6 +727,7 @@ export function assembleRun(
     context: {broaderOf},
     types: new Map(input.documents.map((d) => [d.id, d.type])),
     best,
+    floors: measured ?? input.floors,
     mutations,
     skipped,
     unweighed,
