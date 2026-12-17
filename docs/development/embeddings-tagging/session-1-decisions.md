@@ -60,6 +60,7 @@ own section has been updated to match.*
 | D46. The panel's controls (2026-12-16) | **Precision, existing tags, min and max, and a matches dropdown**; **strong first, then good to the max, next best only to the min**; **good is 85% of strong**; **defaults Strict, Re-evaluate, min 1, max 4, All matches**, the last settings kept on the scheme record; **Recalibrate stays, with its cost**; **a refresh shows its cost first** |
 | D47. Selecting on demand (2026-12-16) | **A run holds what selection needs, and selects once per setting of the controls**; **the settings become rules, adding only a `max`**; **thresholds from the held calibration until precision levels**; **a run holds what records keep, so it selects as a rebuild would**; **a min above the max is refused**; **step 3's checked fields don't narrow step 2's Tag overview**; **each field's bar on a single line, removed tags below 0** |
 | D48. The panel's counts (2026-12-16) | **One overview of one selection**: the Tag overview, tags per document, each field's bar and the Preview's rows; **tags per document summed across a document's fields**; **gaining and losing counts as losing**; **no tags means none in any field**; **the Preview's titles open their documents in a pane to the right** |
+| D49. Thresholds from a precision level (2026-12-16) | **Strong from the level's share of documents' best matches, good at 85% of it, each above a floor**; **the held calibration's minimums are the floors until floors are held**; **unrounded**; **Strict by default**; **staging defaults to the level's thresholds** |
 
 ## Where things stand
 
@@ -2412,6 +2413,72 @@ id for it.
   query, a seam to decide with the Preview.
 - **Concept names on hover,** from the scheme's concepts.
 - **Step 1's "max N tags"** still reads `fieldLimit`; under D46 it's `fieldCap`.
+
+### D49. Thresholds from a precision level (2026-12-16)
+
+**The first half of the strictness piece (D41, D46):** the strong and good thresholds worked out
+from a precision level, from a run's stored scores, with no search. Holding them on the scheme
+record is the second half.
+
+**Checked before building, offline on the first pass's full matrix** (`evidence/autotag-pass-1.json`,
+no search): the plain rule reproduces D46's table, and D41's floors come out at 0.404 for strong
+(the top 8% of all pairs) and 0.344 for good (the top 20%, as D41 measured).
+
+**Decided (Andy, as recommended when the piece was proposed):**
+
+- **Until floors are measured and held, the held calibration's minimums serve as them.** They're the
+  same kind of number, a share of all pairs, but at 15% and 5% rather than 20% and 8%, so a little
+  stricter: 0.43 and 0.36 on `autotag`. Every calibration has them, which also answers the session 4
+  kickoff's question of a fallback for calibrations made before floors existed.
+- **Thresholds are unrounded.** The panel names levels, not numbers, and rounding Strict's 0.478 to
+  0.48 would move tags for nothing.
+
+**Built (#264):**
+
+- **`core/autoTag/settings`:**
+  - `Precision` (`rigorous`, `strict`, `acceptable`, `permissive`), `PRECISIONS` in the panel's
+    order, and `PRECISION_SHARES`: a half, two-thirds, four-fifths and nine-tenths of documents.
+  - `SelectionSettings.precision`, Strict by default, so "Reset to default" covers it.
+  - `GOOD_OF_STRONG`, 0.85.
+  - **`levelThresholds(best, precision, floors)`:** strong is the best match that the level's share
+    of documents reach, never below the strong floor; good is 85% of strong, never below the good
+    floor. With no documents, the floors themselves. Floors with good above strong are refused.
+  - **`thresholdsFor(outcome, precision)`:** the run's thresholds at a level, floored by the held
+    calibration. The panel and staging both go through it.
+- **`RunOutcome.best`:** each document's best match across every candidate the run scored, whatever
+  its fields take, so a branch field's document counts by its scheme-wide best. Over every document
+  the run covered, never only those chosen for staging (D41).
+- **Staging:** thresholds `apply` isn't given come from the settings' level, in place of the held
+  calibration's minimums.
+
+**Checked:**
+
+- **The gate:** 95 files and 1,219 tests. **`pass.ts --check`:** 0 searches, 73 of 73.
+- **Each level on `autotag`'s stored scores,** a read-only throwaway script, 0 searches, at D46's
+  other defaults (re-evaluate, all matches, min 1, max 4):
+
+  | Level | Strong | Good | Articles with a strong match | New: strong, good, next best | Tags per article |
+  |---|---|---|---|---|---|
+  | Rigorous | 0.523 | 0.444 | 37 of 73 | 45, 61, 9 | 1.58 |
+  | Strict | 0.478 | 0.407 | 49 | 70, 87, 5 | 2.22 |
+  | Acceptable | 0.459 | 0.390 | 59 | 86, 103, 4 | 2.64 |
+  | Permissive | 0.430, raised to the interim floor | 0.365 | 64 | 114, 108, 2 | 3.07 |
+
+  These agree with D46's 1.6, 2.2, 2.6 and 3.2 tags per article. Each level gives at least its
+  share of articles a strong match, except Permissive, which the floor holds at 64 rather than 66:
+  holding a level out of chance territory is what floors are for. With D41's real floors, Permissive
+  gives 0.425 and 0.361, 66 articles and 3.18 tags per article, and the other levels are unchanged.
+
+**Left for the second half (2b), the scheme record:**
+
+- **Floors measured at every full pass** and held (D41). Where they live, beside the calibration or
+  as its minimums, is a seam.
+- **The thresholds held until the level changes** (D12, D41), and the free note "this level would
+  now give different thresholds".
+- **The last settings used,** read when the panel opens (D46), and when they're written.
+- **The config:** the rules' band counts and minimums no longer drive the panel, and their shares
+  then only drive calibration. The golden test pins `DEFAULT_SELECTION_RULES` to v5, so changing
+  the defaults needs it to carry its own v5 rules.
 
 ## 4. A short plan of pieces after the first
 
