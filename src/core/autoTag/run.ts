@@ -443,15 +443,9 @@ export type FieldRef = {documentType: string; field: string}
  * AutoTag can tag; what's chosen decides only what's staged. A document left
  * with no chosen field is dropped. What the run measured, and the records it
  * writes, stay as they were: they describe the whole run.
- *
- * @param documents - the run's documents, for each one's type
  */
-export function narrowOutcome(
-  outcome: RunOutcome,
-  documents: readonly Pick<RunDocument, 'id' | 'type'>[],
-  fields: readonly FieldRef[],
-): RunOutcome {
-  const types = new Map(documents.map((d) => [d.id, d.type]))
+export function narrowOutcome(outcome: RunOutcome, fields: readonly FieldRef[]): RunOutcome {
+  const {types} = outcome
   const chosen = new Set(fields.map((f) => `${f.documentType}\u0000${f.field}`))
   const narrowed: RunFields = new Map()
   for (const [document, inputs] of outcome.fields) {
@@ -518,6 +512,8 @@ export type RunOutcome = {
   fields: RunFields
   /** What selection needs beyond the scores: each concept's broader concepts. */
   context: SelectionContext
+  /** Each document's type, by published id, for narrowing and counting by field (#262). */
+  types: Map<string, string>
   /** The record writes, for `useWriteRecords`. Empty when nothing was searched. */
   mutations: RecordMutation[]
   /** Candidates left out for lack of a self-match, as a concept not yet embedded is. */
@@ -695,6 +691,7 @@ export function assembleRun(
     currentShares,
     fields,
     context: {broaderOf},
+    types: new Map(input.documents.map((d) => [d.id, d.type])),
     mutations,
     skipped,
     unweighed,

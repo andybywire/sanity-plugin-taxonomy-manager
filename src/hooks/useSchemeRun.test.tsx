@@ -15,6 +15,7 @@ import {
 import type {RunConcept, RunDocument} from '../core/autoTag/run'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
 import type {ForwardScores} from '../core/autoTag/search'
+import {overviewOf, type RunOverview} from '../core/autoTag/overview'
 import {lastRunWrite, stagedClear, stagedWrite} from '../core/autoTag/recordWrites'
 import {tagChanges} from '../core/autoTag/stage'
 import {DEFAULT_SELECTION_RULES} from '../core/autoTag/selection'
@@ -22,7 +23,6 @@ import {
   calibratedThresholds,
   DEFAULT_SELECTION_SETTINGS,
   selectWithSettings,
-  settingsRules,
   type SelectionSettings,
 } from '../core/autoTag/settings'
 import {summarizeRun} from '../core/autoTag/summary'
@@ -291,26 +291,25 @@ describe('useSchemeRun', () => {
     const {state} = result.current
     if (state.status !== 'done') throw new Error(state.status)
     expect(state.rules).toEqual(DEFAULT_SELECTION_RULES)
-    const summary = (matches: SelectionSettings['matches']) => {
+    const thresholds = calibratedThresholds(state.outcome.calibration)
+    const overview = (matches: SelectionSettings['matches']) => {
       const settings = {...DEFAULT_SELECTION_SETTINGS, matches}
-      const thresholds = calibratedThresholds(state.outcome.calibration)
-      return summarizeRun(state.outcome, selected(state, settings), {
-        candidates: state.plan.candidates,
-        rules: state.rules,
-        selectedWith: settingsRules(state.rules, thresholds, settings).rules,
-      })
+      return overviewOf(state.outcome, selected(state, settings), thresholds, settings.max)
     }
-    const everyField = summary('every-field')
-    const strongAndGood = summary('strong-and-good')
-    expect(everyField.counts.tagsAdded).toBeGreaterThan(strongAndGood.counts.tagsAdded)
-    expect(strongAndGood.counts.tagsAdded).toBeGreaterThanOrEqual(
-      summary('strong').counts.tagsAdded,
-    )
-    expect(everyField.counts.fieldsEmpty).toBe(0)
-    expect(strongAndGood.counts.fieldsEmpty).toBeGreaterThan(0)
-    expect(everyField.documentsOnMinimum).toContain('d3')
-    const {tiers} = everyField
-    expect(tiers.strong + tiers.good + tiers.minimum).toBe(everyField.counts.tagsAdded)
+    const added = ({overview: {newTags}}: RunOverview) =>
+      newTags.strong + newTags.good + newTags.nextBest
+    const everyField = overview('every-field')
+    const strongAndGood = overview('strong-and-good')
+    expect(added(everyField)).toBeGreaterThan(added(strongAndGood))
+    expect(added(strongAndGood)).toBeGreaterThanOrEqual(added(overview('strong')))
+    expect(everyField.overview.newTags.nextBest).toBeGreaterThan(0)
+    expect(everyField.fields[0].empty).toBe(0)
+    expect(strongAndGood.fields[0].empty).toBeGreaterThan(0)
+    const summary = summarizeRun(state.outcome, selected(state), {
+      candidates: state.plan.candidates,
+      rules: state.rules,
+    })
+    expect(summary.documentsOnMinimum).toContain('d3')
   })
 
   // D30, D33: a plan that costs nothing is rebuilt from stored scores without a click.

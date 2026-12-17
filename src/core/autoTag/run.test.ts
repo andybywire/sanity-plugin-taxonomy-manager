@@ -658,9 +658,7 @@ describe('narrowOutcome', () => {
     [...narrowed.fields].map(([d, fields]) => [d, [...fields.keys()]])
 
   it('keeps only the chosen fields, on the chosen document types', () => {
-    const narrowed = narrowOutcome(outcome, run.documents, [
-      {documentType: 'article', field: 'primary'},
-    ])
+    const narrowed = narrowOutcome(outcome, [{documentType: 'article', field: 'primary'}])
     expect(fieldsIn(narrowed)).toEqual([
       ['d1', ['primary']],
       ['d2', ['primary']],
@@ -668,9 +666,7 @@ describe('narrowOutcome', () => {
   })
 
   it('selects only the chosen fields, as the whole outcome selects them', () => {
-    const narrowed = narrowOutcome(outcome, run.documents, [
-      {documentType: 'article', field: 'primary'},
-    ])
+    const narrowed = narrowOutcome(outcome, [{documentType: 'article', field: 'primary'}])
     const whole = selected(outcome)
     expect([...selected(narrowed)]).toEqual(
       ['d1', 'd2'].map((d) => [d, new Map([['primary', whole.get(d)?.get('primary')]])]),
@@ -678,21 +674,30 @@ describe('narrowOutcome', () => {
   })
 
   it('matches a field by its document type too, and drops documents left with none', () => {
-    const narrowed = narrowOutcome(outcome, run.documents, [
-      {documentType: 'post', field: 'themes'},
-    ])
+    const narrowed = narrowOutcome(outcome, [{documentType: 'post', field: 'themes'}])
     expect(fieldsIn(narrowed)).toEqual([['p1', ['themes']]])
-    expect(
-      narrowOutcome(outcome, run.documents, [{documentType: 'post', field: 'topics'}]).fields,
-    ).toEqual(new Map())
+    expect(narrowOutcome(outcome, [{documentType: 'post', field: 'topics'}]).fields).toEqual(
+      new Map(),
+    )
+  })
+
+  it("carries each document's type, which narrowing reads", () => {
+    expect(outcome.types).toEqual(
+      new Map([
+        ['d1', 'article'],
+        ['d2', 'article'],
+        ['p1', 'post'],
+      ]),
+    )
   })
 
   it('leaves what the run measured, and its record writes, as they were', () => {
-    const narrowed = narrowOutcome(outcome, run.documents, [])
+    const narrowed = narrowOutcome(outcome, [])
     expect(narrowed.calibration).toBe(outcome.calibration)
     expect(narrowed.currentShares).toBe(outcome.currentShares)
     expect(narrowed.mutations).toBe(outcome.mutations)
     expect(narrowed.context).toBe(outcome.context)
+    expect(narrowed.types).toBe(outcome.types)
   })
 })
 
@@ -846,7 +851,7 @@ describe('selectRun', () => {
   })
 
   it('refuses rules that have problems, even with nothing to select', () => {
-    const none = narrowOutcome(outcome, run.documents, [])
+    const none = narrowOutcome(outcome, [])
     const bad = {...DEFAULT_SELECTION_RULES, minimum: 3, max: 2}
     expect(() => selectRun(none, bad)).toThrow(/minimum-exceeds-max/)
   })

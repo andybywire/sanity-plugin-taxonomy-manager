@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 
-import {withCalibration, type Calibration} from './calibration'
+import type {Calibration} from './calibration'
 import type {RunOutcome, RunSelection} from './run'
 import {DEFAULT_SELECTION_RULES, type FieldPlan, type FieldTag} from './selection'
 import {summarizeRun} from './summary'
@@ -70,14 +70,6 @@ const STRONG = selection({
   d4,
 })
 
-/** Nothing changes. */
-const UNCHANGED = selection({
-  d1: {topics: {tags: [kept], removed: [], overLimit: false}},
-  d2: {topics: {tags: [], removed: [], overLimit: false}},
-  d3,
-  d4: {topics: {tags: [sticky], removed: [], overLimit: false}},
-})
-
 const outcome: RunOutcome = {
   calibration: CALIBRATION,
   drift: null,
@@ -85,63 +77,19 @@ const outcome: RunOutcome = {
   currentShares: {shares: [0.1, 0.02], pairs: 40, documents: 20, cutShort: [0, 0]},
   fields: new Map(),
   context: {broaderOf: new Map()},
+  types: new Map(),
   mutations: [],
   skipped: ['e'],
   unweighed: [],
 }
 
-/** The rules the selections were made with: the run's calibration, 0.4 and 0.5. */
-const SELECTED_WITH = withCalibration(DEFAULT_SELECTION_RULES, CALIBRATION)
-
-const summary = (selection: RunSelection = EVERY_FIELD, selectedWith = SELECTED_WITH) =>
+const summary = (selection: RunSelection = EVERY_FIELD) =>
   summarizeRun(outcome, selection, {
     candidates: ['a', 'b', 'c', 'd', 'e'],
     rules: DEFAULT_SELECTION_RULES,
-    selectedWith,
   })
 
 describe('summarizeRun', () => {
-  it('counts what staging the selection would do', () => {
-    expect(summary().counts).toEqual({
-      tagsAdded: 3,
-      documentsTagged: 2,
-      documentsChanged: 3,
-      tagsReplaced: 2,
-      fieldsWithoutNewTags: 2,
-      fieldsEmpty: 0,
-    })
-    expect(summary(STRONG).counts).toEqual({
-      tagsAdded: 1,
-      documentsTagged: 1,
-      documentsChanged: 2,
-      tagsReplaced: 2,
-      fieldsWithoutNewTags: 3,
-      fieldsEmpty: 1,
-    })
-  })
-
-  it('counts nothing for a selection that changes nothing', () => {
-    expect(summary(UNCHANGED).counts).toEqual({
-      tagsAdded: 0,
-      documentsTagged: 0,
-      documentsChanged: 0,
-      tagsReplaced: 0,
-      fieldsWithoutNewTags: 4,
-      fieldsEmpty: 1,
-    })
-  })
-
-  it('sorts the tags the selection adds by strength, under the thresholds it was made with', () => {
-    // 0.52 is strong and 0.42 good against 0.5 and 0.4. Tags kept in place aren't counted.
-    expect(summary().tiers).toEqual({strong: 1, good: 1, minimum: 1})
-    // Against the default rules' 0.54 and 0.45, 0.52 is good, and 0.42 neither.
-    expect(summary(EVERY_FIELD, DEFAULT_SELECTION_RULES).tiers).toEqual({
-      strong: 0,
-      good: 1,
-      minimum: 1,
-    })
-  })
-
   it('names the concepts no field picks, leaving out the ones the run skipped', () => {
     expect(summary().conceptsWithoutMatches).toEqual(['d'])
     expect(summary(STRONG).conceptsWithoutMatches).toEqual(['c', 'd'])
