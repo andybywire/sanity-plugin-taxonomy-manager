@@ -64,6 +64,7 @@ own section has been updated to match.*
 | D50. Floors at every full pass (2026-12-16) | **Measured from every pair at each full pass, 8% and 20%, and held**; **a `floors` field of their own on the scheme record**, the calibration held apart; **the shares are constants for now**; **the calibration's minimums only where none are held**; **no backfill on `autotag`** |
 | D51. Held settings and thresholds (2026-12-16) | **Held at staging, with the release**; **the panel opens on them**; **the held thresholds stand at the held level**; **"different thresholds" only when a tag would change, with tags and documents**; **one PR per batch of pieces** |
 | D52. The configuration, after the strictness piece (2026-12-16) | **`autoTag.rules` keeps specificity, top concepts and the shortlist size**; **a new calibration's minimums at the floors' shares**; **D37's drift advice removed**; **v5's rules are the golden test's, not the plugin's** |
+| D53. Staging to drafts where releases aren't available (2026-12-17) | **Releases through the API without Content Releases are a bug (Sanity)**; **a release where `/features` lists `contentReleases` and the workspace allows it, drafts otherwise**; **undo restores, publish covers only untouched drafts AutoTag created**; **`liveEdit` types skipped**; **before piece 3** |
 
 ## Where things stand
 
@@ -2642,6 +2643,56 @@ max set in Matching Behavior.
 **Changed for the fixture:** `pass.ts --run`, the dev corpus's first pass, would now calibrate at 20%
 and 8%, so re-running it gives different minimums than the evidence's. It spends 36 searches and
 isn't run without a go-ahead.
+
+### D53. Staging to drafts where releases aren't available (2026-12-17)
+
+**Sanity's answer** (relayed by Andy): creating releases through the API on a plan without Content
+Releases is a bug, not a feature, and not to be relied on. The plugin had done it on the dev
+project (D27, ADR 0008's fixtures). This settles the open question "Releases on smaller plans".
+
+**Decided (Andy):** stage to a release where releases are available, and write drafts otherwise.
+D7 always meant drafts as the fallback.
+
+**Decided (Andy, as recommended), for the drafts path as a batch:**
+
+- **Detect, don't configure:** Studio's own check (below), read once.
+- **Undo restores what a staging changed:** the tag fields put back on drafts that already existed,
+  and the drafts AutoTag created discarded, if nobody has edited them since.
+- **Publish covers only the drafts AutoTag created and nobody has edited since.** A draft that
+  existed before may hold an editor's unfinished work, so it stays with its editor. The panel
+  lists them.
+- **Types that publish on edit (`liveEdit`) are skipped,** with a reason, as read-only fields are
+  (D35): a draft can't hold their changes.
+- **The drafts path comes before piece 3,** in this order: detection, the writer, then the record
+  with undo and publish. Most Studios will stage this way, and the panel's Document Staging
+  depends on it.
+
+**How Studio decides** (read from the sanity 7.0.0 bundle): it requests the project's `/features`
+list once per session, and offers releases when the list includes `contentReleases`. A failed or
+timed-out request counts as no. On top, it dry-runs release actions for the user's permission,
+honors the workspace's `releases: {enabled: false}` and `releases.limit`, and checks the plan's
+active-release quota when a release is created.
+
+**Measured on the dev project** (`zw90ihi2`), a read-only script, no search: its list has no
+`contentReleases`. It has `singleDocRelease`, Studio's scheduled drafts, a release holding one
+document, which can't stage many at once, and `scheduledPublishing`.
+
+**Built, the first piece (#270):**
+
+- **`core/autoTag/target`:** `stagingTarget(support)`: `'release'` when the features include
+  `contentReleases` (`RELEASES_FEATURE`) and the workspace's `releases.enabled` isn't false,
+  `'drafts'` otherwise, a list that couldn't be read included. `parseFeatures` reads the answer,
+  and anything but a list of names counts as unread, never as releases.
+- **The port's `useReleaseSupport()`:** the feature list and the workspace's option, read once. The
+  Studio adapter sends `/features` as Studio does, and answers `null` features when it's refused
+  or times out. The fake defaults to releases available, so the staging tests stand as they are.
+- **The run holder's `staging`:** `'release'`, `'drafts'`, or `null` while it's read, for the panel
+  and, next, for staging. `useSchemeRun` passes it on.
+
+**Left to staging:** the user's permission and the plan's release quota. Studio checks them in the
+UI; staging reports a refusal (D27).
+
+**Checked:** the gate, 95 files and 1,245 tests.
 
 ## 4. A short plan of pieces after the first
 
