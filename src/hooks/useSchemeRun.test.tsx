@@ -255,6 +255,33 @@ describe('useSchemeRun', () => {
     expect(written.some((m) => 'patch' in m && m.patch.set?.floors !== undefined)).toBe(true)
   })
 
+  // #267, D12, D46: the panel opens on the settings last staged under; their thresholds are held.
+  it('reads the settings last staged under, and holds their thresholds at their level', async () => {
+    const held = current()
+    const [scheme] = held.schemes ?? []
+    const matching = {
+      settings: {...DEFAULT_SELECTION_SETTINGS, max: 6},
+      thresholds: {strong: 0.7, good: 0.6},
+      at: 't0',
+    }
+    const port = createFakeDataPort(corpus({records: {...held, schemes: [{...scheme, matching}]}}))
+    const {result} = renderRun(port)
+    await act(() => result.current.prepare(choices))
+    const {state} = result.current
+    if (state.status !== 'done') throw new Error(state.status)
+    expect(state.outcome.held).toEqual({
+      settings: matching.settings,
+      thresholds: matching.thresholds,
+    })
+    // Strict fresh would give 0.75; held, it stays at 0.7, and staging takes it.
+    await act(() =>
+      result.current.apply({settings: matching.settings, release: {title: 'AutoTag'}}),
+    )
+    expect(result.current.state).toMatchObject({
+      applied: {thresholds: {strong: 0.7, good: 0.6}},
+    })
+  })
+
   // #266: the floors a full pass measured are read back with the calibration, and floor the levels.
   it('reads the held floors with the calibration, and floors the thresholds by them', async () => {
     const held = current()
@@ -756,12 +783,19 @@ describe('applying a run (D7, D27, D30)', () => {
     expect(staging.create).toEqual({title: 'Auto Tag: Subjects'})
     expect(staging.changes).toEqual(tagChanges(selected(done)))
     expect(staging.specs).toEqual(specs)
+    // #267: with the release, the settings and thresholds it stages under, held for the panel.
+    const matching = {
+      settings: DEFAULT_SELECTION_SETTINGS,
+      thresholds: thresholdsFor(done.outcome, 'strict'),
+    }
     expect(fake.recordWrites.at(-1)).toEqual(
-      stagedWrite('scheme', {release: staging.release, at: expect.any(String) as string}),
+      stagedWrite('scheme', {release: staging.release, at: expect.any(String) as string}, matching),
     )
+    const after = p.read().state
+    expect(after.status === 'done' && after.outcome.held).toEqual(matching)
     expect(p.read().state).toMatchObject({
       status: 'done',
-      outcome: done.outcome,
+      outcome: {...done.outcome, held: matching},
       applied: {
         ...DEFAULTS,
         release: staging.release,
@@ -981,9 +1015,14 @@ describe('applying a run (D7, D27, D30)', () => {
     const {p, done} = await finishedRun(port)
     await act(() => p.read().apply({...DEFAULTS, release: {title: 'Auto Tag: Subjects'}}))
 
+    // The settings were held with the release record, before staging was refused (#267).
+    const matching = {
+      settings: DEFAULT_SELECTION_SETTINGS,
+      thresholds: thresholdsFor(done.outcome, 'strict'),
+    }
     expect(p.read().state).toMatchObject({
       status: 'done',
-      outcome: done.outcome,
+      outcome: {...done.outcome, held: matching},
       applied: {...DEFAULTS, staged: [], failed: [], error},
     })
     const toast = (await screen.findByText('Nothing was staged. Forbidden')).closest(

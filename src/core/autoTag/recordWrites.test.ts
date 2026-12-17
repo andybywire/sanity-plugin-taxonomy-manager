@@ -112,6 +112,7 @@ describe('calibrationWrite', () => {
           lastRun: null,
           staged: null,
           floors: null,
+          matching: null,
         },
       },
       {patch: {id: 'autoTag.s1', set: {calibration: {...calibration, at: 't'}}}},
@@ -185,6 +186,25 @@ describe('stagedWrite and stagedClear', () => {
       {createIfNotExists: emptySchemeRecord('s1')},
       {patch: {id: 'autoTag.s1', set: {staged}}},
     ])
+  })
+
+  // #267: the settings staged under, and their thresholds, held in the same patch.
+  it('holds the matching settings and thresholds it staged under beside it, when given', () => {
+    const staged = {release: 'rTag12345', at: 't'}
+    const matching = {
+      settings: {
+        precision: 'strict' as const,
+        existingTags: 'reevaluate' as const,
+        matches: 'every-field' as const,
+        min: 1,
+        max: 4,
+      },
+      thresholds: {strong: 0.478, good: 0.406},
+    }
+    const [, patch] = stagedWrite('s1', staged, matching)
+    expect(patch).toEqual({
+      patch: {id: 'autoTag.s1', set: {staged, matching: {...matching, at: 't'}}},
+    })
   })
 
   it('clears it', () => {

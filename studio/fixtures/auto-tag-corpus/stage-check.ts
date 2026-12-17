@@ -17,6 +17,7 @@ import {DEFAULT_SEARCH_CAP} from '../../../src/core/autoTag/config'
 import {parseEmbeddingsSettings} from '../../../src/core/autoTag/coverage'
 import {
   heldFloors,
+  heldMatching,
   recordId,
   type ConceptRecord,
   type SchemeRecord,
@@ -103,8 +104,11 @@ const records = await client.fetch<ConceptRecord[]>(
   {ids: concepts.map((c) => recordId(c.id))},
   {perspective: 'raw'},
 )
-const schemeRecord = await client.fetch<Pick<SchemeRecord, 'calibration' | 'floors'> | null>(
-  `*[_id == $id][0]{calibration, floors}`,
+const schemeRecord = await client.fetch<Pick<
+  SchemeRecord,
+  'calibration' | 'floors' | 'matching'
+> | null>(
+  `*[_id == $id][0]{calibration, floors, matching}`,
   {id: recordId(scheme._id)},
   {perspective: 'raw'},
 )
@@ -115,6 +119,7 @@ const input: RunInput = {
   records,
   calibration: schemeRecord?.calibration ?? null,
   floors: heldFloors(schemeRecord),
+  held: heldMatching(schemeRecord),
   rules: DEFAULT_SELECTION_RULES,
   recalibrate: false,
   cap: DEFAULT_SEARCH_CAP,

@@ -22,6 +22,7 @@ import {DEFAULT_SELECTION_RULES, EXISTING_TAGS, MATCHES, type FieldPlan} from '.
 import {
   calibratedThresholds,
   DEFAULT_SELECTION_SETTINGS,
+  levelDrift,
   selectWithSettings,
   settingsRules,
   thresholdsFor,
@@ -93,6 +94,7 @@ const input = (over: Partial<RunInput> = {}): RunInput => ({
   recalibrate: false,
   cap: 100,
   floors: null,
+  held: null,
   ...over,
 })
 
@@ -739,6 +741,7 @@ describe('narrowOutcome', () => {
     expect(narrowed.context).toBe(outcome.context)
     expect(narrowed.types).toBe(outcome.types)
     expect(narrowed.best).toBe(outcome.best)
+    expect(narrowed.held).toBe(outcome.held)
   })
 })
 
@@ -880,6 +883,60 @@ describe('selectRun', () => {
     })
     expect(tags(selectRun(outcome, rules, options), 'd1')).toEqual(['a', 'b', 'c'])
     expect(tags(selectRun(outcome, rules, {...options, matches: 'strong'}), 'd1')).toEqual(['a'])
+  })
+
+  // #267, D12: at the level last staged under, its thresholds are held; another level's are fresh.
+  it('keeps the held thresholds at the held level, and works out any other level fresh', () => {
+    const settings = {...DEFAULT_SELECTION_SETTINGS, precision: 'strict' as const}
+    const held = {...outcome, held: {settings, thresholds: {strong: 0.7, good: 0.6}}}
+    expect(thresholdsFor(held, 'strict')).toEqual({strong: 0.7, good: 0.6})
+    expect(thresholdsFor(held, 'rigorous')).toEqual(thresholdsFor(outcome, 'rigorous'))
+  })
+
+  it('carries the matching settings and thresholds it read, as held', () => {
+    const matching = {
+      settings: DEFAULT_SELECTION_SETTINGS,
+      thresholds: {strong: 0.7, good: 0.6},
+    }
+    const withHeld = input({calibration: HELD, records: currentRecords(), held: matching})
+    const carried = assembleRun({...withHeld, now: 't1'}, planRun(withHeld), {forward: new Map()})
+    expect(carried.held).toBe(matching)
+    expect(outcome.held).toBeNull()
+  })
+
+  // #267, D41: "this level would now give different thresholds", only when a tag would change.
+  describe('levelDrift', () => {
+    const settings = DEFAULT_SELECTION_SETTINGS
+    const heldAt = (
+      thresholds: {strong: number; good: number},
+      precision = settings.precision,
+    ) => ({
+      ...outcome,
+      held: {settings: {...settings, precision}, thresholds},
+    })
+    // Strict over best matches of 0.75, floored by the held calibration: 0.75 and 0.6375.
+    const fresh = {strong: 0.75, good: 0.75 * 0.85}
+
+    it('says what re-applying the held level would change: its thresholds, tags and documents', () => {
+      // Held at 0.2, d1 also takes b (0.25) and d2 also takes a (0.25); fresh, neither does.
+      expect(
+        levelDrift(heldAt({strong: 0.2, good: 0.2}), DEFAULT_SELECTION_RULES, settings),
+      ).toEqual({thresholds: fresh, documents: 2, tags: 2})
+    })
+
+    it('says nothing when the fresh thresholds would change no tag', () => {
+      // Held at 0.7, d1 takes a and d2 takes b, as they would fresh.
+      expect(
+        levelDrift(heldAt({strong: 0.7, good: 0.6}), DEFAULT_SELECTION_RULES, settings),
+      ).toBeNull()
+    })
+
+    it('says nothing when they would be the same, or none are held, or another level is set', () => {
+      expect(levelDrift(heldAt(fresh), DEFAULT_SELECTION_RULES, settings)).toBeNull()
+      expect(levelDrift(outcome, DEFAULT_SELECTION_RULES, settings)).toBeNull()
+      const elsewhere = heldAt({strong: 0.2, good: 0.2}, 'permissive')
+      expect(levelDrift(elsewhere, DEFAULT_SELECTION_RULES, settings)).toBeNull()
+    })
   })
 
   // #266: held floors take the place of the calibration's minimums.

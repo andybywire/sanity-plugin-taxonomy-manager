@@ -31,6 +31,7 @@ import {
   markKey,
   recordId,
   type ConceptRecord,
+  type HeldMatching,
   type LastRun,
   type LastRunField,
   type MarkKind,
@@ -166,11 +167,25 @@ export function lastRunWrite(
   ]
 }
 
-/** #### Staged Write: the release the panel is staging into, recorded before it stages (D36). */
-export function stagedWrite(scheme: string, staged: StagedRelease): RecordMutation[] {
+/**
+ * #### Staged Write
+ * The release the panel is staging into, recorded before it stages (D36),
+ * and, when given, the matching settings and thresholds it stages under, held
+ * in the same patch (#267): "the last settings used" are the last staged.
+ */
+export function stagedWrite(
+  scheme: string,
+  staged: StagedRelease,
+  matching?: HeldMatching,
+): RecordMutation[] {
   return [
     {createIfNotExists: emptySchemeRecord(scheme)},
-    {patch: {id: recordId(scheme), set: {staged}}},
+    {
+      patch: {
+        id: recordId(scheme),
+        set: {staged, ...(matching ? {matching: {...matching, at: staged.at}} : {})},
+      },
+    },
   ]
 }
 

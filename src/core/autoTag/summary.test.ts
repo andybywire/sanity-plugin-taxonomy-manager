@@ -80,6 +80,7 @@ const outcome: RunOutcome = {
   types: new Map(),
   best: new Map(),
   floors: null,
+  held: null,
   mutations: [],
   skipped: ['e'],
   unweighed: [],

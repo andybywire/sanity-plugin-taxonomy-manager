@@ -73,6 +73,7 @@ const input = (over: Partial<RunInput> = {}): RunInput => ({
   rules: DEFAULT_SELECTION_RULES,
   recalibrate: false,
   floors: null,
+  held: null,
   cap: 100,
   ...over,
 })

@@ -68,6 +68,7 @@ import {
   fieldMarks,
   isCurrentFor,
   RETAINED_PER_DOCUMENT,
+  type HeldMatching,
   withScores,
   type ConceptRecord,
 } from './records'
@@ -138,6 +139,8 @@ export type RunInput = {
   cap: number
   /** The scheme's held floors, or `null` before a full pass has measured them (#266). */
   floors: Floors | null
+  /** The matching settings and thresholds last staged under, or `null` before any (#267). */
+  held: HeldMatching | null
 }
 
 export type RunPlan = {
@@ -536,6 +539,12 @@ export type RunOutcome = {
    * in (`thresholdsFor`).
    */
   floors: Floors | null
+  /**
+   * The matching settings and thresholds last staged under, as read (#267):
+   * the panel opens on them, and at their level the thresholds are held
+   * (`thresholdsFor`).
+   */
+  held: HeldMatching | null
   /** The record writes, for `useWriteRecords`. Empty when nothing was searched. */
   mutations: RecordMutation[]
   /** Candidates left out for lack of a self-match, as a concept not yet embedded is. */
@@ -728,6 +737,7 @@ export function assembleRun(
     types: new Map(input.documents.map((d) => [d.id, d.type])),
     best,
     floors: measured ?? input.floors,
+    held: input.held,
     mutations,
     skipped,
     unweighed,
