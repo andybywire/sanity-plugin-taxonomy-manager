@@ -62,6 +62,7 @@ own section has been updated to match.*
 | D48. The panel's counts (2026-12-16) | **One overview of one selection**: the Tag overview, tags per document, each field's bar and the Preview's rows; **tags per document summed across a document's fields**; **gaining and losing counts as losing**; **no tags means none in any field**; **the Preview's titles open their documents in a pane to the right** |
 | D49. Thresholds from a precision level (2026-12-16) | **Strong from the level's share of documents' best matches, good at 85% of it, each above a floor**; **the held calibration's minimums are the floors until floors are held**; **unrounded**; **Strict by default**; **staging defaults to the level's thresholds** |
 | D50. Floors at every full pass (2026-12-16) | **Measured from every pair at each full pass, 8% and 20%, and held**; **a `floors` field of their own on the scheme record**, the calibration held apart; **the shares are constants for now**; **the calibration's minimums only where none are held**; **no backfill on `autotag`** |
+| D51. Held settings and thresholds (2026-12-16) | **Held at staging, with the release**; **the panel opens on them**; **the held thresholds stand at the held level**; **"different thresholds" only when a tag would change, with tags and documents**; **one PR per batch of pieces** |
 
 ## Where things stand
 
@@ -2530,6 +2531,68 @@ own path, without floors. The engine's full passes write them.
 
 **Left for 2c:** holding the settings and the thresholds on the scheme record, and the note "this
 level would now give different thresholds".
+
+### D51. Held settings and thresholds (2026-12-16)
+
+**The last part of the strictness piece (D12, D41, D46):** the panel opens on the settings last
+staged under, and at their level the thresholds don't shift as content changes.
+
+**Decided (Andy, as recommended when 2b was proposed):**
+
+- **The settings and thresholds are held at staging,** in the same patch as the staged release, so
+  "the last settings used" (D46) are the last ones staged.
+- **"This level would now give different thresholds" shows only when re-applying the level would
+  change at least one tag,** with how many tags and documents would change. That replaces D37's
+  drift advice, which compared shares of pairs with targets.
+
+**Decided (Andy), for how pieces land:** one PR per batch of pieces, not one per piece. Each piece
+keeps its sub-issue, its D-entry and its two commits, each with `Closes #N`, on one working branch;
+the batch's PR carries them all. 2a to 2c are on `test/266-floors`. The session 4 kickoff's ground
+rules predate this.
+
+**Built (#267):**
+
+- **`core/autoTag/records`:** `SchemeRecord.matching`, the settings and thresholds last staged
+  under and when, optional, `null` on a new record; `HeldMatching`, and `heldMatching`, which takes
+  a record's without its date. Named after the panel's Matching Behavior section.
+- **`stagedWrite`** takes the matching settings and thresholds, and sets them in the release's
+  patch.
+- **`core/autoTag/run`:** `RunInput.held` and `RunOutcome.held`, as read.
+- **`core/autoTag/settings`:**
+  - **`thresholdsFor`** gives the held thresholds at the held level, and any other level's fresh.
+  - **`freshThresholds`**, what `thresholdsFor` was: the level worked out again from the run's best
+    matches and floors.
+  - **`levelDrift(outcome, base, settings)`:** while the panel's level is the held one, the fresh
+    thresholds and how many tags and documents re-applying them would change, comparing selection
+    under each over the run's whole outcome; `null` when nothing would change. Re-applying is
+    staging under the fresh thresholds, which are then held.
+- **The run holder** reads the held settings with the calibration and floors. `apply` defaults to
+  `thresholdsFor`, so a staging at the held level stages at the held thresholds. It holds what it
+  stages under in the release's write, and updates the run's `held` so a second staging in the same
+  session sees it.
+- **The fixture scripts** read the held settings too.
+
+**How it behaves:**
+
+- **A staging that changes nothing creates no release and writes nothing,** so its settings aren't
+  held.
+- **A staging refused after the release was recorded keeps the held settings.** The release's record
+  is cleared when the release was never made; the settings it was tried under stay, since the user
+  chose them.
+- **Switching to another level and back** returns to the held thresholds.
+
+**Checked:** the gate, 95 files and 1,240 tests; `pass.ts --check`, 0 searches, 73 of 73. Two hook
+tests asserted that applying left a run's outcome unchanged. Its `held` now reflects what staging
+wrote, and they say so.
+
+**Left:**
+
+- **The config cleanup, next in this batch:** the rules' band counts and minimums no longer drive the
+  panel, their shares only the calibration's minimums, now the floors' fallback. The golden test
+  pins `DEFAULT_SELECTION_RULES` to v5, so changing the defaults needs it to carry its own v5
+  rules.
+- **D37's drift advice** in `recalibrationAdvice` is superseded by `levelDrift`. It goes with piece
+  3's recalibration advice, which keeps "thin" and adds the embedding-model check.
 
 ## 4. A short plan of pieces after the first
 
