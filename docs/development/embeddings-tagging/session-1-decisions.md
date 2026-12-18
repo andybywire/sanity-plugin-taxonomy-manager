@@ -83,6 +83,7 @@ own section has been updated to match.*
 | D69. The panel, piece A2: 1. Match (2026-12-18) | **Three tiles, each icon refresh, then warning, then check, its tooltip saying why**; **a refresh advised when something changed or is left to search: its cost in a card, and Refresh runs it**; **nothing changed: Refresh off, "up to date"**; **with Recalibrate, a confirmation with the full pass's cost (Studio's dialog, no Figma frame)**; **the status carries the held model change** |
 | D70. Why a run failed (2026-12-18) | **A first pass with nothing to calibrate from says why: no concept matched its own text, or no document was matched**; **the panel keeps the last run's failure in view until the next starts** |
 | D71. The panel, piece B: 2. Tune (2026-12-18) | **Tune from stored scores while a refresh waits, leaving out what changed**; **the max capped at 8**; **the info tooltips' copy, drafted and approved**; **the drift note applies the level again**; **the chart: 0 to the max, then max+1 or more, to the dataviz rules, blue and orange validated**; **Tune's own description** |
+| D72. Two refinements from Andy's review (2026-12-18) | **The cost card holds its place, dimmed, while a plan is remade**; **2. Tune's intro and controls 32 apart, and the chart's plot 120 tall, so the controls and the chart share a laptop screen** |
 
 ## Where things stand
 
@@ -3782,6 +3783,26 @@ port: D46's defaults, with every document in the chart's table; the max capped a
 1, the min within it and off unless All matches; Reset to default; the held settings opened on;
 Tune from stored scores while a refresh is advised, leaving out the new document; the drift note,
 and Apply Strict again clearing it. **Not checked:** how it looks, and the chart above all.
+
+### D72. Two refinements from Andy's review (2026-12-18)
+
+**Andy, eyeballing A2 and B:**
+
+- **Toggling Recalibrate shifted the layout.** Remaking the plan took the panel through
+  `preparing`, and the cost card, shown only for a plan ready or refused, left and came back.
+  Now the panel keeps the last plan waiting to search while the next is made (`pending`,
+  `replanning`), and the card holds its place, dimmed and marked busy, until the new cost
+  replaces it. Getting Started's card holds its place while the first plan is made, saying
+  "Working out what finding matches will cost…", where a line of text grew into a card.
+  React Suspense, which Andy raised, wasn't needed: the plan is held state, not a suspended
+  read.
+- **The controls and the chart in one view on a 14-inch MacBook Pro.** 2. Tune's intro, Precision
+  and Existing tags now sit 32px apart (space 5), where every block was 52 (space 6); the chart's
+  plot is 120px tall, from 160. The Tag overview and Reset to default keep their 52.
+
+**Checked:** the gate, 102 files and 1,450 tests, one new: a refresh's card held, busy, while
+Recalibrate remakes the plan, with Refresh disabled until the new cost arrives. The Studio builds.
+**Not checked:** whether it all fits the screen, Andy's to eyeball.
 
 ## 4. A short plan of pieces after the first
 
