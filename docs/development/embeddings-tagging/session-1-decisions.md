@@ -77,6 +77,7 @@ own section has been updated to match.*
 | D63. A score of 0 is no score (2026-12-18) | **0 or below, or none, is "not scored", wherever a score is read**; **calibration leaves out unscored pairs**; **unscored documents listed**; **next: searches in groups of 199, the cap's default 1,000** |
 | D64. Forward searches in groups of 199 (2026-12-18) | **Every forward search group by group, 199 and the concept's own**; **a concept's groups merged**; **the plan counts groups, and D41 weighs the grouped full pass**; **the cap's default 1,000**; **chunk searches unchanged**; **offline against the cap: the same tags as every score**; **live: 1,500 of 1,500 scored in 8 groups**; **say how long a large run takes, and to keep Studio open** |
 | D65. The narrowed forward path, back (2026-12-18) | **The cheapest of shortlist, narrowed and full pass**; **a tie goes to the narrowed path**; **a document with no text narrowed, not a full pass**; **narrowing wins from a few changed documents** |
+| D66. Saving partial runs, piece 1: round by round (2026-12-18) | **Searches round by round, stale documents first**; **two pieces**; **saves append by `_key`**; **a changed concept, or one not yet current, waits for completion, except on a first pass**; **a first pass calibrates from its finished rounds at every save**; **a recalibration holds the old calibration**; **a cancel or failure saves too**; **offline: a stopped run loses only its unfinished round, and tags as one that never stopped** |
 
 ## Where things stand
 
@@ -3422,6 +3423,102 @@ concept shortlisted by more than 199 documents now use 220 candidates, so that s
 From about three changed documents at 36 concepts, narrowing wins; a full pass now comes only
 when nearly every document changed. The shortlist's figure is the plan's bound, not its exact
 cost: documents that shortlist the same concepts share searches.
+
+### D66. Saving partial runs, piece 1: round by round (2026-12-18)
+
+**The problem (D64):** a run writes its records only once every search has finished (D24, D57).
+A long run, minutes at scale, stopped near its end by a cancel, a failure or a closed tab, lost
+every search it paid for.
+
+**Decided (Andy, 2026-12-18):** search round by round: group 1 for every concept, then group 2,
+and so on. A finished round's 199 documents have been scored by every concept the run searches
+for them, so their best 12 are exact and their scores can be saved for good. A stopped run's
+next refresh needs no resume logic: the documents of unfinished rounds have no current scores,
+so `planRun` finds them stale, and D65's narrowed path scores just them. Confirmed before
+building: **two pieces** (this one, the order and what a save writes, proven offline; then
+saving during the run, `lastRun` and the messages), and **saves that append** rather than set
+records whole. Nothing reads `scores` in order: records are read whole, and every reader finds,
+filters or loops over the entries.
+
+**Refinements found while reading, approved with them:**
+
+1. **The stale concepts' scope puts the stale documents first.** Changed concepts search every
+   document, the narrowed path's concepts only the stale ones; with the stale documents first,
+   round k covers the same stale documents for every concept. Every group is still 199 or fewer.
+2. **Choice 6 reaches further than a changed text.** A concept added to the scheme, or a shared
+   one it hasn't scored, has the same problem: marked current part-way, it would leave the
+   documents of unfinished rounds without its score for good, since other records keep them. It
+   waits too, except on a first pass, where no record current for the scheme keeps anything and
+   those documents stay stale either way.
+3. **A first pass writes its calibration at every save,** since a closed tab gets no last word.
+4. **A stopped recalibration holds the old calibration** and keeps advising one.
+5. **A cancel or a failure saves its finished rounds too:** the tab is still open. Only a closed
+   tab loses up to the last ~200 searches. This replaces D24's "a canceled or failed run writes
+   nothing" once the second piece wires it.
+
+**Built (#283):**
+
+- **`searchRounds`** (`core/autoTag/run`): the first searches as rounds, each with the documents
+  it finishes. `firstSearches` is its rounds, flattened. What's searched is unchanged; only the
+  order. On the shortlist path a round doesn't finish the stale documents: their shortlists come
+  after the rounds.
+- **`driveRun`** reports each finished round (`onRound`, awaited before the next search), and a
+  stopped run, aborted or failed, hands back the rounds it finished and every answer so far.
+- **`roundsWrite`**: the record writes for the rounds finished since the last save. It assembles
+  over the finished documents alone, through the same code as `assembleRun` (now split into a
+  shared `assemble` and the writes), so its kept flags are the ones the completed run writes.
+  - **`scoresAppend`** (`core/autoTag/recordWrites`): each savable concept's entries for the new
+    documents, inserted after `scores[-1]`, each document's old entry unset by `_key` first
+    (`scoreKey`). What the run measured of the concept is set beside them; the marks are never
+    touched. The insert goes in a patch of its own: Sanity's docs give no order for the
+    operations within one patch (read 2026-12-18), only that they apply atomically.
+  - **Which concepts are savable** (`savablePartway`): one whose record is current for the scheme;
+    never one whose text changed; any other only when no record current for the scheme keeps a
+    document in scope, which in practice is a first pass.
+  - **A first pass** writes a calibration from every finished round, without floors (D50 measures
+    them when a full pass completes). **A recalibration** ranks by the held calibration and
+    writes the model change it sees (#276), as a run that doesn't calibrate does: a partial one
+    would clear the model-change advice while the documents of unfinished rounds keep scores from
+    the old model, and the next refresh would find nothing to do. **The shortlist path** writes
+    nothing.
+- **The write at completion is unchanged:** each record set whole, back in document order.
+- **`test/recordStore`:** an in-memory Content Lake that applies the record mutations, refusing
+  shapes it doesn't know and an array holding a `_key` twice, so a test can plan the next run
+  from what a stopped one left.
+
+**Checked:** the gate, 97 files and 1,391 tests; `pass.ts --check`, 0 searches, 73 of 73. Against
+a search that applies Sanity's cap, through the in-memory store: a first pass of 450 documents
+stopped in its last round and refreshed tags exactly as one that never stopped; saved as it goes,
+a run that completes leaves the same records as one saved only at its end; and a changed concept
+stopped partway is left as it was, and searched again by the refresh, with the same tags.
+
+**Measured offline,** 36 concepts against the cap, saved every ~200 searches and at the stop, then
+refreshed:
+
+| Documents | Full pass | Stopped at | Rounds finished | Refresh | Searches lost | Tags against one unstopped |
+|---|---|---|---|---|---|---|
+| 1,000 | 216 | 129 | 3 of 6 | 108, narrowed | 21 | identical |
+| 5,000 | 936 | 561 | 15 of 26 | 396, narrowed | 21 | identical |
+
+The searches lost are those of the round the run was in. Each partial calibration held its floor
+at 5.0, the full pass's. **Bytes, at 10,000 documents** (1,836 searches, 8 saves): appending wrote
+12.9 MB, the largest save 1.62 MB, where setting each record whole at every save would have
+written 57.6 MB. The write at completion is 13.4 MB either way.
+
+**Worth knowing:**
+
+- **Each save's kept flags are ranked under the calibration so far.** On a first pass, an early
+  round's could differ from the calibration finally held. The floor rounds down to 0.1 and held
+  at 5.0 in every save above, and at 4.8 from 150 to 5,000 documents in D64.
+- **A stopped first pass has no floors** until a full pass completes; the calibration's minimums
+  stand in (D52: at the floors' shares, from the rounds it finished).
+- **A stopped run searches its changed concepts again in full,** one search per 199 documents.
+  Searching them concept by concept, first, could save each as it completes, but only where every
+  document is already current, never on a first pass. Not built.
+
+**Next, piece 2:** the run holder saves every ~200 searches at a round's end, and at a cancel or a
+failure; `lastRun` updated at each save with the searches spent so far; and the messages, drafted
+in `notices-and-alerts.md`.
 
 ## 4. A short plan of pieces after the first
 
