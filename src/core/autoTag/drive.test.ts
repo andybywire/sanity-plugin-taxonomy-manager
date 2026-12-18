@@ -14,6 +14,7 @@ import {
   type RunDocument,
   type RunInput,
   type RunOutcome,
+  type RoundsSave,
   type RunResults,
 } from './run'
 import {forwardScoresFrom, SCORED_PER_SEARCH, type ForwardScores} from './search'
@@ -420,6 +421,8 @@ describe('driveRun', () => {
       return Promise.resolve(forwardScoresFrom(capped, request.concept))
     }
     const capped: RunSearchers = {forward: cappedSearch, chunk: () => Promise.resolve([])}
+    /** A save's writes, in the order they're sent. */
+    const sent = (save: RoundsSave) => [...save.documents.flat(), ...save.scheme]
 
     const ks = Array.from({length: 20}, (_, i) => concept(`k${i}`))
     const documents = Array.from({length: 450}, (_, i) => doc(`d${i}`))
@@ -448,7 +451,7 @@ describe('driveRun', () => {
       const controller = new AbortController()
       let saved = 0
       const save = (finished: number, results: RunResults) => {
-        store.apply(roundsWrite({...firstPass, now: 't1'}, plan, results, {saved, finished}))
+        store.apply(sent(roundsWrite({...firstPass, now: 't1'}, plan, results, {saved, finished})))
         saved = finished
       }
       const driven = await driveRun(firstPass, plan, capped, {
@@ -494,7 +497,7 @@ describe('driveRun', () => {
       const driven = await driveRun(firstPass, plan, capped, {
         onRound: ({rounds, results}) => {
           saving.apply(
-            roundsWrite({...firstPass, now: 't1'}, plan, results, {saved, finished: rounds}),
+            sent(roundsWrite({...firstPass, now: 't1'}, plan, results, {saved, finished: rounds})),
           )
           saved = rounds
         },
@@ -526,7 +529,9 @@ describe('driveRun', () => {
       const driven = await driveRun(run, plan, capped, {
         signal: controller.signal,
         onRound: ({rounds, results}) => {
-          store.apply(roundsWrite({...run, now: 't1'}, plan, results, {saved, finished: rounds}))
+          store.apply(
+            sent(roundsWrite({...run, now: 't1'}, plan, results, {saved, finished: rounds})),
+          )
           saved = rounds
           if (rounds === 2) controller.abort()
         },

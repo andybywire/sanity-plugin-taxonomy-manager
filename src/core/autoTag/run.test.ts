@@ -15,6 +15,7 @@ import {
   searchRounds,
   selectRun,
   shortlistSearches,
+  type RoundsSave,
   type RunConcept,
   type SearchRound,
   type RunDocument,
@@ -1137,12 +1138,59 @@ describe('roundsWrite', () => {
     b: [9, varied(documents, 5.6)],
     c: [9, varied(documents, 5.4)],
   } satisfies Record<string, [number, Record<string, number>]>
+  /** A save's writes, in the order they're sent: its documents' requests, then the scheme's. */
+  const sent = (save: RoundsSave) => [...save.documents.flat(), ...save.scheme]
+  const saveOf = (
+    run: RunInput,
+    rounds: {saved: number; finished: number; retry?: boolean},
+    forward = answers,
+    budget?: number,
+  ) => roundsWrite({...run, now: 't1'}, planRun(run), results(forward), rounds, budget)
   const save = (run: RunInput, rounds: {saved: number; finished: number}, forward = answers) =>
-    roundsWrite({...run, now: 't1'}, planRun(run), results(forward), rounds)
+    sent(saveOf(run, rounds, forward))
+  const NOTHING: RoundsSave = {documents: [], scheme: [], searches: 0}
 
   it('writes nothing before a round finishes, nor when no round has since the last save', () => {
-    expect(save(firstPass, {saved: 0, finished: 0})).toEqual([])
-    expect(save(firstPass, {saved: 2, finished: 2})).toEqual([])
+    expect(saveOf(firstPass, {saved: 0, finished: 0})).toEqual(NOTHING)
+    expect(saveOf(firstPass, {saved: 2, finished: 2})).toEqual(NOTHING)
+  })
+
+  // #284: sent in several requests, a save that lands partway must leave each document whole or
+  // untouched, or a document could look scored while missing some concepts' scores for good.
+  it("splits a large save by document: each request holds every concept's entries for its documents", () => {
+    const budget = 60_000
+    const {documents: requests} = saveOf(firstPass, {saved: 0, finished: 2}, answers, budget)
+    expect(requests.length).toBeGreaterThan(1)
+    const requestOf = new Map<string, Set<number>>()
+    requests.forEach((request, i) => {
+      expect(new TextEncoder().encode(JSON.stringify(request)).length).toBeLessThanOrEqual(budget)
+      for (const m of request) {
+        if (!('patch' in m) || !m.patch.insert) continue
+        for (const {doc: d} of m.patch.insert.items as {doc: string}[]) {
+          requestOf.set(d, (requestOf.get(d) ?? new Set()).add(i))
+        }
+      }
+    })
+    // Every finished document, each in exactly one request, with all three concepts' entries.
+    expect([...requestOf.keys()].sort()).toEqual(ids(documents.slice(0, 398)).sort())
+    expect([...requestOf.values()].every((inRequests) => inRequests.size === 1)).toBe(true)
+    for (const request of requests) {
+      const appendedHere = (c: string) => appended(request, c).sort()
+      expect(appendedHere('b')).toEqual(appendedHere('a'))
+      expect(appendedHere('c')).toEqual(appendedHere('a'))
+    }
+  })
+
+  it('after a failed save, unsets every document it appends, since part of that save may have landed', () => {
+    const mutations = sent(saveOf(firstPass, {saved: 0, finished: 1, retry: true}))
+    expect(unsetOf(mutations, 'a')).toEqual(
+      ids(documents.slice(0, 199)).map((d) => `scores[_key=="${scoreKey(d)}"]`),
+    )
+  })
+
+  it('counts the searches whose scores it keeps', () => {
+    expect(saveOf(firstPass, {saved: 0, finished: 1}).searches).toBe(3)
+    expect(saveOf(firstPass, {saved: 1, finished: 3}).searches).toBe(6)
   })
 
   it("on a first pass, appends each concept's entries for the finished documents", () => {
@@ -1217,10 +1265,8 @@ describe('roundsWrite', () => {
         [9, varied(c === 'k0' || c === 'added' ? all : fresh, 5.5 + (i % 5) * 0.1)],
       ]),
     )
-    const mutations = roundsWrite({...run, now: 't1'}, plan, results(forward), {
-      saved: 0,
-      finished: 1,
-    })
+    const save = roundsWrite({...run, now: 't1'}, plan, results(forward), {saved: 0, finished: 1})
+    const mutations = sent(save)
 
     it('plans both concepts over every document, the other 39 narrowed', () => {
       expect(plan).toMatchObject({staleConcepts: ['k0', 'added'], documentPath: 'forward'})
@@ -1246,6 +1292,9 @@ describe('roundsWrite', () => {
     it('leaves the changed concept and the new one until all their rounds finish', () => {
       expect(of(mutations, 'autoTag.k0')).toEqual([])
       expect(of(mutations, 'autoTag.added')).toEqual([])
+      // Of the round's 41 searches, the 39 narrowed ones' scores are kept.
+      expect(searchRounds(run, plan)[0].requests).toHaveLength(41)
+      expect(save.searches).toBe(39)
     })
   })
 
@@ -1276,7 +1325,7 @@ describe('roundsWrite', () => {
     >
     expect(
       roundsWrite({...run, now: 't1'}, plan, results(forward), {saved: 0, finished: rounds}),
-    ).toEqual([])
+    ).toEqual(NOTHING)
   })
 })
 

@@ -29,6 +29,9 @@ import {
   costsNothing,
   narrowOutcome,
   planRun,
+  roundsWrite,
+  SAVE_EVERY_SEARCHES,
+  searchRounds,
   type FieldRef,
   type RunInput,
   type RunOutcome,
@@ -135,11 +138,16 @@ export type DraftsSettled = {
  * What a finished run holds: searched, with what every field needs to be
  * selected on demand, under whatever the panel's settings are (D46, #260).
  * `recordsError` is set when the records couldn't be written: the outcome
- * still stands, but the next run pays again.
+ * still stands, but the next run pays again for what wasn't saved.
  */
 type Finished = {
   plan: RunPlan
   spent: number
+  /**
+   * How many of the searches' scores are saved (#284): every one, once the
+   * records are in; otherwise those its saves kept as it went.
+   */
+  saved: number
   outcome: RunOutcome
   /**
    * The run's rules: the project's, with the scheme's overrides. Selecting
@@ -176,10 +184,13 @@ export type SchemeRunState =
       release: string | null
       progress: {done: number; total: number}
     } & Finished)
-  /** Stopped by the user between searches. Nothing was written (D24). */
-  | {status: 'canceled'; spent: number}
-  /** A read or a search failed. Nothing was written (D24). */
-  | {status: 'failed'; spent: number; error: unknown}
+  /**
+   * Stopped by the user between searches. The rounds it finished are saved
+   * (#284): `saved` counts the searches whose scores were kept.
+   */
+  | {status: 'canceled'; spent: number; saved: number}
+  /** A read, a search or the assembly failed. The rounds it finished are saved, as on a cancel. */
+  | {status: 'failed'; spent: number; error: unknown; saved: number}
 
 /** A scheme's run as the holder has it: whose it is, and where it stands. */
 export type HeldRun = {scheme: string; perspective: TaxonomyPerspective; state: SchemeRunState}
@@ -251,6 +262,11 @@ type Prepared = {
 }
 
 const searches = (n: number) => `${n} ${n === 1 ? 'search' : 'searches'} spent.`
+/** What a stopped run kept, after what it spent (#284). */
+const kept = (saved: number) =>
+  saved > 0
+    ? ` The scores from ${saved} of them were saved; the next refresh picks up the rest.`
+    : ' Nothing was saved.'
 const documents = (n: number) => `${n} ${n === 1 ? 'document' : 'documents'}`
 
 /** A release id in Studio's form: `r`, then eight letters and digits. */
@@ -276,8 +292,15 @@ export const newReleaseId = (): string => `r${releaseSuffix()}`
  *   (D30, D33). The newest prepare of a scheme wins over one still reading.
  *   Otherwise searches go one at a time, and when they finish the run
  *   assembles and writes its records before anything is staged (D24), with
- *   itself as the scheme's most recent run (D30). A canceled or failed run
- *   writes nothing.
+ *   itself as the scheme's most recent run (D30).
+ * - **A run saves as it goes** (#284): its finished rounds at the end of the
+ *   first round after every {@link SAVE_EVERY_SEARCHES} searches, waited for
+ *   before the next search, with itself as the most recent run and what it has
+ *   spent so far. A cancel or a failure saves the rounds it finished, so only a
+ *   closed tab loses anything, up to the last save. A failed save doesn't stop
+ *   the run: the next one sends what it missed. A run that saved as it went
+ *   saves its last rounds first when it completes, and sends its whole write
+ *   only once that has landed, so every record is complete first.
  * - **Leaving the page asks first,** with the browser's own dialog, while a run
  *   is searching or staging. Studio's own navigation can't be stopped, which is why the
  *   run is held here (D25).
@@ -419,8 +442,15 @@ export function SchemeRunProvider({
             perspective,
             state:
               'error' in finished
-                ? {status: 'failed', spent: 0, error: finished.error}
-                : {status: 'done', ...finished, spent: 0, recordsError: null, applied: null},
+                ? {status: 'failed', spent: 0, error: finished.error, saved: 0}
+                : {
+                    status: 'done',
+                    ...finished,
+                    spent: 0,
+                    saved: 0,
+                    recordsError: null,
+                    applied: null,
+                  },
           })
           return
         }
@@ -433,7 +463,9 @@ export function SchemeRunProvider({
             : {status: 'ready', plan},
         })
       } catch (error) {
-        if (newest()) update({scheme, perspective, state: {status: 'failed', spent: 0, error}})
+        if (newest()) {
+          update({scheme, perspective, state: {status: 'failed', spent: 0, error, saved: 0}})
+        }
       } finally {
         if (newest()) preparing.current.delete(scheme)
       }
@@ -455,25 +487,32 @@ export function SchemeRunProvider({
       if (!mounted.current) return
       if (state.status === 'done') {
         toast.push(
-          state.recordsError
+          !state.recordsError
             ? {
-                status: 'warning',
-                title: 'AutoTag run finished, but its scores weren’t saved',
-                description: `${searches(state.spent)} The next run will search again.`,
-                closable: true,
-              }
-            : {
                 status: 'success',
                 title: 'AutoTag run finished',
                 description: searches(state.spent),
                 closable: true,
-              },
+              }
+            : state.saved > 0
+              ? {
+                  status: 'warning',
+                  title: 'AutoTag run finished, but not all its scores were saved',
+                  description: `${searches(state.spent)}${kept(state.saved)}`,
+                  closable: true,
+                }
+              : {
+                  status: 'warning',
+                  title: 'AutoTag run finished, but its scores weren’t saved',
+                  description: `${searches(state.spent)} The next run will search again.`,
+                  closable: true,
+                },
         )
       } else if (state.status === 'canceled' || state.status === 'failed') {
         toast.push({
           status: state.status === 'canceled' ? 'info' : 'error',
           title: state.status === 'canceled' ? 'AutoTag run canceled' : 'AutoTag run failed',
-          description: `${searches(state.spent)} Nothing was saved.`,
+          description: `${searches(state.spent)}${kept(state.saved)}`,
           closable: true,
         })
       }
@@ -498,6 +537,44 @@ export function SchemeRunProvider({
         perspective,
         state: {status: 'running', plan, progress: {spent: 0, estimate: plan.estimate}},
       })
+
+      // Saving as the run goes (#283, #284): the rounds finished since the last save that landed,
+      // in requests by document, then the scheme record's, with the run as the most recent. A
+      // failed save leaves `savedRounds` where it was, and the next one unsets what it may have
+      // landed, so no document is held twice.
+      let savedRounds = 0
+      let saved = 0
+      let retry = false
+      let attempted = false
+      let savedAt = 0
+      const save = async (finished: number, results: RunResults, spent: number) => {
+        const now = new Date().toISOString()
+        try {
+          const writes = roundsWrite({...input, now}, plan, results, {
+            saved: savedRounds,
+            finished,
+            retry,
+          })
+          if (writes.documents.length === 0) {
+            savedRounds = finished
+            return null
+          }
+          attempted = true
+          for (const request of writes.documents) await writeRecords(request)
+          await writeRecords([
+            ...writes.scheme,
+            ...lastRunWrite(scheme, {at: now, spent, fields: specs}),
+          ])
+          savedRounds = finished
+          saved += writes.searches
+          retry = false
+          return null
+        } catch (error) {
+          retry = true
+          return error as unknown
+        }
+      }
+
       try {
         const driven = await driveRun(
           input,
@@ -513,38 +590,59 @@ export function SchemeRunProvider({
                 update({scheme, perspective, state: {status: 'running', plan, progress}})
               }
             },
+            onRound: async ({rounds, spent, results}) => {
+              if (spent - savedAt < SAVE_EVERY_SEARCHES) return
+              savedAt = spent
+              await save(rounds, results, spent)
+            },
           },
         )
-        if (driven.status === 'aborted') {
-          end({status: 'canceled', spent: driven.spent})
-          return
-        }
-        if (driven.status === 'failed') {
-          end({status: 'failed', spent: driven.spent, error: driven.error})
+        // Stopped with the tab still open: what it finished since the last save is saved now.
+        if (driven.status === 'aborted' || driven.status === 'failed') {
+          await save(driven.rounds, driven.results, driven.spent)
+          end(
+            driven.status === 'aborted'
+              ? {status: 'canceled', spent: driven.spent, saved}
+              : {status: 'failed', spent: driven.spent, error: driven.error, saved},
+          )
           return
         }
         const now = new Date().toISOString()
         const finished = assemble(scheme, ready, driven.results, now)
         if ('error' in finished) {
-          end({status: 'failed', spent: driven.spent, error: finished.error})
+          end({status: 'failed', spent: driven.spent, error: finished.error, saved})
           return
         }
         const {outcome} = finished
+        // A run that saved as it went saves its last rounds first, so every record is complete
+        // before the whole write starts. If that fails, the whole write isn't sent: landing partway,
+        // it could leave a document missing some concepts' scores for good (#284).
+        let recordsError: unknown = attempted
+          ? await save(searchRounds(input, plan).length, driven.results, driven.spent)
+          : null
         // Records hold scores, which don't depend on the choices: written once. Each request stays
         // under 4 MB, and the scheme record's, with the run as the most recent, goes last, so the
         // run counts as done only once its records are in (D30, #274). A failed request stops the
         // rest; the next run pays again for what wasn't written.
-        const mutations = [
-          ...outcome.mutations,
-          ...lastRunWrite(scheme, {at: now, spent: driven.spent, fields: specs}),
-        ]
-        let recordsError: unknown = null
-        try {
-          for (const batch of recordBatches(mutations)) await writeRecords(batch)
-        } catch (error) {
-          recordsError = error
+        if (recordsError === null) {
+          const mutations = [
+            ...outcome.mutations,
+            ...lastRunWrite(scheme, {at: now, spent: driven.spent, fields: specs}),
+          ]
+          try {
+            for (const batch of recordBatches(mutations)) await writeRecords(batch)
+          } catch (error) {
+            recordsError = error
+          }
         }
-        end({status: 'done', ...finished, spent: driven.spent, recordsError, applied: null})
+        end({
+          status: 'done',
+          ...finished,
+          spent: driven.spent,
+          saved: recordsError === null ? driven.spent : saved,
+          recordsError,
+          applied: null,
+        })
       } finally {
         spending.current = null
       }

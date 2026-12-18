@@ -67,7 +67,9 @@ export const RECORD_BATCH_BYTES = 3_500_000
 const recordIdOf = (mutation: RecordMutation): string =>
   'createIfNotExists' in mutation ? mutation.createIfNotExists._id : mutation.patch.id
 
-const bytesOf = (value: unknown): number => new TextEncoder().encode(JSON.stringify(value)).length
+/** A value's bytes as JSON, as a mutation request sends it. */
+export const bytesOf = (value: unknown): number =>
+  new TextEncoder().encode(JSON.stringify(value)).length
 
 /**
  * #### Record Batches

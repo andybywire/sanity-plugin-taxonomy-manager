@@ -9,6 +9,7 @@ import {conceptFingerprint} from '../core/autoTag/fingerprint'
 import {
   emptyConceptRecord,
   emptySchemeRecord,
+  scoreKey,
   withScores,
   type ConceptRecord,
 } from '../core/autoTag/records'
@@ -24,6 +25,7 @@ import {
   matchingWrite,
   stagedClear,
   stagedWrite,
+  type RecordMutation,
 } from '../core/autoTag/recordWrites'
 import {tagChanges} from '../core/autoTag/stage'
 import {
@@ -41,6 +43,7 @@ import type {
 } from '../core/ports'
 import {TaxonomyPortProvider} from '../seams/TaxonomyPortContext'
 import {createFakeDataPort, type FakeDataPortConfig} from '../test/FakeDataPort'
+import {recordStore} from '../test/recordStore'
 import {UiProviders} from '../test/renderWithUi'
 
 import {useSchemeRun, type SchemeRunChoices, type SchemeRunState} from './useSchemeRun'
@@ -452,7 +455,7 @@ describe('useSchemeRun', () => {
     expect(result.current.state).toMatchObject({status: 'done', spent: 3})
   })
 
-  it('cancels between searches and writes nothing, saying what it spent', async () => {
+  it('cancels between searches, and with no round finished writes nothing, saying what it spent', async () => {
     const fake = createFakeDataPort(corpus())
     const {port, release, waiting} = gated(fake)
     const {result} = renderRun(port)
@@ -469,10 +472,10 @@ describe('useSchemeRun', () => {
     })
     expect(fake.forwardSearches).toHaveLength(1)
     expect(fake.recordWrites).toEqual([])
-    expect(result.current.state).toEqual({status: 'canceled', spent: 1})
+    expect(result.current.state).toEqual({status: 'canceled', spent: 1, saved: 0})
   })
 
-  it('stops at a failed search and writes nothing, saying what it spent', async () => {
+  it('stops at a failed search, and with no round finished writes nothing, saying what it spent', async () => {
     const fake = createFakeDataPort(corpus())
     const error = new Error('network')
     let calls = 0
@@ -487,7 +490,7 @@ describe('useSchemeRun', () => {
     await act(() => result.current.prepare(choices))
     await act(() => result.current.start())
     expect(fake.recordWrites).toEqual([])
-    expect(result.current.state).toEqual({status: 'failed', spent: 2, error})
+    expect(result.current.state).toEqual({status: 'failed', spent: 2, error, saved: 0})
   })
 
   it("keeps the run's outcome when writing the records fails, and says so", async () => {
@@ -509,7 +512,187 @@ describe('useSchemeRun', () => {
     }
     const {result} = renderRun(port)
     await act(() => result.current.prepare(choices))
-    expect(result.current.state).toEqual({status: 'failed', spent: 0, error})
+    expect(result.current.state).toEqual({status: 'failed', spent: 0, error, saved: 0})
+  })
+})
+
+// #284: a run saves its finished rounds as it goes, and when it stops, so only a closed tab loses
+// anything. Every write goes through an in-memory Content Lake the next prepare reads back.
+describe('saving as a run goes', () => {
+  // 100 concepts over 650 documents: 4 rounds of 100 searches, so a save falls due after the second.
+  const ks = Array.from({length: 100}, (_, i) => concept(`k${i}`))
+  const docs = Array.from({length: 650}, (_, i) => doc(`d${i}`))
+  const forwardScores = Object.fromEntries(
+    ks.map((k, c) => [
+      k.id,
+      {
+        self: 9.7,
+        scores: Object.fromEntries(
+          docs.map((d, i) => [d.id, 5.05 + ((c * 31 + i * 17) % 340) / 100]),
+        ),
+      },
+    ]),
+  )
+  const big = corpus({schemeConcepts: ks, runDocuments: docs, forwardScores})
+  const autoTag = {...AUTO_TAG, searchCap: 1000}
+
+  /** A port whose records live in a store, whose writes can fail, and whose searches are counted. */
+  function storing(options: {failWrite?: (write: number, searched: number) => boolean} = {}) {
+    const fake = createFakeDataPort(big)
+    const store = recordStore()
+    const writes: RecordMutation[][] = []
+    let searched = 0
+    const cancelAt: {at: number; cancel: (() => void) | null} = {at: 0, cancel: null}
+    const forward = (params: ForwardSearchParams) => {
+      searched += 1
+      if (searched === cancelAt.at) cancelAt.cancel?.()
+      return fake.useForwardSearch()(params)
+    }
+    const write = (mutations: readonly RecordMutation[]) => {
+      writes.push([...mutations])
+      return options.failWrite?.(writes.length, searched)
+        ? Promise.reject(new Error('network'))
+        : store.write(mutations)
+    }
+    const read = () => {
+      const scheme = store.scheme('scheme')
+      return Promise.resolve({concepts: store.concepts(), schemes: scheme ? [scheme] : []})
+    }
+    const port: TaxonomyDataPort = {
+      ...fake,
+      useForwardSearch: () => forward,
+      useWriteRecords: () => write,
+      useReadRecords: () => read,
+    }
+    return {port, store, writes, cancelAt}
+  }
+  /** Each save's and write's `lastRun`, in the order sent: what each said the run had spent. */
+  const lastRuns = (writes: RecordMutation[][]) =>
+    writes.flatMap((request) =>
+      request.flatMap((m) => ('patch' in m && m.patch.set?.lastRun ? [m.patch.set.lastRun] : [])),
+    ) as {spent: number}[]
+
+  it('saves its finished rounds every ~200 searches, with the run as the most recent', async () => {
+    const {port, writes, store} = storing()
+    const {result} = renderRun(port, autoTag)
+    await act(() => result.current.prepare(choices))
+    expect(result.current.state).toMatchObject({status: 'ready', plan: {estimate: 400}})
+    await act(() => result.current.start())
+    expect(result.current.state).toMatchObject({
+      status: 'done',
+      spent: 400,
+      saved: 400,
+      recordsError: null,
+    })
+    // Saved after rounds 2 and 4, then written whole.
+    expect(lastRuns(writes).map((run) => run.spent)).toEqual([200, 400, 400])
+    expect(store.scheme('scheme')?.lastRun).toMatchObject({spent: 400})
+  })
+
+  it('saves the rounds a canceled run finished, says how many searches it kept, and the next refresh picks up the rest', async () => {
+    const {port, cancelAt} = storing()
+    const p = panel('scheme')
+    render(
+      <Studio port={port} autoTag={autoTag}>
+        <p.Panel />
+      </Studio>,
+    )
+    await act(() => p.read().prepare(choices))
+    // Canceled 50 searches into the fourth round: rounds 1 and 2 were saved as it went, round 3
+    // as it stopped.
+    cancelAt.at = 350
+    cancelAt.cancel = () => p.read().cancel()
+    await act(() => p.read().start())
+    expect(p.read().state).toEqual({status: 'canceled', spent: 350, saved: 300})
+    expect(
+      await screen.findByText(
+        '350 searches spent. The scores from 300 of them were saved; the next refresh picks up the rest.',
+      ),
+    ).toBeInTheDocument()
+    await act(() => p.read().prepare(choices))
+    expect(p.read().state).toMatchObject({
+      status: 'ready',
+      plan: {
+        mode: 'incremental',
+        documentPath: 'forward',
+        staleDocuments: docs.slice(597).map((d) => d.id),
+        estimate: 100,
+      },
+    })
+  })
+
+  it('keeps going when a save fails, and the next save sends what it missed, holding no document twice', async () => {
+    // The first save's scheme request fails, after its documents' requests landed.
+    const {port, writes, store} = storing({
+      failWrite: (write) => write === 2,
+    })
+    const {result} = renderRun(port, autoTag)
+    await act(() => result.current.prepare(choices))
+    await act(() => result.current.start())
+    // The store refuses a _key held twice, so a re-sent document that wasn't unset would fail.
+    expect(result.current.state).toMatchObject({status: 'done', spent: 400, recordsError: null})
+    expect(writes[1].some((m) => 'patch' in m && m.patch.set?.lastRun)).toBe(true)
+    // The next save, after round 4, unsets the first save's documents before appending them again.
+    const unset = writes[2].flatMap((m) => ('patch' in m ? (m.patch.unset ?? []) : []))
+    expect(unset).toContain(`scores[_key=="${scoreKey('d0')}"]`)
+    expect(lastRuns(writes.slice(2, 4)).map((run) => run.spent)).toEqual([400])
+    const entries = store.concepts().reduce((sum, r) => sum + r.scores.length, 0)
+    expect(entries).toBe(650 * 12)
+  })
+
+  it('at completion, saves its last rounds first, and if that fails sends no whole write and says what was kept', async () => {
+    // 800 documents: 5 rounds; saved after rounds 2 and 4, so the last round waits for completion.
+    const more = Array.from({length: 800}, (_, i) => doc(`d${i}`))
+    const scores = Object.fromEntries(
+      ks.map((k, c) => [
+        k.id,
+        {
+          self: 9.7,
+          scores: Object.fromEntries(
+            more.map((d, i) => [d.id, 5.05 + ((c * 31 + i * 17) % 340) / 100]),
+          ),
+        },
+      ]),
+    )
+    const fake = createFakeDataPort(
+      corpus({schemeConcepts: ks, runDocuments: more, forwardScores: scores}),
+    )
+    const store = recordStore()
+    const writes: RecordMutation[][] = []
+    let searched = 0
+    const port: TaxonomyDataPort = {
+      ...fake,
+      useForwardSearch: () => (params) => {
+        searched += 1
+        return fake.useForwardSearch()(params)
+      },
+      // Every search is in: what's left is the last save, then the whole write.
+      useWriteRecords: () => (mutations) => {
+        writes.push([...mutations])
+        return searched === 500 ? Promise.reject(new Error('network')) : store.write(mutations)
+      },
+    }
+    const p = panel('scheme')
+    render(
+      <Studio port={port} autoTag={autoTag}>
+        <p.Panel />
+      </Studio>,
+    )
+    await act(() => p.read().prepare(choices))
+    await act(() => p.read().start())
+    expect(p.read().state).toMatchObject({status: 'done', spent: 500, saved: 400})
+    // Only the last save's first request went out, and nothing set a record's scores whole.
+    expect(writes.some((request) => request.some((m) => 'patch' in m && m.patch.set?.scores))).toBe(
+      false,
+    )
+    expect(
+      await screen.findByText(
+        '500 searches spent. The scores from 400 of them were saved; the next refresh picks up the rest.',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('AutoTag run finished, but not all its scores were saved'),
+    ).toBeInTheDocument()
   })
 })
 

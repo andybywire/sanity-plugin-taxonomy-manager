@@ -79,7 +79,9 @@ import {conceptQueryText, type ConceptText} from './query'
 import {
   calibrationWrite,
   floorsWrite,
+  bytesOf,
   modelShiftWrite,
+  RECORD_BATCH_BYTES,
   scoresAppend,
   scoresWrite,
   type RecordMutation,
@@ -1002,17 +1004,54 @@ function savablePartway(input: RunInput): (concept: RunConcept) => boolean {
 }
 
 /**
+ * What one save writes (#284), in the order it's sent: its documents'
+ * requests, then the scheme record's.
+ */
+export type RoundsSave = {
+  /**
+   * The concept records' writes, in requests by document (#284): each request
+   * holds every savable concept's entries for its documents, so a save that
+   * lands only partway leaves each document whole or untouched. Batched by
+   * record, a document could keep some concepts' new scores and not others',
+   * count as scored, and miss the rest for good.
+   */
+  documents: RecordMutation[][]
+  /** The scheme record's: a first pass's calibration, or a model change seen. Sent last. */
+  scheme: RecordMutation[]
+  /** How many of the run's searches this save keeps the scores of (#284). */
+  searches: number
+}
+
+const NOTHING_TO_SAVE: RoundsSave = {documents: [], scheme: [], searches: 0}
+
+/**
+ * How many searches a run sends between saves (#284): it saves at the end of
+ * the first round after this many, about a minute at 0.27 s a search (D64). A
+ * closed tab loses at most that, and the round it was in. A run that spends
+ * fewer writes once, when it completes, as before.
+ */
+export const SAVE_EVERY_SEARCHES = 200
+
+/** A `scores[_key==...]` unset path's bytes, with its quotes and comma. */
+const UNSET_BYTES = JSON.stringify(`scores[_key=="${'0'.repeat(14)}"]`).length + 1
+
+/**
  * #### Rounds Write
- * What a save writes while a run goes on (#283): the record writes for the
- * rounds finished since the last save, so a run stopped by a cancel, a failure
- * or a closed tab keeps what it finished. A finished round's documents have
- * been scored by every concept the run searches for them, so their best 12
- * are exact. The next run finds the documents of unfinished rounds stale, and
- * scores just them (#282).
+ * What a save writes while a run goes on (#283, #284): the record writes for
+ * the rounds finished since the last save that landed, so a run stopped by a
+ * cancel, a failure or a closed tab keeps what it finished. A finished round's
+ * documents have been scored by every concept the run searches for them, so
+ * their best 12 are exact. The next run finds the documents of unfinished
+ * rounds stale, and scores just them (#282).
  *
  * - **Each savable concept's entries for the newly finished documents are
  *   appended** (`scoresAppend`), not its whole `scores` set again: at every
  *   save, that would rewrite everything saved before.
+ * - **In requests by document, each under `budget`** (#284): see
+ *   {@link RoundsSave}.
+ * - **After a failed save** (`retry`), every document appended is unset first,
+ *   not only those the records held when the run read them: part of the failed
+ *   save may have landed, and no document may be held twice.
  * - **Which concepts are savable:** see `savablePartway`. A concept whose text
  *   changed waits for the write at completion.
  * - **A first pass writes a calibration from every finished round:** a
@@ -1027,21 +1066,25 @@ function savablePartway(input: RunInput): (concept: RunConcept) => boolean {
  * - **The shortlist path writes nothing:** a stale document there is finished
  *   only once its shortlist is searched, after the rounds.
  *
- * The run's write at completion (`assembleRun`) stays as it is, and sets each
- * record whole, back in document order.
+ * The run's write at completion (`assembleRun`) sets each record whole, back
+ * in document order. A run that saved as it went saves its last rounds first,
+ * so every record is complete before that write starts (#284).
  *
- * @param rounds - how many of the plan's {@link searchRounds} were saved
- *   before, and how many are finished now
+ * @param rounds - how many of the plan's {@link searchRounds} the last save
+ *   that landed covered, how many are finished now, and whether a save since
+ *   failed
  */
 export function roundsWrite(
   input: RunInput & {now: string},
   plan: RunPlan,
   results: RunResults,
-  rounds: {saved: number; finished: number},
-): RecordMutation[] {
+  rounds: {saved: number; finished: number; retry?: boolean},
+  budget: number = RECORD_BATCH_BYTES,
+): RoundsSave {
   const all = searchRounds(input, plan)
-  const fresh = new Set(all.slice(rounds.saved, rounds.finished).flatMap((r) => r.documents))
-  if (fresh.size === 0) return []
+  const newRounds = all.slice(rounds.saved, rounds.finished)
+  const fresh = newRounds.flatMap((r) => r.documents)
+  if (fresh.length === 0) return NOTHING_TO_SAVE
   const finished = new Set(all.slice(0, rounds.finished).flatMap((r) => r.documents))
   const firstPass = plan.calibrate && input.calibration === null
   const partial = plan.calibrate && !firstPass ? {...plan, calibrate: false} : plan
@@ -1052,24 +1095,74 @@ export function roundsWrite(
     results,
   )
 
+  // Each savable concept: its record as the run leaves it, the new documents it scored, and
+  // which of them to unset first.
   const savable = savablePartway(input)
-  const mutations: RecordMutation[] = []
-  for (const {concept, record, documents} of searched) {
-    if (!savable(concept)) continue
-    const appending = documents.filter((doc) => fresh.has(doc))
-    if (appending.length === 0) continue
+  const isFresh = new Set(fresh)
+  const writing = searched.flatMap(({concept, record, documents}) => {
+    if (!savable(concept)) return []
+    const scored = new Set(documents.filter((doc) => isFresh.has(doc)))
+    if (scored.size === 0) return []
     const previous = input.records.find((r) => r.concept === concept.id)
     const held = new Set(previous?.scores.map((entry) => entry.doc))
-    mutations.push(
-      ...scoresAppend(record, {
-        documents: appending,
-        replacing: appending.filter((doc) => held.has(doc)),
+    const entries = new Map(record.scores.map((entry) => [entry.doc, entry]))
+    return [
+      {concept, record, scored, entries, replaces: (doc: string) => rounds.retry || held.has(doc)},
+    ]
+  })
+  if (writing.length === 0) return NOTHING_TO_SAVE
+
+  // Documents packed into requests under the budget, each with every concept's entries for it.
+  // Every concept's header is counted in each request, whether or not it touches it.
+  const header = writing.reduce(
+    (sum, w) => sum + bytesOf(scoresAppend(w.record, {documents: [], replacing: []})) + 64,
+    2,
+  )
+  const costOf = (doc: string) =>
+    writing.reduce((sum, w) => {
+      if (!w.scored.has(doc)) return sum
+      const entry = w.entries.get(doc)
+      return sum + (entry ? bytesOf(entry) + 1 : 0) + (w.replaces(doc) ? UNSET_BYTES : 0)
+    }, 0)
+  const chunks: string[][] = []
+  let chunk: string[] = []
+  let bytes = header
+  for (const doc of fresh) {
+    const cost = costOf(doc)
+    if (chunk.length > 0 && bytes + cost > budget) {
+      chunks.push(chunk)
+      chunk = []
+      bytes = header
+    }
+    chunk.push(doc)
+    bytes += cost
+  }
+  chunks.push(chunk)
+  const documents = chunks
+    .map((docs) =>
+      writing.flatMap((w) => {
+        const here = docs.filter((doc) => w.scored.has(doc))
+        return here.length > 0
+          ? scoresAppend(w.record, {documents: here, replacing: here.filter(w.replaces)})
+          : []
       }),
     )
-  }
-  if (firstPass) mutations.push(...calibrationWrite(input.scheme, calibration, input.now))
-  else if (seen) mutations.push(...modelShiftWrite(input.scheme, seen, input.now))
-  return mutations
+    .filter((request) => request.length > 0)
+
+  const kept = new Set(writing.map((w) => w.concept.id))
+  const searches = newRounds.reduce(
+    (sum, round) =>
+      round.documents.length > 0
+        ? sum + round.requests.filter((request) => kept.has(request.concept)).length
+        : sum,
+    0,
+  )
+  const scheme = firstPass
+    ? calibrationWrite(input.scheme, calibration, input.now)
+    : seen
+      ? modelShiftWrite(input.scheme, seen, input.now)
+      : []
+  return {documents, scheme, searches}
 }
 
 /**
