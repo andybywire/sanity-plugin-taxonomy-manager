@@ -66,6 +66,14 @@ AutoTag's results than any setting.
 
 ## Concepts and schemes
 
+- **Publish concepts, and the scheme, before matching.** Only published concepts are evaluated
+  (Andy, 2026-12-18, #289), as the field input offers only published concepts: the published
+  scheme's members, with their published text, whatever the panel's view. A concept that
+  exists only as a draft, or that only the scheme's draft names, is left out; one with
+  unpublished changes is matched on its published version until they're published. The panel
+  says what it leaves, and asks before a run.
+  - *In a release's view,* concepts changed or added in the release are evaluated only once it's
+    published: whether Sanity embeds release versions isn't documented, or measured.
 - **Give every concept a definition and an example.**
   - *Why:* the research found that genus–differentia definitions ("a kind of X that Y") and
     short, typical examples improved matches more than any ranking rule. A concept with only a

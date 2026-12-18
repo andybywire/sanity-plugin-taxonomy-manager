@@ -67,6 +67,7 @@ The severities are first guesses, for Andy to settle.
 | Refresh when not advised | Notice | Modal | In the panel |
 | Matches up to date | Notice | Tooltip | In the panel |
 | Match tiles | Notice | Tooltip | In the panel |
+| Only published concepts are evaluated | Caution | Tooltip, then Modal | In the panel |
 | Over the search cap | Error | Inline | In the panel |
 | Another scheme is finding matches | Notice | Inline | In the panel |
 | Couldn't work out this run | Caution | Inline | In the panel |
@@ -332,6 +333,22 @@ None stops a run.
 - **Purpose:** #286: why Refresh matches is disabled when nothing changed and Recalibrate isn't
   checked.
 - **Status:** In the panel, on Refresh matches.
+
+### Only published concepts are evaluated · Caution · Tooltip, then Modal
+
+- **Title:** Only published concepts are evaluated, in the Concepts tile's tooltip; Only
+  published concepts will be evaluated, as the confirmation before a run.
+- **Text,** each part only when it applies (`unevaluatedText`): {n} concepts have unpublished
+  changes: their published versions are evaluated. {n} concepts aren’t published yet, so
+  they’re left out. Publish them to include them. In a release's view: {n} concepts changed or
+  added in this release are evaluated only once the release is published.
+- **Buttons, in the confirmation:** Cancel, and Find matches or Refresh matches. With Recalibrate
+  checked, the text joins the recalibration's confirmation, one dialog.
+- **Purpose:** #289 (Andy): AutoTag matches on published concepts only, as the field input offers
+  only published concepts. Every time a run would leave some, since a run is deliberate and
+  spends searches.
+- **Status:** In the panel: the Concepts tile, with its warning icon; the confirmation before
+  Find matches (Getting Started) and Refresh matches (1. Match).
 
 ### Match tiles · Notice · Tooltip
 

@@ -84,6 +84,7 @@ own section has been updated to match.*
 | D70. Why a run failed (2026-12-18) | **A first pass with nothing to calibrate from says why: no concept matched its own text, or no document was matched**; **the panel keeps the last run's failure in view until the next starts** |
 | D71. The panel, piece B: 2. Tune (2026-12-18) | **Tune from stored scores while a refresh waits, leaving out what changed**; **the max capped at 8**; **the info tooltips' copy, drafted and approved**; **the drift note applies the level again**; **the chart: 0 to the max, then max+1 or more, to the dataviz rules, blue and orange validated**; **Tune's own description** |
 | D72. Two refinements from Andy's review (2026-12-18) | **The cost card holds its place, dimmed, while a plan is remade**; **2. Tune's intro and controls 32 apart, and the chart's plot 120 tall, so the controls and the chart share a laptop screen** |
+| D73. Published concepts only (2026-12-18) | **The published scheme's members, with their published text, whatever the panel's view**; **in a release's view too: its changes count once it's published**; **documents read as before**; **what's left out counted, in the Concepts tile and a confirmation before every run that leaves some, one dialog with a recalibration's** |
 
 ## Where things stand
 
@@ -3803,6 +3804,55 @@ and Apply Strict again clearing it. **Not checked:** how it looks, and the chart
 **Checked:** the gate, 102 files and 1,450 tests, one new: a refresh's card held, busy, while
 Recalibrate remakes the plan, with Refresh disabled until the new cost arrives. The Studio builds.
 **Not checked:** whether it all fits the screen, Andy's to eyeball.
+
+### D73. Published concepts only (2026-12-18)
+
+**Andy, after his `dev` test (D70):** match on published concepts only, as the field input offers
+only published concepts (`inputTreePerspective`): it simplifies tagging and what's offered. A
+caution in the Concepts tile, and a confirmation when Find or Refresh matches would leave some
+concepts as they stand: "Only published concepts will be evaluated", Cancel or go on.
+
+**Found first:** the run read the scheme's concepts in the panel's perspective, so in the default
+view a draft's text could be searched against a concept's published embedding, and a concept
+that existed only as a draft could be a candidate. Sanity's embeddings page doesn't say whether
+drafts or release versions are embedded, or which embedding a perspective's query scores; only
+that `documents::semanticSimilarity` uses the version a query sees. Reading text and anchor from
+the same published document is coherent whatever the answer, and a draft edit no longer makes a
+concept look changed until it's published.
+
+**Decided (Andy, 2026-12-18), as recommended:**
+
+1. **The published scheme defines membership:** a concept only the scheme's draft names is left
+   out, and counted.
+2. **Published concepts in a release's view too,** for now: the field input offers a release's
+   versions there, but whether release versions are embedded isn't established. The panel says
+   that concepts changed or added in the release are evaluated once it's published. Measuring it,
+   about four searches, would let a release's view use its versions.
+3. **The documents being tagged are read as before,** in the panel's perspective. The same
+   embedding question applies to them: an article with unpublished edits may be scored on its
+   published text while its fingerprint follows the draft. Worth the same measurement.
+4. **One confirmation, every time a run would leave some concepts:** on Find matches, on an
+   advised Refresh matches, and in the recalibration's confirmation, never a second dialog.
+
+**Built (#289):**
+
+- **`core/autoTag/published`:** two one-shot reads under `raw` (the members as published, as the
+  scheme's draft names them and as a release's version does; then which are published, drafted or
+  in the release), `conceptDrafts` for what they mean, `unevaluatedText`, and
+  `CONCEPTS_PERSPECTIVE`, `published`.
+- **A port read, `useReadConceptDrafts`;** the status carries `drafts`. The run and the status read
+  the scheme's concepts as published, so the counts, the checklist and the candidates are the
+  published concepts'.
+- **The Concepts tile** warns with what isn't evaluated, ahead of the concept-text notes.
+- **`ConfirmRun`,** one dialog for both reasons, replacing 1. Match's recalibration dialog and used
+  by Getting Started's Find matches.
+
+**Checked:** the gate, 103 files and 1,464 tests; the Studio builds. DOM tests: the run and the
+status read concepts as published, and what isn't evaluated in the default view; the tile's
+warning; an advised refresh confirmed, canceled and confirmed again; the note in the
+recalibration's confirmation, one dialog; a first run confirmed. `pass.ts --check` (0 searches)
+read `autotag` but didn't compare tags: an article has a draft edited at 21:47 UTC, from Andy's
+eyeball check of A2, so its plan holds one edited document.
 
 ## 4. A short plan of pieces after the first
 
