@@ -27,14 +27,18 @@ export type ChunkScore = {concept: string; score: number}
  * documents at 20, against 69 for either alternative.
  *
  * @param chunks - each chunk query's raw scores
+ * @param among - only these concepts, ranked as before: a branch's own
+ *   shortlist, for a field filtered to it (#275)
  */
 export function shortlistConcepts(
   chunks: readonly (readonly ChunkScore[])[],
   size: number,
+  among?: ReadonlySet<string>,
 ): string[] {
   const scores = new Map<string, number[]>()
   for (const results of chunks) {
     for (const {concept, score} of results) {
+      if (among && !among.has(concept)) continue
       const list = scores.get(concept)
       if (list) list.push(score)
       else scores.set(concept, [score])

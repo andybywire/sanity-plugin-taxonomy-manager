@@ -46,7 +46,11 @@ import type {AutoTagRules} from './selection'
 export const CONCEPT_RECORD_TYPE = 'skosConceptAutoTag'
 export const SCHEME_RECORD_TYPE = 'skosConceptSchemeAutoTag'
 
-/** How many of each document's best concepts a full pass keeps (the README's "top dozen or so"). */
+/**
+ * How many of each document's best concepts a full pass keeps (the README's
+ * "top dozen or so"), and as many within each branch its fields are filtered
+ * to (#275).
+ */
 export const RETAINED_PER_DOCUMENT = 12
 
 const RECORD_ID_PREFIX = 'autoTag.'

@@ -745,6 +745,20 @@ describe('narrowOutcome', () => {
   })
 })
 
+/** The records a run wrote, as a later read returns them. */
+const written = (outcome: RunOutcome): ConceptRecord[] =>
+  outcome.mutations.flatMap((m) =>
+    'patch' in m && m.patch.set?.scores
+      ? [{...emptyConceptRecord(m.patch.id.slice('autoTag.'.length)), ...m.patch.set}]
+      : [],
+  ) as ConceptRecord[]
+
+/** A run rebuilt from what an earlier one wrote, with no search: what reopening the panel does. */
+const rebuild = (run: RunInput, ran: RunOutcome) => {
+  const held = {...run, records: written(ran), calibration: ran.calibration}
+  return assembleRun({...held, now: 't2'}, planRun(held), {forward: new Map()})
+}
+
 // #254: records keep each document's best twelve; its existing tags keep their scores too, so
 // re-evaluating weighs them the same from stored scores as in the run.
 describe('existing tags outside the best twelve', () => {
@@ -765,23 +779,12 @@ describe('existing tags outside the best twelve', () => {
         ],
       ]),
     )
-  /** The records a run wrote, as a later read returns them. */
-  const written = (outcome: RunOutcome): ConceptRecord[] =>
-    outcome.mutations.flatMap((m) =>
-      'patch' in m && m.patch.set?.scores
-        ? [{...emptyConceptRecord(m.patch.id.slice('autoTag.'.length)), ...m.patch.set}]
-        : [],
-    ) as ConceptRecord[]
   const tagsOf = (outcome: RunOutcome) => {
     const plan = planned(outcome, 'd1')
     return {
       tags: plan?.tags.map((t) => `${t.concept} ${t.status}`),
       removed: plan?.removed.map((r) => r.concept),
     }
-  }
-  const rebuild = (run: RunInput, ran: RunOutcome) => {
-    const held = {...run, records: written(ran), calibration: ran.calibration}
-    return assembleRun({...held, now: 't2'}, planRun(held), {forward: new Map()})
   }
 
   it("keeps a score for each document's existing tags, beside its best twelve", () => {
@@ -1002,5 +1005,120 @@ describe('a branch-filtered field', () => {
     expect([...outcome.best.keys()]).toEqual(['d1', 'd2'])
     expect(outcome.best.get('d1')).toBeCloseTo((8.5 - 5.2) / (9 - 5.2), 10)
     expect(outcome.best.get('d2')).toBeCloseTo((5.4 - 5.2) / (9 - 5.2), 10)
+  })
+})
+
+// #275: a branch field draws only on its branch, so each document keeps its best twelve within each
+// branch its fields use, beside its best twelve scheme-wide, and shortlists each such branch too.
+describe("each branch's best twelve", () => {
+  // r is the branch, with fourteen members; thirteen concepts outside it all outrank them on d1.
+  const R = concept('r', {conceptId: 'rrr111', hasNarrower: true})
+  const os = Array.from({length: 13}, (_, i) => concept(`o${i + 1}`))
+  const ns = Array.from({length: 14}, (_, i) => concept(`n${i + 1}`, {broader: ['r']}))
+  const concepts = [...os, R, ...ns]
+  const d1 = doc('d1', {
+    fields: [
+      {field: 'topics', existing: [], limit: null},
+      {field: 'region', existing: [], limit: null, branchId: 'rrr111'},
+    ],
+  })
+  // d2 has no branch field, and the branch's members are its weakest matches too.
+  const d2 = doc('d2')
+  const raw = (id: string, d: string): number => {
+    const i = Number(id.slice(1))
+    if (id === 'r') return d === 'd1' ? 7.5 : 5.5
+    if (id.startsWith('o')) return d === 'd1' ? 9 - i * 0.1 : 6.5 - i * 0.05
+    return d === 'd1' ? 7 - i * 0.1 : 5 + (14 - i) * 0.01
+  }
+  const forward = Object.fromEntries(
+    concepts.map((c): [string, [number, Record<string, number>]] => [
+      c.id,
+      [9.5, {d1: raw(c.id, 'd1'), d2: raw(c.id, 'd2')}],
+    ]),
+  )
+  const run = input({concepts, documents: [d1, d2]})
+  const ran = assemble(run, forward)
+  const record = (concept: string) => written(ran).find((r) => r.concept === concept)
+  const region = (outcome: RunOutcome) =>
+    planned(outcome, 'd1', 'region')?.tags.map((t) => t.concept)
+
+  it("keeps the best twelve within each branch a document's fields use", () => {
+    for (const n of ns.slice(0, 12)) {
+      expect(record(n.id)?.scores.find((e) => e.doc === 'd1')).toMatchObject({keptBy: ['scheme']})
+    }
+    for (const n of ['n13', 'n14', 'o13']) {
+      expect(record(n)?.scores.find((e) => e.doc === 'd1')).toBeUndefined()
+    }
+  })
+
+  it('keeps nothing more for a document with no branch field', () => {
+    expect(record('n1')?.scores.find((e) => e.doc === 'd2')).toBeUndefined()
+  })
+
+  it("gives a branch field its branch's best, in the run and in a rebuild from its records", () => {
+    // Below both bands, n1 is the field's minimum tag.
+    expect(region(ran)).toEqual(['n1'])
+    expect(region(rebuild(run, ran))).toEqual(['n1'])
+  })
+
+  describe('an edited document on the shortlist path', () => {
+    const rules = {...DEFAULT_SELECTION_RULES, shortlistSize: 2}
+    const edited = (documents: RunDocument[]) => ({
+      ...run,
+      rules,
+      documents,
+      records: written(ran),
+      calibration: ran.calibration,
+    })
+    const update = edited([{...d1, fingerprint: 'fp-d1-edited'}, d2])
+    const plan = planRun(update)
+    // Its chunks rank o1 and o2 first, then the branch's n3 and n1.
+    const chunkResults = new Map([
+      [
+        'd1',
+        [
+          [
+            {concept: 'o1', score: 0.9},
+            {concept: 'o2', score: 0.8},
+            {concept: 'n3', score: 0.7},
+            {concept: 'n1', score: 0.6},
+            {concept: 'r', score: 0.55},
+            {concept: 'n2', score: 0.5},
+          ],
+        ],
+      ],
+    ])
+
+    it("counts each branch's shortlist in the estimate, for the documents whose fields use it", () => {
+      // One chunk search, then up to the shortlist of 2 and the branch's own 2: 5 against 28.
+      expect(plan).toMatchObject({documentPath: 'shortlist', staleDocuments: ['d1'], estimate: 5})
+      // d2 has no branch field: one chunk search and its shortlist.
+      expect(planRun(edited([d1, {...d2, fingerprint: 'fp-d2-edited'}]))).toMatchObject({
+        documentPath: 'shortlist',
+        estimate: 3,
+      })
+    })
+
+    it("shortlists each branch its fields use, from the chunks' own ranking", () => {
+      expect(
+        shortlistSearches(update, plan, chunkResults).map((s) => [s.concept, s.scope]),
+      ).toEqual([
+        ['o1', {ids: ['d1']}],
+        ['o2', {ids: ['d1']}],
+        ['n3', {ids: ['d1']}],
+        ['n1', {ids: ['d1']}],
+      ])
+    })
+
+    it("gives the branch field its branch's best of what was scored", () => {
+      const searched = Object.fromEntries(
+        ['o1', 'o2', 'n3', 'n1'].map((c): [string, [number, Record<string, number>]] => [
+          c,
+          [9.5, {d1: raw(c, 'd1')}],
+        ]),
+      )
+      const updated = assembleRun({...update, now: 't3'}, plan, results(searched))
+      expect(region(updated)).toEqual(['n1'])
+    })
   })
 })

@@ -17,6 +17,9 @@
  *   because they are new or were edited, are scored from their own text when
  *   that's cheaper (`./shortlist`): each one's chunks, then one forward search
  *   per shortlisted concept, shared by every document that shortlisted it.
+ *   Each branch the document's fields use is shortlisted too, from the same
+ *   chunks (#275), so a branch field isn't left with what the scheme-wide
+ *   shortlist happened to catch.
  * - **An update that would cost as much as a full pass is one** (D41): the
  *   same searches, one per candidate, widened to every document, so every
  *   stored score is refreshed. It holds the calibration. Scoring changed
@@ -28,7 +31,8 @@
  * **Scores** come fresh where searched, and from the records where both the
  * concept's query and the document are unchanged (`currentScores`). Each
  * document keeps its best {@link RETAINED_PER_DOCUMENT} concepts' scores,
- * ranked within this scheme, and its existing tags' scores (#254), and the
+ * ranked within this scheme, its best as many within each branch its fields
+ * are filtered to (#275), and its existing tags' scores (#254), and the
  * records name the scheme as keeping them;
  * a concept another scheme shares keeps that scheme's entries too (#251). A
  * concept re-queried alone is kept for the documents where it ranks among
@@ -40,8 +44,9 @@
  * whatever the panel's controls set (D46). The choices change only selection,
  * never what is searched or what the records hold, so a run is scored once and
  * every choice is made after it. Each document's candidates are held as its
- * records keep them, its best {@link RETAINED_PER_DOCUMENT} and its existing
- * tags, so a run selects exactly what a later rebuild from stored scores would.
+ * records keep them, its best {@link RETAINED_PER_DOCUMENT}, its best within
+ * each of its fields' branches and its existing tags, so a run selects exactly
+ * what a later rebuild from stored scores would.
  *
  * The estimate is an upper bound, and a run over the cap is refused (Andy,
  * 2026-12-07): `planRun` reports it, and the caller doesn't start.
@@ -209,6 +214,39 @@ function existingInPlay(document: RunDocument, inPlay: ReadonlySet<string>): str
   return [...new Set(document.fields.flatMap((f) => f.existing))].filter((c) => inPlay.has(c))
 }
 
+/** The branches a document's fields are filtered to, each once (#256). */
+const branchesOf = (document: RunDocument): string[] => [
+  ...new Set(document.fields.flatMap((f) => (f.branchId ? [f.branchId] : []))),
+]
+
+/** Each branch's members, worked out once per run (#256). */
+function branchMembersOf(concepts: readonly RunConcept[]): (branchId: string) => Set<string> {
+  const members = new Map<string, Set<string>>()
+  return (branchId) => {
+    if (!members.has(branchId)) members.set(branchId, branchMembers(concepts, branchId))
+    return members.get(branchId) as Set<string>
+  }
+}
+
+/**
+ * The members in play of each branch a document's fields use: what each
+ * branch's own shortlist ranks among (#275).
+ */
+function branchesInPlayOf(
+  input: RunInput,
+  inPlay: ReadonlySet<string>,
+): (document: RunDocument) => Set<string>[] {
+  const membersOf = branchMembersOf(input.concepts)
+  const inPlayOf = new Map<string, Set<string>>()
+  return (document) =>
+    branchesOf(document).map((branchId) => {
+      if (!inPlayOf.has(branchId)) {
+        inPlayOf.set(branchId, new Set([...membersOf(branchId)].filter((c) => inPlay.has(c))))
+      }
+      return inPlayOf.get(branchId) as Set<string>
+    })
+}
+
 /**
  * #### Plan Run
  * What a run will search, and what it costs at most. Spends nothing.
@@ -255,18 +293,20 @@ export function planRun(input: RunInput): RunPlan {
   const stale = new Set(staleConcepts)
   const others = ids.filter((id) => !stale.has(id))
   const inPlay = new Set(others)
+  const branchesInPlay = branchesInPlayOf(input, inPlay)
 
   let documentPath: RunPlan['documentPath'] = null
   let documentCost = 0
   if (staleDocuments.length > 0 && others.length > 0) {
+    // At worst, each document's shortlist, its existing tags, and its branches' own shortlists.
+    const size = input.rules.shortlistSize
+    const forwardAtMost = (d: RunDocument) =>
+      size +
+      existingInPlay(d, inPlay).length +
+      sum(branchesInPlay(d).map((branch) => Math.min(size, branch.size)))
     const shortlistCost = staleDocuments.every((d) => d.chunks.length > 0)
       ? sum(staleDocuments.map((d) => d.chunks.length)) +
-        Math.min(
-          others.length,
-          sum(
-            staleDocuments.map((d) => input.rules.shortlistSize + existingInPlay(d, inPlay).length),
-          ),
-        )
+        Math.min(others.length, sum(staleDocuments.map(forwardAtMost)))
       : Infinity
     // Otherwise a forward search per other candidate: with the stale concepts, a full pass.
     if (shortlistCost < others.length) {
@@ -402,14 +442,19 @@ export function shortlistSearches(
 ): ForwardRequest[] {
   if (plan.documentPath !== 'shortlist') return []
   const inPlay = new Set(conceptsInPlay(plan))
+  const branchesInPlay = branchesInPlayOf(input, inPlay)
   const staleDocuments = new Set(plan.staleDocuments)
   const byConcept = new Map<string, string[]>()
   for (const document of input.documents.filter((d) => staleDocuments.has(d.id))) {
-    const shortlist = shortlistConcepts(
-      chunkResults.get(document.id) ?? [],
-      input.rules.shortlistSize,
-    ).filter((c) => inPlay.has(c))
-    for (const concept of forwardConcepts(shortlist, existingInPlay(document, inPlay), inPlay)) {
+    const chunks = chunkResults.get(document.id) ?? []
+    const size = input.rules.shortlistSize
+    // The scheme's shortlist, then each branch's own from the same ranking (#275).
+    const shortlist = new Set(shortlistConcepts(chunks, size).filter((c) => inPlay.has(c)))
+    for (const branch of branchesInPlay(document)) {
+      for (const concept of shortlistConcepts(chunks, size, branch)) shortlist.add(concept)
+    }
+    const forward = forwardConcepts([...shortlist], existingInPlay(document, inPlay), inPlay)
+    for (const concept of forward) {
       const docs = byConcept.get(concept)
       if (docs) docs.push(document.id)
       else byConcept.set(concept, [document.id])
@@ -435,8 +480,9 @@ export type RunSelection = Map<string, Map<string, FieldPlan>>
 export type FieldInput = {
   /**
    * The candidates' anchored scores for the document, as its records keep
-   * them: its best {@link RETAINED_PER_DOCUMENT} and its existing tags, in the
-   * scheme's order, narrowed to the field's branch when it has one (#256).
+   * them: its best {@link RETAINED_PER_DOCUMENT}, its best as many within each
+   * branch its fields use (#275) and its existing tags, in the scheme's order,
+   * narrowed to the field's branch when it has one (#256).
    */
   candidates: Candidate[]
   /** The field as it stands, with its marks and limit. */
@@ -625,19 +671,16 @@ export function assembleRun(
 
   const broaderOf = new Map(input.concepts.map((c) => [c.id, c.broader]))
   // A branch-filtered field takes only its branch's terms, for its matches and its minimum (#256).
-  const members = new Map<string, Set<string>>()
-  const membersOf = (branchId: string) => {
-    if (!members.has(branchId)) members.set(branchId, branchMembers(input.concepts, branchId))
-    return members.get(branchId) as Set<string>
-  }
+  const membersOf = branchMembersOf(input.concepts)
 
   // Each document's candidates and fields, once: selection runs over them on demand. `pools` holds
   // every score the run has, for the shares; each field, only what the records keep (#260).
   const pools = new Map<string, Candidate[]>()
   const fields: RunFields = new Map()
   const best = new Map<string, number>()
-  // What each document's records keep: its best concepts, and its existing tags, so that
-  // re-evaluating weighs them the same from stored scores as here (#254).
+  // What each document's records keep: its best concepts, its best within each branch its fields
+  // use (#275), and its existing tags, so that selecting from stored scores weighs them the same
+  // as here (#254).
   const retained = new Map<string, Set<string>>()
   const unweighed: RunOutcome['unweighed'] = []
   const canScore = new Set(anchorable.map((c) => c.id))
@@ -656,6 +699,11 @@ export function assembleRun(
     const ranked = [...pool].sort((a, b) => b.score - a.score)
     const scored = new Set(pool.map((c) => c.concept))
     const keep = new Set(ranked.slice(0, RETAINED_PER_DOCUMENT).map((c) => c.concept))
+    for (const branchId of branchesOf(document)) {
+      const branch = membersOf(branchId)
+      const inBranch = ranked.filter((c) => branch.has(c.concept))
+      for (const c of inBranch.slice(0, RETAINED_PER_DOCUMENT)) keep.add(c.concept)
+    }
     for (const field of document.fields) {
       for (const concept of field.existing) {
         if (scored.has(concept)) keep.add(concept)
