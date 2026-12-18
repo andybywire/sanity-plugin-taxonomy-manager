@@ -195,22 +195,73 @@ export function withCalibration(
 }
 
 /**
- * When to recalibrate (D37, D41): a calibration resting on fewer than
- * {@link CALIBRATION_MIN_DOCUMENTS} documents, once at least that many are in
- * scope. D37's drift, strong matches running off a target share, is gone with
- * the targets (#268): "this level would now give different thresholds" takes
- * its place (`levelDrift` in `./settings`, D51).
+ * How far a concept's self-match may move, raw, before it counts as moved
+ * (#276, D3): well above the run-to-run noise D20 measured, 0.0023. Three
+ * searches of Radiocarbon Dating's text gave 9.758, 9.760 and 9.7577.
  */
-export type RecalibrationAdvice = {reason: 'thin'; documents: number}
+export const MODEL_SHIFT = 0.01
+
+/** The fewest concepts compared that can show a model change (#276). */
+export const MODEL_CHECK_MIN = 3
+
+/**
+ * What the self-matches a run compared say (#276): how many concepts it
+ * compared, how many moved past {@link MODEL_SHIFT}, and the median distance
+ * they moved, raw.
+ */
+export type ModelShift = {compared: number; moved: number; median: number}
+
+/**
+ * #### Model Shift
+ * Whether Sanity has changed its embedding model, from the self-matches a run
+ * compared (#276, D3): each concept's score against its own text, fresh, and
+ * as its record holds it from an earlier search of the same text. A changed
+ * model moves every concept's; an edit to a concept outside its query text,
+ * which a projection that embeds more fields, or none, lets through, moves
+ * only that one's. So a change is seen only when more than half the concepts
+ * compared moved past {@link MODEL_SHIFT}, with at least
+ * {@link MODEL_CHECK_MIN} compared; `null` otherwise.
+ */
+export function modelShift(pairs: readonly {fresh: number; held: number}[]): ModelShift | null {
+  if (pairs.length < MODEL_CHECK_MIN) return null
+  const distances = pairs.map((p) => Math.abs(p.fresh - p.held)).sort((a, b) => a - b)
+  const moved = distances.filter((d) => d > MODEL_SHIFT).length
+  if (moved * 2 <= pairs.length) return null
+  const middle = Math.floor(distances.length / 2)
+  const median =
+    distances.length % 2 === 1 ? distances[middle] : (distances[middle - 1] + distances[middle]) / 2
+  return {compared: pairs.length, moved, median}
+}
+
+/**
+ * When to recalibrate (D37, D41):
+ *
+ * - **`model`:** Sanity's embedding model changed (#276), seen by a run and
+ *   held until the next calibration. Scores from before and after it don't
+ *   share a scale, so it comes first.
+ * - **`thin`:** a calibration resting on fewer than
+ *   {@link CALIBRATION_MIN_DOCUMENTS} documents, once at least that many are
+ *   in scope.
+ *
+ * D37's drift, strong matches running off a target share, is gone with the
+ * targets (#268): "this level would now give different thresholds" takes its
+ * place (`levelDrift` in `./settings`, D51).
+ */
+export type RecalibrationAdvice =
+  ({reason: 'model'} & ModelShift & {at: string}) | {reason: 'thin'; documents: number}
 
 /**
  * #### Recalibration Advice
  * Whether recalibrating is advised; `null` when it isn't.
+ *
+ * @param shift - the model change the run saw, or its scheme record holds
  */
 export function recalibrationAdvice(
   calibration: Pick<Calibration, 'thin'>,
   current: Pick<CurrentShares, 'documents'>,
+  shift: (ModelShift & {at: string}) | null = null,
 ): RecalibrationAdvice | null {
+  if (shift) return {reason: 'model', ...shift}
   return calibration.thin && current.documents >= CALIBRATION_MIN_DOCUMENTS
     ? {reason: 'thin', documents: current.documents}
     : null

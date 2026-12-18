@@ -8,6 +8,8 @@ import {
   calibrate,
   FLOOR_SHARES,
   measureFloors,
+  modelShift,
+  MODEL_SHIFT,
   pairShares,
   recalibrationAdvice,
   withCalibration,
@@ -202,5 +204,43 @@ describe('recalibrationAdvice', () => {
   it('no longer advises on drift, however far strong matches run from 5%', () => {
     expect(recalibrationAdvice(HELD, current({shares: [0.15, 0.01]}))).toBeNull()
     expect(recalibrationAdvice(HELD, current({shares: [0.15, 0.2]}))).toBeNull()
+  })
+
+  // #276, D3: the self-matches' canary.
+  it('advises recalibrating when the embedding model changed, ahead of a thin calibration', () => {
+    const shift = {compared: 15, moved: 14, median: 0.4, at: 't'}
+    const thin = {...HELD, documents: 12, thin: true}
+    expect(recalibrationAdvice(HELD, current(), shift)).toEqual({reason: 'model', ...shift})
+    expect(recalibrationAdvice(thin, current({documents: 30}), shift)).toEqual({
+      reason: 'model',
+      ...shift,
+    })
+    expect(recalibrationAdvice(HELD, current(), null)).toBeNull()
+  })
+})
+
+// #276, D3, D20: a concept's self-match moving beyond run-to-run noise means the model changed.
+describe('modelShift', () => {
+  const moved = (by: number) => ({fresh: 9.5 + by, held: 9.5})
+
+  it('sits well above the run-to-run noise D20 measured, 0.0023', () => {
+    expect(MODEL_SHIFT).toBe(0.01)
+    expect(modelShift([moved(0.0023), moved(-0.0023), moved(0.0023)])).toBeNull()
+  })
+
+  it('sees a change when more than half the concepts compared moved past it, either way', () => {
+    const shift = modelShift([moved(0.3), moved(-0.5), moved(0.4), moved(0.001)])
+    expect(shift).toEqual({compared: 4, moved: 3, median: expect.any(Number)})
+    // The median distance moved: between 0.3 and 0.4.
+    expect(shift?.median).toBeCloseTo(0.35, 10)
+  })
+
+  it('sees none when half or fewer moved, as when concepts were edited outside their query text', () => {
+    expect(modelShift([moved(0.3), moved(0.4), moved(0.001), moved(0)])).toBeNull()
+  })
+
+  it('sees none with fewer than three compared', () => {
+    expect(modelShift([moved(0.3), moved(0.4)])).toBeNull()
+    expect(modelShift([])).toBeNull()
   })
 })

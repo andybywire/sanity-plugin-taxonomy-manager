@@ -34,7 +34,7 @@
  * Pure.
  */
 
-import type {Calibration, Floors} from './calibration'
+import type {Calibration, Floors, ModelShift} from './calibration'
 import type {DraftedDocument, DraftedRecord} from './drafted'
 import type {SelectionSettings, Thresholds} from './settings'
 import {hashText} from './fingerprint'
@@ -161,6 +161,12 @@ export type SchemeRecord = {
   lastRun?: LastRun | null
   /** The release the panel staged into. Absent from a record written before it was kept. */
   staged?: StagedRelease | null
+  /**
+   * The embedding-model change a run saw in its self-matches, and when (#276,
+   * D3): held so the panel keeps advising a recalibration until one clears it.
+   * Absent from a record written before it was kept.
+   */
+  modelShift?: HeldModelShift | null
 }
 
 export function emptyConceptRecord(concept: string): ConceptRecord {
@@ -189,6 +195,7 @@ export function emptySchemeRecord(scheme: string): SchemeRecord {
     floors: null,
     matching: null,
     drafted: null,
+    modelShift: null,
   }
 }
 
@@ -402,6 +409,20 @@ export type HeldMatching = {settings: SelectionSettings; thresholds: Thresholds}
 export function heldMatching(record: Pick<SchemeRecord, 'matching'> | null): HeldMatching | null {
   const matching = record?.matching
   return matching ? {settings: matching.settings, thresholds: matching.thresholds} : null
+}
+
+/** A model change a run saw, with when (#276). */
+export type HeldModelShift = ModelShift & {at: string}
+
+/**
+ * #### Held Model Shift
+ * The model change a scheme's record holds (#276), as a run takes it, with
+ * when it was seen; `null` for a record that holds none, or none.
+ */
+export function heldModelShift(
+  record: Pick<SchemeRecord, 'modelShift'> | null,
+): HeldModelShift | null {
+  return record?.modelShift ?? null
 }
 
 /** #### Recorded Drafts: a scheme record's drafted documents, none when it holds none (#272). */

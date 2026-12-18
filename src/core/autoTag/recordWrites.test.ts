@@ -10,6 +10,7 @@ import {
   lastRunWrite,
   markClear,
   markWrite,
+  modelShiftWrite,
   scoresWrite,
   stagedClear,
   stagedWrite,
@@ -117,9 +118,11 @@ describe('calibrationWrite', () => {
           floors: null,
           matching: null,
           drafted: null,
+          modelShift: null,
         },
       },
-      {patch: {id: 'autoTag.s1', set: {calibration: {...calibration, at: 't'}}}},
+      // #276: a calibration answers a model change, so it clears one.
+      {patch: {id: 'autoTag.s1', set: {calibration: {...calibration, at: 't'}, modelShift: null}}},
     ])
   })
 
@@ -129,9 +132,24 @@ describe('calibrationWrite', () => {
     expect(patch).toEqual({
       patch: {
         id: 'autoTag.s1',
-        set: {calibration: {...calibration, at: 't'}, floors: {strong: 0.4, good: 0.34, at: 't'}},
+        set: {
+          calibration: {...calibration, at: 't'},
+          floors: {strong: 0.4, good: 0.34, at: 't'},
+          modelShift: null,
+        },
       },
     })
+  })
+})
+
+// #276: the model change a run saw, held until the next calibration clears it.
+describe('modelShiftWrite', () => {
+  it("creates the scheme's record if it's missing, then sets the shift, with when it was seen", () => {
+    const shift = {compared: 15, moved: 14, median: 0.4}
+    expect(modelShiftWrite('s1', shift, 't')).toEqual([
+      {createIfNotExists: emptySchemeRecord('s1')},
+      {patch: {id: 'autoTag.s1', set: {modelShift: {...shift, at: 't'}}}},
+    ])
   })
 })
 

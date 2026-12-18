@@ -74,6 +74,7 @@ const input = (over: Partial<RunInput> = {}): RunInput => ({
   recalibrate: false,
   floors: null,
   held: null,
+  modelShift: null,
   cap: 100,
   ...over,
 })

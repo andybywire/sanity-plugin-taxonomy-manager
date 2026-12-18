@@ -57,6 +57,7 @@
 import {
   calibrate,
   measureFloors,
+  modelShift,
   pairShares,
   type Calibration,
   type CurrentShares,
@@ -65,7 +66,13 @@ import {
 import {conceptFingerprint} from './fingerprint'
 import type {ScoreMatrix} from './matrix'
 import {conceptQueryText, type ConceptText} from './query'
-import {calibrationWrite, floorsWrite, scoresWrite, type RecordMutation} from './recordWrites'
+import {
+  calibrationWrite,
+  floorsWrite,
+  modelShiftWrite,
+  scoresWrite,
+  type RecordMutation,
+} from './recordWrites'
 import {branchMembers} from './branch'
 import {
   currentScores,
@@ -74,6 +81,7 @@ import {
   isCurrentFor,
   RETAINED_PER_DOCUMENT,
   type HeldMatching,
+  type HeldModelShift,
   withScores,
   type ConceptRecord,
 } from './records'
@@ -147,6 +155,8 @@ export type RunInput = {
   floors: Floors | null
   /** The matching settings and thresholds last staged under, or `null` before any (#267). */
   held: HeldMatching | null
+  /** The embedding-model change a run saw, held until a calibration, or `null` (#276). */
+  modelShift: HeldModelShift | null
 }
 
 export type RunPlan = {
@@ -592,6 +602,12 @@ export type RunOutcome = {
    * (`thresholdsFor`).
    */
   held: HeldMatching | null
+  /**
+   * Whether Sanity's embedding model changed (#276, D3): the change this run
+   * saw in its self-matches, which it writes, or else the one held, as read.
+   * `null` when there's none, and after a calibration, which answers one.
+   */
+  modelShift: HeldModelShift | null
   /** The record writes, for `useWriteRecords`. Empty when nothing was searched. */
   mutations: RecordMutation[]
   /** Candidates left out for lack of a self-match, as a concept not yet embedded is. */
@@ -634,6 +650,17 @@ export function assembleRun(
     else selves.set(concept.id, self)
   }
   const scored = candidates.filter((c) => selves.has(c.id))
+
+  // The model check (#276, D3): each concept searched whose text is unchanged since its record was
+  // scored, its fresh self-match against the record's, whichever scheme's run wrote it. Free: every
+  // forward search answers it. A calibration answers a change, so one never sets it.
+  const compared = candidates.flatMap((concept) => {
+    const fresh = results.forward.get(concept.id)?.self
+    const record = input.records.find((r) => r.concept === concept.id)
+    const unchanged = record?.queryFingerprint === conceptFingerprint(concept)
+    return fresh != null && record?.self != null && unchanged ? [{fresh, held: record.self}] : []
+  })
+  const seen = plan.calibrate ? null : modelShift(compared)
 
   // A pair's raw score: fresh if searched, else stored if both sides are unchanged.
   const rawScore = (concept: RunConcept, doc: string): number | null => {
@@ -776,6 +803,7 @@ export function assembleRun(
   } else if (measured) {
     mutations.push(...floorsWrite(input.scheme, measured, input.now))
   }
+  if (seen) mutations.push(...modelShiftWrite(input.scheme, seen, input.now))
 
   return {
     calibration,
@@ -787,6 +815,7 @@ export function assembleRun(
     best,
     floors: measured ?? input.floors,
     held: input.held,
+    modelShift: plan.calibrate ? null : seen ? {...seen, at: input.now} : input.modelShift,
     mutations,
     skipped,
     unweighed,

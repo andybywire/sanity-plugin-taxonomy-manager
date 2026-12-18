@@ -81,6 +81,7 @@ const outcome: RunOutcome = {
   best: new Map(),
   floors: null,
   held: null,
+  modelShift: null,
   mutations: [],
   skipped: ['e'],
   unweighed: [],
@@ -103,6 +104,13 @@ describe('summarizeRun', () => {
       shares: outcome.currentShares,
       advice: null,
     })
+  })
+
+  // #276: a model change the run saw, or its scheme record holds.
+  it('advises recalibrating on a model change', () => {
+    const modelShift = {compared: 15, moved: 14, median: 0.4, at: 't'}
+    const shifted = summarizeRun({...outcome, modelShift}, EVERY_FIELD, {candidates: []})
+    expect(shifted.recalibration.advice).toEqual({reason: 'model', ...modelShift})
   })
 
   it('names the documents with a field left on its minimum tag', () => {

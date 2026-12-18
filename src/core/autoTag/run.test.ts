@@ -95,6 +95,7 @@ const input = (over: Partial<RunInput> = {}): RunInput => ({
   cap: 100,
   floors: null,
   held: null,
+  modelShift: null,
   ...over,
 })
 
@@ -478,6 +479,7 @@ describe('assembleRun', () => {
     expect(schemePatch(outcome)).toEqual({
       calibration: {...outcome.calibration, at: 't1'},
       floors: {...outcome.floors, at: 't1'},
+      modelShift: null,
     })
   })
 
@@ -681,6 +683,98 @@ describe('concepts shared by several schemes', () => {
 })
 
 // #253, D41: a run covers every field it can tag; staging works on the fields chosen.
+// #276, D3: every forward search answers the concept's own self-match too, so a run compares it
+// with the one its record holds, for free.
+describe('the embedding-model check', () => {
+  const D = concept('d')
+  type Answers = Record<string, [number, Record<string, number>]>
+  /** Every patch a run writes to the scheme record, merged. */
+  const schemeSets = (outcome: RunOutcome) =>
+    Object.assign(
+      {},
+      ...outcome.mutations.flatMap((m) =>
+        'patch' in m && m.patch.id === 'autoTag.scheme' ? [m.patch.set] : [],
+      ),
+    ) as Record<string, unknown>
+  // d1 edited: an update that costs a full pass, so every candidate is searched, its text as before.
+  const update = (over: Partial<RunInput> = {}) =>
+    input({
+      calibration: HELD,
+      records: [...currentRecords(), recorded(D, 9, {d1: 5.5, d2: 5.5})],
+      concepts: [A, B, C, D, GROUP],
+      documents: [doc('d1', {fingerprint: 'fp-d1-edited'}), doc('d2')],
+      ...over,
+    })
+  /** The searches' answers, with each concept's self-match; every record holds 9. */
+  const answering = (self: (concept: string) => number): Answers => ({
+    a: [self('a'), {d1: 8, d2: 6}],
+    b: [self('b'), {d1: 6, d2: 8}],
+    c: [self('c'), {d1: 5.5, d2: 5.5}],
+    d: [self('d'), {d1: 5.5, d2: 5.5}],
+  })
+  const HELD_SHIFT = {compared: 15, moved: 14, median: 0.4, at: 't0'}
+
+  it('sees a model change when the concepts it searched come back with other self-matches', () => {
+    const run = update()
+    expect(planRun(run)).toMatchObject({mode: 'full', calibrate: false})
+    const outcome = assemble(
+      run,
+      answering(() => 9.3),
+    )
+    expect(outcome.modelShift).toMatchObject({compared: 4, moved: 4, at: 't1'})
+    expect(outcome.modelShift?.median).toBeCloseTo(0.3, 10)
+    expect(schemeSets(outcome).modelShift).toEqual(outcome.modelShift)
+  })
+
+  it('compares only the concepts whose query text is unchanged', () => {
+    const changedD = {...D, definition: 'D, defined anew.'}
+    const outcome = assemble(
+      update({concepts: [A, B, C, changedD, GROUP]}),
+      answering(() => 9.3),
+    )
+    expect(outcome.modelShift).toMatchObject({compared: 3, moved: 3})
+  })
+
+  it('sees none within run-to-run noise, or when only one concept moved', () => {
+    expect(
+      assemble(
+        update(),
+        answering(() => 9.002),
+      ).modelShift,
+    ).toBeNull()
+    // d alone moves, as when it was edited outside its query text.
+    const one = assemble(
+      update(),
+      answering((c) => (c === 'd' ? 9.3 : 9)),
+    )
+    expect(one.modelShift).toBeNull()
+    expect(schemeSets(one)).not.toHaveProperty('modelShift')
+  })
+
+  it('keeps the shift it read when it sees none, as a free rebuild does, and writes none', () => {
+    const run = input({calibration: HELD, records: currentRecords(), modelShift: HELD_SHIFT})
+    const rebuilt = assembleRun({...run, now: 't1'}, planRun(run), {forward: new Map()})
+    expect(rebuilt.modelShift).toBe(HELD_SHIFT)
+    expect(rebuilt.mutations).toEqual([])
+    const searched = assemble(
+      update({modelShift: HELD_SHIFT}),
+      answering(() => 9),
+    )
+    expect(searched.modelShift).toBe(HELD_SHIFT)
+    expect(schemeSets(searched)).not.toHaveProperty('modelShift')
+  })
+
+  it('is cleared by a recalibration, which never sets it, though it sees the same shift', () => {
+    const run = update({recalibrate: true, modelShift: HELD_SHIFT})
+    const outcome = assemble(
+      run,
+      answering(() => 9.3),
+    )
+    expect(outcome.modelShift).toBeNull()
+    expect(schemeSets(outcome).modelShift).toBeNull()
+  })
+})
+
 describe('narrowOutcome', () => {
   const both = (id: string): RunDocument =>
     doc(id, {

@@ -12,6 +12,7 @@ import {
   emptySchemeRecord,
   heldFloors,
   heldMatching,
+  heldModelShift,
   recordedDrafts,
   fieldMarks,
   isCurrentFor,
@@ -90,6 +91,7 @@ describe('empty records', () => {
       floors: null,
       matching: null,
       drafted: null,
+      modelShift: null,
     })
     expect(SCHEME_RECORD_TYPE).toBe('skosConceptSchemeAutoTag')
   })
@@ -328,6 +330,20 @@ describe('heldFloors', () => {
 })
 
 // #267: the settings last staged under, and their thresholds, as a run takes them.
+// #276: the model change a run saw, held until the next calibration.
+describe('heldModelShift', () => {
+  it("gives a scheme record's model shift, with when it was seen", () => {
+    const modelShift = {compared: 15, moved: 14, median: 0.4, at: 't'}
+    expect(heldModelShift({...emptySchemeRecord('s1'), modelShift})).toEqual(modelShift)
+  })
+
+  it('gives none for a record without one, or no record', () => {
+    expect(heldModelShift(emptySchemeRecord('s1'))).toBeNull()
+    expect(heldModelShift({...emptySchemeRecord('s1'), modelShift: undefined})).toBeNull()
+    expect(heldModelShift(null)).toBeNull()
+  })
+})
+
 describe('heldMatching', () => {
   const settings = {
     precision: 'acceptable' as const,

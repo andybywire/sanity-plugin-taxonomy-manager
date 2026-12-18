@@ -15,7 +15,8 @@
  *   ones.
  * - **A mark** is replaced by its key, one per document and field (D13):
  *   whatever mark was there is unset, then the new one appended.
- * - **A scheme's calibration** is set whole (D12).
+ * - **A scheme's calibration** is set whole (D12), and clears a model change
+ *   held for it (#276), which a calibration answers.
  * - **A scheme's last run** is set whole, by a run that searched (D30).
  * - **A scheme's staged release** is set when staging starts, and cleared when
  *   its release can't be created or is cleared (D36).
@@ -23,7 +24,7 @@
  * Pure.
  */
 
-import type {Calibration, Floors} from './calibration'
+import type {Calibration, Floors, ModelShift} from './calibration'
 import type {DraftedDocument} from './drafted'
 import {
   emptyConceptRecord,
@@ -169,7 +170,8 @@ export function markClear(concept: string, at: {doc: string; field: string}): Re
 /**
  * #### Calibration Write
  * A scheme's calibration, held until the user recalibrates (D12), and the
- * floors the same pass measured, when given, in the same patch (#266).
+ * floors the same pass measured, when given, in the same patch (#266). It
+ * clears any model change held (#276): a calibration is the answer to one.
  */
 export function calibrationWrite(
   scheme: string,
@@ -182,9 +184,25 @@ export function calibrationWrite(
     {
       patch: {
         id: recordId(scheme),
-        set: {calibration: {...calibration, at}, ...(floors ? {floors: {...floors, at}} : {})},
+        set: {
+          calibration: {...calibration, at},
+          ...(floors ? {floors: {...floors, at}} : {}),
+          modelShift: null,
+        },
       },
     },
+  ]
+}
+
+/**
+ * #### Model Shift Write
+ * The embedding-model change a run saw (#276), held until a calibration
+ * clears it (`calibrationWrite`).
+ */
+export function modelShiftWrite(scheme: string, shift: ModelShift, at: string): RecordMutation[] {
+  return [
+    {createIfNotExists: emptySchemeRecord(scheme)},
+    {patch: {id: recordId(scheme), set: {modelShift: {...shift, at}}}},
   ]
 }
 

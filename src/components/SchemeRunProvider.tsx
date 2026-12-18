@@ -15,7 +15,7 @@ import {driveRun, type DriveProgress} from '../core/autoTag/drive'
 import type {EmbeddingsSettings} from '../core/autoTag/readiness'
 import {draftedEntries, mergeDrafted, publishSteps, undoSteps} from '../core/autoTag/drafted'
 import {draftsWaiting, nextRound, stillDrafted} from '../core/autoTag/rounds'
-import {heldFloors, heldMatching, recordedDrafts} from '../core/autoTag/records'
+import {heldFloors, heldMatching, heldModelShift, recordedDrafts} from '../core/autoTag/records'
 import {
   draftedWrite,
   lastRunWrite,
@@ -400,6 +400,7 @@ export function SchemeRunProvider({
           calibration: schemeRecord?.calibration ?? null,
           floors: heldFloors(schemeRecord),
           held: heldMatching(schemeRecord),
+          modelShift: heldModelShift(schemeRecord),
           rules: mergeRules(config.rules, schemeRecord?.rules),
           recalibrate: choices.recalibrate,
           cap: config.searchCap,
