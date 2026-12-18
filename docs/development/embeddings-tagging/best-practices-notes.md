@@ -30,6 +30,25 @@ project. Re-check **documented** ones against Sanity's docs before publishing.*
 The projection decides what text stands for each document in the index. It matters more for
 AutoTag's results than any setting.
 
+- **Set it with the Sanity CLI,** from the Studio's folder (in this repo, from the root, prefix
+  with `pnpm --filter studio exec`):
+
+  ```bash
+  sanity datasets embeddings enable <dataset> --projection '{ _type == "skosConcept" => { prefLabel, definition, scopeNote, example }, _type == "article" => { title, shortDescription, body } }' --wait
+  ```
+
+  - *Naming:* one branch per type: the concepts, with exactly their four text fields, and each
+    type AutoTag tags, with the fields that carry its text and never its tag fields (below).
+  - *On a dataset that already has embeddings,* `enable` replaces the projection. Re-embedding is
+    free (`embeddings-writes`), and every document of a changed type is embedded again.
+  - *`--wait`* returns only once processing is done. Without it, wait a few minutes: the status
+    reads `ready` while documents are still being embedded (D62), so it can't say when they are.
+  - *Check it:* `sanity datasets embeddings status <dataset>` gives the status; the panel reads
+    the projection itself, and its setup checklist ticks "Include the tagged types and concepts in
+    the embeddings projection" once the projection covers them (D74).
+  - *The same command enables embeddings in the first place;* `sanity datasets create <name>
+    --embeddings --embeddings-projection '…'` does it when creating a dataset.
+
 - **Use a projection, and make it one type-conditional object projection.**
   - *Check:* the settings' `projection` is set, and is a single `{ … }`, such as
     `{ _type == "skosConcept" => { prefLabel, definition, scopeNote, example }, _type == "article" => { title, shortDescription, body } }`.
