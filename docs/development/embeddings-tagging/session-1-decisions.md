@@ -76,6 +76,7 @@ own section has been updated to match.*
 | D62. A semantic search scores at most 200 documents (2026-12-18) | **Measured, 4 searches: the nearest 200, the concept's own among them; the rest score 0, no error**; **AutoTag as built is right only up to 199 documents per search**; **how the engine works within the cap is a piece of its own** |
 | D63. A score of 0 is no score (2026-12-18) | **0 or below, or none, is "not scored", wherever a score is read**; **calibration leaves out unscored pairs**; **unscored documents listed**; **next: searches in groups of 199, the cap's default 1,000** |
 | D64. Forward searches in groups of 199 (2026-12-18) | **Every forward search group by group, 199 and the concept's own**; **a concept's groups merged**; **the plan counts groups, and D41 weighs the grouped full pass**; **the cap's default 1,000**; **chunk searches unchanged**; **offline against the cap: the same tags as every score**; **live: 1,500 of 1,500 scored in 8 groups**; **say how long a large run takes, and to keep Studio open** |
+| D65. The narrowed forward path, back (2026-12-18) | **The cheapest of shortlist, narrowed and full pass**; **a tie goes to the narrowed path**; **a document with no text narrowed, not a full pass**; **narrowing wins from a few changed documents** |
 
 ## Where things stand
 
@@ -3377,6 +3378,50 @@ the rest.
 
 **Still to come: the narrowed forward path back (piece 3).** Scoring many changed documents
 concept by concept, narrowed to them and grouped, costs far less than shortlisting each one.
+
+### D65. The narrowed forward path, back (2026-12-18)
+
+**The third piece of working within the cap (D62 to D64), as proposed with them.** D41 dropped
+scoring changed documents with a forward search per candidate narrowed to them: one search
+scored every document, so it always cost a full pass. With searches in groups of 199, a full pass
+costs a search per candidate for every 199 documents, and the narrowed path a search per
+candidate for every 199 *changed* documents.
+
+**Built (#282):**
+
+- **`planRun` picks the cheapest of three paths** for changed documents: the shortlist (each
+  document's chunks, then the concepts they shortlist), the narrowed path (`documentPath:
+  'forward'`: every other candidate over just the changed documents, in groups of 199), or a full
+  pass (D41: an update that costs as much as one becomes one).
+- **A tie goes to the narrowed path.** It scores every candidate for each changed document, where
+  the shortlist samples them (68 of 73 reproduced in the research).
+- **A changed document with no text to chunk** no longer forces a full pass: the narrowed path
+  scores it.
+- **`firstSearches`** sends the narrowed path's searches after the changed concepts', so the
+  driver is unchanged. `assembleRun` is too: a changed document's pool holds every candidate's
+  fresh score, and keeps its best 12 as on any path.
+
+**Checked:** the gate, 97 files and 1,360 tests; `pass.ts --check`, 0 searches, 73 of 73. Three of
+D64's tests now take the cheaper path. An edited article among 450 is narrowed, 3 searches,
+rather than shortlisted, 4; D41 still weighs it against the grouped full pass, 9. The tests of a
+concept shortlisted by more than 199 documents now use 220 candidates, so that shortlisting
+(421) stays cheaper than narrowing (440) and they still pin the shortlist's grouped estimate.
+
+**Projected by the planner** (5,000 documents, 36 concepts, two chunks each, 0 searches):
+
+| Edited documents | Path | Searches | Shortlisted | Before D65 |
+|---|---|---|---|---|
+| 1 | shortlist | 17 | 17 | 17 |
+| 2 | shortlist | 34 | 34 | 34 |
+| 5 | narrowed | 36 | 46 | 46 |
+| 100 | narrowed | 36 | 236 | 236 |
+| 500 | narrowed | 108 | 1,073 | 936, a full pass |
+| 1,000 | narrowed | 216 | 2,111 | 936, a full pass |
+| 4,000 | narrowed | 756 | 8,337 | 936, a full pass |
+
+From about three changed documents at 36 concepts, narrowing wins; a full pass now comes only
+when nearly every document changed. The shortlist's figure is the plan's bound, not its exact
+cost: documents that shortlist the same concepts share searches.
 
 ## 4. A short plan of pieces after the first
 

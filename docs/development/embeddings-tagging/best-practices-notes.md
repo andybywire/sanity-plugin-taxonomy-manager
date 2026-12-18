@@ -138,7 +138,9 @@ AutoTag's results than any setting.
   | 100 | 200 | 600 | 2,600 | 5,100 |
 
   Searches cost little for now: Growth includes 1,000 a month, for the organization. Later runs
-  search only what changed, and a run where nothing changed costs nothing. The panel's estimate
+  search only what changed: an edited article about 17 searches, and a batch of new or edited
+  documents about one search per concept for every 199 of them (D65), 108 for 500 at 36
+  concepts. A run where nothing changed costs nothing. The panel's estimate
   counts the groups (D64).
 - **Why it's worth it:** grouped forward searches are the cheapest way to consider every
   document for every concept. Scoring each document from its own text costs at least one search

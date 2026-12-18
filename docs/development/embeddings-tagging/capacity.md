@@ -20,8 +20,9 @@ out from the two). Re-check the documented limits before publishing: Sanity's nu
   that calibrates spends one semantic search per concept that can tag for every 199 documents:
   36 concepts cost 36 searches up to 199 documents, 216 at 1,000 and 936 at 5,000 (**measured**
   offline against Sanity's cap, D64). A later run spends only on what changed: concepts whose
-  text changed, and documents added or edited since they were last scored. A run where nothing
-  changed spends nothing.
+  text changed, and documents added or edited since they were last scored, which a batch scores
+  concept by concept for about one search per concept for every 199 of them (D65). A run where
+  nothing changed spends nothing.
 - **Several hundred documents is comfortably inside every limit.** Thousands work too, with two
   changes planned (below).
 - **One release holds at most 1,000 documents,** so a staging that changes more needs to go in
@@ -32,7 +33,7 @@ out from the two). Re-check the documented limits before publishing: Sanity's nu
 | | |
 |---|---|
 | A run that calibrates | One search per candidate concept for every 199 documents in scope (D64): one semantic search scores at most 200 (D62), so each goes in groups of 199 and the concept's own document. **Measured:** the first pass on `autotag` spent 36 searches on 36 concepts over 73 articles; offline, against a search that applies Sanity's cap, 216 over 1,000 documents and 936 over 5,000, with the same tags as scoring every pair |
-| A run that covers changes | One search per edited or new concept, plus the cheaper way to score changed documents: one search per concept, or each document's chunks and its shortlist. Never more than a full pass, and one that would cost as much becomes a full pass (D41). **Projected** by the planner: one edited concept costs 1 search, one new article 18; at 36 concepts two new articles cost a full pass, at 300 concepts five cost 90. A document with a branch field also shortlists its branch (D58): **measured** offline on `autotag`, an edited article with one branch field spent 18 to 20.5 searches in place of 16 |
+| A run that covers changes | An edited or new concept is searched over every document: one search for every 199 documents. Changed documents are scored the cheaper of two ways (D65): from their own text, each one's chunks and its shortlist; or narrowed, every other concept over just them, one search per concept for every 199 changed documents. Never more than a full pass, and one that would cost as much becomes a full pass (D41). **Projected** by the planner at 5,000 documents and 36 concepts, two chunks each: one edited article 17 searches (shortlisted), 5 to 100 edited articles 36 (narrowed), 500 cost 108, 1,000 cost 216, where a full pass costs 936. A document with a branch field also shortlists its branch (D58): **measured** offline on `autotag`, an edited article with one branch field spent 18 to 20.5 searches in place of 16 |
 | A run with nothing changed | No searches: matches are rebuilt from stored scores (**measured**, D23, D33) |
 | Tuning the matches | No searches: the strictness level and the counts work on stored scores, at staging (D41) |
 | What a search counts against | The organization's monthly semantic-search quota (**documented**), one read per search, not per document scored (**measured**: the organization logged 43 reads on 2026-12-07, a day of 41 recorded searches, 36 of them the first pass, which scored 2,628 pairs) |
