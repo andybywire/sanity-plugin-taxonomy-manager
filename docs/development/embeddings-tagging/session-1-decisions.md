@@ -69,6 +69,7 @@ own section has been updated to match.*
 | D55. Undo and publish for drafts (2026-12-17) | **A drafts staging is recorded: had a draft, fields before as JSON, revision after**; **a second staging keeps the first state**; **undo discards or restores what nobody has edited since**; **publish only untouched drafts AutoTag made, guarded by revision** |
 | D56. Rounds of 1,000 (2026-12-17) | **Rounds of at most 1,000 to a release or to drafts**, in read order; **a drafts round waits until the last is settled**; **count only**; **a round stops cleanly on a repeated error** |
 | D57. Record writes under 4 MB (2026-12-17) | **A run's record writes in requests under 3.5 MB, the scheme record's last**; **a failed request stops the rest**; **`calibrate` no longer overflows the stack past about 124,000 pairs** |
+| D58. Each branch's best twelve (2026-12-17) | **Each document keeps its best 12 within each branch its fields use**, beside its best 12; **those of its own fields**; **each such branch shortlisted too, at the shortlist's size**; **`beyond-stored` unchanged** |
 
 ## Where things stand
 
@@ -2877,6 +2878,115 @@ would have failed outright. It's a loop now, and a test calibrates
 200,000 pairs. No other spread in the core grows with the collection.
 
 **Checked:** the gate, 97 files and 1,299 tests; `pass.ts --check`, 0 searches, 73 of 73.
+
+### D58. Each branch's best twelve (2026-12-17)
+
+**Piece 3's next part (D44, D46, D47):** a branch-filtered field draws only on its branch's
+members, but each document kept its best 12 concepts scheme-wide (D3, D16) and its existing tags
+(D43). A branch whose members all ranked 13th or lower for a document left its field short or
+empty. Since D47 a run selects from what records keep, so this showed in every run, not only in a
+rebuild.
+
+**Measured first, offline, on `autotag`'s first pass** (`evidence/autotag-pass-1.json`, 0
+searches). Each of the scheme's six grouping top concepts became the branch of a field on all 73
+articles, at D46's defaults and Strict, and each field's selection was compared with a selection
+from every score:
+
+| Branch | Members | Fields left empty that every score would tag |
+|---|---|---|
+| Social Organization | 5 | 38 of 73 |
+| Economy and Exchange | 7 | 19 |
+| Ritual and Belief | 4 | 13 |
+| Technology and Material Culture | 6 | 10 |
+| Research Methods | 8 | 9 |
+| Population and Environment | 4 | 8 |
+| **All** | | **97 of 438** |
+
+- **A run and a rebuild agreed in every field.** Both were short.
+- **All 97 missing tags were the minimum's next best.** In a scheme of 36 concepts, a branch member
+  outside a document's best 12 is never a strong or good match. In a larger scheme it can be: a
+  document can have more than 12 good matches.
+- **On the shortlist path,** an edited document is scored only for its shortlist of 15, and its
+  stored scores, kept under its old fingerprint, no longer count. Taking each article's best 15 by
+  forward score as its shortlist, the best case for the chunks, 62 of 438 branch fields came out
+  empty after an edit, even with each branch's best kept.
+
+**Decided (Andy, as recommended):**
+
+- **Each document keeps its best 12 within each branch its fields use,** beside its best 12
+  scheme-wide and its existing tags. Twelve because a branch field can ask its branch for up to
+  the max, and `'beyond-stored'` allows a max of up to 12. The same number keeps that check meaning
+  the same for every field, adds no constant, and leaves the records independent of the max's cap,
+  still open (6 or 8, D46). On `autotag` keeping 4 would have done, but only because just the
+  minimum was at stake.
+- **The branches are those of the document's own fields,** read from each field's `branchId`. The
+  records' shape doesn't change, only which entries are kept.
+- **On the shortlist path, each of those branches is shortlisted too,** from the chunk searches'
+  own ranking, which already scores every concept in play, so the ranking costs nothing. The
+  branch's shortlist is the scheme's shortlist size. Its extra forward searches are shared by every
+  changed document that shortlisted the same concept. The alternatives: accepting the gap, which
+  would last until a full pass that may never come; or making every such update a full pass.
+- **`'beyond-stored'` is unchanged.** It now holds for a branch field too.
+
+**Built (#275):**
+
+- **`assembleRun`** keeps each document's best `RETAINED_PER_DOCUMENT` within each branch its
+  fields use, and a run holds them as candidates, so it selects what a rebuild would.
+- **`planRun`'s shortlist estimate** counts, for each changed document, each of its branches'
+  members in play, up to the shortlist size. A document with many branch fields can make an update
+  cost as much as a full pass, and then it is one (D41).
+- **`shortlistSearches`** adds each branch's own shortlist to the document's forward searches.
+- **`shortlistConcepts`** (`core/autoTag/shortlist`) takes an optional set of concepts to rank
+  among.
+
+**Checked:**
+
+- **The gate:** 97 files and 1,306 tests, among them a branch field whose fourteen members all rank
+  below a document's best 12, in a run, in a rebuild, and after an edit on the shortlist path.
+- **`pass.ts --check`:** 0 searches, 0 record writes, 73 of 73. `autotag`'s articles have no
+  branch field, so nothing changed there.
+
+**Measured after, offline (0 searches):**
+
+- **A full pass, the six branch fields above:** 0 of 438 differ from a selection from every score,
+  at a max of 4 and of 8.
+- **The shortlist path, one branch field per article,** each article edited in turn, its chunks
+  ranked as its forward scores are (the best case):
+
+  | Branch | Fields wrong before | After | Searches per edit, before and after |
+  |---|---|---|---|
+  | Economy and Exchange | 14 of 73 | 0 | 16.0 → 20.5 |
+  | Research Methods | 6 | 0 | 16.0 → 20.1 |
+  | Technology and Material Culture | 7 | 0 | 16.0 → 19.4 |
+  | Population and Environment | 2 | 0 | 16.0 → 18.0 |
+  | Ritual and Belief | 10 | 0 | 16.0 → 18.5 |
+  | Social Organization | 23 | 0 | 16.0 → 19.7 |
+
+  No edit became a full pass. With all six branch fields on one article, they cover 34 of the 36
+  concepts, so every edit does.
+- **What records keep, a full pass:**
+
+  | | Scores kept per document | Record writes |
+  |---|---|---|
+  | `autotag`, no branch field | 12 | 162 KB in 2 requests |
+  | `autotag`, one branch field | 14.4 to 17.0, by branch | 191 to 223 KB |
+  | `autotag`, all six | 34.2 | 433 KB |
+  | Synthetic, 10,000 documents, no branch field | 12 | 24.5 MB in 9 requests |
+  | Synthetic, one branch field of 8 members | 17.3 | 35.4 MB in 13 |
+  | Synthetic, all six | 34.0 | 69.4 MB in 34 |
+
+  The synthetic passes reuse `autotag`'s hierarchy under UUID ids, with random scores at full
+  precision, so their bytes per score run higher than real ones; the ratios are the point. Every
+  request stays under 3.5 MB (D57). At worst a branch field adds 12 scores per document: a branch
+  of 12 or more members, none of them among the document's best.
+
+**Not changed:** `retainScores`, which the corpus fixture's own first pass uses (`pass.ts --run`),
+keeps the best 12 alone. `autotag`'s articles have no branch field.
+
+**Found, and parked:** a field whose branch filter changed since the last run that scored its
+documents comes up short until they're scored again, since the records don't say which branches
+they kept scores for. Recording each field's branch in `lastRun` (D32) would let a plan search a
+new branch's members over every document, one search per member.
 
 ## 4. A short plan of pieces after the first
 

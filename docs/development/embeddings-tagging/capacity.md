@@ -21,7 +21,7 @@ out from the two). Re-check the documented limits before publishing: Sanity's nu
 | | |
 |---|---|
 | A run that calibrates | One search per candidate concept, over every document in scope (**measured**: the first pass on `autotag` spent 36 searches on 36 concepts over 73 articles) |
-| A run that covers changes | One search per edited or new concept, plus the cheaper way to score changed documents: one search per concept, or each document's chunks and its shortlist. Never more than a full pass, and one that would cost as much becomes a full pass (D41). **Projected** by the planner: one edited concept costs 1 search, one new article 18; at 36 concepts two new articles cost a full pass, at 300 concepts five cost 90 |
+| A run that covers changes | One search per edited or new concept, plus the cheaper way to score changed documents: one search per concept, or each document's chunks and its shortlist. Never more than a full pass, and one that would cost as much becomes a full pass (D41). **Projected** by the planner: one edited concept costs 1 search, one new article 18; at 36 concepts two new articles cost a full pass, at 300 concepts five cost 90. A document with a branch field also shortlists its branch (D58): **measured** offline on `autotag`, an edited article with one branch field spent 18 to 20.5 searches in place of 16 |
 | A run with nothing changed | No searches: matches are rebuilt from stored scores (**measured**, D23, D33) |
 | Tuning the matches | No searches: the strictness level and the counts work on stored scores, at staging (D41) |
 | What a search counts against | The organization's monthly semantic-search quota (**documented**), one read per search, not per document scored (**measured**: the organization logged 43 reads on 2026-12-07, a day of 41 recorded searches, 36 of them the first pass, which scored 2,628 pairs) |
@@ -33,6 +33,14 @@ out from the two). Re-check the documented limits before publishing: Sanity's nu
   with 12 concepts or fewer stores every pair. **Measured:** 73 articles stored 876 scores,
   exactly 12 each, about 125 bytes per score. The largest record held 54 entries: one concept was
   in the best 12 of 54 of the 73 articles.
+- **A field filtered to a branch adds its branch's best 12** for each document that has the field
+  (D58, 2026-12-17), so the field can be filled from stored scores. It adds at most 12 per
+  document, fewer where the branch is small or its best are already among the document's best 12.
+  **Measured** on `autotag`'s first pass with one branch field per article: 14.4 to 17.0 scores
+  per article, from 12, and 191 to 223 KB of record writes, from 162 KB. A synthetic full pass
+  of 10,000 documents with one branch field of 8 members kept 17.3 per document and wrote 44% more:
+  13 requests in place of 9, each still under 3.5 MB. Six branch fields over 34 of 36 concepts kept
+  34 per document.
 - **Each score names the schemes that kept it** (D39, 2026-12-14), since a concept can sit in
   several schemes. **Measured** after the backfill: 149 bytes per score on `autotag`, whose scheme
   id is 24 characters. A scheme with a UUID id, as Studio creates them, makes it about 175 bytes,
