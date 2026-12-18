@@ -836,17 +836,18 @@ describe('forward searches in groups of 199', () => {
     const documents = many(450)
     const records = [A, B, C].map((c) => recorded(c, 9, everyDoc(documents)))
     const edited = [{...documents[0], fingerprint: 'fp-d0-edited'}, ...documents.slice(1)]
-    // One chunk and up to 3 shortlisted searches, 4, against a full pass's 3 × 3, 9.
+    // Narrowed to it, 3 searches (#282); shortlisted, 4; a full pass, 3 × 3, 9.
     expect(planRun(input({calibration: HELD, records, documents: edited}))).toMatchObject({
       mode: 'incremental',
-      documentPath: 'shortlist',
-      estimate: 4,
+      documentPath: 'forward',
+      estimate: 3,
     })
   })
 
   describe('a concept more than 199 stale documents shortlist', () => {
-    // 210 new documents, each shortlisting one concept, among 600; 100 candidates.
-    const ks = Array.from({length: 100}, (_, i) => concept(`k${i}`))
+    // 210 new documents, each shortlisting one concept, among 600; 220 candidates, so that
+    // shortlisting stays cheaper than narrowing (#282).
+    const ks = Array.from({length: 220}, (_, i) => concept(`k${i}`))
     const fresh = many(210)
     const known = many(390, 210)
     const run = input({
@@ -859,8 +860,9 @@ describe('forward searches in groups of 199', () => {
     const plan = planRun(run)
 
     it('counts it as more than one search in the estimate', () => {
-      // 210 chunk searches; at most 100 concepts, and one more group past 199: 311, under 400.
-      expect(plan).toMatchObject({documentPath: 'shortlist', estimate: 311})
+      // 210 chunk searches; at most 210 concepts, and one more group past 199: 421. Narrowed, 440;
+      // a full pass, 880.
+      expect(plan).toMatchObject({documentPath: 'shortlist', estimate: 421})
     })
 
     it('searches it in groups of 199 too', () => {
@@ -871,6 +873,85 @@ describe('forward searches in groups of 199', () => {
         ['k0', 11],
       ])
     })
+  })
+})
+
+// #282: with searches in groups of 199 (#281), scoring many changed documents concept by
+// concept, narrowed to them, costs far less than a full pass, and less than shortlisting each.
+describe('the narrowed forward path', () => {
+  const many = (n: number, from = 0) => Array.from({length: n}, (_, i) => doc(`d${from + i}`))
+  const everyDoc = (docs: readonly RunDocument[]) => Object.fromEntries(docs.map((d) => [d.id, 6]))
+  const ks = Array.from({length: 40}, (_, i) => concept(`k${i}`))
+  const known = many(500, 250)
+  const records = ks.map((k) => recorded(k, 9, everyDoc(known)))
+  /** 40 candidates over the documents known to the records and `fresh`, new. */
+  const withFresh = (fresh: RunDocument[], concepts = ks) =>
+    input({calibration: HELD, concepts, documents: [...fresh, ...known], records})
+
+  it('scores many changed documents concept by concept when that costs less than shortlisting', () => {
+    // A search per candidate over 100 new documents, 40; shortlisting them, 147; a full pass, 160.
+    expect(planRun(withFresh(many(100)))).toMatchObject({
+      mode: 'incremental',
+      documentPath: 'forward',
+      estimate: 40,
+    })
+  })
+
+  it('still shortlists a few changed documents', () => {
+    // One chunk search and up to 15 shortlisted, against 40.
+    expect(planRun(withFresh(many(1)))).toMatchObject({documentPath: 'shortlist', estimate: 16})
+  })
+
+  it('takes the narrowed path on a tie: it scores every candidate, where the shortlist samples', () => {
+    // 16 candidates: one chunk and up to 15 shortlisted, 16, against 16 narrowed.
+    const sixteen = input({
+      calibration: HELD,
+      concepts: ks.slice(0, 16),
+      documents: [...many(1), ...known],
+      records: records.slice(0, 16),
+    })
+    expect(planRun(sixteen)).toMatchObject({documentPath: 'forward', estimate: 16})
+  })
+
+  it('scores a changed document with no text concept by concept, rather than making a full pass', () => {
+    const blank = {...many(1)[0], chunks: []}
+    expect(planRun(withFresh([blank]))).toMatchObject({
+      mode: 'incremental',
+      documentPath: 'forward',
+      estimate: 40,
+    })
+  })
+
+  it('sends every other candidate over the changed documents, in groups of 199, and no chunks', () => {
+    const run = withFresh(many(250))
+    const plan = planRun(run)
+    // Two groups per candidate, 80, against shortlisting's 308 and a full pass's 160.
+    expect(plan).toMatchObject({documentPath: 'forward', estimate: 80})
+    const searches = firstSearches(run, plan)
+    expect(searches).toHaveLength(80)
+    expect(searches.slice(0, 2).map((s) => [s.concept, s.scope.ids.length])).toEqual([
+      ['k0', 199],
+      ['k0', 51],
+    ])
+    expect(searches[0].scope.ids[0]).toBe('d0')
+    expect(chunkSearches(run, plan)).toEqual([])
+  })
+
+  it("assembles the changed documents from every candidate's score, and the next run has none", () => {
+    const fresh = many(100)
+    const run = withFresh(fresh)
+    const plan = planRun(run)
+    const forward = Object.fromEntries(
+      ks.map((k, i): [string, [number, Record<string, number>]] => [
+        k.id,
+        [9, Object.fromEntries(fresh.map((d) => [d.id, 5.5 + (i % 7) * 0.3]))],
+      ]),
+    )
+    const outcome = assembleRun({...run, now: 't1'}, plan, results(forward))
+    expect(outcome.unscored).toEqual([])
+    // Each new document's best twelve, from all 40 candidates.
+    expect(outcome.fields.get('d0')?.get('topics')?.candidates).toHaveLength(12)
+    expect(planRun({...run, records: written(outcome)})).toMatchObject({mode: 'none', estimate: 0})
   })
 })
 

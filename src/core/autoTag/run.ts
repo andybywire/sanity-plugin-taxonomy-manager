@@ -18,17 +18,22 @@
  * - **Otherwise only what changed.** A concept whose query text changed, or
  *   that has no record current for this scheme, is searched over every
  *   document. Documents none of the scheme's current records keep for it,
- *   because they are new or were edited, are scored from their own text when
- *   that's cheaper (`./shortlist`): each one's chunks, then one forward search
- *   per shortlisted concept, shared by every document that shortlisted it.
- *   Each branch the document's fields use is shortlisted too, from the same
- *   chunks (#275), so a branch field isn't left with what the scheme-wide
- *   shortlist happened to catch.
+ *   because they are new or were edited, are scored the cheaper of two ways
+ *   (#282):
+ *   - **From their own text** (`./shortlist`): each one's chunks, then one
+ *     forward search per shortlisted concept, shared by every document that
+ *     shortlisted it. Each branch the document's fields use is shortlisted
+ *     too, from the same chunks (#275), so a branch field isn't left with what
+ *     the scheme-wide shortlist happened to catch. Cheaper for a few documents.
+ *   - **Narrowed:** every other candidate's forward search over just them, in
+ *     groups of 199. It scores every candidate, so it wins a tie, and a
+ *     document with no text to chunk is scored this way. Cheaper for many: D41
+ *     dropped it when one search scored every document, so it always cost a
+ *     full pass; with groups (D62, #281) it costs a search per candidate for
+ *     every 199 changed documents.
  * - **An update that would cost as much as a full pass is one** (D41): the
- *   same searches, one per candidate, widened to every document, so every
- *   stored score is refreshed. It holds the calibration. Scoring changed
- *   documents by a forward search per other candidate, narrowed to them,
- *   always cost that much, so it's gone.
+ *   same searches, one per candidate for every 199 documents, so every stored
+ *   score is refreshed. It holds the calibration.
  * - **Nothing changed costs nothing.** Every field is still planned, from
  *   stored scores.
  *
@@ -180,9 +185,10 @@ export type RunPlan = {
   staleDocuments: string[]
   /**
    * How the stale documents are scored by the other candidates, when a full
-   * pass doesn't score them: from their own text, `'shortlist'`.
+   * pass doesn't score them, whichever costs less (#282): from their own text,
+   * `'shortlist'`; or by every other candidate, narrowed to them, `'forward'`.
    */
-  documentPath: 'shortlist' | null
+  documentPath: 'shortlist' | 'forward' | null
   /** Searches, at most. */
   estimate: number
   /** True when the estimate is over the cap: the run is refused. */
@@ -337,10 +343,17 @@ export function planRun(input: RunInput): RunPlan {
     const shortlistCost = staleDocuments.every((d) => d.chunks.length > 0)
       ? sum(staleDocuments.map((d) => d.chunks.length)) + forwardCost
       : Infinity
+    // Or every other candidate, narrowed to the stale documents, in groups of 199 (#282). It scores
+    // every candidate where the shortlist samples, so it wins a tie.
+    const narrowedCost = others.length * forwardGroupCount(staleDocuments.length)
+    const [path, cost] =
+      narrowedCost <= shortlistCost
+        ? (['forward', narrowedCost] as const)
+        : (['shortlist', shortlistCost] as const)
     // Otherwise every candidate is searched again: a full pass.
-    if (staleCost + shortlistCost < fullCost) {
-      documentPath = 'shortlist'
-      documentCost = shortlistCost
+    if (staleCost + cost < fullCost) {
+      documentPath = path
+      documentCost = cost
     } else documentCost = Infinity
   }
 
@@ -423,17 +436,22 @@ const conceptText = (input: RunInput) =>
 
 /**
  * #### First Searches
- * The forward searches a run sends first: the stale concepts over every
- * document, which on a full pass is every candidate, each in groups of 199
- * (#281). Stale documents scored from their own text follow
- * (`chunkSearches`, `shortlistSearches`).
+ * The forward searches a run sends first, each in groups of 199 (#281): the
+ * stale concepts over every document, which on a full pass is every
+ * candidate; and on the narrowed path, every other candidate over the stale
+ * documents (#282). On the shortlist path, stale documents scored from their
+ * own text follow (`chunkSearches`, `shortlistSearches`).
  */
 export function firstSearches(input: RunInput, plan: RunPlan): ForwardRequest[] {
   const text = conceptText(input)
-  const groups = forwardGroups(input.documents.map((d) => d.id))
-  return plan.staleConcepts.flatMap((concept) =>
-    groups.map((ids) => ({concept, text: text.get(concept) ?? '', scope: {ids}})),
-  )
+  const over = (ids: readonly string[]) => {
+    const groups = forwardGroups(ids)
+    return (concept: string) =>
+      groups.map((group) => ({concept, text: text.get(concept) ?? '', scope: {ids: group}}))
+  }
+  const everyDocument = plan.staleConcepts.flatMap(over(input.documents.map((d) => d.id)))
+  if (plan.documentPath !== 'forward') return everyDocument
+  return [...everyDocument, ...conceptsInPlay(plan).flatMap(over(plan.staleDocuments))]
 }
 
 /**
