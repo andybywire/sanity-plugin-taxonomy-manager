@@ -24,6 +24,7 @@ Until this lands, the site uses the plugin as it is today, with no assisted tagg
 | `kickoff-prompt-session-4.md` | The prompt that starts session 4 (2026-12-16): selecting on demand, then strictness from precision levels, then the panel from Andy's Figma frames. Paste it whole |
 | `kickoff-prompt-session-5.md` | The prompt that starts session 5 (2026-12-17): the drafts path built in session 4, then piece 3, beginning with branch fields in a rebuild. Paste it whole |
 | `kickoff-prompt-session-6.md` | The prompt that starts session 6 (2026-12-18): the 200-document cap a semantic search has (D62) and the work within it, then saving partial runs, then the panel. Paste it whole |
+| `kickoff-prompt-session-7.md` | The prompt that starts session 7 (2026-12-18): saving partial runs, the panel's Getting Started, 1. Match and 2. Tune, published concepts only, and the projection now required, built in session 6; then 3. Tag. Paste it whole |
 | `research/` | The research's own record, copied unchanged: `plan.md` (decisions, phases, specs), `report-spike.md` (how scores behave), `how.md` and `value-add.md` (the article material), `what-goes-where.md`, `related-algorithm.md` |
 | `prototype/` | The site's tagger, for reference only: nothing here builds or is linted |
 | `evidence/` | The v5 tag set and the score matrix it was selected from: the golden reference |
