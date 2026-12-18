@@ -120,7 +120,13 @@ export function MatchSection({panel}: {panel: Panel}) {
           <Tile tile={tiles.concepts} />
           <Tile tile={tiles.documents} />
         </Flex>
-        <RunMessages problems={shown} busy={busy} state={state} failure={panel.lastFailure} />
+        <RunMessages
+          problems={shown}
+          notProjected={status?.readiness.notProjected}
+          busy={busy}
+          state={state}
+          failure={panel.lastFailure}
+        />
         {advised && pending ? (
           <CostNote plan={pending} advised updating={panel.replanning} />
         ) : null}

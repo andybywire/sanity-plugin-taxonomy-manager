@@ -67,9 +67,9 @@ describe('readinessReport', () => {
     ])
   })
 
-  // A type the projection leaves out is still embedded, whole (D19): it can be
-  // tagged, and the panel warns that its embedding isn't the projection's.
-  it('offers a type the projection leaves out, marked unprojected, without stopping the run', () => {
+  // #290: a type the projection leaves out isn't embedded (measured on dev, against D19), so
+  // its documents can't be matched: it stops a run, named.
+  it('stops a run when the projection leaves out a type AutoTag tags, and names it', () => {
     const report = readinessReport(
       input({
         fields: [field('article'), field('post')],
@@ -84,7 +84,8 @@ describe('readinessReport', () => {
       ['article', 'projected'],
       ['post', 'unprojected'],
     ])
-    expect(report).toMatchObject({canRun: true, problems: [], warnings: []})
+    expect(report).toMatchObject({canRun: false, problems: ['types-not-projected'], warnings: []})
+    expect(report.notProjected).toEqual(['post title'])
   })
 
   it('offers only fields with Auto Tag on, and none that are read-only', () => {
@@ -117,17 +118,17 @@ describe('readinessReport', () => {
     expect(report).toMatchObject({canRun: true, warnings: ['settings-unknown']})
   })
 
-  // The self-match still works on a whole-document embedding, but the
-  // concept's anchor is then its whole document, ids and references included.
-  it('warns when the projection leaves the concepts out, and lets the run go on', () => {
+  // #290: concepts the projection leaves out aren't embedded either, and every match is measured
+  // against a concept's own document.
+  it('stops a run when the projection leaves the concepts out', () => {
     const coverage = new Map<string, Coverage>([
       ['skosConcept', 'unprojected'],
       ['article', 'projected'],
     ])
     expect(readinessReport(input({coverage}))).toMatchObject({
-      canRun: true,
-      problems: [],
-      warnings: ['concepts-not-projected'],
+      canRun: false,
+      problems: ['concepts-not-projected'],
+      warnings: [],
     })
   })
 
@@ -138,12 +139,13 @@ describe('readinessReport', () => {
     expect(report.canRun).toBe(true)
   })
 
-  it('warns once, with no projection, that every document is embedded whole', () => {
+  it('warns once, with no projection, that every document is embedded whole, and lets it run', () => {
     const report = readinessReport(
       input({settings: {...ready, projection: null}, coverage: new Map()}),
     )
     expect(report.warnings).toEqual(['no-projection'])
     expect(report.types[0].coverage).toBe('unprojected')
+    expect(report).toMatchObject({canRun: true, problems: [], notProjected: []})
   })
 
   it('stops a run when no type has a field Auto Tag can write', () => {

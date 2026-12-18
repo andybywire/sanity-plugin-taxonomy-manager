@@ -255,6 +255,61 @@ describe('Getting Started (#285)', () => {
     await waitFor(() => expect(port.forwardSearches.length).toBeGreaterThan(0))
   })
 
+  // #290: a tagged type the projection leaves out isn't embedded (measured on dev): no run.
+  it('keeps Find matches off when the projection leaves out a tagged type, and says why', async () => {
+    renderPanel(
+      createFakeDataPort(
+        config({
+          embeddingsSettings: {
+            enabled: true,
+            projection: '{ _type == "skosConcept" => { prefLabel } }',
+            status: 'ready',
+          },
+          coverage: {article: 'unprojected', skosConcept: 'projected'},
+        }),
+      ),
+    )
+    expect(await screen.findByText('Article isn’t embedded')).toBeInTheDocument()
+    expect(setup('coverage')).toHaveAttribute('data-state', 'todo')
+    expect(findMatches()).toBeDisabled()
+  })
+
+  // #290: the holder keeps the last failure, so leaving the panel doesn't lose its reason.
+  it('keeps the last run’s failure in view after the panel goes away and comes back', async () => {
+    const unembedded = {
+      a: {self: 0, scores: {}},
+      b: {self: 0, scores: {}},
+      c: {self: 0, scores: {}},
+    }
+    const {port, release} = storing({forwardScores: unembedded})
+    mocks.types = SCHEMA
+    const studio = (open: boolean) => (
+      <UiProviders>
+        <TaxonomyPortProvider port={port}>
+          <SchemeRunProvider autoTag={AUTO_TAG}>
+            {open ? (
+              <AutoTagPanel
+                scheme="scheme"
+                schemeId="sch1"
+                perspective={undefined}
+                debounceMs={0}
+              />
+            ) : null}
+          </SchemeRunProvider>
+        </TaxonomyPortProvider>
+      </UiProviders>
+    )
+    const view = render(studio(true))
+    await waitFor(() => expect(findMatches()).toBeEnabled())
+    fireEvent.click(findMatches())
+    await release(3)
+    expect(await screen.findByText('The last run failed')).toBeInTheDocument()
+    view.rerender(studio(false))
+    expect(screen.queryByText('The last run failed')).not.toBeInTheDocument()
+    view.rerender(studio(true))
+    expect(await screen.findByText('The last run failed')).toBeInTheDocument()
+  })
+
   it('plans again after a canceled first run, so Find matches comes back', async () => {
     const {port, waiting} = storing()
     renderPanel(port)

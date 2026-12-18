@@ -821,7 +821,7 @@ export class UnmatchedRunError extends Error {
     super(
       reason === 'concepts'
         ? 'None of the scheme’s concepts matched its own text, so AutoTag can’t calibrate. Their documents may not be in the embeddings index yet: wait for embeddings, then find matches again.'
-        : 'No document in scope was matched, so AutoTag can’t calibrate. The documents may not be in the embeddings index yet: wait for embeddings, then find matches again.',
+        : 'No document in scope was matched, so AutoTag can’t calibrate. Their types may be left out of the dataset’s embeddings projection, or the documents not embedded yet: check the projection, or wait for embeddings, then find matches again.',
     )
     this.name = 'UnmatchedRunError'
   }

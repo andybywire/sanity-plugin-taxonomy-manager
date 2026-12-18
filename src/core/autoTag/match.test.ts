@@ -35,7 +35,7 @@ const CALIBRATION: Calibration & {at: string} = {
 }
 
 const status = (over: Partial<AutoTagStatus> = {}): AutoTagStatus => ({
-  readiness: {canRun: true, problems: [], warnings: [], types: [], concepts: []},
+  readiness: {canRun: true, problems: [], warnings: [], notProjected: [], types: [], concepts: []},
   fields: [field('article', 73), field('post', 12)],
   concepts: {total: 42, canTag: 36, grouping: 6, noDefinition: 0, noExample: 0, tooLong: 0},
   calibration: CALIBRATION,
@@ -152,9 +152,10 @@ describe('matchTiles', () => {
       status: status({
         concepts: {total: 42, canTag: 36, grouping: 6, noDefinition: 3, noExample: 1, tooLong: 0},
         readiness: {
-          canRun: true,
-          problems: [],
-          warnings: ['concepts-not-projected'],
+          canRun: false,
+          problems: ['concepts-not-projected'],
+          warnings: [],
+          notProjected: [],
           types: [],
           concepts: [],
         },
@@ -166,7 +167,7 @@ describe('matchTiles', () => {
       '3 of 36 concepts have no defin',
       '1 of 36 concepts has no exampl',
       '1 concept wasn’t matched',
-      'Concepts are embedded whole',
+      'Concepts aren’t embedded',
     ])
   })
 

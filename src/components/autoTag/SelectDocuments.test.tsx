@@ -133,6 +133,7 @@ describe('Select Documents', () => {
     expect(screen.getAllByText('AutoTag disabled')).toHaveLength(2)
   })
 
+  // #290: with a projection, a type it leaves out isn't embedded at all.
   it('warns about a type the projection leaves out', async () => {
     renderPanel(
       createFakeDataPort(
@@ -151,9 +152,11 @@ describe('Select Documents', () => {
         }),
       ),
     )
-    expect(await screen.findByText('Document embedded whole')).toBeInTheDocument()
+    expect(await screen.findByText('Not embedded')).toBeInTheDocument()
     expect(
-      screen.getByText(/“Article” is not in the embeddings projection, so it is embedded whole/),
+      screen.getByText(
+        /“Article” isn’t in the embeddings projection, so its documents aren’t embedded/,
+      ),
     ).toBeInTheDocument()
   })
 

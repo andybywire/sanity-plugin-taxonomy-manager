@@ -880,7 +880,7 @@ describe('a first pass with nothing to calibrate from', () => {
       expect(error).toBeInstanceOf(UnmatchedRunError)
       expect((error as UnmatchedRunError).reason).toBe('documents')
       expect((error as Error).message).toBe(
-        'No document in scope was matched, so AutoTag can’t calibrate. The documents may not be in the embeddings index yet: wait for embeddings, then find matches again.',
+        'No document in scope was matched, so AutoTag can’t calibrate. Their types may be left out of the dataset’s embeddings projection, or the documents not embedded yet: check the projection, or wait for embeddings, then find matches again.',
       )
     }
   })

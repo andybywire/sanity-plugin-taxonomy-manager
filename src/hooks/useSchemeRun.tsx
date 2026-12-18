@@ -83,6 +83,7 @@ export function useSchemeRun({
     clear: clearRun,
     undoDrafts,
     publishDrafts,
+    failures,
   } = holder
   const held = runs.get(scheme)
   const busy = spending !== null && spending !== scheme ? {scheme: spending} : null
@@ -104,6 +105,8 @@ export function useSchemeRun({
 
   return {
     state: held?.state ?? IDLE,
+    /** The last run that failed after searching, until the next starts (#290). */
+    lastFailure: failures.get(scheme) ?? null,
     busy,
     staging,
     canPrepare: canPrepare && !own,

@@ -11,7 +11,14 @@ import {
 import type {ReadinessReport} from './readiness'
 import type {ConceptCounts} from './status'
 
-const READY: ReadinessReport = {canRun: true, problems: [], warnings: [], types: [], concepts: []}
+const READY: ReadinessReport = {
+  canRun: true,
+  problems: [],
+  warnings: [],
+  notProjected: [],
+  types: [],
+  concepts: [],
+}
 const CONCEPTS: ConceptCounts = {
   total: 42,
   canTag: 36,
@@ -33,6 +40,7 @@ describe('setupChecklist', () => {
     expect(required.map((item) => item.label)).toEqual([
       'Enable dataset document embeddings',
       'Configure at least one reference field to use `autoTag`',
+      'Include the tagged types and concepts in the embeddings projection',
     ])
     expect(recommended.map((item) => item.label)).toEqual([
       'Add embeddings projections',
@@ -45,9 +53,23 @@ describe('setupChecklist', () => {
 
   it('leaves the embeddings to do when they are off, and the fields when none has AutoTag on', () => {
     const {required} = checklist({canRun: false, problems: ['embeddings-off', 'no-fields']})
-    expect(states(required)).toEqual({embeddings: 'todo', fields: 'todo'})
+    expect(states(required)).toMatchObject({embeddings: 'todo', fields: 'todo'})
     expect(required[0].note).toMatch(/Turn embeddings on for this dataset/)
     expect(required[1].note).toMatch(/No field bound to this scheme has AutoTag on/)
+  })
+
+  // #290: a type or the concepts left out of a projection aren't embedded.
+  it('leaves the projection’s coverage to do when it leaves out a tagged type or the concepts', () => {
+    const {required} = checklist({
+      canRun: false,
+      problems: ['types-not-projected', 'concepts-not-projected'],
+      notProjected: ['Article'],
+    })
+    expect(states(required).coverage).toBe('todo')
+    expect(required[2].note).toBe(
+      'The dataset’s embeddings projection leaves out Article, so its documents aren’t embedded and AutoTag can’t match them. Add it to the projection, with the fields that carry its text. The dataset’s embeddings projection leaves out concepts, so they aren’t embedded and AutoTag can’t measure a match against them. Add skosConcept to the projection, with its prefLabel, definition, scopeNote and example.',
+    )
+    expect(states(checklist({warnings: ['settings-unknown']}).required).coverage).toBe('unknown')
   })
 
   it('counts embeddings that are updating or in error as on: their own messages say what to do', () => {
@@ -91,6 +113,15 @@ describe('problemMessage', () => {
       text: 'AutoTag matches with the dataset’s embeddings. Turn embeddings on for this dataset in the project’s settings, then come back.',
     })
     expect(problemMessage('embeddings-updating').title).toBe('Embeddings are updating')
+    expect(
+      problemMessage('types-not-projected', {notProjected: ['Article', 'Post']}),
+    ).toMatchObject({
+      title: 'Article and Post aren’t embedded',
+      text: expect.stringMatching(
+        /^The dataset’s embeddings projection leaves out Article and Post, so their documents/,
+      ),
+    })
+    expect(problemMessage('concepts-not-projected').title).toBe('Concepts aren’t embedded')
     expect(problemMessage('embeddings-error').title).toBe('The embeddings index has an error')
     // The field rows' safeguard has no title (notices-and-alerts.md).
     expect(problemMessage('no-fields')).not.toHaveProperty('title')

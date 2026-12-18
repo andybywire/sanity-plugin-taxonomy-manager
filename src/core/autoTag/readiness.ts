@@ -63,13 +63,21 @@ export type ReadinessInput = {
   concepts: readonly RunConcept[]
 }
 
-/** Something that stops a run. */
+/**
+ * Something that stops a run. A tagged type or the concepts left out of a
+ * projection are among them since #290: their documents aren't embedded
+ * (measured on `dev`), so they can't be matched or can't anchor a match.
+ */
 export type ReadinessProblem =
-  'embeddings-off' | 'embeddings-updating' | 'embeddings-error' | 'no-fields'
+  | 'embeddings-off'
+  | 'embeddings-updating'
+  | 'embeddings-error'
+  | 'no-fields'
+  | 'types-not-projected'
+  | 'concepts-not-projected'
 
 /** Something a run can go on despite, which the panel says. */
-export type ReadinessWarning =
-  'settings-unknown' | 'no-projection' | 'concepts-not-projected' | 'concepts-coverage-unknown'
+export type ReadinessWarning = 'settings-unknown' | 'no-projection' | 'concepts-coverage-unknown'
 
 /**
  * Something about one field that will cost it results, or leave it none, which
@@ -100,6 +108,11 @@ export type ReadinessReport = {
   canRun: boolean
   problems: ReadinessProblem[]
   warnings: ReadinessWarning[]
+  /**
+   * The titles of the tagged types a projection leaves out (#290), which stop
+   * a run; empty with no projection, which embeds every document whole.
+   */
+  notProjected: string[]
   /** In schema order; only types with a field Auto Tag can write. */
   types: TypeReadiness[]
   /** The concepts whose text will cost them results. None stops a run. */
@@ -174,7 +187,7 @@ export function readinessReport(input: ReadinessInput): ReadinessReport {
 
   if (!wholeDocuments) {
     const conceptCoverage = coverageOf('skosConcept')
-    if (conceptCoverage === 'unprojected') warnings.push('concepts-not-projected')
+    if (conceptCoverage === 'unprojected') problems.push('concepts-not-projected')
     else if (conceptCoverage === 'unknown') warnings.push('concepts-coverage-unknown')
   }
 
@@ -194,11 +207,17 @@ export function readinessReport(input: ReadinessInput): ReadinessReport {
     type.fields.push(field)
   }
   if (types.length === 0) problems.push('no-fields')
+  // A projection that leaves a tagged type out leaves its documents unembedded (#290): with no
+  // projection, `unprojected` means embedded whole, and nothing is left out.
+  const notProjected = wholeDocuments
+    ? []
+    : types.filter((t) => t.coverage === 'unprojected').map((t) => t.documentTitle)
+  if (notProjected.length > 0) problems.push('types-not-projected')
 
   const concepts = input.concepts.flatMap((concept) => {
     const notes = conceptTextNotes(concept)
     return notes.length > 0 ? [{id: concept.id, prefLabel: concept.prefLabel ?? null, notes}] : []
   })
 
-  return {canRun: problems.length === 0, problems, warnings, types, concepts}
+  return {canRun: problems.length === 0, problems, warnings, notProjected, types, concepts}
 }

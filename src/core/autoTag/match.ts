@@ -152,10 +152,10 @@ export function matchTiles(input: {
       text: 'Their own documents aren’t in the embeddings index yet, which happens just after a concept is created or edited. Refresh once embeddings are ready.',
     })
   }
-  if (readiness.warnings.includes('concepts-not-projected')) {
+  if (readiness.problems.includes('concepts-not-projected')) {
     conceptWarnings.push({
-      title: 'Concepts are embedded whole',
-      text: 'The projection leaves out concepts, so each is embedded whole rather than from its label, definition, scope note and example. Every match is measured against a concept’s own document, so add concepts to the projection.',
+      title: 'Concepts aren’t embedded',
+      text: 'The dataset’s embeddings projection leaves out concepts, so they aren’t embedded and AutoTag can’t measure a match against them. Add skosConcept to the projection.',
     })
   }
   if (readiness.warnings.includes('concepts-coverage-unknown')) {

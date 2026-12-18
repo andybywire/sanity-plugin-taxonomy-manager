@@ -252,6 +252,12 @@ export type SchemeRunHolder = {
   publishDrafts: (scheme: string) => Promise<DraftsSettled | null>
   /** How many times each scheme's staged release has been cleared: the status reads again on each. */
   cleared: ReadonlyMap<string, number>
+  /**
+   * Each scheme's last run that failed after searching, until its next run
+   * starts (#290): planning again replaces the failed state, and a panel that
+   * goes away loses its own, so the holder keeps the reason.
+   */
+  failures: ReadonlyMap<string, {error: unknown}>
 }
 
 export const SchemeRunContext = createContext<SchemeRunHolder | null>(null)
@@ -354,6 +360,16 @@ export function SchemeRunProvider({
 
   const [runs, setRuns] = useState<ReadonlyMap<string, HeldRun>>(() => new Map())
   const [cleared, setCleared] = useState<ReadonlyMap<string, number>>(() => new Map())
+  const [failures, setFailures] = useState<ReadonlyMap<string, {error: unknown}>>(() => new Map())
+  const setFailure = useCallback((scheme: string, failure: {error: unknown} | null) => {
+    setFailures((current) => {
+      if (!failure && !current.has(scheme)) return current
+      const next = new Map(current)
+      if (failure) next.set(scheme, failure)
+      else next.delete(scheme)
+      return next
+    })
+  }, [])
   // The runs as callbacks need them, ahead of the next render.
   const current = useRef<Map<string, HeldRun>>(new Map())
   const prepared = useRef(new Map<string, Prepared>())
@@ -546,9 +562,11 @@ export function SchemeRunProvider({
       const {perspective, input, plan, specs} = ready
       const controller = new AbortController()
       spending.current = {scheme, controller}
+      setFailure(scheme, null)
       const end = (state: SchemeRunState) => {
         update({scheme, perspective, state})
         announce(state)
+        if (state.status === 'failed' && state.spent > 0) setFailure(scheme, {error: state.error})
       }
       update({
         scheme,
@@ -665,7 +683,7 @@ export function SchemeRunProvider({
         spending.current = null
       }
     },
-    [announce, assemble, chunkSearch, forwardSearch, update, writeRecords],
+    [announce, assemble, chunkSearch, forwardSearch, setFailure, update, writeRecords],
   )
 
   const cancel = useCallback((scheme: string) => {
@@ -1097,6 +1115,7 @@ export function SchemeRunProvider({
       apply,
       clear,
       cleared,
+      failures,
       undoDrafts,
       publishDrafts,
     }),
@@ -1114,6 +1133,7 @@ export function SchemeRunProvider({
       apply,
       clear,
       cleared,
+      failures,
       undoDrafts,
       publishDrafts,
     ],

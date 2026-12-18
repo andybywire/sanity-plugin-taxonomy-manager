@@ -123,14 +123,9 @@ export function useAutoTagPanel({
     setStops((n) => n + 1)
   }, [stopped])
   const key = JSON.stringify([specs.map(fieldId), recalibrate, stops])
-  // The last run that failed after searching, in view until the next starts (#287): planning
-  // again replaces its state, and with it the reason.
-  const [lastFailure, setLastFailure] = useState<{error: unknown} | null>(null)
-  useEffect(() => {
-    if (run.state.status === 'failed' && run.state.spent > 0)
-      setLastFailure({error: run.state.error})
-    else if (run.state.status === 'running') setLastFailure(null)
-  }, [run.state])
+  // The last run that failed after searching, in view until the next starts (#287): the run
+  // holder keeps it, so it survives leaving the panel (#290).
+  const {lastFailure} = run
 
   const {prepare, canPrepare} = run
   const prepared = useRef<string | null>(null)

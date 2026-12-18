@@ -36,7 +36,13 @@ export function FirstRun({panel}: {panel: Panel}) {
 
   return (
     <Stack gap={5}>
-      <RunMessages problems={problems} busy={busy} state={state} failure={panel.lastFailure} />
+      <RunMessages
+        problems={problems}
+        notProjected={status?.readiness.notProjected}
+        busy={busy}
+        state={state}
+        failure={panel.lastFailure}
+      />
       {/* The card holds its place while a plan is made, so nothing below it moves (#288). */}
       {plan ||
       state.status === 'preparing' ||

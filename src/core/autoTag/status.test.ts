@@ -193,7 +193,12 @@ describe('autoTagStatus', () => {
   })
 
   it('carries the readiness report, which a scheme with no field to tag fails', () => {
-    expect(input().readiness.canRun).toBe(true)
+    // Presentation is left out of the projection (#290), so the run can't start.
+    expect(input().readiness).toMatchObject({
+      canRun: false,
+      problems: ['types-not-projected'],
+      notProjected: ['Presentation'],
+    })
     expect(input({fields: [PAGE]}).readiness.problems).toEqual(['no-fields'])
   })
 })

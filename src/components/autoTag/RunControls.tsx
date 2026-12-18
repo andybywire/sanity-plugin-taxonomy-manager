@@ -165,11 +165,14 @@ export function RunProgress({
  */
 export function RunMessages({
   problems,
+  notProjected = [],
   busy,
   state,
   failure = null,
 }: {
   problems: readonly ReadinessProblem[]
+  /** The tagged types a projection leaves out, for `types-not-projected` (#290). */
+  notProjected?: string[]
   busy: {scheme: string} | null
   state: SchemeRunState
   failure?: {error: unknown} | null
@@ -182,7 +185,7 @@ export function RunMessages({
         </AutoTagMessage>
       ) : null}
       {problems.map((problem) => {
-        const message = problemMessage(problem)
+        const message = problemMessage(problem, {notProjected})
         return (
           <AutoTagMessage key={problem} kind={message.kind} title={message.title}>
             {message.text}
