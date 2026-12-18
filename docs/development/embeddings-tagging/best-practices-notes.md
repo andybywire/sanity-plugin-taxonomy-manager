@@ -164,5 +164,12 @@ AutoTag's results than any setting.
 
 - **Records take about 2 KB per document per scheme** (D39), more with branch fields (D58).
   Writes go in requests under 3.5 MB (D57).
-- **How many documents one semantic search scores is undocumented,** and unmeasured past 73
-  documents. A cap there would lose matches on a large collection without an error.
+- **One semantic search scores at most 200 documents** (**measured**, D62): the 200 nearest to
+  its query. Every other document in its scope comes back with a score of 0, and no error.
+  Sanity's docs don't say so. AutoTag as built is right only for collections of up to 199
+  documents; until its engine works within the cap, don't run it on more. Anyone writing their
+  own semantic queries meets the same cap: a filter that leaves more than 200 documents ranks
+  only the nearest 200.
+- **The embeddings status doesn't say whether new documents are embedded yet.** It stayed
+  `ready` while 1,500 documents were added (D62). Sanity's docs give the lag as usually under a
+  minute per update.

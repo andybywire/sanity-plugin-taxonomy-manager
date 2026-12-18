@@ -73,6 +73,7 @@ own section has been updated to match.*
 | D59. The embedding-model check (2026-12-17) | **Every run that searches compares self-matches, for free**; **more than half moved past 0.01, at least 3 compared**; **held on the scheme record, cleared by a calibration**; **records written as usual, recalibration advised**; **`model` ahead of `thin`** |
 | D60. Field warnings (2026-12-18) | **`tags-embedded`, by name among the projection's output**; **a type embedded whole left to its coverage warning**; **`branch-missing` and `branch-empty`, apart**; **on each writable field the panel reads**; **engine only**; **`notices-and-alerts.md` and `best-practices-notes.md` started** |
 | D61. Documents the projection leaves out, read whole (2026-12-18) | **GROQ can't tell an empty object (measured)**; **the adapter reads again, whole, the documents whose projection output was empty**; **fingerprinted as with no projection**; **no seam changes** |
+| D62. A semantic search scores at most 200 documents (2026-12-18) | **Measured, 4 searches: the nearest 200, the concept's own among them; the rest score 0, no error**; **AutoTag as built is right only up to 199 documents per search**; **how the engine works within the cap is a piece of its own** |
 
 ## Where things stand
 
@@ -3152,6 +3153,75 @@ documents as edited once, and the next refresh scores them again.
 
 **Not changed:** the fixture scripts (`pass.ts`, `stage-check.ts`) read `autotag`, whose
 projection names every type they read, so they don't read anything again whole.
+
+### D62. A semantic search scores at most 200 documents (2026-12-18)
+
+**The question (`capacity.md`, D55):** Sanity doesn't document how many documents one semantic
+search scores, and nothing had been measured past `autotag`'s 73 articles. A cap would lose
+matches on a large collection without an error.
+
+**Measured on `autotag`, with Andy's go-ahead (4 searches of the ~12 approved, #279).** 1,500
+probe documents of a type of their own, `scaleProbe`, their text drawn from the corpus's
+articles with a fixed seed, were added, measured and deleted (`fixtures/auto-tag-corpus/
+scale-probe.ts`, `evidence/search-cap.json`). Each search used Radiocarbon Dating's text, built
+by the plugin's own `forwardSearch`:
+
+| Search | Documents in scope | Rows | Scored | Time |
+|---|---|---|---|---|
+| Scoped by type | 1,500 | 1,501 | **199**, and the concept's own | 0.5 s |
+| Scoped by id, every probe, as AutoTag sends a full pass | 1,500 | 1,501 | **199** | 0.9 s |
+| Narrowed: 25 the first left at 0, the 25 lowest-ranked | 50 | 51 | **50** | 0.7 s |
+| Scoped by id, 400 probes at random | 400 | 401 | **199** | 0.3 s |
+
+**One semantic search scores at most 200 documents:** the 200 nearest to its query, the concept's
+own document among them, whatever the scope. Every other document in scope comes back with
+`_score: 0`, and no error. The 25 probes the full search left at 0 all scored when narrowed, so
+they were embedded: a cap, not lag. The function reference gives `text::semanticSimilarity` no
+options, and documents a `score()` doesn't match always score 0. The plan stopped at the first
+level that showed a cap, so 5,000 and 10,000 weren't seeded.
+
+**Also measured:**
+
+- **The 200 is approximate at its edge.** Scoped by type and by id, one probe near the boundary
+  (6.735) scored in one search and not the other.
+- **Narrowed and full scores agree within 0.0097** for the lowest-ranked probes, more than D20's
+  0.0032, though under 0.002 anchored. The self-match ranged over 0.0024 across the four searches
+  (9.7575 to 9.7600), so D59's 0.01 holds.
+- **An id scope of 1,500 ids is accepted.** 10,000 is untested.
+- **D19 again:** the probes' type is one the projection leaves out, and they were scored.
+- **The embeddings status stayed `ready`** while the probes were written and embedded, so it
+  doesn't say whether new documents are embedded yet.
+
+**What it means for AutoTag, measured offline** (a synthetic full pass, 36 concepts with random
+scores through `assembleRun`, D46's defaults at Strict, 0 searches):
+
+| Documents | Real scores, of all pairs | Floor | Strict thresholds | Tags per document |
+|---|---|---|---|---|
+| 150, capped or not | 100% | 4.8 | 0.724 and 0.616 | 3.84 |
+| 1,000, capped | 20% | **0** | 0.863 and 0.733 | 3.92 |
+| 5,000, capped | 4% | **0** | 0.862 and 0.733 | 1.65 |
+
+The engine takes the zeros as scores: the calibration's floor, the pass's lowest raw score,
+falls to 0; the thresholds move; and most documents' tags, their minimum tag included, are
+chosen among concepts that scored 0. It looks like a result and is noise. **AutoTag as built is
+right only while each forward search covers 199 documents or fewer:** a collection of up to 199
+documents for a full pass, and an update's searches narrowed to as many.
+
+**Not decided: how the engine works within the cap.** A piece of its own, with Andy. What it has
+to weigh:
+
+- **Every search's scope in groups of 199 or fewer.** Exact, since narrowing changes no score
+  (D20, and 0.0097 here), but a full pass then costs `ceil(documents / 199)` searches per concept:
+  36 concepts over 1,000 documents is 216 searches, over 10,000 is 1,836, past Growth's 1,000 a
+  month.
+- **Each concept's nearest 200 as what's kept.** A forward search over everything still names
+  each concept's best documents; a document in no concept's nearest 200 would then be scored from
+  its own text (the shortlist path), whose chunk searches score up to 200 concepts each.
+- **Zeros never taken as scores,** whatever else: in records, calibration and selection.
+- **A stopgap:** refusing a run whose forward searches would cover more than 199 documents, with
+  a notice, until the engine is changed.
+
+`capacity.md` and `best-practices-notes.md` now say so.
 
 ## 4. A short plan of pieces after the first
 

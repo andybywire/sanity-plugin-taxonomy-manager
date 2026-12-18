@@ -1,0 +1,54 @@
+{
+  "levels": {
+    "1500": {
+      "probes": 1500,
+      "takenAt": "2026-12-18T15:28:34.757Z",
+      "embeddings": "ready",
+      "concept": "corpus-concept-radiocarbon-dating",
+      "byType": {
+        "rows": 1501,
+        "scored": 199,
+        "unscored": 1301,
+        "self": 9.757547,
+        "min": 6.735,
+        "median": 7.0472,
+        "max": 8.5173,
+        "distinct": 199,
+        "ms": 505,
+        "bytes": 60050
+      },
+      "byId": {
+        "rows": 1501,
+        "scored": 199,
+        "self": 9.759984,
+        "maxDifferenceFromByType": 6.735,
+        "ms": 943,
+        "bytes": 60056,
+        "idsSent": 1500
+      },
+      "narrowed": {
+        "sample": 50,
+        "fromUnscored": 25,
+        "rows": 51,
+        "scored": 50,
+        "self": 9.759984,
+        "maxDifferenceFromByType": 0.0097,
+        "scoredOnlyNarrowed": 25,
+        "ms": 715
+      }
+    }
+  },
+  "dataset": "autotag",
+  "apiVersion": "2025-02-19",
+  "scopes": {
+    "400": {
+      "probes": 1500,
+      "scope": 400,
+      "rows": 401,
+      "scored": 199,
+      "self": 9.758644,
+      "ms": 296,
+      "takenAt": "2026-12-18T15:29:35.126Z"
+    }
+  }
+}

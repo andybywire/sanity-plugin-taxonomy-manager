@@ -7,6 +7,14 @@ out from the two). Re-check the documented limits before publishing: Sanity's nu
 
 ## The short answer
 
+- **One semantic search scores at most 200 documents** (**measured**, D62, 2026-12-18): the 200
+  nearest to its query, the concept's own document among them. Every other document in scope
+  comes back with a score of 0, and no error. AutoTag's engine assumed a search scores every
+  document in scope, so as built it's right only while each forward search covers 199 documents
+  or fewer: a collection of up to 199 documents. Past that, the zeros are taken as scores, the
+  calibration's floor falls to 0, and most tags are chosen among zeros (D62, measured offline).
+  How the engine works within the cap, and what that costs, isn't decided yet. The bullets
+  below hold only up to 199 documents.
 - **What a run costs doesn't grow with the collection.** A run that calibrates spends one
   semantic search per concept that can tag, whether it scores 50 documents or 5,000. A later run
   spends only on what changed: concepts whose text changed, and documents added or edited since
@@ -66,8 +74,8 @@ At about 175 bytes per score, one scheme. Before D39 it was about 125.
 | Document size | 32 MB | A concept record reaches it at roughly 180,000 documents. No concern |
 | Attributes | Counted per unique field path, not per array item (1,000 per document on Free and Growth) | Stored scores add no attributes as they grow. No concern |
 | Mutation request body | 4 MB | **Split since #274 (D57):** a run's record writes go in requests under 3.5 MB, the scheme record's last. **Measured** offline on synthetic full passes, 36 concepts, UUID ids: 1,000 documents write 2.06 MB, in 2 requests; 2,500 write 5.14 MB, in 3, the largest 3.42 MB; 10,000 write 20.5 MB, in 7, the largest 3.43 MB, its largest record 0.58 MB. Before #274 it was one request, which failed around 1,900 documents. A drafts staging's record (D55) is written whole too: an entry is 182 bytes for a field with no tags before, 653 with four, 1,125 with eight (**measured**, 2026-12-17), so one write fails somewhere between about 3,500 and 22,000 documents, and stagings add up in it until undone or published |
-| Query time | 1 minute per query | Each search scores every document in scope. Unmeasured past 73 documents |
-| Documents a semantic search scores | No cap documented: the embeddings and GROQ function pages name none, nor what happens past one (read 2026-12-17) | A forward search scores every document in scope. If Sanity caps the documents it scores, a large collection would lose matches without an error. **Unmeasured past 73 documents;** worth one search on a larger dataset, or a question to Sanity |
+| Query time | 1 minute per query | **Measured** (D62): a forward search over 1,500 documents took 0.5 s scoped by type, 0.9 s scoped by their 1,500 ids. No concern |
+| Documents a semantic search scores | No cap documented: the embeddings and GROQ function pages name none, and give `text::semanticSimilarity` no options (read 2026-12-18) | **Measured (D62): 200 per search, fixed:** the nearest 200, the concept's own document among them, whatever the scope (199 of 1,500 probes scoped by type or by id, 199 of 400 scoped by id). Every other document comes back with `_score: 0`, no error. The 200 is approximate at its edge: scoped by type and by id, one document near the boundary scored in one and not the other |
 | Documents per dataset | Free 10,000; Growth 25,000, or 50,000 with the add-on (**documented**, 2026-12-17). Drafts and release versions count | Staging adds a draft, or a release version, for every document it changes that hasn't one. A Free project of 6,000 documents staging 5,000 would pass 10,000, and the creates past it would be refused |
 | Embedded text | 10 chunks per document; "later chunks are dropped" | Very long documents are matched on their opening sections |
 | Document versions per release | 1,000 | Staging that changes more than 1,000 documents can't fit one release. See "Staging" |
