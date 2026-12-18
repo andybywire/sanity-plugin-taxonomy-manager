@@ -93,6 +93,14 @@ export function useAutoTagPanel({
     setStops((n) => n + 1)
   }, [stopped])
   const key = JSON.stringify([specs.map(fieldId), recalibrate, stops])
+  // The last run that failed after searching, in view until the next starts (#287): planning
+  // again replaces its state, and with it the reason.
+  const [lastFailure, setLastFailure] = useState<{error: unknown} | null>(null)
+  useEffect(() => {
+    if (run.state.status === 'failed' && run.state.spent > 0)
+      setLastFailure({error: run.state.error})
+    else if (run.state.status === 'running') setLastFailure(null)
+  }, [run.state])
 
   const {prepare, canPrepare} = run
   const prepared = useRef<string | null>(null)
@@ -137,6 +145,8 @@ export function useAutoTagPanel({
     firstRun: current !== null && current.calibration === null,
     /** Whether the user dismissed Getting Started, and how to (#285). */
     gettingStarted,
+    /** The last run that failed after searching, until the next starts (#287). */
+    lastFailure,
     loading: status.loading,
     error: status.error,
     run,

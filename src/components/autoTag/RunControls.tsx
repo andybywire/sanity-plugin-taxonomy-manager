@@ -149,19 +149,27 @@ export function RunProgress({
  * #### Run Messages
  * What keeps a run from starting, wherever its button is (#285, #286): each
  * problem that stops a run, another scheme searching or staging (D33), and a
- * plan that couldn't be made.
+ * plan that couldn't be made; and why the last run failed, until the next
+ * starts (#287).
  */
 export function RunMessages({
   problems,
   busy,
   state,
+  failure = null,
 }: {
   problems: readonly ReadinessProblem[]
   busy: {scheme: string} | null
   state: SchemeRunState
+  failure?: {error: unknown} | null
 }) {
   return (
     <>
+      {failure ? (
+        <AutoTagMessage kind="caution" title="The last run failed">
+          {failure.error instanceof Error ? failure.error.message : String(failure.error)}
+        </AutoTagMessage>
+      ) : null}
       {problems.map((problem) => {
         const message = problemMessage(problem)
         return (

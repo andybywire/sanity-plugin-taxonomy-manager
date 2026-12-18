@@ -21,6 +21,7 @@ import {
   type RunDocument,
   type RunInput,
   type RunOutcome,
+  UnmatchedRunError,
 } from './run'
 import type {ForwardScores} from './search'
 import {DEFAULT_SELECTION_RULES, EXISTING_TAGS, MATCHES, type FieldPlan} from './selection'
@@ -808,6 +809,33 @@ describe('scores of 0', () => {
 
   it('takes a self-match of 0 as none, so its concept is skipped', () => {
     expect(assemble(input({documents}), forward(0)).skipped).toContain('c')
+  })
+})
+
+// #287: a first pass with nothing to calibrate from says why, rather than a developer's message.
+describe('a first pass with nothing to calibrate from', () => {
+  const documents = [doc('d1'), doc('d2')]
+
+  it('says no concept matched its own text when none is in the embeddings index yet', () => {
+    const none = {a: [0, {d1: 8, d2: 6}], b: [0, {d1: 6, d2: 8}], c: [0, {d1: 5.5, d2: 5.5}]}
+    expect(() => assemble(input({documents}), none as never)).toThrow(UnmatchedRunError)
+    expect(() => assemble(input({documents}), none as never)).toThrow(
+      'None of the scheme’s concepts matched its own text, so AutoTag can’t calibrate. Their documents may not be in the embeddings index yet: wait for embeddings, then find matches again.',
+    )
+  })
+
+  it('says no document was matched when none in scope is in the index yet', () => {
+    const unmatched = {a: [9, {d1: 0, d2: 0}], b: [9, {}], c: [9, {}]}
+    try {
+      assemble(input({documents}), unmatched as never)
+      throw new Error('it assembled')
+    } catch (error) {
+      expect(error).toBeInstanceOf(UnmatchedRunError)
+      expect((error as UnmatchedRunError).reason).toBe('documents')
+      expect((error as Error).message).toBe(
+        'No document in scope was matched, so AutoTag can’t calibrate. The documents may not be in the embeddings index yet: wait for embeddings, then find matches again.',
+      )
+    }
   })
 })
 

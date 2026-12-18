@@ -29,7 +29,7 @@ export function FirstRun({panel}: {panel: Panel}) {
 
   return (
     <Stack gap={5}>
-      <RunMessages problems={problems} busy={busy} state={state} />
+      <RunMessages problems={problems} busy={busy} state={state} failure={panel.lastFailure} />
       {plan ? <CostNote plan={plan} /> : null}
       {state.status === 'refused' ? (
         <OverCap estimate={state.plan.estimate} cap={state.cap} />

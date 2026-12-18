@@ -758,6 +758,24 @@ export function assembleRun(
   }
 }
 
+/**
+ * #### Unmatched Run Error
+ * A run that calibrates found nothing to calibrate from (#287): none of the
+ * scheme's concepts matched its own text, or no document in scope was matched.
+ * Either is what a first run sees before Sanity has embedded the documents in
+ * question; its message says so, for the panel to show.
+ */
+export class UnmatchedRunError extends Error {
+  constructor(readonly reason: 'concepts' | 'documents') {
+    super(
+      reason === 'concepts'
+        ? 'None of the scheme’s concepts matched its own text, so AutoTag can’t calibrate. Their documents may not be in the embeddings index yet: wait for embeddings, then find matches again.'
+        : 'No document in scope was matched, so AutoTag can’t calibrate. The documents may not be in the embeddings index yet: wait for embeddings, then find matches again.',
+    )
+    this.name = 'UnmatchedRunError'
+  }
+}
+
 /** A concept a run searched: its record as the run leaves it, and the documents it scored. */
 type Searched = {concept: RunConcept; record: ConceptRecord; documents: string[]}
 
@@ -819,6 +837,8 @@ function assemble(input: RunInput & {now: string}, plan: RunPlan, results: RunRe
   let calibration: Calibration
   let drift: number[] | null = null
   if (plan.calibrate) {
+    // Nothing to calibrate from: say why, rather than `calibrate`'s developer's message (#287).
+    if (scored.length === 0) throw new UnmatchedRunError('concepts')
     const matrix: ScoreMatrix = {
       docs: input.documents.map((d) => ({id: d.id})),
       concepts: scored.map((concept) => ({
@@ -828,6 +848,10 @@ function assemble(input: RunInput & {now: string}, plan: RunPlan, results: RunRe
         scores: Object.fromEntries(results.forward.get(concept.id)?.scores ?? []),
       })),
     }
+    const anyScore = matrix.concepts.some((concept) =>
+      matrix.docs.some((doc) => isScored(concept.scores[doc.id])),
+    )
+    if (!anyScore) throw new UnmatchedRunError('documents')
     calibration = calibrate(matrix)
     if (input.calibration) {
       drift = pairShares(matrix, input.calibration.floor, input.calibration.mins)

@@ -214,6 +214,28 @@ describe('Getting Started (#285)', () => {
     expect(screen.queryByTestId('getting-started')).not.toBeInTheDocument()
   })
 
+  // #287: a first run with nothing to calibrate from says why, and stays in view.
+  it('says why a first run failed, keeps it in view, and offers Find matches again', async () => {
+    const unembedded = {
+      a: {self: 0, scores: {}},
+      b: {self: 0, scores: {}},
+      c: {self: 0, scores: {}},
+    }
+    const {port, release} = storing({forwardScores: unembedded})
+    renderPanel(port)
+    await waitFor(() => expect(findMatches()).toBeEnabled())
+    fireEvent.click(findMatches())
+    await release(3)
+    expect(await screen.findByText('The last run failed')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        /None of the scheme’s concepts matched its own text, so AutoTag can’t calibrate\./,
+      ),
+    ).toBeInTheDocument()
+    await waitFor(() => expect(findMatches()).toBeEnabled())
+    expect(screen.getByText('The last run failed')).toBeInTheDocument()
+  })
+
   it('plans again after a canceled first run, so Find matches comes back', async () => {
     const {port, waiting} = storing()
     renderPanel(port)

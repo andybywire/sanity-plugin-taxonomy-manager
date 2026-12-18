@@ -115,7 +115,7 @@ export function MatchSection({panel}: {panel: Panel}) {
           <Tile tile={tiles.concepts} />
           <Tile tile={tiles.documents} />
         </Flex>
-        <RunMessages problems={shown} busy={busy} state={state} />
+        <RunMessages problems={shown} busy={busy} state={state} failure={panel.lastFailure} />
         {advised && pending ? <CostNote plan={pending} advised /> : null}
         {state.status === 'refused' ? (
           <OverCap estimate={state.plan.estimate} cap={state.cap} />
