@@ -68,6 +68,7 @@ own section has been updated to match.*
 | D54. The drafts writer (2026-12-17) | **One `document.edit` per document, on its draft**; **the release writer's patch, shared**; **`liveEdit` types skipped, with that reason**; **no release made, recorded or checked for drafts**; **staging waits for the check** |
 | D55. Undo and publish for drafts (2026-12-17) | **A drafts staging is recorded: had a draft, fields before as JSON, revision after**; **a second staging keeps the first state**; **undo discards or restores what nobody has edited since**; **publish only untouched drafts AutoTag made, guarded by revision** |
 | D56. Rounds of 1,000 (2026-12-17) | **Rounds of at most 1,000 to a release or to drafts**, in read order; **a drafts round waits until the last is settled**; **count only**; **a round stops cleanly on a repeated error** |
+| D57. Record writes under 4 MB (2026-12-17) | **A run's record writes in requests under 3.5 MB, the scheme record's last**; **a failed request stops the rest**; **`calibrate` no longer overflows the stack past about 124,000 pairs** |
 
 ## Where things stand
 
@@ -2841,6 +2842,41 @@ documents.
 **What a round waiting means in practice:** a drafts round with any draft AutoTag created left
 unpublished blocks the next, until it's published, undone, or edited by someone. Drafts that
 existed before staging never block it.
+
+### D57. Record writes under 4 MB (2026-12-17)
+
+**Piece 3's first part:** a run wrote all its records in one request, which the Content Lake
+refuses past 4 MB: around 1,900 documents for a full pass (D39's sizes), and every update that
+costs a full pass rewrites every record (D42).
+
+**Built (#274):**
+
+- **`recordBatches`** (`core/autoTag/recordWrites`): a run's writes in requests under
+  `RECORD_BATCH_BYTES`, 3.5 MB of JSON, leaving room for the request around them. Each record's
+  mutations stay together, in order; the concept records are packed in order; a record larger than
+  the budget goes alone. **The scheme record's mutations go last, on their own,** so its
+  calibration, floors and last run land only once every concept record has: a run counts as done
+  only once its records are in.
+- **The run holder** sends them one after another. A failed request stops the rest and sets
+  `recordsError`, and the next run pays again for what wasn't written, as before.
+
+**Measured offline** (a throwaway test, synthetic full passes through `assembleRun`, 36 concepts,
+UUID ids, no search):
+
+| Documents | All writes in one request | Requests now | Largest |
+|---|---|---|---|
+| 1,000 | 2.06 MB | 2 | 2.06 MB |
+| 2,500 | 5.14 MB, refused before | 3 | 3.42 MB |
+| 10,000 | 20.5 MB | 7 | 3.43 MB |
+
+**Found by the measure, and fixed:** at 10,000 documents `calibrate` overflowed the call stack. It
+took the pass's lowest raw score with `Math.min(...)` over every pair, and 360,000 arguments are
+more than a call can take. Node overflows at about 124,000 (measured), about 3,400 documents at
+36 concepts, and a browser's limit depends on its stack; past it, a first pass or a recalibration
+would have failed outright. It's a loop now, and a test calibrates
+200,000 pairs. No other spread in the core grows with the collection.
+
+**Checked:** the gate, 97 files and 1,299 tests; `pass.ts --check`, 0 searches, 73 of 73.
 
 ## 4. A short plan of pieces after the first
 
