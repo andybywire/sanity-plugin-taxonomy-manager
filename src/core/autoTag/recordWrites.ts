@@ -31,6 +31,7 @@ import {
   fieldKey,
   markKey,
   recordId,
+  SCHEME_RECORD_TYPE,
   type ConceptRecord,
   type HeldMatching,
   type LastRun,
@@ -52,6 +53,67 @@ export type RecordMutation =
         insert?: {after: string; items: unknown[]}
       }
     }
+
+/**
+ * The most one batch of record mutations may weigh, in bytes of JSON: under
+ * the 4 MB a mutation request may be (Sanity's technical limits), with room
+ * for the request around them.
+ */
+export const RECORD_BATCH_BYTES = 3_500_000
+
+const recordIdOf = (mutation: RecordMutation): string =>
+  'createIfNotExists' in mutation ? mutation.createIfNotExists._id : mutation.patch.id
+
+const bytesOf = (value: unknown): number => new TextEncoder().encode(JSON.stringify(value)).length
+
+/**
+ * #### Record Batches
+ * A run's record writes, split into requests a mutation request can take
+ * (#274): a full pass writes every concept record, which passed 4 MB around
+ * 1,900 documents in one request (`capacity.md`).
+ *
+ * - **Each record's mutations stay together,** in order: its
+ *   `createIfNotExists`, then its patches.
+ * - **The concept records are packed in order,** as many to a batch as fit
+ *   `budget`. A record larger than the budget goes alone, rather than split.
+ * - **The scheme record's mutations go last, in a batch of their own:** the
+ *   calibration, floors and last run land only after every concept record
+ *   has, so a run counts as done only once its records are in.
+ *
+ * Sent one after another, a batch that fails stops the rest: the next run
+ * pays again for what wasn't written, as it did when everything was one
+ * request.
+ */
+export function recordBatches(
+  mutations: readonly RecordMutation[],
+  budget: number = RECORD_BATCH_BYTES,
+): RecordMutation[][] {
+  const groups = new Map<string, RecordMutation[]>()
+  for (const mutation of mutations) {
+    const id = recordIdOf(mutation)
+    groups.set(id, [...(groups.get(id) ?? []), mutation])
+  }
+  const isScheme = (group: readonly RecordMutation[]) =>
+    group.some((m) => 'createIfNotExists' in m && m.createIfNotExists._type === SCHEME_RECORD_TYPE)
+  const batches: RecordMutation[][] = []
+  let batch: RecordMutation[] = []
+  // A batch's JSON: its brackets, its mutations, and a comma between each two.
+  let bytes = 2
+  for (const group of [...groups.values()].filter((g) => !isScheme(g))) {
+    const groupBytes = group.reduce((sum, m) => sum + bytesOf(m) + 1, 0)
+    if (batch.length > 0 && bytes + groupBytes > budget) {
+      batches.push(batch)
+      batch = []
+      bytes = 2
+    }
+    batch.push(...group)
+    bytes += groupBytes
+  }
+  if (batch.length > 0) batches.push(batch)
+  const scheme = [...groups.values()].filter(isScheme).flat()
+  if (scheme.length > 0) batches.push(scheme)
+  return batches
+}
 
 /** #### Scores Write: a run's scores for one concept, its marks left alone. */
 export function scoresWrite(

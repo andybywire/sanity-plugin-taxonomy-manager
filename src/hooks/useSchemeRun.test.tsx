@@ -20,6 +20,7 @@ import {draftedEntries} from '../core/autoTag/drafted'
 import {
   draftedWrite,
   lastRunWrite,
+  recordBatches,
   matchingWrite,
   stagedClear,
   stagedWrite,
@@ -250,9 +251,15 @@ describe('useSchemeRun', () => {
     expect(state).toMatchObject({status: 'done', spent: 3, recordsError: null})
     if (state.status !== 'done') return
     expect(selected(state).get('d1')?.get('topics')?.tags[0]?.concept).toBe('a')
-    expect(port.recordWrites).toHaveLength(1)
-    const [written] = port.recordWrites
-    expect(written.slice(0, state.outcome.mutations.length)).toEqual(state.outcome.mutations)
+    // #274: the concept records in one request under 4 MB, then the scheme record's, last.
+    expect(port.recordWrites).toHaveLength(2)
+    const written = port.recordWrites.flat()
+    expect(written.slice(0, state.outcome.mutations.length)).toEqual(
+      recordBatches(state.outcome.mutations).flat(),
+    )
+    expect(port.recordWrites[1].every((m) => JSON.stringify(m).includes('autoTag.scheme'))).toBe(
+      true,
+    )
     expect(state.outcome.mutations.some((m) => JSON.stringify(m).includes('calibration'))).toBe(
       true,
     )
@@ -314,13 +321,33 @@ describe('useSchemeRun', () => {
   })
 
   // D30: the panel shows the most recent run, and can reset to its fields.
+  // #274: a failed request stops the rest, so the scheme record never says a run is done early.
+  it("stops writing at a failed request, leaving the run's calibration and last run unwritten", async () => {
+    const fake = createFakeDataPort(corpus())
+    const error = new Error('413 Payload Too Large')
+    const sent: unknown[] = []
+    const port: TaxonomyDataPort = {
+      ...fake,
+      useWriteRecords: () => (mutations) => {
+        sent.push(mutations)
+        return Promise.reject(error)
+      },
+    }
+    const {result} = renderRun(port)
+    await act(() => result.current.prepare(choices))
+    await act(() => result.current.start())
+    expect(sent).toHaveLength(1)
+    expect(JSON.stringify(sent)).not.toMatch(/autoTag\.scheme/)
+    expect(result.current.state).toMatchObject({status: 'done', recordsError: error})
+  })
+
   it('writes the run as the most recent, with its records: when, what it spent, and its fields', async () => {
     const port = createFakeDataPort(corpus())
     const {result} = renderRun(port)
     await act(() => result.current.prepare(choices))
     await act(() => result.current.start())
-    expect(port.recordWrites).toHaveLength(1)
-    const [written] = port.recordWrites
+    expect(port.recordWrites).toHaveLength(2)
+    const written = port.recordWrites.flat()
     // The run's own time, as its calibration has it.
     const calibration = written.flatMap((m) =>
       'patch' in m && m.patch.set?.calibration ? [m.patch.set.calibration as {at: string}] : [],
@@ -348,7 +375,7 @@ describe('useSchemeRun', () => {
     await act(() => result.current.prepare(choices))
     await act(() => result.current.start())
     expect(port.forwardSearches).toHaveLength(3)
-    expect(port.recordWrites).toHaveLength(1)
+    expect(port.recordWrites).toHaveLength(2)
     const {state} = result.current
     if (state.status !== 'done') throw new Error(state.status)
     expect(state.rules).toEqual(DEFAULT_AUTO_TAG_RULES)
@@ -512,7 +539,7 @@ describe('a run held above the panel (D25)', () => {
       await run
     })
     expect(fake.forwardSearches).toHaveLength(3)
-    expect(fake.recordWrites).toHaveLength(1)
+    expect(fake.recordWrites).toHaveLength(2)
     view.rerender(
       <Studio port={port}>
         <p.Panel />

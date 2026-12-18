@@ -92,6 +92,18 @@ describe('calibrate', () => {
     expect(() => calibrate({docs: [], concepts: []})).toThrow(/no pairs/)
   })
 
+  // #274: a full pass over 10,000 documents overflowed the stack, spreading every pair into Math.min.
+  it('calibrates a pass of 200,000 pairs', () => {
+    const docs = Array.from({length: 10_000}, (_, i) => ({id: `d${i}`}))
+    const concepts = Array.from({length: 20}, (_, c) => ({
+      id: `c${c}`,
+      broader: [],
+      self: 9,
+      scores: Object.fromEntries(docs.map((d, i) => [d.id, 5 + ((i * 7 + c) % 300) / 100])),
+    }))
+    expect(calibrate({docs, concepts}).floor).toBe(5)
+  })
+
   it('refuses a matrix with a missing score, naming it', () => {
     const matrix: ScoreMatrix = {
       docs: [{id: 'd1'}, {id: 'd2'}],

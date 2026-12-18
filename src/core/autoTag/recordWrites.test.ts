@@ -4,6 +4,8 @@ import type {Calibration} from './calibration'
 import {
   calibrationWrite,
   draftedWrite,
+  RECORD_BATCH_BYTES,
+  recordBatches,
   floorsWrite,
   lastRunWrite,
   markClear,
@@ -231,5 +233,86 @@ describe('draftedWrite', () => {
     expect(draftedWrite('s1', [], 't')[1]).toEqual({
       patch: {id: 'autoTag.s1', set: {drafted: null}},
     })
+  })
+})
+
+// #274: a mutation request may be at most 4 MB, so a run's writes go in batches under it.
+describe('recordBatches', () => {
+  const record = (concept: string, scores: number) =>
+    scoresWrite(
+      withScores(emptyConceptRecord(concept), {
+        scheme: 's1',
+        queryFingerprint: 'q',
+        self: 9,
+        scoredAt: 't',
+        scores: Array.from({length: scores}, (_, i) => ({
+          doc: `d${i}`,
+          raw: 6,
+          docFingerprint: 'f',
+          kept: true,
+        })),
+      }),
+    )
+  const ids = (batches: ReturnType<typeof recordBatches>) =>
+    batches.map((batch) =>
+      batch.map((m) => ('createIfNotExists' in m ? `+${m.createIfNotExists._id}` : m.patch.id)),
+    )
+  const size = (mutations: readonly unknown[]) =>
+    new TextEncoder().encode(JSON.stringify(mutations)).length
+
+  it('holds the budget under the 4 MB a mutation request may be', () => {
+    expect(RECORD_BATCH_BYTES).toBeLessThan(4_000_000)
+  })
+
+  it("keeps each record's mutations together and in order, and the scheme record's last, alone", () => {
+    const calibration = calibrationWrite(
+      's1',
+      {
+        floor: 5,
+        mins: [0.4, 0.5],
+        shares: [0.2, 0.08],
+        pairs: 4,
+        documents: 2,
+        concepts: 2,
+        thin: true,
+      },
+      't',
+    )
+    const mutations = [
+      ...record('c1', 2),
+      ...calibration,
+      ...record('c2', 2),
+      ...lastRunWrite('s1', {at: 't', spent: 2, fields: []}),
+    ]
+    expect(ids(recordBatches(mutations))).toEqual([
+      ['+autoTag.c1', 'autoTag.c1', '+autoTag.c2', 'autoTag.c2'],
+      ['+autoTag.s1', 'autoTag.s1', '+autoTag.s1', 'autoTag.s1'],
+    ])
+  })
+
+  it('packs the concept records into as few batches as fit the budget, in order', () => {
+    const mutations = [...record('c1', 30), ...record('c2', 30), ...record('c3', 30)]
+    const one = size(record('c1', 30))
+    const batches = recordBatches(mutations, one * 2 + 100)
+    expect(ids(batches)).toEqual([
+      ['+autoTag.c1', 'autoTag.c1', '+autoTag.c2', 'autoTag.c2'],
+      ['+autoTag.c3', 'autoTag.c3'],
+    ])
+    for (const batch of batches) expect(size(batch)).toBeLessThanOrEqual(one * 2 + 100)
+  })
+
+  it('sends a record bigger than the budget alone, rather than split it', () => {
+    const batches = recordBatches(
+      [...record('c1', 2), ...record('big', 200)],
+      size(record('c1', 2)) + 10,
+    )
+    expect(ids(batches)).toEqual([
+      ['+autoTag.c1', 'autoTag.c1'],
+      ['+autoTag.big', 'autoTag.big'],
+    ])
+  })
+
+  it('sends nothing for no writes', () => {
+    expect(recordBatches([])).toEqual([])
   })
 })

@@ -19,6 +19,7 @@ import {heldFloors, heldMatching, recordedDrafts} from '../core/autoTag/records'
 import {
   draftedWrite,
   lastRunWrite,
+  recordBatches,
   matchingWrite,
   stagedClear,
   stagedWrite,
@@ -528,19 +529,19 @@ export function SchemeRunProvider({
           return
         }
         const {outcome} = finished
-        // Records hold scores, which don't depend on the choices: written once. The run is
-        // kept as the most recent in the same transaction, so the two land together (D30).
+        // Records hold scores, which don't depend on the choices: written once. Each request stays
+        // under 4 MB, and the scheme record's, with the run as the most recent, goes last, so the
+        // run counts as done only once its records are in (D30, #274). A failed request stops the
+        // rest; the next run pays again for what wasn't written.
         const mutations = [
           ...outcome.mutations,
           ...lastRunWrite(scheme, {at: now, spent: driven.spent, fields: specs}),
         ]
         let recordsError: unknown = null
-        if (mutations.length > 0) {
-          try {
-            await writeRecords(mutations)
-          } catch (error) {
-            recordsError = error
-          }
+        try {
+          for (const batch of recordBatches(mutations)) await writeRecords(batch)
+        } catch (error) {
+          recordsError = error
         }
         end({status: 'done', ...finished, spent: driven.spent, recordsError, applied: null})
       } finally {

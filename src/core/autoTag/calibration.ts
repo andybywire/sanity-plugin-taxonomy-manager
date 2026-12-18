@@ -101,7 +101,9 @@ export function calibrate(matrix: ScoreMatrix): Calibration {
   const pairs = rawPairs(matrix)
   if (pairs.length === 0) throw new Error('[autoTag] the matrix has no pairs to calibrate from')
 
-  const lowest = Math.min(...pairs.map((pair) => pair.raw))
+  // A loop, not Math.min(...): a large pass has more pairs than a call can take as arguments (#274).
+  let lowest = Infinity
+  for (const pair of pairs) if (pair.raw < lowest) lowest = pair.raw
   const floor = Math.floor(lowest * 10) / 10
   const scores = pairs.map((pair) => anchored(pair.raw, pair.self, floor))
   const ranked = [...scores].sort((a, b) => b - a)
