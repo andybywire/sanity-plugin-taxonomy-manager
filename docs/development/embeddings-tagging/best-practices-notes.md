@@ -1,0 +1,170 @@
+# AutoTag best-practices notes
+
+*Started 2026-12-18. Raw material for documentation, for people and for agents: everything in a
+Studio's configuration, embeddings projection or taxonomy that leads AutoTag to poor results, or
+none. A developer should be able to hand an agent this file and say "check our setup against
+it". It isn't structured as documentation yet. Each note says what to check, why, and how to fix
+it, with the decision behind it, so the facts can be checked again before they're published.*
+
+*Sanity's limits and behavior change. Notes marked **measured** were measured on this repo's dev
+project. Re-check **documented** ones against Sanity's docs before publishing.*
+
+## The embeddings index
+
+- **Embeddings must be on for the dataset, and `ready`.**
+  - *Check:* the dataset's embeddings settings (the project API's
+    `/datasets/<name>/settings/embeddings`): `enabled: true`, `status: "ready"`.
+  - *Why:* every match is a semantic search against the index. While it's `updating`, a run
+    would mix old and new embeddings, so AutoTag waits.
+  - *Fix:* turn embeddings on in the project's settings, and wait for `ready` after enabling
+    them or changing the projection. (`readiness`: `embeddings-off`, `-updating`, `-error`.)
+- **The user running AutoTag needs to read the embeddings settings.**
+  - *Why:* without them AutoTag can't say whether the index is ready or what it embeds, and
+    warns instead (D2, `settings-unknown`).
+- **Searches are billed.** Each semantic search is one read of the organization's
+  `embeddings-reads` quota, whatever it scores, and overage is billed (Andy was charged). The
+  quota is per organization, shared by every project in it.
+
+## The projection
+
+The projection decides what text stands for each document in the index. It matters more for
+AutoTag's results than any setting.
+
+- **Use a projection, and make it one type-conditional object projection.**
+  - *Check:* the settings' `projection` is set, and is a single `{ … }`, such as
+    `{ _type == "skosConcept" => { prefLabel, definition, scopeNote, example }, _type == "article" => { title, shortDescription, body } }`.
+  - *Why:* with no projection, every document is embedded whole: system fields, references, tag
+    fields and all, which weakens matches (`no-projection`). AutoTag refuses a projection that
+    isn't one object projection rather than build a query around it.
+- **Name every document type AutoTag tags.**
+  - *Why:* Sanity's docs say a type the projection leaves out isn't embedded. **Measured (D19):**
+    it is, whole, so it still matches, more weakly (`unprojected`).
+  - *Known gap, being fixed:* AutoTag currently fingerprints such a type by the projection's empty
+    output, so edits to its documents aren't noticed, and their old scores stand. Until that's
+    fixed, name every tagged type.
+- **Name the concepts, with exactly their text fields:** `prefLabel`, `definition`, `scopeNote`,
+  `example`.
+  - *Why:* each concept's query is its label, definition, scope note and example, in that order,
+    and its own document's score against that query anchors every score of it (`./scale`). A
+    concept embedded whole anchors poorly (`concepts-not-projected`).
+- **Keep tag fields out of the projection.**
+  - *Check:* no field AutoTag writes appears in what the projection outputs for its type, under
+    its own name or folded into another field, as in `"text": … + themes[]->prefLabel`.
+  - *Why:* tagging then changes what's embedded (D41). Every document tagged counts as edited, so
+    the next refresh searches it again, and its own tags push its matches toward the concepts it
+    already holds (`tags-embedded`). AutoTag catches the field by name only.
+- **Project a type's most telling text first.**
+  - *Why:* **documented:** Sanity embeds at most 10 chunks per document, and drops the rest. Long
+    documents are matched on their opening sections. A title and summary before the body keeps
+    the best text in.
+- **Expect a projection change to cost a refresh.**
+  - *Why:* AutoTag fingerprints what the index embeds of each document, so a new projection makes
+    every document of the changed types look edited. Changing it for many types at once can cost
+    a full pass: one search per concept.
+- **Open question:** AutoTag's own records (`skosConceptAutoTag`, `skosConceptSchemeAutoTag`)
+  may be embedded whole by the same fallback as any type the projection leaves out (D19). They
+  never touch AutoTag's results, which are always filtered by type or id, but an unfiltered
+  semantic search elsewhere could meet them.
+
+## Concepts and schemes
+
+- **Give every concept a definition and an example.**
+  - *Why:* the research found that genus–differentia definitions ("a kind of X that Y") and
+    short, typical examples improved matches more than any ranking rule. A concept with only a
+    label still tags, more weakly (`no-definition`, `no-example`).
+- **Keep each concept's label, definition, scope note and example under about 2,500 characters
+  together.**
+  - *Why:* a semantic query is read to about that length (the research); the rest is ignored
+    (`too-long`).
+- **Decide what top concepts are.**
+  - *Check:* the scheme's top concepts, and the `topConcepts` rule in `autoTag.rules`.
+  - *Why:* by default (`'leaves'`) a top concept with narrower concepts is a grouping term and
+    never a tag; a top concept with none, as in a flat scheme, is a tag (D11). If grouping top
+    concepts should tag too, set `topConcepts: 'always'`; if no top concept should, `'never'`.
+- **A field never holds a concept beside its own broader concept,** by default
+  (`specificity: 'narrower-wins'`). If a field should be able to hold both, set
+  `specificity: 'off'`.
+- **A concept that never matches anything** may be a structural term, a gap in the scheme, or
+  outside the content's subject (D37, D41). Recalibrating doesn't fix it; better text, or a
+  different scheme, might.
+- **A new or edited concept isn't matched until its own document is embedded.** Right after
+  creating or editing concepts, a refresh may skip them for want of a self-match. Refresh again
+  once embeddings are `ready`.
+- **A concept in several schemes** keeps one record of scores, shared, and each scheme keeps
+  its own choices of what to keep (D39). Editing it re-scores it for every scheme.
+
+## Fields
+
+- **Turn AutoTag on per field, in its filter helper:**
+  `schemeFilter({schemeId, autoTag: true})`, or `autoTag: {contentFields: ['summary', 'body']}`.
+  The plugin itself needs `taxonomyManager({autoTag: true})`, or `{autoTag: {rules, searchCap}}`.
+- **Name the content fields a document's text is in.**
+  - *Check:* `contentFields` names fields that exist and hold the document's main text. The
+    default is `['body']`.
+  - *Why:* a changed document is matched from its own text: its content fields are chunked and
+    searched to shortlist concepts, which costs a search per chunk. A document with no text in
+    those fields can't be shortlisted, and is matched by a search per concept instead, so an
+    update that touches such documents costs a full pass. Portable Text is split at its
+    headings, in chunks of up to 2,000 characters (D15).
+- **Give array fields a `Rule.max`.**
+  - *Why:* AutoTag reads it as the field's limit (D5). With none, the panel's max applies.
+- **Point a branch filter at a branch the scheme holds, with terms beneath it.**
+  - *Check:* `branchFilter({schemeId, branchId})`: some concept in the scheme carries `branchId`
+    as its `conceptId`, and has narrower concepts within five levels.
+  - *Why:* a branch field takes only the branch's terms, not the branch concept itself (D44).
+    A branch no concept carries, or one with nothing beneath it, leaves the field nothing to
+    propose, in AutoTag or in its own input (`branch-missing`, `branch-empty`).
+- **Every branch field adds to what's stored and to what an update costs** (D58).
+  - *Why:* each document keeps its best 12 concepts in each branch its fields use, beside its
+    best 12 overall: up to 12 more scores per branch field. A changed document also shortlists
+    each of its branches, so an edited article with one branch field cost 18 to 20.5 searches in
+    place of 16 (**measured** offline on `autotag`). Branch fields that together cover most of a
+    scheme make every edit cost a full pass.
+- **Read-only fields are skipped when staging.** A `readOnly` function is checked per document
+  (D35).
+- **A type that publishes on edit (`liveEdit`) can't be staged to drafts,** and is skipped there
+  (D54).
+- **A custom reference `filter` must take one argument.** The inputs treat a zero-argument
+  filter as misconfigured.
+
+## Search cost and the cap
+
+- **A first run, or a recalibration, costs one search per candidate concept,** whatever the
+  number of documents. Later runs search only what changed, and a run where nothing changed
+  costs nothing.
+- **Raise the cap for a large scheme.**
+  - *Check:* `autoTag.searchCap`, 100 by default, against the scheme's candidate concepts.
+  - *Why:* a run over the cap is refused (D22), so a scheme with more than 100 candidates can't
+    make its first run until the cap is raised.
+- **An update that would cost as much as a full pass becomes one** (D41): the same searches,
+  widened to every document.
+
+## Calibration
+
+- **Calibrate on at least 20 documents.** A first run over fewer is thin; AutoTag advises
+  recalibrating once 20 are in scope (D14, D37).
+- **Otherwise, recalibrate only when advised.** More content of the same kind barely moves a
+  calibration (D37), and recalibrating nudges every score, so a few borderline tags can change
+  though no content did (D41). AutoTag also advises it when Sanity's embedding model seems to
+  have changed (D59).
+
+## Staging
+
+- **Content Releases are needed to stage into a release.** **Measured (D53):** Studio offers
+  releases when the project's `/features` list includes `contentReleases`. Without it, or with
+  the workspace's `releases: {enabled: false}`, AutoTag writes drafts instead. Creating releases
+  through the API on a plan without Content Releases is a bug, by Sanity's account, and not to
+  be relied on.
+- **Staging goes in rounds of at most 1,000 documents** (D56), and a drafts round waits until the
+  last is published or undone.
+- **Leave room under the plan's document limit.** **Documented:** drafts and release versions
+  count toward documents per dataset (Free 10,000; Growth 25,000, or 50,000 with the add-on). A
+  round adds up to 1,000.
+- **One release at a time per scheme** (D36): clear, publish or archive it before staging again.
+
+## Scale
+
+- **Records take about 2 KB per document per scheme** (D39), more with branch fields (D58).
+  Writes go in requests under 3.5 MB (D57).
+- **How many documents one semantic search scores is undocumented,** and unmeasured past 73
+  documents. A cap there would lose matches on a large collection without an error.

@@ -1,0 +1,460 @@
+# AutoTag notices and alerts
+
+*Started 2026-12-18. Every message AutoTag can show, with its severity, where it shows, its title
+and text, and why it exists. Use it to stock Figma with messages to vet, and to tune their wording.*
+
+**Where wording lives.** Figma is the source of truth for the panel's copy, with one exception:
+the wording of notices and alerts lives here while it settles, since it will change a lot at
+first. Figma shows them in context. When wording changes in either place, change it here too, and
+in the code when the message is already in the panel.
+
+## How to read an entry
+
+Each entry's heading gives its **code**, its **severity** and its **type**: where it shows.
+
+- **Code:** the engine's identifier, where it has one, such as a readiness warning or a field
+  warning. Toasts and panel messages with no code are named in plain words.
+- **Placeholders** are in braces: `{n}`, `{type}`, `{field}`.
+- **Status:**
+  - *In the panel:* the copy is in the code today, quoted exactly.
+  - *Engine only:* the engine raises it, and the panel doesn't show it yet. The copy is a draft.
+  - *Planned:* decided, not built yet. The copy is a draft.
+
+### Severity
+
+| Severity | Means | Today's nearest look |
+|---|---|---|
+| **Notice** | Information. Nothing is wrong, or nothing needs doing now | `AutoTagMessage` `info` or `off`; a toast's `info` or `success` |
+| **Caution** | Results may be weaker, or something needs checking. The user can go on | `AutoTagMessage` `caution`; a toast's `warning` |
+| **Warning** | Results will be wrong or missing, or work wasn't saved, unless the user acts | a toast's `warning`. The panel has no warning look of its own yet |
+| **Error** | Something stopped, or failed | a toast's `error`. The panel has no error look of its own yet |
+
+The severities are first guesses, for Andy to settle.
+
+### Types
+
+- **Inline:** an `AutoTagMessage` box in the panel, below what it's about.
+- **Tooltip:** a status icon beside what it's about, with the message on hover. D46 moves status
+  and error messages into tooltips, which can stack.
+- **Toast:** Studio's toast, after an action.
+- **Card:** a box with an action, such as the refresh cost card (D46).
+- **Modal:** a dialog that asks before acting.
+
+## Index
+
+| Code | Severity | Type | Status |
+|---|---|---|---|
+| `embeddings-off` | Error | Inline | Engine only |
+| `embeddings-updating` | Caution | Inline | Engine only |
+| `embeddings-error` | Error | Inline | Engine only |
+| `no-fields` | Caution | Inline | In the panel |
+| `settings-unknown` | Caution | Inline | Engine only |
+| `no-projection` | Caution | Inline | Engine only |
+| `concepts-not-projected` | Caution | Inline | Engine only |
+| `concepts-coverage-unknown` | Caution | Inline | Engine only |
+| `unprojected` (a type) | Caution | Inline, then tooltip | In the panel |
+| `unknown` (a type's coverage) | Notice | Tooltip | Engine only |
+| `tags-embedded` | Warning | Tooltip | Engine only |
+| `branch-missing` | Warning | Tooltip | Engine only |
+| `branch-empty` | Warning | Tooltip | Engine only |
+| AutoTag disabled | Notice | Inline | In the panel |
+| `no-definition`, `no-example`, `too-long` | Caution | Tooltip | Engine only |
+| Changes since last matching run | Notice | Inline | In the panel |
+| Edited since the last refresh | Caution | Tooltip | Planned |
+| Refresh advised, with its cost | Notice | Card | Planned |
+| Refresh when not advised | Notice | Modal | Planned |
+| Over the search cap | Error | Inline | Engine only |
+| `thin` | Caution | Tooltip | Engine only |
+| `model` | Warning | Tooltip | Engine only |
+| Level would give different thresholds | Notice | Inline | Engine only |
+| Tags not weighed | Notice | Tooltip | Engine only |
+| Concepts skipped | Caution | Tooltip | Engine only |
+| Run finished | Notice | Toast | In the panel |
+| Run finished, scores not saved | Warning | Toast | In the panel |
+| Run canceled | Notice | Toast | In the panel |
+| Run failed | Error | Toast | In the panel |
+| Status unreadable | Error | Inline | In the panel |
+| Still checking for Content Releases | Notice | Toast | In the panel |
+| Last round waiting | Caution | Toast | In the panel |
+| Already staged | Caution | Toast | In the panel |
+| Couldn't stage | Error | Toast | In the panel |
+| Nothing to stage | Notice | Toast | In the panel |
+| Staging stopped | Warning | Toast | In the panel |
+| Partly staged | Warning | Toast | In the panel |
+| Written to drafts, no undo | Warning | Toast | In the panel |
+| Written to drafts | Notice | Toast | In the panel |
+| Staged | Notice | Toast | In the panel |
+| Drafts undone or published | Notice | Toast | In the panel |
+| Couldn't undo or publish | Error | Toast | In the panel |
+| Release can't be cleared here | Caution | Toast | In the panel |
+| Staged documents cleared | Notice | Toast | In the panel |
+| Release archived, not deleted | Warning | Toast | In the panel |
+| Couldn't clear | Error | Toast | In the panel |
+
+## Readiness: what stops a run
+
+Raised by `readinessReport` (`core/autoTag/readiness`) as `problems`. Any one stops a run.
+
+### `embeddings-off` · Error · Inline
+
+- **Title:** Embeddings are off for this dataset
+- **Text:** AutoTag matches with the dataset's embeddings. Turn embeddings on for this dataset in
+  the project's settings, then come back.
+- **Purpose:** No search can run without an embeddings index.
+- **Status:** Engine only.
+
+### `embeddings-updating` · Caution · Inline
+
+- **Title:** Embeddings are updating
+- **Text:** Sanity is still embedding this dataset's documents. Matching can start once they're
+  ready.
+- **Purpose:** Scores taken mid-update would mix old and new embeddings. A countdown is planned
+  after the `updating` test on `autotag`.
+- **Status:** Engine only.
+
+### `embeddings-error` · Error · Inline
+
+- **Title:** The embeddings index has an error
+- **Text:** Sanity reports an error with this dataset's embeddings. Check the dataset's
+  embeddings settings in the project's settings.
+- **Purpose:** Searches against a broken index fail or mislead.
+- **Status:** Engine only.
+
+### `no-fields` · Caution · Inline
+
+- **Title:** none
+- **Text:** No field bound to this scheme has AutoTag on, so there’s nothing to tag. Add autoTag to
+  a field’s filter.
+- **Purpose:** A scheme with no field AutoTag can write has nothing to run for.
+- **Status:** In the panel (`SelectDocuments`).
+
+## Readiness: what costs results
+
+Raised by `readinessReport` as `warnings`. A run goes on.
+
+### `settings-unknown` · Caution · Inline
+
+- **Title:** Couldn't read the embeddings settings
+- **Text:** Your role may not be allowed to read them. AutoTag can still run, but can't say
+  whether embeddings are ready. Anything missing from the results is reported after the run.
+- **Purpose:** D2: warn, and let the user go on.
+- **Status:** Engine only.
+
+### `no-projection` · Caution · Inline
+
+- **Title:** No embeddings projection
+- **Text:** Every document is embedded whole, tag fields and all, so matches are weaker. Add a
+  projection that names each tagged type's content fields and the concepts' text fields.
+- **Purpose:** A projection decides what text stands for a document (D19).
+- **Status:** Engine only.
+
+### `concepts-not-projected` · Caution · Inline
+
+- **Title:** Concepts are embedded whole
+- **Text:** The projection leaves out concepts, so each is embedded whole rather than from its
+  label, definition, scope note and example. Every match is measured against a concept's own
+  document, so add concepts to the projection.
+- **Purpose:** A concept's own document anchors every score (D19, `./scale`).
+- **Status:** Engine only.
+
+### `concepts-coverage-unknown` · Caution · Inline
+
+- **Title:** Couldn't tell how concepts are embedded
+- **Text:** There was no concept to test the projection against, or the test failed.
+- **Purpose:** Says the check above couldn't be made.
+- **Status:** Engine only.
+
+### `unprojected` (a type) · Caution · Inline, then tooltip
+
+- **Title:** Document embedded whole
+- **Text:** “{type}” is not in the embeddings projection, so it is embedded whole. Expect weaker
+  matches.
+- **Purpose:** D19: a type the projection leaves out is still embedded, whole, against Sanity's
+  docs. Warn, never block.
+- **Status:** In the panel (`SelectDocuments`). D46 moves it to a tooltip on the type.
+
+### `unknown` (a type's coverage) · Notice · Tooltip
+
+- **Title:** Couldn't tell how {type} is embedded
+- **Text:** There's no {type} document yet to test the projection against.
+- **Purpose:** Says the coverage check couldn't be made for this type.
+- **Status:** Engine only.
+
+## A field's warnings
+
+Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag can write, as
+`status.fields[].warnings`. None stops a run.
+
+### `tags-embedded` · Warning · Tooltip
+
+- **Title:** This field's tags are embedded
+- **Text:** The embeddings projection includes {field}, so tagging changes what's embedded. Each
+  document tagged counts as edited, and costs searches to match again, and its own tags shape
+  its matches. Take {field} out of the projection for {type}.
+- **Purpose:** D41: tagging should never change what's matched. Found by name among the fields
+  the projection outputs, so a renamed or folded-in field isn't caught.
+- **Status:** Engine only.
+
+### `branch-missing` · Warning · Tooltip
+
+- **Title:** This field's branch isn't in the scheme
+- **Text:** {field} is filtered to a branch that no concept in this scheme carries, so there's
+  nothing to propose for it, in AutoTag or in the field itself. Check the branch in the field's
+  filter.
+- **Purpose:** D44: a branch field takes only its branch's terms. The branch concept may have
+  been deleted, moved to another scheme, or named wrongly.
+- **Status:** Engine only.
+
+### `branch-empty` · Warning · Tooltip
+
+- **Title:** This field's branch has no terms
+- **Text:** {field} is filtered to a branch with no concepts beneath it, so there's nothing to
+  propose for it. Add narrower concepts to the branch, or filter the field to another branch.
+- **Purpose:** D44, as above.
+- **Status:** Engine only.
+
+### AutoTag disabled · Notice · Inline
+
+- **Title:** AutoTag disabled
+- **Text:** AutoTag is off for this field. Turn it on with autoTag in the field’s filter.
+- **Purpose:** A field bound to the scheme that AutoTag won't write.
+- **Status:** In the panel (`SelectDocuments`).
+
+## A concept's text
+
+Raised by `conceptTextNotes` (`core/autoTag/query`), listed by readiness for the candidates.
+None stops a run.
+
+### `no-definition`, `no-example`, `too-long` · Caution · Tooltip
+
+- **Titles:** No definition · No example · Text too long to be read whole
+- **Texts:**
+  - {concept} has no definition. A short definition, the kind of thing it is and what sets it
+    apart, improves its matches more than any setting.
+  - {concept} has no example. A short, typical example improves its matches.
+  - {concept}'s label, definition, scope note and example run past about 2,500 characters, and
+    the rest isn't read. Shorten them.
+- **Purpose:** The research found definitions and examples moved results more than any ranking
+  rule.
+- **Status:** Engine only: the panel counts them, and doesn't show them yet.
+
+## Before a run
+
+### Changes since last matching run · Notice · Inline
+
+- **Title:** Changes since last matching run
+- **Text:** a list, one line each: {n} {type} documents have been edited · {n} {type} documents
+  have been added.
+- **Purpose:** D30, D34: what a refresh would cover.
+- **Status:** In the panel (`SelectDocuments`).
+
+### Edited since the last refresh · Caution · Tooltip
+
+- **Title:** Edited since the last refresh
+- **Text:** {n} {type} documents changed since their matches were found. They can't be tagged
+  until the matches are refreshed.
+- **Purpose:** D46.
+- **Status:** Planned.
+
+### Refresh advised, with its cost · Notice · Card
+
+- **Title:** from Figma
+- **Text:** D46 quoted "uses up to N Semantic Search Embedding Queries", with the plan link. Read
+  the frames again: the copy has moved since.
+- **Purpose:** A refresh spends searches, which can be billed; say how many first.
+- **Status:** Planned.
+
+### Refresh when not advised · Notice · Modal
+
+- **Title, text:** from Figma (D46): the cost, and the extra cost of recalibrating when that's
+  checked.
+- **Status:** Planned.
+
+### Over the search cap · Error · Inline
+
+- **Title:** This refresh needs more searches than its cap
+- **Text:** It would spend up to {estimate} searches, and the cap is {cap}. Raise
+  `autoTag.searchCap` in the plugin's options to run it.
+- **Purpose:** D22: a run over the cap is refused, with the reason shown.
+- **Status:** Engine only: the plan is refused, and the panel doesn't say why yet.
+
+### `thin` · Caution · Tooltip
+
+- **Title:** Recalibrate when you can
+- **Text:** The matching was calibrated on {calibrated} documents, too few to be reliable. With
+  {documents} in scope now, recalibrating would set it properly. It costs one search per
+  concept.
+- **Purpose:** D14, D37: a calibration on fewer than 20 documents is thin.
+- **Status:** Engine only (`recalibrationAdvice`).
+
+### `model` · Warning · Tooltip
+
+- **Title:** Sanity's embedding model seems to have changed
+- **Text:** {moved} of {compared} concepts matched their own text differently on
+  {date}. Scores from before and after don't compare, so matches may be off. Recalibrate to
+  measure them again. It costs one search per concept.
+- **Purpose:** D3, D59: a concept's self-match moving past run-to-run noise means a new model.
+- **Status:** Engine only (`recalibrationAdvice`).
+
+### Level would give different thresholds · Notice · Inline
+
+- **Title:** This level would now give different thresholds
+- **Text:** Applying {level} again would change {tags} tags on {documents} documents.
+- **Purpose:** D51: held thresholds don't move as content changes; say when re-applying would
+  change something.
+- **Status:** Engine only (`levelDrift`).
+
+### Tags not weighed · Notice · Tooltip
+
+- **Title:** Tags added by hand since the last refresh
+- **Text:** {n} tags added since the last refresh haven't been matched, so they're kept as they
+  are. Refreshing the matches weighs them.
+- **Purpose:** D43: an existing tag with no stored score is kept, and said.
+- **Status:** Engine only (`RunOutcome.unweighed`).
+
+### Concepts skipped · Caution · Tooltip
+
+- **Title:** {n} concepts weren't matched
+- **Text:** Their own documents aren't in the embeddings index yet, which happens just after a
+  concept is created or edited. Refresh once embeddings are ready.
+- **Purpose:** A concept with no self-match, or one below the floor, can't be anchored.
+- **Status:** Engine only (`RunOutcome.skipped`).
+
+## A run
+
+### Run finished · Notice · Toast
+
+- **Title:** AutoTag run finished
+- **Text:** {searches}.
+- **Status:** In the panel (`SchemeRunProvider`).
+
+### Run finished, scores not saved · Warning · Toast
+
+- **Title:** AutoTag run finished, but its scores weren’t saved
+- **Text:** {searches} The next run will search again.
+- **Purpose:** D24, D57: a run counts as done only once its records are in.
+- **Status:** In the panel.
+
+### Run canceled · Notice · Toast
+
+- **Title:** AutoTag run canceled
+- **Text:** {searches} Nothing was saved.
+- **Status:** In the panel.
+
+### Run failed · Error · Toast
+
+- **Title:** AutoTag run failed
+- **Text:** {searches} Nothing was saved.
+- **Status:** In the panel.
+
+### Status unreadable · Error · Inline
+
+- **Title:** AutoTag couldn’t read this scheme’s status
+- **Text:** the error's own message.
+- **Status:** In the panel (`AutoTagPanel`), as a caution today.
+
+## Staging
+
+All in the panel (`SchemeRunProvider`), as toasts. `{verb}` is "staged" for a release and "written
+to drafts" for drafts. `{later}` adds "{n} documents left for the next round." when a round
+leaves some (D56).
+
+### Still checking for Content Releases · Notice · Toast
+
+- **Title:** Couldn’t stage the matches
+- **Text:** Nothing was staged. Still checking whether this project has Content Releases. Try
+  again in a moment.
+- **Purpose:** D54: staging waits for the check.
+
+### Last round waiting · Caution · Toast
+
+- **Title:** Couldn’t stage the matches
+- **Text:** Nothing was staged. {n} documents from the last round are still waiting to be
+  published or undone. Publish or undo them, then stage the next round.
+- **Purpose:** D56: a drafts round waits until the last is settled.
+
+### Already staged · Caution · Toast
+
+- **Title:** Couldn’t stage the matches
+- **Text:** Nothing was staged. Documents are already staged in “{release}”. Clear them, or
+  publish or archive that release, then stage again.
+- **Purpose:** D36: one release at a time.
+
+### Couldn't stage · Error · Toast
+
+- **Title:** Couldn’t stage the matches
+- **Text:** Nothing was staged. {error}
+- **Purpose:** Any other refusal, such as settings the rules refuse. The three above share this
+  title today; they may want titles of their own.
+
+### Nothing to stage · Notice · Toast
+
+- **Title:** Nothing to stage
+- **Text:** These settings change no documents.
+
+### Staging stopped · Warning · Toast
+
+- **Title:** Staging stopped
+- **Text:** {n} documents {verb}, then the same error repeated: {reason}. {n} documents left to
+  stage.
+- **Purpose:** D56: a round stops cleanly after five documents in a row fail the same way, such
+  as a dataset at its document limit.
+
+### Partly staged · Warning · Toast
+
+- **Title:** Matches partly staged · Matches partly written to drafts
+- **Text:** {n} documents {verb}, {n} failed, {n} with read-only fields skipped, {n} that
+  publishes on edit skipped.{later}
+- **Purpose:** D35, D54: read-only fields and `liveEdit` types are skipped, and said.
+
+### Written to drafts, no undo · Warning · Toast
+
+- **Title:** Matches written to drafts
+- **Text:** {n} documents written to drafts. Undo won’t cover them: the record of what changed
+  couldn’t be saved.
+- **Purpose:** D55.
+
+### Written to drafts · Notice · Toast
+
+- **Title:** Matches written to drafts
+- **Text:** {n} documents written to drafts, ready to review and publish.{later}
+
+### Staged · Notice · Toast
+
+- **Title:** Matches staged
+- **Text:** {n} documents staged.{later}
+
+## Undo, publish and clear
+
+All in the panel (`SchemeRunProvider`), as toasts.
+
+### Drafts undone or published · Notice · Toast
+
+- **Title:** Drafts undone · Drafts published
+- **Text:** {n} documents undone (or published), {n} failed, {n} left to their editors.
+- **Purpose:** D55. A warning when any failed.
+
+### Couldn't undo or publish · Error · Toast
+
+- **Title:** Couldn’t undo the drafts · Couldn’t publish the drafts
+- **Text:** Nothing was changed. {error}
+
+### Release can't be cleared here · Caution · Toast
+
+- **Title:** This release can’t be cleared here
+- **Text:** “{release}” is {state}. Unschedule it in Releases first, then clear it.
+
+### Staged documents cleared · Notice · Toast
+
+- **Title:** Staged documents cleared
+- **Text:** “{release}” was deleted, with its versions.
+
+### Release archived, not deleted · Warning · Toast
+
+- **Title:** Release archived, not deleted
+- **Text:** “{release}” was archived. {error}
+
+### Couldn't clear · Error · Toast
+
+- **Title:** Couldn’t clear the staged documents
+- **Text:** Nothing was changed. {error}
