@@ -13,6 +13,7 @@
  *   pnpm --filter studio exec sanity exec fixtures/auto-tag-corpus/scale-probe.ts --with-user-token -- --seed 1500
  *   pnpm --filter studio exec sanity exec fixtures/auto-tag-corpus/scale-probe.ts --with-user-token -- --measure
  *   pnpm --filter studio exec sanity exec fixtures/auto-tag-corpus/scale-probe.ts --with-user-token -- --narrow 400
+ *   pnpm --filter studio exec sanity exec fixtures/auto-tag-corpus/scale-probe.ts --with-user-token -- --grouped
  *   pnpm --filter studio exec sanity exec fixtures/auto-tag-corpus/scale-probe.ts --with-user-token -- --clean
  *
  * - **`--status`, `--seed <n>` and `--clean` spend no search.** `--seed` adds
@@ -33,7 +34,14 @@ import {fileURLToPath} from 'node:url'
 import {getCliClient} from 'sanity/cli'
 
 import {conceptQueryText} from '../../../src/core/autoTag/query'
-import {forwardScoresFrom, forwardSearch} from '../../../src/core/autoTag/search'
+import {
+  forwardGroups,
+  forwardScoresFrom,
+  forwardSearch,
+  isScored,
+  mergeForward,
+  type ForwardScores,
+} from '../../../src/core/autoTag/search'
 
 const DATASET = 'autotag'
 const TYPE = 'scaleProbe'
@@ -287,7 +295,92 @@ async function narrow(n: number) {
   writeFileSync(EVIDENCE, `${JSON.stringify(evidence, null, 2)}\n`)
 }
 
+/**
+ * `--grouped`: the live check of grouped searches (#281, D64). One concept searched over every
+ * probe the way AutoTag does now, in groups of 199 merged into one answer, then once over all of
+ * them, capped. Spends one search per group and one more: 9 for 1,500 probes. Did every probe
+ * get a score, and are the capped search's scored probes exactly the top by the grouped scores?
+ */
+async function grouped() {
+  const concept = await client.fetch<Record<string, string | null>>(
+    `*[_id == $id][0]{prefLabel, definition, scopeNote, example}`,
+    {id: CONCEPT},
+    published,
+  )
+  const text = conceptQueryText(concept)
+  const ids = await client.fetch<string[]>(
+    `*[_type == $type] | order(_id) ._id`,
+    {type: TYPE},
+    published,
+  )
+  const groups = forwardGroups(ids)
+  console.log(
+    `${ids.length} probes in ${groups.length} groups. Spending ${groups.length + 1} searches.`,
+  )
+
+  let merged: ForwardScores | null = null
+  const times: number[] = []
+  const selves: number[] = []
+  for (const group of groups) {
+    const search = await timed(forwardSearch({concept: CONCEPT, text, scope: {ids: group}}))
+    const answer = forwardScoresFrom(search.rows, CONCEPT)
+    times.push(search.ms)
+    if (answer.self !== null) selves.push(answer.self)
+    merged = merged ? mergeForward(merged, answer) : answer
+  }
+  const scores = (merged as ForwardScores).scores
+  const scoredInGroups = ids.filter((id) => isScored(scores.get(id))).length
+
+  const all = await timed(forwardSearch({concept: CONCEPT, text, scope: {ids}}))
+  const capped = forwardScoresFrom(all.rows, CONCEPT)
+  const cappedIds = ids.filter((id) => capped.scores.has(id))
+  const ranked = ids
+    .filter((id) => scores.has(id))
+    .sort((a, b) => (scores.get(b) as number) - (scores.get(a) as number))
+  const top = new Set(ranked.slice(0, cappedIds.length))
+  let lowestCapped = Infinity
+  let highestOther = -Infinity
+  let difference = 0
+  for (const id of ids) {
+    const grouped = scores.get(id)
+    if (grouped === undefined) continue
+    if (capped.scores.has(id)) {
+      lowestCapped = Math.min(lowestCapped, grouped)
+      difference = Math.max(difference, Math.abs((capped.scores.get(id) as number) - grouped))
+    } else highestOther = Math.max(highestOther, grouped)
+  }
+  const sortedTimes = [...times].sort((a, b) => a - b)
+
+  const result = {
+    probes: ids.length,
+    takenAt: new Date().toISOString(),
+    groups: groups.length,
+    groupSizes: groups.map((g) => g.length),
+    scoredInGroups,
+    selfMatches: {lowest: round(Math.min(...selves)), highest: round(Math.max(...selves))},
+    msPerGroup: {
+      fastest: sortedTimes[0],
+      median: median(sortedTimes),
+      slowest: sortedTimes[sortedTimes.length - 1],
+    },
+    capped: {
+      scored: cappedIds.length,
+      amongTheTopByGroupedScores: cappedIds.filter((id) => top.has(id)).length,
+      lowestGroupedScoreAmongThem: round(lowestCapped),
+      highestGroupedScoreAmongTheRest: round(highestOther),
+      largestDifferenceFromGrouped: round(difference),
+      ms: all.ms,
+    },
+  }
+  console.log(JSON.stringify(result, null, 2))
+  const evidence = existsSync(EVIDENCE) ? JSON.parse(readFileSync(EVIDENCE, 'utf8')) : {levels: {}}
+  evidence.grouped = {...(evidence.grouped ?? {}), [String(ids.length)]: result}
+  writeFileSync(EVIDENCE, `${JSON.stringify(evidence, null, 2)}\n`)
+  console.log(`Saved to evidence/search-cap.json under grouped.${ids.length}.`)
+}
+
 if (args.includes('--status')) await status()
+else if (args.includes('--grouped')) await grouped()
 else if (args.includes('--narrow')) await narrow(Number(args[args.indexOf('--narrow') + 1]))
 else if (args.includes('--seed')) await seed(Number(args[args.indexOf('--seed') + 1]))
 else if (args.includes('--clean')) await clean()
