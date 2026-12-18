@@ -2,8 +2,17 @@ import {LaunchIcon} from '@sanity/icons/Launch'
 import {Box, Button, Card, Flex, Stack, Text, useRootTheme} from '@sanity/ui'
 import type {CSSProperties, ReactNode} from 'react'
 
-import {costText, longRunText, progressText} from '../../core/autoTag/gettingStarted'
+import {
+  costText,
+  longRunText,
+  problemMessage,
+  progressText,
+} from '../../core/autoTag/gettingStarted'
+import type {ReadinessProblem} from '../../core/autoTag/readiness'
 import type {RunPlan} from '../../core/autoTag/run'
+import type {SchemeRunState} from '../../hooks/useSchemeRun'
+
+import {AutoTagMessage} from './AutoTagMessage'
 
 /** Where the cost note's link goes: the plans and the searches they include. */
 export const PLAN_QUERIES_URL = 'https://www.sanity.io/pricing'
@@ -29,13 +38,26 @@ export function usePrimaryOutline(): {background: CSSProperties; border: CSSProp
  * #### Cost Note
  * What a run will cost, from Figma's Getting Started card (#285): a white card
  * with the primary tone's border, the cost in medium weight, how long a long
- * run may take, and the link to the plans' included searches.
+ * run may take, and the link to the plans' included searches. `advised`, as
+ * 1. Match draws a refresh it advises (#286), fills it with the primary
+ * badge's pale blue.
  */
-export function CostNote({plan, children}: {plan: RunPlan; children?: ReactNode}) {
+export function CostNote({
+  plan,
+  advised = false,
+  children,
+}: {
+  plan: RunPlan
+  advised?: boolean
+  children?: ReactNode
+}) {
   const {border} = usePrimaryOutline()
   const long = longRunText(plan.estimate)
+  const style = advised
+    ? {...border, backgroundColor: 'var(--card-badge-primary-bg-color)'}
+    : border
   return (
-    <Card border radius={2} padding={3} style={border}>
+    <Card border radius={2} padding={3} style={style} data-testid="cost-note">
       <Stack gap={3}>
         <Text size={1} weight="medium">
           {costText(plan)}
@@ -120,5 +142,53 @@ export function RunProgress({
         {note}
       </Text>
     </Stack>
+  )
+}
+
+/**
+ * #### Run Messages
+ * What keeps a run from starting, wherever its button is (#285, #286): each
+ * problem that stops a run, another scheme searching or staging (D33), and a
+ * plan that couldn't be made.
+ */
+export function RunMessages({
+  problems,
+  busy,
+  state,
+}: {
+  problems: readonly ReadinessProblem[]
+  busy: {scheme: string} | null
+  state: SchemeRunState
+}) {
+  return (
+    <>
+      {problems.map((problem) => {
+        const message = problemMessage(problem)
+        return (
+          <AutoTagMessage key={problem} kind={message.kind} title={message.title}>
+            {message.text}
+          </AutoTagMessage>
+        )
+      })}
+      {busy ? (
+        <AutoTagMessage kind="info" title="Another scheme is finding matches">
+          AutoTag runs one scheme at a time. This one can start once that run finishes.
+        </AutoTagMessage>
+      ) : null}
+      {state.status === 'failed' && state.spent === 0 ? (
+        <AutoTagMessage kind="caution" title="AutoTag couldn’t work out this run">
+          {state.error instanceof Error ? state.error.message : String(state.error)}
+        </AutoTagMessage>
+      ) : null}
+    </>
+  )
+}
+
+/** #### Over Cap: a plan refused for spending more than the cap (D22). */
+export function OverCap({estimate, cap}: {estimate: number; cap: number}) {
+  return (
+    <AutoTagMessage kind="caution" title="This run needs more searches than its cap">
+      {`It would spend up to ${estimate} searches, and the cap is ${cap}. Raise autoTag.searchCap in the plugin’s options to run it.`}
+    </AutoTagMessage>
   )
 }

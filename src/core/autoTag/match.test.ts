@@ -1,0 +1,208 @@
+import {describe, expect, it} from 'vitest'
+
+import type {Calibration} from './calibration'
+import {documentsInScope, fullPassCost, matchTiles, refreshAdvised, RECALIBRATE} from './match'
+import type {RunChanges} from './run'
+import type {AutoTagStatus, FieldStatus} from './status'
+
+const field = (documentType: string, documents: number | null, over: Partial<FieldStatus> = {}) =>
+  ({
+    documentType,
+    documentTitle: documentType,
+    field: 'themes',
+    fieldTitle: 'Themes',
+    kind: 'array',
+    limit: null,
+    autoTag: {contentFields: ['body']},
+    branchId: null,
+    readOnly: false,
+    coverage: 'projected',
+    documents,
+    warnings: [],
+    ...over,
+  }) as unknown as FieldStatus
+
+const CALIBRATION: Calibration & {at: string} = {
+  floor: 4.8,
+  mins: [0.38, 0.48],
+  shares: [0.2, 0.08],
+  pairs: 2628,
+  documents: 73,
+  concepts: 36,
+  thin: false,
+  at: '2026-12-07T15:00:00Z',
+}
+
+const status = (over: Partial<AutoTagStatus> = {}): AutoTagStatus => ({
+  readiness: {canRun: true, problems: [], warnings: [], types: [], concepts: []},
+  fields: [field('article', 73), field('post', 12)],
+  concepts: {total: 42, canTag: 36, grouping: 6, noDefinition: 0, noExample: 0, tooLong: 0},
+  calibration: CALIBRATION,
+  lastRun: null,
+  staged: null,
+  rules: {} as AutoTagStatus['rules'],
+  modelShift: null,
+  ...over,
+})
+
+const NO_CHANGES: RunChanges = {
+  concepts: {added: [], edited: []},
+  documents: {added: [], edited: []},
+}
+const ref = (id: string) => ({id, type: 'article'})
+
+const tiles = (over: Partial<Parameters<typeof matchTiles>[0]> = {}) => {
+  const result = matchTiles({status: status(), changes: NO_CHANGES, outcome: null, ...over})
+  if (!result) throw new Error('no tiles')
+  return result
+}
+
+describe('documentsInScope', () => {
+  it('counts the documents of each type a field AutoTag can tag is on, once a type', () => {
+    expect(documentsInScope([field('article', 73), field('article', 73), field('post', 12)])).toBe(
+      85,
+    )
+  })
+
+  it('leaves out a type whose fields AutoTag can’t tag, and one not counted yet', () => {
+    const off = field('page', 22, {autoTag: null} as Partial<FieldStatus>)
+    expect(documentsInScope([field('article', 73), off, field('note', null)])).toBe(73)
+  })
+})
+
+describe('fullPassCost', () => {
+  it('is a search per candidate for every 199 documents (D64)', () => {
+    expect(fullPassCost(36, 85)).toBe(36)
+    expect(fullPassCost(36, 1000)).toBe(216)
+  })
+})
+
+describe('matchTiles', () => {
+  it('has no tiles before the first run', () => {
+    expect(
+      matchTiles({status: status({calibration: null}), changes: null, outcome: null}),
+    ).toBeNull()
+  })
+
+  it('draws the calibration, the concepts that can tag and the documents in scope, as Figma does', () => {
+    const {calibration, concepts, documents} = tiles()
+    expect(calibration).toMatchObject({
+      label: 'Calibration',
+      value: 'Dec 7, 2026',
+      note: '73 documents',
+      icon: 'ok',
+    })
+    expect(concepts).toMatchObject({
+      label: 'Concepts',
+      value: '36 in scheme',
+      note: '0 new or edited',
+      icon: 'ok',
+    })
+    expect(documents).toMatchObject({
+      label: 'Documents',
+      value: '85 in scope',
+      note: '0 new or edited',
+      icon: 'ok',
+    })
+  })
+
+  it('says what recalibrating costs on the calibration tile (D46)', () => {
+    expect(tiles().calibration.tooltip).toEqual([
+      {
+        text: 'Calibrated on Dec 7, 2026 from 73 documents. Recalibrating searches every concept over every document again, 36 searches, and can change a few borderline tags though no content did.',
+      },
+    ])
+  })
+
+  it('advises recalibrating after a model change, and on a thin calibration once 20 are in scope (D59)', () => {
+    const modelShift = {compared: 36, moved: 30, median: 0.04, at: '2026-12-18T15:00:00Z'}
+    const model = tiles({status: status({modelShift})}).calibration
+    expect(model.icon).toBe('warning')
+    expect(model.tooltip[0]).toEqual({
+      title: 'Sanity’s embedding model seems to have changed',
+      text: '30 of 36 concepts matched their own text differently on Dec 18, 2026. Scores from before and after don’t compare, so matches may be off. Recalibrate to measure them again: 36 searches.',
+    })
+    const thin = tiles({status: status({calibration: {...CALIBRATION, documents: 12, thin: true}})})
+    expect(thin.calibration.tooltip[0]).toEqual({
+      title: 'Recalibrate when you can',
+      text: 'The matching was calibrated on 12 documents, too few to be reliable. With 85 in scope now, recalibrating would set it properly: 36 searches.',
+    })
+  })
+
+  it('marks new or edited concepts and documents to refresh, and counts them', () => {
+    const changes: RunChanges = {
+      concepts: {added: ['k1'], edited: ['k2', 'k3']},
+      documents: {added: [ref('d1')], edited: []},
+    }
+    const {concepts, documents} = tiles({changes})
+    expect(concepts).toMatchObject({note: '3 new or edited', icon: 'refresh'})
+    expect(concepts.tooltip[0]).toEqual({
+      text: '1 new and 2 edited since the last run. Refresh matches to score them.',
+    })
+    expect(documents).toMatchObject({note: '1 new or edited', icon: 'refresh'})
+    expect(documents.tooltip[0]).toEqual({
+      text: '1 new since the last run. Refresh matches to score it.',
+    })
+  })
+
+  it('warns about concepts whose text or embedding costs them results', () => {
+    const {concepts} = tiles({
+      status: status({
+        concepts: {total: 42, canTag: 36, grouping: 6, noDefinition: 3, noExample: 1, tooLong: 0},
+        readiness: {
+          canRun: true,
+          problems: [],
+          warnings: ['concepts-not-projected'],
+          types: [],
+          concepts: [],
+        },
+      }),
+      outcome: {skipped: ['k9'], unscored: []},
+    })
+    expect(concepts.icon).toBe('warning')
+    expect(concepts.tooltip.map((note) => note.title ?? note.text.slice(0, 30))).toEqual([
+      '3 of 36 concepts have no defin',
+      '1 of 36 concepts has no exampl',
+      '1 concept wasn’t matched',
+      'Concepts are embedded whole',
+    ])
+  })
+
+  it('warns about documents a run couldn’t score (D63)', () => {
+    const {documents} = tiles({outcome: {skipped: [], unscored: ['d1', 'd2']}})
+    expect(documents.icon).toBe('warning')
+    expect(documents.tooltip).toEqual([
+      {
+        title: '2 documents weren’t matched',
+        text: 'AutoTag has no score for them yet, so they get no tags this time. They may not be embedded yet; the next refresh tries them again.',
+      },
+    ])
+  })
+
+  it('leaves the notes out until a plan says what changed', () => {
+    const {concepts, documents} = tiles({changes: null})
+    expect(concepts.note).toBeNull()
+    expect(documents.note).toBeNull()
+  })
+})
+
+describe('refreshAdvised', () => {
+  it('advises a refresh when something changed, or anything is left to search', () => {
+    expect(refreshAdvised({changes: NO_CHANGES, calibrate: false, estimate: 0})).toBe(false)
+    const changes = {...NO_CHANGES, documents: {added: [ref('d1')], edited: []}}
+    expect(refreshAdvised({changes, calibrate: false, estimate: 17})).toBe(true)
+    // Documents a stopped run left, which no record keeps (#284).
+    expect(refreshAdvised({changes: NO_CHANGES, calibrate: false, estimate: 36})).toBe(true)
+  })
+
+  it('doesn’t count a recalibration as advised: its cost is the full pass whatever changed', () => {
+    expect(refreshAdvised({changes: NO_CHANGES, calibrate: true, estimate: 36})).toBe(false)
+  })
+})
+
+describe('RECALIBRATE', () => {
+  it('says what recalibrating does', () => {
+    expect(RECALIBRATE.title).toBe('Recalibrate and refresh matches?')
+    expect(RECALIBRATE.text).toMatch(/A few borderline tags can change though no content did\./)
+  })
+})

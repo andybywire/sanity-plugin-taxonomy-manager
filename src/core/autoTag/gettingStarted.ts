@@ -31,7 +31,7 @@ const NO_PROJECTION =
   'Every document is embedded whole, tag fields and all, so matches are weaker. Add a projection that names each tagged type’s content fields and the concepts’ text fields.'
 
 /** "3 of 36 concepts have no definition.": the noun follows the total, the verb the count. */
-const lacking = (n: number, of: number, what: string) =>
+export const lacking = (n: number, of: number, what: string) =>
   `${n} of ${of} ${of === 1 ? 'concept' : 'concepts'} ${n === 1 ? 'has' : 'have'} no ${what}.`
 
 /**

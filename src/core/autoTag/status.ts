@@ -20,7 +20,7 @@ import {
   type ReadinessInput,
   type ReadinessReport,
 } from './readiness'
-import type {LastRun, SchemeRecord} from './records'
+import {heldModelShift, type HeldModelShift, type LastRun, type SchemeRecord} from './records'
 import type {RunFieldSpec} from './runQueries'
 import {stagedStatus, type OpenStaged, type ReleaseState} from './staged'
 import {isCandidateConcept, type AutoTagRules} from './selection'
@@ -58,6 +58,8 @@ export type AutoTagStatus = {
   staged: OpenStaged | null
   /** The scheme's rules: the project's, with the scheme's own. */
   rules: AutoTagRules
+  /** The embedding-model change a run saw, held until a calibration (#276), or `null` (#286). */
+  modelShift: HeldModelShift | null
 }
 
 /**
@@ -97,6 +99,7 @@ export function autoTagStatus(
     lastRun: input.schemeRecord?.lastRun ?? null,
     staged: stagedStatus(input.schemeRecord?.staged, input.release),
     rules: input.rules,
+    modelShift: heldModelShift(input.schemeRecord),
   }
 }
 

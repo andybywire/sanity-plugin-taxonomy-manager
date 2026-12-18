@@ -161,6 +161,17 @@ describe('autoTagStatus', () => {
     expect(input({schemeRecord: older}).lastRun).toBeNull()
   })
 
+  // #286: 1. Match advises recalibrating after a model change without a run in the session.
+  it("carries the embedding-model change the scheme's record holds, or none", () => {
+    const modelShift = {compared: 36, moved: 30, median: 0.04, at: 't1'}
+    expect(input({schemeRecord: {...emptySchemeRecord('scheme'), modelShift}}).modelShift).toEqual(
+      modelShift,
+    )
+    expect(input({schemeRecord: null}).modelShift).toBeNull()
+    const {modelShift: _, ...older} = emptySchemeRecord('scheme')
+    expect(input({schemeRecord: older}).modelShift).toBeNull()
+  })
+
   // D36: Stage is blocked, and Clear offered, while the release the scheme staged into is open.
   it('carries the open release the scheme staged into, or none', () => {
     const staged = {release: 'rTag', at: 't'}

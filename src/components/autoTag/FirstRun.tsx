@@ -1,10 +1,8 @@
 import {Button, Flex, Stack, Text} from '@sanity/ui'
 
-import {problemMessage} from '../../core/autoTag/gettingStarted'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
-import {AutoTagMessage} from './AutoTagMessage'
-import {CostNote, RunProgress} from './RunControls'
+import {CostNote, OverCap, RunMessages, RunProgress} from './RunControls'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
 
@@ -31,29 +29,10 @@ export function FirstRun({panel}: {panel: Panel}) {
 
   return (
     <Stack gap={5}>
-      {problems.map((problem) => {
-        const message = problemMessage(problem)
-        return (
-          <AutoTagMessage key={problem} kind={message.kind} title={message.title}>
-            {message.text}
-          </AutoTagMessage>
-        )
-      })}
-      {busy ? (
-        <AutoTagMessage kind="info" title="Another scheme is finding matches">
-          AutoTag runs one scheme at a time. This one can start once that run finishes.
-        </AutoTagMessage>
-      ) : null}
-      {state.status === 'failed' && state.spent === 0 ? (
-        <AutoTagMessage kind="caution" title="AutoTag couldn’t work out this run">
-          {state.error instanceof Error ? state.error.message : String(state.error)}
-        </AutoTagMessage>
-      ) : null}
+      <RunMessages problems={problems} busy={busy} state={state} />
       {plan ? <CostNote plan={plan} /> : null}
       {state.status === 'refused' ? (
-        <AutoTagMessage kind="caution" title="This run needs more searches than its cap">
-          {`It would spend up to ${state.plan.estimate} searches, and the cap is ${state.cap}. Raise autoTag.searchCap in the plugin’s options to run it.`}
-        </AutoTagMessage>
+        <OverCap estimate={state.plan.estimate} cap={state.cap} />
       ) : null}
       {state.status === 'preparing' ? (
         <Text size={1} muted>

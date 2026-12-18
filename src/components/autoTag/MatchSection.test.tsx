@@ -1,0 +1,227 @@
+import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react'
+import {describe, expect, it, vi} from 'vitest'
+
+import type {AutoTagConfig} from '../../core/autoTag/config'
+import {withFilterOptions} from '../../core/autoTag/fieldOptions'
+import {conceptFingerprint} from '../../core/autoTag/fingerprint'
+import {emptyConceptRecord, emptySchemeRecord, withScores} from '../../core/autoTag/records'
+import type {RunConcept, RunDocument} from '../../core/autoTag/run'
+import type {ForwardScores} from '../../core/autoTag/search'
+import {DEFAULT_SELECTION_RULES} from '../../core/autoTag/selection'
+import type {ForwardSearchParams, TaxonomyDataPort} from '../../core/ports'
+import {TaxonomyPortProvider} from '../../seams/TaxonomyPortContext'
+import {createFakeDataPort, type FakeDataPortConfig} from '../../test/FakeDataPort'
+import {UiProviders} from '../../test/renderWithUi'
+import {SchemeRunProvider} from '../SchemeRunProvider'
+
+/** Studio's compiled schema. */
+const mocks = vi.hoisted(() => ({types: {} as Record<string, unknown>}))
+vi.mock('sanity', () => ({
+  useSchema: () => ({
+    getTypeNames: () => Object.keys(mocks.types),
+    get: (name: string) => mocks.types[name],
+  }),
+}))
+
+import {AutoTagPanel} from './AutoTagPanel'
+
+const filter = withFilterOptions((props: unknown) => props, {
+  schemeId: 'sch1',
+  branchId: null,
+  autoTag: {contentFields: ['body']},
+})
+const SCHEMA = {
+  article: {
+    name: 'article',
+    title: 'Article',
+    jsonType: 'object',
+    type: {name: 'document'},
+    fields: [
+      {
+        name: 'themes',
+        type: {name: 'array', title: 'Themes', jsonType: 'array', of: [{options: {filter}}]},
+      },
+    ],
+  },
+}
+
+const concept = (id: string, over: Partial<RunConcept> = {}): RunConcept => ({
+  id,
+  prefLabel: id.toUpperCase(),
+  definition: `${id} defined.`,
+  example: `${id}, for example.`,
+  top: false,
+  hasNarrower: false,
+  broader: [],
+  ...over,
+})
+const doc = (id: string): RunDocument => ({
+  id,
+  type: 'article',
+  fingerprint: `fp-${id}`,
+  chunks: [`${id} text.`],
+  fields: [{field: 'themes', existing: [], limit: null}],
+})
+const CONCEPTS = [concept('a'), concept('b'), concept('c')]
+const SCORES: Record<string, Record<string, number>> = {
+  a: {d1: 8, d2: 6, d3: 7},
+  b: {d1: 6, d2: 8, d3: 6.5},
+  c: {d1: 5.5, d2: 5.5, d3: 6},
+}
+
+/** Records current for d1 and d2, kept by the scheme: a scheme past its first run. */
+const records = (concepts: readonly RunConcept[] = CONCEPTS) => ({
+  concepts: concepts.map((c) =>
+    withScores(emptyConceptRecord(c.id), {
+      scheme: 'scheme',
+      queryFingerprint: conceptFingerprint(c),
+      self: 9,
+      scoredAt: 't0',
+      scores: ['d1', 'd2'].map((d) => ({
+        doc: d,
+        raw: SCORES[c.id][d],
+        docFingerprint: `fp-${d}`,
+        kept: true,
+      })),
+    }),
+  ),
+  schemes: [
+    {
+      ...emptySchemeRecord('scheme'),
+      calibration: {
+        floor: 5,
+        mins: [0.45, 0.54],
+        shares: [0.2, 0.08],
+        pairs: 6,
+        documents: 2,
+        concepts: 3,
+        thin: true,
+        at: '2026-12-07T15:00:00Z',
+      },
+    },
+  ],
+})
+
+const AUTO_TAG: AutoTagConfig = {enabled: true, rules: DEFAULT_SELECTION_RULES, searchCap: 100}
+
+const config = (over: FakeDataPortConfig = {}): FakeDataPortConfig => ({
+  embeddingsSettings: {
+    enabled: true,
+    projection: '{ _type == "article" => { body } }',
+    status: 'ready',
+  },
+  coverage: {article: 'projected', skosConcept: 'projected'},
+  schemeConcepts: CONCEPTS,
+  runDocuments: [doc('d1'), doc('d2')],
+  documentCounts: {article: 2},
+  forwardScores: Object.fromEntries(
+    Object.entries(SCORES).map(([c, scores]) => [c, {self: 9, scores}]),
+  ),
+  records: records(),
+  gettingStartedDismissed: true,
+  ...over,
+})
+
+function renderPanel(port: TaxonomyDataPort) {
+  mocks.types = SCHEMA
+  return render(
+    <UiProviders>
+      <TaxonomyPortProvider port={port}>
+        <SchemeRunProvider autoTag={AUTO_TAG}>
+          <AutoTagPanel scheme="scheme" schemeId="sch1" perspective={undefined} debounceMs={0} />
+        </SchemeRunProvider>
+      </TaxonomyPortProvider>
+    </UiProviders>,
+  )
+}
+
+const match = () => within(screen.getByTestId('match'))
+const refresh = () => match().getByRole('button', {name: 'Refresh matches'})
+const tile = (name: string) => screen.getByTestId(`tile-${name}`)
+
+describe('1. Match (#286)', () => {
+  it('draws the tiles, and with nothing changed keeps Refresh matches off', async () => {
+    renderPanel(createFakeDataPort(config()))
+    await waitFor(() => expect(match().getByText('Dec 7, 2026')).toBeInTheDocument())
+    expect(within(tile('calibration')).getByText('2 documents')).toBeInTheDocument()
+    expect(within(tile('concepts')).getByText('3 in scheme')).toBeInTheDocument()
+    expect(within(tile('documents')).getByText('2 in scope')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(within(tile('documents')).getByText('0 new or edited')).toBeInTheDocument(),
+    )
+    expect(tile('documents')).toHaveAttribute('data-icon', 'ok')
+    expect(refresh()).toBeDisabled()
+    expect(match().queryByTestId('cost-note')).not.toBeInTheDocument()
+  })
+
+  it('advises a refresh when a document is new: its cost, and a Refresh matches that runs it', async () => {
+    const port = createFakeDataPort(config({runDocuments: [doc('d1'), doc('d2'), doc('d3')]}))
+    renderPanel(port)
+    await waitFor(() => expect(tile('documents')).toHaveAttribute('data-icon', 'refresh'))
+    expect(within(tile('documents')).getByText('1 new or edited')).toBeInTheDocument()
+    const cost = match().getByTestId('cost-note')
+    expect(
+      within(cost).getByText(/Finding matching tags will use (up to )?\d+ Semantic Search/),
+    ).toBeInTheDocument()
+    await waitFor(() => expect(refresh()).toBeEnabled())
+    fireEvent.click(refresh())
+    await waitFor(() => expect(port.forwardSearches.length).toBeGreaterThan(0))
+    // Run and saved, the matches are up to date again.
+    await waitFor(() => expect(refresh()).toBeDisabled())
+  })
+
+  it('warns on the concepts tile when a concept has no definition', async () => {
+    const bare = [concept('a', {definition: null}), concept('b'), concept('c')]
+    renderPanel(createFakeDataPort(config({schemeConcepts: bare, records: records(bare)})))
+    await waitFor(() => expect(tile('concepts')).toHaveAttribute('data-icon', 'warning'))
+  })
+
+  it('confirms a recalibration with its cost, and runs it only once confirmed', async () => {
+    const port = createFakeDataPort(config())
+    renderPanel(port)
+    await waitFor(() => expect(refresh()).toBeDisabled())
+    fireEvent.click(match().getByLabelText('Recalibrate scheme'))
+    await waitFor(() => expect(refresh()).toBeEnabled())
+    // No refresh advised, so no cost card: the confirmation carries the cost.
+    expect(match().queryByTestId('cost-note')).not.toBeInTheDocument()
+    fireEvent.click(refresh())
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Recalibrate and refresh matches?')).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(
+        'Finding matching tags will use 3 Semantic Search Embedding Queries.',
+      ),
+    ).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', {name: 'Cancel'}))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(port.forwardSearches).toEqual([])
+    fireEvent.click(refresh())
+    fireEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {name: 'Refresh matches'}),
+    )
+    await waitFor(() => expect(port.forwardSearches).toHaveLength(3))
+  })
+
+  it('shows the refresh’s progress, with Refresh matches off until it ends', async () => {
+    const fake = createFakeDataPort(config({runDocuments: [doc('d1'), doc('d2'), doc('d3')]}))
+    const waiting: (() => void)[] = []
+    const inner = fake.useForwardSearch()
+    const forward = (params: ForwardSearchParams) =>
+      new Promise<ForwardScores>((resolve) => waiting.push(() => resolve(inner(params))))
+    renderPanel({...fake, useForwardSearch: () => forward})
+    await waitFor(() => expect(refresh()).toBeEnabled())
+    fireEvent.click(refresh())
+    await waitFor(() => expect(waiting).toHaveLength(1))
+    expect(
+      await match().findByRole('progressbar', {name: 'Refreshing matches'}),
+    ).toBeInTheDocument()
+    expect(refresh()).toBeDisabled()
+    expect(match().getByLabelText('Recalibrate scheme')).toBeDisabled()
+    fireEvent.click(match().getByRole('button', {name: 'Cancel'}))
+    await act(async () => {
+      waiting.shift()?.()
+      await Promise.resolve()
+    })
+    await waitFor(() => expect(match().queryByRole('progressbar')).not.toBeInTheDocument())
+  })
+})
