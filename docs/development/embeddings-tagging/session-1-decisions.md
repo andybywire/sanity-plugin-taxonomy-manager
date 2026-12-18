@@ -75,6 +75,7 @@ own section has been updated to match.*
 | D61. Documents the projection leaves out, read whole (2026-12-18) | **GROQ can't tell an empty object (measured)**; **the adapter reads again, whole, the documents whose projection output was empty**; **fingerprinted as with no projection**; **no seam changes** |
 | D62. A semantic search scores at most 200 documents (2026-12-18) | **Measured, 4 searches: the nearest 200, the concept's own among them; the rest score 0, no error**; **AutoTag as built is right only up to 199 documents per search**; **how the engine works within the cap is a piece of its own** |
 | D63. A score of 0 is no score (2026-12-18) | **0 or below, or none, is "not scored", wherever a score is read**; **calibration leaves out unscored pairs**; **unscored documents listed**; **next: searches in groups of 199, the cap's default 1,000** |
+| D64. Forward searches in groups of 199 (2026-12-18) | **Every forward search group by group, 199 and the concept's own**; **a concept's groups merged**; **the plan counts groups, and D41 weighs the grouped full pass**; **the cap's default 1,000**; **chunk searches unchanged**; **offline against the cap: the same tags as every score** |
 
 ## Where things stand
 
@@ -3290,6 +3291,61 @@ zero, and what wasn't scored is said. Calibrating only on each concept's nearest
 the floor up. Grouped searches, next, remove the cap's effect.
 
 **A message, drafted:** "Documents not scored", in `notices-and-alerts.md`.
+
+### D64. Forward searches in groups of 199 (2026-12-18)
+
+**The second piece of working within the cap (D62, D63), as Andy decided:** every forward search's
+scope goes in groups of at most 199 documents, so each group and the concept's own document make
+the 200 one search scores. Narrowing changes no score (D20; 0.0097 at most in D62), so a concept
+searched group by group scores every document in scope. The search cap's default becomes 1,000.
+
+**Built (#281):**
+
+- **`core/autoTag/search`:** `SCORED_PER_SEARCH` (200, measured), `FORWARD_GROUP_SIZE` (199),
+  `forwardGroups` (a scope in groups, in order; an empty scope keeps one empty group, a search of
+  the concept alone), `forwardGroupCount`, and `mergeForward`: a concept's groups joined into one
+  answer, every group's scores and the first self-match.
+- **`firstSearches` and `shortlistSearches`** send each concept's search group by group: a full
+  pass's and a stale concept's over every document, and the shortlist path's over the documents
+  that shortlisted it.
+- **`driveRun`** merges a concept's groups as they come, still one search at a time (D24).
+- **`planRun` counts groups.** A full pass costs one search per candidate for every 199 documents.
+  The shortlist path's bound is a search per concept shortlisted and one more for every 199
+  documents past that, never more than a search per concept for every 199 changed documents.
+  D41's rule compares an update with a full pass's grouped cost, so an edited article among 450
+  is shortlisted (4 searches) rather than made a full pass (9), where one search per candidate
+  would have made it one.
+- **`DEFAULT_SEARCH_CAP`** is 1,000: the Growth plan's monthly searches. At 100, a first pass over
+  about 600 documents at 36 concepts was refused. The panel shows a run's cost first (D46).
+
+**Checked:** the gate, 97 files and 1,354 tests; `pass.ts --check`, 0 searches, 73 of 73.
+`autotag`'s 73 articles take one group, so nothing changed there.
+
+**Measured offline,** a synthetic full pass of 36 concepts through `driveRun` and `assembleRun`,
+against a search that applies Sanity's cap as D62 measured it (the nearest 200 in scope, the rest
+at 0), compared with a run given every score:
+
+| Documents | Estimate | Spent | Largest scope | Unscored | Floor | Tags against every score |
+|---|---|---|---|---|---|---|
+| 150 | 36 | 36 | 150 | 0 | 4.8 | identical |
+| 1,000 | 216 | 216 | 199 | 0 | 4.8 | identical |
+| 5,000 | 936 | 936 | 199 | 0 | 4.8 | identical |
+
+**Unchanged:**
+
+- **Chunk searches.** They score concepts, so they meet the cap only in a scheme of more than 199
+  candidate concepts, where a chunk's nearest 200 are what a shortlist wants. There, a branch
+  whose members all fall outside a chunk's nearest 200 gets no branch shortlist (D58).
+- **Searches go one at a time** (D24). 936 searches at the 0.3 to 0.9 s measured in D62 take about
+  5 to 14 minutes, with the panel open (D25). Sending a few at once is left for later.
+
+**Still to come:**
+
+- **The live check:** 1,500 probes again, one concept, its 8 groups and 1 search over all of them,
+  about 9 searches and the probe writes, with a go-ahead. It shows every probe scored in groups,
+  and whether the capped search's 199 are exactly the top 199 by the grouped scores (D63).
+- **The narrowed forward path back (piece 3):** scoring many changed documents concept by
+  concept, narrowed to them and grouped, costs far less than shortlisting each one.
 
 ## 4. A short plan of pieces after the first
 

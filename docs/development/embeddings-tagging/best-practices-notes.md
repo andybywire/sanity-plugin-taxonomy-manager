@@ -138,17 +138,16 @@ AutoTag's results than any setting.
   | 100 | 200 | 600 | 2,600 | 5,100 |
 
   Searches cost little for now: Growth includes 1,000 a month, for the organization. Later runs
-  search only what changed, and a run where nothing changed costs nothing. *Being built:* until
-  searches go in groups of 199 (the piece after D63), a run scores only each concept's nearest
-  199 documents, and lists the rest as unscored.
+  search only what changed, and a run where nothing changed costs nothing. The panel's estimate
+  counts the groups (D64).
 - **Why it's worth it:** grouped forward searches are the cheapest way to consider every
   document for every concept. Scoring each document from its own text costs at least one search
   per document: 5,000 or more for 5,000 articles, against 936 grouped at 36 concepts. And once
   documents are tagged, similarity between them can be worked out from their tags by ordinary
   algorithms, for free, rather than by a semantic search at every build or visit.
 - **Raise the cap for a very large run.**
-  - *Check:* `autoTag.searchCap` against the table above. It's 100 by default today, and
-    becomes 1,000 with grouped searches (Andy, 2026-12-18).
+  - *Check:* `autoTag.searchCap` against the table above: 1,000 by default since D64 (Andy,
+    2026-12-18), 100 before.
   - *Why:* a run over the cap is refused (D22). The panel shows a run's cost before it spends.
 - **An update that would cost as much as a full pass becomes one** (D41): the same searches,
   widened to every document.
@@ -190,8 +189,9 @@ AutoTag's results than any setting.
     In the dev corpus, Dendrochronology tags 27% of articles; at 5,000 articles that's about
     1,370 documents, and 30 of its 36 concepts would each fit more than 199. That's why AutoTag
     searches in groups of 199. Checks run in GROQ never meet the cap.
-  - *AutoTag today* takes no score of 0 as a score (D63), and lists the documents it couldn't
-    score. Until grouped searches are built, don't run it on more than 199 documents.
+  - *AutoTag* sends every forward search in groups of 199 and the concept's own document
+    (D64), so every document in scope is scored, takes no score of 0 as a score (D63), and lists
+    any document it still couldn't score, such as one not embedded yet.
 - **The embeddings status doesn't say whether new documents are embedded yet.** It stayed
   `ready` while 1,500 documents were added (D62). Sanity's docs give the lag as usually under a
   minute per update.

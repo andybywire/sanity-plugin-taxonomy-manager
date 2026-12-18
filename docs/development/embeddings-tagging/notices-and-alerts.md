@@ -326,9 +326,8 @@ None stops a run.
 - **Title:** {n} documents weren't matched
 - **Text:** AutoTag has no score for them yet, so they get no tags this time. They may not be
   embedded yet; the next refresh tries them again.
-- **Purpose:** D63: a score of 0 is no score. A document comes back at 0 when it isn't embedded
-  yet, or, until searches go in groups of 199, when it lies past every search's nearest 200
-  (D62). Then the text should say so instead.
+- **Purpose:** D63: a score of 0 is no score. Since searches go in groups of 199 (D64), a
+  document comes back at 0 when it isn't embedded yet, as just after it's created or edited.
 - **Status:** Engine only (`RunOutcome.unscored`).
 
 ## A run
