@@ -81,6 +81,7 @@ own section has been updated to match.*
 | D67. Saving partial runs, piece 2: as the run goes (2026-12-18) | **A save every ~200 searches, at a round's end, waited for**; **a cancel or failure saves too**; **requests by document, so a save landing partway leaves each document whole or untouched**; **a failed save doesn't stop the run, and the next unsets what it may have landed**; **at completion, the last rounds saved first, and no whole write if that fails**; **`lastRun` at each save**; **the toasts say how many searches' scores were kept** |
 | D68. The panel, piece A1: Getting Started and the first run (2026-12-18) | **The panel in six pieces: A1, A2 (1. Match), B (2. Tune), C1 to C3 (3. Tag, Staging Preview, staging)**; **Getting Started is the whole panel before the first run**; **dismissed in the browser, per user, project and dataset**; **definitions and examples ticked only when every concept has one**; **progress worded from `notices-and-alerts.md`**; **"will use", or "up to" on the shortlist path, and a link to sanity.io/pricing**; **the primary tone's background, the default tone's text** |
 | D69. The panel, piece A2: 1. Match (2026-12-18) | **Three tiles, each icon refresh, then warning, then check, its tooltip saying why**; **a refresh advised when something changed or is left to search: its cost in a card, and Refresh runs it**; **nothing changed: Refresh off, "up to date"**; **with Recalibrate, a confirmation with the full pass's cost (Studio's dialog, no Figma frame)**; **the status carries the held model change** |
+| D70. Why a run failed (2026-12-18) | **A first pass with nothing to calibrate from says why: no concept matched its own text, or no document was matched**; **the panel keeps the last run's failure in view until the next starts** |
 
 ## Where things stand
 
@@ -3702,6 +3703,29 @@ refresh's progress, Refresh and Recalibrate off while it runs. **Not checked:** 
 **Still to come here:** re-planning when Recalibrate changes replaces a finished run with the new
 plan, so 2. Tune's counts would blank while the plan is remade. B should hold the last outcome
 while a plan is being made.
+
+### D70. Why a run failed (2026-12-18)
+
+**Found by Andy, testing the panel:** a first run on `dev`'s Subjects scheme spent its 7 searches
+and ended "AutoTag run failed … Nothing was saved", with no reason. Read without searching: no
+record was written, and every search had answered, since a failed search stops a run at the
+first. So the run failed while assembling. The likeliest cause is a first pass with nothing to
+calibrate from: `calibrate` throws on a matrix with no scored pair, which is what a run sees
+before Sanity has embedded the concepts' own documents or the documents in scope. Of Subjects'
+seven concepts, one exists only as a draft, never published, and three have unpublished edits.
+Not confirmed: that needs a search, and the panel now shows the reason when it's run again.
+
+**Fixed (#287):**
+
+- **`UnmatchedRunError`** (`core/autoTag/run`): a run that calibrates with no concept matching its
+  own text, or no document in scope matched, says which, in words for the panel, rather than
+  `calibrate`'s developer's message.
+- **The panel keeps the last run's failure in view** (`lastFailure`), in Getting Started and in
+  1. Match, until the next run starts: planning again after a stop (D68) replaced the failed
+  state, and the reason with it.
+
+**Checked:** the gate, 101 files and 1,438 tests: both reasons through the engine, and a first run
+whose concepts aren't embedded, which says so, stays in view and offers Find matches again.
 
 ## 4. A short plan of pieces after the first
 

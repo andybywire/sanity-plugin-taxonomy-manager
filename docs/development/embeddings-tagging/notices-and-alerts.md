@@ -70,6 +70,7 @@ The severities are first guesses, for Andy to settle.
 | Over the search cap | Error | Inline | In the panel |
 | Another scheme is finding matches | Notice | Inline | In the panel |
 | Couldn't work out this run | Caution | Inline | In the panel |
+| The last run failed | Caution | Inline | In the panel |
 | `thin` | Caution | Tooltip | In the panel, Calibration tile |
 | `model` | Warning | Tooltip | In the panel, Calibration tile |
 | Level would give different thresholds | Notice | Inline | Engine only |
@@ -359,6 +360,20 @@ None stops a run.
 - **Text:** AutoTag runs one scheme at a time. This one can start once that run finishes.
 - **Purpose:** D33: one scheme searches or stages at a time.
 - **Status:** In the panel, for a first run (#285) and a refresh (#286).
+
+### The last run failed · Caution · Inline
+
+- **Title:** The last run failed
+- **Text:** the error's own message. A first pass with nothing to calibrate from says why
+  (`UnmatchedRunError`): "None of the scheme’s concepts matched its own text, so AutoTag can’t
+  calibrate. Their documents may not be in the embeddings index yet: wait for embeddings, then
+  find matches again." or "No document in scope was matched, so AutoTag can’t calibrate. The
+  documents may not be in the embeddings index yet: wait for embeddings, then find matches
+  again."
+- **Purpose:** #287: a run that failed after searching said only "AutoTag run failed" in a toast,
+  and the panel planned again at once, losing the reason. It stays in view until the next run
+  starts, beside the toast.
+- **Status:** In the panel, in Getting Started and 1. Match.
 
 ### Couldn't work out this run · Caution · Inline
 
