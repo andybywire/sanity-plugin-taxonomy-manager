@@ -50,32 +50,34 @@ The severities are first guesses, for Andy to settle.
 | `no-fields` | Caution | Inline | In the panel |
 | `settings-unknown` | Caution | Inline | In the panel, as a setup tooltip |
 | `no-projection` | Caution | Inline | In the panel, as a setup tooltip |
-| `concepts-not-projected` | Caution | Inline | Engine only |
-| `concepts-coverage-unknown` | Caution | Inline | Engine only |
+| `concepts-not-projected` | Caution | Inline | In the panel, Concepts tile |
+| `concepts-coverage-unknown` | Caution | Inline | In the panel, Concepts tile |
 | `unprojected` (a type) | Caution | Inline, then tooltip | In the panel |
 | `unknown` (a type's coverage) | Notice | Tooltip | Engine only |
 | `tags-embedded` | Warning | Tooltip | Engine only |
 | `branch-missing` | Warning | Tooltip | Engine only |
 | `branch-empty` | Warning | Tooltip | Engine only |
 | AutoTag disabled | Notice | Inline | In the panel |
-| `no-definition`, `no-example`, `too-long` | Caution | Tooltip | Counted in a setup tooltip |
+| `no-definition`, `no-example`, `too-long` | Caution | Tooltip | Counted in the setup and Concepts tooltips |
 | Setup checklist | Notice | Tooltip | In the panel |
 | Changes since last matching run | Notice | Inline | In the panel |
 | Edited since the last refresh | Caution | Tooltip | Planned |
 | First run's cost | Notice | Card | In the panel |
-| Refresh advised, with its cost | Notice | Card | Planned |
-| Refresh when not advised | Notice | Modal | Planned |
+| Refresh advised, with its cost | Notice | Card | In the panel |
+| Refresh when not advised | Notice | Modal | In the panel |
+| Matches up to date | Notice | Tooltip | In the panel |
+| Match tiles | Notice | Tooltip | In the panel |
 | Over the search cap | Error | Inline | In the panel |
 | Another scheme is finding matches | Notice | Inline | In the panel |
 | Couldn't work out this run | Caution | Inline | In the panel |
-| `thin` | Caution | Tooltip | Engine only |
-| `model` | Warning | Tooltip | Engine only |
+| `thin` | Caution | Tooltip | In the panel, Calibration tile |
+| `model` | Warning | Tooltip | In the panel, Calibration tile |
 | Level would give different thresholds | Notice | Inline | Engine only |
 | Tags not weighed | Notice | Tooltip | Engine only |
-| Concepts skipped | Caution | Tooltip | Engine only |
-| Documents not scored | Caution | Tooltip | Engine only |
-| A long refresh ahead | Notice | Card | In the panel, first run |
-| Refresh in progress | Notice | Inline | In the panel, first run |
+| Concepts skipped | Caution | Tooltip | In the panel, Concepts tile |
+| Documents not scored | Caution | Tooltip | In the panel, Documents tile |
+| A long refresh ahead | Notice | Card | In the panel |
+| Refresh in progress | Notice | Inline | In the panel |
 | Leaving mid-refresh | Warning | Browser dialog | In the panel |
 | Run finished | Notice | Toast | In the panel |
 | Run finished, scores not saved | Warning | Toast | In the panel |
@@ -171,14 +173,14 @@ Raised by `readinessReport` as `warnings`. A run goes on.
   label, definition, scope note and example. Every match is measured against a concept's own
   document, so add concepts to the projection.
 - **Purpose:** A concept's own document anchors every score (D19, `./scale`).
-- **Status:** Engine only.
+- **Status:** In the panel, in the Concepts tile's tooltip (#286), with its warning icon.
 
 ### `concepts-coverage-unknown` · Caution · Inline
 
 - **Title:** Couldn't tell how concepts are embedded
 - **Text:** There was no concept to test the projection against, or the test failed.
 - **Purpose:** Says the check above couldn't be made.
-- **Status:** Engine only.
+- **Status:** In the panel, in the Concepts tile's tooltip (#286), with its warning icon.
 
 ### `unprojected` (a type) · Caution · Inline, then tooltip
 
@@ -252,7 +254,9 @@ None stops a run.
     the rest isn't read. Shorten them.
 - **Purpose:** The research found definitions and examples moved results more than any ranking
   rule.
-- **Status:** Counted in the setup checklist (#285), below. Not shown per concept yet.
+- **Status:** Counted in the setup checklist (#285), below, and in the Concepts tile's tooltip
+  (#286), with "{n} of {canTag} concepts run past about 2,500 characters of label, definition,
+  scope note and example, and the rest isn’t read." for `too-long`. Not shown per concept yet.
 
 ## Getting Started
 
@@ -300,17 +304,46 @@ None stops a run.
 
 ### Refresh advised, with its cost · Notice · Card
 
-- **Title:** from Figma
-- **Text:** D46 quoted "uses up to N Semantic Search Embedding Queries", with the plan link. Read
-  the frames again: the copy has moved since.
-- **Purpose:** A refresh spends searches, which can be billed; say how many first.
-- **Status:** Planned.
+- **Title:** none.
+- **Text:** as the first run's cost: Finding matching tags will use {n} Semantic Search Embedding
+  Queries ("up to" on the shortlist path), the long-run line past about a minute, and "Included
+  plan queries". In the primary badge's pale blue, with a filled Refresh matches.
+- **Purpose:** A refresh spends searches, which can be billed; say how many first (D46). Shown
+  when the plan has something new or edited, or anything else to search (`refreshAdvised`). With
+  Recalibrate checked, the cost is the full pass's.
+- **Status:** In the panel, in 1. Match (#286).
 
 ### Refresh when not advised · Notice · Modal
 
-- **Title, text:** from Figma (D46): the cost, and the extra cost of recalibrating when that's
+- **Title:** Recalibrate and refresh matches?
+- **Text:** Recalibrating measures the matching scale again from every document, then refreshes
+  every match. A few borderline tags can change though no content did. Then the cost card, the
+  full pass's. Buttons: Cancel, Refresh matches.
+- **Purpose:** D46: a refresh nobody needed still spends; confirm it with its cost. Only a
+  recalibration can be one: with nothing changed and Recalibrate unchecked there's nothing to
+  search, so Refresh matches is disabled (below). No Figma frame; Studio's own dialog (#286).
+- **Status:** In the panel.
+
+### Matches up to date · Notice · Tooltip
+
+- **Text:** Matches are up to date: nothing has changed since the last run.
+- **Purpose:** #286: why Refresh matches is disabled when nothing changed and Recalibrate isn't
   checked.
-- **Status:** Planned.
+- **Status:** In the panel, on Refresh matches.
+
+### Match tiles · Notice · Tooltip
+
+- **Calibration, with nothing advised:** Calibrated on {date} from {n} documents. Recalibrating
+  searches every concept over every document again, {cost} searches, and can change a few
+  borderline tags though no content did. With advice, `thin`'s or `model`'s text instead.
+- **Concepts, nothing to say:** All {canTag} concepts that can tag have a definition and an
+  example.
+- **Documents, nothing to say:** Every document in scope has its matches.
+- **New or edited, either tile:** {a} new and {e} edited since the last run. Refresh matches to
+  score them. ("it" for one; either part left out at 0.)
+- **Purpose:** #286: each tile's icon says why it shows: refresh for something new or edited,
+  ahead of a warning for something costing results, ahead of a check.
+- **Status:** In the panel.
 
 ### Over the search cap · Error · Inline
 
@@ -318,14 +351,14 @@ None stops a run.
 - **Text:** It would spend up to {estimate} searches, and the cap is {cap}. Raise
   autoTag.searchCap in the plugin’s options to run it.
 - **Purpose:** D22: a run over the cap is refused, with the reason shown.
-- **Status:** In the panel, for a first run (#285), with a caution's look.
+- **Status:** In the panel, for a first run (#285) and a refresh (#286), with a caution's look.
 
 ### Another scheme is finding matches · Notice · Inline
 
 - **Title:** Another scheme is finding matches
 - **Text:** AutoTag runs one scheme at a time. This one can start once that run finishes.
 - **Purpose:** D33: one scheme searches or stages at a time.
-- **Status:** In the panel, for a first run (#285).
+- **Status:** In the panel, for a first run (#285) and a refresh (#286).
 
 ### Couldn't work out this run · Caution · Inline
 
@@ -333,25 +366,27 @@ None stops a run.
 - **Text:** the error's own message.
 - **Purpose:** Preparing a run reads the scheme's concepts, documents and records; a failed read
   leaves nothing to run.
-- **Status:** In the panel, for a first run (#285).
+- **Status:** In the panel, for a first run (#285) and a refresh (#286).
 
 ### `thin` · Caution · Tooltip
 
 - **Title:** Recalibrate when you can
 - **Text:** The matching was calibrated on {calibrated} documents, too few to be reliable. With
-  {documents} in scope now, recalibrating would set it properly. It costs one search per
+  {documents} in scope now, recalibrating would set it properly: {cost} searches.
+- **Purpose:** D14, D37: a calibration on fewer than 20 documents is thin. The cost is a full
+  pass's, one search per concept for every 199 documents (D64), where the draft said one per
   concept.
-- **Purpose:** D14, D37: a calibration on fewer than 20 documents is thin.
-- **Status:** Engine only (`recalibrationAdvice`).
+- **Status:** In the panel, in the Calibration tile's tooltip (#286), with its warning icon.
 
 ### `model` · Warning · Tooltip
 
 - **Title:** Sanity's embedding model seems to have changed
 - **Text:** {moved} of {compared} concepts matched their own text differently on
   {date}. Scores from before and after don't compare, so matches may be off. Recalibrate to
-  measure them again. It costs one search per concept.
+  measure them again: {cost} searches.
 - **Purpose:** D3, D59: a concept's self-match moving past run-to-run noise means a new model.
-- **Status:** Engine only (`recalibrationAdvice`).
+  The scheme's status carries the change held on its record (#286), so it shows without a run.
+- **Status:** In the panel, in the Calibration tile's tooltip (#286), with its warning icon.
 
 ### Level would give different thresholds · Notice · Inline
 
@@ -375,7 +410,7 @@ None stops a run.
 - **Text:** Their own documents aren't in the embeddings index yet, which happens just after a
   concept is created or edited. Refresh once embeddings are ready.
 - **Purpose:** A concept with no self-match, or one below the floor, can't be anchored.
-- **Status:** Engine only (`RunOutcome.skipped`).
+- **Status:** In the panel, in the Concepts tile's tooltip (#286), after a run or a rebuild.
 
 ### Documents not scored · Caution · Tooltip
 
@@ -384,7 +419,7 @@ None stops a run.
   embedded yet; the next refresh tries them again.
 - **Purpose:** D63: a score of 0 is no score. Since searches go in groups of 199 (D64), a
   document comes back at 0 when it isn't embedded yet, as just after it's created or edited.
-- **Status:** Engine only (`RunOutcome.unscored`).
+- **Status:** In the panel, in the Documents tile's tooltip (#286), after a run or a rebuild.
 
 ## A run
 
@@ -412,11 +447,12 @@ about a minute and 936 about four. What users need to know, before and during:
 - **Purpose:** Set expectations before a long, paid run. Part of the cost card and modal (D46).
   Shown when the estimate passes about a minute: {minutes} is the estimate times 0.3 seconds,
   rounded up (`longRunText`).
-- **Status:** In the panel, in the first run's cost card (#285). A2 brings it to refreshes.
+- **Status:** In the panel, in every cost card: the first run's (#285), a refresh's and the
+  recalibration's confirmation (#286).
 
 ### Refresh in progress · Notice · Inline
 
-- **Title:** Finding matches, for a first run; Refreshing matches, for a refresh (A2).
+- **Title:** Finding matches, for a first run; Refreshing matches, for a refresh.
 - **Beside it:** {spent} of {searches} searches, or "of up to" on the shortlist path. Then
   Cancel, and an 8px progress bar.
 - **Text:** About {minutes} minutes left, once more than a minute is. Then: You can leave this
@@ -424,7 +460,7 @@ about a minute and 936 about four. What users need to know, before and during:
   keeps what the run finished up to the last minute or so.
 - **Purpose:** D25: a run keeps going while the user moves around Studio, and shows its progress
   when they come back. Figma's line, "Closing the Studio stops it.", predates D64 and D67.
-- **Status:** In the panel, for a first run (#285).
+- **Status:** In the panel, in Getting Started (#285) and 1. Match (#286).
 
 ### Leaving mid-refresh · Warning · Browser dialog
 

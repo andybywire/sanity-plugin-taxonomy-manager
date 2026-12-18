@@ -80,6 +80,7 @@ own section has been updated to match.*
 | D66. Saving partial runs, piece 1: round by round (2026-12-18) | **Searches round by round, stale documents first**; **two pieces**; **saves append by `_key`**; **a changed concept, or one not yet current, waits for completion, except on a first pass**; **a first pass calibrates from its finished rounds at every save**; **a recalibration holds the old calibration**; **a cancel or failure saves too**; **offline: a stopped run loses only its unfinished round, and tags as one that never stopped** |
 | D67. Saving partial runs, piece 2: as the run goes (2026-12-18) | **A save every ~200 searches, at a round's end, waited for**; **a cancel or failure saves too**; **requests by document, so a save landing partway leaves each document whole or untouched**; **a failed save doesn't stop the run, and the next unsets what it may have landed**; **at completion, the last rounds saved first, and no whole write if that fails**; **`lastRun` at each save**; **the toasts say how many searches' scores were kept** |
 | D68. The panel, piece A1: Getting Started and the first run (2026-12-18) | **The panel in six pieces: A1, A2 (1. Match), B (2. Tune), C1 to C3 (3. Tag, Staging Preview, staging)**; **Getting Started is the whole panel before the first run**; **dismissed in the browser, per user, project and dataset**; **definitions and examples ticked only when every concept has one**; **progress worded from `notices-and-alerts.md`**; **"will use", or "up to" on the shortlist path, and a link to sanity.io/pricing**; **the primary tone's background, the default tone's text** |
+| D69. The panel, piece A2: 1. Match (2026-12-18) | **Three tiles, each icon refresh, then warning, then check, its tooltip saying why**; **a refresh advised when something changed or is left to search: its cost in a card, and Refresh runs it**; **nothing changed: Refresh off, "up to date"**; **with Recalibrate, a confirmation with the full pass's cost (Studio's dialog, no Figma frame)**; **the status carries the held model change** |
 
 ## Where things stand
 
@@ -3649,6 +3650,58 @@ how it looks, Andy's to eyeball.
 **Messages:** `notices-and-alerts.md` gains a Getting Started section (the checklist's tooltips,
 the first run's cost), "Another scheme is finding matches" and "Couldn't work out this run", and
 marks what's now in the panel. The search cap's message says "run", not "refresh".
+
+### D69. The panel, piece A2: 1. Match (2026-12-18)
+
+**The second piece of the panel (D68):** 1. Match, from "Auto Tag — New Use, Happy Path 3" to "5"
+(its card `578:16344` advised, `574:15597` not). After a first run the panel had no way to
+refresh.
+
+**Decided (Andy, 2026-12-18), as recommended, where the frames don't say:**
+
+1. **With nothing changed, Refresh matches is off.** Without Recalibrate there's nothing to
+   search: every stored score is current, and the panel rebuilds for free. Its tooltip: "Matches
+   are up to date: nothing has changed since the last run." With Recalibrate checked, it opens a
+   confirmation with the full pass's cost.
+2. **The confirmation is Studio's own dialog,** with no Figma frame: "Recalibrate and refresh
+   matches?", what recalibrating does, the cost card, Cancel and Refresh matches.
+3. **A refresh is advised** when the plan has something new or edited, or anything else to
+   search, such as documents a stopped run left (#284). Its cost shows in the pale blue card, the
+   full pass's with Recalibrate checked, and Refresh matches runs it: the card is the
+   confirmation.
+4. **Each tile's icon:** refresh for something new or edited, ahead of a warning for something
+   costing results, ahead of a check; its tooltip says why. Calibration: when, from how many
+   documents, and what recalibrating costs (D46), or the `thin` or `model` advice (D59). Concepts:
+   those that can tag, with what lacks text, wasn't matched or is embedded whole. Documents: those
+   in scope, with those a run couldn't score (D63).
+
+**Built (#286):**
+
+- **`core/autoTag/match`:** `matchTiles`, `documentsInScope`, `fullPassCost`, `refreshAdvised`,
+  and the confirmation's and "up to date" copy. `lacking` moved to an export of
+  `gettingStarted`, so both count missing text alike.
+- **The status carries `modelShift`,** held on the scheme record (#276), so the model advice
+  shows without a run in the session.
+- **`MatchSection`:** the card, padding 4, its parts 6 apart; the tiles, bordered, padding 3;
+  the cost card (`CostNote`, now `advised` in the primary badge's `#e5edff`); Recalibrate; the
+  two Refresh buttons; the run's progress; the dialog. Figma's colors are the theme's, measured:
+  the text button's `#2927aa` is a bleed primary button's, the check's `#0D794C` within one step
+  of the positive badge's foreground, the warning the caution badge's icon `#D08412`, the refresh
+  icon the muted `#515870`.
+- **`RunMessages` and `OverCap`,** shared by Getting Started and 1. Match. 1. Match leaves out
+  "nothing to tag", which the field rows say.
+- **A plan is pending only while it's ready or refused:** a finished run holds the plan it ran,
+  which isn't advice any more.
+
+**Checked:** the gate, 101 files and 1,435 tests; the Studio builds. DOM tests, through the fake
+port: the tiles with nothing changed, and Refresh off; a new document's refresh icon, its cost
+card, and a refresh that runs and leaves the matches up to date; a concept with no definition
+warns; Recalibrate confirmed, canceled and confirmed again, searching only once confirmed; the
+refresh's progress, Refresh and Recalibrate off while it runs. **Not checked:** how it looks.
+
+**Still to come here:** re-planning when Recalibrate changes replaces a finished run with the new
+plan, so 2. Tune's counts would blank while the plan is remade. B should hold the last outcome
+while a plan is being made.
 
 ## 4. A short plan of pieces after the first
 
