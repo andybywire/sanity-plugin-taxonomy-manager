@@ -16,7 +16,14 @@ import type {RunConcept, RunDocument} from '../core/autoTag/run'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
 import type {ForwardScores} from '../core/autoTag/search'
 import {overviewOf, type RunOverview} from '../core/autoTag/overview'
-import {lastRunWrite, matchingWrite, stagedClear, stagedWrite} from '../core/autoTag/recordWrites'
+import {draftedEntries} from '../core/autoTag/drafted'
+import {
+  draftedWrite,
+  lastRunWrite,
+  matchingWrite,
+  stagedClear,
+  stagedWrite,
+} from '../core/autoTag/recordWrites'
 import {tagChanges} from '../core/autoTag/stage'
 import {
   DEFAULT_SELECTION_SETTINGS,
@@ -915,7 +922,8 @@ describe('applying a run (D7, D27, D30)', () => {
         settings: DEFAULT_SELECTION_SETTINGS,
         thresholds: thresholdsFor(done.outcome, 'strict'),
       }
-      expect(fake.recordWrites.at(-1)).toEqual(
+      // The settings are held before staging; what it changed is recorded after (#272).
+      expect(fake.recordWrites.at(-2)).toEqual(
         matchingWrite('scheme', matching, expect.any(String) as string),
       )
       expect(p.read().state).toMatchObject({
@@ -937,11 +945,115 @@ describe('applying a run (D7, D27, D30)', () => {
             skipped: [
               {document: params.changes[0].document, fields: ['topics'], reason: 'live-edit'},
             ],
+            drafted: [],
           }),
       }
       const {p} = await finishedRun(port)
       await act(() => p.read().apply({...DEFAULTS, release: {title: 'AutoTag'}}))
       expect(await screen.findByText(/1 that publishes on edit skipped/)).toBeInTheDocument()
+    })
+  })
+
+  // #272: what staging to drafts changed is recorded, to undo it or publish what AutoTag made.
+  describe('recorded drafts', () => {
+    const noReleases = {features: ['singleDocRelease'], releasesEnabled: true}
+    const recorded = draftedEntries([
+      {document: 'created', hadDraft: false, rev: 't-created', before: {topics: null}},
+      {
+        document: 'existed',
+        hadDraft: true,
+        rev: 't-existed',
+        before: {topics: [{_type: 'reference', _ref: 'c', _key: 'k'}]},
+      },
+      {document: 'edited', hadDraft: false, rev: 't-edited', before: {topics: null}},
+      {document: 'gone', hadDraft: false, rev: 't-gone', before: {topics: null}},
+    ])
+    const withRecord = (over: FakeDataPortConfig = {}) =>
+      corpus({
+        releaseSupport: noReleases,
+        records: {
+          ...current(),
+          schemes: [{...emptySchemeRecord('scheme'), drafted: {at: 't', documents: recorded}}],
+        },
+        draftRevisions: {created: 't-created', existed: 't-existed', edited: 'someone-else'},
+        ...over,
+      })
+    const sentFor = (fake: ReturnType<typeof createFakeDataPort>) =>
+      fake.draftActionsSent.map((r) => [r.document, r.actions.map((a) => a.actionType)])
+
+    it('records what a drafts staging changed, merged with what was recorded before', async () => {
+      const fake = createFakeDataPort(withRecord())
+      const {p, done} = await finishedRun(fake)
+      await act(() => p.read().apply({...DEFAULTS, release: {title: 'AutoTag'}}))
+
+      const staged = tagChanges(selected(done)).map((c) => c.document)
+      const written = fake.recordWrites.at(-1) ?? []
+      const set = written.flatMap((m) =>
+        'patch' in m && m.patch.set?.drafted ? [m.patch.set] : [],
+      )
+      const documents = (set[0]?.drafted as {documents: {document: string}[]}).documents
+      expect(documents.map((d) => d.document)).toEqual([
+        ...recorded.map((r) => r.document),
+        ...staged,
+      ])
+    })
+
+    it('undoes what nobody has edited since, leaves edited drafts to their editors, and ends the record', async () => {
+      const fake = createFakeDataPort(withRecord())
+      const {p} = await finishedRun(fake)
+      let settled: Awaited<ReturnType<ReturnType<typeof p.read>['undo']>> = null
+      await act(async () => {
+        settled = await p.read().undo()
+      })
+
+      expect(sentFor(fake)).toEqual([
+        ['created', ['sanity.action.document.discard']],
+        ['existed', ['sanity.action.document.edit']],
+      ])
+      expect(settled).toEqual({
+        mode: 'undo',
+        done: ['created', 'existed'],
+        failed: [],
+        left: ['edited'],
+        gone: ['gone'],
+      })
+      expect(fake.recordWrites.at(-1)).toEqual(
+        draftedWrite('scheme', [], expect.any(String) as string),
+      )
+      expect(await screen.findByText('Drafts undone')).toBeInTheDocument()
+    })
+
+    it('publishes only the drafts AutoTag made that nobody has edited, keeping the rest recorded', async () => {
+      const fake = createFakeDataPort(withRecord())
+      const {p} = await finishedRun(fake)
+      await act(() => p.read().publish())
+
+      expect(sentFor(fake)).toEqual([['created', ['sanity.action.document.publish']]])
+      const kept = recorded.filter((r) => r.document === 'existed' || r.document === 'edited')
+      expect(fake.recordWrites.at(-1)).toEqual(
+        draftedWrite('scheme', kept, expect.any(String) as string),
+      )
+      expect(await screen.findByText('Drafts published')).toBeInTheDocument()
+    })
+
+    it('keeps a document whose request failed in the record, to try again', async () => {
+      const fake = createFakeDataPort(withRecord())
+      const error = new Error('409')
+      const port: TaxonomyDataPort = {
+        ...fake,
+        useSendDraftActions: () => (requests) =>
+          Promise.resolve({
+            done: requests.slice(1).map((r) => r.document),
+            failed: [{document: requests[0].document, error}],
+          }),
+      }
+      const {p} = await finishedRun(port)
+      await act(() => p.read().undo())
+
+      const created = recorded.filter((r) => r.document === 'created')
+      expect(fake.recordWrites.at(-1)).toEqual(
+        draftedWrite('scheme', created, expect.any(String) as string),
+      )
     })
   })
 

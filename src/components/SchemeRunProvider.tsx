@@ -13,8 +13,15 @@ import {
 import {mergeRules, type AutoTagConfig} from '../core/autoTag/config'
 import {driveRun, type DriveProgress} from '../core/autoTag/drive'
 import type {EmbeddingsSettings} from '../core/autoTag/readiness'
-import {heldFloors, heldMatching} from '../core/autoTag/records'
-import {lastRunWrite, matchingWrite, stagedClear, stagedWrite} from '../core/autoTag/recordWrites'
+import {draftedEntries, mergeDrafted, publishSteps, undoSteps} from '../core/autoTag/drafted'
+import {heldFloors, heldMatching, recordedDrafts} from '../core/autoTag/records'
+import {
+  draftedWrite,
+  lastRunWrite,
+  matchingWrite,
+  stagedClear,
+  stagedWrite,
+} from '../core/autoTag/recordWrites'
 import {
   assembleRun,
   costsNothing,
@@ -35,7 +42,7 @@ import {
   type SelectionSettings,
   type Thresholds,
 } from '../core/autoTag/settings'
-import {tagChanges} from '../core/autoTag/stage'
+import {tagChanges, type StagingAction} from '../core/autoTag/stage'
 import {stagedStatus, type OpenStaged} from '../core/autoTag/staged'
 import {stagingTarget, type StagingTarget} from '../core/autoTag/target'
 import type {StageResult, TaxonomyPerspective} from '../core/ports'
@@ -89,10 +96,29 @@ export type AppliedResult = {
   target: StagingTarget | null
   /** The release staged into; `null` for drafts, or when nothing was staged. */
   release: string | null
+  /**
+   * Set when a drafts staging's record couldn't be saved (#272): the drafts
+   * stand, but undo and publish don't cover them.
+   */
+  recordError?: unknown
   staged: string[]
   failed: StageResult['failed']
   skipped: StageResult['skipped']
   error: unknown
+}
+
+/**
+ * What undo or publish did to the recorded drafts (#272): the documents
+ * undone or published, the ones whose request failed, the ones left to their
+ * editors (edited since, or, for publish, with a draft from before), and the
+ * ones whose draft was gone.
+ */
+export type DraftsSettled = {
+  mode: 'undo' | 'publish'
+  done: string[]
+  failed: {document: string; error: unknown}[]
+  left: string[]
+  gone: string[]
 }
 
 /**
@@ -180,6 +206,20 @@ export type SchemeRunHolder = {
   apply: (scheme: string, request: ApplyRequest) => Promise<void>
   /** Archive and delete the open release a scheme staged into, then clear its record (D36). */
   clear: (scheme: string) => Promise<void>
+  /**
+   * Undo what staging to drafts changed (#272): a draft AutoTag created is
+   * discarded, and one that existed has its tag fields put back, where nobody
+   * has edited it since. A draft edited since is left to its editor. The
+   * record keeps only documents whose request failed. `null` while another
+   * scheme is spending.
+   */
+  undoDrafts: (scheme: string) => Promise<DraftsSettled | null>
+  /**
+   * Publish the drafts AutoTag created that nobody has edited since (#272).
+   * Drafts that existed before, or were edited since, stay in the record,
+   * left to their editors.
+   */
+  publishDrafts: (scheme: string) => Promise<DraftsSettled | null>
   /** How many times each scheme's staged release has been cleared: the status reads again on each. */
   cleared: ReadonlyMap<string, number>
 }
@@ -267,6 +307,8 @@ export function SchemeRunProvider({
   const stageToDrafts = port.useStageToDrafts()
   const readRelease = port.useReadRelease()
   const clearRelease = port.useClearRelease()
+  const readDraftRevisions = port.useReadDraftRevisions()
+  const sendDraftActions = port.useSendDraftActions()
 
   const [runs, setRuns] = useState<ReadonlyMap<string, HeldRun>>(() => new Map())
   const [cleared, setCleared] = useState<ReadonlyMap<string, number>>(() => new Map())
@@ -538,6 +580,13 @@ export function SchemeRunProvider({
           description: `${parts.join(', ')}.`,
           closable: true,
         })
+      } else if (applied.target === 'drafts' && applied.recordError) {
+        toast.push({
+          status: 'warning',
+          title: 'Matches written to drafts',
+          description: `${documents(applied.staged.length)} written to drafts. Undo won’t cover them: the record of what changed couldn’t be saved.`,
+          closable: true,
+        })
       } else if (applied.target === 'drafts') {
         toast.push({
           status: 'success',
@@ -637,12 +686,26 @@ export function SchemeRunProvider({
               },
             })
           drafting(0)
-          const result = await stageToDrafts({
+          const {drafted, ...result} = await stageToDrafts({
             changes,
             specs,
             onProgress: (done) => drafting(done),
           })
-          finish({release: null, ...result, error: null})
+          // What it changed, merged with what was recorded, for undo and publish (#272).
+          let recordError: unknown = null
+          if (drafted.length > 0) {
+            try {
+              const records = await readRecords({schemes: [scheme]})
+              const previous = recordedDrafts(
+                records.schemes.find((r) => r.scheme === scheme) ?? null,
+              )
+              const merged = mergeDrafted(previous, draftedEntries(drafted))
+              await writeRecords(draftedWrite(scheme, merged, new Date().toISOString()))
+            } catch (error) {
+              recordError = error
+            }
+          }
+          finish({release: null, ...result, error: null, ...(recordError ? {recordError} : {})})
         } catch (error) {
           finish({release: null, ...nothing, error})
         } finally {
@@ -705,6 +768,7 @@ export function SchemeRunProvider({
     },
     [
       announceApplied,
+      readRecords,
       readRelease,
       readStaged,
       stageToDrafts,
@@ -713,6 +777,68 @@ export function SchemeRunProvider({
       update,
       writeRecords,
     ],
+  )
+
+  // Undo or publish what staging to drafts recorded (#272): one scheme spends at a time.
+  const settleDrafts = useCallback(
+    async (scheme: string, mode: 'undo' | 'publish'): Promise<DraftsSettled | null> => {
+      if (spending.current) return null
+      spending.current = {scheme, controller: null}
+      const say = (status: 'success' | 'warning' | 'error', title: string, description: string) => {
+        if (mounted.current) toast.push({status, title, description, closable: true})
+      }
+      try {
+        const records = await readRecords({schemes: [scheme]})
+        const entries = recordedDrafts(records.schemes.find((r) => r.scheme === scheme) ?? null)
+        const revisions = await readDraftRevisions(entries.map((e) => e.document))
+        const steps: {document: string; outcome: string; actions?: StagingAction[]}[] =
+          mode === 'undo' ? undoSteps(entries, revisions) : publishSteps(entries, revisions)
+        const sent = await sendDraftActions(
+          steps.flatMap((s) => (s.actions ? [{document: s.document, actions: s.actions}] : [])),
+        )
+        const failed = new Set(sent.failed.map((f) => f.document))
+        const left = steps
+          .filter((s) => s.outcome === 'edited' || s.outcome === 'had-draft')
+          .map((s) => s.document)
+        const gone = steps.filter((s) => s.outcome === 'gone').map((s) => s.document)
+        // Undo ends the record, but for requests that failed; publish keeps what it left too.
+        const keep = new Set(mode === 'undo' ? failed : [...failed, ...left])
+        await writeRecords(
+          draftedWrite(
+            scheme,
+            entries.filter((e) => keep.has(e.document)),
+            new Date().toISOString(),
+          ),
+        )
+        const settled: DraftsSettled = {mode, done: sent.done, failed: sent.failed, left, gone}
+        const verb = mode === 'undo' ? 'undone' : 'published'
+        const parts = [`${documents(settled.done.length)} ${verb}`]
+        if (settled.failed.length > 0) parts.push(`${settled.failed.length} failed`)
+        if (left.length > 0) parts.push(`${left.length} left to their editors`)
+        say(
+          settled.failed.length > 0 ? 'warning' : 'success',
+          mode === 'undo' ? 'Drafts undone' : 'Drafts published',
+          `${parts.join(', ')}.`,
+        )
+        return settled
+      } catch (error) {
+        const message = error instanceof Error ? ` ${error.message}` : ''
+        say(
+          'error',
+          mode === 'undo' ? 'Couldn’t undo the drafts' : 'Couldn’t publish the drafts',
+          `Nothing was changed.${message}`,
+        )
+        return null
+      } finally {
+        spending.current = null
+      }
+    },
+    [readDraftRevisions, readRecords, sendDraftActions, toast, writeRecords],
+  )
+  const undoDrafts = useCallback((scheme: string) => settleDrafts(scheme, 'undo'), [settleDrafts])
+  const publishDrafts = useCallback(
+    (scheme: string) => settleDrafts(scheme, 'publish'),
+    [settleDrafts],
   )
 
   const clear = useCallback(
@@ -786,6 +912,8 @@ export function SchemeRunProvider({
       apply,
       clear,
       cleared,
+      undoDrafts,
+      publishDrafts,
     }),
     [
       runs,
@@ -801,6 +929,8 @@ export function SchemeRunProvider({
       apply,
       clear,
       cleared,
+      undoDrafts,
+      publishDrafts,
     ],
   )
   return <SchemeRunContext.Provider value={holder}>{children}</SchemeRunContext.Provider>

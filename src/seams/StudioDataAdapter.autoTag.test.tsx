@@ -409,7 +409,9 @@ describe('StudioDataAdapter — staging to drafts', () => {
 
   it("edits each document's draft in a request of its own, from its draft or published fields", async () => {
     mocks.client.fetch.mockResolvedValueOnce(seeds).mockResolvedValueOnce(['c3'])
-    mocks.client.request.mockResolvedValue({})
+    mocks.client.request.mockResolvedValueOnce({transactionId: 'tx1'}).mockResolvedValueOnce({
+      transactionId: 'tx2',
+    })
     const progress: [number, number][] = []
     const {result} = renderHook(() => studioDataAdapter.useStageToDrafts())
     const outcome = await result.current({
@@ -431,7 +433,16 @@ describe('StudioDataAdapter — staging to drafts', () => {
     expect(d1.patch).toEqual({
       set: {themes: [expect.objectContaining({_ref: 'c3', _weak: false})]},
     })
-    expect(outcome).toEqual({staged: ['d1', 'd2'], failed: [], skipped: []})
+    // #272: each edit's revision, and what it changed, for undo and publish.
+    expect(outcome).toEqual({
+      staged: ['d1', 'd2'],
+      failed: [],
+      skipped: [],
+      drafted: [
+        {document: 'd1', hadDraft: true, rev: 'tx1', before: {themes: seeds[0].themes}},
+        {document: 'd2', hadDraft: false, rev: 'tx2', before: {themes: []}},
+      ],
+    })
     expect(progress).toEqual([
       [1, 2],
       [2, 2],
@@ -448,11 +459,12 @@ describe('StudioDataAdapter — staging to drafts', () => {
     const outcome = await result.current({changes, specs: [article, note]})
 
     expect(sent()).toHaveLength(1)
-    expect(outcome).toEqual({
+    expect(outcome).toMatchObject({
       staged: ['d2'],
       failed: [],
       skipped: [{document: 'd1', fields: ['themes'], reason: 'live-edit'}],
     })
+    expect(outcome.drafted.map((d) => d.document)).toEqual(['d2'])
   })
 
   it('keeps going past a document that fails, and names one that no longer exists', async () => {
@@ -465,6 +477,39 @@ describe('StudioDataAdapter — staging to drafts', () => {
     expect(outcome.staged).toEqual([])
     expect(outcome.failed.map((f) => f.document)).toEqual(['d1', 'd2'])
     expect(outcome.failed[1].error).toBe(error)
+  })
+})
+
+// #272: undo and publish read the recorded drafts' revisions, then send one request per document.
+describe('StudioDataAdapter — recorded drafts', () => {
+  it("reads each document's draft revision under raw, leaving out a document with no draft", async () => {
+    mocks.client.fetch.mockResolvedValueOnce([{_id: 'drafts.d1', _rev: 'r1'}])
+    const {result} = renderHook(() => studioDataAdapter.useReadDraftRevisions())
+    const revisions = await result.current(['d1', 'd2'])
+
+    expect(mocks.client.fetch.mock.calls[0][1]).toEqual({ids: ['drafts.d1', 'drafts.d2']})
+    expect(mocks.client.fetch.mock.calls[0][2]).toEqual({perspective: 'raw'})
+    expect(revisions).toEqual(new Map([['d1', 'r1']]))
+  })
+
+  it('sends each document its own request, going on past one that fails', async () => {
+    const error = new Error('409 revision changed')
+    mocks.client.request.mockRejectedValueOnce(error).mockResolvedValueOnce({})
+    const discard = {actionType: 'sanity.action.document.discard', draftId: 'drafts.d1'}
+    const publish = {actionType: 'sanity.action.document.publish', draftId: 'drafts.d2'}
+    const {result} = renderHook(() => studioDataAdapter.useSendDraftActions())
+    const sent = await result.current([
+      {document: 'd1', actions: [discard]},
+      {document: 'd2', actions: [publish]},
+    ])
+
+    expect(mocks.client.request).toHaveBeenCalledTimes(2)
+    expect(mocks.client.request.mock.calls[1][0]).toMatchObject({
+      uri: '/data/actions/autotag',
+      method: 'POST',
+      body: {actions: [publish]},
+    })
+    expect(sent).toEqual({done: ['d2'], failed: [{document: 'd1', error}]})
   })
 })
 

@@ -3,6 +3,7 @@ import {describe, expect, it} from 'vitest'
 import type {Calibration} from './calibration'
 import {
   calibrationWrite,
+  draftedWrite,
   floorsWrite,
   lastRunWrite,
   markClear,
@@ -113,6 +114,7 @@ describe('calibrationWrite', () => {
           staged: null,
           floors: null,
           matching: null,
+          drafted: null,
         },
       },
       {patch: {id: 'autoTag.s1', set: {calibration: {...calibration, at: 't'}}}},
@@ -212,5 +214,22 @@ describe('stagedWrite and stagedClear', () => {
       {createIfNotExists: emptySchemeRecord('s1')},
       {patch: {id: 'autoTag.s1', set: {staged: null}}},
     ])
+  })
+})
+
+// #272: a drafts staging's record, set whole, and cleared once nothing in it is left.
+describe('draftedWrite', () => {
+  it("sets the scheme's drafted documents whole, with when", () => {
+    const documents = [{_key: 'k', document: 'd1', hadDraft: false, rev: 't1', before: []}]
+    expect(draftedWrite('s1', documents, 't')).toEqual([
+      {createIfNotExists: emptySchemeRecord('s1')},
+      {patch: {id: 'autoTag.s1', set: {drafted: {at: 't', documents}}}},
+    ])
+  })
+
+  it('clears it when no document is left', () => {
+    expect(draftedWrite('s1', [], 't')[1]).toEqual({
+      patch: {id: 'autoTag.s1', set: {drafted: null}},
+    })
   })
 })

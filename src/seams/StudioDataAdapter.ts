@@ -1,4 +1,4 @@
-import {DocumentId, isVersionId} from '@sanity/id-utils'
+import {DocumentId, getDraftId, getPublishedId, isVersionId} from '@sanity/id-utils'
 import {nanoid} from 'nanoid'
 import {useCallback, useEffect, useMemo, useState} from 'react'
 import {
@@ -30,7 +30,10 @@ import type {
   ReadSchemeConceptsParams,
   StageResult,
   ClearReleaseResult,
+  DraftRequest,
+  DraftRequestsResult,
   StageToDraftsParams,
+  StageToDraftsResult,
   StageToReleaseParams,
   TypeCoverageParams,
   TypeCoverageResult,
@@ -768,11 +771,11 @@ function useStageToRelease(): (params: StageToReleaseParams) => Promise<StageRes
  * can't hold its changes; read-only fields are skipped as they are for a
  * release (D35).
  */
-function useStageToDrafts(): (params: StageToDraftsParams) => Promise<StageResult> {
+function useStageToDrafts(): (params: StageToDraftsParams) => Promise<StageToDraftsResult> {
   const client = useClient({apiVersion: MUTATION_API_VERSION})
   const currentUser = useCurrentUser()
   return useCallback(
-    async (params: StageToDraftsParams): Promise<StageResult> => {
+    async (params: StageToDraftsParams): Promise<StageToDraftsResult> => {
       const post = actionsPoster(client)
       const {found, published, kindOf, checksOf} = await stagingReads(
         client,
@@ -784,6 +787,7 @@ function useStageToDrafts(): (params: StageToDraftsParams) => Promise<StageResul
       const staged: string[] = []
       const failed: StageResult['failed'] = []
       const skipped: StageResult['skipped'] = []
+      const drafted: StageToDraftsResult['drafted'] = []
       for (const [i, change] of params.changes.entries()) {
         const seed = draftSeedFor(change.document, found)
         if (!seed) {
@@ -802,18 +806,29 @@ function useStageToDrafts(): (params: StageToDraftsParams) => Promise<StageResul
           if (split.skipped) {
             skipped.push({document: change.document, ...split.skipped, reason: 'read-only'})
           }
-          if (split.writable) {
+          const {writable} = split
+          if (writable) {
             try {
-              await post(
+              const answer = (await post(
                 draftActions({
                   seed: seed.seed,
-                  change: split.writable,
+                  change: writable,
                   kindOf,
                   published,
                   newKey: () => nanoid(12),
                 }),
-              )
+              )) as {transactionId?: unknown} | null
               staged.push(change.document)
+              // The draft's revision after the edit is the request's transaction (#272).
+              const rev = typeof answer?.transactionId === 'string' ? answer.transactionId : null
+              drafted.push({
+                document: change.document,
+                hadDraft: seed.hasDraft,
+                rev,
+                before: Object.fromEntries(
+                  writable.fields.map((f) => [f.field, seed.seed[f.field] ?? null]),
+                ),
+              })
             } catch (error) {
               failed.push({document: change.document, error})
             }
@@ -821,9 +836,49 @@ function useStageToDrafts(): (params: StageToDraftsParams) => Promise<StageResul
         }
         params.onProgress?.(i + 1, params.changes.length)
       }
-      return {staged, failed, skipped}
+      return {staged, failed, skipped, drafted}
     },
     [client, currentUser],
+  )
+}
+
+/** Each document's draft revision, under `raw` (#272); a document with no draft is left out. */
+function useReadDraftRevisions(): (documents: readonly string[]) => Promise<Map<string, string>> {
+  const client = useClient({apiVersion: MUTATION_API_VERSION})
+  return useCallback(
+    async (documents: readonly string[]) => {
+      const rows = await client.fetch<{_id: string; _rev: string}[]>(
+        '*[_id in $ids]{_id, _rev}',
+        {ids: documents.map((d) => getDraftId(DocumentId(d)))},
+        {perspective: 'raw'},
+      )
+      return new Map(rows.map((row) => [getPublishedId(DocumentId(row._id)), row._rev]))
+    },
+    [client],
+  )
+}
+
+/** Undo's or publish's actions, one request per document, going on past one that fails (#272). */
+function useSendDraftActions(): (
+  requests: readonly DraftRequest[],
+) => Promise<DraftRequestsResult> {
+  const client = useClient({apiVersion: MUTATION_API_VERSION})
+  return useCallback(
+    async (requests: readonly DraftRequest[]) => {
+      const post = actionsPoster(client)
+      const done: string[] = []
+      const failed: DraftRequestsResult['failed'] = []
+      for (const {document, actions} of requests) {
+        try {
+          await post(actions)
+          done.push(document)
+        } catch (error) {
+          failed.push({document, error})
+        }
+      }
+      return {done, failed}
+    },
+    [client],
   )
 }
 
@@ -904,6 +959,8 @@ export const studioDataAdapter: TaxonomyDataPort = {
   useReadRunDocuments,
   useStageToRelease,
   useStageToDrafts,
+  useReadDraftRevisions,
+  useSendDraftActions,
   useReadRelease,
   useClearRelease,
   useCountDocuments,

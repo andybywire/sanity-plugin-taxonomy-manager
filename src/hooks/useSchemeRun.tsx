@@ -17,6 +17,7 @@ export type {
   Precision,
   SchemeRunChoices,
   SchemeRunState,
+  DraftsSettled,
   SelectionSettings,
   Thresholds,
 } from '../components/SchemeRunProvider'
@@ -40,6 +41,9 @@ const IDLE: SchemeRunState = {status: 'idle'}
  *   rules refuse stage nothing.
  * - **`clear()`** archives and deletes that release, if it's active, and clears
  *   its record (D36).
+ * - **`undo()`** and **`publish()`** settle what staging to drafts recorded
+ *   (#272): undo puts back what AutoTag changed, and publish publishes the
+ *   drafts it made, each where nobody has edited them since.
  * - **`busy`** names another scheme that is searching or staging. While it
  *   is, this scheme can prepare, and rebuild for free, but not start or stage:
  *   one scheme spends at a time (D33).
@@ -76,6 +80,8 @@ export function useSchemeRun({
     cancel: cancelRun,
     apply: applyRun,
     clear: clearRun,
+    undoDrafts,
+    publishDrafts,
   } = holder
   const held = runs.get(scheme)
   const busy = spending !== null && spending !== scheme ? {scheme: spending} : null
@@ -92,6 +98,8 @@ export function useSchemeRun({
     [applyRun, scheme],
   )
   const clear = useCallback(() => clearRun(scheme), [clearRun, scheme])
+  const undo = useCallback(() => undoDrafts(scheme), [undoDrafts, scheme])
+  const publish = useCallback(() => publishDrafts(scheme), [publishDrafts, scheme])
 
   return {
     state: held?.state ?? IDLE,
@@ -103,5 +111,7 @@ export function useSchemeRun({
     cancel,
     apply,
     clear,
+    undo,
+    publish,
   }
 }

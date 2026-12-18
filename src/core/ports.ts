@@ -5,7 +5,8 @@ import type {ReleaseState} from './autoTag/staged'
 import type {ReleaseSupport} from './autoTag/target'
 import type {RunConcept, RunDocument} from './autoTag/run'
 import type {RunFieldSpec} from './autoTag/runQueries'
-import type {DocumentChange} from './autoTag/stage'
+import type {DocumentChange, StagingAction} from './autoTag/stage'
+import type {DraftedEdit} from './autoTag/drafted'
 import type {ForwardScope, ForwardScores} from './autoTag/search'
 import type {ChunkScore} from './autoTag/shortlist'
 import type {ConceptPlan} from './mutations'
@@ -106,7 +107,18 @@ export interface TaxonomyDataPort {
    * available (#271, D53): one request per document, skipping read-only
    * fields (D35) and types that publish on edit.
    */
-  useStageToDrafts(): (params: StageToDraftsParams) => Promise<StageResult>
+  useStageToDrafts(): (params: StageToDraftsParams) => Promise<StageToDraftsResult>
+  /**
+   * Each document's draft revision now, read once under `raw` (#272): what
+   * undo and publish check a recorded draft against. A document with no
+   * draft is left out.
+   */
+  useReadDraftRevisions(): (documents: readonly string[]) => Promise<Map<string, string>>
+  /**
+   * Undo's or publish's actions (`core/autoTag/drafted`), one request per
+   * document, going on past one that fails (#272).
+   */
+  useSendDraftActions(): (requests: readonly DraftRequest[]) => Promise<DraftRequestsResult>
   /**
    * A release's document, read once under `raw` (`core/autoTag/staged`, D36):
    * its state and metadata, or `null` when it's gone. The scheme panel checks
@@ -336,6 +348,19 @@ export type StageToDraftsParams = {
   /** After each document, staged or not. */
   onProgress?: (done: number, total: number) => void
 }
+
+/**
+ * What staging to drafts reports (#272): beside what was staged, each staged
+ * document's edit, whether it had a draft, its fields before, and the
+ * revision its edit left, for undo and publish.
+ */
+export type StageToDraftsResult = StageResult & {drafted: DraftedEdit[]}
+
+/** One document's request, for undo or publish. */
+export type DraftRequest = {document: string; actions: StagingAction[]}
+
+/** Which documents' requests went through, and which failed, with why. */
+export type DraftRequestsResult = {done: string[]; failed: {document: string; error: unknown}[]}
 
 /**
  * Which documents were staged, which failed, with why, and the fields skipped,

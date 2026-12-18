@@ -24,7 +24,10 @@ import type {
   ReadSchemeConceptsParams,
   StageResult,
   ClearReleaseResult,
+  DraftRequest,
+  DraftRequestsResult,
   StageToDraftsParams,
+  StageToDraftsResult,
   StageToReleaseParams,
   TaxonomyDataPort,
   TypeCoverageParams,
@@ -65,6 +68,11 @@ export interface FakeDataPortConfig {
    * tests assume; `null` stands for "not loaded yet".
    */
   releaseSupport?: ReleaseSupport | null
+  /**
+   * Each document's draft revision, by published id (#272). Staging to drafts
+   * sets its documents'; a discard or publish takes one away.
+   */
+  draftRevisions?: Record<string, string>
   /** Each type's coverage. `undefined` stands for "not loaded yet". */
   coverage?: Record<string, Coverage>
   /**
@@ -118,6 +126,8 @@ export interface FakeDataPort extends TaxonomyDataPort {
   readonly stagings: StageToReleaseParams[]
   /** Every staging to drafts asked for (#271), in order. */
   readonly draftStagings: StageToDraftsParams[]
+  /** Every undo or publish request sent (#272), in order. */
+  readonly draftActionsSent: DraftRequest[]
   /** Every release cleared, in call order. */
   readonly clears: string[]
   /** Params from the most recent `useCountDocuments` call. */
@@ -218,9 +228,42 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     }
     return Promise.resolve({staged: params.changes.map((c) => c.document), failed: [], skipped: []})
   }
-  const stageToDrafts = (params: StageToDraftsParams): Promise<StageResult> => {
+  const stageToDrafts = (params: StageToDraftsParams): Promise<StageToDraftsResult> => {
     fake.draftStagings.push(params)
-    return Promise.resolve({staged: params.changes.map((c) => c.document), failed: [], skipped: []})
+    // Each staged document as the writer reports it: no draft before, revision `t-<id>` after.
+    const drafted = params.changes.map((c) => ({
+      document: c.document,
+      hadDraft: false,
+      rev: `t-${c.document}`,
+      before: Object.fromEntries(c.fields.map((f) => [f.field, null])),
+    }))
+    for (const d of drafted) config.draftRevisions = {...config.draftRevisions, [d.document]: d.rev}
+    return Promise.resolve({
+      staged: params.changes.map((c) => c.document),
+      failed: [],
+      skipped: [],
+      drafted,
+    })
+  }
+  const readDraftRevisions = (documents: readonly string[]): Promise<Map<string, string>> =>
+    Promise.resolve(
+      new Map(
+        documents.flatMap((d) => {
+          const rev = config.draftRevisions?.[d]
+          return rev ? [[d, rev] as [string, string]] : []
+        }),
+      ),
+    )
+  // Every request goes through, and a discard or publish takes the draft away.
+  const sendDraftActions = (requests: readonly DraftRequest[]): Promise<DraftRequestsResult> => {
+    fake.draftActionsSent.push(...requests)
+    for (const {document, actions} of requests) {
+      if (actions.some((a) => /discard|publish/.test(a.actionType))) {
+        const {[document]: _gone, ...rest} = config.draftRevisions ?? {}
+        config.draftRevisions = rest
+      }
+    }
+    return Promise.resolve({done: requests.map((r) => r.document), failed: []})
   }
   const readRelease = (name: string): Promise<ReleaseState | null> =>
     Promise.resolve(config.releaseStates?.[name] ?? null)
@@ -261,6 +304,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     recordWrites: [],
     stagings: [],
     draftStagings: [],
+    draftActionsSent: [],
     clears: [],
     lastCountParams: null,
     lastRunDocumentsParams: null,
@@ -294,6 +338,8 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     useWriteRecords: () => writeRecords,
     useStageToRelease: () => stage,
     useStageToDrafts: () => stageToDrafts,
+    useReadDraftRevisions: () => readDraftRevisions,
+    useSendDraftActions: () => sendDraftActions,
     useReadRelease: () => readRelease,
     useClearRelease: () => clearRelease,
     useCountDocuments: () => countDocuments,

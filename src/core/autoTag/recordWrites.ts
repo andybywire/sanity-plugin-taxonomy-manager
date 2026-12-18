@@ -24,6 +24,7 @@
  */
 
 import type {Calibration, Floors} from './calibration'
+import type {DraftedDocument} from './drafted'
 import {
   emptyConceptRecord,
   emptySchemeRecord,
@@ -184,6 +185,28 @@ export function stagedWrite(
       patch: {
         id: recordId(scheme),
         set: {staged, ...(matching ? {matching: {...matching, at: staged.at}} : {})},
+      },
+    },
+  ]
+}
+
+/**
+ * #### Drafted Write
+ * What staging to drafts changed, set whole (#272): after a staging, merged
+ * with what was there (`mergeDrafted`); after undo or publish, what's left.
+ * Cleared when nothing is.
+ */
+export function draftedWrite(
+  scheme: string,
+  documents: readonly DraftedDocument[],
+  at: string,
+): RecordMutation[] {
+  return [
+    {createIfNotExists: emptySchemeRecord(scheme)},
+    {
+      patch: {
+        id: recordId(scheme),
+        set: {drafted: documents.length > 0 ? {at, documents: [...documents]} : null},
       },
     },
   ]

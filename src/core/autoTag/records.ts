@@ -35,6 +35,7 @@
  */
 
 import type {Calibration, Floors} from './calibration'
+import type {DraftedDocument, DraftedRecord} from './drafted'
 import type {SelectionSettings, Thresholds} from './settings'
 import {hashText} from './fingerprint'
 import type {FieldMarks} from './marks'
@@ -145,6 +146,11 @@ export type SchemeRecord = {
    * staged.
    */
   matching?: (HeldMatching & {at: string}) | null
+  /**
+   * What staging to drafts changed, for undo and publish (#272). Absent or
+   * `null` when nothing is recorded.
+   */
+  drafted?: DraftedRecord | null
   /** Rules set for this scheme over the project's defaults (D4). */
   rules: Partial<AutoTagRules> | null
   /** The most recent run that searched. Absent from a record written before it was kept. */
@@ -178,6 +184,7 @@ export function emptySchemeRecord(scheme: string): SchemeRecord {
     staged: null,
     floors: null,
     matching: null,
+    drafted: null,
   }
 }
 
@@ -391,6 +398,11 @@ export type HeldMatching = {settings: SelectionSettings; thresholds: Thresholds}
 export function heldMatching(record: Pick<SchemeRecord, 'matching'> | null): HeldMatching | null {
   const matching = record?.matching
   return matching ? {settings: matching.settings, thresholds: matching.thresholds} : null
+}
+
+/** #### Recorded Drafts: a scheme record's drafted documents, none when it holds none (#272). */
+export function recordedDrafts(record: Pick<SchemeRecord, 'drafted'> | null): DraftedDocument[] {
+  return record?.drafted?.documents ?? []
 }
 
 export function schemeRecordWithCalibration(

@@ -12,6 +12,7 @@ import {
   emptySchemeRecord,
   heldFloors,
   heldMatching,
+  recordedDrafts,
   fieldMarks,
   isCurrentFor,
   recordId,
@@ -88,6 +89,7 @@ describe('empty records', () => {
       staged: null,
       floors: null,
       matching: null,
+      drafted: null,
     })
     expect(SCHEME_RECORD_TYPE).toBe('skosConceptSchemeAutoTag')
   })
@@ -345,5 +347,17 @@ describe('heldMatching', () => {
     expect(heldMatching(emptySchemeRecord('s1'))).toBeNull()
     expect(heldMatching({...emptySchemeRecord('s1'), matching: undefined})).toBeNull()
     expect(heldMatching(null)).toBeNull()
+  })
+})
+
+// #272: what a drafts staging changed, as undo and publish read it.
+describe('recordedDrafts', () => {
+  it("gives a scheme record's drafted documents, or none", () => {
+    const documents = [{_key: 'k', document: 'd1', hadDraft: false, rev: 't1', before: []}]
+    const record = {...emptySchemeRecord('s1'), drafted: {at: 't', documents}}
+    expect(recordedDrafts(record)).toEqual(documents)
+    expect(recordedDrafts(emptySchemeRecord('s1'))).toEqual([])
+    expect(recordedDrafts({...emptySchemeRecord('s1'), drafted: undefined})).toEqual([])
+    expect(recordedDrafts(null)).toEqual([])
   })
 })
