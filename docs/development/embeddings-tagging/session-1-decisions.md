@@ -71,6 +71,7 @@ own section has been updated to match.*
 | D57. Record writes under 4 MB (2026-12-17) | **A run's record writes in requests under 3.5 MB, the scheme record's last**; **a failed request stops the rest**; **`calibrate` no longer overflows the stack past about 124,000 pairs** |
 | D58. Each branch's best twelve (2026-12-17) | **Each document keeps its best 12 within each branch its fields use**, beside its best 12; **those of its own fields**; **each such branch shortlisted too, at the shortlist's size**; **`beyond-stored` unchanged** |
 | D59. The embedding-model check (2026-12-17) | **Every run that searches compares self-matches, for free**; **more than half moved past 0.01, at least 3 compared**; **held on the scheme record, cleared by a calibration**; **records written as usual, recalibration advised**; **`model` ahead of `thin`** |
+| D60. Field warnings (2026-12-18) | **`tags-embedded`, by name among the projection's output**; **a type embedded whole left to its coverage warning**; **`branch-missing` and `branch-empty`, apart**; **on each writable field the panel reads**; **engine only**; **`notices-and-alerts.md` and `best-practices-notes.md` started** |
 
 ## Where things stand
 
@@ -3054,6 +3055,62 @@ advice.
 - **Concepts shared by several schemes (D39):** once one scheme's run overwrites a shared concept's
   self-match, another scheme sharing it no longer sees the change on that concept. Its own concepts
   still show it, but it holds no advice until one of its runs sees it.
+
+### D60. Field warnings: an embedded tag field, a branch with no terms (2026-12-18)
+
+**Piece 3's last part (D41, D44):** two configurations leave a field with poor results or none,
+and nothing said so before a run.
+
+**Measured on both datasets, a read-only script, 0 searches:**
+
+| Dataset | Projection | What it outputs for each content type |
+|---|---|---|
+| `autotag` | concepts and articles | article: `title`, `shortDescription`, `body`, so not `themes` |
+| `dev` | concepts only | `article` and `post`: `{}`, so embedded whole (D19) |
+
+`dev`'s one branch field, the Subjects branch, resolves (D44), so a branch with no terms exists
+only in fixtures.
+
+**Decided (Andy, as recommended):**
+
+- **`tags-embedded`: a tag field the projection outputs, by name.** The coverage check already
+  applies the projection to one document of each type; it now keeps the output's field names
+  too, at no extra cost. A field renamed or folded into another isn't caught. The alternative, an
+  exact check by behavior (the projection applied with the tag field replaced), costs an ordinary
+  query per field.
+- **A type embedded whole isn't warned about here.** With no projection, or a type it leaves out,
+  the tag fields are embedded too, as references, and the coverage warnings already say to add
+  the type to the projection.
+- **`branch-missing` and `branch-empty`, apart:** no concept in the scheme carries the branch, or
+  its concept has nothing beneath it. The fixes differ.
+- **On each field the panel already reads,** `status.fields[].warnings`, beside its coverage,
+  only for fields AutoTag can write: D46's tooltips sit beside what they're about.
+- **Engine only.** The copy and tooltips come with the panel from Andy's Figma frames.
+
+**Decided (Andy), alongside:** two new documents beside this one. `notices-and-alerts.md` lists
+every message AutoTag can show, with its code, severity (notice, caution, warning, error), type,
+title, text and purpose. Figma stays the source of truth for the panel's copy, except that the
+wording of notices and alerts is drafted and tuned in that document while it settles.
+`best-practices-notes.md`
+gathers what leads to poor results or none, as checks a developer can hand an agent, raw material
+for the user docs.
+
+**Built (#277):**
+
+- **`core/autoTag/coverage`:** `projectedFieldsFromResult`, the field names each type's sample
+  came back with, for the types the projection names.
+- **`core/autoTag/readiness`:** `FieldWarning` and `fieldWarnings(field, input)`.
+  `ReadinessInput` gains `projectedFields`, and reads the concepts as a run does, with
+  `conceptId` and `broader`, to find a branch's members (`branchMembers`).
+- **`core/autoTag/status`:** `FieldStatus.warnings`, empty for a field AutoTag can't write.
+- **The port's `useTypeCoverage`** answers `projectedFields` beside the coverage, from the same
+  query; the Studio adapter, the fake and `useAutoTagStatus` carry it.
+
+**Checked:** the gate, 97 files and 1,330 tests.
+
+**Found, the next piece:** for a type the projection leaves out, a run fingerprints the
+projection's output, `{}`, so every document of the type has the same fingerprint, forever. An
+edit to one is never noticed, and its old scores stand. On `dev`, that's every article and post.
 
 ## 4. A short plan of pieces after the first
 
