@@ -174,6 +174,18 @@ export function useAutoTagPanel({
     if (live) setLastTunable(live)
   }, [live])
   const tunable = live ?? lastTunable
+
+  // The plan waiting to search, kept while the next is made (#288): its cost card holds its
+  // place, dimmed, until the new cost replaces it, rather than leaving and coming back.
+  const pendingNow =
+    run.state.status === 'ready' || run.state.status === 'refused' ? run.state : null
+  const preparing = run.state.status === 'preparing'
+  const [lastPending, setLastPending] = useState(pendingNow)
+  useEffect(() => {
+    if (pendingNow) setLastPending(pendingNow)
+    else if (!preparing) setLastPending(null)
+  }, [pendingNow, preparing])
+  const pending = pendingNow ?? (preparing ? lastPending : null)
   const [chosen, setChosen] = useState<SelectionSettings | null>(null)
   // "Apply {level} again" (D51): the level's fresh thresholds, until the level changes.
   const [fresh, setFresh] = useState(false)
@@ -230,6 +242,13 @@ export function useAutoTagPanel({
     /** Whether the level's fresh thresholds were chosen over the held ones (D51). */
     freshThresholds: fresh,
     applyFresh,
+    /**
+     * The plan waiting to search, ready or refused, or the last one while the
+     * next is made (#288), so its cost card holds its place.
+     */
+    pending,
+    /** A new plan is being made while the last one's cost still shows. */
+    replanning: preparing && pending !== null,
     loading: status.loading,
     error: status.error,
     run,

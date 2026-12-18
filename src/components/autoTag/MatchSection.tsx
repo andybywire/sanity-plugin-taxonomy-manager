@@ -66,8 +66,9 @@ export function MatchSection({panel}: {panel: Panel}) {
   const problems = status?.readiness.problems ?? []
   // The field rows, and 3. Tag after them, say there's nothing to tag: once is enough.
   const shown = problems.filter((problem) => problem !== 'no-fields')
-  // A plan made and not yet run: a finished run's plan is the one it ran.
-  const pending = state.status === 'ready' || state.status === 'refused' ? state.plan : null
+  // A plan made and not yet run, or the last one while the next is made (#288): a finished run's
+  // plan is the one it ran.
+  const pending = panel.pending?.plan ?? null
   const advised = pending !== null && refreshAdvised(pending)
   const running = state.status === 'running'
   const canRun = state.status === 'ready' && problems.length === 0 && busy === null
@@ -116,7 +117,9 @@ export function MatchSection({panel}: {panel: Panel}) {
           <Tile tile={tiles.documents} />
         </Flex>
         <RunMessages problems={shown} busy={busy} state={state} failure={panel.lastFailure} />
-        {advised && pending ? <CostNote plan={pending} advised /> : null}
+        {advised && pending ? (
+          <CostNote plan={pending} advised updating={panel.replanning} />
+        ) : null}
         {state.status === 'refused' ? (
           <OverCap estimate={state.plan.estimate} cap={state.cap} />
         ) : null}

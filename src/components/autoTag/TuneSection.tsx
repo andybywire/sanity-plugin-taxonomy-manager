@@ -68,96 +68,99 @@ export function TuneSection({panel}: {panel: Panel}) {
   return (
     <Card border radius={2} padding={4} data-testid="tune">
       <Stack gap={6}>
-        <Stack gap={4}>
-          <Heading as="h2" size={1}>
-            2. Tune
-          </Heading>
-          <Text size={1} muted>
-            Fine-tune how AutoTag picks tags from the matches: how close a strong match must be,
-            what happens to tags already there, and how many each field gets. Changes here spend no
-            searches.
-          </Text>
-        </Stack>
-
-        <Stack gap={4}>
-          <Stack gap={3}>
-            <Label help={TUNE_HELP.precision}>Precision</Label>
+        {/* The intro and the controls sit closer, so the chart stays in view as they change (Andy). */}
+        <Stack gap={5}>
+          <Stack gap={4}>
+            <Heading as="h2" size={1}>
+              2. Tune
+            </Heading>
             <Text size={1} muted>
-              Precision sets the thresholds at which tags are considered strong matches.
+              Fine-tune how AutoTag picks tags from the matches: how close a strong match must be,
+              what happens to tags already there, and how many each field gets. Changes here spend
+              no searches.
             </Text>
           </Stack>
-          <Flex gap={6} paddingLeft={3} role="radiogroup" aria-label="Precision" wrap="wrap">
-            {PRECISIONS.map((precision) => (
-              <Choice
-                key={precision}
-                name="precision"
-                label={PRECISION_LABELS[precision]}
-                checked={settings.precision === precision}
-                onChange={() => setSettings({precision})}
-              />
-            ))}
-          </Flex>
-          {drift ? (
-            <AutoTagMessage kind="info" title="This level would now give different thresholds">
-              <Stack gap={3}>
-                <Text size={1} muted>
-                  {`Applying ${PRECISION_LABELS[settings.precision]} again would change ${plural(drift.tags, 'tag', 'tags')} on ${plural(drift.documents, 'document', 'documents')}.`}
-                </Text>
-                <Box>
-                  <Button
-                    mode="bleed"
-                    tone="primary"
-                    text={`Apply ${PRECISION_LABELS[settings.precision]} again`}
-                    fontSize={1}
-                    padding={2}
-                    onClick={applyFresh}
-                  />
-                </Box>
-              </Stack>
-            </AutoTagMessage>
-          ) : null}
-        </Stack>
 
-        <Flex gap={5} wrap="wrap">
           <Stack gap={4}>
-            <Label help={TUNE_HELP.existingTags}>Existing tags</Label>
-            <Stack gap={3} paddingLeft={3} role="radiogroup" aria-label="Existing tags">
-              <Choice
-                name="existing-tags"
-                label="Re-evaluate existing tags"
-                checked={settings.existingTags === 'reevaluate'}
-                onChange={() => setSettings({existingTags: 'reevaluate'})}
-              />
-              <Choice
-                name="existing-tags"
-                label="Keep existing tags"
-                checked={settings.existingTags === 'keep'}
-                onChange={() => setSettings({existingTags: 'keep'})}
+            <Stack gap={3}>
+              <Label help={TUNE_HELP.precision}>Precision</Label>
+              <Text size={1} muted>
+                Precision sets the thresholds at which tags are considered strong matches.
+              </Text>
+            </Stack>
+            <Flex gap={6} paddingLeft={3} role="radiogroup" aria-label="Precision" wrap="wrap">
+              {PRECISIONS.map((precision) => (
+                <Choice
+                  key={precision}
+                  name="precision"
+                  label={PRECISION_LABELS[precision]}
+                  checked={settings.precision === precision}
+                  onChange={() => setSettings({precision})}
+                />
+              ))}
+            </Flex>
+            {drift ? (
+              <AutoTagMessage kind="info" title="This level would now give different thresholds">
+                <Stack gap={3}>
+                  <Text size={1} muted>
+                    {`Applying ${PRECISION_LABELS[settings.precision]} again would change ${plural(drift.tags, 'tag', 'tags')} on ${plural(drift.documents, 'document', 'documents')}.`}
+                  </Text>
+                  <Box>
+                    <Button
+                      mode="bleed"
+                      tone="primary"
+                      text={`Apply ${PRECISION_LABELS[settings.precision]} again`}
+                      fontSize={1}
+                      padding={2}
+                      onClick={applyFresh}
+                    />
+                  </Box>
+                </Stack>
+              </AutoTagMessage>
+            ) : null}
+          </Stack>
+
+          <Flex gap={5} wrap="wrap">
+            <Stack gap={4}>
+              <Label help={TUNE_HELP.existingTags}>Existing tags</Label>
+              <Stack gap={3} paddingLeft={3} role="radiogroup" aria-label="Existing tags">
+                <Choice
+                  name="existing-tags"
+                  label="Re-evaluate existing tags"
+                  checked={settings.existingTags === 'reevaluate'}
+                  onChange={() => setSettings({existingTags: 'reevaluate'})}
+                />
+                <Choice
+                  name="existing-tags"
+                  label="Keep existing tags"
+                  checked={settings.existingTags === 'keep'}
+                  onChange={() => setSettings({existingTags: 'keep'})}
+                />
+              </Stack>
+            </Stack>
+            <Stack flex={1} gap={4}>
+              <Label help={minOff ? TUNE_HELP.minOff : TUNE_HELP.min}>Min tag count</Label>
+              <Stepper
+                label="Min tag count"
+                value={settings.min}
+                lowest={0}
+                highest={settings.max}
+                disabled={minOff}
+                onChange={(min) => setSettings({min})}
               />
             </Stack>
-          </Stack>
-          <Stack flex={1} gap={4}>
-            <Label help={minOff ? TUNE_HELP.minOff : TUNE_HELP.min}>Min tag count</Label>
-            <Stepper
-              label="Min tag count"
-              value={settings.min}
-              lowest={0}
-              highest={settings.max}
-              disabled={minOff}
-              onChange={(min) => setSettings({min})}
-            />
-          </Stack>
-          <Stack flex={1} gap={4}>
-            <Label help={TUNE_HELP.max}>Max tag count</Label>
-            <Stepper
-              label="Max tag count"
-              value={settings.max}
-              lowest={1}
-              highest={MAX_TAG_COUNT}
-              onChange={(max) => setSettings({max, min: Math.min(settings.min, max)})}
-            />
-          </Stack>
-        </Flex>
+            <Stack flex={1} gap={4}>
+              <Label help={TUNE_HELP.max}>Max tag count</Label>
+              <Stepper
+                label="Max tag count"
+                value={settings.max}
+                lowest={1}
+                highest={MAX_TAG_COUNT}
+                onChange={(max) => setSettings({max, min: Math.min(settings.min, max)})}
+              />
+            </Stack>
+          </Flex>
+        </Stack>
 
         <Stack gap={5}>
           <Stack gap={3}>

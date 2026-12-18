@@ -170,6 +170,33 @@ describe('1. Match (#286)', () => {
     await waitFor(() => expect(refresh()).toBeDisabled())
   })
 
+  // Andy, 2026-12-18: the card left and came back as the plan was remade, shifting the layout.
+  it('holds the cost card in place, dimmed, while Recalibrate remakes the plan', async () => {
+    const fake = createFakeDataPort(config({runDocuments: [doc('d1'), doc('d2'), doc('d3')]}))
+    const read = fake.useReadRunDocuments()
+    const held: (() => void)[] = []
+    let gate = false
+    const readRunDocuments: typeof read = (params) =>
+      gate ? new Promise((resolve) => held.push(() => resolve(read(params)))) : read(params)
+    renderPanel({...fake, useReadRunDocuments: () => readRunDocuments})
+    await waitFor(() =>
+      expect(match().getByTestId('cost-note')).toHaveAttribute('aria-busy', 'false'),
+    )
+    gate = true
+    fireEvent.click(match().getByLabelText('Recalibrate scheme'))
+    await waitFor(() => expect(held).toHaveLength(1))
+    // Remaking the plan: the last cost stays, marked busy, and Refresh waits for the new one.
+    expect(match().getByTestId('cost-note')).toHaveAttribute('aria-busy', 'true')
+    expect(refresh()).toBeDisabled()
+    await act(async () => {
+      held.shift()?.()
+      await Promise.resolve()
+    })
+    await waitFor(() =>
+      expect(match().getByTestId('cost-note')).toHaveAttribute('aria-busy', 'false'),
+    )
+  })
+
   it('warns on the concepts tile when a concept has no definition', async () => {
     const bare = [concept('a', {definition: null}), concept('b'), concept('c')]
     renderPanel(createFakeDataPort(config({schemeConcepts: bare, records: records(bare)})))

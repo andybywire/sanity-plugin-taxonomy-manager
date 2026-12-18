@@ -45,22 +45,33 @@ export function usePrimaryOutline(): {background: CSSProperties; border: CSSProp
 export function CostNote({
   plan,
   advised = false,
+  updating = false,
   children,
 }: {
-  plan: RunPlan
+  /** `null` while the first plan is made: the card holds its place, saying so. */
+  plan: RunPlan | null
   advised?: boolean
+  /** A new plan is being made: the last cost shows, dimmed, until it's replaced (#288). */
+  updating?: boolean
   children?: ReactNode
 }) {
   const {border} = usePrimaryOutline()
-  const long = longRunText(plan.estimate)
+  const long = plan ? longRunText(plan.estimate) : null
   const style = advised
     ? {...border, backgroundColor: 'var(--card-badge-primary-bg-color)'}
     : border
   return (
-    <Card border radius={2} padding={3} style={style} data-testid="cost-note">
-      <Stack gap={3}>
-        <Text size={1} weight="medium">
-          {costText(plan)}
+    <Card
+      border
+      radius={2}
+      padding={3}
+      style={style}
+      data-testid="cost-note"
+      aria-busy={updating || plan === null}
+    >
+      <Stack gap={3} style={{opacity: updating ? 0.5 : 1, transition: 'opacity 150ms'}}>
+        <Text size={1} weight="medium" muted={plan === null}>
+          {plan ? costText(plan) : 'Working out what finding matches will cost…'}
         </Text>
         {long ? (
           <Text size={1} muted>

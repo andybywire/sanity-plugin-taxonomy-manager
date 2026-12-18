@@ -17,7 +17,8 @@ const SERIES: readonly {status: DocumentStatus; label: string; color: string | n
   {status: 'loses', label: 'Loses a tag', color: '#fa6412'},
 ]
 
-const PLOT_HEIGHT = 160
+/** Short enough that the controls and the chart share a laptop screen (Andy, 2026-12-18). */
+const PLOT_HEIGHT = 120
 const COLUMN_WIDTH = 24
 /** The surface gap between stacked segments (dataviz: 2px). */
 const GAP = 2

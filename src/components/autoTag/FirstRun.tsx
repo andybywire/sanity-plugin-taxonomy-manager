@@ -1,4 +1,4 @@
-import {Button, Flex, Stack, Text} from '@sanity/ui'
+import {Button, Flex, Stack} from '@sanity/ui'
 
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
@@ -30,14 +30,14 @@ export function FirstRun({panel}: {panel: Panel}) {
   return (
     <Stack gap={5}>
       <RunMessages problems={problems} busy={busy} state={state} failure={panel.lastFailure} />
-      {plan ? <CostNote plan={plan} /> : null}
+      {/* The card holds its place while a plan is made, so nothing below it moves (#288). */}
+      {plan ||
+      state.status === 'preparing' ||
+      (state.status === 'idle' && problems.length === 0) ? (
+        <CostNote plan={plan ?? panel.pending?.plan ?? null} updating={panel.replanning} />
+      ) : null}
       {state.status === 'refused' ? (
         <OverCap estimate={state.plan.estimate} cap={state.cap} />
-      ) : null}
-      {state.status === 'preparing' ? (
-        <Text size={1} muted>
-          Working out what finding matches will cost…
-        </Text>
       ) : null}
       <Flex justify="center">
         <Button
