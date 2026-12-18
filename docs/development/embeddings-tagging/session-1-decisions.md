@@ -85,6 +85,7 @@ own section has been updated to match.*
 | D71. The panel, piece B: 2. Tune (2026-12-18) | **Tune from stored scores while a refresh waits, leaving out what changed**; **the max capped at 8**; **the info tooltips' copy, drafted and approved**; **the drift note applies the level again**; **the chart: 0 to the max, then max+1 or more, to the dataviz rules, blue and orange validated**; **Tune's own description** |
 | D72. Two refinements from Andy's review (2026-12-18) | **The cost card holds its place, dimmed, while a plan is remade**; **2. Tune's intro and controls 32 apart, and the chart's plot 120 tall, so the controls and the chart share a laptop screen** |
 | D73. Published concepts only (2026-12-18) | **The published scheme's members, with their published text, whatever the panel's view**; **in a release's view too: its changes count once it's published**; **documents read as before**; **what's left out counted, in the Concepts tile and a confirmation before every run that leaves some, one dialog with a recalibration's** |
+| D74. The projection must name the tagged types and the concepts (2026-12-18) | **Measured on `dev`, 3 searches: its articles, left out of the projection, score 0 in both perspectives; the concepts score; the panel's `drafts` isn't the cause**; **a tagged type or the concepts left out stop a run, D19 superseded**; **a required setup line**; **the failure names the projection**; **the run holder keeps the last failure** |
 
 ## Where things stand
 
@@ -805,6 +806,10 @@ refines D1, which assumed `dev`.
 - **The import** waits for its own go-ahead.
 
 ### D19. Coverage warns, never blocks (2026-12-07)
+
+*Superseded by D74 (2026-12-18): measured on `dev`, a type the projection leaves out isn't
+embedded, and every one of its documents scores 0. A tagged type or the concepts left out of a
+projection now stop a run.*
 
 **Measured on `autotag`, with Andy's go-ahead (2 reads).** The concept-scheme document is a type
 the dataset's projection leaves out. Filtered to that one document, it scored **8.56** against
@@ -3853,6 +3858,56 @@ warning; an advised refresh confirmed, canceled and confirmed again; the note in
 recalibration's confirmation, one dialog; a first run confirmed. `pass.ts --check` (0 searches)
 read `autotag` but didn't compare tags: an article has a draft edited at 21:47 UTC, from Andy's
 eyeball check of A2, so its plan holds one edited document.
+
+### D74. The projection must name the tagged types and the concepts (2026-12-18)
+
+**Andy's second first run on `dev`'s Subjects** (published concepts only, D73) failed again: "No
+document in scope was matched…", though the setup checklist had ticked embeddings and the
+projection. The message was gone once he left the panel.
+
+**Found, reading for free:** `dev`'s projection is `{ _type == "skosConcept" => { prefLabel,
+definition, scopeNote, example } }`: it names only concepts. And every search measured before ran
+from a script in the `published` perspective, where the panel's run in its own, `drafts` in the
+default view: his two runs were the first searches the panel ever sent.
+
+**Measured, with Andy's go-ahead (3 searches, `evidence/dev-projection-probe.json`):** the plugin's
+own `forwardSearch` over the five published articles and the concept's own document.
+
+| Concept | Perspective | Its own score | The five articles |
+|---|---|---|---|
+| Sociology, no draft | `published` | 9.14 | all 0 |
+| Sociology | `drafts` | 9.14 | all 0 |
+| Modern History, drafted | `drafts` | 8.97 | all 0 |
+
+- **`dev`'s articles aren't embedded,** the one with no draft included, as Sanity's docs say of a
+  type a projection leaves out. **D19 had measured the opposite on `autotag`,** where the scheme
+  document, left out, scored by its own text, and so did D62's probes. A likely reason, not
+  measured: those documents were all written after embeddings were turned on, where `dev`'s
+  articles were last written months before. Either way it can't be relied on.
+- **The `drafts` perspective isn't the cause:** the concepts score their own text there as in
+  `published`.
+
+**Decided (Andy, 2026-12-18): the projection's coverage is required.**
+
+- **A tagged type the projection leaves out stops a run** (`types-not-projected`, naming the
+  types), **and so do the concepts** (`concepts-not-projected`, a warning before). With no
+  projection nothing is left out: every document is embedded whole. D19 is superseded.
+- **A required setup line,** "Include the tagged types and concepts in the embeddings
+  projection": Find matches stays off until it's done, its tooltip naming what's left out.
+- **The field rows say "Not embedded"** under a type a projection leaves out, and "Document
+  embedded whole" only with no projection.
+- **A run that still finds nothing to calibrate from names the projection** as well as embedding
+  lag.
+- **The run holder keeps each scheme's last failure** until its next run starts (`failures`,
+  `lastFailure`): the panel kept it in its own state, lost on leaving.
+
+**Checked:** the gate, 103 files and 1,467 tests; the Studio builds. DOM tests: a tagged type left
+out keeps Find matches off, with its message and the required line to do; a failure stays in view
+when the panel goes away and comes back.
+
+**For Andy to do on `dev`:** add `_type == "article" => { title, shortDescription, body }` to its
+projection, then wait for the articles to be embedded (usually under a minute, but the status stays
+`ready` meanwhile, D62).
 
 ## 4. A short plan of pieces after the first
 

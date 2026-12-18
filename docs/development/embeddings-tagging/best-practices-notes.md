@@ -36,15 +36,17 @@ AutoTag's results than any setting.
   - *Why:* with no projection, every document is embedded whole: system fields, references, tag
     fields and all, which weakens matches (`no-projection`). AutoTag refuses a projection that
     isn't one object projection rather than build a query around it.
-- **Name every document type AutoTag tags.**
-  - *Why:* Sanity's docs say a type the projection leaves out isn't embedded. **Measured (D19):**
-    it is, whole, so it still matches, more weakly (`unprojected`). AutoTag reads such documents
-    again, whole, to notice edits to them (D61), which costs a run one more ordinary query.
+- **Name every document type AutoTag tags. AutoTag won't run without it.**
+  - *Why:* Sanity's docs say a type the projection leaves out isn't embedded. **Measured on `dev`
+    (D74):** its articles, left out, scored 0 against every concept, so a first run had nothing to
+    calibrate from. D19 had measured the opposite on `autotag`, where a left-out type was scored
+    by its own text, perhaps because those documents were written after embeddings were turned
+    on; it can't be relied on. Since D74 a tagged type left out stops a run (`types-not-projected`).
 - **Name the concepts, with exactly their text fields:** `prefLabel`, `definition`, `scopeNote`,
   `example`.
   - *Why:* each concept's query is its label, definition, scope note and example, in that order,
-    and its own document's score against that query anchors every score of it (`./scale`). A
-    concept embedded whole anchors poorly (`concepts-not-projected`).
+    and its own document's score against that query anchors every score of it (`./scale`).
+    Concepts left out stop a run (`concepts-not-projected`, D74), for the same reason as a type.
 - **Keep tag fields out of the projection.**
   - *Check:* no field AutoTag writes appears in what the projection outputs for its type, under
     its own name or folded into another field, as in `"text": … + themes[]->prefLabel`.
@@ -60,8 +62,8 @@ AutoTag's results than any setting.
     every document of the changed types look edited. Changing it for many types at once can cost
     a full pass: one search per concept.
 - **Open question:** AutoTag's own records (`skosConceptAutoTag`, `skosConceptSchemeAutoTag`)
-  may be embedded whole by the same fallback as any type the projection leaves out (D19). They
-  never touch AutoTag's results, which are always filtered by type or id, but an unfiltered
+  may be embedded whole by the fallback D19 saw on `autotag`, which `dev` doesn't show (D74).
+  They never touch AutoTag's results, which are always filtered by type or id, but an unfiltered
   semantic search elsewhere could meet them.
 
 ## Concepts and schemes

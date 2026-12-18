@@ -48,9 +48,10 @@ The severities are first guesses, for Andy to settle.
 | `embeddings-updating` | Caution | Inline | In the panel |
 | `embeddings-error` | Error | Inline | In the panel |
 | `no-fields` | Caution | Inline | In the panel |
+| `types-not-projected` | Error | Inline | In the panel |
 | `settings-unknown` | Caution | Inline | In the panel, as a setup tooltip |
 | `no-projection` | Caution | Inline | In the panel, as a setup tooltip |
-| `concepts-not-projected` | Caution | Inline | In the panel, Concepts tile |
+| `concepts-not-projected` | Error | Inline | In the panel, Concepts tile |
 | `concepts-coverage-unknown` | Caution | Inline | In the panel, Concepts tile |
 | `unprojected` (a type) | Caution | Inline, then tooltip | In the panel |
 | `unknown` (a type's coverage) | Notice | Tooltip | Engine only |
@@ -136,6 +137,20 @@ Raised by `readinessReport` (`core/autoTag/readiness`) as `problems`. Any one st
 - **Purpose:** Searches against a broken index fail or mislead.
 - **Status:** In the panel, in Getting Started before the first run (#285), with a caution's look.
 
+### `types-not-projected` · Error · Inline
+
+- **Title:** {Article} isn’t embedded, or {Article and Post} aren’t embedded
+- **Text:** The dataset’s embeddings projection leaves out {Article}, so its documents aren’t
+  embedded and AutoTag can’t match them. Add it to the projection, with the fields that carry its
+  text.
+- **Purpose:** D74: measured on `dev`, a type the projection leaves out isn't embedded, as
+  Sanity's docs say, and every one of its documents scores 0. A first run then has nothing to
+  calibrate from. It stops a run, where D19 had it only warn. With no projection, nothing is
+  left out: every document is embedded whole.
+- **Status:** In the panel, with a caution's look; the same text in the setup checklist's
+  required line, "Include the tagged types and concepts in the embeddings projection". The
+  field rows say "Not embedded" under the type.
+
 ### `no-fields` · Caution · Inline
 
 - **Title:** none
@@ -169,13 +184,14 @@ Raised by `readinessReport` as `warnings`. A run goes on.
 - **Status:** In the panel as the setup checklist's tooltip on "Add embeddings projections"
   (#285). Not inline yet.
 
-### `concepts-not-projected` · Caution · Inline
+### `concepts-not-projected` · Error · Inline
 
-- **Title:** Concepts are embedded whole
-- **Text:** The projection leaves out concepts, so each is embedded whole rather than from its
-  label, definition, scope note and example. Every match is measured against a concept's own
-  document, so add concepts to the projection.
-- **Purpose:** A concept's own document anchors every score (D19, `./scale`).
+- **Title:** Concepts aren’t embedded
+- **Text:** The dataset’s embeddings projection leaves out concepts, so they aren’t embedded and
+  AutoTag can’t measure a match against them. Add skosConcept to the projection, with its
+  prefLabel, definition, scopeNote and example.
+- **Purpose:** A concept's own document anchors every score (`./scale`). Left out of the
+  projection it isn't embedded (D74), so it stops a run, where D19 had it only warn.
 - **Status:** In the panel, in the Concepts tile's tooltip (#286), with its warning icon.
 
 ### `concepts-coverage-unknown` · Caution · Inline
@@ -187,11 +203,13 @@ Raised by `readinessReport` as `warnings`. A run goes on.
 
 ### `unprojected` (a type) · Caution · Inline, then tooltip
 
-- **Title:** Document embedded whole
-- **Text:** “{type}” is not in the embeddings projection, so it is embedded whole. Expect weaker
-  matches.
-- **Purpose:** D19: a type the projection leaves out is still embedded, whole, against Sanity's
-  docs. Warn, never block.
+- **With a projection that leaves the type out,** title: Not embedded. Text: “{type}” isn’t in
+  the embeddings projection, so its documents aren’t embedded and can’t be matched. Add it to
+  the projection. A run stops on it (`types-not-projected`, D74).
+- **With no projection,** title: Document embedded whole. Text: With no embeddings projection,
+  “{type}” is embedded whole. Expect weaker matches.
+- **Purpose:** D19 found a left-out type embedded whole on `autotag`, and only warned; D74 measured
+  on `dev` that it isn't embedded, as Sanity's docs say.
 - **Status:** In the panel (`SelectDocuments`). D46 moves it to a tooltip on the type.
 
 ### `unknown` (a type's coverage) · Notice · Tooltip
@@ -385,12 +403,12 @@ None stops a run.
 - **Text:** the error's own message. A first pass with nothing to calibrate from says why
   (`UnmatchedRunError`): "None of the scheme’s concepts matched its own text, so AutoTag can’t
   calibrate. Their documents may not be in the embeddings index yet: wait for embeddings, then
-  find matches again." or "No document in scope was matched, so AutoTag can’t calibrate. The
-  documents may not be in the embeddings index yet: wait for embeddings, then find matches
-  again."
+  find matches again." or "No document in scope was matched, so AutoTag can’t calibrate. Their
+  types may be left out of the dataset’s embeddings projection, or the documents not embedded
+  yet: check the projection, or wait for embeddings, then find matches again."
 - **Purpose:** #287: a run that failed after searching said only "AutoTag run failed" in a toast,
   and the panel planned again at once, losing the reason. It stays in view until the next run
-  starts, beside the toast.
+  starts, beside the toast: since D74 the run holder keeps it, so it survives leaving the panel.
 - **Status:** In the panel, in Getting Started and 1. Match.
 
 ### Couldn't work out this run · Caution · Inline
