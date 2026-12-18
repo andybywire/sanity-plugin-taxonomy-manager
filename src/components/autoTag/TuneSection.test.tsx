@@ -1,0 +1,262 @@
+import {fireEvent, render, screen, waitFor, within} from '@testing-library/react'
+import {describe, expect, it, vi} from 'vitest'
+
+import type {AutoTagConfig} from '../../core/autoTag/config'
+import {withFilterOptions} from '../../core/autoTag/fieldOptions'
+import {conceptFingerprint} from '../../core/autoTag/fingerprint'
+import {
+  emptyConceptRecord,
+  emptySchemeRecord,
+  withScores,
+  type SchemeRecord,
+} from '../../core/autoTag/records'
+import type {RunConcept, RunDocument} from '../../core/autoTag/run'
+import {DEFAULT_SELECTION_RULES} from '../../core/autoTag/selection'
+import {DEFAULT_SELECTION_SETTINGS} from '../../core/autoTag/settings'
+import type {TaxonomyDataPort} from '../../core/ports'
+import {TaxonomyPortProvider} from '../../seams/TaxonomyPortContext'
+import {createFakeDataPort, type FakeDataPortConfig} from '../../test/FakeDataPort'
+import {UiProviders} from '../../test/renderWithUi'
+import {SchemeRunProvider} from '../SchemeRunProvider'
+
+/** Studio's compiled schema. */
+const mocks = vi.hoisted(() => ({types: {} as Record<string, unknown>}))
+vi.mock('sanity', () => ({
+  useSchema: () => ({
+    getTypeNames: () => Object.keys(mocks.types),
+    get: (name: string) => mocks.types[name],
+  }),
+}))
+
+import {AutoTagPanel} from './AutoTagPanel'
+import {buckets} from './TagsPerDocumentChart'
+
+const filter = withFilterOptions((props: unknown) => props, {
+  schemeId: 'sch1',
+  branchId: null,
+  autoTag: {contentFields: ['body']},
+})
+const SCHEMA = {
+  article: {
+    name: 'article',
+    title: 'Article',
+    jsonType: 'object',
+    type: {name: 'document'},
+    fields: [
+      {
+        name: 'themes',
+        type: {name: 'array', title: 'Themes', jsonType: 'array', of: [{options: {filter}}]},
+      },
+    ],
+  },
+}
+
+const concept = (id: string): RunConcept => ({
+  id,
+  prefLabel: id.toUpperCase(),
+  definition: `${id} defined.`,
+  example: `${id}, for example.`,
+  top: false,
+  hasNarrower: false,
+  broader: [],
+})
+const doc = (id: string): RunDocument => ({
+  id,
+  type: 'article',
+  fingerprint: `fp-${id}`,
+  chunks: [`${id} text.`],
+  fields: [{field: 'themes', existing: [], limit: null}],
+})
+const CONCEPTS = ['a', 'b', 'c', 'e', 'f'].map(concept)
+const DOCS = ['d1', 'd2', 'd3', 'd4'].map(doc)
+const raw = (c: number, d: number) => 5.4 + ((c * 7 + d * 3) % 11) * 0.3
+
+const CALIBRATION = {
+  floor: 5,
+  mins: [0.3, 0.45],
+  shares: [0.2, 0.08],
+  pairs: 20,
+  documents: 4,
+  concepts: 5,
+  thin: true,
+  at: '2026-12-07T15:00:00Z',
+}
+
+/** Records current for every document: a scheme past its first run, with nothing changed. */
+const records = (matching: SchemeRecord['matching'] = null) => ({
+  concepts: CONCEPTS.map((c, ci) =>
+    withScores(emptyConceptRecord(c.id), {
+      scheme: 'scheme',
+      queryFingerprint: conceptFingerprint(c),
+      self: 9,
+      scoredAt: 't0',
+      scores: DOCS.map((d, di) => ({
+        doc: d.id,
+        raw: raw(ci, di),
+        docFingerprint: d.fingerprint,
+        kept: true,
+      })),
+    }),
+  ),
+  schemes: [{...emptySchemeRecord('scheme'), calibration: CALIBRATION, matching}],
+})
+
+const AUTO_TAG: AutoTagConfig = {enabled: true, rules: DEFAULT_SELECTION_RULES, searchCap: 100}
+
+const config = (over: FakeDataPortConfig = {}): FakeDataPortConfig => ({
+  embeddingsSettings: {
+    enabled: true,
+    projection: '{ _type == "article" => { body } }',
+    status: 'ready',
+  },
+  coverage: {article: 'projected', skosConcept: 'projected'},
+  schemeConcepts: CONCEPTS,
+  runDocuments: DOCS,
+  documentCounts: {article: DOCS.length},
+  records: records(),
+  gettingStartedDismissed: true,
+  ...over,
+})
+
+function renderPanel(port: TaxonomyDataPort) {
+  mocks.types = SCHEMA
+  return render(
+    <UiProviders>
+      <TaxonomyPortProvider port={port}>
+        <SchemeRunProvider autoTag={AUTO_TAG}>
+          <AutoTagPanel scheme="scheme" schemeId="sch1" perspective={undefined} debounceMs={0} />
+        </SchemeRunProvider>
+      </TaxonomyPortProvider>
+    </UiProviders>,
+  )
+}
+
+const tune = () => within(screen.getByTestId('tune'))
+const radio = (name: string) => tune().getByLabelText(name) as HTMLInputElement
+const stepperValue = (label: string) =>
+  within(tune().getByRole('group', {name: label})).getByText(/^\d+$/).textContent
+const more = (label: string) => tune().getByRole('button', {name: `More: ${label}`})
+const fewer = (label: string) => tune().getByRole('button', {name: `Fewer: ${label}`})
+
+describe('2. Tune (#288)', () => {
+  it('opens on D46’s defaults, and counts what they select', async () => {
+    renderPanel(createFakeDataPort(config()))
+    await waitFor(() => expect(screen.getByTestId('tune')).toBeInTheDocument())
+    expect(radio('Strict').checked).toBe(true)
+    expect(radio('Re-evaluate existing tags').checked).toBe(true)
+    expect(stepperValue('Min tag count')).toBe('1')
+    expect(stepperValue('Max tag count')).toBe('4')
+    expect((tune().getByLabelText('Matches to stage') as HTMLSelectElement).value).toBe(
+      'every-field',
+    )
+    // Four documents, each in one of the chart's columns, in its table.
+    const rows = within(screen.getByTestId('tags-per-document')).getAllByRole('row').slice(1)
+    const counted = rows.reduce(
+      (sum, row) =>
+        sum +
+        within(row)
+          .getAllByRole('cell')
+          .reduce((n, cell) => n + Number(cell.textContent), 0),
+      0,
+    )
+    expect(counted).toBe(4)
+  })
+
+  it('caps the max at 8, keeps the min within it, and turns the min off unless All matches', async () => {
+    renderPanel(createFakeDataPort(config()))
+    await waitFor(() => expect(screen.getByTestId('tune')).toBeInTheDocument())
+    for (let i = 0; i < 6; i++) fireEvent.click(more('Max tag count'))
+    expect(stepperValue('Max tag count')).toBe('8')
+    expect(more('Max tag count')).toBeDisabled()
+    for (let i = 0; i < 8; i++) fireEvent.click(fewer('Max tag count'))
+    expect(stepperValue('Max tag count')).toBe('1')
+    expect(fewer('Max tag count')).toBeDisabled()
+    expect(more('Min tag count')).toBeDisabled()
+    fireEvent.change(tune().getByLabelText('Matches to stage'), {target: {value: 'strong'}})
+    expect(fewer('Min tag count')).toBeDisabled()
+    expect(more('Min tag count')).toBeDisabled()
+  })
+
+  it('resets to D46’s defaults', async () => {
+    renderPanel(createFakeDataPort(config()))
+    await waitFor(() => expect(screen.getByTestId('tune')).toBeInTheDocument())
+    fireEvent.click(radio('Permissive'))
+    fireEvent.click(radio('Keep existing tags'))
+    fireEvent.click(more('Max tag count'))
+    expect(radio('Permissive').checked).toBe(true)
+    fireEvent.click(tune().getByRole('button', {name: 'Reset to default'}))
+    expect(radio('Strict').checked).toBe(true)
+    expect(radio('Re-evaluate existing tags').checked).toBe(true)
+    expect(stepperValue('Max tag count')).toBe(String(DEFAULT_SELECTION_SETTINGS.max))
+  })
+
+  it('opens on the settings last staged under (D51)', async () => {
+    const matching: SchemeRecord['matching'] = {
+      settings: {
+        precision: 'rigorous',
+        existingTags: 'keep',
+        matches: 'every-field',
+        min: 2,
+        max: 6,
+      },
+      thresholds: {strong: 0.6, good: 0.51},
+      at: 't0',
+    }
+    renderPanel(createFakeDataPort(config({records: records(matching)})))
+    await waitFor(() => expect(screen.getByTestId('tune')).toBeInTheDocument())
+    expect(radio('Rigorous').checked).toBe(true)
+    expect(radio('Keep existing tags').checked).toBe(true)
+    expect(stepperValue('Max tag count')).toBe('6')
+    expect(stepperValue('Min tag count')).toBe('2')
+  })
+
+  it('tunes from what’s stored while a refresh waits, leaving out what changed', async () => {
+    renderPanel(createFakeDataPort(config({runDocuments: [...DOCS, doc('d5')]})))
+    await waitFor(() => expect(screen.getByTestId('match')).toBeInTheDocument())
+    // The refresh is advised, and Tune shows meanwhile, from the four stored documents.
+    await waitFor(() =>
+      expect(within(screen.getByTestId('match')).getByTestId('cost-note')).toBeInTheDocument(),
+    )
+    const rows = within(screen.getByTestId('tags-per-document')).getAllByRole('row').slice(1)
+    const counted = rows.reduce(
+      (sum, row) =>
+        sum +
+        within(row)
+          .getAllByRole('cell')
+          .reduce((n, cell) => n + Number(cell.textContent), 0),
+      0,
+    )
+    expect(counted).toBe(4)
+  })
+
+  it('says when the held level would now give different thresholds, and applies it again', async () => {
+    // Held thresholds far stricter than the level's fresh ones: re-applying would add tags.
+    const matching: SchemeRecord['matching'] = {
+      settings: {...DEFAULT_SELECTION_SETTINGS, matches: 'strong-and-good'},
+      thresholds: {strong: 0.99, good: 0.98},
+      at: 't0',
+    }
+    renderPanel(createFakeDataPort(config({records: records(matching)})))
+    expect(
+      await screen.findByText('This level would now give different thresholds'),
+    ).toBeInTheDocument()
+    fireEvent.click(tune().getByRole('button', {name: 'Apply Strict again'}))
+    await waitFor(() =>
+      expect(
+        screen.queryByText('This level would now give different thresholds'),
+      ).not.toBeInTheDocument(),
+    )
+  })
+})
+
+describe('buckets', () => {
+  it('counts 0 to the max, then more than the max in one column', () => {
+    const counts = (unchanged: number, gains = 0, loses = 0) => ({unchanged, gains, loses})
+    const columns = buckets(
+      [counts(1), counts(0, 2), counts(3, 0, 1), counts(0), counts(1), counts(0, 1)],
+      3,
+    )
+    expect(columns.map((c) => c.label)).toEqual(['0', '1', '2', '3', '4+'])
+    expect(columns[4].counts).toEqual({unchanged: 1, gains: 1, loses: 0})
+  })
+})

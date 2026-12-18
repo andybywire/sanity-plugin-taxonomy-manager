@@ -290,13 +290,7 @@ export function planRun(input: RunInput): RunPlan {
   const groups = forwardGroupCount(input.documents.length)
   const fullCost = ids.length * groups
 
-  // Each candidate's record, found and its query fingerprinted once.
-  const known = candidates.map((concept) => {
-    const record = input.records.find((r) => r.concept === concept.id) ?? null
-    const fingerprint = conceptFingerprint(concept)
-    const current = record !== null && isCurrentFor(record, fingerprint, input.scheme)
-    return {concept, record: current ? record : null, previous: record, fingerprint}
-  })
+  const known = knownRecords(input, candidates)
   const changes = runChanges(input, known, fingerprints)
 
   if (!input.calibration || input.recalibrate) {
@@ -313,16 +307,7 @@ export function planRun(input: RunInput): RunPlan {
     }
   }
 
-  const scored = new Set<string>()
-  const staleConcepts: string[] = []
-  for (const {concept, record} of known) {
-    if (!record) {
-      staleConcepts.push(concept.id)
-      continue
-    }
-    for (const entry of currentScores(record, input.scheme, fingerprints)) scored.add(entry.doc)
-  }
-  const staleDocuments = input.documents.filter((d) => !scored.has(d.id))
+  const {staleConcepts, staleDocuments} = staleness(input, known, fingerprints)
   const stale = new Set(staleConcepts)
   const others = ids.filter((id) => !stale.has(id))
   const inPlay = new Set(others)
@@ -389,6 +374,72 @@ export function planRun(input: RunInput): RunPlan {
     overCap: estimate > input.cap,
     changes,
   }
+}
+
+/** Each candidate's record, found and its query fingerprinted once; `record` only if current. */
+function knownRecords(input: RunInput, candidates: readonly RunConcept[]) {
+  return candidates.map((concept) => {
+    const record = input.records.find((r) => r.concept === concept.id) ?? null
+    const fingerprint = conceptFingerprint(concept)
+    const current = record !== null && isCurrentFor(record, fingerprint, input.scheme)
+    return {concept, record: current ? record : null, previous: record, fingerprint}
+  })
+}
+
+/**
+ * What a refresh would score: the candidates with no record current for the
+ * scheme, and the documents no current record keeps under their fingerprint.
+ */
+function staleness(
+  input: RunInput,
+  known: ReturnType<typeof knownRecords>,
+  fingerprints: ReadonlyMap<string, string>,
+): {staleConcepts: string[]; staleDocuments: RunDocument[]} {
+  const scored = new Set<string>()
+  const staleConcepts: string[] = []
+  for (const {concept, record} of known) {
+    if (!record) {
+      staleConcepts.push(concept.id)
+      continue
+    }
+    for (const entry of currentScores(record, input.scheme, fingerprints)) scored.add(entry.doc)
+  }
+  return {staleConcepts, staleDocuments: input.documents.filter((d) => !scored.has(d.id))}
+}
+
+/**
+ * #### Stored Outcome
+ * What's stored, as it stands, to select from with no search (#288): the
+ * outcome a rebuild from the records alone assembles, while a refresh is
+ * pending. What a refresh would score is left out: concepts with no record
+ * current for the scheme, which aren't listed as skipped, since nothing says
+ * they aren't embedded; and documents no current record keeps, which can't be
+ * tagged until they're scored (D46). It writes nothing.
+ *
+ * @returns `null` before a first run, with no calibration to anchor on
+ */
+export function storedOutcome(input: RunInput & {now: string}): RunOutcome | null {
+  if (!input.calibration) return null
+  const candidates = candidatesOf(input)
+  const fingerprints = new Map(input.documents.map((d) => [d.id, d.fingerprint]))
+  const known = knownRecords(input, candidates)
+  const {staleConcepts, staleDocuments} = staleness(input, known, fingerprints)
+  const stale = new Set(staleDocuments.map((d) => d.id))
+  const current = {...input, documents: input.documents.filter((d) => !stale.has(d.id))}
+  const plan: RunPlan = {
+    mode: 'incremental',
+    calibrate: false,
+    candidates: candidates.map((c) => c.id),
+    staleConcepts,
+    staleDocuments: [],
+    documentPath: null,
+    estimate: 0,
+    overCap: false,
+    changes: runChanges(current, known, fingerprints),
+  }
+  const outcome = assembleRun(current, plan, {forward: new Map()})
+  const waiting = new Set(staleConcepts)
+  return {...outcome, skipped: outcome.skipped.filter((c) => !waiting.has(c))}
 }
 
 /** What changed since the records were written: see {@link RunChanges}. */

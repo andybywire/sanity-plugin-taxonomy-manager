@@ -86,6 +86,24 @@ export type SelectionSettings = {
 }
 
 /**
+ * The most the panel's max tag count goes to (#288): D46 left 6 or 8 open, and
+ * Andy chose 8. The engine takes up to `RETAINED_PER_DOCUMENT`, 12.
+ */
+export const MAX_TAG_COUNT = 8
+
+/**
+ * #### Panel Settings
+ * Settings as the panel's controls can hold them (#288): the max between 1 and
+ * {@link MAX_TAG_COUNT}, the min between 0 and the max. Held settings from
+ * before the cap are brought within it.
+ */
+export function panelSettings(settings: Readonly<SelectionSettings>): SelectionSettings {
+  const max = Math.min(MAX_TAG_COUNT, Math.max(1, Math.round(settings.max)))
+  const min = Math.min(max, Math.max(0, Math.round(settings.min)))
+  return {...settings, max, min}
+}
+
+/**
  * D46's defaults, which "Reset to default" restores: Strict, re-evaluate, all
  * matches, min 1, max 4.
  */

@@ -15,6 +15,7 @@ import {
   searchRounds,
   selectRun,
   shortlistSearches,
+  storedOutcome,
   type RoundsSave,
   type RunConcept,
   type SearchRound,
@@ -809,6 +810,52 @@ describe('scores of 0', () => {
 
   it('takes a self-match of 0 as none, so its concept is skipped', () => {
     expect(assemble(input({documents}), forward(0)).skipped).toContain('c')
+  })
+})
+
+// #288: while a refresh is pending, the panel tunes from what's stored, for free.
+describe('storedOutcome', () => {
+  const stored = (over: Partial<RunInput> = {}) => storedOutcome({...input(over), now: 't1'})
+
+  it('is nothing before a first run, with no calibration to anchor on', () => {
+    expect(stored()).toBeNull()
+  })
+
+  it('assembles every field from stored scores alone, writing nothing', () => {
+    const outcome = stored({calibration: HELD, records: currentRecords()})
+    expect(outcome?.mutations).toEqual([])
+    expect([...(outcome?.fields.keys() ?? [])]).toEqual(['d1', 'd2'])
+    expect(
+      outcome?.fields
+        .get('d1')
+        ?.get('topics')
+        ?.candidates.map((c) => c.concept),
+    ).toEqual(['a', 'b', 'c'])
+  })
+
+  it('leaves out a document a refresh would score, rather than counting it unscored', () => {
+    const outcome = stored({
+      calibration: HELD,
+      records: currentRecords(),
+      documents: [doc('d1'), doc('d2', {fingerprint: 'edited'}), doc('d3')],
+    })
+    expect([...(outcome?.fields.keys() ?? [])]).toEqual(['d1'])
+    expect(outcome?.unscored).toEqual([])
+  })
+
+  it('leaves out a concept whose text changed, without listing it as skipped', () => {
+    const outcome = stored({
+      calibration: HELD,
+      records: currentRecords(),
+      concepts: [A, {...B, definition: 'B, defined anew.'}, C],
+    })
+    expect(
+      outcome?.fields
+        .get('d1')
+        ?.get('topics')
+        ?.candidates.map((c) => c.concept),
+    ).toEqual(['a', 'c'])
+    expect(outcome?.skipped).toEqual([])
   })
 })
 

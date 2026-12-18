@@ -32,6 +32,7 @@ import {
   roundsWrite,
   SAVE_EVERY_SEARCHES,
   searchRounds,
+  storedOutcome,
   type FieldRef,
   type RunInput,
   type RunOutcome,
@@ -158,6 +159,13 @@ type Finished = {
 }
 
 /**
+ * What a plan waiting to search holds besides itself (#288): what's stored,
+ * assembled for free, so the panel can tune from it while a refresh is
+ * pending. `null` before a first run.
+ */
+type Pending = {stored: {outcome: RunOutcome; rules: AutoTagRules} | null}
+
+/**
  * Where a scheme run stands. `spent` counts every search sent, a failed one
  * included, since it may have been billed.
  */
@@ -165,9 +173,9 @@ export type SchemeRunState =
   | {status: 'idle'}
   | {status: 'preparing'}
   /** Planned, within the cap: the estimate is the most it can spend. */
-  | {status: 'ready'; plan: RunPlan}
+  | ({status: 'ready'; plan: RunPlan} & Pending)
   /** Planned, over the cap: it won't start (D22). */
-  | {status: 'refused'; plan: RunPlan; cap: number}
+  | ({status: 'refused'; plan: RunPlan; cap: number} & Pending)
   | {status: 'running'; plan: RunPlan; progress: DriveProgress}
   /**
    * Finished. `applied` is the last time it was applied, or `null`; it can be
@@ -455,12 +463,20 @@ export function SchemeRunProvider({
           return
         }
         prepared.current.set(scheme, {perspective, input, plan, specs: choices.specs})
+        // What's stored, to tune from while the refresh waits (#288): free, and never in the way.
+        let stored: Pending['stored'] = null
+        try {
+          const outcome = storedOutcome({...input, now: new Date().toISOString()})
+          stored = outcome ? {outcome, rules: input.rules} : null
+        } catch {
+          stored = null
+        }
         update({
           scheme,
           perspective,
           state: plan.overCap
-            ? {status: 'refused', plan, cap: config.searchCap}
-            : {status: 'ready', plan},
+            ? {status: 'refused', plan, cap: config.searchCap, stored}
+            : {status: 'ready', plan, stored},
         })
       } catch (error) {
         if (newest()) {
