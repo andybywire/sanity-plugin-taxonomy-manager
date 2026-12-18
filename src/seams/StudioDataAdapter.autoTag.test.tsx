@@ -359,7 +359,7 @@ describe('StudioDataAdapter — staging to a release (D7, D27)', () => {
     expect(outcome).toEqual({
       staged: ['d2'],
       failed: [],
-      skipped: [{document: 'd1', fields: ['themes']}],
+      skipped: [{document: 'd1', fields: ['themes'], reason: 'read-only'}],
     })
   })
 
@@ -374,6 +374,97 @@ describe('StudioDataAdapter — staging to a release (D7, D27)', () => {
     ).rejects.toThrow('Forbidden')
     expect(sent()).toHaveLength(1)
     expect(mocks.client.fetch).not.toHaveBeenCalled()
+  })
+})
+
+// #271, D53: where releases aren't available, each document's draft is edited.
+describe('StudioDataAdapter — staging to drafts', () => {
+  const article = {
+    documentType: 'article',
+    field: 'themes',
+    kind: 'array' as const,
+    limit: 6,
+    contentFields: ['body'],
+  }
+  const changes = [
+    {document: 'd1', fields: [{field: 'themes', add: ['c3'], remove: ['c1']}]},
+    {document: 'd2', fields: [{field: 'themes', add: ['c3'], remove: []}]},
+  ]
+  const seeds = [
+    {
+      _id: 'drafts.d1',
+      _rev: 'r1',
+      _type: 'article',
+      themes: [{_type: 'reference', _ref: 'c1', _key: 'k1'}],
+    },
+    {_id: 'd1', _rev: 'p1', _type: 'article', themes: []},
+    {_id: 'd2', _rev: 'r2', _type: 'article', themes: []},
+  ]
+  const sent = () =>
+    mocks.client.request.mock.calls.map(
+      ([req]) =>
+        (req as {body: {actions: {actionType: string; draftId?: string; patch?: unknown}[]}}).body
+          .actions,
+    )
+
+  it("edits each document's draft in a request of its own, from its draft or published fields", async () => {
+    mocks.client.fetch.mockResolvedValueOnce(seeds).mockResolvedValueOnce(['c3'])
+    mocks.client.request.mockResolvedValue({})
+    const progress: [number, number][] = []
+    const {result} = renderHook(() => studioDataAdapter.useStageToDrafts())
+    const outcome = await result.current({
+      changes,
+      specs: [article],
+      onProgress: (done, total) => progress.push([done, total]),
+    })
+
+    expect(mocks.client.fetch.mock.calls[0][1]).toEqual({
+      ids: ['d1', 'drafts.d1', 'd2', 'drafts.d2'],
+    })
+    expect(mocks.client.fetch.mock.calls[0][2]).toEqual({perspective: 'raw'})
+    expect(sent().map((actions) => actions.map((a) => [a.actionType, a.draftId]))).toEqual([
+      [['sanity.action.document.edit', 'drafts.d1']],
+      [['sanity.action.document.edit', 'drafts.d2']],
+    ])
+    // d1's draft held c1, which goes; d2 had no draft, so its published fields are the start.
+    const [[d1]] = sent()
+    expect(d1.patch).toEqual({
+      set: {themes: [expect.objectContaining({_ref: 'c3', _weak: false})]},
+    })
+    expect(outcome).toEqual({staged: ['d1', 'd2'], failed: [], skipped: []})
+    expect(progress).toEqual([
+      [1, 2],
+      [2, 2],
+    ])
+  })
+
+  it('skips a document whose type publishes on edit, saying why, and sends nothing for it', async () => {
+    const note = {...article, documentType: 'note', liveEdit: true as const}
+    mocks.client.fetch
+      .mockResolvedValueOnce([{_id: 'd1', _rev: 'p1', _type: 'note', themes: []}, seeds[2]])
+      .mockResolvedValueOnce(['c3'])
+    mocks.client.request.mockResolvedValue({})
+    const {result} = renderHook(() => studioDataAdapter.useStageToDrafts())
+    const outcome = await result.current({changes, specs: [article, note]})
+
+    expect(sent()).toHaveLength(1)
+    expect(outcome).toEqual({
+      staged: ['d2'],
+      failed: [],
+      skipped: [{document: 'd1', fields: ['themes'], reason: 'live-edit'}],
+    })
+  })
+
+  it('keeps going past a document that fails, and names one that no longer exists', async () => {
+    mocks.client.fetch.mockResolvedValueOnce([seeds[2]]).mockResolvedValueOnce(['c3'])
+    const error = new Error('Forbidden')
+    mocks.client.request.mockRejectedValueOnce(error)
+    const {result} = renderHook(() => studioDataAdapter.useStageToDrafts())
+    const outcome = await result.current({changes, specs: [article]})
+
+    expect(outcome.staged).toEqual([])
+    expect(outcome.failed.map((f) => f.document)).toEqual(['d1', 'd2'])
+    expect(outcome.failed[1].error).toBe(error)
   })
 })
 

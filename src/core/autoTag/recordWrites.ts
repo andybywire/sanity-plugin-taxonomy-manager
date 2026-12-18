@@ -189,6 +189,22 @@ export function stagedWrite(
   ]
 }
 
+/**
+ * #### Matching Write
+ * The matching settings and thresholds staged under, held without a release:
+ * where releases aren't available, staging goes to drafts (#271).
+ */
+export function matchingWrite(
+  scheme: string,
+  matching: HeldMatching,
+  at: string,
+): RecordMutation[] {
+  return [
+    {createIfNotExists: emptySchemeRecord(scheme)},
+    {patch: {id: recordId(scheme), set: {matching: {...matching, at}}}},
+  ]
+}
+
 /** #### Staged Clear: no release recorded, once it's cleared or was never created. */
 export function stagedClear(scheme: string): RecordMutation[] {
   return [

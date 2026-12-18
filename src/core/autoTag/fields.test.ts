@@ -87,6 +87,15 @@ describe('schemeFields', () => {
     ])
   })
 
+  // #271: a draft can't hold a change to a type that publishes on edit.
+  it('marks the fields of a document type that publishes on edit, and no others', () => {
+    const live = {...documentType('note', [arrayField('themes')]), liveEdit: true}
+    const plain = documentType('article', [arrayField('themes')])
+    const [note, article] = schemeFields([live, plain], 'sch1')
+    expect(note.liveEdit).toBe(true)
+    expect(article).not.toHaveProperty('liveEdit')
+  })
+
   it('leaves out fields bound to another scheme, and filters the helpers did not make', () => {
     const plain = {
       name: 'plain',

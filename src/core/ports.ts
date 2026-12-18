@@ -102,6 +102,12 @@ export interface TaxonomyDataPort {
    */
   useStageToRelease(): (params: StageToReleaseParams) => Promise<StageResult>
   /**
+   * Stage a run's changes to each document's draft, where releases aren't
+   * available (#271, D53): one request per document, skipping read-only
+   * fields (D35) and types that publish on edit.
+   */
+  useStageToDrafts(): (params: StageToDraftsParams) => Promise<StageResult>
+  /**
    * A release's document, read once under `raw` (`core/autoTag/staged`, D36):
    * its state and metadata, or `null` when it's gone. The scheme panel checks
    * the release it staged into with it.
@@ -321,16 +327,33 @@ export type StageToReleaseParams = {
   onProgress?: (done: number, total: number) => void
 }
 
+/** What staging to drafts takes (#271): the changes, and the fields' specs. */
+export type StageToDraftsParams = {
+  /** What applying the chosen outcome changes, per document (`tagChanges`). */
+  changes: readonly DocumentChange[]
+  /** The fields being tagged, for their kinds, `readOnly` checks and `liveEdit`. */
+  specs: readonly RunFieldSpec[]
+  /** After each document, staged or not. */
+  onProgress?: (done: number, total: number) => void
+}
+
 /**
- * Which documents were staged, which failed, with why, and the fields skipped
- * because the current user can't edit them (D35). A document can be staged and
- * have a field skipped; one whose every changed field was skipped isn't staged.
- * `error` is the first error a `readOnly` function threw.
+ * Which documents were staged, which failed, with why, and the fields skipped,
+ * with why: `read-only`, the current user can't edit them (D35), or
+ * `live-edit`, their type publishes on edit, so a draft can't hold them
+ * (#271). A document can be staged and have a field skipped; one whose every
+ * changed field was skipped isn't staged. `error` is the first error a
+ * `readOnly` function threw.
  */
 export type StageResult = {
   staged: string[]
   failed: {document: string; error: unknown}[]
-  skipped: {document: string; fields: string[]; error?: unknown}[]
+  skipped: {
+    document: string
+    fields: string[]
+    reason: 'read-only' | 'live-edit'
+    error?: unknown
+  }[]
 }
 
 /** How far clearing a release got. A release that wasn't archived isn't deleted. */

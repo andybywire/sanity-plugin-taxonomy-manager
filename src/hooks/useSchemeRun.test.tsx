@@ -16,7 +16,7 @@ import type {RunConcept, RunDocument} from '../core/autoTag/run'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
 import type {ForwardScores} from '../core/autoTag/search'
 import {overviewOf, type RunOverview} from '../core/autoTag/overview'
-import {lastRunWrite, stagedClear, stagedWrite} from '../core/autoTag/recordWrites'
+import {lastRunWrite, matchingWrite, stagedClear, stagedWrite} from '../core/autoTag/recordWrites'
 import {tagChanges} from '../core/autoTag/stage'
 import {
   DEFAULT_SELECTION_SETTINGS,
@@ -887,6 +887,76 @@ describe('applying a run (D7, D27, D30)', () => {
     expect(staging.specs).toEqual([primary])
   })
 
+  // #271, D53: where releases aren't available, each document's draft is edited instead.
+  describe('to drafts', () => {
+    const noReleases = {features: ['singleDocRelease'], releasesEnabled: true}
+
+    it('creates, records and checks no release, and holds the settings it stages under', async () => {
+      // An open release on the record would block a release; drafts don't look.
+      const fake = createFakeDataPort(
+        corpus({
+          releaseSupport: noReleases,
+          records: {
+            schemes: [{...emptySchemeRecord('scheme'), staged: {release: 'rOpen', at: 't'}}],
+          },
+          releaseStates: {
+            rOpen: {name: 'rOpen', state: 'active', title: 'Earlier', releaseType: 'undecided'},
+          },
+        }),
+      )
+      const {p, done} = await finishedRun(fake)
+      await act(() => p.read().apply({...DEFAULTS, release: {title: 'AutoTag'}}))
+
+      expect(fake.stagings).toEqual([])
+      const [drafting] = fake.draftStagings
+      expect(drafting.changes).toEqual(tagChanges(selected(done)))
+      expect(drafting.specs).toEqual(specs)
+      const matching = {
+        settings: DEFAULT_SELECTION_SETTINGS,
+        thresholds: thresholdsFor(done.outcome, 'strict'),
+      }
+      expect(fake.recordWrites.at(-1)).toEqual(
+        matchingWrite('scheme', matching, expect.any(String) as string),
+      )
+      expect(p.read().state).toMatchObject({
+        status: 'done',
+        outcome: {held: matching},
+        applied: {target: 'drafts', release: null, staged: drafting.changes.map((c) => c.document)},
+      })
+      expect(await screen.findByText('Matches written to drafts')).toBeInTheDocument()
+    })
+
+    it('names the documents skipped because their type publishes on edit', async () => {
+      const fake = createFakeDataPort(corpus({releaseSupport: noReleases}))
+      const port: TaxonomyDataPort = {
+        ...fake,
+        useStageToDrafts: () => (params) =>
+          Promise.resolve({
+            staged: params.changes.slice(1).map((c) => c.document),
+            failed: [],
+            skipped: [
+              {document: params.changes[0].document, fields: ['topics'], reason: 'live-edit'},
+            ],
+          }),
+      }
+      const {p} = await finishedRun(port)
+      await act(() => p.read().apply({...DEFAULTS, release: {title: 'AutoTag'}}))
+      expect(await screen.findByText(/1 that publishes on edit skipped/)).toBeInTheDocument()
+    })
+  })
+
+  it("refuses to stage while it's still reading whether releases are available", async () => {
+    const fake = createFakeDataPort(corpus({releaseSupport: null}))
+    const {p} = await finishedRun(fake)
+    await act(() => p.read().apply({...DEFAULTS, release: {title: 'AutoTag'}}))
+
+    expect(fake.stagings).toEqual([])
+    expect(fake.draftStagings).toEqual([])
+    const {state} = p.read()
+    if (state.status !== 'done') throw new Error(state.status)
+    expect(String(state.applied?.error)).toMatch(/Content Releases/)
+  })
+
   it('refuses to stage while the release it last staged into is open', async () => {
     const fake = createFakeDataPort(
       corpus({
@@ -1071,7 +1141,9 @@ describe('applying a run (D7, D27, D30)', () => {
         Promise.resolve({
           staged: params.changes.slice(1).map((c) => c.document),
           failed: [],
-          skipped: [{document: params.changes[0].document, fields: ['topics']}],
+          skipped: [
+            {document: params.changes[0].document, fields: ['topics'], reason: 'read-only'},
+          ],
         }),
     }
     const {p} = await finishedRun(port)

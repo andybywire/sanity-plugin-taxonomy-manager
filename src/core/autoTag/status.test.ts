@@ -202,4 +202,10 @@ describe('runSpecs', () => {
   it("leaves out a field Auto Tag can't tag", () => {
     expect(runSpecs([PAGE, field({readOnly: true})])).toEqual([])
   })
+
+  // #271: staging to drafts skips a type that publishes on edit.
+  it('carries a document type that publishes on edit, for staging to know', () => {
+    expect(runSpecs([field({liveEdit: true})])[0].liveEdit).toBe(true)
+    expect(runSpecs([ARTICLE])[0]).not.toHaveProperty('liveEdit')
+  })
 })

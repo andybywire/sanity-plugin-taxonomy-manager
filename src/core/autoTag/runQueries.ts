@@ -94,6 +94,11 @@ export type RunFieldSpec = {
   readOnly?: ReadOnlyChecks
   /** The branch its filter names, when it has one (#256). */
   branchId?: string
+  /**
+   * Its document type publishes on edit (`liveEdit`): staging to drafts skips
+   * it, since a draft can't hold its changes (#271). Absent otherwise.
+   */
+  liveEdit?: true
 }
 
 /** A top-level field name: safe to write into a query. */

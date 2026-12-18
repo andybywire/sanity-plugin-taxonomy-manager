@@ -42,6 +42,8 @@ export type SchemaTypeLike = {
   type?: {name?: string}
   /** A document type's own `readOnly`, which Studio applies to every field in it. */
   readOnly?: unknown
+  /** The type publishes on edit, with no draft (#271). */
+  liveEdit?: unknown
   fields?: readonly SchemaFieldLike[]
 }
 
@@ -67,6 +69,11 @@ export type SchemeField = {
   readOnly: boolean | 'conditional'
   /** The functions to check when `readOnly` is `conditional`. */
   readOnlyChecks?: ReadOnlyChecks
+  /**
+   * Its document type publishes on edit (`liveEdit`), so a draft can't hold a
+   * change to it: staging to drafts skips it (#271). Absent otherwise.
+   */
+  liveEdit?: true
 }
 
 /**
@@ -112,6 +119,7 @@ export function schemeFields(types: readonly SchemaTypeLike[], schemeId: string)
             limit: kind === 'reference' ? 1 : readRuleMax(field.type.validation),
             readOnly,
             ...(checks ? {readOnlyChecks: checks} : {}),
+            ...(type.liveEdit === true ? {liveEdit: true as const} : {}),
           },
         ]
       }),

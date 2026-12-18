@@ -30,6 +30,7 @@ import type {
   ReadSchemeConceptsParams,
   StageResult,
   ClearReleaseResult,
+  StageToDraftsParams,
   StageToReleaseParams,
   TypeCoverageParams,
   TypeCoverageResult,
@@ -54,16 +55,22 @@ import {
   runDocumentsFrom,
   runDocumentsQuery,
   type RunDocumentRow,
+  type RunFieldSpec,
   type SchemeConceptsResult,
 } from '../core/autoTag/runQueries'
 import type {ChunkScore} from '../core/autoTag/shortlist'
 import {
+  draftActions,
+  draftSeedFor,
+  draftSeedIds,
   fieldKinds,
+  liveEditTypes,
   releaseCreateAction,
   seedFor,
   seedIds,
   stagingActions,
   stagingSeedsQuery,
+  type DocumentChange,
   type SeedDocument,
   type StagingAction,
 } from '../core/autoTag/stage'
@@ -659,32 +666,59 @@ function useReadRunDocuments(): (params: ReadRunDocumentsParams) => Promise<RunD
  * - **One atomic request per document.** A document that fails, or no longer
  *   exists, is named and the rest go on.
  */
+type StudioClient = ReturnType<typeof useClient>
+
+/** Posts one request's actions to the dataset's Actions API. */
+const actionsPoster =
+  (client: StudioClient) =>
+  (actions: readonly StagingAction[]): Promise<unknown> =>
+    client.request({
+      uri: `/data/actions/${client.config().dataset}`,
+      method: 'POST',
+      body: {actions},
+    })
+
+/**
+ * What staging reads before it writes, either way (D27, #271): the seeds,
+ * under `raw`; which added concepts are published, for their references'
+ * strength; and each field's kind and `readOnly` checks.
+ */
+async function stagingReads(
+  client: StudioClient,
+  params: {changes: readonly DocumentChange[]; specs: readonly RunFieldSpec[]},
+  ids: string[],
+) {
+  const seeds = await client.fetch<SeedDocument[]>(
+    stagingSeedsQuery(params.specs),
+    {ids},
+    {perspective: 'raw'},
+  )
+  const adding = [...new Set(params.changes.flatMap((c) => c.fields.flatMap((f) => f.add)))]
+  const published = new Set(
+    await client.fetch<string[]>('*[_id in $ids]._id', {ids: adding}, {perspective: 'raw'}),
+  )
+  return {
+    found: new Map(seeds.map((seed) => [seed._id, seed])),
+    published,
+    kindOf: fieldKinds(params.specs),
+    checksOf: readOnlyChecksOf(params.specs),
+  }
+}
+
 function useStageToRelease(): (params: StageToReleaseParams) => Promise<StageResult> {
   const client = useClient({apiVersion: MUTATION_API_VERSION})
   // Studio's rules for who may edit a field are checked with Studio's own user (D35).
   const currentUser = useCurrentUser()
   return useCallback(
     async (params: StageToReleaseParams): Promise<StageResult> => {
-      const post = (actions: readonly StagingAction[]) =>
-        client.request({
-          uri: `/data/actions/${client.config().dataset}`,
-          method: 'POST',
-          body: {actions},
-        })
+      const post = actionsPoster(client)
       if (params.create) await post([releaseCreateAction(params.release, params.create.title)])
 
-      const seeds = await client.fetch<SeedDocument[]>(
-        stagingSeedsQuery(params.specs),
-        {ids: seedIds(params.changes, params.release)},
-        {perspective: 'raw'},
+      const {found, published, kindOf, checksOf} = await stagingReads(
+        client,
+        params,
+        seedIds(params.changes, params.release),
       )
-      const adding = [...new Set(params.changes.flatMap((c) => c.fields.flatMap((f) => f.add)))]
-      const published = new Set(
-        await client.fetch<string[]>('*[_id in $ids]._id', {ids: adding}, {perspective: 'raw'}),
-      )
-      const found = new Map(seeds.map((seed) => [seed._id, seed]))
-      const kindOf = fieldKinds(params.specs)
-      const checksOf = readOnlyChecksOf(params.specs)
 
       const staged: string[] = []
       const failed: StageResult['failed'] = []
@@ -698,13 +732,81 @@ function useStageToRelease(): (params: StageToReleaseParams) => Promise<StageRes
           })
         } else {
           const split = splitReadOnly({seed: seed.seed, change, checksOf, currentUser})
-          if (split.skipped) skipped.push({document: change.document, ...split.skipped})
+          if (split.skipped) {
+            skipped.push({document: change.document, ...split.skipped, reason: 'read-only'})
+          }
           if (split.writable) {
             try {
               await post(
                 stagingActions({
                   release: params.release,
                   ...seed,
+                  change: split.writable,
+                  kindOf,
+                  published,
+                  newKey: () => nanoid(12),
+                }),
+              )
+              staged.push(change.document)
+            } catch (error) {
+              failed.push({document: change.document, error})
+            }
+          }
+        }
+        params.onProgress?.(i + 1, params.changes.length)
+      }
+      return {staged, failed, skipped}
+    },
+    [client, currentUser],
+  )
+}
+
+/**
+ * Where releases aren't available (#271, D53): each document's draft edited
+ * in a request of its own, from its draft's fields, or its published ones
+ * when it has none. A type that publishes on edit is skipped, since a draft
+ * can't hold its changes; read-only fields are skipped as they are for a
+ * release (D35).
+ */
+function useStageToDrafts(): (params: StageToDraftsParams) => Promise<StageResult> {
+  const client = useClient({apiVersion: MUTATION_API_VERSION})
+  const currentUser = useCurrentUser()
+  return useCallback(
+    async (params: StageToDraftsParams): Promise<StageResult> => {
+      const post = actionsPoster(client)
+      const {found, published, kindOf, checksOf} = await stagingReads(
+        client,
+        params,
+        draftSeedIds(params.changes),
+      )
+      const live = liveEditTypes(params.specs)
+
+      const staged: string[] = []
+      const failed: StageResult['failed'] = []
+      const skipped: StageResult['skipped'] = []
+      for (const [i, change] of params.changes.entries()) {
+        const seed = draftSeedFor(change.document, found)
+        if (!seed) {
+          failed.push({
+            document: change.document,
+            error: new Error(`[autoTag] ${change.document} has no version left to stage`),
+          })
+        } else if (live.has(seed.seed._type)) {
+          skipped.push({
+            document: change.document,
+            fields: change.fields.map((f) => f.field),
+            reason: 'live-edit',
+          })
+        } else {
+          const split = splitReadOnly({seed: seed.seed, change, checksOf, currentUser})
+          if (split.skipped) {
+            skipped.push({document: change.document, ...split.skipped, reason: 'read-only'})
+          }
+          if (split.writable) {
+            try {
+              await post(
+                draftActions({
+                  seed: seed.seed,
                   change: split.writable,
                   kindOf,
                   published,
@@ -801,6 +903,7 @@ export const studioDataAdapter: TaxonomyDataPort = {
   useReadSchemeConcepts,
   useReadRunDocuments,
   useStageToRelease,
+  useStageToDrafts,
   useReadRelease,
   useClearRelease,
   useCountDocuments,

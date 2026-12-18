@@ -14,7 +14,7 @@ import {mergeRules, type AutoTagConfig} from '../core/autoTag/config'
 import {driveRun, type DriveProgress} from '../core/autoTag/drive'
 import type {EmbeddingsSettings} from '../core/autoTag/readiness'
 import {heldFloors, heldMatching} from '../core/autoTag/records'
-import {lastRunWrite, stagedClear, stagedWrite} from '../core/autoTag/recordWrites'
+import {lastRunWrite, matchingWrite, stagedClear, stagedWrite} from '../core/autoTag/recordWrites'
 import {
   assembleRun,
   costsNothing,
@@ -85,6 +85,9 @@ export type AppliedResult = {
   settings: SelectionSettings
   /** The thresholds it was staged under. */
   thresholds: Thresholds
+  /** Where it staged (#271): `null` when that wasn't known yet, and nothing was staged. */
+  target: StagingTarget | null
+  /** The release staged into; `null` for drafts, or when nothing was staged. */
   release: string | null
   staged: string[]
   failed: StageResult['failed']
@@ -132,7 +135,9 @@ export type SchemeRunState =
       status: 'staging'
       settings: SelectionSettings
       thresholds: Thresholds
-      release: string
+      target: StagingTarget
+      /** The release being staged into; `null` for drafts. */
+      release: string | null
       progress: {done: number; total: number}
     } & Finished)
   /** Stopped by the user between searches. Nothing was written (D24). */
@@ -259,6 +264,7 @@ export function SchemeRunProvider({
   const chunkSearch = port.useChunkSearch()
   const writeRecords = port.useWriteRecords()
   const stageToRelease = port.useStageToRelease()
+  const stageToDrafts = port.useStageToDrafts()
   const readRelease = port.useReadRelease()
   const clearRelease = port.useClearRelease()
 
@@ -508,7 +514,7 @@ export function SchemeRunProvider({
           description: `Nothing was staged.${message}`,
           closable: true,
         })
-      } else if (applied.release === null) {
+      } else if (applied.staged.length + applied.failed.length + applied.skipped.length === 0) {
         toast.push({
           status: 'info',
           title: 'Nothing to stage',
@@ -516,15 +522,27 @@ export function SchemeRunProvider({
           closable: true,
         })
       } else if (applied.failed.length > 0 || applied.skipped.length > 0) {
-        const parts = [`${documents(applied.staged.length)} staged`]
+        const verb = applied.target === 'drafts' ? 'written to drafts' : 'staged'
+        const parts = [`${documents(applied.staged.length)} ${verb}`]
         if (applied.failed.length > 0) parts.push(`${applied.failed.length} failed`)
-        if (applied.skipped.length > 0) {
-          parts.push(`${applied.skipped.length} with read-only fields skipped`)
-        }
+        const readOnly = applied.skipped.filter((s) => s.reason === 'read-only').length
+        const live = applied.skipped.filter((s) => s.reason === 'live-edit').length
+        if (readOnly > 0) parts.push(`${readOnly} with read-only fields skipped`)
+        if (live > 0) parts.push(`${live} that publishes on edit skipped`)
         toast.push({
           status: 'warning',
-          title: 'Matches partly staged',
+          title:
+            applied.target === 'drafts'
+              ? 'Matches partly written to drafts'
+              : 'Matches partly staged',
           description: `${parts.join(', ')}.`,
+          closable: true,
+        })
+      } else if (applied.target === 'drafts') {
+        toast.push({
+          status: 'success',
+          title: 'Matches written to drafts',
+          description: `${documents(applied.staged.length)} written to drafts, ready to review and publish.`,
           closable: true,
         })
       } else {
@@ -567,8 +585,9 @@ export function SchemeRunProvider({
         fields.some((f) => f.documentType === spec.documentType && f.field === spec.field)
       const specs = ranSpecs.filter(chosen)
       const outcome = fields ? narrowOutcome(finished.outcome, fields) : finished.outcome
-      const finish = (applied: Omit<AppliedResult, 'settings' | 'thresholds'>) => {
-        const result: AppliedResult = {settings, thresholds, ...applied}
+      const target = staging
+      const finish = (applied: Omit<AppliedResult, 'settings' | 'thresholds' | 'target'>) => {
+        const result: AppliedResult = {settings, thresholds, target, ...applied}
         update({scheme, perspective, state: {status: 'done', ...finished, applied: result}})
         announceApplied(result)
       }
@@ -583,6 +602,52 @@ export function SchemeRunProvider({
       }
       if (changes.length === 0) {
         finish({release: null, ...nothing, error: null})
+        return
+      }
+      if (target === null) {
+        finish({
+          release: null,
+          ...nothing,
+          error: new Error(
+            'Still checking whether this project has Content Releases. Try again in a moment.',
+          ),
+        })
+        return
+      }
+      if (target === 'drafts') {
+        // Where releases aren't available, each document's draft is edited (#271, D53): no release
+        // to create, record or check for. The settings and thresholds are still held (#267).
+        spending.current = {scheme, controller: null}
+        try {
+          const matching = {settings, thresholds}
+          await writeRecords(matchingWrite(scheme, matching, new Date().toISOString()))
+          finished = {...finished, outcome: {...finished.outcome, held: matching}}
+          const drafting = (done: number) =>
+            update({
+              scheme,
+              perspective,
+              state: {
+                status: 'staging',
+                ...finished,
+                settings,
+                thresholds,
+                target,
+                release: null,
+                progress: {done, total: changes.length},
+              },
+            })
+          drafting(0)
+          const result = await stageToDrafts({
+            changes,
+            specs,
+            onProgress: (done) => drafting(done),
+          })
+          finish({release: null, ...result, error: null})
+        } catch (error) {
+          finish({release: null, ...nothing, error})
+        } finally {
+          spending.current = null
+        }
         return
       }
       spending.current = {scheme, controller: null}
@@ -601,7 +666,7 @@ export function SchemeRunProvider({
         const matching = {settings, thresholds}
         await writeRecords(stagedWrite(scheme, {release, at: new Date().toISOString()}, matching))
         finished = {...finished, outcome: {...finished.outcome, held: matching}}
-        const staging = (done: number) =>
+        const progressing = (done: number) =>
           update({
             scheme,
             perspective,
@@ -610,18 +675,19 @@ export function SchemeRunProvider({
               ...finished,
               settings,
               thresholds,
+              target,
               release,
               progress: {done, total: changes.length},
             },
           })
-        staging(0)
+        progressing(0)
         try {
           const result = await stageToRelease({
             release,
             create: {title: request.release.title},
             changes,
             specs,
-            onProgress: (done) => staging(done),
+            onProgress: (done) => progressing(done),
           })
           finish({release, ...result, error: null})
         } catch (error) {
@@ -637,7 +703,16 @@ export function SchemeRunProvider({
         spending.current = null
       }
     },
-    [announceApplied, readRelease, readStaged, stageToRelease, update, writeRecords],
+    [
+      announceApplied,
+      readRelease,
+      readStaged,
+      stageToDrafts,
+      stageToRelease,
+      staging,
+      update,
+      writeRecords,
+    ],
   )
 
   const clear = useCallback(

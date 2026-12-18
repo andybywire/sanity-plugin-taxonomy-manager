@@ -24,6 +24,7 @@ import type {
   ReadSchemeConceptsParams,
   StageResult,
   ClearReleaseResult,
+  StageToDraftsParams,
   StageToReleaseParams,
   TaxonomyDataPort,
   TypeCoverageParams,
@@ -115,6 +116,8 @@ export interface FakeDataPort extends TaxonomyDataPort {
   lastRunDocumentsParams: ReadRunDocumentsParams | null
   /** Every staging, in call order. */
   readonly stagings: StageToReleaseParams[]
+  /** Every staging to drafts asked for (#271), in order. */
+  readonly draftStagings: StageToDraftsParams[]
   /** Every release cleared, in call order. */
   readonly clears: string[]
   /** Params from the most recent `useCountDocuments` call. */
@@ -215,6 +218,10 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     }
     return Promise.resolve({staged: params.changes.map((c) => c.document), failed: [], skipped: []})
   }
+  const stageToDrafts = (params: StageToDraftsParams): Promise<StageResult> => {
+    fake.draftStagings.push(params)
+    return Promise.resolve({staged: params.changes.map((c) => c.document), failed: [], skipped: []})
+  }
   const readRelease = (name: string): Promise<ReleaseState | null> =>
     Promise.resolve(config.releaseStates?.[name] ?? null)
   // Every clear archives and deletes; a test that needs a failure overrides the member.
@@ -253,6 +260,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     chunkSearches: [],
     recordWrites: [],
     stagings: [],
+    draftStagings: [],
     clears: [],
     lastCountParams: null,
     lastRunDocumentsParams: null,
@@ -285,6 +293,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     useReadRecords: () => readRecords,
     useWriteRecords: () => writeRecords,
     useStageToRelease: () => stage,
+    useStageToDrafts: () => stageToDrafts,
     useReadRelease: () => readRelease,
     useClearRelease: () => clearRelease,
     useCountDocuments: () => countDocuments,
