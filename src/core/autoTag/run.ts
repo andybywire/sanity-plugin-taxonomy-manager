@@ -71,6 +71,7 @@ import {
   type Calibration,
   type CurrentShares,
   type Floors,
+  type ModelShift,
 } from './calibration'
 import {conceptFingerprint} from './fingerprint'
 import type {ScoreMatrix} from './matrix'
@@ -79,6 +80,7 @@ import {
   calibrationWrite,
   floorsWrite,
   modelShiftWrite,
+  scoresAppend,
   scoresWrite,
   type RecordMutation,
 } from './recordWrites'
@@ -435,23 +437,78 @@ const conceptText = (input: RunInput) =>
   new Map(input.concepts.map((c) => [c.id, conceptQueryText(c)]))
 
 /**
+ * One round of a run's first searches (#283): a group of 199 from each concept
+ * searched, and the documents the round finishes.
+ */
+export type SearchRound = {
+  /** In the plan's order: the stale concepts' groups, then the narrowed path's. */
+  requests: ForwardRequest[]
+  /**
+   * The documents every concept the run searches for them has scored once the
+   * round is done, so their best 12 are exact and their scores can be saved.
+   * On the shortlist path, the stale documents aren't among them: their
+   * shortlists are searched after the rounds.
+   */
+  documents: string[]
+}
+
+/**
+ * #### Search Rounds
+ * The forward searches a run sends first, round by round (#283): group 1 of
+ * every concept searched, then group 2, and so on, each group of 199 (#281).
+ * What's searched is unchanged: the stale concepts over every document, which
+ * on a full pass is every candidate; and on the narrowed path, every other
+ * candidate over the stale documents (#282). Only the order is.
+ *
+ * Sent concept by concept, no document's scores were whole until the last
+ * concept's last group, so a stopped run had nothing it could keep. Sent round
+ * by round, each finished round's documents are.
+ *
+ * **The stale concepts' scope puts the stale documents first,** so on the
+ * narrowed path round k's groups cover the same stale documents for every
+ * concept. Narrowing changes no score (D20, D62), and every group is still 199
+ * or fewer (D64).
+ */
+export function searchRounds(input: RunInput, plan: RunPlan): SearchRound[] {
+  const text = conceptText(input)
+  const stale = new Set(plan.staleDocuments)
+  const everyDocument = [
+    ...input.documents.filter((d) => stale.has(d.id)),
+    ...input.documents.filter((d) => !stale.has(d.id)),
+  ].map((d) => d.id)
+  const everyGroups = plan.staleConcepts.length > 0 ? forwardGroups(everyDocument) : []
+  const narrowed = plan.documentPath === 'forward' ? conceptsInPlay(plan) : []
+  const narrowedGroups = narrowed.length > 0 ? forwardGroups(plan.staleDocuments) : []
+  const request = (concept: string, group: string[]): ForwardRequest => ({
+    concept,
+    text: text.get(concept) ?? '',
+    scope: {ids: group},
+  })
+  const rounds: SearchRound[] = []
+  for (let k = 0; k < Math.max(everyGroups.length, narrowedGroups.length); k++) {
+    const every = everyGroups[k]
+    const narrow = narrowedGroups[k]
+    const requests = [
+      ...(every ? plan.staleConcepts.map((concept) => request(concept, every)) : []),
+      ...(narrow ? narrowed.map((concept) => request(concept, narrow)) : []),
+    ]
+    // With stale documents first, a stale concept's group k holds the narrowed path's group k.
+    const covered = every ?? narrow
+    const documents =
+      plan.documentPath === 'shortlist' ? covered.filter((id) => !stale.has(id)) : [...covered]
+    rounds.push({requests, documents})
+  }
+  return rounds
+}
+
+/**
  * #### First Searches
- * The forward searches a run sends first, each in groups of 199 (#281): the
- * stale concepts over every document, which on a full pass is every
- * candidate; and on the narrowed path, every other candidate over the stale
- * documents (#282). On the shortlist path, stale documents scored from their
+ * The forward searches a run sends first, in order: its {@link searchRounds},
+ * one after another. On the shortlist path, stale documents scored from their
  * own text follow (`chunkSearches`, `shortlistSearches`).
  */
 export function firstSearches(input: RunInput, plan: RunPlan): ForwardRequest[] {
-  const text = conceptText(input)
-  const over = (ids: readonly string[]) => {
-    const groups = forwardGroups(ids)
-    return (concept: string) =>
-      groups.map((group) => ({concept, text: text.get(concept) ?? '', scope: {ids: group}}))
-  }
-  const everyDocument = plan.staleConcepts.flatMap(over(input.documents.map((d) => d.id)))
-  if (plan.documentPath !== 'forward') return everyDocument
-  return [...everyDocument, ...conceptsInPlay(plan).flatMap(over(plan.staleDocuments))]
+  return searchRounds(input, plan).flatMap((round) => round.requests)
 }
 
 /**
@@ -679,6 +736,40 @@ export function assembleRun(
   plan: RunPlan,
   results: RunResults,
 ): RunOutcome {
+  const {searched, seen, measured, ...assembled} = assemble(input, plan, results)
+
+  // The records: each searched concept's scores over the documents in scope it was searched for,
+  // set whole, each marked kept by this scheme or not. Other schemes' entries stay (#251).
+  const mutations: RecordMutation[] = searched.flatMap(({record}) => scoresWrite(record))
+  if (plan.calibrate) {
+    mutations.push(...calibrationWrite(input.scheme, assembled.calibration, input.now, measured))
+  } else if (measured) {
+    mutations.push(...floorsWrite(input.scheme, measured, input.now))
+  }
+  if (seen) mutations.push(...modelShiftWrite(input.scheme, seen, input.now))
+
+  return {
+    ...assembled,
+    floors: measured ?? input.floors,
+    modelShift: plan.calibrate ? null : seen ? {...seen, at: input.now} : input.modelShift,
+    mutations,
+  }
+}
+
+/** A concept a run searched: its record as the run leaves it, and the documents it scored. */
+type Searched = {concept: RunConcept; record: ConceptRecord; documents: string[]}
+
+/** What `assembleRun` and `roundsWrite` share: the outcome, before its writes. */
+type Assembled = Omit<RunOutcome, 'floors' | 'modelShift' | 'mutations'> & {
+  searched: Searched[]
+  /** The model change the run's self-matches show, when it didn't calibrate (#276). */
+  seen: ModelShift | null
+  /** The floors a full pass measured (#266), or `null`. */
+  measured: Floors | null
+}
+
+/** A run's scores assembled, with each searched concept's record as the run leaves it. */
+function assemble(input: RunInput & {now: string}, plan: RunPlan, results: RunResults): Assembled {
   const candidates = candidatesOf(input)
   const stale = new Set(plan.staleConcepts)
   const fingerprints = new Map(input.documents.map((d) => [d.id, d.fingerprint]))
@@ -830,35 +921,30 @@ export function assembleRun(
       ? measureFloors([...pools.values()].flatMap((pool) => pool.map((c) => c.score)))
       : null
 
-  // The records: each searched concept's scores over the documents in scope it was searched for,
-  // each marked kept by this scheme or not. Other schemes' entries stay (#251).
-  const mutations: RecordMutation[] = []
+  // Each searched concept's record as the run leaves it: its scores over the documents in scope it
+  // was searched for, each marked kept by this scheme or not. Other schemes' entries stay (#251).
+  const searched: Searched[] = []
   for (const concept of anchorable) {
     const fresh = results.forward.get(concept.id)
     if (!fresh) continue
+    const documents = [...fresh.scores.keys()].filter(
+      (doc) => fingerprints.has(doc) && isScored(fresh.scores.get(doc)),
+    )
     const previous = input.records.find((r) => r.concept === concept.id)
     const record = withScores(previous ?? emptyConceptRecord(concept.id), {
       scheme: input.scheme,
       queryFingerprint: conceptFingerprint(concept),
       self: selves.get(concept.id) as number,
       scoredAt: input.now,
-      scores: [...fresh.scores.keys()]
-        .filter((doc) => fingerprints.has(doc) && isScored(fresh.scores.get(doc)))
-        .map((doc) => ({
-          doc,
-          raw: fresh.scores.get(doc) as number,
-          docFingerprint: fingerprints.get(doc) as string,
-          kept: retained.get(doc)?.has(concept.id) ?? false,
-        })),
+      scores: documents.map((doc) => ({
+        doc,
+        raw: fresh.scores.get(doc) as number,
+        docFingerprint: fingerprints.get(doc) as string,
+        kept: retained.get(doc)?.has(concept.id) ?? false,
+      })),
     })
-    mutations.push(...scoresWrite(record))
+    searched.push({concept, record, documents})
   }
-  if (plan.calibrate) {
-    mutations.push(...calibrationWrite(input.scheme, calibration, input.now, measured))
-  } else if (measured) {
-    mutations.push(...floorsWrite(input.scheme, measured, input.now))
-  }
-  if (seen) mutations.push(...modelShiftWrite(input.scheme, seen, input.now))
 
   return {
     calibration,
@@ -868,14 +954,122 @@ export function assembleRun(
     context: {broaderOf},
     types: new Map(input.documents.map((d) => [d.id, d.type])),
     best,
-    floors: measured ?? input.floors,
     held: input.held,
-    modelShift: plan.calibrate ? null : seen ? {...seen, at: input.now} : input.modelShift,
-    mutations,
     skipped,
     unweighed,
     unscored,
+    searched,
+    seen,
+    measured,
   }
+}
+
+/**
+ * Which searched concepts a save may write before the run completes (#283).
+ * A record answers one query, and once it's current for the scheme, a
+ * document it doesn't keep counts as scored by it, unless no current record
+ * keeps that document either: then the document is stale, and the next run
+ * scores it again.
+ *
+ * - **A concept whose record is current for the scheme** may: what it holds
+ *   for the documents of unfinished rounds stays true.
+ * - **A concept whose text changed** may not (Andy, 2026-12-18): its new scores
+ *   can't sit beside the old ones, which answer another query.
+ * - **Any other concept** (new to the scheme, or a shared one it hasn't
+ *   scored) may only when no record current for the scheme keeps a document
+ *   in scope: a first pass, in practice, where the documents of unfinished
+ *   rounds stay stale. Otherwise, marked current part-way, it would leave
+ *   them without its score for good.
+ *
+ * One that may not is searched again by the next run, one search per 199
+ * documents.
+ */
+function savablePartway(input: RunInput): (concept: RunConcept) => boolean {
+  const fingerprints = new Map(input.documents.map((d) => [d.id, d.fingerprint]))
+  const anyKept = candidatesOf(input).some((concept) => {
+    const record = currentRecord(input, concept)
+    return record !== null && currentScores(record, input.scheme, fingerprints).length > 0
+  })
+  return (concept) => {
+    const record = input.records.find((r) => r.concept === concept.id)
+    const fingerprint = conceptFingerprint(concept)
+    if (record && record.queryFingerprint !== null && record.queryFingerprint !== fingerprint) {
+      return false
+    }
+    if (record && isCurrentFor(record, fingerprint, input.scheme)) return true
+    return !anyKept
+  }
+}
+
+/**
+ * #### Rounds Write
+ * What a save writes while a run goes on (#283): the record writes for the
+ * rounds finished since the last save, so a run stopped by a cancel, a failure
+ * or a closed tab keeps what it finished. A finished round's documents have
+ * been scored by every concept the run searches for them, so their best 12
+ * are exact. The next run finds the documents of unfinished rounds stale, and
+ * scores just them (#282).
+ *
+ * - **Each savable concept's entries for the newly finished documents are
+ *   appended** (`scoresAppend`), not its whole `scores` set again: at every
+ *   save, that would rewrite everything saved before.
+ * - **Which concepts are savable:** see `savablePartway`. A concept whose text
+ *   changed waits for the write at completion.
+ * - **A first pass writes a calibration from every finished round:** a
+ *   sample of the documents, stable as D37 found samples, held like any
+ *   calibration. Written at each save, since a closed tab gets no last word.
+ *   No floors: they're measured when a full pass completes (D50).
+ * - **A recalibration holds the old calibration until it completes,** ranks
+ *   by it, and writes the model change its self-matches show, as any run that
+ *   doesn't calibrate does (#276). A partial recalibration would answer a
+ *   model change while the documents of unfinished rounds keep scores from
+ *   the old model, and the next run would find nothing to search.
+ * - **The shortlist path writes nothing:** a stale document there is finished
+ *   only once its shortlist is searched, after the rounds.
+ *
+ * The run's write at completion (`assembleRun`) stays as it is, and sets each
+ * record whole, back in document order.
+ *
+ * @param rounds - how many of the plan's {@link searchRounds} were saved
+ *   before, and how many are finished now
+ */
+export function roundsWrite(
+  input: RunInput & {now: string},
+  plan: RunPlan,
+  results: RunResults,
+  rounds: {saved: number; finished: number},
+): RecordMutation[] {
+  const all = searchRounds(input, plan)
+  const fresh = new Set(all.slice(rounds.saved, rounds.finished).flatMap((r) => r.documents))
+  if (fresh.size === 0) return []
+  const finished = new Set(all.slice(0, rounds.finished).flatMap((r) => r.documents))
+  const firstPass = plan.calibrate && input.calibration === null
+  const partial = plan.calibrate && !firstPass ? {...plan, calibrate: false} : plan
+  // Assembled over the finished documents alone: they're whole, and the calibration is theirs.
+  const {searched, calibration, seen} = assemble(
+    {...input, documents: input.documents.filter((d) => finished.has(d.id))},
+    partial,
+    results,
+  )
+
+  const savable = savablePartway(input)
+  const mutations: RecordMutation[] = []
+  for (const {concept, record, documents} of searched) {
+    if (!savable(concept)) continue
+    const appending = documents.filter((doc) => fresh.has(doc))
+    if (appending.length === 0) continue
+    const previous = input.records.find((r) => r.concept === concept.id)
+    const held = new Set(previous?.scores.map((entry) => entry.doc))
+    mutations.push(
+      ...scoresAppend(record, {
+        documents: appending,
+        replacing: appending.filter((doc) => held.has(doc)),
+      }),
+    )
+  }
+  if (firstPass) mutations.push(...calibrationWrite(input.scheme, calibration, input.now))
+  else if (seen) mutations.push(...modelShiftWrite(input.scheme, seen, input.now))
+  return mutations
 }
 
 /**

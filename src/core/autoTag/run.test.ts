@@ -2,7 +2,8 @@ import {describe, expect, it} from 'vitest'
 
 import {withCalibration, type Calibration} from './calibration'
 import {conceptFingerprint} from './fingerprint'
-import {emptyConceptRecord, withMark, withScores, type ConceptRecord} from './records'
+import type {RecordMutation} from './recordWrites'
+import {emptyConceptRecord, scoreKey, withMark, withScores, type ConceptRecord} from './records'
 import {
   assembleRun,
   chunkSearches,
@@ -10,9 +11,12 @@ import {
   firstSearches,
   narrowOutcome,
   planRun,
+  roundsWrite,
+  searchRounds,
   selectRun,
   shortlistSearches,
   type RunConcept,
+  type SearchRound,
   type RunDocument,
   type RunInput,
   type RunOutcome,
@@ -815,21 +819,22 @@ describe('forward searches in groups of 199', () => {
     expect(planRun(input({documents: many(450)}))).toMatchObject({mode: 'full', estimate: 9})
   })
 
-  it("sends each concept's search in groups of 199 documents, in the order read", () => {
+  it("sends each concept's search in groups of 199 documents, in the order read, round by round", () => {
     const run = input({documents: many(450)})
     const searches = firstSearches(run, planRun(run))
+    // #283: group 1 for every concept, then group 2, so a finished round's documents are whole.
     expect(searches.map((s) => [s.concept, s.scope.ids.length])).toEqual([
       ['a', 199],
+      ['b', 199],
+      ['c', 199],
       ['a', 199],
+      ['b', 199],
+      ['c', 199],
       ['a', 52],
-      ['b', 199],
-      ['b', 199],
       ['b', 52],
-      ['c', 199],
-      ['c', 199],
       ['c', 52],
     ])
-    expect(searches[2].scope.ids[0]).toBe('d398')
+    expect(searches[6].scope.ids[0]).toBe('d398')
   })
 
   it("weighs an update against a full pass's grouped cost, not one search per candidate", () => {
@@ -929,9 +934,15 @@ describe('the narrowed forward path', () => {
     expect(plan).toMatchObject({documentPath: 'forward', estimate: 80})
     const searches = firstSearches(run, plan)
     expect(searches).toHaveLength(80)
-    expect(searches.slice(0, 2).map((s) => [s.concept, s.scope.ids.length])).toEqual([
+    // Round by round (#283): every candidate's first group, then every candidate's second.
+    expect(
+      [0, 1, 39, 40, 79].map((i) => [searches[i].concept, searches[i].scope.ids.length]),
+    ).toEqual([
       ['k0', 199],
+      ['k1', 199],
+      ['k39', 199],
       ['k0', 51],
+      ['k39', 51],
     ])
     expect(searches[0].scope.ids[0]).toBe('d0')
     expect(chunkSearches(run, plan)).toEqual([])
@@ -952,6 +963,320 @@ describe('the narrowed forward path', () => {
     // Each new document's best twelve, from all 40 candidates.
     expect(outcome.fields.get('d0')?.get('topics')?.candidates).toHaveLength(12)
     expect(planRun({...run, records: written(outcome)})).toMatchObject({mode: 'none', estimate: 0})
+  })
+})
+
+// #283: searches go round by round, so a finished round's documents have every score the run
+// gives them, and can be saved for good.
+describe('search rounds', () => {
+  const many = (n: number, from = 0) => Array.from({length: n}, (_, i) => doc(`d${from + i}`))
+  const everyDoc = (docs: readonly RunDocument[]) => Object.fromEntries(docs.map((d) => [d.id, 6]))
+  const ids = (docs: readonly RunDocument[]) => docs.map((d) => d.id)
+  const shape = (rounds: SearchRound[]) =>
+    rounds.map((round) => round.requests.map((r) => [r.concept, r.scope.ids.length]))
+
+  it("sends a full pass as one round per group: every candidate's group, finishing its documents", () => {
+    const documents = many(450)
+    const run = input({documents})
+    const rounds = searchRounds(run, planRun(run))
+    expect(shape(rounds)).toEqual([
+      [
+        ['a', 199],
+        ['b', 199],
+        ['c', 199],
+      ],
+      [
+        ['a', 199],
+        ['b', 199],
+        ['c', 199],
+      ],
+      [
+        ['a', 52],
+        ['b', 52],
+        ['c', 52],
+      ],
+    ])
+    expect(rounds.map((r) => r.documents)).toEqual([
+      ids(documents.slice(0, 199)),
+      ids(documents.slice(199, 398)),
+      ids(documents.slice(398)),
+    ])
+    expect(rounds[1].requests[0].scope.ids).toEqual(rounds[1].documents)
+  })
+
+  it('makes the first searches, in order', () => {
+    const run = input({documents: many(450)})
+    const plan = planRun(run)
+    expect(firstSearches(run, plan)).toEqual(searchRounds(run, plan).flatMap((r) => r.requests))
+  })
+
+  it('keeps one round of the concepts alone when there are no documents', () => {
+    const run = input({documents: []})
+    expect(searchRounds(run, planRun(run))).toEqual([
+      {
+        requests: ['a', 'b', 'c'].map((c) =>
+          expect.objectContaining({concept: c, scope: {ids: []}}),
+        ),
+        documents: [],
+      },
+    ])
+  })
+
+  describe('on the narrowed path, with a changed concept', () => {
+    // 40 candidates; k0's text changed; 250 new documents, read after 500 the records know.
+    const ks = Array.from({length: 40}, (_, i) => concept(`k${i}`))
+    const known = many(500, 250)
+    const fresh = many(250)
+    const run = input({
+      calibration: HELD,
+      concepts: [{...ks[0], definition: 'k0, defined anew.'}, ...ks.slice(1)],
+      documents: [...known, ...fresh],
+      records: ks.map((k) => recorded(k, 9, everyDoc(known))),
+    })
+    const plan = planRun(run)
+    const rounds = searchRounds(run, plan)
+
+    it('plans what the rounds send', () => {
+      // k0 over all 750 documents, 4 groups; the other 39 over the 250 new ones, 2 groups each.
+      expect(plan).toMatchObject({
+        staleConcepts: ['k0'],
+        documentPath: 'forward',
+        estimate: 4 + 39 * 2,
+      })
+      expect(rounds.flatMap((r) => r.requests)).toHaveLength(plan.estimate)
+    })
+
+    it("puts the stale documents first in the changed concept's scope, so its groups line up with the others'", () => {
+      expect(rounds[0].requests[0]).toMatchObject({
+        concept: 'k0',
+        scope: {ids: ids(fresh.slice(0, 199))},
+      })
+      expect(rounds[0].requests[1]).toMatchObject({
+        concept: 'k1',
+        scope: {ids: ids(fresh.slice(0, 199))},
+      })
+      expect(rounds[1].requests[0].scope.ids).toEqual([
+        ...ids(fresh.slice(199)),
+        ...ids(known.slice(0, 148)),
+      ])
+      expect(rounds[1].requests[1].scope.ids).toEqual(ids(fresh.slice(199)))
+    })
+
+    it('finishes each round with the documents every concept searched for them has scored', () => {
+      expect(rounds.map((r) => r.requests.length)).toEqual([40, 40, 1, 1])
+      expect(rounds[0].documents).toEqual(ids(fresh.slice(0, 199)))
+      // The new documents left, and the known ones that need only k0.
+      expect(rounds[1].documents).toEqual(rounds[1].requests[0].scope.ids)
+      expect(rounds.flatMap((r) => r.documents).sort()).toEqual(ids([...known, ...fresh]).sort())
+    })
+  })
+
+  it('on the narrowed path alone, a round is each candidate over a group of the stale documents', () => {
+    const ks = Array.from({length: 40}, (_, i) => concept(`k${i}`))
+    const known = many(500, 250)
+    const fresh = many(250)
+    const run = input({
+      calibration: HELD,
+      concepts: ks,
+      documents: [...known, ...fresh],
+      records: ks.map((k) => recorded(k, 9, everyDoc(known))),
+    })
+    const rounds = searchRounds(run, planRun(run))
+    expect(rounds.map((r) => r.requests.length)).toEqual([40, 40])
+    expect(rounds.map((r) => r.documents)).toEqual([
+      ids(fresh.slice(0, 199)),
+      ids(fresh.slice(199)),
+    ])
+  })
+
+  it('on the shortlist path, finishes only the documents that need no shortlist', () => {
+    const ks = Array.from({length: 40}, (_, i) => concept(`k${i}`))
+    const known = many(300, 1)
+    const edited = doc('d0', {fingerprint: 'fp-d0-edited'})
+    const run = input({
+      calibration: HELD,
+      concepts: [{...ks[0], definition: 'k0, defined anew.'}, ...ks.slice(1)],
+      documents: [edited, ...known],
+      records: ks.map((k) => recorded(k, 9, everyDoc([doc('d0'), ...known]))),
+    })
+    const plan = planRun(run)
+    expect(plan).toMatchObject({documentPath: 'shortlist', staleDocuments: ['d0']})
+    const rounds = searchRounds(run, plan)
+    expect(rounds[0].requests[0].scope.ids[0]).toBe('d0')
+    // d0 is finished only once its shortlist is searched, after the rounds.
+    expect(rounds.flatMap((r) => r.documents)).toEqual(ids(known))
+  })
+})
+
+// #283: what a save writes for a run's finished rounds, while the run goes on.
+describe('roundsWrite', () => {
+  const many = (n: number, from = 0) => Array.from({length: n}, (_, i) => doc(`d${from + i}`))
+  const ids = (docs: readonly RunDocument[]) => docs.map((d) => d.id)
+  const varied = (docs: readonly RunDocument[], base: number) =>
+    Object.fromEntries(docs.map((d, i) => [d.id, base + (i % 7) * 0.3]))
+  const idOf = (m: RecordMutation) =>
+    'createIfNotExists' in m ? m.createIfNotExists._id : m.patch.id
+  const of = (mutations: RecordMutation[], id: string) => mutations.filter((m) => idOf(m) === id)
+  const appended = (mutations: RecordMutation[], concept: string) =>
+    of(mutations, `autoTag.${concept}`).flatMap((m) =>
+      'patch' in m && m.patch.insert
+        ? (m.patch.insert.items as {doc: string}[]).map((e) => e.doc)
+        : [],
+    )
+  const unsetOf = (mutations: RecordMutation[], concept: string) =>
+    of(mutations, `autoTag.${concept}`).flatMap((m) => ('patch' in m ? (m.patch.unset ?? []) : []))
+  const schemeSet = (mutations: RecordMutation[]) =>
+    of(mutations, 'autoTag.scheme').flatMap((m) =>
+      'patch' in m && m.patch.set ? [m.patch.set] : [],
+    )
+
+  const documents = many(450)
+  const firstPass = input({documents})
+  const answers = {
+    a: [9, varied(documents, 5.5)],
+    b: [9, varied(documents, 5.6)],
+    c: [9, varied(documents, 5.4)],
+  } satisfies Record<string, [number, Record<string, number>]>
+  const save = (run: RunInput, rounds: {saved: number; finished: number}, forward = answers) =>
+    roundsWrite({...run, now: 't1'}, planRun(run), results(forward), rounds)
+
+  it('writes nothing before a round finishes, nor when no round has since the last save', () => {
+    expect(save(firstPass, {saved: 0, finished: 0})).toEqual([])
+    expect(save(firstPass, {saved: 2, finished: 2})).toEqual([])
+  })
+
+  it("on a first pass, appends each concept's entries for the finished documents", () => {
+    const mutations = save(firstPass, {saved: 0, finished: 1})
+    for (const c of ['a', 'b', 'c']) {
+      expect(appended(mutations, c).sort()).toEqual(ids(documents.slice(0, 199)).sort())
+      expect(unsetOf(mutations, c)).toEqual([])
+    }
+  })
+
+  it('on a first pass, writes a calibration from the finished documents, and no floors', () => {
+    const [set] = schemeSet(save(firstPass, {saved: 0, finished: 1}))
+    const finished = input({documents: documents.slice(0, 199)})
+    expect(set.calibration).toEqual({...assemble(finished, answers).calibration, at: 't1'})
+    expect(set.calibration).toMatchObject({documents: 199})
+    expect(set).not.toHaveProperty('floors')
+  })
+
+  it('appends only the rounds finished since the last save, and calibrates from every one', () => {
+    const mutations = save(firstPass, {saved: 1, finished: 3})
+    expect(appended(mutations, 'a').sort()).toEqual(ids(documents.slice(199)).sort())
+    const [set] = schemeSet(mutations)
+    expect(set.calibration).toEqual({...assemble(firstPass, answers).calibration, at: 't1'})
+  })
+
+  describe('on a recalibration', () => {
+    const everyDoc = Object.fromEntries(documents.map((d) => [d.id, 6]))
+    const run = input({
+      documents,
+      calibration: HELD,
+      recalibrate: true,
+      records: [A, B, C].map((c) => recorded(c, 9, everyDoc)),
+    })
+    // Every self-match moved: Sanity's embedding model changed (#276).
+    const moved = {
+      a: [9.5, answers.a[1]],
+      b: [9.5, answers.b[1]],
+      c: [9.5, answers.c[1]],
+    } satisfies Record<string, [number, Record<string, number>]>
+    const mutations = save(run, {saved: 0, finished: 1}, moved)
+
+    it('unsets the entries the records held for the finished documents, then appends their own', () => {
+      expect(unsetOf(mutations, 'a')).toEqual(
+        ids(documents.slice(0, 199)).map((d) => `scores[_key=="${scoreKey(d)}"]`),
+      )
+      expect(appended(mutations, 'a').sort()).toEqual(ids(documents.slice(0, 199)).sort())
+    })
+
+    it('holds the old calibration until it completes, and writes the model change it saw', () => {
+      const sets = schemeSet(mutations)
+      expect(sets.some((set) => 'calibration' in set)).toBe(false)
+      expect(sets).toContainEqual({modelShift: expect.objectContaining({at: 't1'})})
+    })
+  })
+
+  describe('on the narrowed path, with a changed concept and a new one', () => {
+    const ks = Array.from({length: 40}, (_, i) => concept(`k${i}`))
+    const added = concept('added')
+    const known = many(500, 250)
+    const fresh = many(250)
+    const run = input({
+      calibration: HELD,
+      concepts: [{...ks[0], definition: 'k0, defined anew.'}, ...ks.slice(1), added],
+      documents: [...known, ...fresh],
+      records: ks.map((k) => recorded(k, 9, Object.fromEntries(known.map((d) => [d.id, 6])))),
+    })
+    const plan = planRun(run)
+    const all = [...fresh, ...known]
+    const forward = Object.fromEntries(
+      [...ks.map((k) => k.id), 'added'].map((c, i): [string, [number, Record<string, number>]] => [
+        c,
+        [9, varied(c === 'k0' || c === 'added' ? all : fresh, 5.5 + (i % 5) * 0.1)],
+      ]),
+    )
+    const mutations = roundsWrite({...run, now: 't1'}, plan, results(forward), {
+      saved: 0,
+      finished: 1,
+    })
+
+    it('plans both concepts over every document, the other 39 narrowed', () => {
+      expect(plan).toMatchObject({staleConcepts: ['k0', 'added'], documentPath: 'forward'})
+    })
+
+    it("appends the narrowed concepts' entries for the finished new documents", () => {
+      const written = new Set(mutations.map(idOf))
+      expect([...written].sort()).toEqual(
+        ks
+          .slice(1)
+          .map((k) => `autoTag.${k.id}`)
+          .sort(),
+      )
+      const finished = new Set(ids(fresh.slice(0, 199)))
+      expect(
+        ks
+          .slice(1)
+          .flatMap((k) => appended(mutations, k.id))
+          .every((d) => finished.has(d)),
+      ).toBe(true)
+    })
+
+    it('leaves the changed concept and the new one until all their rounds finish', () => {
+      expect(of(mutations, 'autoTag.k0')).toEqual([])
+      expect(of(mutations, 'autoTag.added')).toEqual([])
+    })
+  })
+
+  it('on a first pass, leaves a concept whose text changed until all its rounds finish', () => {
+    const before = recorded({...A, definition: 'a, as it was.'}, 9, {d0: 6}, 'other')
+    const mutations = save(input({documents, records: [before]}), {saved: 0, finished: 1})
+    expect(of(mutations, 'autoTag.a')).toEqual([])
+    expect(appended(mutations, 'b')).toHaveLength(199)
+  })
+
+  it('on the shortlist path, writes nothing until the run completes', () => {
+    const ks = Array.from({length: 40}, (_, i) => concept(`k${i}`))
+    const known = many(300, 1)
+    const run = input({
+      calibration: HELD,
+      concepts: [{...ks[0], definition: 'k0, defined anew.'}, ...ks.slice(1)],
+      documents: [doc('d0', {fingerprint: 'fp-d0-edited'}), ...known],
+      records: ks.map((k) =>
+        recorded(k, 9, Object.fromEntries([...ids(known), 'd0'].map((d) => [d, 6]))),
+      ),
+    })
+    const plan = planRun(run)
+    expect(plan.documentPath).toBe('shortlist')
+    const rounds = searchRounds(run, plan).length
+    const forward = {k0: [9, varied([doc('d0'), ...known], 5.5)]} satisfies Record<
+      string,
+      [number, Record<string, number>]
+    >
+    expect(
+      roundsWrite({...run, now: 't1'}, plan, results(forward), {saved: 0, finished: rounds}),
+    ).toEqual([])
   })
 })
 

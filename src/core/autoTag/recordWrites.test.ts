@@ -11,11 +11,19 @@ import {
   markClear,
   markWrite,
   modelShiftWrite,
+  scoresAppend,
   scoresWrite,
   stagedClear,
   stagedWrite,
 } from './recordWrites'
-import {emptyConceptRecord, emptySchemeRecord, fieldKey, markKey, withScores} from './records'
+import {
+  emptyConceptRecord,
+  emptySchemeRecord,
+  fieldKey,
+  markKey,
+  scoreKey,
+  withScores,
+} from './records'
 
 const record = withScores(emptyConceptRecord('c1'), {
   scheme: 's1',
@@ -59,6 +67,68 @@ describe('scoresWrite', () => {
   it('makes the set conditional on the revision read, when given one', () => {
     const [, patch] = scoresWrite(record, {ifRevisionID: 'rev-1'})
     expect(patch).toMatchObject({patch: {id: 'autoTag.c1', ifRevisionID: 'rev-1'}})
+  })
+})
+
+// #283: a run saves its finished rounds as it goes, appending their entries rather than setting a
+// record's scores whole each time.
+describe('scoresAppend', () => {
+  const searched = withScores(emptyConceptRecord('c1'), {
+    scheme: 's1',
+    queryFingerprint: 'q1',
+    self: 9.4,
+    scoredAt: '2026-12-07T10:00:00Z',
+    scores: [
+      {doc: 'd1', raw: 6.5, docFingerprint: 'f1', kept: true},
+      {doc: 'd2', raw: 6.1, docFingerprint: 'f2', kept: false},
+      {doc: 'd3', raw: 7.2, docFingerprint: 'f3', kept: true},
+    ],
+  })
+  const entry = (doc: string) => searched.scores.find((e) => e.doc === doc)
+
+  it("creates the record if it's missing, sets what the run measured, and appends the documents' entries", () => {
+    expect(scoresAppend(searched, {documents: ['d1', 'd3'], replacing: []})).toEqual([
+      {createIfNotExists: emptyConceptRecord('c1')},
+      {
+        patch: {
+          id: 'autoTag.c1',
+          set: {
+            queryFingerprint: 'q1',
+            self: 9.4,
+            scoredAt: '2026-12-07T10:00:00Z',
+            scoredFor: ['s1'],
+          },
+          setIfMissing: {scores: []},
+        },
+      },
+      // In a patch of its own: Sanity's docs give no order for the operations within one patch.
+      {
+        patch: {
+          id: 'autoTag.c1',
+          insert: {after: 'scores[-1]', items: [entry('d1'), entry('d3')]},
+        },
+      },
+    ])
+  })
+
+  it('unsets the entries a document had first, by key, so none is held twice', () => {
+    const [, set] = scoresAppend(searched, {documents: ['d1'], replacing: ['d1']})
+    expect(set).toMatchObject({patch: {unset: [`scores[_key=="${scoreKey('d1')}"]`]}})
+    expect(entry('d1')?._key).toBe(scoreKey('d1'))
+  })
+
+  it('appends nothing for a document no scheme keeps, and only unsets what it had', () => {
+    expect(entry('d2')).toBeUndefined()
+    const mutations = scoresAppend(searched, {documents: ['d2'], replacing: ['d2']})
+    expect(mutations).toHaveLength(2)
+    expect(mutations[1]).toMatchObject({patch: {unset: [`scores[_key=="${scoreKey('d2')}"]`]}})
+  })
+
+  it('never patches the marks', () => {
+    const patches = scoresAppend(searched, {documents: ['d1'], replacing: ['d1']}).filter(
+      (m) => 'patch' in m,
+    )
+    expect(JSON.stringify(patches)).not.toMatch(/marks/)
   })
 })
 

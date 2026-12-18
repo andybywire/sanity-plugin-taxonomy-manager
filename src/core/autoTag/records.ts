@@ -112,7 +112,10 @@ export type ConceptRecord = {
    * (sorted). A changed query resets it to the scheme that ran.
    */
   scoredFor: string[]
-  /** Sorted by document id. */
+  /**
+   * Sorted by document id when written whole; a run saved as it went (#283)
+   * appends, so it may not be. Nothing reads it in order.
+   */
   scores: ScoreEntry[]
   marks: MarkEntry[]
 }
@@ -240,6 +243,9 @@ export function retainScores(
 
 const byDoc = (a: {doc: string}, b: {doc: string}) => (a.doc < b.doc ? -1 : a.doc > b.doc ? 1 : 0)
 
+/** The key of a document's entry in a concept record's `scores`: one per document. */
+export const scoreKey = (doc: string) => hashText(doc)
+
 /** One document a run searched for the record's concept: its score, and whether the run's scheme keeps it. */
 export type SearchedScore = {doc: string; raw: number; docFingerprint: string; kept: boolean}
 
@@ -261,7 +267,9 @@ const sortedUnique = (values: Iterable<string>) => [...new Set(values)].sort()
  * - **A changed query drops every earlier entry,** since each answered
  *   another query, and `scoredFor` restarts with the scheme that ran.
  *
- * Marks are kept.
+ * Marks are kept. `scores` comes back sorted by document, though a run saved
+ * as it went (#283) leaves a record's entries out of that order until its
+ * next whole write: nothing reads them in order.
  */
 export function withScores(
   record: ConceptRecord,
@@ -284,7 +292,7 @@ export function withScores(
         ? before.keptBy.filter((scheme) => scheme !== run.scheme)
         : []
     const keptBy = sortedUnique(kept ? [...others, run.scheme] : others)
-    return keptBy.length > 0 ? [{_key: hashText(score.doc), ...score, keptBy}] : []
+    return keptBy.length > 0 ? [{_key: scoreKey(score.doc), ...score, keptBy}] : []
   })
   return {
     ...record,

@@ -10,7 +10,8 @@
  *
  * - **A run** sets its concept's query fingerprint, self-match, the schemes
  *   that have scored it and its scores, and never touches the marks, so an author marking a tag while a pass runs
- *   doesn't lose the mark. Optionally conditional on the revision read, so a
+ *   doesn't lose the mark. Saved as it goes (#283), it appends each finished
+ *   round's entries instead, and sets them whole when it completes. Optionally conditional on the revision read, so a
  *   run that merged against stale scores fails rather than overwrite newer
  *   ones.
  * - **A mark** is replaced by its key, one per document and field (D13):
@@ -33,6 +34,7 @@ import {
   markKey,
   recordId,
   SCHEME_RECORD_TYPE,
+  scoreKey,
   type ConceptRecord,
   type HeldMatching,
   type LastRun,
@@ -136,6 +138,50 @@ export function scoresWrite(
         },
       },
     },
+  ]
+}
+
+/**
+ * #### Scores Append
+ * Part of a run's scores for one concept, saved while the run goes on (#283):
+ * `record`'s entries for `documents` appended, as `markWrite` appends a mark,
+ * rather than its whole `scores` set again at every save. Each document in
+ * `replacing`, one the record already held an entry for, has that entry unset
+ * by key first, so no document is held twice. A document `record` no longer
+ * keeps is only unset.
+ *
+ * What the run measured of the concept is set beside them: its query
+ * fingerprint, self-match, when, and the schemes that have scored it. The
+ * marks are never touched. The run's write at completion sets `scores` whole
+ * (`scoresWrite`), back in document order.
+ *
+ * @param record - the record as the run would leave it (`withScores`)
+ */
+export function scoresAppend(
+  record: ConceptRecord,
+  change: {documents: readonly string[]; replacing: readonly string[]},
+): RecordMutation[] {
+  const appending = new Set(change.documents)
+  const items = record.scores.filter((entry) => appending.has(entry.doc))
+  const unset = change.replacing.map((doc) => `scores[_key=="${scoreKey(doc)}"]`)
+  // Sanity's docs give no order for the operations within one patch, so none here depends on one:
+  // the insert goes in a patch of its own, after the one that makes sure `scores` is there.
+  return [
+    {createIfNotExists: emptyConceptRecord(record.concept)},
+    {
+      patch: {
+        id: record._id,
+        set: {
+          queryFingerprint: record.queryFingerprint,
+          self: record.self,
+          scoredAt: record.scoredAt,
+          scoredFor: record.scoredFor,
+        },
+        setIfMissing: {scores: []},
+        ...(unset.length > 0 ? {unset} : {}),
+      },
+    },
+    ...(items.length > 0 ? [{patch: {id: record._id, insert: {after: 'scores[-1]', items}}}] : []),
   ]
 }
 

@@ -1,15 +1,17 @@
 /**
  * #### Drive
  * Sends a scheme run's searches (`./run`) in the order the engine needs them:
- * the first searches; then, on the shortlist path, each stale document's
- * chunks, followed by the forward searches their shortlists call for. It
- * hands back every forward answer by concept, a concept's groups of 199
- * merged into one (#281), which `assembleRun` takes as it stands.
+ * the first searches, round by round (#283); then, on the shortlist path, each
+ * stale document's chunks, followed by the forward searches their shortlists
+ * call for. It hands back every forward answer by concept, a concept's groups
+ * of 199 merged into one (#281), which `assembleRun` takes as it stands.
  *
  * **Searches go one at a time** (D24): each waits for the one before, so
  * progress is exact and nothing bursts against the search's rate limits.
- * **A run that's aborted or fails stops** between searches and says what it
- * spent, and its caller writes nothing (D24).
+ * **Each finished round is reported** (#283), so a caller can save what it
+ * finished as the run goes (`roundsWrite`). **A run that's aborted or fails
+ * stops** between searches, says what it spent, and hands back the rounds it
+ * finished and every answer so far.
  *
  * The searches are given to it, so it's pure: `useSchemeRun` passes the data
  * port's, and tests pass their own.
@@ -18,7 +20,7 @@
 import {
   chunkSearches,
   conceptsInPlay,
-  firstSearches,
+  searchRounds,
   shortlistSearches,
   type ForwardRequest,
   type RunInput,
@@ -44,20 +46,35 @@ export type RunSearchers = {
  */
 export type DriveProgress = {spent: number; estimate: number}
 
+/**
+ * The rounds of first searches finished so far (#283), the searches spent,
+ * and every forward answer so far: a later round's groups already answered
+ * are among them, so a caller saves only the finished rounds' documents
+ * (`roundsWrite`).
+ */
+export type FinishedRounds = {rounds: number; spent: number; results: RunResults}
+
 export type DriveOptions = {
   onProgress?: (progress: DriveProgress) => void
+  /**
+   * Called as each round of first searches finishes (#283), and awaited
+   * before the next search is sent. It shouldn't throw: what it throws, the
+   * run throws.
+   */
+  onRound?: (finished: FinishedRounds) => void | Promise<void>
   /** Checked before each search. */
   signal?: AbortSignal
 }
 
 /**
  * How a run's searches ended. `spent` counts every search sent, a failed one
- * included, since it may have been billed.
+ * included, since it may have been billed. A run that stopped hands back the
+ * rounds it finished and every answer so far (#283).
  */
 export type DriveResult =
   | {status: 'complete'; spent: number; results: RunResults}
-  | {status: 'aborted'; spent: number}
-  | {status: 'failed'; spent: number; error: unknown}
+  | ({status: 'aborted'} & FinishedRounds)
+  | ({status: 'failed'; error: unknown} & FinishedRounds)
 
 /** Stopped between searches: aborted, or a search failed. */
 class Stopped extends Error {
@@ -75,20 +92,22 @@ export async function driveRun(
   input: RunInput,
   plan: RunPlan,
   searchers: RunSearchers,
-  {onProgress, signal}: DriveOptions = {},
+  {onProgress, onRound, signal}: DriveOptions = {},
 ): Promise<DriveResult> {
   let spent = 0
   let estimate = plan.estimate
+  let rounds = 0
   const forward = new Map<string, ForwardScores>()
+  const sofar = (): FinishedRounds => ({rounds, spent, results: {forward: new Map(forward)}})
 
   async function send<T>(search: () => Promise<T>): Promise<T> {
-    if (signal?.aborted) throw new Stopped({status: 'aborted', spent})
+    if (signal?.aborted) throw new Stopped({status: 'aborted', ...sofar()})
     spent += 1
     let answer: T
     try {
       answer = await search()
     } catch (error) {
-      throw new Stopped({status: 'failed', spent, error})
+      throw new Stopped({status: 'failed', error, ...sofar()})
     }
     onProgress?.({spent, estimate})
     return answer
@@ -105,7 +124,11 @@ export async function driveRun(
 
   try {
     onProgress?.({spent, estimate})
-    await sendForward(firstSearches(input, plan))
+    for (const round of searchRounds(input, plan)) {
+      await sendForward(round.requests)
+      rounds += 1
+      await onRound?.(sofar())
+    }
 
     const chunks = chunkSearches(input, plan)
     if (chunks.length > 0) {
