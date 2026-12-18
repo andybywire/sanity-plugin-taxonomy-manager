@@ -2781,13 +2781,20 @@ be undone, and the drafts AutoTag made can be published.
 
 **Checked:** the gate, 96 files and 1,278 tests.
 
-**Not yet checked against the live API,** and a write to `autotag`, so it waits for a go-ahead: a
-throwaway script staging three articles to drafts, then undoing them, staging them again and
-publishing them, confirming at each step what the drafts and published documents hold. It would
-settle four things: an edit on a `draftId` makes the draft from published; a request's
-`transactionId` is the draft's `_rev` after it; `document.discard` removes the draft; and
-`ifDraftRevisionId` guards a publish. Publishing changes `autotag`'s published articles, so the
-script would publish them back as they were.
+**Checked live on `autotag` (2026-12-17, Andy's go-ahead, no search),** with a throwaway script
+using the core as the adapter does, on three articles, one given a draft of its own first. 22 of 22
+checks passed:
+
+| Step | Result |
+|---|---|
+| An edit on a `draftId` with no draft | Makes the draft from the published document, whole: title and body as published |
+| Staging all three | The themes as planned; each request's `transactionId` is the draft's `_rev` after it; the published documents untouched; `hadDraft` only for the one with a draft |
+| Undo | The two drafts AutoTag made discarded; the third's themes put back, its editor's title kept; the published documents untouched |
+| Staging two again, then publish | Both published with the staged themes, their drafts gone |
+| A draft edited after staging | The publish refused: "unexpected revision ID" |
+| Restore | No drafts left, every article's themes and title as before. The two published twice have new published revisions |
+
+This also settles D54's open question about an edit on a draft id.
 
 ## 4. A short plan of pieces after the first
 

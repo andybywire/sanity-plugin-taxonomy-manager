@@ -57,11 +57,13 @@ At about 175 bytes per score, one scheme. Before D39 it was about 125.
 |---|---|---|
 | Document size | 32 MB | A concept record reaches it at roughly 180,000 documents. No concern |
 | Attributes | Counted per unique field path, not per array item (1,000 per document on Free and Growth) | Stored scores add no attributes as they grow. No concern |
-| Mutation request body | 4 MB | A run that calibrates writes all its records at once, which fails around 1,900 documents. **Planned:** split the write into several requests when needed |
+| Mutation request body | 4 MB | A run that calibrates writes all its records at once, which fails around 1,900 documents. **Planned:** split the write into several requests when needed. A drafts staging's record (D55) is written whole too: an entry is 182 bytes for a field with no tags before, 653 with four, 1,125 with eight (**measured**, 2026-12-17), so one write fails somewhere between about 3,500 and 22,000 documents, and stagings add up in it until undone or published |
 | Query time | 1 minute per query | Each search scores every document in scope. Unmeasured past 73 documents |
+| Documents a semantic search scores | No cap documented: the embeddings and GROQ function pages name none, nor what happens past one (read 2026-12-17) | A forward search scores every document in scope. If Sanity caps the documents it scores, a large collection would lose matches without an error. **Unmeasured past 73 documents;** worth one search on a larger dataset, or a question to Sanity |
+| Documents per dataset | Free 10,000; Growth 25,000, or 50,000 with the add-on (**documented**, 2026-12-17). Drafts and release versions count | Staging adds a draft, or a release version, for every document it changes that hasn't one. A Free project of 6,000 documents staging 5,000 would pass 10,000, and the creates past it would be refused |
 | Embedded text | 10 chunks per document; "later chunks are dropped" | Very long documents are matched on their opening sections |
 | Document versions per release | 1,000 | Staging that changes more than 1,000 documents can't fit one release. See "Staging" |
-| Mutation rate | 25 requests per second | Staging sends one request per document, well under it |
+| Mutation rate | 25 requests per second, per IP, for mutations and actions together | Staging, undo and publish send one request per document, each waiting for the last, so well under it. That also makes a large staging slow, minutes per thousand documents, with the panel open (D25) |
 
 ## Calibration
 
@@ -92,6 +94,11 @@ eventual collection, the held thresholds still caught 12–19% of all pairs for 
 - **A document can have versions in more than one release.** Releases that share documents publish
   in order of their release time.
 - **Large releases publish in batches,** not in one transaction.
+
+**What happens today past 1,000 (checked in the code, 2026-12-17):** rounds aren't built. Staging puts
+every changed document into one new release, one request each, so past the 1,000th each version is
+refused by the API and reported as failed, and the requests go on to the end. It doesn't stop at
+the cap or tell the user to stage the rest later.
 
 **What fits today:** a staging that changes up to 1,000 documents goes into one release. AutoTag
 stages one release at a time from the panel (D36), so it needs only one active release on any plan.
@@ -128,3 +135,21 @@ a test write to `autotag`.
 **Beyond a few rounds** (tens of thousands of documents), staging through releases stops being
 practical, though matching itself still scales. Applying tags in bulk, for example with a migration
 script, would be the different tool.
+
+## Staging to drafts (D53–D55)
+
+Where the project has no Content Releases, a run's tags go to each document's draft (D53). Sanity
+confirmed (2026-12-17) that creating releases through the API on such a plan is a bug.
+
+- **No cap per staging.** Drafts have no counterpart to a release's 1,000 versions or 100 MB, so a
+  staging writes every document it changes, one request each. Undo and publish work the same way.
+- **What does bound it:**
+  - **The plan's documents per dataset,** which drafts count toward (see "Limits that apply").
+  - **The drafts record's 4 MB write** (see "Limits that apply"): past it, the drafts stand but the
+    record isn't saved, and the panel says undo won't cover them.
+  - **Time,** one request after another.
+- **Checked live on `autotag` (2026-12-17),** three articles, no search: an edit on a draft id
+  makes the draft from the published document, copying it whole, and leaves the published one as
+  it was; a request's `transactionId` is the draft's `_rev` after it; `document.discard` removes a
+  draft; and `ifDraftRevisionId` refuses to publish a draft edited since. Everything was restored
+  afterward.
