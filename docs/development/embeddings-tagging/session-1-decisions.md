@@ -66,6 +66,7 @@ own section has been updated to match.*
 | D52. The configuration, after the strictness piece (2026-12-16) | **`autoTag.rules` keeps specificity, top concepts and the shortlist size**; **a new calibration's minimums at the floors' shares**; **D37's drift advice removed**; **v5's rules are the golden test's, not the plugin's** |
 | D53. Staging to drafts where releases aren't available (2026-12-17) | **Releases through the API without Content Releases are a bug (Sanity)**; **a release where `/features` lists `contentReleases` and the workspace allows it, drafts otherwise**; **undo restores, publish covers only untouched drafts AutoTag created**; **`liveEdit` types skipped**; **before piece 3** |
 | D54. The drafts writer (2026-12-17) | **One `document.edit` per document, on its draft**; **the release writer's patch, shared**; **`liveEdit` types skipped, with that reason**; **no release made, recorded or checked for drafts**; **staging waits for the check** |
+| D55. Undo and publish for drafts (2026-12-17) | **A drafts staging is recorded: had a draft, fields before as JSON, revision after**; **a second staging keeps the first state**; **undo discards or restores what nobody has edited since**; **publish only untouched drafts AutoTag made, guarded by revision** |
 
 ## Where things stand
 
@@ -2734,6 +2735,59 @@ to each document's draft.
 from the published document, as Sanity's docs and D7 have it, and leaves the published document as
 it was. D27 checked the release writer on `autotag` with `stage-check.ts`. A drafts check there
 writes to `autotag`, so it waits for a go-ahead; it fits with the next piece's undo and publish.
+
+### D55. Undo and publish for drafts (2026-12-17)
+
+**The drafts path's last piece (D53, D54):** a record of what staging to drafts changed, so it can
+be undone, and the drafts AutoTag made can be published.
+
+**Built (#272):**
+
+- **`core/autoTag/drafted`:**
+  - **The record, per document:** whether it had a draft before AutoTag's edit, the draft's
+    revision after it, and each changed field's value before, as JSON text. A reference stored on
+    the scheme record would be a real reference, and would keep the concept from being deleted, so
+    none is stored.
+  - **`mergeDrafted`:** a second staging of the same document keeps the first one's state before
+    AutoTag, gaining only fields first changed now, with the latest revision. Undo goes back to
+    where AutoTag started.
+  - **"Nobody has edited it since"** means the draft's revision is still the one AutoTag's edit
+    left. A revision that wasn't recorded counts as edited, so nothing is discarded blind.
+  - **`undoSteps`:** a draft AutoTag created, untouched, is discarded
+    (`sanity.action.document.discard`); one that existed, untouched, has its tag fields put back,
+    a field that was empty cleared. A draft edited since is left to its editor; one gone, published
+    or discarded since, is noted.
+  - **`publishSteps`:** only a draft AutoTag created and nobody has edited, with
+    `sanity.action.document.publish` guarded by `ifDraftRevisionId`. A draft that existed before,
+    or was edited since, is left to its editor.
+- **`SchemeRecord.drafted`,** `{at, documents}`, optional, `null` on a new record; `recordedDrafts`
+  reads it, and `draftedWrite` sets it whole, or clears it when nothing is left.
+- **The port:**
+  - The drafts writer reports each staged document's edit: whether it had a draft, its fields
+    before, and its revision after, which is the request's transaction.
+  - **`useReadDraftRevisions`** reads the recorded drafts' revisions under `raw`.
+  - **`useSendDraftActions`** sends undo's or publish's actions, a request per document, going on
+    past one that fails.
+- **The run holder:**
+  - **After staging to drafts,** it records what changed, merged with what was recorded. If that
+    record can't be saved, the drafts stand and the toast says undo won't cover them.
+  - **`undoDrafts` and `publishDrafts`,** passed on as `undo()` and `publish()`, one scheme at a
+    time, as staging is. Each reads the record and the drafts' revisions, sends the steps, and
+    writes what's left, and says what it did: done, failed, left to editors, and gone.
+  - **What's left after undo:** only documents whose request failed, to try again. The rest is
+    done, and a draft edited since is its editor's.
+  - **What's left after publish:** documents whose request failed, and the drafts left to their
+    editors, which undo can still put back.
+
+**Checked:** the gate, 96 files and 1,278 tests.
+
+**Not yet checked against the live API,** and a write to `autotag`, so it waits for a go-ahead: a
+throwaway script staging three articles to drafts, then undoing them, staging them again and
+publishing them, confirming at each step what the drafts and published documents hold. It would
+settle four things: an edit on a `draftId` makes the draft from published; a request's
+`transactionId` is the draft's `_rev` after it; `document.discard` removes the draft; and
+`ifDraftRevisionId` guards a publish. Publishing changes `autotag`'s published articles, so the
+script would publish them back as they were.
 
 ## 4. A short plan of pieces after the first
 
