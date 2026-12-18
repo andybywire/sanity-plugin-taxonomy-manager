@@ -72,6 +72,7 @@ own section has been updated to match.*
 | D58. Each branch's best twelve (2026-12-17) | **Each document keeps its best 12 within each branch its fields use**, beside its best 12; **those of its own fields**; **each such branch shortlisted too, at the shortlist's size**; **`beyond-stored` unchanged** |
 | D59. The embedding-model check (2026-12-17) | **Every run that searches compares self-matches, for free**; **more than half moved past 0.01, at least 3 compared**; **held on the scheme record, cleared by a calibration**; **records written as usual, recalibration advised**; **`model` ahead of `thin`** |
 | D60. Field warnings (2026-12-18) | **`tags-embedded`, by name among the projection's output**; **a type embedded whole left to its coverage warning**; **`branch-missing` and `branch-empty`, apart**; **on each writable field the panel reads**; **engine only**; **`notices-and-alerts.md` and `best-practices-notes.md` started** |
+| D61. Documents the projection leaves out, read whole (2026-12-18) | **GROQ can't tell an empty object (measured)**; **the adapter reads again, whole, the documents whose projection output was empty**; **fingerprinted as with no projection**; **no seam changes** |
 
 ## Where things stand
 
@@ -3111,6 +3112,46 @@ for the user docs.
 **Found, the next piece:** for a type the projection leaves out, a run fingerprints the
 projection's output, `{}`, so every document of the type has the same fingerprint, forever. An
 edit to one is never noticed, and its old scores stand. On `dev`, that's every article and post.
+
+### D61. Documents the projection leaves out, read whole (2026-12-18)
+
+**The bug D60 found (D3, D19):** a run fingerprints each document by what the index embeds of
+it, the projection's output. For a document the projection leaves out, that output is `{}`, the
+same for every such document, so an edit to one was never noticed, and its old scores stood.
+D19 measured that Sanity embeds such a document whole.
+
+**Proposed with D60:** pass the panel's coverage into the run's read, and read the types it
+marks `unprojected` whole in the same query. **Changed while building, and why:** GROQ can't tell
+an empty object in a query, which would have let each document decide for itself. Measured on
+both datasets with a read-only script, 0 searches: `{} == {}`, `{"title": null} == {}` and
+`{"x": 1} == {"x": 1}` are all `false`, as is `@{projection} == {}` for a document the
+projection leaves out. So the Studio adapter decides per document, after the read:
+
+- **The documents whose projection output came back empty are read again, whole,** by id and
+  under the same perspective (`leftOutByProjection`, `WHOLE_DOCUMENTS_QUERY`). It costs a second
+  ordinary query only when there are such documents, and nothing when the projection names
+  every type.
+- **They're fingerprinted as with no projection:** the whole document, less its system fields and
+  the tag fields being written.
+- **No port or seam changes,** and it doesn't depend on the panel's coverage, which can be
+  `unknown`.
+
+**Built (#278):** `core/autoTag/runQueries`: `leftOutByProjection`, `WHOLE_DOCUMENTS_QUERY`, and
+`runDocumentsFrom`'s `whole`, the documents read whole, by id. The Studio adapter's
+`useReadRunDocuments` reads them.
+
+**Checked:**
+
+- **The gate:** 97 files and 1,336 tests. **`pass.ts --check`:** 0 searches, 73 of 73.
+  `autotag`'s projection names its articles, so nothing changed there.
+- **On `dev`, read-only, 0 searches:** its 5 articles are all left out by its projection. Before,
+  they shared 1 fingerprint; now each has its own, 5.
+
+**One-time cost:** a Studio that already ran with a type the projection leaves out sees its
+documents as edited once, and the next refresh scores them again.
+
+**Not changed:** the fixture scripts (`pass.ts`, `stage-check.ts`) read `autotag`, whose
+projection names every type they read, so they don't read anything again whole.
 
 ## 4. A short plan of pieces after the first
 

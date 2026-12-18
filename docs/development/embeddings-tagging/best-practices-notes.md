@@ -38,10 +38,8 @@ AutoTag's results than any setting.
     isn't one object projection rather than build a query around it.
 - **Name every document type AutoTag tags.**
   - *Why:* Sanity's docs say a type the projection leaves out isn't embedded. **Measured (D19):**
-    it is, whole, so it still matches, more weakly (`unprojected`).
-  - *Known gap, being fixed:* AutoTag currently fingerprints such a type by the projection's empty
-    output, so edits to its documents aren't noticed, and their old scores stand. Until that's
-    fixed, name every tagged type.
+    it is, whole, so it still matches, more weakly (`unprojected`). AutoTag reads such documents
+    again, whole, to notice edits to them (D61), which costs a run one more ordinary query.
 - **Name the concepts, with exactly their text fields:** `prefLabel`, `definition`, `scopeNote`,
   `example`.
   - *Why:* each concept's query is its label, definition, scope note and example, in that order,
