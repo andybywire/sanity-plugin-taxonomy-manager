@@ -4,6 +4,8 @@ import {chunkContent} from './chunks'
 import {documentFingerprint} from './fingerprint'
 import {
   SCHEME_CONCEPTS_QUERY,
+  WHOLE_DOCUMENTS_QUERY,
+  leftOutByProjection,
   runConceptsFrom,
   runDocumentsFrom,
   runDocumentsQuery,
@@ -108,6 +110,27 @@ describe('runDocumentsQuery', () => {
   })
 })
 
+// #278: the documents a projection leaves out, read again whole.
+describe('leftOutByProjection', () => {
+  const rows = [
+    {_id: 'a1', _type: 'article', fields: {}, content: {}, embedded: {title: null}},
+    {_id: 'p1', _type: 'post', fields: {}, content: {}, embedded: {}},
+    {_id: 'p2', _type: 'post', fields: {}, content: {}, embedded: {}},
+  ]
+
+  it('names the documents whose projection output came back empty', () => {
+    expect(leftOutByProjection(rows, PROJECTION)).toEqual(['p1', 'p2'])
+  })
+
+  it('names none with no projection, where every document is read whole already', () => {
+    expect(leftOutByProjection(rows, null)).toEqual([])
+  })
+
+  it('reads them whole by id', () => {
+    expect(WHOLE_DOCUMENTS_QUERY).toBe('*[_id in $ids]')
+  })
+})
+
 describe('runDocumentsFrom', () => {
   const body = [{_type: 'block', style: 'normal', children: [{text: 'A paragraph.'}]}]
   const row = {
@@ -160,6 +183,22 @@ describe('runDocumentsFrom', () => {
     }
     const [doc] = runDocumentsFrom([whole], specs, null)
     expect(doc.fingerprint).toBe(documentFingerprint({title: 'A title'}))
+  })
+
+  // #278, D19: Sanity embeds a document the projection leaves out whole, so it's fingerprinted
+  // whole, as with no projection; the projection's own output for it is always {}.
+  it('fingerprints a document the projection leaves out whole, less its tag fields', () => {
+    const left = {...row, embedded: {}}
+    const whole = new Map([
+      ['a1', {_id: 'a1', _rev: 'r1', title: 'A title', body, themes: [{_ref: 'c1'}]}],
+    ])
+    const [doc] = runDocumentsFrom([left], specs, PROJECTION, whole)
+    expect(doc.fingerprint).toBe(documentFingerprint({title: 'A title', body}))
+    // Edited, it fingerprints differently, as it never did when both were {}.
+    const edited = new Map([['a1', {title: 'Another title', body}]])
+    expect(runDocumentsFrom([left], specs, PROJECTION, edited)[0].fingerprint).not.toBe(
+      doc.fingerprint,
+    )
   })
 
   it('reads an empty field as holding nothing, and skips documents of types not asked for', () => {

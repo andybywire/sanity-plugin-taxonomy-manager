@@ -8,7 +8,10 @@
  * dataset's projection, applied to each document in the same query
  * (`@{…}`, measured on `autotag`, 2026-12-07), or with no projection the whole
  * document, less its system fields and the tag fields being written, so tagging
- * a document doesn't make it look changed (D3).
+ * a document doesn't make it look changed (D3). A document the projection
+ * leaves out is embedded whole too (D19), so it's read again whole and
+ * fingerprinted the same way (#278): the projection's own output for it is
+ * `{}`, the same for every such document, so an edit to one was never noticed.
  *
  * Pure.
  */
@@ -153,6 +156,33 @@ export type RunDocumentRow = {
   embedded: unknown
 }
 
+/**
+ * #### Left Out By Projection
+ * The documents whose projection output came back empty: those the projection
+ * leaves out, which Sanity embeds whole (D19, #278). They're read again whole
+ * ({@link WHOLE_DOCUMENTS_QUERY}). GROQ can't tell an empty object in the query
+ * itself: `{} == {}` is `false` (measured, 2026-12-18). With no projection,
+ * every document was read whole already.
+ */
+export function leftOutByProjection(
+  rows: readonly Pick<RunDocumentRow, '_id' | 'embedded'>[],
+  projection: string | null,
+): string[] {
+  if (projection === null) return []
+  const isEmpty = (value: unknown) =>
+    value !== null &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    Object.keys(value).length === 0
+  return rows.filter((row) => isEmpty(row.embedded)).map((row) => row._id)
+}
+
+/**
+ * The documents a projection leaves out, read whole, by published id, under
+ * the same perspective as the run's documents (#278).
+ */
+export const WHOLE_DOCUMENTS_QUERY = '*[_id in $ids]'
+
 /** A field's terms, by published id: one reference, or an array of them. */
 function termIds(value: unknown): string[] {
   const refs = Array.isArray(value) ? value : value ? [value] : []
@@ -168,11 +198,15 @@ function termIds(value: unknown): string[] {
  * chunked from its content fields (each read once, in the order its fields
  * name them), and its fingerprint. A document of a type no spec names is
  * skipped.
+ *
+ * @param whole - the documents the projection left out, read whole, by id
+ *   ({@link leftOutByProjection}): each is fingerprinted as with no projection
  */
 export function runDocumentsFrom(
   rows: readonly RunDocumentRow[],
   specs: readonly RunFieldSpec[],
   projection: string | null,
+  whole: ReadonlyMap<string, unknown> = new Map(),
 ): RunDocument[] {
   const specsByType = new Map<string, RunFieldSpec[]>()
   for (const spec of specs) {
@@ -192,7 +226,9 @@ export function runDocumentsFrom(
         fingerprint:
           projection === null
             ? documentFingerprint(row.embedded, tagFields)
-            : documentFingerprint(row.embedded),
+            : whole.has(row._id)
+              ? documentFingerprint(whole.get(row._id), tagFields)
+              : documentFingerprint(row.embedded),
         chunks: chunkContent(contentFields.map((field) => row.content?.[field])),
         fields: typeSpecs.map((s) => ({
           field: s.field,

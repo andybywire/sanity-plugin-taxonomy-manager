@@ -60,6 +60,8 @@ import {
 import type {RunConcept, RunDocument} from '../core/autoTag/run'
 import {
   SCHEME_CONCEPTS_QUERY,
+  WHOLE_DOCUMENTS_QUERY,
+  leftOutByProjection,
   runConceptsFrom,
   runDocumentsFrom,
   runDocumentsQuery,
@@ -673,10 +675,17 @@ function useReadRunDocuments(): (params: ReadRunDocumentsParams) => Promise<RunD
     async (params: ReadRunDocumentsParams) => {
       if (params.specs.length === 0) return []
       const {query, params: queryParams} = runDocumentsQuery(params.specs, params.projection)
-      const rows = await client.fetch<RunDocumentRow[]>(query, queryParams, {
-        perspective: perspectiveOption(params.perspective),
-      })
-      return runDocumentsFrom(rows ?? [], params.specs, params.projection)
+      const options = {perspective: perspectiveOption(params.perspective)}
+      const rows = (await client.fetch<RunDocumentRow[]>(query, queryParams, options)) ?? []
+      // Documents the projection leaves out are embedded whole (D19), so read them again whole
+      // to fingerprint them (#278).
+      const ids = leftOutByProjection(rows, params.projection)
+      const whole = new Map<string, unknown>()
+      if (ids.length > 0) {
+        const read = await client.fetch<{_id: string}[]>(WHOLE_DOCUMENTS_QUERY, {ids}, options)
+        for (const document of read ?? []) whole.set(document._id, document)
+      }
+      return runDocumentsFrom(rows, params.specs, params.projection, whole)
     },
     [client],
   )

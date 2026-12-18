@@ -26,6 +26,7 @@ vi.mock('sanity', () => ({
   useWorkspace: () => mocks.workspace,
 }))
 
+import {documentFingerprint} from '../core/autoTag/fingerprint'
 import {studioDataAdapter} from './StudioDataAdapter'
 
 const PROJECTION = '{ _type == "skosConcept" => { prefLabel }, _type == "article" => { title } }'
@@ -250,6 +251,59 @@ describe("StudioDataAdapter — a run's inputs", () => {
     expect(mocks.client.fetch).toHaveBeenCalledTimes(1)
     expect(documents.map((d) => [d.id, d.fields[0].existing])).toEqual([['a1', ['c1']]])
     expect(await result.current({specs: [], projection: null, perspective: undefined})).toEqual([])
+    expect(mocks.client.fetch).toHaveBeenCalledTimes(1)
+  })
+
+  // #278, D19: a document the projection leaves out is embedded whole, so it's read again, whole.
+  it('reads again, whole and under the same perspective, the documents the projection left out', async () => {
+    const row = (id: string, type: string, embedded: object) => ({
+      _id: id,
+      _type: type,
+      fields: {themes: []},
+      content: {},
+      embedded,
+    })
+    mocks.client.fetch
+      .mockResolvedValueOnce([row('a1', 'article', {title: 'A'}), row('p1', 'post', {})])
+      .mockResolvedValueOnce([{_id: 'p1', _type: 'post', title: 'P', themes: [{_ref: 'c1'}]}])
+    const spec = (documentType: string) => ({
+      documentType,
+      field: 'themes',
+      kind: 'array' as const,
+      limit: 6,
+      contentFields: ['body'],
+    })
+    const {result} = renderHook(() => studioDataAdapter.useReadRunDocuments())
+    const documents = await result.current({
+      specs: [spec('article'), spec('post')],
+      projection: '{ _type == "article" => { title } }',
+      perspective: 'published',
+    })
+
+    expect(mocks.client.fetch).toHaveBeenCalledTimes(2)
+    const [query, params, options] = mocks.client.fetch.mock.calls[1]
+    expect([query, params]).toEqual(['*[_id in $ids]', {ids: ['p1']}])
+    expect(options).toEqual(mocks.client.fetch.mock.calls[0][2])
+    expect(documents.find((d) => d.id === 'p1')?.fingerprint).toBe(
+      documentFingerprint({title: 'P'}),
+    )
+  })
+
+  it("asks nothing more when the projection named every document's type", async () => {
+    mocks.client.fetch.mockResolvedValue([
+      {_id: 'a1', _type: 'article', fields: {}, content: {}, embedded: {title: 'A'}},
+    ])
+    const {result} = renderHook(() => studioDataAdapter.useReadRunDocuments())
+    const specs = [
+      {
+        documentType: 'article',
+        field: 'themes',
+        kind: 'array' as const,
+        limit: 6,
+        contentFields: ['body'],
+      },
+    ]
+    await result.current({specs, projection: '{ title }', perspective: undefined})
     expect(mocks.client.fetch).toHaveBeenCalledTimes(1)
   })
 })
