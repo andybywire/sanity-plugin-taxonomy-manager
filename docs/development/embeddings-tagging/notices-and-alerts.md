@@ -75,6 +75,7 @@ The severities are first guesses, for Andy to settle.
 | Leaving mid-refresh | Warning | Browser dialog | In the panel |
 | Run finished | Notice | Toast | In the panel |
 | Run finished, scores not saved | Warning | Toast | In the panel |
+| Run finished, not all scores saved | Warning | Toast | In the panel |
 | Run canceled | Notice | Toast | In the panel |
 | Run failed | Error | Toast | In the panel |
 | Status unreadable | Error | Inline | In the panel |
@@ -343,16 +344,20 @@ about a minute and 936 about four. What users need to know, before and during:
 - **A large refresh can take several minutes.** Say so, with an estimate, before it starts.
 - **They can leave the pane and keep working anywhere in Studio** while it runs (D25). The run is
   held above the panel, and its progress is there when they come back.
-- **Studio must stay open in that browser tab until it finishes.** Closing or reloading the tab
-  stops the run: nothing is saved, and the searches already sent still count (D24). The browser
-  warns first. Once a run has finished, its scores are saved, and the tab can close.
+- **Studio should stay open in that browser tab until it finishes.** Closing or reloading the tab
+  stops the run, and the searches already sent still count (D24). A run saves what it finished
+  about every 200 searches, about a minute's worth (D67), so a closed tab loses at most that, and
+  the next refresh picks up the rest. The browser warns first. Canceling, or a failure, saves
+  everything the run finished. Once a run has finished, its scores are saved, and the tab can
+  close.
 
 ### A long refresh ahead · Notice · Card
 
 - **Title:** This refresh may take a few minutes
 - **Text:** It sends up to {searches} searches, about {minutes} minutes. You can keep working
   anywhere in Studio while it runs. Keep this browser tab open until it finishes: closing or
-  reloading it stops the refresh and saves nothing, and the searches already sent still count.
+  reloading it stops the refresh. What it finished, up to the last minute or so, is kept, and the
+  next refresh picks up the rest.
 - **Purpose:** Set expectations before a long, paid run. Part of the refresh cost card and modal
   (D46). Shown when the estimate passes about a minute: {minutes} is the estimate times 0.3
   seconds, rounded up.
@@ -362,7 +367,8 @@ about a minute and 936 about four. What users need to know, before and during:
 
 - **Title:** Refreshing matches
 - **Text:** {spent} of up to {searches} searches, about {minutes} minutes left. You can leave this
-  pane and keep working in Studio. Keep this browser tab open until it finishes.
+  pane and keep working in Studio. Keep this browser tab open until it finishes: closing it
+  keeps what the refresh finished up to the last minute or so.
 - **Purpose:** D25: a run keeps going while the user moves around Studio, and shows its progress
   when they come back.
 - **Status:** Planned. The run's progress is in the run holder (`DriveProgress`); the panel
@@ -372,7 +378,8 @@ about a minute and 936 about four. What users need to know, before and during:
 
 - **Title, text:** the browser's own "Leave site?" dialog. Its wording can't be set: browsers
   ignore a page's text here.
-- **Purpose:** D25: leaving the page ends the run, so the browser asks first.
+- **Purpose:** D25: leaving the page ends the run, so the browser asks first. Since D67 the run
+  keeps what it saved, up to the last minute or so, but the rest is lost.
 - **Status:** In the panel (`SchemeRunProvider`, while a run is searching).
 
 ### Run finished · Notice · Toast
@@ -385,19 +392,34 @@ about a minute and 936 about four. What users need to know, before and during:
 
 - **Title:** AutoTag run finished, but its scores weren’t saved
 - **Text:** {searches} The next run will search again.
-- **Purpose:** D24, D57: a run counts as done only once its records are in.
+- **Purpose:** D24, D57: a run counts as done only once its records are in. Shown when the
+  run saved nothing as it went: a run under about 200 searches, or one whose saves all failed.
+- **Status:** In the panel.
+
+### Run finished, not all scores saved · Warning · Toast
+
+- **Title:** AutoTag run finished, but not all its scores were saved
+- **Text:** {searches} The scores from {saved} of them were saved; the next refresh picks up the
+  rest.
+- **Purpose:** D67: a run that saved as it went, whose last writes failed. What it saved stands,
+  and the next refresh searches only the rest.
 - **Status:** In the panel.
 
 ### Run canceled · Notice · Toast
 
 - **Title:** AutoTag run canceled
-- **Text:** {searches} Nothing was saved.
+- **Text:** {searches} The scores from {saved} of them were saved; the next refresh picks up the
+  rest. Or, when it finished no round: {searches} Nothing was saved.
+- **Purpose:** D67: a canceled run saves the rounds it finished. {saved} counts the searches
+  whose scores were kept: not those of the round it was in, nor a changed concept's, which waits
+  until a run completes.
 - **Status:** In the panel.
 
 ### Run failed · Error · Toast
 
 - **Title:** AutoTag run failed
-- **Text:** {searches} Nothing was saved.
+- **Text:** as Run canceled: what was saved, or "Nothing was saved."
+- **Purpose:** D67: a failed run saves the rounds it finished, as a canceled one does.
 - **Status:** In the panel.
 
 ### Status unreadable · Error · Inline

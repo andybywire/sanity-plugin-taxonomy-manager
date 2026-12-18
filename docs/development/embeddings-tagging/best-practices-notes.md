@@ -147,11 +147,18 @@ AutoTag's results than any setting.
   per document: 5,000 or more for 5,000 articles, against 936 grouped at 36 concepts. And once
   documents are tagged, similarity between them can be worked out from their tags by ordinary
   algorithms, for free, rather than by a semantic search at every build or visit.
-- **Large runs take minutes, and Studio must stay open until they finish.** Searches go one at a
-  time, each about 0.27 seconds (**measured**, D64): 216 take about a minute, 936 about four.
-  Users can leave the pane and work anywhere else in Studio meanwhile (D25). Closing or reloading
-  the tab stops the run: nothing is saved, and the searches already sent still count (D24). Plan a
-  first run, or a recalibration, of a large collection for a time the tab can stay open.
+- **Large runs take minutes, and Studio should stay open until they finish.** Searches go one at
+  a time, each about 0.27 seconds (**measured**, D64): 216 take about a minute, 936 about four.
+  Users can leave the pane and work anywhere else in Studio meanwhile (D25). A run saves what it
+  finished about every 200 searches (D67), so closing or reloading the tab loses at most the last
+  minute or so, and the next refresh picks up the rest; the searches already sent still count
+  (D24). Canceling loses only the round in progress. Plan a first run, or a recalibration, of a
+  large collection for a time the tab can stay open anyway: a first run stopped partway
+  calibrates from what it finished, and has no floors until a full pass completes.
+- **A run stopped partway searches its changed concepts again in full.** A concept whose text
+  changed is saved only once all its rounds finish (D66), one search per 199 documents. Editing
+  many definitions at once, then refreshing a large collection, is the run to leave the tab open
+  for.
 - **Raise the cap for a very large run.**
   - *Check:* `autoTag.searchCap` against the table above: 1,000 by default since D64 (Andy,
     2026-12-18), 100 before.

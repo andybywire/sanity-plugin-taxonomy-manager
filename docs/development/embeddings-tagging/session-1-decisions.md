@@ -78,6 +78,7 @@ own section has been updated to match.*
 | D64. Forward searches in groups of 199 (2026-12-18) | **Every forward search group by group, 199 and the concept's own**; **a concept's groups merged**; **the plan counts groups, and D41 weighs the grouped full pass**; **the cap's default 1,000**; **chunk searches unchanged**; **offline against the cap: the same tags as every score**; **live: 1,500 of 1,500 scored in 8 groups**; **say how long a large run takes, and to keep Studio open** |
 | D65. The narrowed forward path, back (2026-12-18) | **The cheapest of shortlist, narrowed and full pass**; **a tie goes to the narrowed path**; **a document with no text narrowed, not a full pass**; **narrowing wins from a few changed documents** |
 | D66. Saving partial runs, piece 1: round by round (2026-12-18) | **Searches round by round, stale documents first**; **two pieces**; **saves append by `_key`**; **a changed concept, or one not yet current, waits for completion, except on a first pass**; **a first pass calibrates from its finished rounds at every save**; **a recalibration holds the old calibration**; **a cancel or failure saves too**; **offline: a stopped run loses only its unfinished round, and tags as one that never stopped** |
+| D67. Saving partial runs, piece 2: as the run goes (2026-12-18) | **A save every ~200 searches, at a round's end, waited for**; **a cancel or failure saves too**; **requests by document, so a save landing partway leaves each document whole or untouched**; **a failed save doesn't stop the run, and the next unsets what it may have landed**; **at completion, the last rounds saved first, and no whole write if that fails**; **`lastRun` at each save**; **the toasts say how many searches' scores were kept** |
 
 ## Where things stand
 
@@ -1001,7 +1002,8 @@ tell. The staging writers will measure it.
   even if the user closes the panel or stages nothing, and the next run plans from stored scores.
   Records hold scores, not tags, so no content changes.
 - **A canceled or failed run writes nothing.** It stops and says how many searches it spent. On a
-  first full pass, partial scores couldn't be used anyway, with no calibration to hold.
+  first full pass, partial scores couldn't be used anyway, with no calibration to hold. *(Replaced
+  by D66 and D67, 2026-12-18: a run saves the rounds it finished as it goes, and when it stops.)*
 - **Searches go one at a time,** as the first pass sent its 36. Progress is exact, and nothing
   bursts against rate limits nobody has measured. The first real run in the panel gets timed,
   and pacing is revisited if it's slow.
@@ -3519,6 +3521,71 @@ written 57.6 MB. The write at completion is 13.4 MB either way.
 **Next, piece 2:** the run holder saves every ~200 searches at a round's end, and at a cancel or a
 failure; `lastRun` updated at each save with the searches spent so far; and the messages, drafted
 in `notices-and-alerts.md`.
+
+### D67. Saving partial runs, piece 2: as the run goes (2026-12-18)
+
+**The second piece (D66).** The engine could search round by round and work out what a save
+writes; the run holder still wrote only once every search had finished.
+
+**Decided (Andy, 2026-12-18),** besides what the kickoff settled (a save at the first round's end
+after every ~200 searches; `lastRun` at each save; a cancel or a failure saves what it finished),
+three points found while reading how saves become requests, and the messages' wording:
+
+1. **A save's writes go in requests by document, not by record.** A save can need more than one
+   request, and batched by record, one landing while the next fails could leave a document with
+   some concepts' new scores and not others': it would count as scored, and miss the rest for
+   good. By document, each request holds every concept's entries for its documents, so a save
+   that lands partway leaves each document whole or untouched, and an untouched one stays stale.
+2. **A failed save doesn't stop the run.** The next one, at the next ~200 searches, the stop or
+   completion, sends everything since the last save that landed, and first unsets every document
+   it appends, since part of the failed save may have landed. Stopping saves for the rest of the
+   run was the simpler alternative, but one network blip would have cost everything after it.
+3. **At completion, a run that saved as it went saves its last rounds first,** then writes as
+   before. After mid-run saves, a whole write landing partway would have the problem of point 1:
+   records written whole would mark documents scored that the others lack. If that last save
+   fails, the whole write isn't sent. A run that never saved midway completes as before.
+
+**Built (#284):**
+
+- **`roundsWrite`** returns a `RoundsSave`: the concept records' writes in requests by document,
+  each under `RECORD_BATCH_BYTES`; the scheme record's writes apart, sent last; and how many
+  searches' scores the save keeps. `retry` unsets every document appended.
+  `SAVE_EVERY_SEARCHES` is 200.
+- **`SchemeRunProvider`** saves at the end of the first round after every 200 searches, waited for
+  before the next search: the documents' requests, then the scheme record's with the run as the
+  most recent and what it has spent so far. A failed save leaves the rounds it covered for the
+  next. A cancel, a failure or a closed Studio saves what it finished since the last save. At
+  completion, a run that saved as it went saves its last rounds first, and sends its whole write
+  only once that landed.
+- **The run's states carry `saved`:** the searches whose scores were kept. A canceled or failed
+  run's, or a finished one's whose last writes failed, counts its saves; a finished run whose
+  records are in has saved every search. A changed concept's searches count only at completion.
+- **The toasts** say what was kept: "{n} searches spent. The scores from {saved} of them were
+  saved; the next refresh picks up the rest.", or "Nothing was saved." when none were; a
+  finished run whose last writes failed after saving midway is "AutoTag run finished, but not
+  all its scores were saved". `notices-and-alerts.md` drafts them, and the long-run messages now
+  say closing the tab keeps what finished up to the last minute or so.
+
+**Checked:** the gate, 97 files and 1,398 tests; `pass.ts --check`, 0 searches, 73 of 73. Through
+the run holder, against the in-memory store, at 100 concepts over 650 documents: a run saves after
+rounds 2 and 4, then writes whole; a run canceled 50 searches into its fourth round keeps 300 of
+350 searches' scores, says so, and the next prepare plans 100 searches over the 53 documents left;
+a save whose scheme request fails is sent again by the next, which unsets what landed (the test
+fails with the unset turned off); and a run whose last save fails sends no whole write, keeps 400
+of 500, and says so. **Offline,** D66's check through the new save shape gave the same results at
+1,000, 5,000 and 10,000 documents. At 10,000 without branch fields, every save fit one request,
+1.62 MB at most. **Projected:** D58's six branch fields kept 34 scores per document, against 12,
+which would take a ~200-search save past 3.5 MB, into requests by document.
+
+**Worth knowing:**
+
+- **A save pauses searching** while it's written. Not measured: at 10,000 documents a save is
+  one request of up to 1.62 MB, then the scheme record's, eight of them over a run of about
+  eight minutes. Searching on while saving was the alternative, at the cost of ordering saves
+  against each other.
+- **D24's "a canceled or failed run writes nothing" no longer holds,** nor D25's "neither writes
+  anything" of leaving the page or the workspace: a run keeps what it saved, up to the last ~200
+  searches.
 
 ## 4. A short plan of pieces after the first
 
