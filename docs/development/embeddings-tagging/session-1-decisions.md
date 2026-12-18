@@ -65,6 +65,7 @@ own section has been updated to match.*
 | D51. Held settings and thresholds (2026-12-16) | **Held at staging, with the release**; **the panel opens on them**; **the held thresholds stand at the held level**; **"different thresholds" only when a tag would change, with tags and documents**; **one PR per batch of pieces** |
 | D52. The configuration, after the strictness piece (2026-12-16) | **`autoTag.rules` keeps specificity, top concepts and the shortlist size**; **a new calibration's minimums at the floors' shares**; **D37's drift advice removed**; **v5's rules are the golden test's, not the plugin's** |
 | D53. Staging to drafts where releases aren't available (2026-12-17) | **Releases through the API without Content Releases are a bug (Sanity)**; **a release where `/features` lists `contentReleases` and the workspace allows it, drafts otherwise**; **undo restores, publish covers only untouched drafts AutoTag created**; **`liveEdit` types skipped**; **before piece 3** |
+| D54. The drafts writer (2026-12-17) | **One `document.edit` per document, on its draft**; **the release writer's patch, shared**; **`liveEdit` types skipped, with that reason**; **no release made, recorded or checked for drafts**; **staging waits for the check** |
 
 ## Where things stand
 
@@ -2693,6 +2694,46 @@ document, which can't stage many at once, and `scheduledPublishing`.
 UI; staging reports a refusal (D27).
 
 **Checked:** the gate, 95 files and 1,245 tests.
+
+### D54. The drafts writer (2026-12-17)
+
+**The drafts path's second piece (D53):** where releases aren't available, a run's tags are written
+to each document's draft.
+
+**Built (#271):**
+
+- **`core/autoTag/stage`:**
+  - **`draftActions`:** one `sanity.action.document.edit` per document, on its `draftId`, which
+    the Actions API makes from the published document when there's no draft, as Studio's form
+    does. The patch is the release writer's, now shared (`stagedPatch`): kept items as they were,
+    removed ones out, added ones appended once, a single reference cleared when only removed.
+  - **`draftSeedFor`:** the draft, else the published document, and whether there was a draft:
+    what the field values are worked out from. **`draftSeedIds`** reads published and draft only.
+  - **`liveEditTypes`:** the document types that publish on edit.
+- **`liveEdit` from the schema:** the walk reads a type's `liveEdit`, and `SchemeField` and
+  `RunFieldSpec` carry it, present only when true, so the panel can say why too.
+- **The port's `useStageToDrafts`:** the adapter shares the release writer's reads (the seeds under
+  `raw`, which added concepts are published, the fields' kinds and `readOnly` checks) and posts one
+  request per document. A document of a type that publishes on edit is skipped with all its fields;
+  read-only fields are skipped as for a release (D35).
+- **`StageResult.skipped` names its reason,** `'read-only'` or `'live-edit'`.
+- **The run holder's `apply` follows the staging target:**
+  - **Drafts:** no release created, recorded or checked for, so an open release on the record
+    doesn't block it. The settings and thresholds staged under are held with `matchingWrite`.
+  - **Not yet known:** staging is refused, with a message, until the check is in.
+  - **A release:** as before.
+  - The staging state and `AppliedResult` carry the target; the staging state's `release` is `null`
+    for drafts.
+- **The toasts** say "written to drafts" for drafts, and count each skip reason. "Nothing to stage"
+  now means nothing was staged, failed or skipped, since a drafts staging has no release either way.
+  The copy is still a draft.
+
+**Checked:** the gate, 95 files and 1,260 tests; `pass.ts --check`, 0 searches, 73 of 73.
+
+**Not yet checked against the live API:** that an edit on a document's `draftId` makes the draft
+from the published document, as Sanity's docs and D7 have it, and leaves the published document as
+it was. D27 checked the release writer on `autotag` with `stage-check.ts`. A drafts check there
+writes to `autotag`, so it waits for a go-ahead; it fits with the next piece's undo and publish.
 
 ## 4. A short plan of pieces after the first
 
