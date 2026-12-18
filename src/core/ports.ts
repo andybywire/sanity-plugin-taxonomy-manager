@@ -72,9 +72,9 @@ export interface TaxonomyDataPort {
    */
   useReleaseSupport(): ReleaseSupportResult
   /**
-   * Which of the given document types the embeddings projection names, read
-   * once, with one ordinary query and no semantic search
-   * (`core/autoTag/coverage`).
+   * Which of the given document types the embeddings projection names, and
+   * the fields it outputs for each, read once, with one ordinary query and no
+   * semantic search (`core/autoTag/coverage`).
    */
   useTypeCoverage(params: TypeCoverageParams): TypeCoverageResult
   /**
@@ -274,6 +274,12 @@ export type TypeCoverageParams = {
 export type TypeCoverageResult = {
   /** By type; `null` while loading. A query that fails answers `unknown` for every type. */
   coverage: ReadonlyMap<string, Coverage> | null
+  /**
+   * The names of the fields the projection outputs, for each type it names,
+   * from the same samples (#277, `projectedFieldsFromResult`); `null` while
+   * loading. Empty with no projection, or when the query fails.
+   */
+  projectedFields: ReadonlyMap<string, readonly string[]> | null
   loading: boolean
 }
 

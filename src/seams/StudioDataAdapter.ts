@@ -39,7 +39,12 @@ import type {
   TypeCoverageResult,
 } from '../core/ports'
 import {documentCountsFrom, documentCountsQuery} from '../core/autoTag/counts'
-import {coverageFromResult, coverageQuery, parseEmbeddingsSettings} from '../core/autoTag/coverage'
+import {
+  coverageFromResult,
+  coverageQuery,
+  parseEmbeddingsSettings,
+  projectedFieldsFromResult,
+} from '../core/autoTag/coverage'
 import type {Coverage, EmbeddingsSettings} from '../core/autoTag/readiness'
 import {failureStreak} from '../core/autoTag/rounds'
 import {parseFeatures} from '../core/autoTag/target'
@@ -499,6 +504,7 @@ function useReleaseSupport(): ReleaseSupportResult {
 }
 
 const NO_COVERAGE: ReadonlyMap<string, Coverage> = new Map()
+const NO_PROJECTED_FIELDS: ReadonlyMap<string, readonly string[]> = new Map()
 
 /**
  * Which types the projection names, from one ordinary query under `raw`, so
@@ -523,6 +529,7 @@ function useTypeCoverage(params: TypeCoverageParams): TypeCoverageResult {
   const [answer, setAnswer] = useState<{
     key: string
     coverage: ReadonlyMap<string, Coverage>
+    projectedFields: ReadonlyMap<string, readonly string[]>
   } | null>(null)
   useEffect(() => {
     if (key === null || !built?.query) return undefined
@@ -530,21 +537,39 @@ function useTypeCoverage(params: TypeCoverageParams): TypeCoverageResult {
     client
       .fetch<Record<string, unknown>>(built.query, built.params, {perspective: 'raw'})
       .then((result) => {
-        if (!cancelled) setAnswer({key, coverage: coverageFromResult(built.types, result)})
+        if (cancelled) return
+        setAnswer({
+          key,
+          coverage: coverageFromResult(built.types, result),
+          projectedFields: projectedFieldsFromResult(built.types, result),
+        })
       })
       .catch(() => {
-        if (!cancelled) setAnswer({key, coverage: coverageFromResult(built.types, null)})
+        if (cancelled) return
+        setAnswer({
+          key,
+          coverage: coverageFromResult(built.types, null),
+          projectedFields: new Map(),
+        })
       })
     return () => {
       cancelled = true
     }
   }, [client, key, built])
   return useMemo(() => {
-    if (key === null || !built) return {coverage: NO_COVERAGE, loading: false}
-    if (!built.query) return {coverage: coverageFromResult(built.types, null), loading: false}
+    if (key === null || !built) {
+      return {coverage: NO_COVERAGE, projectedFields: NO_PROJECTED_FIELDS, loading: false}
+    }
+    if (!built.query) {
+      return {
+        coverage: coverageFromResult(built.types, null),
+        projectedFields: NO_PROJECTED_FIELDS,
+        loading: false,
+      }
+    }
     return answer?.key === key
-      ? {coverage: answer.coverage, loading: false}
-      : {coverage: null, loading: true}
+      ? {coverage: answer.coverage, projectedFields: answer.projectedFields, loading: false}
+      : {coverage: null, projectedFields: null, loading: true}
   }, [key, built, answer])
 }
 

@@ -12,14 +12,15 @@
 import {isTaggable, type SchemeField} from './fields'
 import {conceptTextNotes, type ConceptTextNote} from './query'
 import {
+  fieldWarnings,
   readinessReport,
   typeCoverage,
   type Coverage,
+  type FieldWarning,
   type ReadinessInput,
   type ReadinessReport,
 } from './readiness'
 import type {LastRun, SchemeRecord} from './records'
-import type {RunConcept} from './run'
 import type {RunFieldSpec} from './runQueries'
 import {stagedStatus, type OpenStaged, type ReleaseState} from './staged'
 import {isCandidateConcept, type AutoTagRules} from './selection'
@@ -29,6 +30,8 @@ export type FieldStatus = SchemeField & {
   coverage: Coverage
   /** Documents of the field's type, under the panel's perspective; `null` before they're counted. */
   documents: number | null
+  /** What will cost it results, or leave it none (#277); empty for a field AutoTag can't write. */
+  warnings: FieldWarning[]
 }
 
 /** The scheme's concepts, counted. The notes count only the concepts that can tag. */
@@ -63,8 +66,7 @@ export type AutoTagStatus = {
  * @param input.rules - the scheme's rules: the project's, with the scheme's own
  */
 export function autoTagStatus(
-  input: Omit<ReadinessInput, 'concepts'> & {
-    concepts: readonly RunConcept[]
+  input: ReadinessInput & {
     counts: ReadonlyMap<string, number> | null
     schemeRecord: SchemeRecord | null
     /** The document of the release the scheme record names as staged, or `null`. */
@@ -81,6 +83,7 @@ export function autoTagStatus(
       ...f,
       coverage: typeCoverage(input.settings, input.coverage, f.documentType),
       documents: input.counts?.get(f.documentType) ?? null,
+      warnings: isTaggable(f) ? fieldWarnings(f, input) : [],
     })),
     concepts: {
       total: input.concepts.length,

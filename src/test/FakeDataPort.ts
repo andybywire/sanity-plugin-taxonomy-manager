@@ -75,6 +75,8 @@ export interface FakeDataPortConfig {
   draftRevisions?: Record<string, string>
   /** Each type's coverage. `undefined` stands for "not loaded yet". */
   coverage?: Record<string, Coverage>
+  /** The fields the projection outputs, by type (#277). None by default, once coverage is set. */
+  projectedFields?: Record<string, string[]>
   /**
    * What each concept's forward search answers, by concept id: its self-match
    * and documents' raw scores. A concept missing answers no self-match and no
@@ -176,8 +178,12 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
           loading: false,
         }
   const coverageResult: TypeCoverageResult = config.coverage
-    ? {coverage: new Map(Object.entries(config.coverage)), loading: false}
-    : {coverage: null, loading: true}
+    ? {
+        coverage: new Map(Object.entries(config.coverage)),
+        projectedFields: new Map(Object.entries(config.projectedFields ?? {})),
+        loading: false,
+      }
+    : {coverage: null, projectedFields: null, loading: true}
   const forward = (params: ForwardSearchParams): Promise<ForwardScores> => {
     fake.forwardSearches.push(params)
     const answer = config.forwardScores?.[params.concept]

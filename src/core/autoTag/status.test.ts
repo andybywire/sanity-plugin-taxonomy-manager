@@ -86,6 +86,7 @@ const input = (over: Partial<Parameters<typeof autoTagStatus>[0]> = {}) =>
       ['article', 'projected'],
       ['presentation', 'unprojected'],
     ]),
+    projectedFields: new Map([['article', ['title']]]),
     fields: [ARTICLE, PRESENTATION, PAGE],
     concepts: CONCEPTS,
     counts: new Map([
@@ -113,6 +114,20 @@ describe('autoTagStatus', () => {
       ['article', 'themes', true, 'projected', 73],
       ['presentation', 'topics', true, 'unprojected', 12],
       ['page', 'subjects', false, 'unknown', 18],
+    ])
+  })
+
+  // #277: each field AutoTag can write carries what readiness warns of it.
+  it("carries each writable field's warnings, beside its coverage", () => {
+    // article's projection now outputs its themes field; page's subjects has AutoTag off.
+    const projectedFields = new Map([
+      ['article', ['title', 'themes']],
+      ['page', ['subjects']],
+    ])
+    expect(input({projectedFields}).fields.map((f) => [f.field, f.warnings])).toEqual([
+      ['themes', ['tags-embedded']],
+      ['topics', []],
+      ['subjects', []],
     ])
   })
 

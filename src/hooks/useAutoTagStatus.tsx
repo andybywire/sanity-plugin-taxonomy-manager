@@ -22,6 +22,7 @@ type Reads = {
 }
 
 const NO_COVERAGE: ReadonlyMap<string, Coverage> = new Map()
+const NO_PROJECTED_FIELDS: ReadonlyMap<string, readonly string[]> = new Map()
 
 /**
  * #### Use Auto Tag Status
@@ -71,7 +72,11 @@ export function useAutoTagStatus({
   const documentTypes = useMemo(() => [...new Set(fields.map((f) => f.documentType))], [fields])
   const typesKey = documentTypes.join('\u0000')
   const coverageTypes = useMemo(() => [...documentTypes, 'skosConcept'], [documentTypes])
-  const {coverage, loading: coverageLoading} = port.useTypeCoverage({
+  const {
+    coverage,
+    projectedFields,
+    loading: coverageLoading,
+  } = port.useTypeCoverage({
     types: coverageTypes,
     projection: settings?.projection ?? null,
   })
@@ -145,6 +150,7 @@ export function useAutoTagStatus({
     return autoTagStatus({
       settings,
       coverage: coverage ?? NO_COVERAGE,
+      projectedFields: projectedFields ?? NO_PROJECTED_FIELDS,
       fields,
       concepts: reads.concepts,
       counts: reads.counts,
@@ -152,7 +158,7 @@ export function useAutoTagStatus({
       release: reads.release,
       rules: mergeRules(projectRules, reads.schemeRecord?.rules),
     })
-  }, [autoTag, coverage, fields, loading, reads, settings])
+  }, [autoTag, coverage, projectedFields, fields, loading, reads, settings])
 
   return {loading, coverageLoading, status, error, refresh}
 }

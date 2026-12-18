@@ -88,6 +88,28 @@ export function coverageFromResult(
   )
 }
 
+/**
+ * #### Projected Fields From Result
+ * The names of the fields the projection outputs for each type it names, from
+ * the coverage query's samples (#277): what readiness checks a tag field
+ * against. A type whose sample came back empty, or with no sample, isn't
+ * listed. A field renamed or folded into another by the projection shows under
+ * its new name.
+ */
+export function projectedFieldsFromResult(
+  types: readonly string[],
+  result: Readonly<Record<string, unknown>> | null,
+): Map<string, string[]> {
+  return new Map(
+    types.flatMap((type, i): [string, string[]][] => {
+      const sample = result?.[`t${i}`]
+      if (sample === null || typeof sample !== 'object' || Array.isArray(sample)) return []
+      const names = Object.keys(sample)
+      return names.length > 0 ? [[type, names]] : []
+    }),
+  )
+}
+
 const STATUSES = new Set(['ready', 'updating', 'error'])
 
 /**

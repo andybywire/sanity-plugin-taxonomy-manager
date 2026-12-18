@@ -122,7 +122,19 @@ describe('createFakeDataPort — concept usage', () => {
 
     expect(result.current.loading).toBe(false)
     expect(result.current.coverage?.get('article')).toBe('projected')
+    expect(result.current.projectedFields).toEqual(new Map())
     expect(port.lastCoverageParams).toEqual(params)
+  })
+
+  // #277
+  it('useTypeCoverage returns the configured projected fields by type', () => {
+    const port = createFakeDataPort({
+      coverage: {article: 'projected'},
+      projectedFields: {article: ['title', 'themes']},
+    })
+    const params = {types: ['article'], projection: '{ title, themes }'}
+    const {result} = renderHook(() => port.useTypeCoverage(params))
+    expect(result.current.projectedFields?.get('article')).toEqual(['title', 'themes'])
   })
 
   it('answers forward searches from fixtures, narrowed to the ids asked, and counts them', async () => {

@@ -115,6 +115,8 @@ describe('StudioDataAdapter — type coverage', () => {
         ['skosConceptScheme', 'unprojected'],
       ]),
     )
+    // #277: and the field names the projection output for each type it names.
+    expect(result.current.projectedFields).toEqual(new Map([['article', ['title']]]))
   })
 
   it('asks nothing with no projection, since every document is embedded whole', () => {
@@ -122,7 +124,11 @@ describe('StudioDataAdapter — type coverage', () => {
       studioDataAdapter.useTypeCoverage({types: ['article'], projection: null}),
     )
     expect(mocks.client.fetch).not.toHaveBeenCalled()
-    expect(result.current).toEqual({coverage: new Map(), loading: false})
+    expect(result.current).toEqual({
+      coverage: new Map(),
+      projectedFields: new Map(),
+      loading: false,
+    })
   })
 
   it('answers unknown for every type when the query fails', async () => {
@@ -133,6 +139,7 @@ describe('StudioDataAdapter — type coverage', () => {
 
     await waitFor(() => expect(result.current.loading).toBe(false))
     expect(result.current.coverage).toEqual(new Map([['article', 'unknown']]))
+    expect(result.current.projectedFields).toEqual(new Map())
   })
 })
 

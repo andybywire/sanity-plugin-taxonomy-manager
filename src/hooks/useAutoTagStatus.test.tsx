@@ -118,6 +118,17 @@ describe('useAutoTagStatus', () => {
     expect(result.current.loading).toBe(false)
   })
 
+  // #277: the coverage read's projected fields reach each field's warnings.
+  it("warns of a tag field the projection embeds, from the coverage read's field names", async () => {
+    const port = createFakeDataPort(config({projectedFields: {article: ['title', 'themes']}}))
+    const {result} = renderHook(() => useAutoTagStatus(params), {wrapper: wrapper(port)})
+
+    await waitFor(() => expect(result.current.status).not.toBeNull())
+    expect(result.current.status?.fields.map((f) => [f.field, f.warnings])).toEqual([
+      ['themes', ['tags-embedded']],
+    ])
+  })
+
   it('is loading until the embeddings settings have been read', () => {
     const port = createFakeDataPort(config({embeddingsSettings: undefined}))
     const {result} = renderHook(() => useAutoTagStatus(params), {wrapper: wrapper(port)})

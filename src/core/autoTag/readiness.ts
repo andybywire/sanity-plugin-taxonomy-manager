@@ -15,6 +15,9 @@
  *   no projection, every document is embedded whole.
  * - **The fields** bound to the scheme (`./fields`), and **the concepts' text**
  *   (`./query`).
+ * - **What leaves a field with poor results or none** (#277,
+ *   {@link fieldWarnings}): a tag field the projection embeds, and a branch
+ *   with no terms.
  *
  * **Coverage warns; it never blocks** (D19, Andy, 2026-12-07). Two searches
  * found a type the projection leaves out still embedded, whole, against
@@ -25,8 +28,10 @@
  * Pure.
  */
 
+import {branchMembers} from './branch'
 import {isTaggable, type SchemeField} from './fields'
-import {conceptTextNotes, type ConceptText, type ConceptTextNote} from './query'
+import {conceptTextNotes, type ConceptTextNote} from './query'
+import type {RunConcept} from './run'
 
 /** The dataset's embeddings settings, as the project API returns them. */
 export type EmbeddingsSettings = {
@@ -48,8 +53,14 @@ export type ReadinessInput = {
   settings: EmbeddingsSettings | null
   /** By type name, `skosConcept` included. A type missing is `unknown`. */
   coverage: ReadonlyMap<string, Coverage>
+  /**
+   * The names of the fields the projection outputs, for each type it names
+   * (#277, `projectedFieldsFromResult`). Empty with no projection.
+   */
+  projectedFields: ReadonlyMap<string, readonly string[]>
   fields: readonly SchemeField[]
-  concepts: readonly (ConceptText & {id: string})[]
+  /** The scheme's concepts, as a run reads them: their text, and where they sit. */
+  concepts: readonly RunConcept[]
 }
 
 /** Something that stops a run. */
@@ -59,6 +70,21 @@ export type ReadinessProblem =
 /** Something a run can go on despite, which the panel says. */
 export type ReadinessWarning =
   'settings-unknown' | 'no-projection' | 'concepts-not-projected' | 'concepts-coverage-unknown'
+
+/**
+ * Something about one field that will cost it results, or leave it none, which
+ * the panel says beside the field (#277). None stops a run.
+ *
+ * - **`tags-embedded`:** the projection embeds the tag field itself, so
+ *   tagging changes what's embedded (D41). Each document staged then counts
+ *   as edited, and the next refresh re-scores it; and its own tags feed its
+ *   matches.
+ * - **`branch-missing`:** no concept in the scheme carries the field's branch,
+ *   so it has nothing to propose (D44), in AutoTag or in its own input.
+ * - **`branch-empty`:** the branch's concept is in the scheme, with nothing
+ *   beneath it: nothing to propose either.
+ */
+export type FieldWarning = 'tags-embedded' | 'branch-missing' | 'branch-empty'
 
 /** One document type the scheme's terms are used on. */
 export type TypeReadiness = {
@@ -99,6 +125,32 @@ export function typeCoverage(
 ): Coverage {
   const wholeDocuments = settings?.enabled === true && settings.projection === null
   return wholeDocuments ? 'unprojected' : (coverage.get(type) ?? 'unknown')
+}
+
+/**
+ * #### Field Warnings
+ * What will cost a field its results, or leave it none (#277): see
+ * {@link FieldWarning}. A type embedded whole, with no projection or one that
+ * leaves it out, embeds its tag fields too, as references; its coverage
+ * warning already says to add it to the projection, so it isn't repeated
+ * here. The tag field is found by name among what the projection outputs, so
+ * one renamed or folded into another field isn't.
+ */
+export function fieldWarnings(
+  field: Pick<SchemeField, 'documentType' | 'field' | 'branchId'>,
+  input: Pick<ReadinessInput, 'settings' | 'coverage' | 'projectedFields' | 'concepts'>,
+): FieldWarning[] {
+  const warnings: FieldWarning[] = []
+  const projected = typeCoverage(input.settings, input.coverage, field.documentType) === 'projected'
+  if (projected && input.projectedFields.get(field.documentType)?.includes(field.field)) {
+    warnings.push('tags-embedded')
+  }
+  const {branchId} = field
+  if (branchId) {
+    if (!input.concepts.some((c) => c.conceptId === branchId)) warnings.push('branch-missing')
+    else if (branchMembers(input.concepts, branchId).size === 0) warnings.push('branch-empty')
+  }
+  return warnings
 }
 
 /** #### Readiness Report: what the panel shows, from what it read. */
