@@ -103,6 +103,16 @@ export function useAutoTagStatus({
     const staged = finished.applied !== null && finished.applied !== previous?.applied
     if (searched || staged) setRefreshes((n) => n + 1)
   }, [finished])
+  // A run that stopped but saved what it finished changed the records too (#284, #285): a
+  // first run's calibration among them.
+  const stopped =
+    (held?.status === 'canceled' || held?.status === 'failed') && held.saved > 0 ? held : null
+  const seenStop = useRef(stopped)
+  useEffect(() => {
+    if (!stopped || stopped === seenStop.current) return
+    seenStop.current = stopped
+    setRefreshes((n) => n + 1)
+  }, [stopped])
 
   const [reads, setReads] = useState<Reads | null>(null)
   const [error, setError] = useState<unknown>(null)

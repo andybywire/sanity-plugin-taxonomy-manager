@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 
 import {isTaggable, type SchemeField} from '../core/autoTag/fields'
+import {setupChecklist} from '../core/autoTag/gettingStarted'
 import {
   fieldId,
   selectedFields,
@@ -16,6 +17,7 @@ import {
 import type {RunChanges} from '../core/autoTag/run'
 import {runSpecs} from '../core/autoTag/status'
 import type {TaxonomyPerspective} from '../core/ports'
+import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
 
 import {useAutoTagStatus} from './useAutoTagStatus'
 import {useSchemeRun, type SchemeRunState} from './useSchemeRun'
@@ -40,6 +42,11 @@ function changesOf(state: SchemeRunState): RunChanges | null {
  * - **The selection decides only what's staged and counted.** It starts, once
  *   the status arrives, with every field that can be tagged, and changing it
  *   reads nothing.
+ * - **A run that stopped after searching is planned again** (#285): it may
+ *   have saved what it finished (#284), and the next plan picks up the rest.
+ * - **Getting Started** (#285): the setup checklist from the status, whether
+ *   this is the scheme's first run (no calibration held), and whether the user
+ *   has dismissed it.
  *
  * @param schemeId - the scheme's `schemeId` field, which the fields' filters name
  * @param debounceMs - how long to wait after a change; tests pass a short one
@@ -57,6 +64,7 @@ export function useAutoTagPanel({
 }) {
   const status = useAutoTagStatus({scheme, schemeId, perspective})
   const run = useSchemeRun({scheme, perspective})
+  const gettingStarted = useTaxonomyDataPort().useGettingStarted()
   const fields = status.status?.fields ?? null
 
   const [selection, setSelection] = useState<PanelSelection | null>(null)
@@ -72,7 +80,19 @@ export function useAutoTagPanel({
   )
   // Every field AutoTag can tag, whatever is selected (#253, D41).
   const specs = useMemo(() => (fields ? runSpecs(fields) : []), [fields])
-  const key = JSON.stringify([specs.map(fieldId), recalibrate])
+  // A run that stopped after searching may have saved what it finished (#284): plan again.
+  const stopped =
+    (run.state.status === 'canceled' || run.state.status === 'failed') && run.state.spent > 0
+      ? run.state
+      : null
+  const lastStop = useRef(stopped)
+  const [stops, setStops] = useState(0)
+  useEffect(() => {
+    if (!stopped || stopped === lastStop.current) return
+    lastStop.current = stopped
+    setStops((n) => n + 1)
+  }, [stopped])
+  const key = JSON.stringify([specs.map(fieldId), recalibrate, stops])
 
   const {prepare, canPrepare} = run
   const prepared = useRef<string | null>(null)
@@ -106,8 +126,17 @@ export function useAutoTagPanel({
     [selection],
   )
 
+  const current = status.status
+  const checklist = useMemo(() => (current ? setupChecklist(current) : null), [current])
+
   return {
     status: status.status,
+    /** The setup checklist, once the status is read (#285). */
+    checklist,
+    /** No calibration is held: the scheme's first run is still to come (#285). */
+    firstRun: current !== null && current.calibration === null,
+    /** Whether the user dismissed Getting Started, and how to (#285). */
+    gettingStarted,
     loading: status.loading,
     error: status.error,
     run,

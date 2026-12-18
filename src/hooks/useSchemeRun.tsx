@@ -34,7 +34,8 @@ const IDLE: SchemeRunState = {status: 'idle'}
  *   finishes there, rebuilt from stored scores (D33). The panel calls it on
  *   open and when its selection changes; the newest call wins.
  * - **`start()` spends,** from a prepared plan within the cap only, and
- *   `cancel()` stops it between searches, writing nothing (D24).
+ *   `cancel()` stops it between searches, saving the rounds it finished
+ *   (#284).
  * - **`apply(request)`** stages a finished run's tags under the panel's
  *   settings and thresholds into a new release (D7, D27, D46). It refuses while
  *   the release the scheme last staged into is open (D36), and settings the

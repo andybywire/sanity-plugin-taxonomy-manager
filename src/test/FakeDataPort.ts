@@ -1,3 +1,5 @@
+import {useState} from 'react'
+
 import type {Coverage, EmbeddingsSettings} from '../core/autoTag/readiness'
 import type {RecordMutation} from '../core/autoTag/recordWrites'
 import type {ConceptRecord, SchemeRecord} from '../core/autoTag/records'
@@ -18,6 +20,7 @@ import type {
   CountDocumentsParams,
   EmbeddingsSettingsResult,
   ReleaseSupportResult,
+  GettingStartedResult,
   ForwardSearchParams,
   ReadRecordsParams,
   ReadRunDocumentsParams,
@@ -68,6 +71,8 @@ export interface FakeDataPortConfig {
    * tests assume; `null` stands for "not loaded yet".
    */
   releaseSupport?: ReleaseSupport | null
+  /** Whether Getting Started starts dismissed (#285). Dismissing it holds for the fake's life. */
+  gettingStartedDismissed?: boolean
   /**
    * Each document's draft revision, by published id (#272). Staging to drafts
    * sets its documents'; a discard or publish takes one away.
@@ -297,6 +302,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     fake.appliedPlans.push(plan)
     return Promise.resolve()
   }
+  const gettingStarted = {dismissed: config.gettingStartedDismissed ?? false}
   const fake: FakeDataPort = {
     appliedPlans: [],
     lastWatchParams: null,
@@ -334,6 +340,16 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     useApplyConceptPlan: () => apply,
     useEmbeddingsSettings: () => settingsResult,
     useReleaseSupport: () => releaseSupportResult,
+    useGettingStarted: (): GettingStartedResult => {
+      const [dismissed, setDismissed] = useState(gettingStarted.dismissed)
+      return {
+        dismissed,
+        dismiss: () => {
+          gettingStarted.dismissed = true
+          setDismissed(true)
+        },
+      }
+    },
     useTypeCoverage: (params: TypeCoverageParams) => {
       fake.lastCoverageParams = params
       return coverageResult
