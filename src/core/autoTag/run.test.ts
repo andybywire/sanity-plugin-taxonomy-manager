@@ -806,6 +806,74 @@ describe('scores of 0', () => {
   })
 })
 
+// #281, D62: one search scores at most 200 documents, so each goes in groups of 199 and the concept.
+describe('forward searches in groups of 199', () => {
+  const many = (n: number, from = 0) => Array.from({length: n}, (_, i) => doc(`d${from + i}`))
+  const everyDoc = (docs: readonly RunDocument[]) => Object.fromEntries(docs.map((d) => [d.id, 6]))
+
+  it('counts a full pass as one search per candidate for every 199 documents', () => {
+    expect(planRun(input({documents: many(450)}))).toMatchObject({mode: 'full', estimate: 9})
+  })
+
+  it("sends each concept's search in groups of 199 documents, in the order read", () => {
+    const run = input({documents: many(450)})
+    const searches = firstSearches(run, planRun(run))
+    expect(searches.map((s) => [s.concept, s.scope.ids.length])).toEqual([
+      ['a', 199],
+      ['a', 199],
+      ['a', 52],
+      ['b', 199],
+      ['b', 199],
+      ['b', 52],
+      ['c', 199],
+      ['c', 199],
+      ['c', 52],
+    ])
+    expect(searches[2].scope.ids[0]).toBe('d398')
+  })
+
+  it("weighs an update against a full pass's grouped cost, not one search per candidate", () => {
+    const documents = many(450)
+    const records = [A, B, C].map((c) => recorded(c, 9, everyDoc(documents)))
+    const edited = [{...documents[0], fingerprint: 'fp-d0-edited'}, ...documents.slice(1)]
+    // One chunk and up to 3 shortlisted searches, 4, against a full pass's 3 × 3, 9.
+    expect(planRun(input({calibration: HELD, records, documents: edited}))).toMatchObject({
+      mode: 'incremental',
+      documentPath: 'shortlist',
+      estimate: 4,
+    })
+  })
+
+  describe('a concept more than 199 stale documents shortlist', () => {
+    // 210 new documents, each shortlisting one concept, among 600; 100 candidates.
+    const ks = Array.from({length: 100}, (_, i) => concept(`k${i}`))
+    const fresh = many(210)
+    const known = many(390, 210)
+    const run = input({
+      calibration: HELD,
+      concepts: ks,
+      documents: [...fresh, ...known],
+      records: ks.map((k) => recorded(k, 9, everyDoc(known))),
+      rules: {...DEFAULT_SELECTION_RULES, shortlistSize: 1},
+    })
+    const plan = planRun(run)
+
+    it('counts it as more than one search in the estimate', () => {
+      // 210 chunk searches; at most 100 concepts, and one more group past 199: 311, under 400.
+      expect(plan).toMatchObject({documentPath: 'shortlist', estimate: 311})
+    })
+
+    it('searches it in groups of 199 too', () => {
+      const chunkResults = new Map(fresh.map((d) => [d.id, [[{concept: 'k0', score: 8}]]]))
+      const searches = shortlistSearches(run, plan, chunkResults)
+      expect(searches.map((s) => [s.concept, s.scope.ids.length])).toEqual([
+        ['k0', 199],
+        ['k0', 11],
+      ])
+    })
+  })
+})
+
 describe('narrowOutcome', () => {
   const both = (id: string): RunDocument =>
     doc(id, {

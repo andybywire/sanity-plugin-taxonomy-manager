@@ -9,8 +9,12 @@
  * **What a run searches** (`auto-tag-direction.md` → Matching, Cost):
  *
  * - **A full pass,** when there's no calibration yet or the user recalibrates
- *   (D12): one forward search per candidate over every document, the matrix
+ *   (D12): a forward search per candidate over every document, the matrix
  *   calibration needs.
+ * - **Every forward search goes in groups of 199 documents** (#281): one
+ *   semantic search scores only the 200 nearest its query (D62), so each group
+ *   and the concept's own document make 200. A full pass costs one search per
+ *   candidate for every 199 documents.
  * - **Otherwise only what changed.** A concept whose query text changed, or
  *   that has no record current for this scheme, is searched over every
  *   document. Documents none of the scheme's current records keep for it,
@@ -86,7 +90,13 @@ import {
   type ConceptRecord,
 } from './records'
 import {anchored} from './scale'
-import {isScored, type ForwardScores} from './search'
+import {
+  FORWARD_GROUP_SIZE,
+  forwardGroupCount,
+  forwardGroups,
+  isScored,
+  type ForwardScores,
+} from './search'
 import {
   DEFAULT_SELECTION_OPTIONS,
   isCandidateConcept,
@@ -266,6 +276,9 @@ export function planRun(input: RunInput): RunPlan {
   const ids = candidates.map((c) => c.id)
   const allDocuments = input.documents.map((d) => d.id)
   const fingerprints = new Map(input.documents.map((d) => [d.id, d.fingerprint]))
+  // Searching a concept over every document takes a search per group of 199 (#281).
+  const groups = forwardGroupCount(input.documents.length)
+  const fullCost = ids.length * groups
 
   // Each candidate's record, found and its query fingerprinted once.
   const known = candidates.map((concept) => {
@@ -284,8 +297,8 @@ export function planRun(input: RunInput): RunPlan {
       staleConcepts: ids,
       staleDocuments: allDocuments,
       documentPath: null,
-      estimate: ids.length,
-      overCap: ids.length > input.cap,
+      estimate: fullCost,
+      overCap: fullCost > input.cap,
       changes,
     }
   }
@@ -305,6 +318,7 @@ export function planRun(input: RunInput): RunPlan {
   const inPlay = new Set(others)
   const branchesInPlay = branchesInPlayOf(input, inPlay)
 
+  const staleCost = staleConcepts.length * groups
   let documentPath: RunPlan['documentPath'] = null
   let documentCost = 0
   if (staleDocuments.length > 0 && others.length > 0) {
@@ -314,21 +328,26 @@ export function planRun(input: RunInput): RunPlan {
       size +
       existingInPlay(d, inPlay).length +
       sum(branchesInPlay(d).map((branch) => Math.min(size, branch.size)))
+    const atMost = sum(staleDocuments.map(forwardAtMost))
+    // A search per concept shortlisted, and one more for every 199 documents past that (#281).
+    const forwardCost = Math.min(
+      others.length * forwardGroupCount(staleDocuments.length),
+      Math.min(others.length, atMost) + Math.floor(atMost / FORWARD_GROUP_SIZE),
+    )
     const shortlistCost = staleDocuments.every((d) => d.chunks.length > 0)
-      ? sum(staleDocuments.map((d) => d.chunks.length)) +
-        Math.min(others.length, sum(staleDocuments.map(forwardAtMost)))
+      ? sum(staleDocuments.map((d) => d.chunks.length)) + forwardCost
       : Infinity
-    // Otherwise a forward search per other candidate: with the stale concepts, a full pass.
-    if (shortlistCost < others.length) {
+    // Otherwise every candidate is searched again: a full pass.
+    if (staleCost + shortlistCost < fullCost) {
       documentPath = 'shortlist'
       documentCost = shortlistCost
-    } else documentCost = others.length
+    } else documentCost = Infinity
   }
 
-  const estimate = staleConcepts.length + documentCost
+  const estimate = staleCost + documentCost
   // D41: costing as much as a full pass, it is one, widened to every document. It holds the
   // calibration; only a recalibration measures a new one.
-  if (ids.length > 0 && estimate >= ids.length) {
+  if (ids.length > 0 && estimate >= fullCost) {
     return {
       mode: 'full',
       calibrate: false,
@@ -336,8 +355,8 @@ export function planRun(input: RunInput): RunPlan {
       staleConcepts: ids,
       staleDocuments: staleDocuments.map((d) => d.id),
       documentPath: null,
-      estimate: ids.length,
-      overCap: ids.length > input.cap,
+      estimate: fullCost,
+      overCap: fullCost > input.cap,
       changes,
     }
   }
@@ -405,17 +424,16 @@ const conceptText = (input: RunInput) =>
 /**
  * #### First Searches
  * The forward searches a run sends first: the stale concepts over every
- * document, which on a full pass is every candidate. Stale documents scored
- * from their own text follow (`chunkSearches`, `shortlistSearches`).
+ * document, which on a full pass is every candidate, each in groups of 199
+ * (#281). Stale documents scored from their own text follow
+ * (`chunkSearches`, `shortlistSearches`).
  */
 export function firstSearches(input: RunInput, plan: RunPlan): ForwardRequest[] {
   const text = conceptText(input)
-  const all = input.documents.map((d) => d.id)
-  return plan.staleConcepts.map((concept) => ({
-    concept,
-    text: text.get(concept) ?? '',
-    scope: {ids: all},
-  }))
+  const groups = forwardGroups(input.documents.map((d) => d.id))
+  return plan.staleConcepts.flatMap((concept) =>
+    groups.map((ids) => ({concept, text: text.get(concept) ?? '', scope: {ids}})),
+  )
 }
 
 /**
@@ -471,11 +489,13 @@ export function shortlistSearches(
     }
   }
   const text = conceptText(input)
-  return [...byConcept].map(([concept, ids]) => ({
-    concept,
-    text: text.get(concept) ?? '',
-    scope: {ids},
-  }))
+  return [...byConcept].flatMap(([concept, ids]) =>
+    forwardGroups(ids).map((group) => ({
+      concept,
+      text: text.get(concept) ?? '',
+      scope: {ids: group},
+    })),
+  )
 }
 
 export type RunResults = {

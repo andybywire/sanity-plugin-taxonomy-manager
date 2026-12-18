@@ -126,6 +126,29 @@ describe('driveRun', () => {
     })
   })
 
+  // #281, D62: a scope past 199 documents goes in groups, merged back into one answer.
+  it("sends a concept's groups one at a time, and merges them into one answer", async () => {
+    const documents = Array.from({length: 250}, (_, i) => doc(`d${i}`))
+    const run = input({documents})
+    const sizes: [string, number][] = []
+    const forward = (request: ForwardRequest): Promise<ForwardScores> => {
+      sizes.push([request.concept, request.scope.ids.length])
+      return Promise.resolve({self: 9, scores: new Map(request.scope.ids.map((id) => [id, 6]))})
+    }
+    const driven = await driveRun(run, planRun(run), {forward, chunk: () => Promise.resolve([])})
+    expect(sizes).toEqual([
+      ['a', 199],
+      ['a', 51],
+      ['b', 199],
+      ['b', 51],
+      ['c', 199],
+      ['c', 51],
+    ])
+    expect(driven).toMatchObject({status: 'complete', spent: 6})
+    if (driven.status !== 'complete') return
+    expect(driven.results.forward.get('a')?.scores.size).toBe(250)
+  })
+
   it('waits for each search before sending the next', async () => {
     const run = input()
     let inFlight = 0

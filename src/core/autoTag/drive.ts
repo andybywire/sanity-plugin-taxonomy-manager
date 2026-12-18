@@ -3,8 +3,8 @@
  * Sends a scheme run's searches (`./run`) in the order the engine needs them:
  * the first searches; then, on the shortlist path, each stale document's
  * chunks, followed by the forward searches their shortlists call for. It
- * hands back every forward answer by concept, which `assembleRun` takes as it
- * stands.
+ * hands back every forward answer by concept, a concept's groups of 199
+ * merged into one (#281), which `assembleRun` takes as it stands.
  *
  * **Searches go one at a time** (D24): each waits for the one before, so
  * progress is exact and nothing bursts against the search's rate limits.
@@ -25,7 +25,7 @@ import {
   type RunPlan,
   type RunResults,
 } from './run'
-import type {ForwardScores} from './search'
+import {mergeForward, type ForwardScores} from './search'
 import type {ChunkScore} from './shortlist'
 
 /** One chunk's search, against the concepts in play. */
@@ -94,10 +94,12 @@ export async function driveRun(
     return answer
   }
 
-  // The engine never searches a concept twice in one run, so answers don't need merging.
+  // A concept's search goes in groups of 199 (#281), so its groups' answers are merged into one.
   const sendForward = async (requests: readonly ForwardRequest[]) => {
     for (const request of requests) {
-      forward.set(request.concept, await send(() => searchers.forward(request)))
+      const answer = await send(() => searchers.forward(request))
+      const before = forward.get(request.concept)
+      forward.set(request.concept, before ? mergeForward(before, answer) : answer)
     }
   }
 

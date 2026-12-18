@@ -29,11 +29,14 @@ export const DEFAULT_AUTO_TAG_RULES: Readonly<AutoTagRules> = Object.freeze({
 })
 
 /**
- * The most searches one run may spend before it is refused (Andy,
- * 2026-12-07): a full pass on a scheme of up to 100 candidates, a tenth of the
- * Free plan's monthly 1,000. A run over it doesn't start; the panel says why.
+ * The most searches one run may spend before it is refused. A run over it
+ * doesn't start; the panel says why. 1,000 since #281 (Andy, 2026-12-18): a
+ * full pass costs one search per candidate for every 199 documents (D62), so
+ * 100 refused a first pass over about 600 documents at 36 concepts. 1,000 is
+ * the Growth plan's monthly searches; the panel shows a run's cost before it
+ * spends (D46). It was 100 from D22.
  */
-export const DEFAULT_SEARCH_CAP = 100
+export const DEFAULT_SEARCH_CAP = 1000
 
 /** What `taxonomyManager({autoTag})` accepts besides `true`. */
 export type AutoTagOptions = {

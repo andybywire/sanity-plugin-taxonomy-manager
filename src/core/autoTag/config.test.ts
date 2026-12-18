@@ -27,8 +27,9 @@ describe('resolveAutoTag', () => {
   })
 
   it('is on with the default rules and cap for true, or an object with neither', () => {
-    const defaults = {enabled: true, rules: DEFAULT_AUTO_TAG_RULES, searchCap: 100}
-    expect(DEFAULT_SEARCH_CAP).toBe(100)
+    const defaults = {enabled: true, rules: DEFAULT_AUTO_TAG_RULES, searchCap: 1000}
+    // #281: a first pass costs one search per concept for every 199 documents (Andy, 2026-12-18).
+    expect(DEFAULT_SEARCH_CAP).toBe(1000)
     expect(resolveAutoTag(true)).toEqual(defaults)
     expect(resolveAutoTag({})).toEqual(defaults)
   })
@@ -37,7 +38,7 @@ describe('resolveAutoTag', () => {
     expect(resolveAutoTag({rules: {shortlistSize: 20, topConcepts: 'never'}})).toEqual({
       enabled: true,
       rules: {...DEFAULT_AUTO_TAG_RULES, shortlistSize: 20, topConcepts: 'never'},
-      searchCap: 100,
+      searchCap: 1000,
     })
   })
 

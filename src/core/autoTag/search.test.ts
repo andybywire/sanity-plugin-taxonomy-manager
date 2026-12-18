@@ -1,6 +1,16 @@
 import {describe, expect, it} from 'vitest'
 
-import {chunkScoresFrom, chunkSearch, forwardScoresFrom, forwardSearch, isScored} from './search'
+import {
+  chunkScoresFrom,
+  chunkSearch,
+  FORWARD_GROUP_SIZE,
+  forwardGroups,
+  forwardScoresFrom,
+  forwardSearch,
+  isScored,
+  mergeForward,
+  SCORED_PER_SEARCH,
+} from './search'
 
 describe('forwardSearch', () => {
   it("scores the types in scope and the concept's own document, the text as $searchQuery", () => {
@@ -94,5 +104,35 @@ describe('chunkScoresFrom', () => {
       {concept: 'c2', score: 0},
     ]
     expect(chunkScoresFrom(rows)).toEqual([{concept: 'c1', score: 7.1}])
+  })
+})
+
+// #281, D62: one search scores at most 200 documents, the concept's own among them.
+describe('forwardGroups', () => {
+  it('splits a scope into groups of 199, in order, so the concept and each group make 200', () => {
+    expect([SCORED_PER_SEARCH, FORWARD_GROUP_SIZE]).toEqual([200, 199])
+    const ids = Array.from({length: 450}, (_, i) => `d${i}`)
+    const groups = forwardGroups(ids)
+    expect(groups.map((g) => g.length)).toEqual([199, 199, 52])
+    expect(groups.flat()).toEqual(ids)
+  })
+
+  it('keeps one empty group for an empty scope, as a search of the concept alone', () => {
+    expect(forwardGroups([])).toEqual([[]])
+  })
+})
+
+describe('mergeForward', () => {
+  it("joins a concept's groups: every group's scores, and the first self-match", () => {
+    const first = {self: 9.75, scores: new Map([['d1', 6.5]])}
+    const second = {self: 9.76, scores: new Map([['d2', 7]])}
+    expect(mergeForward(first, second)).toEqual({
+      self: 9.75,
+      scores: new Map([
+        ['d1', 6.5],
+        ['d2', 7],
+      ]),
+    })
+    expect(mergeForward({self: null, scores: new Map()}, second).self).toBe(9.76)
   })
 })
