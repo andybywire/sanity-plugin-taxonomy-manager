@@ -33,9 +33,9 @@ setup checklist. The panel's `drafts` perspective is not a problem: concepts sco
   saying where the batch ends: ask.
 - **Andy has an uncommitted edit to `studio/schemaTypes.tsx`** (AutoTag on `dev`'s Subjects
   field). Leave it alone, and out of every commit.
-- **Andy was re-running `dev`'s embeddings** to test D74: adding `article` to `dev`'s projection,
-  then a first run on Subjects (about 6 searches). Ask how it went before starting C1. If it still
-  fails, that's the first thing to work on.
+- **D74 is confirmed on `dev`:** Andy added `article` to `dev`'s projection with the CLI command in
+  the best-practices notes, and the first run on Subjects worked. He had to reload the Studio
+  before the panel showed the new projection: piece 1 below.
 - **Confirm the gate is green:** `pnpm test && pnpm typecheck && pnpm build && pnpm lint`. At the
   end of session 6 it was 103 files and 1,467 tests. From `studio/`, typecheck with
   `../node_modules/.bin/tsc --noEmit -p .`; `pnpm --filter studio build` is the headless
@@ -121,7 +121,29 @@ Learned in session 6:
 
 ## What's next, in order
 
-### 1. C1: 3. Tag's rows and bars (next)
+### 1. The setup re-check (first, small)
+
+**The problem (Andy, 2026-12-18):** after changing `dev`'s projection with the CLI, the panel kept
+showing the old setup until he reloaded the Studio. The embeddings settings are read once per
+Studio load, by the run holder (D25, `useEmbeddingsSettings`), and the projection's coverage once
+too (`useTypeCoverage`); the rest of the status is read when the panel opens and after each run
+(D29), and `useAutoTagStatus`'s `refresh()` has no caller.
+
+**Recommended in session 6, for Andy to confirm:**
+
+- **Read the settings and the coverage again whenever the panel opens:** two ordinary requests,
+  no search. Leaving the tab and coming back is then enough.
+- **While a required setup line is unticked, read them again when the browser tab regains
+  focus:** the user switches to a terminal, runs the CLI, comes back, and the checklist updates.
+- **Optionally, a small "Check again" link** under the checklist while something required is
+  unticked. Andy didn't rule on it.
+- **The limit to say, not solve:** the status reads `ready` while documents are still being
+  embedded (D62), so a re-read can tick the projection line before the documents are in the
+  index. The best-practices notes' `--wait` covers it.
+
+These reads go through the data port (ADR 0001), as the others do; no listeners (D29).
+
+### 2. C1: 3. Tag's rows and bars
 
 Replace the old field rows (`SelectDocuments`) with 3. Tag, from the "Apply Tags" frames:
 
@@ -149,19 +171,19 @@ box (`Changes since last matching run`) folds into the icons; and whether the St
 here or with C3. Figma: "Stage changes to drafts" in Happy Path 3, "Stage selected documents" in 4
 and 5, disabled with nothing chosen.
 
-### 2. C2: the Staging Preview
+### 3. C2: the Staging Preview
 
 `571:15474`: a row per document, its title opening the document in a pane to the right (D48:
 this changes the run-documents query), its bar on the same axis, and concept names on hover.
 Sorting, "changed only", and paging or virtualizing for large collections (D46).
 
-### 3. C3: staging
+### 4. C3: staging
 
 Stage, then "Clear staged documents" and "Write staged documents" (D55's undo and publish for
 drafts; the release path's own). **Open:** whether staging can use `storedOutcome`, the unchanged
 documents only, while a refresh is pending (D71), and how a release-path staging reads in Figma.
 
-### 4. Later
+### 5. Later
 
 The New release dialog with release metadata; the waiting-for-embeddings countdown (the status
 stays `ready` while documents embed, D62); Health signals, including concepts with no matches;
@@ -185,5 +207,6 @@ searches at once (D24).
 
 ## Start by
 
-Confirm the branch and the gate, and ask Andy how the `dev` re-run went. Read the above. Read the
-"Apply Tags" frames, then propose C1's choices, and stop for Andy before code.
+Confirm the branch and the gate. Read the above. Confirm piece 1's choices with Andy, build it,
+and stop for his review. Then read the "Apply Tags" frames, propose C1's choices, and stop for
+Andy before code.
