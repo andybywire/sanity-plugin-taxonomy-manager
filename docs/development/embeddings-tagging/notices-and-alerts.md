@@ -70,6 +70,9 @@ The severities are first guesses, for Andy to settle.
 | Tags not weighed | Notice | Tooltip | Engine only |
 | Concepts skipped | Caution | Tooltip | Engine only |
 | Documents not scored | Caution | Tooltip | Engine only |
+| A long refresh ahead | Notice | Card | Planned |
+| Refresh in progress | Notice | Inline | Planned |
+| Leaving mid-refresh | Warning | Browser dialog | In the panel |
 | Run finished | Notice | Toast | In the panel |
 | Run finished, scores not saved | Warning | Toast | In the panel |
 | Run canceled | Notice | Toast | In the panel |
@@ -331,6 +334,46 @@ None stops a run.
 - **Status:** Engine only (`RunOutcome.unscored`).
 
 ## A run
+
+Large runs take minutes (Andy, 2026-12-18): a first run or a recalibration searches each
+concept once for every 199 documents (D64), and searches go one at a time (D24). **Measured
+(D64):** a grouped search takes 0.21 to 0.30 seconds, a median of 0.27, so 216 searches take
+about a minute and 936 about four. What users need to know, before and during:
+
+- **A large refresh can take several minutes.** Say so, with an estimate, before it starts.
+- **They can leave the pane and keep working anywhere in Studio** while it runs (D25). The run is
+  held above the panel, and its progress is there when they come back.
+- **Studio must stay open in that browser tab until it finishes.** Closing or reloading the tab
+  stops the run: nothing is saved, and the searches already sent still count (D24). The browser
+  warns first. Once a run has finished, its scores are saved, and the tab can close.
+
+### A long refresh ahead · Notice · Card
+
+- **Title:** This refresh may take a few minutes
+- **Text:** It sends up to {searches} searches, about {minutes} minutes. You can keep working
+  anywhere in Studio while it runs. Keep this browser tab open until it finishes: closing or
+  reloading it stops the refresh and saves nothing, and the searches already sent still count.
+- **Purpose:** Set expectations before a long, paid run. Part of the refresh cost card and modal
+  (D46). Shown when the estimate passes about a minute: {minutes} is the estimate times 0.3
+  seconds, rounded up.
+- **Status:** Planned.
+
+### Refresh in progress · Notice · Inline
+
+- **Title:** Refreshing matches
+- **Text:** {spent} of up to {searches} searches, about {minutes} minutes left. You can leave this
+  pane and keep working in Studio. Keep this browser tab open until it finishes.
+- **Purpose:** D25: a run keeps going while the user moves around Studio, and shows its progress
+  when they come back.
+- **Status:** Planned. The run's progress is in the run holder (`DriveProgress`); the panel
+  doesn't show it yet.
+
+### Leaving mid-refresh · Warning · Browser dialog
+
+- **Title, text:** the browser's own "Leave site?" dialog. Its wording can't be set: browsers
+  ignore a page's text here.
+- **Purpose:** D25: leaving the page ends the run, so the browser asks first.
+- **Status:** In the panel (`SchemeRunProvider`, while a run is searching).
 
 ### Run finished · Notice · Toast
 

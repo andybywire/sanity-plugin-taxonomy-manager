@@ -50,5 +50,40 @@
       "ms": 296,
       "takenAt": "2026-12-18T15:29:35.126Z"
     }
+  },
+  "grouped": {
+    "1500": {
+      "probes": 1500,
+      "takenAt": "2026-12-18T16:50:06.674Z",
+      "groups": 8,
+      "groupSizes": [
+        199,
+        199,
+        199,
+        199,
+        199,
+        199,
+        199,
+        107
+      ],
+      "scoredInGroups": 1500,
+      "selfMatches": {
+        "lowest": 9.7588,
+        "highest": 9.7614
+      },
+      "msPerGroup": {
+        "fastest": 211,
+        "median": 268.5,
+        "slowest": 301
+      },
+      "capped": {
+        "scored": 199,
+        "amongTheTopByGroupedScores": 196,
+        "lowestGroupedScoreAmongThem": 6.7319,
+        "highestGroupedScoreAmongTheRest": 6.7492,
+        "largestDifferenceFromGrouped": 0.0811,
+        "ms": 389
+      }
+    }
   }
 }

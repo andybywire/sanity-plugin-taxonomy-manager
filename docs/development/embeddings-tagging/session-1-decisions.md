@@ -75,7 +75,7 @@ own section has been updated to match.*
 | D61. Documents the projection leaves out, read whole (2026-12-18) | **GROQ can't tell an empty object (measured)**; **the adapter reads again, whole, the documents whose projection output was empty**; **fingerprinted as with no projection**; **no seam changes** |
 | D62. A semantic search scores at most 200 documents (2026-12-18) | **Measured, 4 searches: the nearest 200, the concept's own among them; the rest score 0, no error**; **AutoTag as built is right only up to 199 documents per search**; **how the engine works within the cap is a piece of its own** |
 | D63. A score of 0 is no score (2026-12-18) | **0 or below, or none, is "not scored", wherever a score is read**; **calibration leaves out unscored pairs**; **unscored documents listed**; **next: searches in groups of 199, the cap's default 1,000** |
-| D64. Forward searches in groups of 199 (2026-12-18) | **Every forward search group by group, 199 and the concept's own**; **a concept's groups merged**; **the plan counts groups, and D41 weighs the grouped full pass**; **the cap's default 1,000**; **chunk searches unchanged**; **offline against the cap: the same tags as every score** |
+| D64. Forward searches in groups of 199 (2026-12-18) | **Every forward search group by group, 199 and the concept's own**; **a concept's groups merged**; **the plan counts groups, and D41 weighs the grouped full pass**; **the cap's default 1,000**; **chunk searches unchanged**; **offline against the cap: the same tags as every score**; **live: 1,500 of 1,500 scored in 8 groups**; **say how long a large run takes, and to keep Studio open** |
 
 ## Where things stand
 
@@ -3336,16 +3336,47 @@ at 0), compared with a run given every score:
 - **Chunk searches.** They score concepts, so they meet the cap only in a scheme of more than 199
   candidate concepts, where a chunk's nearest 200 are what a shortlist wants. There, a branch
   whose members all fall outside a chunk's nearest 200 gets no branch shortlist (D58).
-- **Searches go one at a time** (D24). 936 searches at the 0.3 to 0.9 s measured in D62 take about
-  5 to 14 minutes, with the panel open (D25). Sending a few at once is left for later.
+- **Searches go one at a time** (D24). A grouped search takes about 0.27 s (below), so 936 take
+  about four minutes. Sending a few at once is left for later.
 
-**Still to come:**
+**Checked live on `autotag` (2026-12-18, Andy's go-ahead, 9 searches):** the same 1,500 probes
+seeded again, Radiocarbon Dating's text searched the way AutoTag now does, with the core's own
+`forwardGroups` and `mergeForward`, then once over every probe (`scale-probe.ts --grouped`,
+`evidence/search-cap.json` under `grouped`). The probes were deleted afterward; `pass.ts --check`
+read 73 of 73 before and after.
 
-- **The live check:** 1,500 probes again, one concept, its 8 groups and 1 search over all of them,
-  about 9 searches and the probe writes, with a go-ahead. It shows every probe scored in groups,
-  and whether the capped search's 199 are exactly the top 199 by the grouped scores (D63).
-- **The narrowed forward path back (piece 3):** scoring many changed documents concept by
-  concept, narrowed to them and grouped, costs far less than shortlisting each one.
+| | Result |
+|---|---|
+| Grouped, 8 searches (seven of 199, one of 107) | **Every probe scored: 1,500 of 1,500** |
+| The self-match across the 8 groups | 9.7588 to 9.7614 |
+| Time per grouped search | 211 to 301 ms, median 268 |
+| One search over all 1,500, capped | 199 scored, **196 of them among the top 199 by grouped score** |
+
+- **A capped search's 200 are nearly its top 200, not exactly** (D63's question, answered). Of the
+  capped search's 199, 196 are the top 199 by grouped score. The other 3 sit at the edge: the
+  lowest grouped score among the capped set is 6.7319, the highest among the rest 6.7492. A
+  search over a large scope ranks by approximate nearest neighbor. For a search box that's the
+  best 200, near enough; for tagging, grouping is what reaches the rest.
+- **A document's score moves with the size of the scope, more than D20 found.** The same probe
+  scored up to 0.081 apart in the capped search and in its group, about 0.016 anchored, where D62's
+  narrowing found 0.0097 and D20's 0.0032, both within scopes under 200. Every search AutoTag sends
+  now covers 200 or fewer, as every stored score has (the first pass searched 73 articles), so the
+  scores it compares come from the same kind of search.
+
+**Decided (Andy, 2026-12-18): say how long a large run takes, and what users can do meanwhile.**
+A large refresh can take several minutes. Users can leave the pane and work anywhere in Studio
+(D25), but must keep Studio open in that tab until it finishes: closing or reloading it stops the
+run, saves nothing, and the searches already sent still count (D24). Drafted in
+`notices-and-alerts.md`: "A long refresh ahead", "Refresh in progress", and the browser's own
+dialog on leaving.
+
+**Found, worth a piece:** a run writes its records only once every search has finished (D24,
+D57), so a long run stopped near its end loses everything it paid for. Writing each concept's
+records as its groups finish would let a stopped run keep what it spent, and the next run pick up
+the rest.
+
+**Still to come: the narrowed forward path back (piece 3).** Scoring many changed documents
+concept by concept, narrowed to them and grouped, costs far less than shortlisting each one.
 
 ## 4. A short plan of pieces after the first
 

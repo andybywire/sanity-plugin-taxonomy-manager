@@ -145,6 +145,11 @@ AutoTag's results than any setting.
   per document: 5,000 or more for 5,000 articles, against 936 grouped at 36 concepts. And once
   documents are tagged, similarity between them can be worked out from their tags by ordinary
   algorithms, for free, rather than by a semantic search at every build or visit.
+- **Large runs take minutes, and Studio must stay open until they finish.** Searches go one at a
+  time, each about 0.27 seconds (**measured**, D64): 216 take about a minute, 936 about four.
+  Users can leave the pane and work anywhere else in Studio meanwhile (D25). Closing or reloading
+  the tab stops the run: nothing is saved, and the searches already sent still count (D24). Plan a
+  first run, or a recalibration, of a large collection for a time the tab can stay open.
 - **Raise the cap for a very large run.**
   - *Check:* `autoTag.searchCap` against the table above: 1,000 by default since D64 (Andy,
     2026-12-18), 100 before.
