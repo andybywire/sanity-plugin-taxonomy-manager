@@ -24,6 +24,7 @@
 
 import type {ScoreMatrix} from './matrix'
 import {anchored} from './scale'
+import {isScored} from './search'
 import type {SelectionRules} from './selection'
 
 /** Fewer documents than this and a calibration is flagged thin (D14). */
@@ -66,19 +67,23 @@ export type CurrentShares = {
   cutShort: number[]
 }
 
-/** Every pair's raw score, with its concept's self-match; throws on a gap, naming it. */
-function rawPairs(matrix: ScoreMatrix): {raw: number; self: number}[] {
-  return matrix.concepts.flatMap((concept) =>
-    matrix.docs.map((doc) => {
+/**
+ * Every pair that was scored, its raw score with its concept's self-match, and
+ * the documents with any (#280). A pair with no score, as a document not yet
+ * embedded or past a search's nearest 200 has (D62), is left out rather than
+ * refused: one such document would otherwise fail a whole pass.
+ */
+function rawPairs(matrix: ScoreMatrix): {pairs: {raw: number; self: number}[]; documents: number} {
+  const scoredDocs = new Set<string>()
+  const pairs = matrix.concepts.flatMap((concept) =>
+    matrix.docs.flatMap((doc) => {
       const raw = concept.scores[doc.id]
-      if (typeof raw !== 'number') {
-        throw new Error(
-          `[autoTag] the matrix has no score for document ${doc.id} against concept ${concept.id}`,
-        )
-      }
-      return {raw, self: concept.self}
+      if (!isScored(raw)) return []
+      scoredDocs.add(doc.id)
+      return [{raw, self: concept.self}]
     }),
   )
+  return {pairs, documents: scoredDocs.size}
 }
 
 /** Each minimum's share of `scores`: how many are at or above it, over how many there are. */
@@ -95,10 +100,10 @@ function sharesAtOrAbove(scores: readonly number[], mins: readonly number[]): nu
  * from the top: the lowest score that share of pairs still reaches. With
  * twenty-five pairs, the good minimum, at 20%, is the fifth best.
  *
- * @throws Error when the matrix has no pairs, or a pair has no score
+ * @throws Error when the matrix has no scored pair
  */
 export function calibrate(matrix: ScoreMatrix): Calibration {
-  const pairs = rawPairs(matrix)
+  const {pairs, documents} = rawPairs(matrix)
   if (pairs.length === 0) throw new Error('[autoTag] the matrix has no pairs to calibrate from')
 
   // A loop, not Math.min(...): a large pass has more pairs than a call can take as arguments (#274).
@@ -121,9 +126,9 @@ export function calibrate(matrix: ScoreMatrix): Calibration {
     mins,
     shares: sharesAtOrAbove(scores, mins),
     pairs: pairs.length,
-    documents: matrix.docs.length,
+    documents,
     concepts: matrix.concepts.length,
-    thin: matrix.docs.length < CALIBRATION_MIN_DOCUMENTS,
+    thin: documents < CALIBRATION_MIN_DOCUMENTS,
   }
 }
 
@@ -163,12 +168,11 @@ export function measureFloors(scores: Iterable<number>): Floors | null {
  * #### Pair Shares
  * The share of a pass's pairs at or above each minimum, on the scale `floor`
  * anchors. With a held calibration's floor and minimums, it is the drift: how
- * far today's pass has moved from the shares they were set for.
- *
- * @throws Error when a pair has no score
+ * far today's pass has moved from the shares they were set for. A pair with
+ * no score is left out (#280).
  */
 export function pairShares(matrix: ScoreMatrix, floor: number, mins: readonly number[]): number[] {
-  const scores = rawPairs(matrix).map((pair) => anchored(pair.raw, pair.self, floor))
+  const scores = rawPairs(matrix).pairs.map((pair) => anchored(pair.raw, pair.self, floor))
   return sharesAtOrAbove(scores, mins)
 }
 

@@ -86,7 +86,7 @@ import {
   type ConceptRecord,
 } from './records'
 import {anchored} from './scale'
-import type {ForwardScores} from './search'
+import {isScored, type ForwardScores} from './search'
 import {
   DEFAULT_SELECTION_OPTIONS,
   isCandidateConcept,
@@ -619,6 +619,12 @@ export type RunOutcome = {
    * would weigh them; a concept no run would score isn't listed.
    */
   unweighed: {document: string; field: string; concept: string}[]
+  /**
+   * Documents in scope the run has no score for, from any candidate (#280), in
+   * the order read: not embedded yet, or past every search's nearest 200. They
+   * get no tags, and the next run that searches scores them again.
+   */
+  unscored: string[]
 }
 
 /**
@@ -643,11 +649,15 @@ export function assembleRun(
   const selves = new Map<string, number>()
   const skipped: string[] = []
   for (const concept of candidates) {
-    const self =
-      results.forward.get(concept.id)?.self ??
-      (stale.has(concept.id) ? null : (currentRecord(input, concept)?.self ?? null))
-    if (self === null) skipped.push(concept.id)
-    else selves.set(concept.id, self)
+    // A self-match of 0 is none (#280): the concept's own document isn't embedded yet.
+    const searched = results.forward.get(concept.id)?.self
+    const self = isScored(searched)
+      ? searched
+      : stale.has(concept.id)
+        ? null
+        : (currentRecord(input, concept)?.self ?? null)
+    if (isScored(self)) selves.set(concept.id, self)
+    else skipped.push(concept.id)
   }
   const scored = candidates.filter((c) => selves.has(c.id))
 
@@ -658,17 +668,21 @@ export function assembleRun(
     const fresh = results.forward.get(concept.id)?.self
     const record = input.records.find((r) => r.concept === concept.id)
     const unchanged = record?.queryFingerprint === conceptFingerprint(concept)
-    return fresh != null && record?.self != null && unchanged ? [{fresh, held: record.self}] : []
+    const held = record?.self
+    return isScored(fresh) && isScored(held) && unchanged ? [{fresh, held}] : []
   })
   const seen = plan.calibrate ? null : modelShift(compared)
 
-  // A pair's raw score: fresh if searched, else stored if both sides are unchanged.
+  // A pair's raw score: fresh if searched, else stored if both sides are unchanged. A score of 0
+  // is none, fresh or stored (#280): past a search's nearest 200, or not yet embedded.
   const rawScore = (concept: RunConcept, doc: string): number | null => {
     const fresh = results.forward.get(concept.id)?.scores.get(doc)
-    if (fresh !== undefined) return fresh
+    if (isScored(fresh)) return fresh
     if (stale.has(concept.id)) return null
     const entry = currentRecord(input, concept)?.scores.find((e) => e.doc === doc)
-    return entry && entry.docFingerprint === fingerprints.get(doc) ? entry.raw : null
+    return entry && entry.docFingerprint === fingerprints.get(doc) && isScored(entry.raw)
+      ? entry.raw
+      : null
   }
 
   let calibration: Calibration
@@ -768,6 +782,9 @@ export function assembleRun(
   }
 
   const currentShares = sharesOfPairs(input.documents, pools, anchorable.length, calibration.mins)
+  const unscored = input.documents
+    .filter((d) => (pools.get(d.id) ?? []).length === 0)
+    .map((d) => d.id)
 
   // Only a full pass scores every pair, so only one measures the floors, on the run's own scale.
   const measured =
@@ -788,7 +805,7 @@ export function assembleRun(
       self: selves.get(concept.id) as number,
       scoredAt: input.now,
       scores: [...fresh.scores.keys()]
-        .filter((doc) => fingerprints.has(doc))
+        .filter((doc) => fingerprints.has(doc) && isScored(fresh.scores.get(doc)))
         .map((doc) => ({
           doc,
           raw: fresh.scores.get(doc) as number,
@@ -819,6 +836,7 @@ export function assembleRun(
     mutations,
     skipped,
     unweighed,
+    unscored,
   }
 }
 

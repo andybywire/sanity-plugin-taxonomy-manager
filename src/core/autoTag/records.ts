@@ -41,6 +41,7 @@ import {hashText} from './fingerprint'
 import type {FieldMarks} from './marks'
 import type {ScoreMatrix} from './matrix'
 import {anchored} from './scale'
+import {isScored} from './search'
 import type {AutoTagRules} from './selection'
 
 export const CONCEPT_RECORD_TYPE = 'skosConceptAutoTag'
@@ -319,6 +320,8 @@ export function isCurrentFor(
  * The entries `scheme` kept that are still true of their documents: those
  * whose fingerprint matches the document's text now. A stale entry is ignored
  * rather than deleted, and the next run that scores its document replaces it.
+ * So is a score of 0, which a run past a search's nearest 200 could have
+ * stored before zeros were dropped (#280): it was never a score.
  */
 export function currentScores(
   record: ConceptRecord,
@@ -327,7 +330,9 @@ export function currentScores(
 ): ScoreEntry[] {
   return record.scores.filter(
     (entry) =>
-      entry.keptBy.includes(scheme) && docFingerprints.get(entry.doc) === entry.docFingerprint,
+      entry.keptBy.includes(scheme) &&
+      docFingerprints.get(entry.doc) === entry.docFingerprint &&
+      isScored(entry.raw),
   )
 }
 

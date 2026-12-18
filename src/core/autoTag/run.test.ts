@@ -775,6 +775,37 @@ describe('the embedding-model check', () => {
   })
 })
 
+// #280, D62: a search leaves a document past its nearest 200 at 0, which is no score.
+describe('scores of 0', () => {
+  const documents = [doc('d1'), doc('d2'), doc('d3')]
+  const forward = (selfOfC = 9): Record<string, [number, Record<string, number>]> => ({
+    a: [9, {d1: 8, d2: 6, d3: 0}],
+    b: [9, {d1: 6, d2: 8, d3: 0}],
+    c: [selfOfC, {d1: 5.2, d2: 5.4, d3: 0}],
+  })
+  const outcome = assemble(input({documents}), forward())
+
+  it('calibrates from the real scores: the floor is the lowest of them, not 0', () => {
+    expect(outcome.calibration).toMatchObject({floor: 5.2, documents: 2})
+  })
+
+  it('lists the documents it has no score for, and tags them nothing', () => {
+    expect(outcome.unscored).toEqual(['d3'])
+    expect(planned(outcome, 'd3')?.tags).toEqual([])
+  })
+
+  it('writes no score for them, so the next run scores them again', () => {
+    const records = written(outcome)
+    expect(records.flatMap((r) => r.scores.map((e) => e.doc))).not.toContain('d3')
+    const next = input({documents, records, calibration: outcome.calibration})
+    expect(planRun(next).staleDocuments).toEqual(['d3'])
+  })
+
+  it('takes a self-match of 0 as none, so its concept is skipped', () => {
+    expect(assemble(input({documents}), forward(0)).skipped).toContain('c')
+  })
+})
+
 describe('narrowOutcome', () => {
   const both = (id: string): RunDocument =>
     doc(id, {

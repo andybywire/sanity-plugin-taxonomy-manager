@@ -85,6 +85,7 @@ const outcome: RunOutcome = {
   mutations: [],
   skipped: ['e'],
   unweighed: [],
+  unscored: [],
 }
 
 const summary = (selection: RunSelection = EVERY_FIELD) =>

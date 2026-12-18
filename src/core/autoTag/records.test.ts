@@ -258,6 +258,19 @@ describe('currentScores', () => {
     expect(currentScores(record, 's1', fingerprints).map((s) => s.doc)).toEqual(['d1'])
     expect(currentScores(record, 's2', fingerprints).map((s) => s.doc)).toEqual(['d3'])
   })
+
+  // #280, D62: a run past a search's nearest 200, before zeros were dropped, could store one.
+  it('leaves out a stored score of 0, which was never a score', () => {
+    const record = withScores(
+      emptyConceptRecord('c1'),
+      run({scores: [searched('d1', 7, true), searched('d2', 0, true)]}),
+    )
+    const fingerprints = new Map([
+      ['d1', 'f1'],
+      ['d2', 'f2'],
+    ])
+    expect(currentScores(record, 's1', fingerprints).map((s) => s.doc)).toEqual(['d1'])
+  })
 })
 
 describe('marks', () => {

@@ -106,12 +106,24 @@ describe('calibrate', () => {
     expect(calibrate({docs, concepts}).floor).toBe(5)
   })
 
-  it('refuses a matrix with a missing score, naming it', () => {
+  // #280, D62: a document not yet embedded, or past a search's nearest 200, has no score.
+  it('calibrates from the pairs scored, leaving out a pair with no score', () => {
     const matrix: ScoreMatrix = {
-      docs: [{id: 'd1'}, {id: 'd2'}],
-      concepts: [{id: 'a', broader: [], self: 9, scores: {d1: 8}}],
+      docs: [{id: 'd1'}, {id: 'd2'}, {id: 'd3'}],
+      concepts: [
+        {id: 'a', broader: [], self: 9, scores: {d1: 8}},
+        {id: 'b', broader: [], self: 9, scores: {d1: 6, d2: 5.5}},
+      ],
     }
-    expect(() => calibrate(matrix)).toThrow(/d2.*\ba\b/)
+    expect(calibrate(matrix)).toMatchObject({floor: 5.5, pairs: 3, documents: 2})
+  })
+
+  it('refuses a matrix with no score at all', () => {
+    const matrix: ScoreMatrix = {
+      docs: [{id: 'd1'}],
+      concepts: [{id: 'a', broader: [], self: 9, scores: {}}],
+    }
+    expect(() => calibrate(matrix)).toThrow(/no pairs/)
   })
 })
 

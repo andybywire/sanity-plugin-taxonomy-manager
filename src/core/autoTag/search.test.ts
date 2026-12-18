@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 
-import {chunkScoresFrom, chunkSearch, forwardScoresFrom, forwardSearch} from './search'
+import {chunkScoresFrom, chunkSearch, forwardScoresFrom, forwardSearch, isScored} from './search'
 
 describe('forwardSearch', () => {
   it("scores the types in scope and the concept's own document, the text as $searchQuery", () => {
@@ -45,6 +45,27 @@ describe('forwardScoresFrom', () => {
   it("answers no self-match when the concept's own document wasn't scored, as a concept not yet embedded isn't", () => {
     expect(forwardScoresFrom([{_id: 'd1', _score: 6.5}], 'c1').self).toBeNull()
   })
+
+  // #280, D62: past a search's nearest 200, a document comes back at 0, which is no score.
+  it('leaves out a document scored 0 or below, and a self-match of 0 is none', () => {
+    const rows = [
+      {_id: 'd1', _score: 6.5},
+      {_id: 'd2', _score: 0},
+      {_id: 'd3', _score: -1},
+      {_id: 'c1', _score: 0},
+    ]
+    expect(forwardScoresFrom(rows, 'c1')).toEqual({self: null, scores: new Map([['d1', 6.5]])})
+  })
+})
+
+// #280: no real semantic score has been seen at or below 0 (4.8 to 9.8 measured, D62).
+describe('isScored', () => {
+  it('is true of a positive number only', () => {
+    expect(isScored(6.5)).toBe(true)
+    for (const value of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, null, undefined]) {
+      expect(isScored(value)).toBe(false)
+    }
+  })
 })
 
 describe('chunkSearch', () => {
@@ -64,5 +85,14 @@ describe('chunkSearch', () => {
 describe('chunkScoresFrom', () => {
   it('keeps the concept scores as they came', () => {
     expect(chunkScoresFrom([{concept: 'c1', score: 7.1}])).toEqual([{concept: 'c1', score: 7.1}])
+  })
+
+  // #280: a scheme of more than 200 concepts leaves the rest of a chunk's at 0.
+  it('leaves out a concept scored 0, which no shortlist should take', () => {
+    const rows = [
+      {concept: 'c1', score: 7.1},
+      {concept: 'c2', score: 0},
+    ]
+    expect(chunkScoresFrom(rows)).toEqual([{concept: 'c1', score: 7.1}])
   })
 })
