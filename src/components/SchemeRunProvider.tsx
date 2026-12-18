@@ -14,6 +14,7 @@ import {mergeRules, type AutoTagConfig} from '../core/autoTag/config'
 import {driveRun, type DriveProgress} from '../core/autoTag/drive'
 import type {EmbeddingsSettings} from '../core/autoTag/readiness'
 import {draftedEntries, mergeDrafted, publishSteps, undoSteps} from '../core/autoTag/drafted'
+import {draftsWaiting, nextRound, stillDrafted} from '../core/autoTag/rounds'
 import {heldFloors, heldMatching, recordedDrafts} from '../core/autoTag/records'
 import {
   draftedWrite,
@@ -101,6 +102,14 @@ export type AppliedResult = {
    * stand, but undo and publish don't cover them.
    */
   recordError?: unknown
+  /**
+   * Documents left for later rounds (#273): past this round's 1,000
+   * (`ROUND_SIZE`), and any not tried when it stopped. Every document the
+   * settings would change, when a round was refused.
+   */
+  remaining: number
+  /** Set when the round stopped because the same error repeated (#273). */
+  stopped?: StageResult['stopped']
   staged: string[]
   failed: StageResult['failed']
   skipped: StageResult['skipped']
@@ -549,6 +558,10 @@ export function SchemeRunProvider({
     (applied: AppliedResult) => {
       if (!mounted.current) return
       const message = applied.error instanceof Error ? ` ${applied.error.message}` : ''
+      // A round takes at most 1,000 documents; the rest go in the next (#273).
+      const later =
+        applied.remaining > 0 ? ` ${documents(applied.remaining)} left for the next round.` : ''
+      const verb = applied.target === 'drafts' ? 'written to drafts' : 'staged'
       if (applied.error) {
         toast.push({
           status: 'error',
@@ -563,8 +576,18 @@ export function SchemeRunProvider({
           description: 'These settings change no documents.',
           closable: true,
         })
+      } else if (applied.stopped) {
+        const {error} = applied.stopped
+        const reason = error instanceof Error ? error.message : String(error)
+        toast.push({
+          status: 'warning',
+          title: 'Staging stopped',
+          description:
+            `${documents(applied.staged.length)} ${verb}, then the same error repeated: ${reason}. ` +
+            `${documents(applied.remaining)} left to stage.`,
+          closable: true,
+        })
       } else if (applied.failed.length > 0 || applied.skipped.length > 0) {
-        const verb = applied.target === 'drafts' ? 'written to drafts' : 'staged'
         const parts = [`${documents(applied.staged.length)} ${verb}`]
         if (applied.failed.length > 0) parts.push(`${applied.failed.length} failed`)
         const readOnly = applied.skipped.filter((s) => s.reason === 'read-only').length
@@ -577,7 +600,7 @@ export function SchemeRunProvider({
             applied.target === 'drafts'
               ? 'Matches partly written to drafts'
               : 'Matches partly staged',
-          description: `${parts.join(', ')}.`,
+          description: `${parts.join(', ')}.${later}`,
           closable: true,
         })
       } else if (applied.target === 'drafts' && applied.recordError) {
@@ -591,14 +614,14 @@ export function SchemeRunProvider({
         toast.push({
           status: 'success',
           title: 'Matches written to drafts',
-          description: `${documents(applied.staged.length)} written to drafts, ready to review and publish.`,
+          description: `${documents(applied.staged.length)} written to drafts, ready to review and publish.${later}`,
           closable: true,
         })
       } else {
         toast.push({
           status: 'success',
           title: 'Matches staged',
-          description: `${documents(applied.staged.length)} staged.`,
+          description: `${documents(applied.staged.length)} staged.${later}`,
           closable: true,
         })
       }
@@ -635,8 +658,18 @@ export function SchemeRunProvider({
       const specs = ranSpecs.filter(chosen)
       const outcome = fields ? narrowOutcome(finished.outcome, fields) : finished.outcome
       const target = staging
-      const finish = (applied: Omit<AppliedResult, 'settings' | 'thresholds' | 'target'>) => {
-        const result: AppliedResult = {settings, thresholds, target, ...applied}
+      const finish = (
+        applied: Omit<AppliedResult, 'settings' | 'thresholds' | 'target' | 'remaining'> & {
+          remaining?: number
+        },
+      ) => {
+        const result: AppliedResult = {
+          settings,
+          thresholds,
+          target,
+          ...applied,
+          remaining: applied.remaining ?? 0,
+        }
         update({scheme, perspective, state: {status: 'done', ...finished, applied: result}})
         announceApplied(result)
       }
@@ -668,6 +701,29 @@ export function SchemeRunProvider({
         // to create, record or check for. The settings and thresholds are still held (#267).
         spending.current = {scheme, controller: null}
         try {
+          // A round waits until the last one is settled: no draft AutoTag made still unpublished
+          // and untouched. Drafts left to their editors don't hold it up (#273).
+          const records = await readRecords({schemes: [scheme]})
+          const recorded = recordedDrafts(records.schemes.find((r) => r.scheme === scheme) ?? null)
+          const revisions =
+            recorded.length > 0
+              ? await readDraftRevisions(recorded.map((e) => e.document))
+              : new Map<string, string>()
+          const waiting = draftsWaiting(recorded, revisions)
+          if (waiting.length > 0) {
+            finish({
+              release: null,
+              ...nothing,
+              remaining: changes.length,
+              error: new Error(
+                `${documents(waiting.length)} from the last round ${waiting.length === 1 ? 'is' : 'are'} ` +
+                  'still waiting to be published or undone. Publish or undo them, then stage the next round.',
+              ),
+            })
+            return
+          }
+          const kept = stillDrafted(recorded, revisions)
+          const {round, remaining} = nextRound(changes)
           const matching = {settings, thresholds}
           await writeRecords(matchingWrite(scheme, matching, new Date().toISOString()))
           finished = {...finished, outcome: {...finished.outcome, held: matching}}
@@ -682,30 +738,33 @@ export function SchemeRunProvider({
                 thresholds,
                 target,
                 release: null,
-                progress: {done, total: changes.length},
+                progress: {done, total: round.length},
               },
             })
           drafting(0)
           const {drafted, ...result} = await stageToDrafts({
-            changes,
+            changes: round,
             specs,
             onProgress: (done) => drafting(done),
           })
-          // What it changed, merged with what was recorded, for undo and publish (#272).
+          // What it changed, merged with what's still as AutoTag left it, for undo and publish
+          // (#272). Drafts edited since, or gone, drop out of the record (#273).
           let recordError: unknown = null
-          if (drafted.length > 0) {
+          if (drafted.length > 0 || kept.length < recorded.length) {
             try {
-              const records = await readRecords({schemes: [scheme]})
-              const previous = recordedDrafts(
-                records.schemes.find((r) => r.scheme === scheme) ?? null,
-              )
-              const merged = mergeDrafted(previous, draftedEntries(drafted))
+              const merged = mergeDrafted(kept, draftedEntries(drafted))
               await writeRecords(draftedWrite(scheme, merged, new Date().toISOString()))
             } catch (error) {
               recordError = error
             }
           }
-          finish({release: null, ...result, error: null, ...(recordError ? {recordError} : {})})
+          finish({
+            release: null,
+            ...result,
+            remaining: remaining + (result.stopped?.untried.length ?? 0),
+            error: null,
+            ...(recordError ? {recordError} : {}),
+          })
         } catch (error) {
           finish({release: null, ...nothing, error})
         } finally {
@@ -721,9 +780,11 @@ export function SchemeRunProvider({
             `Documents are already staged in “${open.title ?? open.release}”. Clear them, or ` +
               'publish or archive that release, then stage again.',
           )
-          finish({release: null, ...nothing, error})
+          finish({release: null, ...nothing, remaining: changes.length, error})
           return
         }
+        // A release holds at most 1,000 document versions: one round's worth (#273).
+        const {round, remaining} = nextRound(changes)
         const release = newReleaseId()
         // The settings and thresholds staged under are held with the release (#267).
         const matching = {settings, thresholds}
@@ -740,7 +801,7 @@ export function SchemeRunProvider({
               thresholds,
               target,
               release,
-              progress: {done, total: changes.length},
+              progress: {done, total: round.length},
             },
           })
         progressing(0)
@@ -748,11 +809,16 @@ export function SchemeRunProvider({
           const result = await stageToRelease({
             release,
             create: {title: request.release.title},
-            changes,
+            changes: round,
             specs,
             onProgress: (done) => progressing(done),
           })
-          finish({release, ...result, error: null})
+          finish({
+            release,
+            ...result,
+            remaining: remaining + (result.stopped?.untried.length ?? 0),
+            error: null,
+          })
         } catch (error) {
           // A release that was never made isn't left recorded.
           const made = await readRelease(release).catch(() => undefined)
@@ -768,6 +834,7 @@ export function SchemeRunProvider({
     },
     [
       announceApplied,
+      readDraftRevisions,
       readRecords,
       readRelease,
       readStaged,

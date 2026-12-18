@@ -981,8 +981,17 @@ describe('applying a run (D7, D27, D30)', () => {
     const sentFor = (fake: ReturnType<typeof createFakeDataPort>) =>
       fake.draftActionsSent.map((r) => [r.document, r.actions.map((a) => a.actionType)])
 
-    it('records what a drafts staging changed, merged with what was recorded before', async () => {
-      const fake = createFakeDataPort(withRecord())
+    it('records what a drafts staging changed, keeping only what AutoTag can still undo', async () => {
+      // The last round is settled: only an editor's draft, one edited since, and one gone remain.
+      const settled = recorded.filter((r) => r.document !== 'created')
+      const fake = createFakeDataPort(
+        withRecord({
+          records: {
+            ...current(),
+            schemes: [{...emptySchemeRecord('scheme'), drafted: {at: 't', documents: settled}}],
+          },
+        }),
+      )
       const {p, done} = await finishedRun(fake)
       await act(() => p.read().apply({...DEFAULTS, release: {title: 'AutoTag'}}))
 
@@ -992,10 +1001,23 @@ describe('applying a run (D7, D27, D30)', () => {
         'patch' in m && m.patch.set?.drafted ? [m.patch.set] : [],
       )
       const documents = (set[0]?.drafted as {documents: {document: string}[]}).documents
-      expect(documents.map((d) => d.document)).toEqual([
-        ...recorded.map((r) => r.document),
-        ...staged,
-      ])
+      // #273: the draft edited since, and the one gone, are their editors' now.
+      expect(documents.map((d) => d.document)).toEqual(['existed', ...staged])
+    })
+
+    // #273: a drafts round waits until AutoTag's drafts from the last are published or undone.
+    it('waits while the last round has drafts AutoTag made, unpublished and untouched', async () => {
+      const fake = createFakeDataPort(withRecord())
+      const {p, done} = await finishedRun(fake)
+      await act(() => p.read().apply({...DEFAULTS, release: {title: 'AutoTag'}}))
+
+      expect(fake.draftStagings).toEqual([])
+      const {state} = p.read()
+      if (state.status !== 'done') throw new Error(state.status)
+      expect(String(state.applied?.error)).toMatch(
+        /1 document from the last round is still waiting/,
+      )
+      expect(state.applied?.remaining).toBe(tagChanges(selected(done)).length)
     })
 
     it('undoes what nobody has edited since, leaves edited drafts to their editors, and ends the record', async () => {
@@ -1055,6 +1077,49 @@ describe('applying a run (D7, D27, D30)', () => {
         draftedWrite('scheme', created, expect.any(String) as string),
       )
     })
+  })
+
+  // #273: a release holds at most 1,000 document versions, so a round does too.
+  it('stages at most 1,000 documents a round, saying how many are left for the next', async () => {
+    const many = Array.from({length: 1002}, (_, i) => doc(`d${i}`))
+    const scores = (raw: number) => Object.fromEntries(many.map((d) => [d.id, raw]))
+    const fake = createFakeDataPort(
+      corpus({
+        runDocuments: many,
+        forwardScores: {
+          a: {self: 9, scores: scores(8)},
+          b: {self: 9, scores: scores(6)},
+          c: {self: 9, scores: scores(5.5)},
+        },
+      }),
+    )
+    const {p} = await finishedRun(fake)
+    await act(() => p.read().apply({...DEFAULTS, release: {title: 'AutoTag'}}))
+
+    const [staging] = fake.stagings
+    expect(staging.changes).toHaveLength(1000)
+    expect(staging.changes[0].document).toBe('d0')
+    expect(p.read().state).toMatchObject({applied: {remaining: 2}})
+    expect(await screen.findByText(/2 documents left for the next round/)).toBeInTheDocument()
+  })
+
+  it('says when a round stopped on a repeated error, and how many are left', async () => {
+    const fake = createFakeDataPort(corpus())
+    const error = new Error('Document limit exceeded')
+    const port: TaxonomyDataPort = {
+      ...fake,
+      useStageToRelease: () => (params) =>
+        Promise.resolve({
+          staged: [],
+          failed: params.changes.slice(0, 1).map((c) => ({document: c.document, error})),
+          skipped: [],
+          stopped: {error, untried: params.changes.slice(1).map((c) => c.document)},
+        }),
+    }
+    const {p} = await finishedRun(port)
+    await act(() => p.read().apply({...DEFAULTS, release: {title: 'AutoTag'}}))
+    expect(await screen.findByText('Staging stopped')).toBeInTheDocument()
+    expect(screen.getByText(/the same error repeated: Document limit exceeded/)).toBeInTheDocument()
   })
 
   it("refuses to stage while it's still reading whether releases are available", async () => {

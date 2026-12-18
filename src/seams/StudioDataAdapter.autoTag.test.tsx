@@ -480,6 +480,61 @@ describe('StudioDataAdapter — staging to drafts', () => {
   })
 })
 
+// #273: a round stops cleanly when the same error repeats, rather than failing every document.
+describe('StudioDataAdapter — stopping a round', () => {
+  const spec = {
+    documentType: 'article',
+    field: 'themes',
+    kind: 'array' as const,
+    limit: 6,
+    contentFields: ['body'],
+  }
+  const docs = Array.from({length: 7}, (_, i) => `d${i + 1}`)
+  const changes = docs.map((document) => ({
+    document,
+    fields: [{field: 'themes', add: ['c3'], remove: []}],
+  }))
+  const seeds = docs.map((d) => ({_id: d, _rev: `r-${d}`, _type: 'article', themes: []}))
+  const quota = new Error('Document limit exceeded')
+
+  it('stops staging to drafts after the same error five times in a row, naming the rest untried', async () => {
+    mocks.client.fetch.mockResolvedValueOnce(seeds).mockResolvedValueOnce(['c3'])
+    mocks.client.request.mockRejectedValue(quota)
+    const {result} = renderHook(() => studioDataAdapter.useStageToDrafts())
+    const outcome = await result.current({changes, specs: [spec]})
+
+    expect(mocks.client.request).toHaveBeenCalledTimes(5)
+    expect(outcome.failed.map((f) => f.document)).toEqual(['d1', 'd2', 'd3', 'd4', 'd5'])
+    expect(outcome.stopped).toEqual({error: quota, untried: ['d6', 'd7']})
+  })
+
+  it('stops staging to a release the same way', async () => {
+    mocks.client.fetch.mockResolvedValueOnce(seeds).mockResolvedValueOnce(['c3'])
+    mocks.client.request.mockRejectedValue(quota)
+    const {result} = renderHook(() => studioDataAdapter.useStageToRelease())
+    const outcome = await result.current({release: 'rTag', changes, specs: [spec]})
+
+    expect(outcome.failed).toHaveLength(5)
+    expect(outcome.stopped).toEqual({error: quota, untried: ['d6', 'd7']})
+  })
+
+  it('goes on when the errors differ, or a document between them succeeds', async () => {
+    mocks.client.fetch.mockResolvedValueOnce(seeds).mockResolvedValueOnce(['c3'])
+    mocks.client.request
+      .mockRejectedValueOnce(quota)
+      .mockRejectedValueOnce(quota)
+      .mockRejectedValueOnce(quota)
+      .mockRejectedValueOnce(quota)
+      .mockResolvedValueOnce({transactionId: 't'})
+      .mockRejectedValue(new Error('409 revision changed'))
+    const {result} = renderHook(() => studioDataAdapter.useStageToDrafts())
+    const outcome = await result.current({changes, specs: [spec]})
+
+    expect(mocks.client.request).toHaveBeenCalledTimes(7)
+    expect(outcome.stopped).toBeUndefined()
+  })
+})
+
 // #272: undo and publish read the recorded drafts' revisions, then send one request per document.
 describe('StudioDataAdapter — recorded drafts', () => {
   it("reads each document's draft revision under raw, leaving out a document with no draft", async () => {

@@ -41,6 +41,7 @@ import type {
 import {documentCountsFrom, documentCountsQuery} from '../core/autoTag/counts'
 import {coverageFromResult, coverageQuery, parseEmbeddingsSettings} from '../core/autoTag/coverage'
 import type {Coverage, EmbeddingsSettings} from '../core/autoTag/readiness'
+import {failureStreak} from '../core/autoTag/rounds'
 import {parseFeatures} from '../core/autoTag/target'
 import type {RecordMutation} from '../core/autoTag/recordWrites'
 import {recordId, type ConceptRecord, type SchemeRecord} from '../core/autoTag/records'
@@ -726,6 +727,8 @@ function useStageToRelease(): (params: StageToReleaseParams) => Promise<StageRes
       const staged: string[] = []
       const failed: StageResult['failed'] = []
       const skipped: StageResult['skipped'] = []
+      const streak = failureStreak()
+      let stopped: StageResult['stopped']
       for (const [i, change] of params.changes.entries()) {
         const seed = seedFor(change.document, params.release, found)
         if (!seed) {
@@ -751,14 +754,20 @@ function useStageToRelease(): (params: StageToReleaseParams) => Promise<StageRes
                 }),
               )
               staged.push(change.document)
+              streak.succeed()
             } catch (error) {
               failed.push({document: change.document, error})
+              // The same error over and over: stop the round, and say what's left (#273).
+              if (streak.fail(error)) {
+                stopped = {error, untried: params.changes.slice(i + 1).map((c) => c.document)}
+              }
             }
           }
         }
         params.onProgress?.(i + 1, params.changes.length)
+        if (stopped) break
       }
-      return {staged, failed, skipped}
+      return {staged, failed, skipped, ...(stopped ? {stopped} : {})}
     },
     [client, currentUser],
   )
@@ -788,6 +797,8 @@ function useStageToDrafts(): (params: StageToDraftsParams) => Promise<StageToDra
       const failed: StageResult['failed'] = []
       const skipped: StageResult['skipped'] = []
       const drafted: StageToDraftsResult['drafted'] = []
+      const streak = failureStreak()
+      let stopped: StageResult['stopped']
       for (const [i, change] of params.changes.entries()) {
         const seed = draftSeedFor(change.document, found)
         if (!seed) {
@@ -829,14 +840,19 @@ function useStageToDrafts(): (params: StageToDraftsParams) => Promise<StageToDra
                   writable.fields.map((f) => [f.field, seed.seed[f.field] ?? null]),
                 ),
               })
+              streak.succeed()
             } catch (error) {
               failed.push({document: change.document, error})
+              if (streak.fail(error)) {
+                stopped = {error, untried: params.changes.slice(i + 1).map((c) => c.document)}
+              }
             }
           }
         }
         params.onProgress?.(i + 1, params.changes.length)
+        if (stopped) break
       }
-      return {staged, failed, skipped, drafted}
+      return {staged, failed, skipped, drafted, ...(stopped ? {stopped} : {})}
     },
     [client, currentUser],
   )

@@ -373,6 +373,11 @@ export type DraftRequestsResult = {done: string[]; failed: {document: string; er
 export type StageResult = {
   staged: string[]
   failed: {document: string; error: unknown}[]
+  /**
+   * Set when the round stopped because the same error repeated for several
+   * documents in a row (#273): the error, and the documents not tried.
+   */
+  stopped?: {error: unknown; untried: string[]}
   skipped: {
     document: string
     fields: string[]
