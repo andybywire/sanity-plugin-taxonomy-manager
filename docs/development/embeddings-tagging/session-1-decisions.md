@@ -74,6 +74,7 @@ own section has been updated to match.*
 | D60. Field warnings (2026-12-18) | **`tags-embedded`, by name among the projection's output**; **a type embedded whole left to its coverage warning**; **`branch-missing` and `branch-empty`, apart**; **on each writable field the panel reads**; **engine only**; **`notices-and-alerts.md` and `best-practices-notes.md` started** |
 | D61. Documents the projection leaves out, read whole (2026-12-18) | **GROQ can't tell an empty object (measured)**; **the adapter reads again, whole, the documents whose projection output was empty**; **fingerprinted as with no projection**; **no seam changes** |
 | D62. A semantic search scores at most 200 documents (2026-12-18) | **Measured, 4 searches: the nearest 200, the concept's own among them; the rest score 0, no error**; **AutoTag as built is right only up to 199 documents per search**; **how the engine works within the cap is a piece of its own** |
+| D63. A score of 0 is no score (2026-12-18) | **0 or below, or none, is "not scored", wherever a score is read**; **calibration leaves out unscored pairs**; **unscored documents listed**; **next: searches in groups of 199, the cap's default 1,000** |
 
 ## Where things stand
 
@@ -3222,6 +3223,73 @@ to weigh:
   a notice, until the engine is changed.
 
 `capacity.md` and `best-practices-notes.md` now say so.
+
+### D63. A score of 0 is no score (2026-12-18)
+
+**The first piece of working within the cap (D62).** Past a search's nearest 200, documents come
+back at 0, and the engine took the zeros as scores.
+
+**Answered first (Andy's questions):**
+
+- **The 200 are the highest-scoring, as far as the evidence goes.** The 199 probes the capped
+  search scored ran 6.74 to 8.52 (median 7.05), where the same concept scores the corpus's own
+  articles, the probes' source, 5.29 to 8.11 (median 6.08, D20). Even the lowest scored probe sits
+  above the corpus's median. The two scopes disagreed on exactly one document, at the edge (6.735),
+  as an approximate nearest-neighbor search does. And the probes the full search left at 0 all
+  scored when narrowed, so the filter applies before the cap. Their narrowed scores weren't
+  recorded, so whether all fall below 6.735 is inference; grouped searches' live check measures
+  it. The fix
+  doesn't depend on it: a scope of 199 and the concept's own is 200, so all are scored either way.
+- **Why search past a concept's 199 nearest:** a forward search ranks documents for one concept,
+  and a tag ranks concepts for one document. A concept's 201st document isn't anyone's 201st-best
+  tag; it may be a document whose best tag that concept is. In the corpus, Dendrochronology tags
+  20 of 73 articles (27%); with the same mix at 5,000 articles that's about 1,370, and 30 of the
+  36 concepts would each rightly tag more than 199 (at 1,000 articles, 3 would). So the cap limits
+  how many documents any one concept can tag, not how good a match is.
+- **Calibration alone wouldn't need it:** its floor, floors and levels could be estimated from a
+  sample of 199 documents, one search per concept. But a first run and a model change score every
+  pair anyway, to tag and because every stored score is stale, and calibration comes free from
+  them. Tagging is the reason.
+- **A real score of 0 has never been seen.** Every score measured lies between 4.8 (the lowest of
+  the first pass's 2,628 pairs) and 9.8 (self-matches), and `score()` gives 0 to whatever it
+  doesn't match. So 0 or below, or none, means "not scored" (Andy).
+
+**Decided (Andy, 2026-12-18), for the pieces after this:** searches go in groups of 199, and the
+search cap's default becomes 1,000. The best-practices notes tell users early that large
+collections and large taxonomies, and above all both, need more searches. They cost little for
+now. And Andy's argument for the feature: grouped forward searches are the cheapest way to
+consider every document for every concept (936 searches at 36 concepts over 5,000 articles,
+against 5,000 or more scoring each document from its own text); and once documents are tagged,
+their similarity can be worked out from their tags by free algorithms, rather than by a semantic
+search at every build or visit.
+
+**Built (#280):**
+
+- **`isScored`** (`core/autoTag/search`): a positive, finite number. `forwardScoresFrom` and
+  `chunkScoresFrom` leave out every row that isn't, a self-match of 0 included.
+- **`currentScores`** (`core/autoTag/records`) leaves out a stored score of 0, which a run past a
+  search's nearest 200 could have stored before.
+- **`calibrate`** leaves out a pair with no score, rather than refusing the matrix: one document
+  not yet embedded would otherwise fail a whole first pass. `documents` counts those with a score,
+  and so does `thin`. A matrix with no score at all is still refused.
+- **`assembleRun`** takes no 0 as a score, fresh or stored, for a self-match, a pair, the model
+  check (D59) or a record write. `RunOutcome.unscored` lists the documents it has no score for at
+  all: they get no tags, no record keeps them, so the next run that searches scores them again.
+
+**Checked:** the gate, 97 files and 1,345 tests; `pass.ts --check`, 0 searches, 73 of 73.
+
+**Measured offline,** the same synthetic full pass as D62 (36 concepts, capped searches, Strict):
+
+| Documents, capped | Before | Now |
+|---|---|---|
+| 1,000 | floor 0, tags chosen among zeros | floor 7.5, 1.63 tags per document, all from real scores |
+| 5,000 | floor 0, 1.65 tags per document, mostly zeros | floor 8.1, 0.80 per document; 1,179 listed as unscored |
+
+**Piece 1 alone doesn't make a capped run right.** It stops it pretending: no tag comes from a
+zero, and what wasn't scored is said. Calibrating only on each concept's nearest 199 still pushes
+the floor up. Grouped searches, next, remove the cap's effect.
+
+**A message, drafted:** "Documents not scored", in `notices-and-alerts.md`.
 
 ## 4. A short plan of pieces after the first
 

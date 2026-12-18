@@ -69,6 +69,7 @@ The severities are first guesses, for Andy to settle.
 | Level would give different thresholds | Notice | Inline | Engine only |
 | Tags not weighed | Notice | Tooltip | Engine only |
 | Concepts skipped | Caution | Tooltip | Engine only |
+| Documents not scored | Caution | Tooltip | Engine only |
 | Run finished | Notice | Toast | In the panel |
 | Run finished, scores not saved | Warning | Toast | In the panel |
 | Run canceled | Notice | Toast | In the panel |
@@ -319,6 +320,16 @@ None stops a run.
   concept is created or edited. Refresh once embeddings are ready.
 - **Purpose:** A concept with no self-match, or one below the floor, can't be anchored.
 - **Status:** Engine only (`RunOutcome.skipped`).
+
+### Documents not scored · Caution · Tooltip
+
+- **Title:** {n} documents weren't matched
+- **Text:** AutoTag has no score for them yet, so they get no tags this time. They may not be
+  embedded yet; the next refresh tries them again.
+- **Purpose:** D63: a score of 0 is no score. A document comes back at 0 when it isn't embedded
+  yet, or, until searches go in groups of 199, when it lies past every search's nearest 200
+  (D62). Then the text should say so instead.
+- **Status:** Engine only (`RunOutcome.unscored`).
 
 ## A run
 

@@ -127,13 +127,29 @@ AutoTag's results than any setting.
 
 ## Search cost and the cap
 
-- **A first run, or a recalibration, costs one search per candidate concept,** whatever the
-  number of documents. Later runs search only what changed, and a run where nothing changed
-  costs nothing.
-- **Raise the cap for a large scheme.**
-  - *Check:* `autoTag.searchCap`, 100 by default, against the scheme's candidate concepts.
-  - *Why:* a run over the cap is refused (D22), so a scheme with more than 100 candidates can't
-    make its first run until the cap is raised.
+- **Large collections and large taxonomies need more searches, and the two together need many
+  more.** Tell users early (Andy, 2026-12-18). A semantic search scores at most 200 documents
+  (D62), so a first run, or a recalibration, searches each candidate concept once for every 199
+  documents:
+
+  | Candidate concepts | 200 documents | 1,000 | 5,000 | 10,000 |
+  |---|---|---|---|---|
+  | 36 | 72 | 216 | 936 | 1,836 |
+  | 100 | 200 | 600 | 2,600 | 5,100 |
+
+  Searches cost little for now: Growth includes 1,000 a month, for the organization. Later runs
+  search only what changed, and a run where nothing changed costs nothing. *Being built:* until
+  searches go in groups of 199 (the piece after D63), a run scores only each concept's nearest
+  199 documents, and lists the rest as unscored.
+- **Why it's worth it:** grouped forward searches are the cheapest way to consider every
+  document for every concept. Scoring each document from its own text costs at least one search
+  per document: 5,000 or more for 5,000 articles, against 936 grouped at 36 concepts. And once
+  documents are tagged, similarity between them can be worked out from their tags by ordinary
+  algorithms, for free, rather than by a semantic search at every build or visit.
+- **Raise the cap for a very large run.**
+  - *Check:* `autoTag.searchCap` against the table above. It's 100 by default today, and
+    becomes 1,000 with grouped searches (Andy, 2026-12-18).
+  - *Why:* a run over the cap is refused (D22). The panel shows a run's cost before it spends.
 - **An update that would cost as much as a full pass becomes one** (D41): the same searches,
   widened to every document.
 
@@ -165,11 +181,17 @@ AutoTag's results than any setting.
 - **Records take about 2 KB per document per scheme** (D39), more with branch fields (D58).
   Writes go in requests under 3.5 MB (D57).
 - **One semantic search scores at most 200 documents** (**measured**, D62): the 200 nearest to
-  its query. Every other document in its scope comes back with a score of 0, and no error.
-  Sanity's docs don't say so. AutoTag as built is right only for collections of up to 199
-  documents; until its engine works within the cap, don't run it on more. Anyone writing their
-  own semantic queries meets the same cap: a filter that leaves more than 200 documents ranks
-  only the nearest 200.
+  its query, which all the evidence says are its 200 highest-scoring. Every other document in
+  its scope comes back with a score of 0, and no error. Sanity's docs don't say so.
+  - *For a search box,* that's all it needs: the best 200.
+  - *For a question asked of every document,* such as "which concepts fit each one?", one query
+    per concept can't answer it once a concept fits more than 199 documents. A concept's 201st
+    document isn't anyone's 201st-best tag: it may be a document whose best tag that concept is.
+    In the dev corpus, Dendrochronology tags 27% of articles; at 5,000 articles that's about
+    1,370 documents, and 30 of its 36 concepts would each fit more than 199. That's why AutoTag
+    searches in groups of 199. Checks run in GROQ never meet the cap.
+  - *AutoTag today* takes no score of 0 as a score (D63), and lists the documents it couldn't
+    score. Until grouped searches are built, don't run it on more than 199 documents.
 - **The embeddings status doesn't say whether new documents are embedded yet.** It stayed
   `ready` while 1,500 documents were added (D62). Sanity's docs give the lag as usually under a
   minute per update.

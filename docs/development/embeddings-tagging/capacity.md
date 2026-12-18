@@ -11,10 +11,12 @@ out from the two). Re-check the documented limits before publishing: Sanity's nu
   nearest to its query, the concept's own document among them. Every other document in scope
   comes back with a score of 0, and no error. AutoTag's engine assumed a search scores every
   document in scope, so as built it's right only while each forward search covers 199 documents
-  or fewer: a collection of up to 199 documents. Past that, the zeros are taken as scores, the
-  calibration's floor falls to 0, and most tags are chosen among zeros (D62, measured offline).
-  How the engine works within the cap, and what that costs, isn't decided yet. The bullets
-  below hold only up to 199 documents.
+  or fewer: a collection of up to 199 documents. Past that, the zeros were taken as scores, the
+  calibration's floor fell to 0, and most tags were chosen among zeros (D62, measured offline).
+  Since D63 a zero is never a score: the documents past every search's nearest 200 are listed
+  as unscored and get no tags. **Decided (Andy, 2026-12-18):** searches go in groups of 199, so
+  a first pass costs one search per concept for every 199 documents, and the search cap's
+  default becomes 1,000. The bullets below hold only up to 199 documents until that's built.
 - **What a run costs doesn't grow with the collection.** A run that calibrates spends one
   semantic search per concept that can tag, whether it scores 50 documents or 5,000. A later run
   spends only on what changed: concepts whose text changed, and documents added or edited since
