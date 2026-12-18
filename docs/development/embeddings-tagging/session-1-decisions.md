@@ -82,6 +82,7 @@ own section has been updated to match.*
 | D68. The panel, piece A1: Getting Started and the first run (2026-12-18) | **The panel in six pieces: A1, A2 (1. Match), B (2. Tune), C1 to C3 (3. Tag, Staging Preview, staging)**; **Getting Started is the whole panel before the first run**; **dismissed in the browser, per user, project and dataset**; **definitions and examples ticked only when every concept has one**; **progress worded from `notices-and-alerts.md`**; **"will use", or "up to" on the shortlist path, and a link to sanity.io/pricing**; **the primary tone's background, the default tone's text** |
 | D69. The panel, piece A2: 1. Match (2026-12-18) | **Three tiles, each icon refresh, then warning, then check, its tooltip saying why**; **a refresh advised when something changed or is left to search: its cost in a card, and Refresh runs it**; **nothing changed: Refresh off, "up to date"**; **with Recalibrate, a confirmation with the full pass's cost (Studio's dialog, no Figma frame)**; **the status carries the held model change** |
 | D70. Why a run failed (2026-12-18) | **A first pass with nothing to calibrate from says why: no concept matched its own text, or no document was matched**; **the panel keeps the last run's failure in view until the next starts** |
+| D71. The panel, piece B: 2. Tune (2026-12-18) | **Tune from stored scores while a refresh waits, leaving out what changed**; **the max capped at 8**; **the info tooltips' copy, drafted and approved**; **the drift note applies the level again**; **the chart: 0 to the max, then max+1 or more, to the dataviz rules, blue and orange validated**; **Tune's own description** |
 
 ## Where things stand
 
@@ -3726,6 +3727,61 @@ Not confirmed: that needs a search, and the panel now shows the reason when it's
 
 **Checked:** the gate, 101 files and 1,438 tests: both reasons through the engine, and a first run
 whose concepts aren't embedded, which says so, stays in view and offers Find matches again.
+
+### D71. The panel, piece B: 2. Tune (2026-12-18)
+
+**The third piece of the panel (D68):** 2. Tune, from "Auto Tag — New Use, Happy Path 3" to "5" (its
+card `578:16387`). The engine selected on demand under the panel's settings (D47–D51); the panel
+had no controls for them.
+
+**Decided (Andy, 2026-12-18), as recommended:**
+
+1. **Tune works from stored scores while a refresh waits.** With any change pending the run
+   holder held only a plan, so Tune had nothing to count until searches were spent, and toggling
+   Recalibrate blanked a finished run. Now a plan that would search also carries what's stored,
+   assembled for free (`storedOutcome`), leaving out what a refresh would score: concepts with
+   no current record, and documents no current record keeps, which can't be tagged until
+   they're scored (D46). Whether staging can use it is C3's question.
+2. **The max is capped at 8** (`MAX_TAG_COUNT`); D46 had left 6 or 8. The min runs from 0 to the
+   max.
+3. **The info tooltips' copy,** which Figma doesn't have: drafted and approved (`TUNE_HELP`,
+   `notices-and-alerts.md`).
+4. **"This level would now give different thresholds"** (D51) shows under Precision, with "Apply
+   {level} again", which takes the level's fresh thresholds until the level changes. The held
+   ones are replaced only when staged.
+5. **The chart,** which Figma has only as a pasted sketch: columns 0 to the max, then "max+1 or
+   more", stacked Unchanged, Gains tags and Loses a tag.
+6. **Tune's description:** Figma repeated 1. Match's word for word, so: "Fine-tune how AutoTag
+   picks tags from the matches: how close a strong match must be, what happens to tags already
+   there, and how many each field gets. Changes here spend no searches."
+
+**Built (#288):**
+
+- **`storedOutcome`** (`core/autoTag/run`), sharing `staleness` with `planRun`. A stale concept
+  isn't listed as skipped, since nothing says it isn't embedded. The ready and refused states
+  carry it as `stored`.
+- **`MAX_TAG_COUNT` and `panelSettings`** (`core/autoTag/settings`): settings within the panel's
+  bounds, held ones from before the cap brought within it.
+- **`useAutoTagPanel`'s tuning:** the settings, opening on those last staged under or D46's
+  defaults; one selection under them (`selectWithSettings`), its overview (`overviewOf`), and
+  the drift note (`levelDrift`). It tunes from a finished run's outcome, or the stored one while a
+  refresh waits, and keeps the last while a plan is made or a run searches.
+- **`TuneSection`:** the radios, the steppers, the matches dropdown (All matches, Best and good
+  matches, Best matches), the three count cards, Reset to default.
+- **`TagsPerDocumentChart`,** to the dataviz skill: columns 24px wide with a 4px rounded top and a
+  square base, a 2px gap between segments, the total on each cap, hairline gridlines in the
+  border color, a legend above, a tooltip per column, and the numbers in a visually hidden table.
+  Unchanged is the theme's neutral gray; Gains the design system's chart blue `#2A78D6`; Loses the
+  theme's orange `#fa6412`, as the panel's other removals. Blue and orange pass every check of
+  the skill's validator in light and on Studio's dark surface `#13141b` (worst CVD ΔE 26.8); the
+  theme's dark orange `#ff9149` and blue `#7898ff` fall outside the dark lightness band, so the
+  light steps serve both.
+
+**Checked:** the gate, 102 files and 1,449 tests; the Studio builds. DOM tests, through the fake
+port: D46's defaults, with every document in the chart's table; the max capped at 8 and down to
+1, the min within it and off unless All matches; Reset to default; the held settings opened on;
+Tune from stored scores while a refresh is advised, leaving out the new document; the drift note,
+and Apply Strict again clearing it. **Not checked:** how it looks, and the chart above all.
 
 ## 4. A short plan of pieces after the first
 

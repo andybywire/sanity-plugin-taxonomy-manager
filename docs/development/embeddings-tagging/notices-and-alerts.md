@@ -73,7 +73,8 @@ The severities are first guesses, for Andy to settle.
 | The last run failed | Caution | Inline | In the panel |
 | `thin` | Caution | Tooltip | In the panel, Calibration tile |
 | `model` | Warning | Tooltip | In the panel, Calibration tile |
-| Level would give different thresholds | Notice | Inline | Engine only |
+| Level would give different thresholds | Notice | Inline | In the panel |
+| Tune's help | Notice | Tooltip | In the panel |
 | Tags not weighed | Notice | Tooltip | Engine only |
 | Concepts skipped | Caution | Tooltip | In the panel, Concepts tile |
 | Documents not scored | Caution | Tooltip | In the panel, Documents tile |
@@ -406,10 +407,27 @@ None stops a run.
 ### Level would give different thresholds · Notice · Inline
 
 - **Title:** This level would now give different thresholds
-- **Text:** Applying {level} again would change {tags} tags on {documents} documents.
+- **Text:** Applying {level} again would change {tags} tags on {documents} documents. Then a
+  text button: Apply {level} again, which takes the level's fresh thresholds until the level
+  changes; the held ones are replaced only when staged.
 - **Purpose:** D51: held thresholds don't move as content changes; say when re-applying would
   change something.
-- **Status:** Engine only (`levelDrift`).
+- **Status:** In the panel, under Precision in 2. Tune (#288).
+
+### Tune's help · Notice · Tooltip
+
+- **Precision:** How closely a concept must match to count as strong. Each level sets the share
+  of documents that get a strong match: Rigorous about half, Strict two-thirds, Acceptable
+  four-fifths, Permissive nine-tenths. Good matches start at 85% of strong.
+- **Existing tags:** Re-evaluate replaces an existing tag with a better-scoring match, never a
+  pinned one. Keep leaves every existing tag in place, counting toward the max.
+- **Min tag count:** Under All matches, a field with fewer tags than this takes its next-best
+  matches up to it. Off otherwise: The minimum applies only under All matches: Best matches and
+  Best and good matches stage only matches that clear their thresholds.
+- **Max tag count:** The most tags a field holds in all, existing tags included, or the field’s
+  own limit if lower.
+- **Purpose:** #288: Figma has the info icons and no copy; Andy approved these drafts.
+- **Status:** In the panel, on 2. Tune's info icons (`TUNE_HELP`).
 
 ### Tags not weighed · Notice · Tooltip
 
