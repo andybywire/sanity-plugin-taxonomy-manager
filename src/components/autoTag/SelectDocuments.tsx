@@ -2,7 +2,7 @@ import {Box, Card, Checkbox, Flex, Heading, Stack, Text} from '@sanity/ui'
 
 import {isTaggable} from '../../core/autoTag/fields'
 import {changesOfType, fieldLimit, type TypeGroup} from '../../core/autoTag/panelSelection'
-import type {SelectionRules} from '../../core/autoTag/selection'
+import {DEFAULT_SELECTION_SETTINGS} from '../../core/autoTag/settings'
 import type {FieldStatus} from '../../core/autoTag/status'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
@@ -13,8 +13,9 @@ type Panel = ReturnType<typeof useAutoTagPanel>
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 /** "Field: Themes · up to 6 tags", as Figma labels a field. */
-function fieldLabel(field: FieldStatus, rules: Readonly<SelectionRules>): string {
-  const limit = fieldLimit(field, rules)
+function fieldLabel(field: FieldStatus): string {
+  // D46's default max until the panel's Matching Behavior passes its setting (#268).
+  const limit = fieldLimit(field, DEFAULT_SELECTION_SETTINGS.max)
   if (!limit) return `Field: ${field.fieldTitle}`
   const tags =
     limit.tags === 1 && !limit.isDefault ? '1 tag' : `up to ${plural(limit.tags, 'tag', 'tags')}`
@@ -125,7 +126,7 @@ function TypeChoice({group, panel}: {group: TypeGroup; panel: Panel}) {
               </Text>
               {single && first ? (
                 <Text size={1} muted>
-                  {fieldLabel(first, status.rules)}
+                  {fieldLabel(first)}
                 </Text>
               ) : null}
             </Flex>
@@ -179,7 +180,7 @@ function FieldChoice({field, panel}: {field: FieldStatus; panel: Panel}) {
       />
       <Stack flex={1} gap={3} paddingY={1}>
         <Text size={1} muted>
-          {fieldLabel(field, status.rules)}
+          {fieldLabel(field)}
         </Text>
         {field.autoTag ? null : (
           <AutoTagMessage kind="off" title="AutoTag disabled">

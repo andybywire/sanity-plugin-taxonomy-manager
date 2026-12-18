@@ -18,7 +18,7 @@
 
 import {isTaggable, type SchemeField} from './fields'
 import type {FieldRef, RunChanges} from './run'
-import type {SelectionRules} from './selection'
+import {fieldCap} from './selection'
 
 export type {FieldRef} from './run'
 
@@ -110,21 +110,20 @@ export function selectedFields(
 
 /**
  * #### Field Limit
- * How many tags a field takes: its own limit (1 for a single reference), or,
- * for an array with none, the rules' slots, or their minimum if larger,
- * marked as the default (D5, #258).
- * `null` for a field with no limit and AutoTag off, where the rules don't
- * apply.
+ * How many tags a field takes, as step 1 says it: the smaller of its own
+ * limit (1 for a single reference) and the max (`fieldCap`, D46), marked as
+ * the default when the max is what caps it (#268). `null` for a field with no
+ * limit and AutoTag off, where the max doesn't apply.
+ *
+ * @param max - the panel's max; D46's default until the panel passes its
+ *   setting
  */
 export function fieldLimit(
   field: SchemeField,
-  rules: Readonly<SelectionRules>,
+  max: number,
 ): {tags: number; isDefault: boolean} | null {
-  if (field.limit !== null) return {tags: field.limit, isDefault: false}
-  if (!field.autoTag) return null
-  // As selection takes it: the bands' slots, or the minimum if it asks for more (#258).
-  const slots = rules.bands.reduce((sum, band) => sum + band.count, 0)
-  return {tags: Math.max(slots, rules.minimum), isDefault: true}
+  if (field.limit === null && !field.autoTag) return null
+  return {tags: fieldCap(field.limit, max), isDefault: field.limit === null || field.limit > max}
 }
 
 /** #### Changes Of Type: one type's documents added and edited since the last run (D34). */

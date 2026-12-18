@@ -23,7 +23,7 @@
  * Pure.
  */
 
-import type {Calibration} from './calibration'
+import type {Calibration, Floors} from './calibration'
 import {
   emptyConceptRecord,
   emptySchemeRecord,
@@ -31,6 +31,7 @@ import {
   markKey,
   recordId,
   type ConceptRecord,
+  type HeldMatching,
   type LastRun,
   type LastRunField,
   type MarkKind,
@@ -102,15 +103,37 @@ export function markClear(concept: string, at: {doc: string; field: string}): Re
   ]
 }
 
-/** #### Calibration Write: a scheme's calibration, held until the user recalibrates (D12). */
+/**
+ * #### Calibration Write
+ * A scheme's calibration, held until the user recalibrates (D12), and the
+ * floors the same pass measured, when given, in the same patch (#266).
+ */
 export function calibrationWrite(
   scheme: string,
   calibration: Calibration,
   at: string,
+  floors?: Floors | null,
 ): RecordMutation[] {
   return [
     {createIfNotExists: emptySchemeRecord(scheme)},
-    {patch: {id: recordId(scheme), set: {calibration: {...calibration, at}}}},
+    {
+      patch: {
+        id: recordId(scheme),
+        set: {calibration: {...calibration, at}, ...(floors ? {floors: {...floors, at}} : {})},
+      },
+    },
+  ]
+}
+
+/**
+ * #### Floors Write
+ * The floors a full pass measured that didn't recalibrate (#266, D41): they
+ * refresh at every full pass, while the calibration is held.
+ */
+export function floorsWrite(scheme: string, floors: Floors, at: string): RecordMutation[] {
+  return [
+    {createIfNotExists: emptySchemeRecord(scheme)},
+    {patch: {id: recordId(scheme), set: {floors: {...floors, at}}}},
   ]
 }
 
@@ -144,11 +167,25 @@ export function lastRunWrite(
   ]
 }
 
-/** #### Staged Write: the release the panel is staging into, recorded before it stages (D36). */
-export function stagedWrite(scheme: string, staged: StagedRelease): RecordMutation[] {
+/**
+ * #### Staged Write
+ * The release the panel is staging into, recorded before it stages (D36),
+ * and, when given, the matching settings and thresholds it stages under, held
+ * in the same patch (#267): "the last settings used" are the last staged.
+ */
+export function stagedWrite(
+  scheme: string,
+  staged: StagedRelease,
+  matching?: HeldMatching,
+): RecordMutation[] {
   return [
     {createIfNotExists: emptySchemeRecord(scheme)},
-    {patch: {id: recordId(scheme), set: {staged}}},
+    {
+      patch: {
+        id: recordId(scheme),
+        set: {staged, ...(matching ? {matching: {...matching, at: staged.at}} : {})},
+      },
+    },
   ]
 }
 

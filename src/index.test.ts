@@ -49,6 +49,8 @@ describe('public export surface', () => {
   })
 
   it('refuses Auto Tag rules with problems when the plugin is set up', () => {
-    expect(() => publicApi.taxonomyManager({autoTag: {rules: {minimum: -1}}})).toThrow(/minimum/)
+    expect(() => publicApi.taxonomyManager({autoTag: {rules: {shortlistSize: 0}}})).toThrow(
+      /shortlist-size/,
+    )
   })
 })

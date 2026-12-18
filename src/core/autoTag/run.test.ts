@@ -22,8 +22,10 @@ import {DEFAULT_SELECTION_RULES, EXISTING_TAGS, MATCHES, type FieldPlan} from '.
 import {
   calibratedThresholds,
   DEFAULT_SELECTION_SETTINGS,
+  levelDrift,
   selectWithSettings,
   settingsRules,
+  thresholdsFor,
 } from './settings'
 
 /** A leaf concept, with a definition so its query text is more than its label. */
@@ -91,6 +93,8 @@ const input = (over: Partial<RunInput> = {}): RunInput => ({
   rules: DEFAULT_SELECTION_RULES,
   recalibrate: false,
   cap: 100,
+  floors: null,
+  held: null,
   ...over,
 })
 
@@ -407,6 +411,12 @@ const results = (byConcept: Record<string, [number, Record<string, number>]>) =>
 const assemble = (run: RunInput, forward: Record<string, [number, Record<string, number>]>) =>
   assembleRun({...run, now: 't1'}, planRun(run), results(forward))
 
+/** What a run's write sets on the scheme record, if it writes it. */
+const schemePatch = (outcome: RunOutcome) =>
+  outcome.mutations.flatMap((m) =>
+    'patch' in m && m.patch.id === 'autoTag.scheme' ? [m.patch.set] : [],
+  )[0]
+
 /** The run's selection under its own calibration and the default choices: re-evaluate, every field. */
 const selected = (outcome: RunOutcome) =>
   selectRun(outcome, withCalibration(DEFAULT_SELECTION_RULES, outcome.calibration))
@@ -445,10 +455,14 @@ describe('assembleRun', () => {
     const created = outcome.mutations.flatMap((m) =>
       'createIfNotExists' in m ? [m.createIfNotExists._id] : [],
     )
-    expect(created).toEqual(['autoTag.a', 'autoTag.b', 'autoTag.c'])
+    expect(created).toEqual(['autoTag.a', 'autoTag.b', 'autoTag.c', 'autoTag.scheme'])
+    // #266: it measures the floors on the held zero of 5, and writes them alone, not the calibration.
+    // Its pairs score 0.75, 0.75, 0.25 and three 0.125s: the top 8% and 20% are both 0.75.
+    expect(outcome.floors).toEqual({strong: 0.75, good: 0.75})
+    expect(schemePatch(outcome)).toEqual({floors: {strong: 0.75, good: 0.75, at: 't1'}})
   })
 
-  it("writes every searched concept's kept scores, and the new calibration", () => {
+  it("writes every searched concept's kept scores, and the new calibration with its floors", () => {
     const outcome = assemble(input(), {
       a: [9, {d1: 8, d2: 6}],
       b: [9, {d1: 6, d2: 8}],
@@ -458,6 +472,36 @@ describe('assembleRun', () => {
       .filter((m) => 'createIfNotExists' in m)
       .map((m) => ('createIfNotExists' in m ? m.createIfNotExists._id : ''))
     expect(created).toEqual(['autoTag.a', 'autoTag.b', 'autoTag.c', 'autoTag.scheme'])
+    // #266: on the new zero of 5.2, a's and b's best pairs score 2.8 / 3.8, the top 8% and 20%.
+    expect(outcome.floors?.strong).toBeCloseTo(2.8 / 3.8, 10)
+    expect(outcome.floors?.good).toBeCloseTo(2.8 / 3.8, 10)
+    expect(schemePatch(outcome)).toEqual({
+      calibration: {...outcome.calibration, at: 't1'},
+      floors: {...outcome.floors, at: 't1'},
+    })
+  })
+
+  // #266, D41: only a full pass scores every pair, so only one measures the floors.
+  it('keeps the floors it read when it searches only part, and writes none', () => {
+    const changedC = {...C, definition: 'C, defined anew.'}
+    const held = {strong: 0.6, good: 0.5}
+    const run = input({
+      calibration: HELD,
+      records: currentRecords(),
+      concepts: [A, B, changedC, GROUP],
+      floors: held,
+    })
+    expect(planRun(run).mode).toBe('incremental')
+    const outcome = assemble(run, {c: [9, {d1: 5.5, d2: 5.5}]})
+    expect(outcome.floors).toBe(held)
+    expect(schemePatch(outcome)).toBeUndefined()
+  })
+
+  it('has no floors when nothing measured them, as before a first full pass since they were kept', () => {
+    const run = input({calibration: HELD, records: currentRecords()})
+    const outcome = assembleRun({...run, now: 't1'}, planRun(run), {forward: new Map()})
+    expect(outcome.floors).toBeNull()
+    expect(outcome.mutations).toEqual([])
   })
 
   it('plans from stored scores alone when nothing changed, and writes nothing', () => {
@@ -485,11 +529,9 @@ describe('assembleRun', () => {
     const scoresOfA = patched.find((p) => p.id === 'autoTag.a')?.set?.scores as {doc: string}[]
     // d1 replaced with its fresh score; d2 kept as it was.
     expect(scoresOfA.map((s) => s.doc)).toEqual(['d1', 'd2'])
-    expect(
-      outcome.mutations.some(
-        (m) => 'createIfNotExists' in m && m.createIfNotExists._id === 'autoTag.scheme',
-      ),
-    ).toBe(false)
+    // A full pass that holds the calibration: it writes its floors (#266), never the calibration.
+    expect(planRun(run)).toMatchObject({mode: 'full', calibrate: false})
+    expect(Object.keys(schemePatch(outcome) ?? {})).toEqual(['floors'])
   })
 
   // D30, #260: the staging choices are made after the run, each selection on demand from its scores.
@@ -698,6 +740,8 @@ describe('narrowOutcome', () => {
     expect(narrowed.mutations).toBe(outcome.mutations)
     expect(narrowed.context).toBe(outcome.context)
     expect(narrowed.types).toBe(outcome.types)
+    expect(narrowed.best).toBe(outcome.best)
+    expect(narrowed.held).toBe(outcome.held)
   })
 })
 
@@ -841,6 +885,74 @@ describe('selectRun', () => {
     expect(tags(selectRun(outcome, rules, {...options, matches: 'strong'}), 'd1')).toEqual(['a'])
   })
 
+  // #267, D12: at the level last staged under, its thresholds are held; another level's are fresh.
+  it('keeps the held thresholds at the held level, and works out any other level fresh', () => {
+    const settings = {...DEFAULT_SELECTION_SETTINGS, precision: 'strict' as const}
+    const held = {...outcome, held: {settings, thresholds: {strong: 0.7, good: 0.6}}}
+    expect(thresholdsFor(held, 'strict')).toEqual({strong: 0.7, good: 0.6})
+    expect(thresholdsFor(held, 'rigorous')).toEqual(thresholdsFor(outcome, 'rigorous'))
+  })
+
+  it('carries the matching settings and thresholds it read, as held', () => {
+    const matching = {
+      settings: DEFAULT_SELECTION_SETTINGS,
+      thresholds: {strong: 0.7, good: 0.6},
+    }
+    const withHeld = input({calibration: HELD, records: currentRecords(), held: matching})
+    const carried = assembleRun({...withHeld, now: 't1'}, planRun(withHeld), {forward: new Map()})
+    expect(carried.held).toBe(matching)
+    expect(outcome.held).toBeNull()
+  })
+
+  // #267, D41: "this level would now give different thresholds", only when a tag would change.
+  describe('levelDrift', () => {
+    const settings = DEFAULT_SELECTION_SETTINGS
+    const heldAt = (
+      thresholds: {strong: number; good: number},
+      precision = settings.precision,
+    ) => ({
+      ...outcome,
+      held: {settings: {...settings, precision}, thresholds},
+    })
+    // Strict over best matches of 0.75, floored by the held calibration: 0.75 and 0.6375.
+    const fresh = {strong: 0.75, good: 0.75 * 0.85}
+
+    it('says what re-applying the held level would change: its thresholds, tags and documents', () => {
+      // Held at 0.2, d1 also takes b (0.25) and d2 also takes a (0.25); fresh, neither does.
+      expect(
+        levelDrift(heldAt({strong: 0.2, good: 0.2}), DEFAULT_SELECTION_RULES, settings),
+      ).toEqual({thresholds: fresh, documents: 2, tags: 2})
+    })
+
+    it('says nothing when the fresh thresholds would change no tag', () => {
+      // Held at 0.7, d1 takes a and d2 takes b, as they would fresh.
+      expect(
+        levelDrift(heldAt({strong: 0.7, good: 0.6}), DEFAULT_SELECTION_RULES, settings),
+      ).toBeNull()
+    })
+
+    it('says nothing when they would be the same, or none are held, or another level is set', () => {
+      expect(levelDrift(heldAt(fresh), DEFAULT_SELECTION_RULES, settings)).toBeNull()
+      expect(levelDrift(outcome, DEFAULT_SELECTION_RULES, settings)).toBeNull()
+      const elsewhere = heldAt({strong: 0.2, good: 0.2}, 'permissive')
+      expect(levelDrift(elsewhere, DEFAULT_SELECTION_RULES, settings)).toBeNull()
+    })
+  })
+
+  // #266: held floors take the place of the calibration's minimums.
+  it('floors the thresholds by the held floors when the run has them', () => {
+    const floored = {...outcome, floors: {strong: 0.8, good: 0.7}}
+    expect(thresholdsFor(floored, 'strict')).toEqual({strong: 0.8, good: 0.7})
+  })
+
+  // #264: d1's and d2's best matches both score 0.75, above the held calibration's 0.54 and 0.45.
+  it("works out a level's thresholds from the run's best matches, floored by the held calibration", () => {
+    expect(thresholdsFor(outcome, 'strict')).toEqual({strong: 0.75, good: 0.75 * 0.85})
+    // A best match of 0.3 is raised to the strong floor, 0.54, and good is 85% of that.
+    const floored = {...outcome, best: new Map([['d1', 0.3]])}
+    expect(thresholdsFor(floored, 'strict')).toEqual({strong: 0.54, good: 0.54 * 0.85})
+  })
+
   it('selects under the settings in one step, as the panel and staging both do', () => {
     const settings = {...DEFAULT_SELECTION_SETTINGS, min: 3, max: 3}
     const thresholds = calibratedThresholds(HELD)
@@ -882,5 +994,13 @@ describe('a branch-filtered field', () => {
 
   it('leaves the other fields to every candidate', () => {
     expect(planned(outcome, 'd1', 'topics')?.tags.map((t) => t.concept)).toContain('o')
+  })
+
+  // #264: precision levels read each document's best match, scheme-wide.
+  it("carries each document's best match across every candidate, whatever its fields take", () => {
+    // The pass's floor is 5.2, its lowest score; o is each document's best, outside the branch.
+    expect([...outcome.best.keys()]).toEqual(['d1', 'd2'])
+    expect(outcome.best.get('d1')).toBeCloseTo((8.5 - 5.2) / (9 - 5.2), 10)
+    expect(outcome.best.get('d2')).toBeCloseTo((5.4 - 5.2) / (9 - 5.2), 10)
   })
 })

@@ -3,6 +3,7 @@ import {describe, expect, it} from 'vitest'
 import type {Calibration} from './calibration'
 import {
   calibrationWrite,
+  floorsWrite,
   lastRunWrite,
   markClear,
   markWrite,
@@ -89,16 +90,17 @@ describe('markClear', () => {
 })
 
 describe('calibrationWrite', () => {
+  const calibration: Calibration = {
+    floor: 5,
+    mins: [0.43, 0.51],
+    shares: [0.15, 0.05],
+    pairs: 100,
+    documents: 25,
+    concepts: 4,
+    thin: false,
+  }
+
   it("creates the scheme's record if it's missing, then sets its calibration", () => {
-    const calibration: Calibration = {
-      floor: 5,
-      mins: [0.43, 0.51],
-      shares: [0.15, 0.05],
-      pairs: 100,
-      documents: 25,
-      concepts: 4,
-      thin: false,
-    }
     expect(calibrationWrite('s1', calibration, 't')).toEqual([
       {
         createIfNotExists: {
@@ -109,9 +111,32 @@ describe('calibrationWrite', () => {
           rules: null,
           lastRun: null,
           staged: null,
+          floors: null,
+          matching: null,
         },
       },
       {patch: {id: 'autoTag.s1', set: {calibration: {...calibration, at: 't'}}}},
+    ])
+  })
+
+  // #266: a pass that recalibrates measures its floors too, and both go in one patch.
+  it('sets the floors the same pass measured beside it, when given', () => {
+    const [, patch] = calibrationWrite('s1', calibration, 't', {strong: 0.4, good: 0.34})
+    expect(patch).toEqual({
+      patch: {
+        id: 'autoTag.s1',
+        set: {calibration: {...calibration, at: 't'}, floors: {strong: 0.4, good: 0.34, at: 't'}},
+      },
+    })
+  })
+})
+
+// #266, D41: a full pass that holds the calibration still refreshes the floors.
+describe('floorsWrite', () => {
+  it("creates the scheme's record if it's missing, then sets its floors alone", () => {
+    expect(floorsWrite('s1', {strong: 0.4, good: 0.34}, 't')).toEqual([
+      {createIfNotExists: emptySchemeRecord('s1')},
+      {patch: {id: 'autoTag.s1', set: {floors: {strong: 0.4, good: 0.34, at: 't'}}}},
     ])
   })
 })
@@ -161,6 +186,25 @@ describe('stagedWrite and stagedClear', () => {
       {createIfNotExists: emptySchemeRecord('s1')},
       {patch: {id: 'autoTag.s1', set: {staged}}},
     ])
+  })
+
+  // #267: the settings staged under, and their thresholds, held in the same patch.
+  it('holds the matching settings and thresholds it staged under beside it, when given', () => {
+    const staged = {release: 'rTag12345', at: 't'}
+    const matching = {
+      settings: {
+        precision: 'strict' as const,
+        existingTags: 'reevaluate' as const,
+        matches: 'every-field' as const,
+        min: 1,
+        max: 4,
+      },
+      thresholds: {strong: 0.478, good: 0.406},
+    }
+    const [, patch] = stagedWrite('s1', staged, matching)
+    expect(patch).toEqual({
+      patch: {id: 'autoTag.s1', set: {staged, matching: {...matching, at: 't'}}},
+    })
   })
 
   it('clears it', () => {

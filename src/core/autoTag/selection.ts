@@ -67,12 +67,11 @@ import {RETAINED_PER_DOCUMENT} from './records'
 
 /**
  * One band of slots: up to `count` tags, each scoring at least `min` on the
- * anchored scale. `share` is the band's target: the share of all
- * concept–document pairs in a pass that should clear `min`, from which
- * calibration sets it (`./calibration`). Selection reads only `count` and
- * `min`.
+ * anchored scale. The panel's settings make two, strong then good, from the
+ * thresholds and the max (`settingsRules` in `./settings`, #260); v5 had its
+ * own (#268).
  */
-export type Band = {count: number; min: number; share: number}
+export type Band = {count: number; min: number}
 
 /**
  * How a concept and its broader concepts share a field.
@@ -93,8 +92,28 @@ export type Specificity = 'narrower-wins' | 'off'
  */
 export type TopConcepts = 'leaves' | 'never' | 'always'
 
-/** The rules that pick a field's tags. */
-export type SelectionRules = {
+/**
+ * What the plugin's `autoTag.rules` option sets, and a scheme can override
+ * (D4): the choices that still change selection once the panel's settings
+ * and the floors took over the bands, minimum and max (#268, D46, D50).
+ */
+export type AutoTagRules = {
+  specificity: Specificity
+  topConcepts: TopConcepts
+  /**
+   * How many concepts a document's chunks shortlist for forward scoring, when
+   * it is scored on its own (`./shortlist`). Not a selection rule, but set
+   * with them, per scheme.
+   */
+  shortlistSize: number
+}
+
+/**
+ * The rules that pick a field's tags: the option's, with the bands, minimum
+ * and max selection takes. The panel's settings give these
+ * (`settingsRules`); the golden test gives v5's.
+ */
+export type SelectionRules = AutoTagRules & {
   /** The slots, band by band, in the order they're offered: room, not positions (#258). */
   bands: readonly Band[]
   /** How many tags a field gets at least, whether or not they clear a band. */
@@ -107,28 +126,23 @@ export type SelectionRules = {
    * it asks for more.
    */
   max?: number
-  specificity: Specificity
-  topConcepts: TopConcepts
-  /**
-   * How many concepts a document's chunks shortlist for forward scoring, when
-   * it is scored on its own (`./shortlist`). Not a selection rule, but set
-   * with them, per scheme.
-   */
-  shortlistSize: number
 }
 
 /**
  * The research's values (Andy, 2026-10-26, from the score spike's threshold
- * table): 0.45 was about the top 15% of concept–document pairs then, and 0.54
- * about the top 5%, which are the bands' target shares. v5 was selected with
- * them. The shortlist's 15 is the research's too: it reproduced v5's tags on 68
- * of 73 documents. `topConcepts` is the plugin's (D11, 2026-12-05): the
- * research's `never` leaves a flat scheme nothing to tag with.
+ * table): three slots at 0.45, about the top 15% of concept–document pairs
+ * then, and three more at 0.54, about the top 5%. v5 was selected with them,
+ * and the dev corpus's first pass with the same bands at its own calibration.
+ * They're `selectTags`' default and the golden test's, not the plugin's: the
+ * plugin's option is {@link AutoTagRules}, and the panel's settings make its
+ * bands (#268). The shortlist's 15 is the research's too: it reproduced v5's
+ * tags on 68 of 73 documents. `topConcepts` is the plugin's (D11, 2026-12-05):
+ * the research's `never` leaves a flat scheme nothing to tag with.
  */
 export const DEFAULT_SELECTION_RULES: Readonly<SelectionRules> = Object.freeze({
   bands: Object.freeze([
-    Object.freeze({count: 3, min: 0.45, share: 0.15}),
-    Object.freeze({count: 3, min: 0.54, share: 0.05}),
+    Object.freeze({count: 3, min: 0.45}),
+    Object.freeze({count: 3, min: 0.54}),
   ]),
   minimum: 1,
   specificity: 'narrower-wins',
@@ -261,7 +275,6 @@ export type SelectionRulesProblem =
   | {code: 'no-bands'}
   | {code: 'band-count'; band: number}
   | {code: 'band-min'; band: number}
-  | {code: 'band-share'; band: number}
   | {code: 'minimum'}
   | {code: 'max'}
   | {code: 'minimum-exceeds-max'}
@@ -269,7 +282,6 @@ export type SelectionRulesProblem =
   | {code: 'shortlist-size'}
 
 const isWholeNumber = (n: number) => Number.isInteger(n)
-const isShare = (n: number) => Number.isFinite(n) && n > 0 && n <= 1
 
 /**
  * #### Selection Rules Problems
@@ -278,7 +290,6 @@ const isShare = (n: number) => Number.isFinite(n) && n > 0 && n <= 1
  * - **`no-bands`:** there are no bands.
  * - **`band-count`:** a band's `count` is not a whole number of zero or more.
  * - **`band-min`:** a band's `min` is not a finite number.
- * - **`band-share`:** a band's `share` is not above 0 and at most 1.
  * - **`minimum`:** the minimum is not a whole number of zero or more.
  * - **`max`:** the max is not a whole number of at least one.
  * - **`minimum-exceeds-max`:** the minimum asks for more tags than the max
@@ -290,7 +301,7 @@ const isShare = (n: number) => Number.isFinite(n) && n > 0 && n <= 1
  * - **`shortlist-size`:** the shortlist size is not a whole number of at least
  *   one.
  *
- * Bands may come in any order, their minimums and shares falling or rising,
+ * Bands may come in any order, their minimums falling or rising,
  * and with no max the minimum may exceed their slots (#258, D41).
  */
 export function selectionRulesProblems(rules: Readonly<SelectionRules>): SelectionRulesProblem[] {
@@ -300,7 +311,6 @@ export function selectionRulesProblems(rules: Readonly<SelectionRules>): Selecti
     if (!isWholeNumber(band.count) || band.count < 0)
       problems.push({code: 'band-count', band: i + 1})
     if (!Number.isFinite(band.min)) problems.push({code: 'band-min', band: i + 1})
-    if (!isShare(band.share)) problems.push({code: 'band-share', band: i + 1})
   })
   if (!isWholeNumber(rules.minimum) || rules.minimum < 0) problems.push({code: 'minimum'})
   const {max} = rules
@@ -329,7 +339,7 @@ export function selectionRulesProblems(rules: Readonly<SelectionRules>): Selecti
  */
 export function isCandidateConcept(
   concept: {top: boolean; hasNarrower: boolean},
-  rules: Readonly<SelectionRules>,
+  rules: Pick<AutoTagRules, 'topConcepts'>,
 ): boolean {
   if (!concept.top) return true
   if (rules.topConcepts === 'always') return true

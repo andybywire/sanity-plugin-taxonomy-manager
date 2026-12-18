@@ -10,7 +10,6 @@
 
 import {recalibrationAdvice, type CurrentShares, type RecalibrationAdvice} from './calibration'
 import type {RunOutcome, RunSelection} from './run'
-import type {SelectionRules} from './selection'
 
 export type RunSummary = {
   /**
@@ -32,13 +31,11 @@ export type RunSummary = {
  * @param selection - one selection from the run (`selectRun`)
  * @param context.candidates - the run's candidate concepts, in the scheme's
  *   order (`RunPlan.candidates`)
- * @param context.rules - the run's rules, before calibration: their bands'
- *   target shares drive the recalibration advice
  */
 export function summarizeRun(
   outcome: RunOutcome,
   selection: RunSelection,
-  context: {candidates: readonly string[]; rules: SelectionRules},
+  context: {candidates: readonly string[]},
 ): RunSummary {
   const picked = new Set<string>()
   const documentsOnMinimum: string[] = []
@@ -61,7 +58,7 @@ export function summarizeRun(
     documentsOnMinimum,
     recalibration: {
       shares: outcome.currentShares,
-      advice: recalibrationAdvice(outcome.calibration, outcome.currentShares, context.rules),
+      advice: recalibrationAdvice(outcome.calibration, outcome.currentShares),
     },
   }
 }

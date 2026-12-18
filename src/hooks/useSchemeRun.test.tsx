@@ -4,7 +4,7 @@ import {describe, expect, it} from 'vitest'
 
 import {SchemeRunProvider} from '../components/SchemeRunProvider'
 import type {Calibration} from '../core/autoTag/calibration'
-import type {AutoTagConfig} from '../core/autoTag/config'
+import {DEFAULT_AUTO_TAG_RULES, type AutoTagConfig} from '../core/autoTag/config'
 import {conceptFingerprint} from '../core/autoTag/fingerprint'
 import {
   emptyConceptRecord,
@@ -18,11 +18,10 @@ import type {ForwardScores} from '../core/autoTag/search'
 import {overviewOf, type RunOverview} from '../core/autoTag/overview'
 import {lastRunWrite, stagedClear, stagedWrite} from '../core/autoTag/recordWrites'
 import {tagChanges} from '../core/autoTag/stage'
-import {DEFAULT_SELECTION_RULES} from '../core/autoTag/selection'
 import {
-  calibratedThresholds,
   DEFAULT_SELECTION_SETTINGS,
   selectWithSettings,
+  thresholdsFor,
   type SelectionSettings,
 } from '../core/autoTag/settings'
 import {summarizeRun} from '../core/autoTag/summary'
@@ -38,17 +37,17 @@ import {UiProviders} from '../test/renderWithUi'
 
 import {useSchemeRun, type SchemeRunChoices, type SchemeRunState} from './useSchemeRun'
 
-/** D46's default settings, under the run's own calibration. */
+/** D46's default settings, at their precision level's thresholds over the run. */
 const DEFAULTS = {settings: DEFAULT_SELECTION_SETTINGS}
 
 type Done = Extract<SchemeRunState, {status: 'done'}>
 
-/** A finished run's selection under `settings`, with its calibration's thresholds, as staging makes it. */
+/** A finished run's selection under `settings`, at their level's thresholds, as staging makes it. */
 const selected = (state: Done, settings: SelectionSettings = DEFAULT_SELECTION_SETTINGS) =>
   selectWithSettings(
     state.outcome,
     state.rules,
-    calibratedThresholds(state.outcome.calibration),
+    thresholdsFor(state.outcome, settings.precision),
     settings,
   )
 
@@ -74,7 +73,7 @@ const B = concept('b')
 const C = concept('c')
 const PROJECTION = '{ _type == "article" => { title, body } }'
 
-const AUTO_TAG: AutoTagConfig = {enabled: true, rules: DEFAULT_SELECTION_RULES, searchCap: 100}
+const AUTO_TAG: AutoTagConfig = {enabled: true, rules: DEFAULT_AUTO_TAG_RULES, searchCap: 100}
 
 const specs: RunFieldSpec[] = [
   {documentType: 'article', field: 'topics', kind: 'array', limit: null, contentFields: ['body']},
@@ -250,6 +249,51 @@ describe('useSchemeRun', () => {
     expect(state.outcome.mutations.some((m) => JSON.stringify(m).includes('calibration'))).toBe(
       true,
     )
+    // #266: a full pass measures the floors and writes them with the calibration.
+    expect(state.outcome.floors).not.toBeNull()
+    expect(written.some((m) => 'patch' in m && m.patch.set?.floors !== undefined)).toBe(true)
+  })
+
+  // #267, D12, D46: the panel opens on the settings last staged under; their thresholds are held.
+  it('reads the settings last staged under, and holds their thresholds at their level', async () => {
+    const held = current()
+    const [scheme] = held.schemes ?? []
+    const matching = {
+      settings: {...DEFAULT_SELECTION_SETTINGS, max: 6},
+      thresholds: {strong: 0.7, good: 0.6},
+      at: 't0',
+    }
+    const port = createFakeDataPort(corpus({records: {...held, schemes: [{...scheme, matching}]}}))
+    const {result} = renderRun(port)
+    await act(() => result.current.prepare(choices))
+    const {state} = result.current
+    if (state.status !== 'done') throw new Error(state.status)
+    expect(state.outcome.held).toEqual({
+      settings: matching.settings,
+      thresholds: matching.thresholds,
+    })
+    // Strict fresh would give 0.75; held, it stays at 0.7, and staging takes it.
+    await act(() =>
+      result.current.apply({settings: matching.settings, release: {title: 'AutoTag'}}),
+    )
+    expect(result.current.state).toMatchObject({
+      applied: {thresholds: {strong: 0.7, good: 0.6}},
+    })
+  })
+
+  // #266: the floors a full pass measured are read back with the calibration, and floor the levels.
+  it('reads the held floors with the calibration, and floors the thresholds by them', async () => {
+    const held = current()
+    const [scheme] = held.schemes ?? []
+    const floors = {strong: 0.8, good: 0.7, at: 't0'}
+    const port = createFakeDataPort(corpus({records: {...held, schemes: [{...scheme, floors}]}}))
+    const {result} = renderRun(port)
+    await act(() => result.current.prepare(choices))
+    const {state} = result.current
+    if (state.status !== 'done') throw new Error(state.status)
+    expect(state.outcome.floors).toEqual({strong: 0.8, good: 0.7})
+    // Strict over best matches of 0.75 would give 0.75, but the floors hold it at 0.8 and 0.7.
+    expect(thresholdsFor(state.outcome, 'strict')).toEqual({strong: 0.8, good: 0.7})
   })
 
   // D30: the panel shows the most recent run, and can reset to its fields.
@@ -290,8 +334,8 @@ describe('useSchemeRun', () => {
     expect(port.recordWrites).toHaveLength(1)
     const {state} = result.current
     if (state.status !== 'done') throw new Error(state.status)
-    expect(state.rules).toEqual(DEFAULT_SELECTION_RULES)
-    const thresholds = calibratedThresholds(state.outcome.calibration)
+    expect(state.rules).toEqual(DEFAULT_AUTO_TAG_RULES)
+    const thresholds = thresholdsFor(state.outcome, DEFAULT_SELECTION_SETTINGS.precision)
     const overview = (matches: SelectionSettings['matches']) => {
       const settings = {...DEFAULT_SELECTION_SETTINGS, matches}
       return overviewOf(state.outcome, selected(state, settings), thresholds, settings.max)
@@ -307,7 +351,6 @@ describe('useSchemeRun', () => {
     expect(strongAndGood.fields[0].empty).toBeGreaterThan(0)
     const summary = summarizeRun(state.outcome, selected(state), {
       candidates: state.plan.candidates,
-      rules: state.rules,
     })
     expect(summary.documentsOnMinimum).toContain('d3')
   })
@@ -738,12 +781,19 @@ describe('applying a run (D7, D27, D30)', () => {
     expect(staging.create).toEqual({title: 'Auto Tag: Subjects'})
     expect(staging.changes).toEqual(tagChanges(selected(done)))
     expect(staging.specs).toEqual(specs)
+    // #267: with the release, the settings and thresholds it stages under, held for the panel.
+    const matching = {
+      settings: DEFAULT_SELECTION_SETTINGS,
+      thresholds: thresholdsFor(done.outcome, 'strict'),
+    }
     expect(fake.recordWrites.at(-1)).toEqual(
-      stagedWrite('scheme', {release: staging.release, at: expect.any(String) as string}),
+      stagedWrite('scheme', {release: staging.release, at: expect.any(String) as string}, matching),
     )
+    const after = p.read().state
+    expect(after.status === 'done' && after.outcome.held).toEqual(matching)
     expect(p.read().state).toMatchObject({
       status: 'done',
-      outcome: done.outcome,
+      outcome: {...done.outcome, held: matching},
       applied: {
         ...DEFAULTS,
         release: staging.release,
@@ -884,8 +934,8 @@ describe('applying a run (D7, D27, D30)', () => {
     expect(await screen.findByText('These settings change no documents.')).toBeInTheDocument()
   })
 
-  // #260: the panel passes the thresholds it shows, so what's staged is what it showed.
-  it('stages under the thresholds given, and records them', async () => {
+  // #260, #264: the panel passes the thresholds it shows, so what's staged is what it showed.
+  it("stages under the thresholds given, or else the level's, and records them", async () => {
     // On the held floor of 5, a scores 0.75 on d1 and b 0.75 on d2: nothing reaches 0.8.
     const fake = createFakeDataPort(corpus({records: current()}))
     const {p} = await finishedRun(fake)
@@ -895,10 +945,14 @@ describe('applying a run (D7, D27, D30)', () => {
     expect(fake.stagings).toEqual([])
     expect(p.read().state).toMatchObject({applied: {settings, thresholds, release: null}})
 
+    // Strict over d1's and d2's best matches, 0.75 each: strong 0.75, and good 85% of it.
     await act(() => p.read().apply({settings, release: {title: 'AutoTag'}}))
     expect(fake.stagings).toHaveLength(1)
     expect(p.read().state).toMatchObject({
-      applied: {thresholds: calibratedThresholds(HELD), release: expect.any(String) as string},
+      applied: {
+        thresholds: {strong: 0.75, good: 0.75 * 0.85},
+        release: expect.any(String) as string,
+      },
     })
   })
 
@@ -959,9 +1013,14 @@ describe('applying a run (D7, D27, D30)', () => {
     const {p, done} = await finishedRun(port)
     await act(() => p.read().apply({...DEFAULTS, release: {title: 'Auto Tag: Subjects'}}))
 
+    // The settings were held with the release record, before staging was refused (#267).
+    const matching = {
+      settings: DEFAULT_SELECTION_SETTINGS,
+      thresholds: thresholdsFor(done.outcome, 'strict'),
+    }
     expect(p.read().state).toMatchObject({
       status: 'done',
-      outcome: done.outcome,
+      outcome: {...done.outcome, held: matching},
       applied: {...DEFAULTS, staged: [], failed: [], error},
     })
     const toast = (await screen.findByText('Nothing was staged. Forbidden')).closest(

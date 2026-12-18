@@ -60,6 +60,10 @@ own section has been updated to match.*
 | D46. The panel's controls (2026-12-16) | **Precision, existing tags, min and max, and a matches dropdown**; **strong first, then good to the max, next best only to the min**; **good is 85% of strong**; **defaults Strict, Re-evaluate, min 1, max 4, All matches**, the last settings kept on the scheme record; **Recalibrate stays, with its cost**; **a refresh shows its cost first** |
 | D47. Selecting on demand (2026-12-16) | **A run holds what selection needs, and selects once per setting of the controls**; **the settings become rules, adding only a `max`**; **thresholds from the held calibration until precision levels**; **a run holds what records keep, so it selects as a rebuild would**; **a min above the max is refused**; **step 3's checked fields don't narrow step 2's Tag overview**; **each field's bar on a single line, removed tags below 0** |
 | D48. The panel's counts (2026-12-16) | **One overview of one selection**: the Tag overview, tags per document, each field's bar and the Preview's rows; **tags per document summed across a document's fields**; **gaining and losing counts as losing**; **no tags means none in any field**; **the Preview's titles open their documents in a pane to the right** |
+| D49. Thresholds from a precision level (2026-12-16) | **Strong from the level's share of documents' best matches, good at 85% of it, each above a floor**; **the held calibration's minimums are the floors until floors are held**; **unrounded**; **Strict by default**; **staging defaults to the level's thresholds** |
+| D50. Floors at every full pass (2026-12-16) | **Measured from every pair at each full pass, 8% and 20%, and held**; **a `floors` field of their own on the scheme record**, the calibration held apart; **the shares are constants for now**; **the calibration's minimums only where none are held**; **no backfill on `autotag`** |
+| D51. Held settings and thresholds (2026-12-16) | **Held at staging, with the release**; **the panel opens on them**; **the held thresholds stand at the held level**; **"different thresholds" only when a tag would change, with tags and documents**; **one PR per batch of pieces** |
+| D52. The configuration, after the strictness piece (2026-12-16) | **`autoTag.rules` keeps specificity, top concepts and the shortlist size**; **a new calibration's minimums at the floors' shares**; **D37's drift advice removed**; **v5's rules are the golden test's, not the plugin's** |
 
 ## Where things stand
 
@@ -2412,6 +2416,232 @@ id for it.
   query, a seam to decide with the Preview.
 - **Concept names on hover,** from the scheme's concepts.
 - **Step 1's "max N tags"** still reads `fieldLimit`; under D46 it's `fieldCap`.
+
+### D49. Thresholds from a precision level (2026-12-16)
+
+**The first half of the strictness piece (D41, D46):** the strong and good thresholds worked out
+from a precision level, from a run's stored scores, with no search. Holding them on the scheme
+record is the second half.
+
+**Checked before building, offline on the first pass's full matrix** (`evidence/autotag-pass-1.json`,
+no search): the plain rule reproduces D46's table, and D41's floors come out at 0.404 for strong
+(the top 8% of all pairs) and 0.344 for good (the top 20%, as D41 measured).
+
+**Decided (Andy, as recommended when the piece was proposed):**
+
+- **Until floors are measured and held, the held calibration's minimums serve as them.** They're the
+  same kind of number, a share of all pairs, but at 15% and 5% rather than 20% and 8%, so a little
+  stricter: 0.43 and 0.36 on `autotag`. Every calibration has them, which also answers the session 4
+  kickoff's question of a fallback for calibrations made before floors existed.
+- **Thresholds are unrounded.** The panel names levels, not numbers, and rounding Strict's 0.478 to
+  0.48 would move tags for nothing.
+
+**Built (#264):**
+
+- **`core/autoTag/settings`:**
+  - `Precision` (`rigorous`, `strict`, `acceptable`, `permissive`), `PRECISIONS` in the panel's
+    order, and `PRECISION_SHARES`: a half, two-thirds, four-fifths and nine-tenths of documents.
+  - `SelectionSettings.precision`, Strict by default, so "Reset to default" covers it.
+  - `GOOD_OF_STRONG`, 0.85.
+  - **`levelThresholds(best, precision, floors)`:** strong is the best match that the level's share
+    of documents reach, never below the strong floor; good is 85% of strong, never below the good
+    floor. With no documents, the floors themselves. Floors with good above strong are refused.
+  - **`thresholdsFor(outcome, precision)`:** the run's thresholds at a level, floored by the held
+    calibration. The panel and staging both go through it.
+- **`RunOutcome.best`:** each document's best match across every candidate the run scored, whatever
+  its fields take, so a branch field's document counts by its scheme-wide best. Over every document
+  the run covered, never only those chosen for staging (D41).
+- **Staging:** thresholds `apply` isn't given come from the settings' level, in place of the held
+  calibration's minimums.
+
+**Checked:**
+
+- **The gate:** 95 files and 1,219 tests. **`pass.ts --check`:** 0 searches, 73 of 73.
+- **Each level on `autotag`'s stored scores,** a read-only throwaway script, 0 searches, at D46's
+  other defaults (re-evaluate, all matches, min 1, max 4):
+
+  | Level | Strong | Good | Articles with a strong match | New: strong, good, next best | Tags per article |
+  |---|---|---|---|---|---|
+  | Rigorous | 0.523 | 0.444 | 37 of 73 | 45, 61, 9 | 1.58 |
+  | Strict | 0.478 | 0.407 | 49 | 70, 87, 5 | 2.22 |
+  | Acceptable | 0.459 | 0.390 | 59 | 86, 103, 4 | 2.64 |
+  | Permissive | 0.430, raised to the interim floor | 0.365 | 64 | 114, 108, 2 | 3.07 |
+
+  These agree with D46's 1.6, 2.2, 2.6 and 3.2 tags per article. Each level gives at least its
+  share of articles a strong match, except Permissive, which the floor holds at 64 rather than 66:
+  holding a level out of chance territory is what floors are for. With D41's real floors, Permissive
+  gives 0.425 and 0.361, 66 articles and 3.18 tags per article, and the other levels are unchanged.
+
+**Left for the second half (2b), the scheme record:**
+
+- **Floors measured at every full pass** and held (D41). Where they live, beside the calibration or
+  as its minimums, is a seam.
+- **The thresholds held until the level changes** (D12, D41), and the free note "this level would
+  now give different thresholds".
+- **The last settings used,** read when the panel opens (D46), and when they're written.
+- **The config:** the rules' band counts and minimums no longer drive the panel, and their shares
+  then only drive calibration. The golden test pins `DEFAULT_SELECTION_RULES` to v5, so changing
+  the defaults needs it to carry its own v5 rules.
+
+### D50. Floors at every full pass (2026-12-16)
+
+**The second part of the strictness piece (D41, D49):** the floors measured at every full pass and
+held on the scheme record. D49's second half is split in two: this, then holding the settings and
+thresholds.
+
+**Decided (Andy, as recommended when the piece was proposed):**
+
+- **The floors are a field of their own on the scheme record,** `floors`: strong, good, and when
+  they were measured. The calibration stays the zero point, with its date, document count and thin
+  flag, held until the user recalibrates (D12). The floors refresh at every full pass (D41). Kept
+  inside the calibration, a pass that doesn't recalibrate would rewrite a calibration it's meant to
+  hold, or need a second date.
+- **The shares are constants,** 8% for strong and 20% for good (`FLOOR_SHARES`): D41's first
+  guesses. Making them configurable belongs with the config cleanup.
+- **No backfill on `autotag`.** It keeps D49's interim floors until its next full pass, which costs
+  36 searches. Only Permissive differs.
+
+**Built (#266):**
+
+- **`core/autoTag/calibration`:** `FLOOR_SHARES`, `Floors`, and `measureFloors(scores)`: the score
+  each share of all pairs reaches, by `calibrate`'s rank rule, unrounded like the thresholds.
+- **`core/autoTag/run`:**
+  - `RunInput.floors`, the held floors as read.
+  - `RunOutcome.floors`: measured from every pair on a full pass, on the scale the run uses, the
+    held zero when it doesn't recalibrate; otherwise the held floors, or `null`.
+  - A full pass writes its floors with its records: beside the calibration in one patch when it
+    recalibrates, alone when it holds it (`floorsWrite`). A partial update writes none.
+- **`core/autoTag/records`:** `SchemeRecord.floors`, optional, `null` on a new record, and
+  `heldFloors`, which takes a record's floors without their date.
+- **`thresholdsFor`** floors by the run's floors, and by the held calibration's minimums only where
+  none have been measured.
+- **The run holder and the fixture scripts** read the floors with the calibration.
+
+**Checked:**
+
+- **The gate:** 95 files and 1,231 tests. **`pass.ts --check`:** 0 searches, 0 record writes, 73
+  of 73.
+- **`measureFloors` on the first pass's full matrix** (`evidence/autotag-pass-1.json`), as a test:
+  0.4037 and 0.3444, D41's floors.
+- **A test the change made stale:** an edited document's update that becomes a full pass asserted
+  that the scheme record wasn't written. It now writes the floors, and the test asserts the
+  calibration isn't.
+
+**Not changed:** `pass.ts --run`, the fixture's own first pass, writes its calibration through its
+own path, without floors. The engine's full passes write them.
+
+**Left for 2c:** holding the settings and the thresholds on the scheme record, and the note "this
+level would now give different thresholds".
+
+### D51. Held settings and thresholds (2026-12-16)
+
+**The last part of the strictness piece (D12, D41, D46):** the panel opens on the settings last
+staged under, and at their level the thresholds don't shift as content changes.
+
+**Decided (Andy, as recommended when 2b was proposed):**
+
+- **The settings and thresholds are held at staging,** in the same patch as the staged release, so
+  "the last settings used" (D46) are the last ones staged.
+- **"This level would now give different thresholds" shows only when re-applying the level would
+  change at least one tag,** with how many tags and documents would change. That replaces D37's
+  drift advice, which compared shares of pairs with targets.
+
+**Decided (Andy), for how pieces land:** one PR per batch of pieces, not one per piece. Each piece
+keeps its sub-issue, its D-entry and its two commits, each with `Closes #N`, on one working branch;
+the batch's PR carries them all. 2a to 2c are on `test/266-floors`. The session 4 kickoff's ground
+rules predate this.
+
+**Built (#267):**
+
+- **`core/autoTag/records`:** `SchemeRecord.matching`, the settings and thresholds last staged
+  under and when, optional, `null` on a new record; `HeldMatching`, and `heldMatching`, which takes
+  a record's without its date. Named after the panel's Matching Behavior section.
+- **`stagedWrite`** takes the matching settings and thresholds, and sets them in the release's
+  patch.
+- **`core/autoTag/run`:** `RunInput.held` and `RunOutcome.held`, as read.
+- **`core/autoTag/settings`:**
+  - **`thresholdsFor`** gives the held thresholds at the held level, and any other level's fresh.
+  - **`freshThresholds`**, what `thresholdsFor` was: the level worked out again from the run's best
+    matches and floors.
+  - **`levelDrift(outcome, base, settings)`:** while the panel's level is the held one, the fresh
+    thresholds and how many tags and documents re-applying them would change, comparing selection
+    under each over the run's whole outcome; `null` when nothing would change. Re-applying is
+    staging under the fresh thresholds, which are then held.
+- **The run holder** reads the held settings with the calibration and floors. `apply` defaults to
+  `thresholdsFor`, so a staging at the held level stages at the held thresholds. It holds what it
+  stages under in the release's write, and updates the run's `held` so a second staging in the same
+  session sees it.
+- **The fixture scripts** read the held settings too.
+
+**How it behaves:**
+
+- **A staging that changes nothing creates no release and writes nothing,** so its settings aren't
+  held.
+- **A staging refused after the release was recorded keeps the held settings.** The release's record
+  is cleared when the release was never made; the settings it was tried under stay, since the user
+  chose them.
+- **Switching to another level and back** returns to the held thresholds.
+
+**Checked:** the gate, 95 files and 1,240 tests; `pass.ts --check`, 0 searches, 73 of 73. Two hook
+tests asserted that applying left a run's outcome unchanged. Its `held` now reflects what staging
+wrote, and they say so.
+
+**Left:**
+
+- **The config cleanup, next in this batch:** the rules' band counts and minimums no longer drive the
+  panel, their shares only the calibration's minimums, now the floors' fallback. The golden test
+  pins `DEFAULT_SELECTION_RULES` to v5, so changing the defaults needs it to carry its own v5
+  rules.
+- **D37's drift advice** in `recalibrationAdvice` is superseded by `levelDrift`. It goes with piece
+  3's recalibration advice, which keeps "thin" and adds the embedding-model check.
+
+### D52. The configuration, after the strictness piece (2026-12-16)
+
+**The cleanup closing the strictness piece's batch.** D46's settings took over the bands' counts and
+minimums, the minimum and the max; D50's floors took over the shares. The `autoTag.rules` option
+still carried them all, and the golden test pinned the plugin's defaults to v5's.
+
+**Decided (Andy, as recommended when the piece was proposed):**
+
+- **`autoTag.rules` keeps the three rules that still change selection:** `specificity`,
+  `topConcepts` and `shortlistSize`, and a scheme overrides the same three. Selection still takes
+  bands internally, built from the panel's settings.
+- **A new calibration measures its minimums at the floors' shares,** 20% and 8% of pairs, so a
+  record's fallback floors equal its measured ones. Stored calibrations keep theirs: `autotag`'s
+  0.36 and 0.43, at 15% and 5%.
+- **D37's drift advice is removed now,** since its targets were the shares, and `levelDrift` (D51)
+  replaces it. "Thin" stays; piece 3 adds the embedding-model check.
+
+**Built (#268):**
+
+- **`core/autoTag/selection`:** `AutoTagRules`, the three rules. `SelectionRules` is
+  `AutoTagRules` with the bands, minimum and max selection takes. A band is `{count, min}`, without
+  a share, and `'band-share'` is gone. `DEFAULT_SELECTION_RULES` is v5's rules, `selectTags`' and the
+  golden test's default, no longer the plugin's.
+- **`core/autoTag/config`:** `DEFAULT_AUTO_TAG_RULES` (narrower wins, top concepts as leaves, a
+  shortlist of 15), `autoTagRulesProblems` (`'specificity'`, `'top-concepts'`,
+  `'shortlist-size'`), and `mergeRules`, which takes only the three rules, so a scheme's stored
+  rules from before #268 lose their bands, minimum or max.
+- **`core/autoTag/calibration`:** `calibrate(matrix)` takes no rules: its minimums are at
+  `FLOOR_SHARES`, good then strong, so `withCalibration` still sets v5's bands by position.
+  `recalibrationAdvice(calibration, current)` gives "thin" only, and `DRIFT_TOLERANCE` is gone.
+- **`strengthTier`** (`core/autoTag/strength`), unused since D48, is gone.
+- **`fieldLimit(field, max)`:** step 1's "max N tags" is the smaller of the field's own limit and
+  the max, marked as the default when the max caps it. Until the panel passes its setting, it's
+  D46's default of 4.
+- **The run, the status, the summary and the holder** take `AutoTagRules`. The fixture scripts select
+  with v5's rules at the held calibration.
+
+**One change to look at:** step 1's label for a field with no limit of its own reads "up to 4 tags
+(default)", where it read 6, and a field whose limit is above 4 reads 4. The panel will show the
+max set in Matching Behavior.
+
+**Checked:** the gate, 94 files and 1,235 tests (strength's test file went with it); `pass.ts
+--check`, 0 searches, 73 of 73; the golden test, under v5's own rules.
+
+**Changed for the fixture:** `pass.ts --run`, the dev corpus's first pass, would now calibrate at 20%
+and 8%, so re-running it gives different minimums than the evidence's. It spends 36 searches and
+isn't run without a go-ahead.
 
 ## 4. A short plan of pieces after the first
 

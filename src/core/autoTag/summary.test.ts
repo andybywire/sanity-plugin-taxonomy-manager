@@ -2,7 +2,7 @@ import {describe, expect, it} from 'vitest'
 
 import type {Calibration} from './calibration'
 import type {RunOutcome, RunSelection} from './run'
-import {DEFAULT_SELECTION_RULES, type FieldPlan, type FieldTag} from './selection'
+import type {FieldPlan, FieldTag} from './selection'
 import {summarizeRun} from './summary'
 
 const CALIBRATION: Calibration = {
@@ -73,11 +73,14 @@ const STRONG = selection({
 const outcome: RunOutcome = {
   calibration: CALIBRATION,
   drift: null,
-  // Strong matches at 2% against a 5% target, over 20 documents.
+  // Strong matches at 2% of all pairs, over 20 documents.
   currentShares: {shares: [0.1, 0.02], pairs: 40, documents: 20, cutShort: [0, 0]},
   fields: new Map(),
   context: {broaderOf: new Map()},
   types: new Map(),
+  best: new Map(),
+  floors: null,
+  held: null,
   mutations: [],
   skipped: ['e'],
   unweighed: [],
@@ -86,7 +89,6 @@ const outcome: RunOutcome = {
 const summary = (selection: RunSelection = EVERY_FIELD) =>
   summarizeRun(outcome, selection, {
     candidates: ['a', 'b', 'c', 'd', 'e'],
-    rules: DEFAULT_SELECTION_RULES,
   })
 
 describe('summarizeRun', () => {
@@ -95,11 +97,11 @@ describe('summarizeRun', () => {
     expect(summary(STRONG).conceptsWithoutMatches).toEqual(['c', 'd'])
   })
 
-  // D37: the panel's Tag Calibration section says when recalibrating would change the matches.
+  // D37, #268: the shares are information now; only a thin calibration draws advice.
   it('carries the shares the held thresholds catch now, and the advice they give', () => {
     expect(summary().recalibration).toEqual({
       shares: outcome.currentShares,
-      advice: {reason: 'drift', direction: 'below', share: 0.02, target: 0.05},
+      advice: null,
     })
   })
 

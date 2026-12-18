@@ -14,7 +14,19 @@
  * Pure.
  */
 
-import {DEFAULT_SELECTION_RULES, selectionRulesProblems, type SelectionRules} from './selection'
+import type {AutoTagRules, Specificity, TopConcepts} from './selection'
+
+/**
+ * The plugin's defaults (#268): narrower concepts win, top concepts compete
+ * only as leaves (D11), and a document scored on its own shortlists the
+ * research's 15 concepts. The bands, minimum and max that were here are the
+ * panel's settings now (D46), and the shares the floors' (D50).
+ */
+export const DEFAULT_AUTO_TAG_RULES: Readonly<AutoTagRules> = Object.freeze({
+  specificity: 'narrower-wins',
+  topConcepts: 'leaves',
+  shortlistSize: 15,
+})
 
 /**
  * The most searches one run may spend before it is refused (Andy,
@@ -26,29 +38,55 @@ export const DEFAULT_SEARCH_CAP = 100
 /** What `taxonomyManager({autoTag})` accepts besides `true`. */
 export type AutoTagOptions = {
   /** Project-wide rules, over the defaults. A scheme can override them. */
-  rules?: Partial<SelectionRules>
+  rules?: Partial<AutoTagRules>
   /** The most searches one run may spend. Defaults to {@link DEFAULT_SEARCH_CAP}. */
   searchCap?: number
 }
 
 /** The option, resolved. */
 export type AutoTagConfig =
-  {enabled: false} | {enabled: true; rules: SelectionRules; searchCap: number}
+  {enabled: false} | {enabled: true; rules: AutoTagRules; searchCap: number}
+
+/** What can be wrong with the option's rules, for a configuration UI to show. */
+export type AutoTagRulesProblem =
+  {code: 'specificity'} | {code: 'top-concepts'} | {code: 'shortlist-size'}
+
+const SPECIFICITIES: readonly Specificity[] = ['narrower-wins', 'off']
+const TOP_CONCEPTS: readonly TopConcepts[] = ['leaves', 'never', 'always']
+
+/**
+ * #### Auto Tag Rules Problems
+ * Everything wrong with `rules`; empty when they can be used. A specificity
+ * or top-concepts value not among the known ones, or a shortlist size that
+ * isn't a whole number of at least one.
+ */
+export function autoTagRulesProblems(rules: Readonly<AutoTagRules>): AutoTagRulesProblem[] {
+  const problems: AutoTagRulesProblem[] = []
+  if (!SPECIFICITIES.includes(rules.specificity)) problems.push({code: 'specificity'})
+  if (!TOP_CONCEPTS.includes(rules.topConcepts)) problems.push({code: 'top-concepts'})
+  if (!Number.isInteger(rules.shortlistSize) || rules.shortlistSize < 1) {
+    problems.push({code: 'shortlist-size'})
+  }
+  return problems
+}
 
 /**
  * #### Merge Rules
- * `overrides` over `base`, field by field. An override left `undefined` keeps
- * the base's value, and `bands` is replaced whole, since a band's count,
- * minimum and share only make sense together.
+ * `overrides` over `base`, rule by rule. An override left `undefined` keeps
+ * the base's value, and anything but the three rules is ignored: a scheme's
+ * stored rules may predate #268, with bands, a minimum or a max.
  */
 export function mergeRules(
-  base: Readonly<SelectionRules>,
-  overrides?: Partial<SelectionRules> | null,
-): SelectionRules {
-  const defined = Object.fromEntries(
-    Object.entries(overrides ?? {}).filter(([, value]) => value !== undefined),
-  ) as Partial<SelectionRules>
-  return {...base, ...defined}
+  base: Readonly<AutoTagRules>,
+  overrides?: Partial<AutoTagRules> | null,
+): AutoTagRules {
+  const pick = <K extends keyof AutoTagRules>(key: K): AutoTagRules[K] =>
+    overrides?.[key] ?? base[key]
+  return {
+    specificity: pick('specificity'),
+    topConcepts: pick('topConcepts'),
+    shortlistSize: pick('shortlistSize'),
+  }
 }
 
 /**
@@ -62,8 +100,8 @@ export function mergeRules(
 export function resolveAutoTag(option: boolean | AutoTagOptions | undefined): AutoTagConfig {
   if (!option) return {enabled: false}
   const options = option === true ? {} : option
-  const rules = mergeRules(DEFAULT_SELECTION_RULES, options.rules)
-  const problems = selectionRulesProblems(rules)
+  const rules = mergeRules(DEFAULT_AUTO_TAG_RULES, options.rules)
+  const problems = autoTagRulesProblems(rules)
   if (problems.length > 0) {
     throw new Error(
       `[taxonomyManager] the autoTag rules have problems: ${problems.map((p) => p.code).join(', ')}`,

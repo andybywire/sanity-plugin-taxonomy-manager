@@ -13,6 +13,7 @@ import {
 import {mergeRules, type AutoTagConfig} from '../core/autoTag/config'
 import {driveRun, type DriveProgress} from '../core/autoTag/drive'
 import type {EmbeddingsSettings} from '../core/autoTag/readiness'
+import {heldFloors, heldMatching} from '../core/autoTag/records'
 import {lastRunWrite, stagedClear, stagedWrite} from '../core/autoTag/recordWrites'
 import {
   assembleRun,
@@ -26,10 +27,11 @@ import {
   type RunResults,
 } from '../core/autoTag/run'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
-import type {ExistingTags, Matches, SelectionRules} from '../core/autoTag/selection'
+import type {AutoTagRules, ExistingTags, Matches} from '../core/autoTag/selection'
 import {
-  calibratedThresholds,
   selectWithSettings,
+  thresholdsFor,
+  type Precision,
   type SelectionSettings,
   type Thresholds,
 } from '../core/autoTag/settings'
@@ -38,7 +40,7 @@ import {stagedStatus, type OpenStaged} from '../core/autoTag/staged'
 import type {StageResult, TaxonomyPerspective} from '../core/ports'
 import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
 
-export type {ExistingTags, Matches, SelectionSettings, Thresholds}
+export type {ExistingTags, Matches, Precision, SelectionSettings, Thresholds}
 
 /**
  * What the user chooses before a run. The matching settings are chosen after
@@ -58,7 +60,10 @@ export type SchemeRunChoices = {
  */
 export type ApplyRequest = {
   settings: SelectionSettings
-  /** The strong and good thresholds. Omitted, the run's held calibration's. */
+  /**
+   * The strong and good thresholds. Omitted, the settings' precision level's
+   * over the run (`thresholdsFor`, #264).
+   */
   thresholds?: Thresholds
   /**
    * The fields to stage, by document type and name (#253, D41). A run covers
@@ -100,7 +105,7 @@ type Finished = {
    * The run's rules: the project's, with the scheme's overrides. Selecting
    * under the panel's settings starts from them (`selectWithSettings`).
    */
-  rules: SelectionRules
+  rules: AutoTagRules
   recordsError: unknown
 }
 
@@ -326,6 +331,8 @@ export function SchemeRunProvider({
           documents,
           records: records.concepts,
           calibration: schemeRecord?.calibration ?? null,
+          floors: heldFloors(schemeRecord),
+          held: heldMatching(schemeRecord),
           rules: mergeRules(config.rules, schemeRecord?.rules),
           recalibrate: choices.recalibrate,
           cap: config.searchCap,
@@ -541,9 +548,10 @@ export function SchemeRunProvider({
       const ranSpecs = finishedSpecs.current.get(scheme)
       if (!ranSpecs) return
       const {perspective} = held
-      const {applied: _previous, status: _status, ...finished} = held.state
+      const {applied: _previous, status: _status, ...ran} = held.state
+      let finished = ran
       const {settings, fields} = request
-      const thresholds = request.thresholds ?? calibratedThresholds(finished.outcome.calibration)
+      const thresholds = request.thresholds ?? thresholdsFor(finished.outcome, settings.precision)
       // Only the chosen fields are staged, and only they are read (#253, D41).
       const chosen = (spec: FieldRef) =>
         !fields ||
@@ -580,7 +588,10 @@ export function SchemeRunProvider({
           return
         }
         const release = newReleaseId()
-        await writeRecords(stagedWrite(scheme, {release, at: new Date().toISOString()}))
+        // The settings and thresholds staged under are held with the release (#267).
+        const matching = {settings, thresholds}
+        await writeRecords(stagedWrite(scheme, {release, at: new Date().toISOString()}, matching))
+        finished = {...finished, outcome: {...finished.outcome, held: matching}}
         const staging = (done: number) =>
           update({
             scheme,

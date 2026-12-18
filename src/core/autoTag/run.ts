@@ -49,11 +49,18 @@
  * Pure.
  */
 
-import {calibrate, pairShares, type Calibration, type CurrentShares} from './calibration'
+import {
+  calibrate,
+  measureFloors,
+  pairShares,
+  type Calibration,
+  type CurrentShares,
+  type Floors,
+} from './calibration'
 import {conceptFingerprint} from './fingerprint'
 import type {ScoreMatrix} from './matrix'
 import {conceptQueryText, type ConceptText} from './query'
-import {calibrationWrite, scoresWrite, type RecordMutation} from './recordWrites'
+import {calibrationWrite, floorsWrite, scoresWrite, type RecordMutation} from './recordWrites'
 import {branchMembers} from './branch'
 import {
   currentScores,
@@ -61,6 +68,7 @@ import {
   fieldMarks,
   isCurrentFor,
   RETAINED_PER_DOCUMENT,
+  type HeldMatching,
   withScores,
   type ConceptRecord,
 } from './records'
@@ -76,6 +84,7 @@ import {
   type FieldState,
   type SelectionContext,
   type SelectionOptions,
+  type AutoTagRules,
   type SelectionRules,
 } from './selection'
 import {forwardConcepts, shortlistConcepts, type ChunkScore} from './shortlist'
@@ -125,10 +134,14 @@ export type RunInput = {
   /** The scheme's held calibration, or `null` before its first pass. */
   calibration: Calibration | null
   /** The scheme's rules: the project's, with the scheme's overrides. */
-  rules: SelectionRules
+  rules: AutoTagRules
   recalibrate: boolean
   /** The most searches the run may spend. */
   cap: number
+  /** The scheme's held floors, or `null` before a full pass has measured them (#266). */
+  floors: Floors | null
+  /** The matching settings and thresholds last staged under, or `null` before any (#267). */
+  held: HeldMatching | null
 }
 
 export type RunPlan = {
@@ -514,6 +527,25 @@ export type RunOutcome = {
   context: SelectionContext
   /** Each document's type, by published id, for narrowing and counting by field (#262). */
   types: Map<string, string>
+  /**
+   * Each document's best match on the anchored scale, across every candidate
+   * the run scored, by published id (#264): what precision levels set the
+   * thresholds from. A document with no score isn't listed.
+   */
+  best: Map<string, number>
+  /**
+   * The floors the thresholds may not go below (#266): measured from every
+   * pair on a full pass, which writes them; held, as read, otherwise. `null`
+   * when none have been measured, and the held calibration's minimums stand
+   * in (`thresholdsFor`).
+   */
+  floors: Floors | null
+  /**
+   * The matching settings and thresholds last staged under, as read (#267):
+   * the panel opens on them, and at their level the thresholds are held
+   * (`thresholdsFor`).
+   */
+  held: HeldMatching | null
   /** The record writes, for `useWriteRecords`. Empty when nothing was searched. */
   mutations: RecordMutation[]
   /** Candidates left out for lack of a self-match, as a concept not yet embedded is. */
@@ -578,7 +610,7 @@ export function assembleRun(
         scores: Object.fromEntries(results.forward.get(concept.id)?.scores ?? []),
       })),
     }
-    calibration = calibrate(matrix, input.rules)
+    calibration = calibrate(matrix)
     if (input.calibration) {
       drift = pairShares(matrix, input.calibration.floor, input.calibration.mins)
     }
@@ -603,6 +635,7 @@ export function assembleRun(
   // every score the run has, for the shares; each field, only what the records keep (#260).
   const pools = new Map<string, Candidate[]>()
   const fields: RunFields = new Map()
+  const best = new Map<string, number>()
   // What each document's records keep: its best concepts, and its existing tags, so that
   // re-evaluating weighs them the same from stored scores as here (#254).
   const retained = new Map<string, Set<string>>()
@@ -632,6 +665,7 @@ export function assembleRun(
     }
     retained.set(document.id, keep)
     pools.set(document.id, pool)
+    if (ranked.length > 0) best.set(document.id, ranked[0].score)
     // Selected from what the records keep, a run picks what a rebuild from them would (#260).
     const candidates = pool.filter((c) => keep.has(c.concept))
     fields.set(
@@ -660,6 +694,12 @@ export function assembleRun(
 
   const currentShares = sharesOfPairs(input.documents, pools, anchorable.length, calibration.mins)
 
+  // Only a full pass scores every pair, so only one measures the floors, on the run's own scale.
+  const measured =
+    plan.mode === 'full'
+      ? measureFloors([...pools.values()].flatMap((pool) => pool.map((c) => c.score)))
+      : null
+
   // The records: each searched concept's scores over the documents in scope it was searched for,
   // each marked kept by this scheme or not. Other schemes' entries stay (#251).
   const mutations: RecordMutation[] = []
@@ -683,7 +723,11 @@ export function assembleRun(
     })
     mutations.push(...scoresWrite(record))
   }
-  if (plan.calibrate) mutations.push(...calibrationWrite(input.scheme, calibration, input.now))
+  if (plan.calibrate) {
+    mutations.push(...calibrationWrite(input.scheme, calibration, input.now, measured))
+  } else if (measured) {
+    mutations.push(...floorsWrite(input.scheme, measured, input.now))
+  }
 
   return {
     calibration,
@@ -692,6 +736,9 @@ export function assembleRun(
     fields,
     context: {broaderOf},
     types: new Map(input.documents.map((d) => [d.id, d.type])),
+    best,
+    floors: measured ?? input.floors,
+    held: input.held,
     mutations,
     skipped,
     unweighed,

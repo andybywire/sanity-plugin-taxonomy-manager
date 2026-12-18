@@ -11,7 +11,6 @@ import {
   typeGroups,
   typeState,
 } from './panelSelection'
-import {DEFAULT_SELECTION_RULES} from './selection'
 
 const field = (over: Partial<SchemeField>): SchemeField => ({
   documentType: 'article',
@@ -95,20 +94,21 @@ describe('the selection', () => {
 })
 
 describe('fieldLimit', () => {
-  it("states a field's limit, or the rules' slots for an array with none", () => {
-    expect(fieldLimit(POST_SUBJECT, DEFAULT_SELECTION_RULES)).toEqual({tags: 1, isDefault: false})
-    expect(fieldLimit(ARTICLE, DEFAULT_SELECTION_RULES)).toEqual({tags: 6, isDefault: false})
-    expect(fieldLimit(POST_MOOD, DEFAULT_SELECTION_RULES)).toEqual({tags: 6, isDefault: true})
+  // #268, D46: a field takes the smaller of its own limit and the max.
+  it("states a field's own limit when it's within the max", () => {
+    expect(fieldLimit(POST_SUBJECT, 4)).toEqual({tags: 1, isDefault: false})
+    expect(fieldLimit(POST_TOPICS, 4)).toEqual({tags: 3, isDefault: false})
   })
 
-  it('takes the minimum instead when it asks for more than the slots (#258)', () => {
-    const rules = {...DEFAULT_SELECTION_RULES, minimum: 8}
-    expect(fieldLimit(POST_MOOD, rules)).toEqual({tags: 8, isDefault: true})
+  it('states the max, as the default, for a field it caps or one with no limit', () => {
+    expect(fieldLimit(ARTICLE, 4)).toEqual({tags: 4, isDefault: true})
+    expect(fieldLimit(POST_MOOD, 4)).toEqual({tags: 4, isDefault: true})
+    expect(fieldLimit(ARTICLE, 8)).toEqual({tags: 6, isDefault: false})
   })
 
-  // Figma's Page row: AutoTag is off, so the rules' slots don't apply.
+  // Figma's Page row: AutoTag is off, so the max doesn't apply.
   it('has nothing to say for a field with no limit and AutoTag off', () => {
-    expect(fieldLimit(field({autoTag: null, limit: null}), DEFAULT_SELECTION_RULES)).toBeNull()
+    expect(fieldLimit(field({autoTag: null, limit: null}), 4)).toBeNull()
   })
 })
 

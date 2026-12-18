@@ -89,7 +89,8 @@ describe('Select Documents', () => {
     expect(await screen.findByText('1. Select Documents')).toBeInTheDocument()
     expect(screen.getByText('Article')).toBeInTheDocument()
     // Article's field, and Post's first: both Themes, with no limit of their own.
-    expect(screen.getAllByText('Field: Themes · up to 6 tags (default)')).toHaveLength(2)
+    // #268, D46: a field with no limit of its own takes the default max.
+    expect(screen.getAllByText('Field: Themes · up to 4 tags (default)')).toHaveLength(2)
     expect(screen.getByText('73 documents')).toBeInTheDocument()
     expect(screen.getByText('1 document')).toBeInTheDocument()
     // A type with several fields lists each beneath it.

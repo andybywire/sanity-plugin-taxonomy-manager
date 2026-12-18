@@ -1,8 +1,9 @@
 /**
  * #### Selection Settings
  * The panel's Matching Behavior controls (D46 in `session-1-decisions.md`), as
- * selection takes them: existing tags, the matches option, and a min and max
- * tag count per field, with the strong and good thresholds they apply.
+ * selection takes them: the precision level, existing tags, the matches
+ * option, and a min and max tag count per field, with the strong and good
+ * thresholds they apply.
  *
  * A field fills with strong matches first, then good ones while it's under the
  * max, then, under `every-field` alone, next best ones up to the min. The
@@ -15,22 +16,66 @@
  * time a control changes.
  *
  * **The thresholds are kept apart from the settings.** The settings are what
- * the user chooses; the thresholds are worked out, and held (D12). Until
- * precision levels set them (D41, D46), they come from the held calibration
- * ({@link calibratedThresholds}).
+ * the user chooses; the thresholds are worked out from the precision level
+ * ({@link levelThresholds}, #264), and held (D12).
+ *
+ * **A precision level sets the share of documents that land a strong match**
+ * (D41): strong is the best match that share of documents reach, and good is
+ * 85% of strong (D46). Each is kept from falling below a floor, a score enough
+ * of all concept–document pairs reach that it's out of chance territory: the
+ * floors a full pass measured (#266). Where none have been measured, the held
+ * calibration's minimums serve as them ({@link calibratedThresholds}): shares
+ * of all pairs too, at the floors' 20% and 8% for a calibration made since
+ * #268, and 15% and 5% before, so a little stricter.
  *
  * Pure.
  */
 
 import type {Calibration} from './calibration'
 import {selectRun, type RunOutcome, type RunSelection} from './run'
-import type {ExistingTags, Matches, SelectionOptions, SelectionRules} from './selection'
+import type {
+  AutoTagRules,
+  ExistingTags,
+  Matches,
+  SelectionOptions,
+  SelectionRules,
+} from './selection'
 
 /** The strong and good thresholds, on the anchored scale. */
 export type Thresholds = {strong: number; good: number}
 
-/** What the panel's controls set, besides the precision level (D46). */
+/**
+ * How precisely concepts must match to count as strong (D41, D46): from
+ * `rigorous`, where only the closest matches do, to `permissive`.
+ */
+export type Precision = 'rigorous' | 'strict' | 'acceptable' | 'permissive'
+
+/** Every precision level, in the panel's order. */
+export const PRECISIONS: readonly Precision[] = Object.freeze([
+  'rigorous',
+  'strict',
+  'acceptable',
+  'permissive',
+])
+
+/** The share of documents each level lets land a strong match. */
+export const PRECISION_SHARES: Readonly<Record<Precision, number>> = Object.freeze({
+  rigorous: 1 / 2,
+  strict: 2 / 3,
+  acceptable: 4 / 5,
+  permissive: 9 / 10,
+})
+
+/**
+ * Good matches start at this share of the strong threshold (D46). Andy found
+ * D41's rule, good from each document's third-best match, arbitrary; 85% gave
+ * a good band of about 0.07 at every level on the dev corpus.
+ */
+export const GOOD_OF_STRONG = 0.85
+
+/** What the panel's controls set (D46). */
 export type SelectionSettings = {
+  precision: Precision
   existingTags: ExistingTags
   /** `strong`, `strong-and-good` or `every-field`: the panel's Best, Best and good, and All matches. */
   matches: Matches
@@ -40,8 +85,12 @@ export type SelectionSettings = {
   max: number
 }
 
-/** D46's defaults, which "Reset to default" restores: re-evaluate, all matches, min 1, max 4. */
+/**
+ * D46's defaults, which "Reset to default" restores: Strict, re-evaluate, all
+ * matches, min 1, max 4.
+ */
 export const DEFAULT_SELECTION_SETTINGS: Readonly<SelectionSettings> = Object.freeze({
+  precision: 'strict',
   existingTags: 'reevaluate',
   matches: 'every-field',
   min: 1,
@@ -49,9 +98,42 @@ export const DEFAULT_SELECTION_SETTINGS: Readonly<SelectionSettings> = Object.fr
 })
 
 /**
+ * #### Level Thresholds
+ * The strong and good thresholds a precision level gives (#264, D41, D46).
+ * Strong is the best match that the level's share of documents reach, and
+ * never below the strong floor; good is 85% of strong, and never below the
+ * good floor. Unrounded: the panel names levels, not numbers.
+ *
+ * @param best - each document's best match on the anchored scale, over every
+ *   document the run covered, never only those chosen for staging, which
+ *   would skew it (`RunOutcome.best`)
+ * @param floors - the lowest each may be; with no documents, the thresholds
+ *   themselves
+ * @throws RangeError when the good floor is above the strong one
+ */
+export function levelThresholds(
+  best: Iterable<number>,
+  precision: Precision,
+  floors: Thresholds,
+): Thresholds {
+  if (!(floors.good <= floors.strong)) {
+    throw new RangeError(
+      `[autoTag] a good floor of ${floors.good} is above the strong one, ${floors.strong}`,
+    )
+  }
+  const ranked = [...best].sort((a, b) => b - a)
+  if (ranked.length === 0) return {...floors}
+  // The guard keeps a share that lands on a whole count, such as half of six, from rounding up past it.
+  const rank = Math.max(1, Math.ceil(PRECISION_SHARES[precision] * ranked.length - 1e-9))
+  const strong = Math.max(ranked[rank - 1], floors.strong)
+  return {strong, good: Math.max(strong * GOOD_OF_STRONG, floors.good)}
+}
+
+/**
  * #### Calibrated Thresholds
  * A held calibration's thresholds: strong is its highest minimum, good its
  * lowest, whatever order the bands came in, as `strengthTier` reads them.
+ * They serve as the floors until floors are measured and held (#264).
  *
  * @throws Error when the calibration has no minimums
  */
@@ -65,9 +147,8 @@ export function calibratedThresholds(calibration: Pick<Calibration, 'mins'>): Th
 /**
  * #### Settings Rules
  * The rules and options a selection under `settings` takes: `base`'s, with
- * the strong band first, then the good band, each holding the max's slots and
- * carrying the base's target share for its tier, and the min and max as the
- * minimum and max. Problems, such as a min above the max, are left for the
+ * the strong band first, then the good band, each holding the max's slots,
+ * and the min and max as the minimum and max. Problems, such as a min above the max, are left for the
  * rules' own check (`selectionRulesProblems`), which selection runs.
  *
  * @param base - the scheme's rules: its specificity, top concepts and
@@ -75,7 +156,7 @@ export function calibratedThresholds(calibration: Pick<Calibration, 'mins'>): Th
  * @throws RangeError when the good threshold is above the strong one
  */
 export function settingsRules(
-  base: Readonly<SelectionRules>,
+  base: Readonly<AutoTagRules>,
   thresholds: Thresholds,
   settings: Readonly<SelectionSettings>,
 ): {rules: SelectionRules; options: SelectionOptions} {
@@ -84,18 +165,49 @@ export function settingsRules(
       `[autoTag] a good threshold of ${thresholds.good} is above the strong one, ${thresholds.strong}`,
     )
   }
-  // Calibration set each band's minimum from its share, so the smallest share is the strong one's.
-  const shares = base.bands.map((band) => band.share)
   const rules: SelectionRules = {
-    ...base,
+    specificity: base.specificity,
+    topConcepts: base.topConcepts,
+    shortlistSize: base.shortlistSize,
     bands: [
-      {count: settings.max, min: thresholds.strong, share: Math.min(...shares)},
-      {count: settings.max, min: thresholds.good, share: Math.max(...shares)},
+      {count: settings.max, min: thresholds.strong},
+      {count: settings.max, min: thresholds.good},
     ],
     minimum: settings.min,
     max: settings.max,
   }
   return {rules, options: {existingTags: settings.existingTags, matches: settings.matches}}
+}
+
+/**
+ * #### Thresholds For
+ * A run's thresholds at a precision level: at the level last staged under,
+ * the thresholds it staged at, held so tags don't shift under people as
+ * content changes (#267, D12, D41); at any other level, worked out fresh
+ * ({@link freshThresholds}). The panel and staging both work them out through
+ * it.
+ */
+export function thresholdsFor(
+  outcome: Pick<RunOutcome, 'best' | 'calibration' | 'floors' | 'held'>,
+  precision: Precision,
+): Thresholds {
+  const {held} = outcome
+  if (held && held.settings.precision === precision) return held.thresholds
+  return freshThresholds(outcome, precision)
+}
+
+/**
+ * #### Fresh Thresholds
+ * A level's thresholds worked out again from the run's best matches, held or
+ * not (#264): {@link levelThresholds}, floored by the run's floors (#266), or
+ * by the held calibration's minimums where none have been measured.
+ */
+export function freshThresholds(
+  outcome: Pick<RunOutcome, 'best' | 'calibration' | 'floors'>,
+  precision: Precision,
+): Thresholds {
+  const floors = outcome.floors ?? calibratedThresholds(outcome.calibration)
+  return levelThresholds(outcome.best.values(), precision, floors)
 }
 
 /**
@@ -110,10 +222,68 @@ export function settingsRules(
  */
 export function selectWithSettings(
   outcome: Pick<RunOutcome, 'fields' | 'context'>,
-  base: Readonly<SelectionRules>,
+  base: Readonly<AutoTagRules>,
   thresholds: Thresholds,
   settings: Readonly<SelectionSettings>,
 ): RunSelection {
   const {rules, options} = settingsRules(base, thresholds, settings)
   return selectRun(outcome, rules, options)
+}
+
+/**
+ * What re-applying the held level would change (#267, D41): the level's fresh
+ * thresholds, and how many tags and documents would change under them.
+ */
+export type LevelDrift = {
+  thresholds: Thresholds
+  /** Documents with a field whose tags would differ. */
+  documents: number
+  /** Tags that would be added or taken off, against the held thresholds' selection. */
+  tags: number
+}
+
+/**
+ * #### Level Drift
+ * Whether the held level would now give different thresholds (#267, D41),
+ * the free note that replaces D37's drift advice: only when re-applying it
+ * would change at least one tag. Selection under the held thresholds and under
+ * fresh ones, both from the run's whole outcome, are compared field by field.
+ *
+ * @param settings - the panel's settings: a note only while their level is
+ *   the one held, since any other level's thresholds are fresh already
+ * @returns `null` when nothing is held, another level is set, or re-applying
+ *   the level would change no tag
+ */
+export function levelDrift(
+  outcome: Pick<RunOutcome, 'fields' | 'context' | 'best' | 'calibration' | 'floors' | 'held'>,
+  base: Readonly<AutoTagRules>,
+  settings: Readonly<SelectionSettings>,
+): LevelDrift | null {
+  const {held} = outcome
+  if (!held || held.settings.precision !== settings.precision) return null
+  const fresh = freshThresholds(outcome, settings.precision)
+  if (fresh.strong === held.thresholds.strong && fresh.good === held.thresholds.good) return null
+  const before = selectWithSettings(outcome, base, held.thresholds, settings)
+  const after = selectWithSettings(outcome, base, fresh, settings)
+  let documents = 0
+  let tags = 0
+  for (const [document, plans] of after) {
+    let changed = 0
+    for (const [field, plan] of plans) {
+      const was = new Set(
+        before
+          .get(document)
+          ?.get(field)
+          ?.tags.map((t) => t.concept),
+      )
+      const now = new Set(plan.tags.map((t) => t.concept))
+      for (const concept of now) if (!was.has(concept)) changed += 1
+      for (const concept of was) if (!now.has(concept)) changed += 1
+    }
+    if (changed > 0) {
+      documents += 1
+      tags += changed
+    }
+  }
+  return tags > 0 ? {thresholds: fresh, documents, tags} : null
 }

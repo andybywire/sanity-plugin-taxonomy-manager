@@ -11,6 +11,10 @@ import {
 import {
   calibratedThresholds,
   DEFAULT_SELECTION_SETTINGS,
+  GOOD_OF_STRONG,
+  levelThresholds,
+  PRECISION_SHARES,
+  PRECISIONS,
   settingsRules,
   type SelectionSettings,
 } from './settings'
@@ -23,14 +27,82 @@ const settings = (over: Partial<SelectionSettings> = {}): SelectionSettings => (
 const thresholds = {strong: 0.48, good: 0.41}
 
 describe('DEFAULT_SELECTION_SETTINGS', () => {
-  it("holds D46's defaults: re-evaluate, all matches, min 1, max 4", () => {
+  it("holds D46's defaults: Strict, re-evaluate, all matches, min 1, max 4", () => {
     expect(DEFAULT_SELECTION_SETTINGS).toEqual({
+      precision: 'strict',
       existingTags: 'reevaluate',
       matches: 'every-field',
       min: 1,
       max: 4,
     })
     expect(Object.isFrozen(DEFAULT_SELECTION_SETTINGS)).toBe(true)
+  })
+})
+
+// #264, D41, D46: a precision level sets the share of documents that land a strong match.
+describe('precision levels', () => {
+  it("lists them in the panel's order, each with its share of documents", () => {
+    expect(PRECISIONS).toEqual(['rigorous', 'strict', 'acceptable', 'permissive'])
+    expect(PRECISION_SHARES).toEqual({
+      rigorous: 1 / 2,
+      strict: 2 / 3,
+      acceptable: 4 / 5,
+      permissive: 9 / 10,
+    })
+    expect(Object.isFrozen(PRECISIONS)).toBe(true)
+    expect(Object.isFrozen(PRECISION_SHARES)).toBe(true)
+  })
+
+  it('makes good 85% of strong', () => {
+    expect(GOOD_OF_STRONG).toBe(0.85)
+  })
+})
+
+describe('levelThresholds', () => {
+  // Six documents' best matches, given out of order.
+  const best = [0.5, 0.9, 0.4, 0.7, 0.8, 0.6]
+  const low = {strong: 0.1, good: 0.1}
+
+  it("sets strong where the level's share of documents' best matches reach, and good at 85% of it", () => {
+    const at = (precision: (typeof PRECISIONS)[number]) => levelThresholds(best, precision, low)
+    // Half of six is three documents, two-thirds four, four-fifths 4.8 so five, nine-tenths six.
+    expect(at('rigorous')).toEqual({strong: 0.7, good: 0.7 * 0.85})
+    expect(at('strict')).toEqual({strong: 0.6, good: 0.6 * 0.85})
+    expect(at('acceptable')).toEqual({strong: 0.5, good: 0.5 * 0.85})
+    expect(at('permissive')).toEqual({strong: 0.4, good: 0.4 * 0.85})
+  })
+
+  it('leaves the share of documents reaching strong at least the level asks', () => {
+    for (const precision of PRECISIONS) {
+      const {strong} = levelThresholds(best, precision, low)
+      const reaching = best.filter((b) => b >= strong).length / best.length
+      expect(reaching).toBeGreaterThanOrEqual(PRECISION_SHARES[precision])
+    }
+  })
+
+  it('never sets strong below its floor', () => {
+    expect(levelThresholds(best, 'strict', {strong: 0.65, good: 0.3})).toEqual({
+      strong: 0.65,
+      good: 0.65 * 0.85,
+    })
+  })
+
+  it('never sets good below its floor', () => {
+    expect(levelThresholds(best, 'strict', {strong: 0.55, good: 0.55})).toEqual({
+      strong: 0.6,
+      good: 0.55,
+    })
+  })
+
+  it('gives the floors themselves with no documents', () => {
+    expect(levelThresholds([], 'strict', {strong: 0.43, good: 0.36})).toEqual({
+      strong: 0.43,
+      good: 0.36,
+    })
+  })
+
+  it('refuses floors with good above strong', () => {
+    expect(() => levelThresholds(best, 'strict', {strong: 0.3, good: 0.4})).toThrow(RangeError)
   })
 })
 
@@ -53,8 +125,8 @@ describe('settingsRules', () => {
   it('gives the strong band first, then good, each with the max as its slots, and caps at the max', () => {
     const {rules} = settingsRules(DEFAULT_SELECTION_RULES, thresholds, settings({max: 6}))
     expect(rules.bands).toEqual([
-      {count: 6, min: 0.48, share: 0.05},
-      {count: 6, min: 0.41, share: 0.15},
+      {count: 6, min: 0.48},
+      {count: 6, min: 0.41},
     ])
     expect(rules.max).toBe(6)
   })
