@@ -95,10 +95,14 @@ eventual collection, the held thresholds still caught 12–19% of all pairs for 
   in order of their release time.
 - **Large releases publish in batches,** not in one transaction.
 
-**What happens today past 1,000 (checked in the code, 2026-12-17):** rounds aren't built. Staging puts
-every changed document into one new release, one request each, so past the 1,000th each version is
-refused by the API and reported as failed, and the requests go on to the end. It doesn't stop at
-the cap or tell the user to stage the rest later.
+**Built (#273, D56, 2026-12-17): rounds of at most 1,000 documents,** to a release or to drafts,
+in the order the run read them. Staging says how many are left for the next round, and the panel's
+next selection picks them up. Before #273, staging put every changed document into one release, so
+past the 1,000th each version was refused and reported failed.
+
+**A round stops cleanly** when the same error repeats for five documents in a row, and says what
+it was and how many weren't tried: a dataset at its document limit, a release past its 100 MB, a
+rate limit. The release's 100 MB isn't counted ahead; it's left to that stop.
 
 **What fits today:** a staging that changes up to 1,000 documents goes into one release. AutoTag
 stages one release at a time from the panel (D36), so it needs only one active release on any plan.
@@ -141,13 +145,15 @@ script, would be the different tool.
 Where the project has no Content Releases, a run's tags go to each document's draft (D53). Sanity
 confirmed (2026-12-17) that creating releases through the API on such a plan is a bug.
 
-- **No cap per staging.** Drafts have no counterpart to a release's 1,000 versions or 100 MB, so a
-  staging writes every document it changes, one request each. Undo and publish work the same way.
-- **What does bound it:**
-  - **The plan's documents per dataset,** which drafts count toward (see "Limits that apply").
-  - **The drafts record's 4 MB write** (see "Limits that apply"): past it, the drafts stand but the
-    record isn't saved, and the panel says undo won't cover them.
-  - **Time,** one request after another.
+- **Rounds of 1,000 here too** (Andy, 2026-12-17, #273), though drafts have no cap of their own: it
+  bounds a staging's time, its extra drafts against the plan's documents per dataset, the drafts
+  record's 4 MB write, and a reviewer's load.
+- **A drafts round waits until the last is settled:** until no draft AutoTag made is still
+  unpublished and untouched. Drafts left to their editors don't hold it up, and drop out of the
+  record. So the record holds at most about one round: 1,000 entries, about 1.1 MB at worst,
+  well under 4 MB.
+- **Still bounding it:** the plan's documents per dataset, which drafts count toward; a round adds
+  at most 1,000 at a time, and a dataset at its limit stops the round cleanly.
 - **Checked live on `autotag` (2026-12-17),** three articles, no search: an edit on a draft id
   makes the draft from the published document, copying it whole, and leaves the published one as
   it was; a request's `transactionId` is the draft's `_rev` after it; `document.discard` removes a

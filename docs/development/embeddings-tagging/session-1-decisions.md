@@ -67,6 +67,7 @@ own section has been updated to match.*
 | D53. Staging to drafts where releases aren't available (2026-12-17) | **Releases through the API without Content Releases are a bug (Sanity)**; **a release where `/features` lists `contentReleases` and the workspace allows it, drafts otherwise**; **undo restores, publish covers only untouched drafts AutoTag created**; **`liveEdit` types skipped**; **before piece 3** |
 | D54. The drafts writer (2026-12-17) | **One `document.edit` per document, on its draft**; **the release writer's patch, shared**; **`liveEdit` types skipped, with that reason**; **no release made, recorded or checked for drafts**; **staging waits for the check** |
 | D55. Undo and publish for drafts (2026-12-17) | **A drafts staging is recorded: had a draft, fields before as JSON, revision after**; **a second staging keeps the first state**; **undo discards or restores what nobody has edited since**; **publish only untouched drafts AutoTag made, guarded by revision** |
+| D56. Rounds of 1,000 (2026-12-17) | **Rounds of at most 1,000 to a release or to drafts**, in read order; **a drafts round waits until the last is settled**; **count only**; **a round stops cleanly on a repeated error** |
 
 ## Where things stand
 
@@ -2795,6 +2796,51 @@ checks passed:
 | Restore | No drafts left, every article's themes and title as before. The two published twice have new published revisions |
 
 This also settles D54's open question about an edit on a draft id.
+
+**The limits staging can meet,** looked into after the check (Andy's question: is it capped at 500
+documents, or 1,000?), are in `capacity.md`: no limit at 500; a release's 1,000 versions; the plan's
+documents per dataset, which drafts and versions count toward; the 4 MB request; and a semantic
+search's documents scored, which Sanity doesn't document and we haven't measured past 73.
+
+### D56. Rounds of 1,000 (2026-12-17)
+
+**Decided (Andy):** staging goes in rounds of at most 1,000 documents to drafts too, not only to a
+release: a cap of the same size keeps a staging's time, its extra drafts, the drafts record and a
+reviewer's load in bounds. **A drafts round waits until the last is settled,** as a release round
+waits for its release.
+
+**Decided (Andy, as recommended):**
+
+- **A round takes the first 1,000 in the order the run read them.** Later rounds pick up the rest,
+  since documents already tagged read back as tagged.
+- **Count only:** a release's 100 MB is left to the clean stop, since measuring each document
+  would mean reading every one whole, and 1,000 documents of typical size come nowhere near it.
+- **A round stops cleanly when the same error repeats** for several documents in a row. Sanity
+  doesn't document the wording of the dataset-limit error, and we can't trigger it on a test
+  dataset; the repetition catches it, a size refusal, a rate limit or a permission problem alike.
+
+**Built (#273):**
+
+- **`core/autoTag/rounds`:** `ROUND_SIZE` (1,000) and `nextRound`; `REPEATED_FAILURES` (5) and
+  `failureStreak`, the stop rule, reset by a success or a different error; `draftsWaiting`, the
+  drafts AutoTag made that are unpublished and untouched, which hold up a drafts round; and
+  `stillDrafted`, the record's entries undo can still reach.
+- **Both writers** stop a round after five documents in a row fail with the same error, and report
+  it in `StageResult.stopped` with the documents not tried.
+- **The run holder** stages one round. A drafts round reads the record and its drafts' revisions
+  first, and refuses while any draft AutoTag made is waiting. Drafts edited since, or gone, drop
+  out of the record, so it holds at most about one round. `AppliedResult.remaining` counts what's
+  left: past the round, plus any not tried; every document the settings would change when a round
+  was refused.
+- **The toasts** say how many are left for the next round, and when a round stopped, with the
+  error.
+
+**Checked:** the gate, 97 files and 1,292 tests, among them a release round of 1,000 from 1,002
+documents.
+
+**What a round waiting means in practice:** a drafts round with any draft AutoTag created left
+unpublished blocks the next, until it's published, undone, or edited by someone. Drafts that
+existed before staging never block it.
 
 ## 4. A short plan of pieces after the first
 
