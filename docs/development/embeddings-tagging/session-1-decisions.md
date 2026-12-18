@@ -70,6 +70,7 @@ own section has been updated to match.*
 | D56. Rounds of 1,000 (2026-12-17) | **Rounds of at most 1,000 to a release or to drafts**, in read order; **a drafts round waits until the last is settled**; **count only**; **a round stops cleanly on a repeated error** |
 | D57. Record writes under 4 MB (2026-12-17) | **A run's record writes in requests under 3.5 MB, the scheme record's last**; **a failed request stops the rest**; **`calibrate` no longer overflows the stack past about 124,000 pairs** |
 | D58. Each branch's best twelve (2026-12-17) | **Each document keeps its best 12 within each branch its fields use**, beside its best 12; **those of its own fields**; **each such branch shortlisted too, at the shortlist's size**; **`beyond-stored` unchanged** |
+| D59. The embedding-model check (2026-12-17) | **Every run that searches compares self-matches, for free**; **more than half moved past 0.01, at least 3 compared**; **held on the scheme record, cleared by a calibration**; **records written as usual, recalibration advised**; **`model` ahead of `thin`** |
 
 ## Where things stand
 
@@ -2987,6 +2988,72 @@ keeps the best 12 alone. `autotag`'s articles have no branch field.
 documents comes up short until they're scored again, since the records don't say which branches
 they kept scores for. Recording each field's branch in `lastRun` (D32) would let a plan search a
 new branch's members over every document, one search per member.
+
+### D59. The embedding-model check (2026-12-17)
+
+**Piece 3's next part (D3, D20, D41):** recalibrating is advised after a thin first run, or when
+Sanity changes its embedding model. The second wasn't built. D3 named the check: a concept's
+self-match, its own document's score against its own text, doubles as a canary, and a move beyond
+run-to-run noise means the model changed.
+
+**Measured, already on record:** three searches of Radiocarbon Dating's text gave self-matches of
+9.758 and 9.760 (D20) and 9.7577 (the first pass), within 0.0023 of each other. A real model
+change can't be triggered, so the check is tested with fixtures only.
+
+**Decided (Andy, as recommended):**
+
+- **Every run that searches compares, for free.** Each forward search already scores the concept's
+  own document. A run compares each concept it searched whose query text hasn't changed since its
+  record was last scored: the fresh self-match against the record's, whichever scheme's run wrote
+  it, since the model is the dataset's, not a scheme's. A full pass compares every candidate; an
+  edited article on the shortlist path, its 15 to 20; a run that searches only edited or new
+  concepts, none.
+- **A change is seen when more than half the concepts compared moved by more than 0.01, with at
+  least 3 compared.** A changed model moves every concept's self-match. An edit to a concept outside
+  its query text moves only that one's, which a projection that embeds more fields, or none, lets
+  through.
+- **Held on the scheme record, `modelShift`,** written by the run that sees it and cleared by the
+  next calibration. That run overwrites the self-matches it compared, so the next run couldn't see
+  the change again, nor a free rebuild at all; held, the panel keeps advising until the user
+  recalibrates. The alternatives: each concept's self-match kept in the calibration and compared at
+  every assembly, which counts concepts edited since as moved and mixes runs before and after the
+  change; or advice only in the run that saw it, lost when the panel reopens.
+- **A recalibrating run never sets it.** It would see the same change, and it is the answer.
+- **The run writes its records as usual, and advises.** Recalibration stays advised, not forced
+  (D41). The cost: on the shortlist path, a concept searched over a few documents keeps the rest's
+  old scores under its new self-match, so their matches are off until a recalibration, which is
+  what the advice says. The alternative, writing no concept records and offering only Recalibrate,
+  spends the run's searches for nothing and needs a state of its own in the panel.
+- **`model` comes ahead of `thin`** when both apply: it's the one that changes scores. The panel's
+  copy is Andy's.
+
+**Built (#276):**
+
+- **`core/autoTag/calibration`:** `MODEL_SHIFT` (0.01), `MODEL_CHECK_MIN` (3), `ModelShift`
+  (concepts compared, moved, and the median distance moved, raw), and `modelShift(pairs)`.
+  `RecalibrationAdvice` gains `{reason: 'model', compared, moved, median, at}`, and
+  `recalibrationAdvice` takes the shift.
+- **`core/autoTag/records`:** `SchemeRecord.modelShift`, optional, `null` on a new record;
+  `HeldModelShift` and `heldModelShift`, which keep when it was seen, for the panel to say.
+- **`core/autoTag/recordWrites`:** `modelShiftWrite`; `calibrationWrite` sets `modelShift` to
+  `null`.
+- **`core/autoTag/run`:** `RunInput.modelShift`, as read, and `RunOutcome.modelShift`: the change
+  the run saw, which it writes, else the one held; `null` after a calibration.
+- **`summarizeRun`** advises from the outcome's. **The run holder and the fixture scripts** read it
+  with the floors and the held settings.
+
+**`moved` was added to the shape proposed,** `{at, compared, median}`: the rule counts it, and the
+panel can say how many of how many.
+
+**Checked:** the gate, 97 files and 1,320 tests; `pass.ts --check`, 0 searches, 73 of 73, no
+advice.
+
+**Limits:**
+
+- **A run that searches only edited or new concepts checks nothing.**
+- **Concepts shared by several schemes (D39):** once one scheme's run overwrites a shared concept's
+  self-match, another scheme sharing it no longer sees the change on that concept. Its own concepts
+  still show it, but it holds no advice until one of its runs sees it.
 
 ## 4. A short plan of pieces after the first
 
