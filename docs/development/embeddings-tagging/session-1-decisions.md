@@ -79,6 +79,7 @@ own section has been updated to match.*
 | D65. The narrowed forward path, back (2026-12-18) | **The cheapest of shortlist, narrowed and full pass**; **a tie goes to the narrowed path**; **a document with no text narrowed, not a full pass**; **narrowing wins from a few changed documents** |
 | D66. Saving partial runs, piece 1: round by round (2026-12-18) | **Searches round by round, stale documents first**; **two pieces**; **saves append by `_key`**; **a changed concept, or one not yet current, waits for completion, except on a first pass**; **a first pass calibrates from its finished rounds at every save**; **a recalibration holds the old calibration**; **a cancel or failure saves too**; **offline: a stopped run loses only its unfinished round, and tags as one that never stopped** |
 | D67. Saving partial runs, piece 2: as the run goes (2026-12-18) | **A save every ~200 searches, at a round's end, waited for**; **a cancel or failure saves too**; **requests by document, so a save landing partway leaves each document whole or untouched**; **a failed save doesn't stop the run, and the next unsets what it may have landed**; **at completion, the last rounds saved first, and no whole write if that fails**; **`lastRun` at each save**; **the toasts say how many searches' scores were kept** |
+| D68. The panel, piece A1: Getting Started and the first run (2026-12-18) | **The panel in six pieces: A1, A2 (1. Match), B (2. Tune), C1 to C3 (3. Tag, Staging Preview, staging)**; **Getting Started is the whole panel before the first run**; **dismissed in the browser, per user, project and dataset**; **definitions and examples ticked only when every concept has one**; **progress worded from `notices-and-alerts.md`**; **"will use", or "up to" on the shortlist path, and a link to sanity.io/pricing**; **the primary tone's background, the default tone's text** |
 
 ## Where things stand
 
@@ -3586,6 +3587,68 @@ which would take a ~200-search save past 3.5 MB, into requests by document.
 - **D24's "a canceled or failed run writes nothing" no longer holds,** nor D25's "neither writes
   anything" of leaving the page or the workspace: a run keeps what it saved, up to the last ~200
   searches.
+
+### D68. The panel, piece A1: Getting Started and the first run (2026-12-18)
+
+**The panel, from Andy's Figma** (file `oj9UKChycjNovpdObXgB0J`): "Auto Tag — New Use, Happy Path
+1" to "5" (`545:2348`, `550:2927`, `555:10797`, `574:15583`, `578:16337`), the "Getting Started"
+component (`611:16807`) and "Staging Preview" (`571:15474`). The panel had only the old "1. Select
+Documents" rows, and no way to start a run. Figma has Getting Started, then 1. Match, 2. Tune and
+3. Tag.
+
+**Decided (Andy, 2026-12-18): six pieces, each reviewed before the next.** A1, Getting Started,
+the first run and its progress; A2, 1. Match (the tiles, the refresh card and modal,
+Recalibrate); B, 2. Tune; C1, 3. Tag's rows and bars, replacing today's field rows; C2, the Staging
+Preview; C3, the staging controls, D55's undo and publish among them. Until C1, the field rows
+stay below.
+
+**A1's choices, as recommended:**
+
+1. **Getting Started is dismissed in the browser,** per user, project and dataset, for every
+   scheme: it guides AutoTag, not one scheme, and remembering it writes nothing to the dataset.
+   Before the first run it holds Find matches and has no Dismiss, as Happy Path 1 draws it.
+2. **The checklist is read from the status.** The required lines from readiness: Find matches
+   stays off while either is to do. The recommended: a projection set; definitions and examples
+   ticked only when every concept that can tag has one, the tooltip counting the rest.
+3. **The progress is worded from `notices-and-alerts.md`,** which governs notices: Figma's
+   "Closing the Studio stops it." predates D64 and D67.
+4. **The cost says "will use N", or "up to N" on the shortlist path,** where the estimate is a
+   ceiling; past about a minute it adds the time and the keep-the-tab-open note. "Included plan
+   queries" links to sanity.io/pricing.
+
+**Built (#285):**
+
+- **`core/autoTag/gettingStarted`:** `setupChecklist` (done, to do, or unknown when the settings
+  can't be read, D2), `problemMessage` for what stops a run, `costText`, `longRunText`,
+  `progressText`, and `minutesFor` at `SECONDS_PER_SEARCH`, 0.3 (D64 measured 0.21 to 0.30).
+- **A port member, `useGettingStarted`:** the Studio adapter keeps the dismissal in
+  `localStorage`, keyed by project, dataset and user id; where storage is refused, it lasts until
+  the page reloads. The fake keeps it in memory.
+- **`GettingStarted`, `FirstRun` and `RunControls` (`CostNote`, `RunProgress`):** the card, the
+  first run's controls, and the cost and progress A2 will reuse. Before the first run Getting
+  Started is the whole panel; after it, it sits above the rows until dismissed.
+- **The card's colors, measured** (`buildTheme()`): the primary tone's background and border are
+  Figma's `#f5f8ff` and `#d2dfff` exactly. A `tone="primary"` card would also turn muted text
+  `#5b5bbf` and the progress track `#dce7ff`, where Figma keeps the default tone's `#515870` and
+  `#eeeef1`. So the card keeps the default tone and takes the primary tone's background and
+  border from the theme (`usePrimaryOutline`), in whichever color scheme. The spacing and type map
+  onto the theme's scales exactly: headings 13 and 16, text 13 and 15, icons 21 and 17, space 4,
+  8, 12, 20 and 32.
+- **A stopped run is planned again, and the status read again when it saved** (#284): a canceled
+  first run that saved rounds leaves a calibration, and the panel moves past its first run.
+- **Figma's "Read more about AutoTag configuration" isn't built:** it waits for the docs page it
+  would open (D38).
+
+**Checked:** the gate, 99 files and 1,415 tests; the Studio builds. DOM tests, through the fake
+port and the in-memory store: before the first run, the setup, the cost and Find matches, and no
+rows or Dismiss; embeddings off leave their line to do, say so, and keep Find matches off; a run
+over the cap is refused, and says so; a run's progress, then, calibrated, the rows and Dismiss,
+which hides the card; a dismissal that holds; a canceled first run planned again. **Not checked:**
+how it looks, Andy's to eyeball.
+
+**Messages:** `notices-and-alerts.md` gains a Getting Started section (the checklist's tooltips,
+the first run's cost), "Another scheme is finding matches" and "Couldn't work out this run", and
+marks what's now in the panel. The search cap's message says "run", not "refresh".
 
 ## 4. A short plan of pieces after the first
 

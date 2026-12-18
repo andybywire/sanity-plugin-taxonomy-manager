@@ -44,12 +44,12 @@ The severities are first guesses, for Andy to settle.
 
 | Code | Severity | Type | Status |
 |---|---|---|---|
-| `embeddings-off` | Error | Inline | Engine only |
-| `embeddings-updating` | Caution | Inline | Engine only |
-| `embeddings-error` | Error | Inline | Engine only |
+| `embeddings-off` | Error | Inline | In the panel |
+| `embeddings-updating` | Caution | Inline | In the panel |
+| `embeddings-error` | Error | Inline | In the panel |
 | `no-fields` | Caution | Inline | In the panel |
-| `settings-unknown` | Caution | Inline | Engine only |
-| `no-projection` | Caution | Inline | Engine only |
+| `settings-unknown` | Caution | Inline | In the panel, as a setup tooltip |
+| `no-projection` | Caution | Inline | In the panel, as a setup tooltip |
 | `concepts-not-projected` | Caution | Inline | Engine only |
 | `concepts-coverage-unknown` | Caution | Inline | Engine only |
 | `unprojected` (a type) | Caution | Inline, then tooltip | In the panel |
@@ -58,20 +58,24 @@ The severities are first guesses, for Andy to settle.
 | `branch-missing` | Warning | Tooltip | Engine only |
 | `branch-empty` | Warning | Tooltip | Engine only |
 | AutoTag disabled | Notice | Inline | In the panel |
-| `no-definition`, `no-example`, `too-long` | Caution | Tooltip | Engine only |
+| `no-definition`, `no-example`, `too-long` | Caution | Tooltip | Counted in a setup tooltip |
+| Setup checklist | Notice | Tooltip | In the panel |
 | Changes since last matching run | Notice | Inline | In the panel |
 | Edited since the last refresh | Caution | Tooltip | Planned |
+| First run's cost | Notice | Card | In the panel |
 | Refresh advised, with its cost | Notice | Card | Planned |
 | Refresh when not advised | Notice | Modal | Planned |
-| Over the search cap | Error | Inline | Engine only |
+| Over the search cap | Error | Inline | In the panel |
+| Another scheme is finding matches | Notice | Inline | In the panel |
+| Couldn't work out this run | Caution | Inline | In the panel |
 | `thin` | Caution | Tooltip | Engine only |
 | `model` | Warning | Tooltip | Engine only |
 | Level would give different thresholds | Notice | Inline | Engine only |
 | Tags not weighed | Notice | Tooltip | Engine only |
 | Concepts skipped | Caution | Tooltip | Engine only |
 | Documents not scored | Caution | Tooltip | Engine only |
-| A long refresh ahead | Notice | Card | Planned |
-| Refresh in progress | Notice | Inline | Planned |
+| A long refresh ahead | Notice | Card | In the panel, first run |
+| Refresh in progress | Notice | Inline | In the panel, first run |
 | Leaving mid-refresh | Warning | Browser dialog | In the panel |
 | Run finished | Notice | Toast | In the panel |
 | Run finished, scores not saved | Warning | Toast | In the panel |
@@ -106,7 +110,9 @@ Raised by `readinessReport` (`core/autoTag/readiness`) as `problems`. Any one st
 - **Text:** AutoTag matches with the dataset's embeddings. Turn embeddings on for this dataset in
   the project's settings, then come back.
 - **Purpose:** No search can run without an embeddings index.
-- **Status:** Engine only.
+- **Status:** In the panel, in Getting Started before the first run (#285), with a caution's look:
+  the panel has no error look yet. The setup checklist leaves "Enable dataset document
+  embeddings" to do, with this text in its tooltip.
 
 ### `embeddings-updating` · Caution · Inline
 
@@ -115,7 +121,7 @@ Raised by `readinessReport` (`core/autoTag/readiness`) as `problems`. Any one st
   ready.
 - **Purpose:** Scores taken mid-update would mix old and new embeddings. A countdown is planned
   after the `updating` test on `autotag`.
-- **Status:** Engine only.
+- **Status:** In the panel, in Getting Started before the first run (#285).
 
 ### `embeddings-error` · Error · Inline
 
@@ -123,7 +129,7 @@ Raised by `readinessReport` (`core/autoTag/readiness`) as `problems`. Any one st
 - **Text:** Sanity reports an error with this dataset's embeddings. Check the dataset's
   embeddings settings in the project's settings.
 - **Purpose:** Searches against a broken index fail or mislead.
-- **Status:** Engine only.
+- **Status:** In the panel, in Getting Started before the first run (#285), with a caution's look.
 
 ### `no-fields` · Caution · Inline
 
@@ -131,7 +137,8 @@ Raised by `readinessReport` (`core/autoTag/readiness`) as `problems`. Any one st
 - **Text:** No field bound to this scheme has AutoTag on, so there’s nothing to tag. Add autoTag to
   a field’s filter.
 - **Purpose:** A scheme with no field AutoTag can write has nothing to run for.
-- **Status:** In the panel (`SelectDocuments`).
+- **Status:** In the panel (`SelectDocuments`, and Getting Started before the first run, where
+  the checklist's field line carries it too).
 
 ## Readiness: what costs results
 
@@ -143,7 +150,10 @@ Raised by `readinessReport` as `warnings`. A run goes on.
 - **Text:** Your role may not be allowed to read them. AutoTag can still run, but can't say
   whether embeddings are ready. Anything missing from the results is reported after the run.
 - **Purpose:** D2: warn, and let the user go on.
-- **Status:** Engine only.
+- **Status:** In the panel as the setup checklist's tooltip on its embeddings and projection
+  lines, marked unknown (#285): "Couldn’t read the embeddings settings. Your role may not be
+  allowed to read them. AutoTag can still run, but can’t say whether embeddings are ready." Not
+  inline yet.
 
 ### `no-projection` · Caution · Inline
 
@@ -151,7 +161,8 @@ Raised by `readinessReport` as `warnings`. A run goes on.
 - **Text:** Every document is embedded whole, tag fields and all, so matches are weaker. Add a
   projection that names each tagged type's content fields and the concepts' text fields.
 - **Purpose:** A projection decides what text stands for a document (D19).
-- **Status:** Engine only.
+- **Status:** In the panel as the setup checklist's tooltip on "Add embeddings projections"
+  (#285). Not inline yet.
 
 ### `concepts-not-projected` · Caution · Inline
 
@@ -241,7 +252,33 @@ None stops a run.
     the rest isn't read. Shorten them.
 - **Purpose:** The research found definitions and examples moved results more than any ranking
   rule.
-- **Status:** Engine only: the panel counts them, and doesn't show them yet.
+- **Status:** Counted in the setup checklist (#285), below. Not shown per concept yet.
+
+## Getting Started
+
+### Setup checklist · Notice · Tooltip
+
+- **Lines:** Figma's, ticked from the scheme's status (`setupChecklist`). Required: "Enable
+  dataset document embeddings", "Configure at least one reference field to use `autoTag`".
+  Recommended: "Add embeddings projections", "Add concept definitions", "Add concept examples".
+- **Tooltips,** on a line that isn't done: the embeddings and fields lines take
+  `embeddings-off`'s and `no-fields`' text; the projection line `no-projection`'s; either
+  settings line `settings-unknown`'s when the settings can't be read. Definitions and examples
+  count what's missing: "{n} of {canTag} concepts have no definition. A short definition, the
+  kind of thing it is and what sets it apart, improves its matches more than any setting." and
+  "{n} of {canTag} concepts have no example. A short, typical example improves its matches."
+- **Purpose:** #285: what AutoTag needs, and what improves its matches, before a first run.
+  Definitions and examples are ticked only when every concept that can tag has one.
+- **Status:** In the panel.
+
+### First run's cost · Notice · Card
+
+- **Text:** Finding matching tags will use {n} Semantic Search Embedding Queries. "Up to {n}"
+  on the shortlist path, where the estimate is a ceiling. Then the link "Included plan queries",
+  to sanity.io/pricing.
+- **Purpose:** A run spends searches, which can be billed; say how many first (D46). Figma's
+  copy; "up to" only where the count isn't exact (#285).
+- **Status:** In the panel, in Getting Started before the first run. A2 brings it to 1. Match.
 
 ## Before a run
 
@@ -277,11 +314,26 @@ None stops a run.
 
 ### Over the search cap · Error · Inline
 
-- **Title:** This refresh needs more searches than its cap
+- **Title:** This run needs more searches than its cap
 - **Text:** It would spend up to {estimate} searches, and the cap is {cap}. Raise
-  `autoTag.searchCap` in the plugin's options to run it.
+  autoTag.searchCap in the plugin’s options to run it.
 - **Purpose:** D22: a run over the cap is refused, with the reason shown.
-- **Status:** Engine only: the plan is refused, and the panel doesn't say why yet.
+- **Status:** In the panel, for a first run (#285), with a caution's look.
+
+### Another scheme is finding matches · Notice · Inline
+
+- **Title:** Another scheme is finding matches
+- **Text:** AutoTag runs one scheme at a time. This one can start once that run finishes.
+- **Purpose:** D33: one scheme searches or stages at a time.
+- **Status:** In the panel, for a first run (#285).
+
+### Couldn't work out this run · Caution · Inline
+
+- **Title:** AutoTag couldn’t work out this run
+- **Text:** the error's own message.
+- **Purpose:** Preparing a run reads the scheme's concepts, documents and records; a failed read
+  leaves nothing to run.
+- **Status:** In the panel, for a first run (#285).
 
 ### `thin` · Caution · Tooltip
 
@@ -353,26 +405,26 @@ about a minute and 936 about four. What users need to know, before and during:
 
 ### A long refresh ahead · Notice · Card
 
-- **Title:** This refresh may take a few minutes
-- **Text:** It sends up to {searches} searches, about {minutes} minutes. You can keep working
-  anywhere in Studio while it runs. Keep this browser tab open until it finishes: closing or
-  reloading it stops the refresh. What it finished, up to the last minute or so, is kept, and the
-  next refresh picks up the rest.
-- **Purpose:** Set expectations before a long, paid run. Part of the refresh cost card and modal
-  (D46). Shown when the estimate passes about a minute: {minutes} is the estimate times 0.3
-  seconds, rounded up.
-- **Status:** Planned.
+- **Title:** none: a line of the cost card.
+- **Text:** This may take about {minutes} minutes. You can keep working anywhere in Studio while
+  it runs. Keep this browser tab open until it finishes: closing or reloading it stops the run,
+  and keeps what it finished up to the last minute or so.
+- **Purpose:** Set expectations before a long, paid run. Part of the cost card and modal (D46).
+  Shown when the estimate passes about a minute: {minutes} is the estimate times 0.3 seconds,
+  rounded up (`longRunText`).
+- **Status:** In the panel, in the first run's cost card (#285). A2 brings it to refreshes.
 
 ### Refresh in progress · Notice · Inline
 
-- **Title:** Refreshing matches
-- **Text:** {spent} of up to {searches} searches, about {minutes} minutes left. You can leave this
+- **Title:** Finding matches, for a first run; Refreshing matches, for a refresh (A2).
+- **Beside it:** {spent} of {searches} searches, or "of up to" on the shortlist path. Then
+  Cancel, and an 8px progress bar.
+- **Text:** About {minutes} minutes left, once more than a minute is. Then: You can leave this
   pane and keep working in Studio. Keep this browser tab open until it finishes: closing it
-  keeps what the refresh finished up to the last minute or so.
+  keeps what the run finished up to the last minute or so.
 - **Purpose:** D25: a run keeps going while the user moves around Studio, and shows its progress
-  when they come back.
-- **Status:** Planned. The run's progress is in the run holder (`DriveProgress`); the panel
-  doesn't show it yet.
+  when they come back. Figma's line, "Closing the Studio stops it.", predates D64 and D67.
+- **Status:** In the panel, for a first run (#285).
 
 ### Leaving mid-refresh · Warning · Browser dialog
 
