@@ -229,6 +229,52 @@ describe('1. Match (#286)', () => {
     await waitFor(() => expect(port.forwardSearches).toHaveLength(3))
   })
 
+  // #289: only published concepts are evaluated; a run that leaves some confirms first.
+  describe('with concepts not evaluated as they stand', () => {
+    const drafts = {edited: ['a'], unpublished: ['z'], inRelease: []}
+
+    it('reads the concepts as published, and warns on the concepts tile', async () => {
+      const port = createFakeDataPort(config({conceptDrafts: drafts}))
+      renderPanel(port)
+      await waitFor(() => expect(tile('concepts')).toHaveAttribute('data-icon', 'warning'))
+      expect(port.schemeConceptsReads.every((read) => read.perspective === 'published')).toBe(true)
+      expect(port.conceptDraftsReads[0]).toEqual({scheme: 'scheme', release: null})
+    })
+
+    it('confirms an advised refresh first, saying what isn’t evaluated', async () => {
+      const port = createFakeDataPort(
+        config({conceptDrafts: drafts, runDocuments: [doc('d1'), doc('d2'), doc('d3')]}),
+      )
+      renderPanel(port)
+      await waitFor(() => expect(refresh()).toBeEnabled())
+      fireEvent.click(refresh())
+      const dialog = await screen.findByRole('dialog')
+      expect(
+        within(dialog).getByText('Only published concepts will be evaluated'),
+      ).toBeInTheDocument()
+      expect(within(dialog).getByText(/1 concept has unpublished changes/)).toBeInTheDocument()
+      fireEvent.click(within(dialog).getByRole('button', {name: 'Cancel'}))
+      expect(port.forwardSearches).toEqual([])
+      fireEvent.click(refresh())
+      fireEvent.click(
+        within(await screen.findByRole('dialog')).getByRole('button', {name: 'Refresh matches'}),
+      )
+      await waitFor(() => expect(port.forwardSearches.length).toBeGreaterThan(0))
+    })
+
+    it('puts the note in the recalibration’s confirmation: one dialog, never two', async () => {
+      renderPanel(createFakeDataPort(config({conceptDrafts: drafts})))
+      await waitFor(() => expect(refresh()).toBeDisabled())
+      fireEvent.click(match().getByLabelText('Recalibrate scheme'))
+      await waitFor(() => expect(refresh()).toBeEnabled())
+      fireEvent.click(refresh())
+      const dialogs = await screen.findAllByRole('dialog')
+      expect(dialogs).toHaveLength(1)
+      expect(within(dialogs[0]).getByText('Recalibrate and refresh matches?')).toBeInTheDocument()
+      expect(within(dialogs[0]).getByText(/1 concept has unpublished changes/)).toBeInTheDocument()
+    })
+  })
+
   it('shows the refresh’s progress, with Refresh matches off until it ends', async () => {
     const fake = createFakeDataPort(config({runDocuments: [doc('d1'), doc('d2'), doc('d3')]}))
     const waiting: (() => void)[] = []

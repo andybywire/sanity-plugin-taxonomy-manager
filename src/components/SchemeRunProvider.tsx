@@ -39,6 +39,7 @@ import {
   type RunPlan,
   type RunResults,
 } from '../core/autoTag/run'
+import {CONCEPTS_PERSPECTIVE} from '../core/autoTag/published'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
 import type {AutoTagRules, ExistingTags, Matches} from '../core/autoTag/selection'
 import {
@@ -413,7 +414,8 @@ export function SchemeRunProvider({
       prepared.current.delete(scheme)
       update({scheme, perspective, state: {status: 'preparing'}})
       try {
-        const concepts = await readSchemeConcepts({scheme, perspective})
+        // Only published concepts are evaluated (#289), whatever the panel's perspective.
+        const concepts = await readSchemeConcepts({scheme, perspective: CONCEPTS_PERSPECTIVE})
         const [documents, records] = await Promise.all([
           readRunDocuments({
             specs: choices.specs,

@@ -2,6 +2,7 @@ import {useCallback, useContext, useEffect, useMemo, useRef, useState} from 'rea
 import {useSchema} from 'sanity'
 
 import {SchemeRunContext} from '../components/SchemeRunProvider'
+import {CONCEPTS_PERSPECTIVE, releaseOf, type ConceptDrafts} from '../core/autoTag/published'
 import {mergeRules} from '../core/autoTag/config'
 import {schemeFields, type SchemaTypeLike} from '../core/autoTag/fields'
 import type {Coverage} from '../core/autoTag/readiness'
@@ -19,6 +20,8 @@ type Reads = {
   schemeRecord: SchemeRecord | null
   /** The document of the release the scheme record names as staged (D36). */
   release: ReleaseState | null
+  /** What a run doesn't evaluate as it stands (#289). */
+  drafts: ConceptDrafts
 }
 
 const NO_COVERAGE: ReadonlyMap<string, Coverage> = new Map()
@@ -82,6 +85,7 @@ export function useAutoTagStatus({
   })
 
   const readSchemeConcepts = port.useReadSchemeConcepts()
+  const readConceptDrafts = port.useReadConceptDrafts()
   const countDocuments = port.useCountDocuments()
   const readRecords = port.useReadRecords()
   const readRelease = port.useReadRelease()
@@ -119,18 +123,20 @@ export function useAutoTagStatus({
   useEffect(() => {
     let cancelled = false
     Promise.all([
-      readSchemeConcepts({scheme, perspective}),
+      // Only published concepts are evaluated (#289), whatever the panel's perspective.
+      readSchemeConcepts({scheme, perspective: CONCEPTS_PERSPECTIVE}),
       countDocuments({types: documentTypes, perspective}),
       readRecords({schemes: [scheme]}).then(async (records) => {
         const schemeRecord = records.schemes.find((r) => r.scheme === scheme) ?? null
         const staged = schemeRecord?.staged
         return {schemeRecord, release: staged ? await readRelease(staged.release) : null}
       }),
+      readConceptDrafts({scheme, release: releaseOf(perspective)}),
     ]).then(
-      ([concepts, counts, {schemeRecord, release}]) => {
+      ([concepts, counts, {schemeRecord, release}, drafts]) => {
         if (cancelled) return
         setError(null)
-        setReads({concepts, counts, schemeRecord, release})
+        setReads({concepts, counts, schemeRecord, release, drafts})
       },
       (reason: unknown) => {
         if (!cancelled) setError(reason)
@@ -151,6 +157,7 @@ export function useAutoTagStatus({
     countDocuments,
     readRecords,
     readRelease,
+    readConceptDrafts,
   ])
 
   const loading = settingsLoading || reads === null
@@ -167,6 +174,7 @@ export function useAutoTagStatus({
       schemeRecord: reads.schemeRecord,
       release: reads.release,
       rules: mergeRules(projectRules, reads.schemeRecord?.rules),
+      drafts: reads.drafts,
     })
   }, [autoTag, coverage, projectedFields, fields, loading, reads, settings])
 

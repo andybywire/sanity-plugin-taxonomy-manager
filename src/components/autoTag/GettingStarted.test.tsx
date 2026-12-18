@@ -236,6 +236,25 @@ describe('Getting Started (#285)', () => {
     expect(screen.getByText('The last run failed')).toBeInTheDocument()
   })
 
+  // #289: only published concepts are evaluated; a first run that leaves some confirms first.
+  it('confirms a first run that won’t evaluate every concept as it stands', async () => {
+    const port = createFakeDataPort(
+      config({conceptDrafts: {edited: [], unpublished: ['z'], inRelease: []}}),
+    )
+    renderPanel(port)
+    await waitFor(() => expect(findMatches()).toBeEnabled())
+    fireEvent.click(findMatches())
+    const dialog = await screen.findByRole('dialog')
+    expect(
+      within(dialog).getByText('Only published concepts will be evaluated'),
+    ).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(/1 concept isn’t published yet, so it’s left out\./),
+    ).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', {name: 'Find matches'}))
+    await waitFor(() => expect(port.forwardSearches.length).toBeGreaterThan(0))
+  })
+
   it('plans again after a canceled first run, so Find matches comes back', async () => {
     const {port, waiting} = storing()
     renderPanel(port)

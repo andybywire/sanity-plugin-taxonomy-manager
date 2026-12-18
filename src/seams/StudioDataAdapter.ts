@@ -46,6 +46,16 @@ import {
   parseEmbeddingsSettings,
   projectedFieldsFromResult,
 } from '../core/autoTag/coverage'
+import {
+  CONCEPT_MEMBERS_QUERY,
+  CONCEPT_PRESENCE_QUERY,
+  conceptDrafts,
+  memberParams,
+  presenceParams,
+  type ConceptDrafts,
+  type ConceptPresence,
+  type SchemeMembers,
+} from '../core/autoTag/published'
 import type {Coverage, EmbeddingsSettings} from '../core/autoTag/readiness'
 import {failureStreak} from '../core/autoTag/rounds'
 import {parseFeatures} from '../core/autoTag/target'
@@ -688,6 +698,38 @@ function useWriteRecords(): (mutations: readonly RecordMutation[]) => Promise<vo
   )
 }
 
+/**
+ * What a run doesn't evaluate as it stands (#289): the scheme's members under
+ * `raw`, then which of them are published, drafted or in the release.
+ */
+function useReadConceptDrafts(): (params: {
+  scheme: string
+  release: string | null
+}) => Promise<ConceptDrafts> {
+  const client = useClient({apiVersion: MUTATION_API_VERSION})
+  return useCallback(
+    async ({scheme, release}: {scheme: string; release: string | null}) => {
+      const members = await client.fetch<SchemeMembers>(
+        CONCEPT_MEMBERS_QUERY,
+        memberParams(scheme, release),
+        {perspective: 'raw'},
+      )
+      const found = {
+        members: members?.members ?? [],
+        drafted: members?.drafted ?? [],
+        versioned: members?.versioned ?? [],
+      }
+      const presence = await client.fetch<ConceptPresence>(
+        CONCEPT_PRESENCE_QUERY,
+        presenceParams(found, release),
+        {perspective: 'raw'},
+      )
+      return conceptDrafts({...found, ...presence}, release)
+    },
+    [client],
+  )
+}
+
 /** A scheme's concepts with their text, read once (`core/autoTag/runQueries`). */
 function useReadSchemeConcepts(): (params: ReadSchemeConceptsParams) => Promise<RunConcept[]> {
   const client = useClient({apiVersion: MUTATION_API_VERSION})
@@ -1043,6 +1085,7 @@ export const studioDataAdapter: TaxonomyDataPort = {
   useReadRecords,
   useWriteRecords,
   useReadSchemeConcepts,
+  useReadConceptDrafts,
   useReadRunDocuments,
   useStageToRelease,
   useStageToDrafts,

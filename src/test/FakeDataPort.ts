@@ -1,5 +1,6 @@
 import {useState} from 'react'
 
+import {NO_DRAFTS, type ConceptDrafts} from '../core/autoTag/published'
 import type {Coverage, EmbeddingsSettings} from '../core/autoTag/readiness'
 import type {RecordMutation} from '../core/autoTag/recordWrites'
 import type {ConceptRecord, SchemeRecord} from '../core/autoTag/records'
@@ -94,6 +95,8 @@ export interface FakeDataPortConfig {
   records?: {concepts?: ConceptRecord[]; schemes?: SchemeRecord[]}
   /** The scheme's concepts a run reads. */
   schemeConcepts?: RunConcept[]
+  /** What a run doesn't evaluate as it stands (#289); nothing, when absent. */
+  conceptDrafts?: ConceptDrafts
   /** The documents in a run's scope. */
   runDocuments?: RunDocument[]
   /** Documents by type; a type missing has none. */
@@ -129,6 +132,10 @@ export interface FakeDataPort extends TaxonomyDataPort {
   readonly recordWrites: (readonly RecordMutation[])[]
   /** Params from the most recent `useReadRunDocuments` call. */
   lastRunDocumentsParams: ReadRunDocumentsParams | null
+  /** Every read of a scheme's concepts, with its perspective (#289). */
+  schemeConceptsReads: ReadSchemeConceptsParams[]
+  /** Every read of what a run doesn't evaluate (#289). */
+  conceptDraftsReads: {scheme: string; release: string | null}[]
   /** Every staging, in call order. */
   readonly stagings: StageToReleaseParams[]
   /** Every staging to drafts asked for (#271), in order. */
@@ -211,8 +218,14 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
       schemes: (config.records?.schemes ?? []).filter((r) => schemes.has(r.scheme)),
     })
   }
-  const readSchemeConcepts = (_params: ReadSchemeConceptsParams): Promise<RunConcept[]> =>
-    Promise.resolve(config.schemeConcepts ?? [])
+  const readSchemeConcepts = (params: ReadSchemeConceptsParams): Promise<RunConcept[]> => {
+    fake.schemeConceptsReads.push(params)
+    return Promise.resolve(config.schemeConcepts ?? [])
+  }
+  const readConceptDrafts = (params: {scheme: string; release: string | null}) => {
+    fake.conceptDraftsReads.push(params)
+    return Promise.resolve(config.conceptDrafts ?? NO_DRAFTS)
+  }
   const readRunDocuments = (params: ReadRunDocumentsParams): Promise<RunDocument[]> => {
     fake.lastRunDocumentsParams = params
     return Promise.resolve(config.runDocuments ?? [])
@@ -320,6 +333,8 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     clears: [],
     lastCountParams: null,
     lastRunDocumentsParams: null,
+    schemeConceptsReads: [],
+    conceptDraftsReads: [],
     useWatchTree: (params: ConceptTreeParams) => {
       fake.lastWatchParams = params
       return watchResult
@@ -366,6 +381,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     useClearRelease: () => clearRelease,
     useCountDocuments: () => countDocuments,
     useReadSchemeConcepts: () => readSchemeConcepts,
+    useReadConceptDrafts: () => readConceptDrafts,
     useReadRunDocuments: () => readRunDocuments,
   }
   return fake

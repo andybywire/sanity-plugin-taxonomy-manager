@@ -1,7 +1,7 @@
 import {CheckmarkCircleIcon} from '@sanity/icons/CheckmarkCircle'
 import {RefreshIcon} from '@sanity/icons/Refresh'
 import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
-import {Box, Button, Card, Checkbox, Dialog, Flex, Heading, Stack, Text} from '@sanity/ui'
+import {Box, Button, Card, Checkbox, Flex, Heading, Stack, Text} from '@sanity/ui'
 import {Tooltip} from '@sanity/ui/tooltip'
 import {useId, useMemo, useState, type ReactElement} from 'react'
 
@@ -13,8 +13,10 @@ import {
   type MatchTile,
   type TileIcon,
 } from '../../core/autoTag/match'
+import {UNEVALUATED_CONFIRM_TITLE, unevaluatedText} from '../../core/autoTag/published'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
+import {ConfirmRun} from './ConfirmRun'
 import {CostNote, OverCap, RunMessages, RunProgress} from './RunControls'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
@@ -70,6 +72,8 @@ export function MatchSection({panel}: {panel: Panel}) {
   // plan is the one it ran.
   const pending = panel.pending?.plan ?? null
   const advised = pending !== null && refreshAdvised(pending)
+  // Only published concepts are evaluated (#289): a run that leaves some confirms first.
+  const unevaluated = status ? unevaluatedText(status.drafts) : null
   const running = state.status === 'running'
   const canRun = state.status === 'ready' && problems.length === 0 && busy === null
   const upToDate = !advised && !pending?.calibrate
@@ -83,7 +87,7 @@ export function MatchSection({panel}: {panel: Panel}) {
       fontSize={2}
       padding={3}
       disabled={!canRun}
-      onClick={() => void run.start()}
+      onClick={() => (unevaluated ? setConfirming(true) : void run.start())}
     />
   ) : (
     <Button
@@ -164,32 +168,24 @@ export function MatchSection({panel}: {panel: Panel}) {
         </Stack>
       </Stack>
       {confirming && pending ? (
-        <Dialog
-          id="autotag-recalibrate"
-          header={RECALIBRATE.title}
-          onClose={() => setConfirming(false)}
-          width={1}
-          zOffset={900}
-          footer={
-            <Flex justify="flex-end" gap={2} padding={3}>
-              <Button mode="ghost" text="Cancel" onClick={() => setConfirming(false)} />
-              <Button
-                tone="primary"
-                text="Refresh matches"
-                disabled={!canRun}
-                onClick={() => {
-                  setConfirming(false)
-                  void run.start()
-                }}
-              />
-            </Flex>
-          }
-        >
-          <Stack gap={4} padding={4}>
-            <Text size={1}>{RECALIBRATE.text}</Text>
-            <CostNote plan={pending} />
-          </Stack>
-        </Dialog>
+        <ConfirmRun
+          id="autotag-refresh"
+          // A recalibration nobody advised, or a refresh that won't evaluate every concept as it
+          // stands, or both: one dialog (#286, #289).
+          title={advised ? UNEVALUATED_CONFIRM_TITLE : RECALIBRATE.title}
+          paragraphs={[
+            ...(advised ? [] : [RECALIBRATE.text]),
+            ...(unevaluated ? [unevaluated] : []),
+          ]}
+          plan={advised ? null : pending}
+          confirmText="Refresh matches"
+          canConfirm={canRun}
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => {
+            setConfirming(false)
+            void run.start()
+          }}
+        />
       ) : null}
     </Card>
   )

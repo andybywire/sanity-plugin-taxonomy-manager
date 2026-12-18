@@ -3,6 +3,7 @@ import {describe, expect, it} from 'vitest'
 import type {Calibration} from './calibration'
 import {documentsInScope, fullPassCost, matchTiles, refreshAdvised, RECALIBRATE} from './match'
 import type {RunChanges} from './run'
+import {NO_DRAFTS} from './published'
 import type {AutoTagStatus, FieldStatus} from './status'
 
 const field = (documentType: string, documents: number | null, over: Partial<FieldStatus> = {}) =>
@@ -42,6 +43,7 @@ const status = (over: Partial<AutoTagStatus> = {}): AutoTagStatus => ({
   staged: null,
   rules: {} as AutoTagStatus['rules'],
   modelShift: null,
+  drafts: NO_DRAFTS,
   ...over,
 })
 
@@ -166,6 +168,17 @@ describe('matchTiles', () => {
       '1 concept wasn’t matched',
       'Concepts are embedded whole',
     ])
+  })
+
+  // #289: only published concepts are evaluated.
+  it('warns that only published concepts are evaluated, with what isn’t', () => {
+    const drafts = {edited: ['k1'], unpublished: ['k8', 'k9'], inRelease: []}
+    const {concepts} = tiles({status: status({drafts})})
+    expect(concepts.icon).toBe('warning')
+    expect(concepts.tooltip).toContainEqual({
+      title: 'Only published concepts are evaluated',
+      text: '1 concept has unpublished changes: its published version is evaluated. 2 concepts aren’t published yet, so they’re left out. Publish them to include them.',
+    })
   })
 
   it('warns about documents a run couldn’t score (D63)', () => {

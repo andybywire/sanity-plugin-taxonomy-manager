@@ -20,6 +20,7 @@ import {
   type ReadinessInput,
   type ReadinessReport,
 } from './readiness'
+import {NO_DRAFTS, type ConceptDrafts} from './published'
 import {heldModelShift, type HeldModelShift, type LastRun, type SchemeRecord} from './records'
 import type {RunFieldSpec} from './runQueries'
 import {stagedStatus, type OpenStaged, type ReleaseState} from './staged'
@@ -60,6 +61,8 @@ export type AutoTagStatus = {
   rules: AutoTagRules
   /** The embedding-model change a run saw, held until a calibration (#276), or `null` (#286). */
   modelShift: HeldModelShift | null
+  /** What a run doesn't evaluate as it stands: only published concepts are (#289). */
+  drafts: ConceptDrafts
 }
 
 /**
@@ -74,6 +77,8 @@ export function autoTagStatus(
     /** The document of the release the scheme record names as staged, or `null`. */
     release: ReleaseState | null
     rules: AutoTagRules
+    /** What a run doesn't evaluate as it stands (#289); nothing, when absent. */
+    drafts?: ConceptDrafts
   },
 ): AutoTagStatus {
   const candidates = input.concepts.filter((c) => isCandidateConcept(c, input.rules))
@@ -100,6 +105,7 @@ export function autoTagStatus(
     staged: stagedStatus(input.schemeRecord?.staged, input.release),
     rules: input.rules,
     modelShift: heldModelShift(input.schemeRecord),
+    drafts: input.drafts ?? NO_DRAFTS,
   }
 }
 

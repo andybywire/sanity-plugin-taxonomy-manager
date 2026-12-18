@@ -1,6 +1,10 @@
 import {Button, Flex, Stack} from '@sanity/ui'
+import {useState} from 'react'
 
+import {UNEVALUATED_CONFIRM_TITLE, unevaluatedText} from '../../core/autoTag/published'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
+
+import {ConfirmRun} from './ConfirmRun'
 
 import {CostNote, OverCap, RunMessages, RunProgress} from './RunControls'
 
@@ -26,6 +30,9 @@ export function FirstRun({panel}: {panel: Panel}) {
   const plan = 'plan' in state ? state.plan : null
   const running = state.status === 'running'
   const canStart = state.status === 'ready' && problems.length === 0 && busy === null
+  // Only published concepts are evaluated (#289): a run that leaves some confirms first.
+  const unevaluated = status ? unevaluatedText(status.drafts) : null
+  const [confirming, setConfirming] = useState(false)
 
   return (
     <Stack gap={5}>
@@ -46,7 +53,7 @@ export function FirstRun({panel}: {panel: Panel}) {
           fontSize={2}
           padding={3}
           disabled={!canStart}
-          onClick={() => void run.start()}
+          onClick={() => (unevaluated ? setConfirming(true) : void run.start())}
         />
       </Flex>
       {running ? (
@@ -55,6 +62,20 @@ export function FirstRun({panel}: {panel: Panel}) {
           progress={state.progress}
           exact={state.plan.documentPath !== 'shortlist'}
           onCancel={run.cancel}
+        />
+      ) : null}
+      {confirming && unevaluated ? (
+        <ConfirmRun
+          id="autotag-find-matches"
+          title={UNEVALUATED_CONFIRM_TITLE}
+          paragraphs={[unevaluated]}
+          confirmText="Find matches"
+          canConfirm={canStart}
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => {
+            setConfirming(false)
+            void run.start()
+          }}
         />
       ) : null}
     </Stack>

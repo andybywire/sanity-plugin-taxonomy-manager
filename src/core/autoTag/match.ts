@@ -9,6 +9,7 @@
  */
 
 import {recalibrationAdvice} from './calibration'
+import {UNEVALUATED_TITLE, unevaluatedText} from './published'
 import {isTaggable} from './fields'
 import {lacking} from './gettingStarted'
 import type {RunChanges, RunOutcome, RunPlan} from './run'
@@ -79,9 +80,10 @@ function changedNote(part: {added: readonly unknown[]; edited: readonly unknown[
  *   recalibrating is advised (D59): Sanity's embedding model changed, or the
  *   calibration is thin with 20 documents in scope. Otherwise its tooltip says
  *   what recalibrating costs (D46).
- * - **Concepts:** those that can tag. A warning when some have no
- *   definition, no example or too much text, weren't matched (not embedded
- *   yet), or are embedded whole.
+ * - **Concepts:** the published ones that can tag (#289). A warning when some
+ *   aren't evaluated as they stand (unpublished changes, not published, or
+ *   changed in the release), have no definition, no example or too much text,
+ *   weren't matched (not embedded yet), or are embedded whole.
  * - **Documents:** those in scope. A warning when a run couldn't score some
  *   (D63).
  * - **Something new or edited** takes the refresh icon, ahead of any warning.
@@ -125,6 +127,9 @@ export function matchTiles(input: {
   }
 
   const conceptWarnings: TileNote[] = []
+  // Only published concepts are evaluated (#289): say first what isn't.
+  const unevaluated = unevaluatedText(status.drafts)
+  if (unevaluated) conceptWarnings.push({title: UNEVALUATED_TITLE, text: unevaluated})
   if (counts.noDefinition > 0) {
     conceptWarnings.push({
       text: `${lacking(counts.noDefinition, counts.canTag, 'definition')} A short definition, the kind of thing it is and what sets it apart, improves its matches more than any setting.`,

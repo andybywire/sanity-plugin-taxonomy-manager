@@ -9,6 +9,7 @@ import type {DocumentChange, StagingAction} from './autoTag/stage'
 import type {DraftedEdit} from './autoTag/drafted'
 import type {ForwardScope, ForwardScores} from './autoTag/search'
 import type {ChunkScore} from './autoTag/shortlist'
+import type {ConceptDrafts} from './autoTag/published'
 import type {ConceptPlan} from './mutations'
 import type {ReleaseSummary} from './releases'
 import type {ConceptVersions} from './versionStatus'
@@ -99,6 +100,16 @@ export interface TaxonomyDataPort {
   useWriteRecords(): (mutations: readonly RecordMutation[]) => Promise<void>
   /** A scheme's concepts with their text, read once, as a run plans with them (`core/autoTag/runQueries`). */
   useReadSchemeConcepts(): (params: ReadSchemeConceptsParams) => Promise<RunConcept[]>
+  /**
+   * What a run doesn't evaluate as it stands (#289): the scheme's members with
+   * unpublished changes, those not published, and, in a release's view, those
+   * changed or added in it. Two one-shot reads under `raw`
+   * (`core/autoTag/published`).
+   */
+  useReadConceptDrafts(): (params: {
+    scheme: string
+    release: string | null
+  }) => Promise<ConceptDrafts>
   /** The documents in a run's scope, read once, with their fields, text and fingerprints. */
   useReadRunDocuments(): (params: ReadRunDocumentsParams) => Promise<RunDocument[]>
   /**
