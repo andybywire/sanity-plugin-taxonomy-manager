@@ -353,7 +353,7 @@ function useApplyConceptPlan(): (plan: ConceptPlan) => Promise<void> {
       // replays it: one array of actions, applied atomically, so a plan that
       // touches two documents can never half-land.
       await client.request({
-        uri: `/data/actions/${client.config().dataset}`,
+        url: `/data/actions/${client.config().dataset}`,
         method: 'POST',
         body: {actions: conceptPlanEdits(plan).map(toAction)},
       })
