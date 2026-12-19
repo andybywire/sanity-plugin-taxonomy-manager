@@ -45,7 +45,10 @@ AutoTag's results than any setting.
     reads `ready` while documents are still being embedded (D62), so it can't say when they are.
   - *Check it:* `sanity datasets embeddings status <dataset>` gives the status; the panel reads
     the projection itself, and its setup checklist ticks "Include the tagged types and concepts in
-    the embeddings projection" once the projection covers them (D74).
+    the embeddings projection" once the projection covers them (D74). No Studio reload is needed:
+    the panel reads the settings again when it opens and, while they stop a run, when you come
+    back to its browser tab (D75). A tick doesn't mean the documents are embedded yet: that's what
+    `--wait` is for.
   - *The same command enables embeddings in the first place;* `sanity datasets create <name>
     --embeddings --embeddings-projection '…'` does it when creating a dataset.
 

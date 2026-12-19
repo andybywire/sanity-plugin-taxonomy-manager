@@ -86,6 +86,7 @@ own section has been updated to match.*
 | D72. Two refinements from Andy's review (2026-12-18) | **The cost card holds its place, dimmed, while a plan is remade**; **2. Tune's intro and controls 32 apart, and the chart's plot 120 tall, so the controls and the chart share a laptop screen** |
 | D73. Published concepts only (2026-12-18) | **The published scheme's members, with their published text, whatever the panel's view**; **in a release's view too: its changes count once it's published**; **documents read as before**; **what's left out counted, in the Concepts tile and a confirmation before every run that leaves some, one dialog with a recalibration's** |
 | D74. The projection must name the tagged types and the concepts (2026-12-18) | **Measured on `dev`, 3 searches: its articles, left out of the projection, score 0 in both perspectives; the concepts score; the panel's `drafts` isn't the cause**; **a tagged type or the concepts left out stop a run, D19 superseded**; **a required setup line**; **the failure names the projection**; **the run holder keeps the last failure** |
+| D75. The setup re-check (2026-12-18) | **The settings and the coverage read with the rest of the status**: on open, after each run, on refresh; **again when the tab regains focus, while something the settings decide stops a run**; **one-shot port reads**; **the run holder keeps what it holds unless the answer differs**; **a changed projection plans again**; **no "Check again" link**; **this batch ends here** |
 
 ## Where things stand
 
@@ -3908,6 +3909,60 @@ when the panel goes away and comes back.
 **For Andy to do on `dev`:** add `_type == "article" => { title, shortDescription, body }` to its
 projection, then wait for the articles to be embedded (usually under a minute, but the status stays
 `ready` meanwhile, D62).
+
+### D75. The setup re-check (2026-12-18)
+
+**Found by Andy on `dev`:** after he added `article` to the projection with the CLI (D74), the
+panel kept showing the old setup, its projection line still to do, until he reloaded the Studio.
+The run holder read the embeddings settings once per Studio load (D25), the coverage was read once
+per projection, and nothing read either again: `useAutoTagStatus`'s `refresh()` had no caller.
+
+**Decided (Andy, 2026-12-18), as recommended:**
+
+1. **The settings and the coverage are read with the rest of the status:** when the panel opens,
+   after each run, and on refresh. Two ordinary requests, no search. Leaving the panel and coming
+   back is enough.
+2. **While something the embeddings settings decide stops a run, the status is read again when
+   the browser tab regains focus:** embeddings off, updating or in error, a tagged type or the
+   concepts left out of the projection, or settings or the concepts' coverage that couldn't be
+   read. Switch to a terminal, run the CLI, come back. Having no field to tag isn't among them:
+   that's a schema change, which Studio picks up itself. A browser event, not one of the
+   listeners D29 ruled out.
+3. **No "Check again" link.** Coming back to the tab covers the CLI. The one case it would add is
+   watching the panel while embeddings update.
+4. **This batch ends here (Andy):** one PR from `test/270-draft-staging` into
+   `feat/embeddings-tagging`, D53 through D75. C1 to C3 start the next.
+
+**The limit, said, not solved:** the status reads `ready` while documents are still being
+embedded (D62), so a re-read can tick the projection line before they're in the index. The
+best-practices notes' `--wait` covers it.
+
+**Built (#291):**
+
+- **Two one-shot port reads replace two hooks:** `useReadEmbeddingsSettings` and
+  `useReadTypeCoverage`, as the status's other reads are (D29). Neither throws: settings that
+  can't be read answer `null`, a coverage query that fails answers `unknown` for every type.
+- **The run holder reads the settings when the Studio loads, as before, and `recheckSettings`
+  reads them again,** holding the answer only if it differs (`sameEmbeddingsSettings`), so an
+  unchanged re-read re-renders and re-plans nothing. The status reads its settings through it,
+  so a run plans with what the panel shows.
+- **A changed projection plans again:** the panel's plan key carries the projection
+  (`useSchemeRun`'s `projection`), since a plan reads its documents through it (D61).
+- **`awaitsEmbeddingsSetup`** (`core/autoTag/readiness`) says when focus reads again.
+- **No layout shift:** a read in progress leaves the last status in view (D72).
+
+**Not handled:** a projection changed while a run searches. The holder won't prepare a scheme
+that's searching, and the panel counts the projection as planned with, so the run finishes
+on what it read, and its fingerprints follow the old projection. The next prepare, when the
+panel opens again, sees those documents as edited and advises a refresh.
+
+**Checked:** the gate, 103 files and 1,482 tests; the Studio builds. Tests through the fake, whose
+settings and coverage are read as they stand at each read: the settings and coverage read again
+each time the panel opens, through the new projection; again on focus while a tagged type is left
+out, and not once nothing the settings decide stops a run; the last status kept in view while a
+read waits; a changed projection planned again through it, and an unchanged re-read not. The run
+holder's tests now wait for its first settings read, which a one-shot read can't answer in the
+same tick. **Not checked:** the CLI round trip in a real Studio, Andy's to eyeball.
 
 ## 4. A short plan of pieces after the first
 

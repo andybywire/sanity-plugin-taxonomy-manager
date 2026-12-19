@@ -109,6 +109,9 @@ The severities are first guesses, for Andy to settle.
 ## Readiness: what stops a run
 
 Raised by `readinessReport` (`core/autoTag/readiness`) as `problems`. Any one stops a run.
+They're read with the panel's status: when it opens, after each run, and, while one of those the
+embeddings settings decide stands, whenever the browser tab regains focus (D75). So a message
+clears once the user fixes its cause with the CLI and comes back, with no Studio reload.
 
 ### `embeddings-off` · Error · Inline
 
