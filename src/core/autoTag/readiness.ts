@@ -41,6 +41,15 @@ export type EmbeddingsSettings = {
   status: 'ready' | 'updating' | 'error'
 }
 
+/** Whether two reads of the settings answered the same (#291). */
+export function sameEmbeddingsSettings(
+  a: EmbeddingsSettings | null,
+  b: EmbeddingsSettings | null,
+): boolean {
+  if (a === null || b === null) return a === b
+  return a.enabled === b.enabled && a.projection === b.projection && a.status === b.status
+}
+
 /**
  * How a type's documents are embedded: `projected` from the fields the
  * projection names, `unprojected` whole, as a type the projection leaves out
@@ -220,4 +229,33 @@ export function readinessReport(input: ReadinessInput): ReadinessReport {
   })
 
   return {canRun: problems.length === 0, problems, warnings, notProjected, types, concepts}
+}
+
+/** What the dataset's embeddings settings decide: reading them again may clear it (#291). */
+const SETUP_PROBLEMS: ReadonlySet<ReadinessProblem> = new Set([
+  'embeddings-off',
+  'embeddings-updating',
+  'embeddings-error',
+  'types-not-projected',
+  'concepts-not-projected',
+])
+const SETUP_WARNINGS: ReadonlySet<ReadinessWarning> = new Set([
+  'settings-unknown',
+  'concepts-coverage-unknown',
+])
+
+/**
+ * #### Awaits Embeddings Setup
+ * Whether something the dataset's embeddings settings decide stops a run, or
+ * they couldn't be read (#291): embeddings off, updating or in error, a tagged
+ * type or the concepts left out of the projection. The panel reads the
+ * settings again when the browser tab regains focus while it does, since
+ * they're changed outside Studio, with the CLI. Having no field to tag isn't
+ * among them: that's a schema change, which Studio picks up itself.
+ */
+export function awaitsEmbeddingsSetup(report: Pick<ReadinessReport, 'problems' | 'warnings'>) {
+  return (
+    report.problems.some((problem) => SETUP_PROBLEMS.has(problem)) ||
+    report.warnings.some((warning) => SETUP_WARNINGS.has(warning))
+  )
 }

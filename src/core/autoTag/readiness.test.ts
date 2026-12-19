@@ -2,8 +2,10 @@ import {describe, expect, it} from 'vitest'
 
 import type {SchemeField} from './fields'
 import {
+  awaitsEmbeddingsSetup,
   fieldWarnings,
   readinessReport,
+  sameEmbeddingsSettings,
   type Coverage,
   type EmbeddingsSettings,
   type ReadinessInput,
@@ -217,5 +219,57 @@ describe('fieldWarnings', () => {
     const region = field('article', {field: 'region', branchId: 'rrr'})
     expect(fieldWarnings(region, input({concepts}))).toEqual([])
     expect(fieldWarnings(field('article', {field: 'themes'}), input({concepts}))).toEqual([])
+  })
+})
+
+// #291: what the panel reads again when the tab regains focus.
+describe('awaitsEmbeddingsSetup', () => {
+  it('is false when nothing the embeddings settings decide stops a run', () => {
+    expect(awaitsEmbeddingsSetup(readinessReport(input()))).toBe(false)
+  })
+
+  it('is true while embeddings are off, updating or in error', () => {
+    for (const settings of [
+      {...ready, enabled: false},
+      {...ready, status: 'updating' as const},
+      {...ready, status: 'error' as const},
+    ]) {
+      expect(awaitsEmbeddingsSetup(readinessReport(input({settings})))).toBe(true)
+    }
+  })
+
+  it('is true while the projection leaves out a tagged type or the concepts', () => {
+    const typeLeftOut = new Map<string, Coverage>([
+      ['skosConcept', 'projected'],
+      ['article', 'unprojected'],
+    ])
+    const conceptsLeftOut = new Map<string, Coverage>([
+      ['skosConcept', 'unprojected'],
+      ['article', 'projected'],
+    ])
+    expect(awaitsEmbeddingsSetup(readinessReport(input({coverage: typeLeftOut})))).toBe(true)
+    expect(awaitsEmbeddingsSetup(readinessReport(input({coverage: conceptsLeftOut})))).toBe(true)
+  })
+
+  it("is true while the settings, or how the concepts are embedded, can't be read", () => {
+    expect(awaitsEmbeddingsSetup(readinessReport(input({settings: null})))).toBe(true)
+    const unknown = new Map<string, Coverage>([['article', 'projected']])
+    expect(awaitsEmbeddingsSetup(readinessReport(input({coverage: unknown})))).toBe(true)
+  })
+
+  // No field is a schema change, which Studio picks up itself: reading settings again won't help.
+  it('is false for a run stopped only by having no field to tag', () => {
+    expect(awaitsEmbeddingsSetup(readinessReport(input({fields: []})))).toBe(false)
+  })
+})
+
+describe('sameEmbeddingsSettings', () => {
+  it('compares what the settings say, not which read answered', () => {
+    expect(sameEmbeddingsSettings(ready, {...ready})).toBe(true)
+    expect(sameEmbeddingsSettings(ready, {...ready, projection: null})).toBe(false)
+    expect(sameEmbeddingsSettings(ready, {...ready, status: 'updating'})).toBe(false)
+    expect(sameEmbeddingsSettings(ready, {...ready, enabled: false})).toBe(false)
+    expect(sameEmbeddingsSettings(null, null)).toBe(true)
+    expect(sameEmbeddingsSettings(ready, null)).toBe(false)
   })
 })

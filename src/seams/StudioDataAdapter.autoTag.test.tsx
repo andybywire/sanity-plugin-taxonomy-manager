@@ -36,31 +36,35 @@ beforeEach(() => {
   mocks.workspace.releases = undefined
 })
 
+// #291: one-shot reads, so the panel can read them again without a Studio reload.
 describe('StudioDataAdapter — embeddings settings', () => {
-  it("reads the dataset's settings from the project API", async () => {
+  it("reads the dataset's settings from the project API, again at each call", async () => {
     mocks.client.request.mockResolvedValue({enabled: true, projection: PROJECTION, status: 'ready'})
-    const {result} = renderHook(() => studioDataAdapter.useEmbeddingsSettings())
+    const read = renderHook(() => studioDataAdapter.useReadEmbeddingsSettings()).result.current
 
-    expect(result.current.loading).toBe(true)
-    await waitFor(() => expect(result.current.loading).toBe(false))
+    await expect(read()).resolves.toEqual({enabled: true, projection: PROJECTION, status: 'ready'})
     expect(mocks.client.request).toHaveBeenCalledWith({
       uri: '/datasets/autotag/settings/embeddings',
     })
-    expect(result.current.settings).toEqual({
-      enabled: true,
-      projection: PROJECTION,
-      status: 'ready',
-    })
+
+    mocks.client.request.mockResolvedValue({enabled: true, projection: null, status: 'updating'})
+    await expect(read()).resolves.toEqual({enabled: true, projection: null, status: 'updating'})
+    expect(mocks.client.request).toHaveBeenCalledTimes(2)
   })
 
   // A role that may not read the project's settings gets a refusal. The panel
-  // warns and lets a run go on (D17), so the member answers, never throws.
-  it('answers unknown when the settings are refused', async () => {
+  // warns and lets a run go on (D17), so the read answers, never throws.
+  it('answers null when the settings are refused', async () => {
     mocks.client.request.mockRejectedValue(Object.assign(new Error('Forbidden'), {statusCode: 403}))
-    const {result} = renderHook(() => studioDataAdapter.useEmbeddingsSettings())
+    const read = renderHook(() => studioDataAdapter.useReadEmbeddingsSettings()).result.current
+    await expect(read()).resolves.toBeNull()
+  })
 
-    await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(result.current.settings).toBeNull()
+  it('hands out the same read on every render', () => {
+    const {result, rerender} = renderHook(() => studioDataAdapter.useReadEmbeddingsSettings())
+    const first = result.current
+    rerender()
+    expect(result.current).toBe(first)
   })
 })
 
@@ -101,46 +105,52 @@ describe('StudioDataAdapter — release support', () => {
 describe('StudioDataAdapter — type coverage', () => {
   it('tests every type in one query under raw, and classifies the answer', async () => {
     mocks.client.fetch.mockResolvedValue({t0: {title: 'A title'}, t1: {}})
-    const params = {types: ['article', 'skosConceptScheme'], projection: PROJECTION}
-    const {result} = renderHook(() => studioDataAdapter.useTypeCoverage(params))
+    const read = renderHook(() => studioDataAdapter.useReadTypeCoverage()).result.current
+    const answer = await read({types: ['article', 'skosConceptScheme'], projection: PROJECTION})
 
-    await waitFor(() => expect(result.current.loading).toBe(false))
     expect(mocks.client.fetch).toHaveBeenCalledTimes(1)
     const [query, queryParams, options] = mocks.client.fetch.mock.calls[0]
     expect(query).toContain(PROJECTION)
     expect(queryParams).toEqual({t0: 'article', t1: 'skosConceptScheme'})
     expect(options).toEqual({perspective: 'raw'})
-    expect(result.current.coverage).toEqual(
+    expect(answer.coverage).toEqual(
       new Map([
         ['article', 'projected'],
         ['skosConceptScheme', 'unprojected'],
       ]),
     )
     // #277: and the field names the projection output for each type it names.
-    expect(result.current.projectedFields).toEqual(new Map([['article', ['title']]]))
+    expect(answer.projectedFields).toEqual(new Map([['article', ['title']]]))
   })
 
-  it('asks nothing with no projection, since every document is embedded whole', () => {
-    const {result} = renderHook(() =>
-      studioDataAdapter.useTypeCoverage({types: ['article'], projection: null}),
-    )
-    expect(mocks.client.fetch).not.toHaveBeenCalled()
-    expect(result.current).toEqual({
+  // #291: read again at each call, so a projection changed with the CLI shows.
+  it('asks again at each call', async () => {
+    mocks.client.fetch.mockResolvedValue({t0: {}})
+    const read = renderHook(() => studioDataAdapter.useReadTypeCoverage()).result.current
+    const params = {types: ['article'], projection: PROJECTION}
+    expect((await read(params)).coverage.get('article')).toBe('unprojected')
+
+    mocks.client.fetch.mockResolvedValue({t0: {title: 'A title'}})
+    expect((await read(params)).coverage.get('article')).toBe('projected')
+    expect(mocks.client.fetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('asks nothing with no projection, since every document is embedded whole', async () => {
+    const read = renderHook(() => studioDataAdapter.useReadTypeCoverage()).result.current
+    await expect(read({types: ['article'], projection: null})).resolves.toEqual({
       coverage: new Map(),
       projectedFields: new Map(),
-      loading: false,
     })
+    expect(mocks.client.fetch).not.toHaveBeenCalled()
   })
 
   it('answers unknown for every type when the query fails', async () => {
     mocks.client.fetch.mockRejectedValue(new Error('Bad projection'))
-    const {result} = renderHook(() =>
-      studioDataAdapter.useTypeCoverage({types: ['article'], projection: PROJECTION}),
-    )
+    const read = renderHook(() => studioDataAdapter.useReadTypeCoverage()).result.current
+    const answer = await read({types: ['article'], projection: PROJECTION})
 
-    await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(result.current.coverage).toEqual(new Map([['article', 'unknown']]))
-    expect(result.current.projectedFields).toEqual(new Map())
+    expect(answer.coverage).toEqual(new Map([['article', 'unknown']]))
+    expect(answer.projectedFields).toEqual(new Map())
   })
 })
 

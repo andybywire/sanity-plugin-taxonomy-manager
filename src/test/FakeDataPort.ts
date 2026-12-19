@@ -19,7 +19,6 @@ import type {
   ChunkSearchParams,
   ConceptVersionsParams,
   CountDocumentsParams,
-  EmbeddingsSettingsResult,
   ReleaseSupportResult,
   GettingStartedResult,
   ForwardSearchParams,
@@ -35,7 +34,7 @@ import type {
   StageToReleaseParams,
   TaxonomyDataPort,
   TypeCoverageParams,
-  TypeCoverageResult,
+  TypeCoverage,
   WatchResult,
 } from '../core/ports'
 import type {ReleaseSummary} from '../core/releases'
@@ -63,8 +62,10 @@ export interface FakeDataPortConfig {
   /** The active releases. `undefined` stands for "not loaded yet". */
   releases?: ReleaseSummary[]
   /**
-   * The dataset's embeddings settings. `undefined` stands for "not loaded
-   * yet"; `null` for settings that couldn't be read.
+   * The dataset's embeddings settings, read as they stand at each read, so a
+   * test can change them between reads (#291). `undefined` stands for "not
+   * answered yet": a read that never settles. `null` for settings that
+   * couldn't be read.
    */
   embeddingsSettings?: EmbeddingsSettings | null
   /**
@@ -79,9 +80,9 @@ export interface FakeDataPortConfig {
    * sets its documents'; a discard or publish takes one away.
    */
   draftRevisions?: Record<string, string>
-  /** Each type's coverage. `undefined` stands for "not loaded yet". */
+  /** Each type's coverage, read as it stands at each read (#291). None known by default. */
   coverage?: Record<string, Coverage>
-  /** The fields the projection outputs, by type (#277). None by default, once coverage is set. */
+  /** The fields the projection outputs, by type (#277). None by default. */
   projectedFields?: Record<string, string[]>
   /**
    * What each concept's forward search answers, by concept id: its self-match
@@ -122,8 +123,10 @@ export interface FakeDataPort extends TaxonomyDataPort {
   lastUsageParams: ConceptUsageParams | null
   /** Params from the most recent `useSearchConcepts` call. */
   lastSearchParams: ConceptSearchParams | null
-  /** Params from the most recent `useTypeCoverage` call. */
-  lastCoverageParams: TypeCoverageParams | null
+  /** How many times the embeddings settings were read (#291). */
+  settingsReads: number
+  /** Every coverage read, in call order (#291). */
+  readonly coverageReads: TypeCoverageParams[]
   /** Every forward search, in call order: what a run would have spent. */
   readonly forwardSearches: ForwardSearchParams[]
   /** Every chunk search, in call order. */
@@ -178,10 +181,12 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     loading: config.loading ?? false,
     error: config.error ?? null,
   }
-  const settingsResult: EmbeddingsSettingsResult =
-    config.embeddingsSettings === undefined
-      ? {settings: null, loading: true}
-      : {settings: config.embeddingsSettings, loading: false}
+  // Read at each call, so a test can change the fixtures between reads (#291).
+  const readSettings = (): Promise<EmbeddingsSettings | null> => {
+    fake.settingsReads += 1
+    const settings = config.embeddingsSettings
+    return settings === undefined ? new Promise(() => {}) : Promise.resolve(settings)
+  }
   const releaseSupportResult: ReleaseSupportResult =
     config.releaseSupport === null
       ? {features: null, releasesEnabled: true, loading: true}
@@ -189,13 +194,13 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
           ...(config.releaseSupport ?? {features: ['contentReleases'], releasesEnabled: true}),
           loading: false,
         }
-  const coverageResult: TypeCoverageResult = config.coverage
-    ? {
-        coverage: new Map(Object.entries(config.coverage)),
-        projectedFields: new Map(Object.entries(config.projectedFields ?? {})),
-        loading: false,
-      }
-    : {coverage: null, projectedFields: null, loading: true}
+  const readCoverage = (params: TypeCoverageParams): Promise<TypeCoverage> => {
+    fake.coverageReads.push(params)
+    return Promise.resolve({
+      coverage: new Map(Object.entries(config.coverage ?? {})),
+      projectedFields: new Map(Object.entries(config.projectedFields ?? {})),
+    })
+  }
   const forward = (params: ForwardSearchParams): Promise<ForwardScores> => {
     fake.forwardSearches.push(params)
     const answer = config.forwardScores?.[params.concept]
@@ -323,7 +328,8 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     releasesWatched: 0,
     lastUsageParams: null,
     lastSearchParams: null,
-    lastCoverageParams: null,
+    settingsReads: 0,
+    coverageReads: [],
     forwardSearches: [],
     chunkSearches: [],
     recordWrites: [],
@@ -353,7 +359,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     },
     useSearchConcepts: () => search,
     useApplyConceptPlan: () => apply,
-    useEmbeddingsSettings: () => settingsResult,
+    useReadEmbeddingsSettings: () => readSettings,
     useReleaseSupport: () => releaseSupportResult,
     useGettingStarted: (): GettingStartedResult => {
       const [dismissed, setDismissed] = useState(gettingStarted.dismissed)
@@ -365,10 +371,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
         },
       }
     },
-    useTypeCoverage: (params: TypeCoverageParams) => {
-      fake.lastCoverageParams = params
-      return coverageResult
-    },
+    useReadTypeCoverage: () => readCoverage,
     useForwardSearch: () => forward,
     useChunkSearch: () => chunk,
     useReadRecords: () => readRecords,

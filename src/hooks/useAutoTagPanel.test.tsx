@@ -142,6 +142,47 @@ describe('useAutoTagPanel', () => {
     expect(fieldsOf(prepared[1])).toEqual(['article.themes', 'post.topics'])
   })
 
+  // #291: a plan reads its documents through the projection, so a changed one plans again.
+  it('prepares again, through the new projection, when a re-read finds it changed', async () => {
+    const fixtures = config({
+      embeddingsSettings: {enabled: true, projection: '{ title }', status: 'ready'},
+      coverage: {article: 'unprojected', post: 'projected', skosConcept: 'projected'},
+    })
+    const fake = createFakeDataPort(fixtures)
+    const {port, prepared} = counting(fake)
+    render(port)
+    await waitFor(() => expect(prepared).toHaveLength(1))
+    expect(prepared[0].projection).toBe('{ title }')
+
+    fixtures.embeddingsSettings = {enabled: true, projection: '{ title, body }', status: 'ready'}
+    fixtures.coverage = {article: 'projected', post: 'projected', skosConcept: 'projected'}
+    act(() => {
+      window.dispatchEvent(new Event('focus'))
+    })
+    await waitFor(() => expect(prepared).toHaveLength(2))
+    expect(prepared[1].projection).toBe('{ title, body }')
+  })
+
+  it("doesn't prepare again when a re-read finds the settings unchanged", async () => {
+    const fake = createFakeDataPort(
+      config({
+        embeddingsSettings: {enabled: true, projection: '{ title }', status: 'ready'},
+        coverage: {article: 'unprojected', post: 'projected', skosConcept: 'projected'},
+      }),
+    )
+    const {port, prepared} = counting(fake)
+    render(port)
+    await waitFor(() => expect(prepared).toHaveLength(1))
+    const reads = fake.settingsReads
+
+    act(() => {
+      window.dispatchEvent(new Event('focus'))
+    })
+    await waitFor(() => expect(fake.settingsReads).toBeGreaterThan(reads))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(prepared).toHaveLength(1)
+  })
+
   it('offers no reset to the most recent run, since every run covers every field', async () => {
     const {port, prepared} = counting(createFakeDataPort(config()))
     const {result} = render(port)

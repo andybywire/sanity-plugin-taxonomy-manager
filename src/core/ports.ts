@@ -59,11 +59,13 @@ export interface TaxonomyDataPort {
   /** One-shot search for concepts outside a scheme, for the insert picker. */
   useSearchConcepts(): (params: ConceptSearchParams) => Promise<ConceptSearchResult[]>
   /**
-   * The dataset's embeddings settings, read once: what Auto Tag's readiness
-   * check starts from (`core/autoTag/readiness`). `null` when they can't be
-   * read, for a role that may not read the project's settings (D17).
+   * The dataset's embeddings settings, read at each call with one ordinary
+   * request: what Auto Tag's readiness check starts from
+   * (`core/autoTag/readiness`). Read again with the panel's status (#291),
+   * since they're changed outside Studio. Never throws: `null` when they
+   * can't be read, for a role that may not read the project's settings (D17).
    */
-  useEmbeddingsSettings(): EmbeddingsSettingsResult
+  useReadEmbeddingsSettings(): () => Promise<EmbeddingsSettings | null>
   /**
    * Whether the project and workspace allow releases, read once: the
    * project's `/features` list and the workspace's `releases` option (#270).
@@ -80,10 +82,11 @@ export interface TaxonomyDataPort {
   useGettingStarted(): GettingStartedResult
   /**
    * Which of the given document types the embeddings projection names, and
-   * the fields it outputs for each, read once, with one ordinary query and no
-   * semantic search (`core/autoTag/coverage`).
+   * the fields it outputs for each, read at each call with one ordinary query
+   * and no semantic search (`core/autoTag/coverage`). Never throws: a query
+   * that fails answers `unknown` for every type.
    */
-  useTypeCoverage(params: TypeCoverageParams): TypeCoverageResult
+  useReadTypeCoverage(): (params: TypeCoverageParams) => Promise<TypeCoverage>
   /**
    * One concept's forward search (`core/autoTag/search`): its text against the
    * scope and its own document. **One billed read per call.**
@@ -272,13 +275,6 @@ export type ReleaseSupportResult = ReleaseSupport & {loading: boolean}
 /** What {@link TaxonomyDataPort.useGettingStarted} answers. */
 export type GettingStartedResult = {dismissed: boolean; dismiss: () => void}
 
-/** What {@link TaxonomyDataPort.useEmbeddingsSettings} answers. */
-export type EmbeddingsSettingsResult = {
-  /** `null` while loading, and when the settings couldn't be read. */
-  settings: EmbeddingsSettings | null
-  loading: boolean
-}
-
 /** Which types to test, against which projection. */
 export type TypeCoverageParams = {
   /** Document type names, `skosConcept` included when the concepts are to be tested. */
@@ -290,17 +286,16 @@ export type TypeCoverageParams = {
   projection: string | null
 }
 
-/** What {@link TaxonomyDataPort.useTypeCoverage} answers. */
-export type TypeCoverageResult = {
-  /** By type; `null` while loading. A query that fails answers `unknown` for every type. */
-  coverage: ReadonlyMap<string, Coverage> | null
+/** What {@link TaxonomyDataPort.useReadTypeCoverage} answers. */
+export type TypeCoverage = {
+  /** By type. A query that fails answers `unknown` for every type. */
+  coverage: ReadonlyMap<string, Coverage>
   /**
    * The names of the fields the projection outputs, for each type it names,
-   * from the same samples (#277, `projectedFieldsFromResult`); `null` while
-   * loading. Empty with no projection, or when the query fails.
+   * from the same samples (#277, `projectedFieldsFromResult`). Empty with no
+   * projection, or when the query fails.
    */
-  projectedFields: ReadonlyMap<string, readonly string[]> | null
-  loading: boolean
+  projectedFields: ReadonlyMap<string, readonly string[]>
 }
 
 /** One concept's forward search. */

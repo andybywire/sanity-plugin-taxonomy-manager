@@ -12,7 +12,7 @@ import {
 
 import {mergeRules, type AutoTagConfig} from '../core/autoTag/config'
 import {driveRun, type DriveProgress} from '../core/autoTag/drive'
-import type {EmbeddingsSettings} from '../core/autoTag/readiness'
+import {sameEmbeddingsSettings, type EmbeddingsSettings} from '../core/autoTag/readiness'
 import {draftedEntries, mergeDrafted, publishSteps, undoSteps} from '../core/autoTag/drafted'
 import {draftsWaiting, nextRound, stillDrafted} from '../core/autoTag/rounds'
 import {heldFloors, heldMatching, heldModelShift, recordedDrafts} from '../core/autoTag/records'
@@ -213,11 +213,18 @@ export type SchemeRunHolder = {
   /** Auto Tag's resolved option: the project's rules and the search cap. */
   autoTag: AutoTagConfig
   /**
-   * The dataset's embeddings settings, read once when the Studio loads and
-   * shared, so the panel doesn't ask again. `null` when they can't be read.
+   * The dataset's embeddings settings, read when the Studio loads and shared,
+   * and replaced by {@link SchemeRunHolder.recheckSettings} only when they
+   * differ. `null` when they can't be read.
    */
   settings: EmbeddingsSettings | null
   settingsLoading: boolean
+  /**
+   * Read the settings again (#291), as the panel's status does: they're changed
+   * outside Studio, with the CLI. Answers what it read, and holds it if it
+   * differs, so a changed projection plans again. Never throws.
+   */
+  recheckSettings: () => Promise<EmbeddingsSettings | null>
   /**
    * Where runs are staged (#270): a release where the project has Content
    * Releases and the workspace allows them, drafts otherwise. `null` while
@@ -342,7 +349,40 @@ export function SchemeRunProvider({
 }) {
   const port = useTaxonomyDataPort()
   const toast = useToast()
-  const {settings, loading} = port.useEmbeddingsSettings()
+  // The embeddings settings, read when the Studio loads, and again with the panel's status
+  // (#291): they're changed outside Studio, with the CLI. A read that answers the same keeps
+  // what's held, so nothing re-renders or plans again for it.
+  const readSettings = port.useReadEmbeddingsSettings()
+  const [heldSettings, setHeldSettings] = useState<{
+    read: typeof readSettings
+    settings: EmbeddingsSettings | null
+  } | null>(null)
+  const keepSettings = useCallback(
+    (read: typeof readSettings, next: EmbeddingsSettings | null) =>
+      setHeldSettings((held) =>
+        held?.read === read && sameEmbeddingsSettings(held.settings, next)
+          ? held
+          : {read, settings: next},
+      ),
+    [],
+  )
+  useEffect(() => {
+    let cancelled = false
+    void readSettings().then((next) => {
+      if (!cancelled) keepSettings(readSettings, next)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [readSettings, keepSettings])
+  const recheckSettings = useCallback(async () => {
+    const next = await readSettings()
+    keepSettings(readSettings, next)
+    return next
+  }, [readSettings, keepSettings])
+  // A held answer from another dataset's read isn't this one's.
+  const loading = heldSettings === null || heldSettings.read !== readSettings
+  const settings = loading ? null : heldSettings.settings
   const releaseSupport = port.useReleaseSupport()
   const staging = releaseSupport.loading ? null : stagingTarget(releaseSupport)
   const readSchemeConcepts = port.useReadSchemeConcepts()
@@ -1107,6 +1147,7 @@ export function SchemeRunProvider({
       autoTag,
       settings,
       settingsLoading: loading,
+      recheckSettings,
       staging,
       canPrepare,
       prepare,
@@ -1125,6 +1166,7 @@ export function SchemeRunProvider({
       autoTag,
       settings,
       loading,
+      recheckSettings,
       staging,
       canPrepare,
       prepare,

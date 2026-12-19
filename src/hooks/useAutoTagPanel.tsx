@@ -122,7 +122,8 @@ export function useAutoTagPanel({
     lastStop.current = stopped
     setStops((n) => n + 1)
   }, [stopped])
-  const key = JSON.stringify([specs.map(fieldId), recalibrate, stops])
+  // A changed projection plans again (#291): the plan read its documents through the old one.
+  const key = JSON.stringify([specs.map(fieldId), recalibrate, stops, run.projection])
   // The last run that failed after searching, in view until the next starts (#287): the run
   // holder keeps it, so it survives leaving the panel (#290).
   const {lastFailure} = run

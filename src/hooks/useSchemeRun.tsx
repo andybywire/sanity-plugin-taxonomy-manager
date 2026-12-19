@@ -84,6 +84,7 @@ export function useSchemeRun({
     undoDrafts,
     publishDrafts,
     failures,
+    settings,
   } = holder
   const held = runs.get(scheme)
   const busy = spending !== null && spending !== scheme ? {scheme: spending} : null
@@ -107,6 +108,11 @@ export function useSchemeRun({
     state: held?.state ?? IDLE,
     /** The last run that failed after searching, until the next starts (#290). */
     lastFailure: failures.get(scheme) ?? null,
+    /**
+     * The projection a plan reads its documents through (#291): when a re-read
+     * changes it, the plan held was read through another.
+     */
+    projection: settings?.projection ?? null,
     busy,
     staging,
     canPrepare: canPrepare && !own,

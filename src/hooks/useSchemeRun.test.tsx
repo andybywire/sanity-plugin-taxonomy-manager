@@ -159,14 +159,22 @@ function Studio({
   )
 }
 
-function renderRun(port: TaxonomyDataPort, autoTag: AutoTagConfig = AUTO_TAG) {
-  return renderHook(() => useSchemeRun({scheme: 'scheme', perspective: undefined}), {
+/**
+ * Let the holder's first read of the embeddings settings answer (#291): a
+ * one-shot read, so a run can't be prepared in the same tick as the render.
+ */
+const settled = () => act(() => Promise.resolve())
+
+async function renderRun(port: TaxonomyDataPort, autoTag: AutoTagConfig = AUTO_TAG) {
+  const view = renderHook(() => useSchemeRun({scheme: 'scheme', perspective: undefined}), {
     wrapper: ({children}: {children: ReactNode}) => (
       <Studio port={port} autoTag={autoTag}>
         {children}
       </Studio>
     ),
   })
+  await settled()
+  return view
 }
 
 /** A panel for one scheme that can come and go, and what it last read. */
@@ -204,18 +212,18 @@ function gated(port: ReturnType<typeof createFakeDataPort>) {
 }
 
 describe('useSchemeRun', () => {
-  it('can prepare once Auto Tag is on and the settings have loaded', () => {
-    expect(renderRun(createFakeDataPort(corpus())).result.current.canPrepare).toBe(true)
+  it('can prepare once Auto Tag is on and the settings have loaded', async () => {
+    expect((await renderRun(createFakeDataPort(corpus()))).result.current.canPrepare).toBe(true)
     const loading = createFakeDataPort(corpus({embeddingsSettings: undefined}))
-    expect(renderRun(loading).result.current.canPrepare).toBe(false)
+    expect((await renderRun(loading)).result.current.canPrepare).toBe(false)
     expect(
-      renderRun(createFakeDataPort(corpus()), {enabled: false}).result.current.canPrepare,
+      (await renderRun(createFakeDataPort(corpus()), {enabled: false})).result.current.canPrepare,
     ).toBe(false)
   })
 
   it('prepares for free: reads the inputs with the projection, and plans a first run as a full pass', async () => {
     const port = createFakeDataPort(corpus())
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
     expect(port.lastRunDocumentsParams).toEqual({
       specs,
@@ -232,7 +240,7 @@ describe('useSchemeRun', () => {
 
   it('refuses a run over the cap, and starting it sends nothing', async () => {
     const port = createFakeDataPort(corpus())
-    const {result} = renderRun(port, {...AUTO_TAG, searchCap: 2})
+    const {result} = await renderRun(port, {...AUTO_TAG, searchCap: 2})
     await act(() => result.current.prepare(choices))
     expect(result.current.state).toMatchObject({status: 'refused', cap: 2, plan: {estimate: 3}})
     await act(() => result.current.start())
@@ -242,7 +250,7 @@ describe('useSchemeRun', () => {
 
   it('runs a full pass, then writes the records and the calibration', async () => {
     const port = createFakeDataPort(corpus())
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
     await act(() => result.current.start())
     expect(port.forwardSearches.map((s) => [s.concept, s.scope, s.perspective])).toEqual([
@@ -272,13 +280,13 @@ describe('useSchemeRun', () => {
   })
 
   // #270: a release where the project has Content Releases, drafts otherwise.
-  it('says where it stages: a release where releases are available, drafts otherwise', () => {
-    const at = (releaseSupport: FakeDataPortConfig['releaseSupport']) =>
-      renderRun(createFakeDataPort(corpus({releaseSupport}))).result.current.staging
-    expect(at({features: ['contentReleases'], releasesEnabled: true})).toBe('release')
-    expect(at({features: ['singleDocRelease'], releasesEnabled: true})).toBe('drafts')
-    expect(at({features: ['contentReleases'], releasesEnabled: false})).toBe('drafts')
-    expect(at(null)).toBeNull()
+  it('says where it stages: a release where releases are available, drafts otherwise', async () => {
+    const at = async (releaseSupport: FakeDataPortConfig['releaseSupport']) =>
+      (await renderRun(createFakeDataPort(corpus({releaseSupport})))).result.current.staging
+    expect(await at({features: ['contentReleases'], releasesEnabled: true})).toBe('release')
+    expect(await at({features: ['singleDocRelease'], releasesEnabled: true})).toBe('drafts')
+    expect(await at({features: ['contentReleases'], releasesEnabled: false})).toBe('drafts')
+    expect(await at(null)).toBeNull()
   })
 
   // #267, D12, D46: the panel opens on the settings last staged under; their thresholds are held.
@@ -291,7 +299,7 @@ describe('useSchemeRun', () => {
       at: 't0',
     }
     const port = createFakeDataPort(corpus({records: {...held, schemes: [{...scheme, matching}]}}))
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
     const {state} = result.current
     if (state.status !== 'done') throw new Error(state.status)
@@ -314,7 +322,7 @@ describe('useSchemeRun', () => {
     const [scheme] = held.schemes ?? []
     const floors = {strong: 0.8, good: 0.7, at: 't0'}
     const port = createFakeDataPort(corpus({records: {...held, schemes: [{...scheme, floors}]}}))
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
     const {state} = result.current
     if (state.status !== 'done') throw new Error(state.status)
@@ -336,7 +344,7 @@ describe('useSchemeRun', () => {
         return Promise.reject(error)
       },
     }
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
     await act(() => result.current.start())
     expect(sent).toHaveLength(1)
@@ -346,7 +354,7 @@ describe('useSchemeRun', () => {
 
   it('writes the run as the most recent, with its records: when, what it spent, and its fields', async () => {
     const port = createFakeDataPort(corpus())
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
     await act(() => result.current.start())
     expect(port.recordWrites).toHaveLength(2)
@@ -374,7 +382,7 @@ describe('useSchemeRun', () => {
         },
       }),
     )
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
     await act(() => result.current.start())
     expect(port.forwardSearches).toHaveLength(3)
@@ -405,7 +413,7 @@ describe('useSchemeRun', () => {
   // D30, D33: a plan that costs nothing is rebuilt from stored scores without a click.
   it('finishes a plan that costs nothing when it is prepared: nothing searched, written or announced', async () => {
     const port = createFakeDataPort(corpus({records: current()}))
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
     expect(port.forwardSearches).toEqual([])
     expect(port.recordWrites).toEqual([])
@@ -425,7 +433,7 @@ describe('useSchemeRun', () => {
   it('reports progress, one search at a time', async () => {
     const fake = createFakeDataPort(corpus())
     const {port, release, waiting} = gated(fake)
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
     let run!: Promise<void>
     act(() => {
@@ -458,7 +466,7 @@ describe('useSchemeRun', () => {
   it('cancels between searches, and with no round finished writes nothing, saying what it spent', async () => {
     const fake = createFakeDataPort(corpus())
     const {port, release, waiting} = gated(fake)
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
     let run!: Promise<void>
     act(() => {
@@ -486,7 +494,7 @@ describe('useSchemeRun', () => {
         return calls === 2 ? Promise.reject(error) : fake.useForwardSearch()(params)
       },
     }
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
     await act(() => result.current.start())
     expect(fake.recordWrites).toEqual([])
@@ -497,7 +505,7 @@ describe('useSchemeRun', () => {
     const fake = createFakeDataPort(corpus())
     const error = new Error('permission denied')
     const port: TaxonomyDataPort = {...fake, useWriteRecords: () => () => Promise.reject(error)}
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
     await act(() => result.current.start())
     expect(result.current.state).toMatchObject({status: 'done', spent: 3, recordsError: error})
@@ -510,7 +518,7 @@ describe('useSchemeRun', () => {
       ...fake,
       useReadRunDocuments: () => () => Promise.reject(error),
     }
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
     expect(result.current.state).toEqual({status: 'failed', spent: 0, error, saved: 0})
   })
@@ -574,7 +582,7 @@ describe('saving as a run goes', () => {
 
   it('saves its finished rounds every ~200 searches, with the run as the most recent', async () => {
     const {port, writes, store} = storing()
-    const {result} = renderRun(port, autoTag)
+    const {result} = await renderRun(port, autoTag)
     await act(() => result.current.prepare(choices))
     expect(result.current.state).toMatchObject({status: 'ready', plan: {estimate: 400}})
     await act(() => result.current.start())
@@ -597,6 +605,7 @@ describe('saving as a run goes', () => {
         <p.Panel />
       </Studio>,
     )
+    await settled()
     await act(() => p.read().prepare(choices))
     // Canceled 50 searches into the fourth round: rounds 1 and 2 were saved as it went, round 3
     // as it stopped.
@@ -626,7 +635,7 @@ describe('saving as a run goes', () => {
     const {port, writes, store} = storing({
       failWrite: (write) => write === 2,
     })
-    const {result} = renderRun(port, autoTag)
+    const {result} = await renderRun(port, autoTag)
     await act(() => result.current.prepare(choices))
     await act(() => result.current.start())
     // The store refuses a _key held twice, so a re-sent document that wasn't unset would fail.
@@ -678,6 +687,7 @@ describe('saving as a run goes', () => {
         <p.Panel />
       </Studio>,
     )
+    await settled()
     await act(() => p.read().prepare(choices))
     await act(() => p.read().start())
     expect(p.read().state).toMatchObject({status: 'done', spent: 500, saved: 400})
@@ -706,6 +716,7 @@ describe('a run held above the panel (D25)', () => {
         <p.Panel />
       </Studio>,
     )
+    await settled()
     await act(() => p.read().prepare(choices))
     let run!: Promise<void>
     act(() => {
@@ -744,6 +755,7 @@ describe('a run held above the panel (D25)', () => {
         <places.Panel />
       </Studio>,
     )
+    await settled()
     await act(() => subjects.read().prepare(choices))
     let run!: Promise<void>
     act(() => {
@@ -784,6 +796,7 @@ describe('a run held above the panel (D25)', () => {
         <p.Panel />
       </Studio>,
     )
+    await settled()
     await act(() => p.read().prepare(choices))
     let run!: Promise<void>
     act(() => {
@@ -820,7 +833,7 @@ describe('a run held above the panel (D25)', () => {
         })
       },
     }
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     let first!: Promise<void>
     act(() => {
       // Recalibrating: it would plan a full pass.
@@ -845,6 +858,7 @@ describe('a run held above the panel (D25)', () => {
         <places.Panel />
       </Studio>,
     )
+    await settled()
     await act(() => subjects.read().prepare(choices))
     await act(() => subjects.read().start())
     const finished = subjects.read().state
@@ -863,6 +877,7 @@ describe('a run held above the panel (D25)', () => {
         <p.Panel />
       </Studio>,
     )
+    await settled()
     await act(() => p.read().prepare(choices))
     expect(unloadIsBlocked()).toBe(false)
     let run!: Promise<void>
@@ -889,6 +904,7 @@ describe('a run held above the panel (D25)', () => {
         <p.Panel />
       </Studio>,
     )
+    await settled()
     await act(() => p.read().prepare(choices))
     await act(() => p.read().start())
     const toast = (await screen.findByText('3 searches spent.')).closest('[data-ui="Toast"]')
@@ -904,6 +920,7 @@ describe('a run held above the panel (D25)', () => {
         <p.Panel />
       </Studio>,
     )
+    await settled()
     await act(() => p.read().prepare(choices))
     let run!: Promise<void>
     act(() => {
@@ -928,6 +945,7 @@ describe('a run held above the panel (D25)', () => {
         <p.Panel />
       </Studio>,
     )
+    await settled()
     await act(() => p.read().prepare(choices))
     let run!: Promise<void>
     act(() => {
@@ -957,6 +975,7 @@ async function finishedRun(port: TaxonomyDataPort) {
       <p.Panel />
     </Studio>,
   )
+  await settled()
   await act(() => p.read().prepare(choices))
   await act(() => p.read().start())
   const {state} = p.read()
@@ -1086,6 +1105,7 @@ describe('applying a run (D7, D27, D30)', () => {
         <p.Panel />
       </Studio>,
     )
+    await settled()
     await act(() => p.read().prepare({specs: [...specs, primary], recalibrate: false}))
     await act(() => p.read().start())
     await act(() =>
@@ -1449,6 +1469,7 @@ describe('applying a run (D7, D27, D30)', () => {
         <other.Panel />
       </Studio>,
     )
+    await settled()
     await act(() => p.read().prepare(choices))
     await act(() => p.read().start())
     let applying!: Promise<void>
@@ -1551,6 +1572,7 @@ describe('applying a run (D7, D27, D30)', () => {
         <p.Panel />
       </Studio>,
     )
+    await settled()
     await act(() => p.read().prepare(choices))
     await act(() => p.read().apply({...DEFAULTS, release: {title: 'Auto Tag: Subjects'}}))
     expect(fake.stagings).toEqual([])
@@ -1566,19 +1588,20 @@ describe('clearing the staged release (D36)', () => {
         rOpen: {name: 'rOpen', state, title: 'Auto Tag: Subjects', releaseType: 'undecided'},
       },
     })
-  const mounted = (port: TaxonomyDataPort) => {
+  const mounted = async (port: TaxonomyDataPort) => {
     const p = panel('scheme')
     render(
       <Studio port={port}>
         <p.Panel />
       </Studio>,
     )
+    await settled()
     return p
   }
 
   it('archives and deletes the open release, then clears the record, and says so', async () => {
     const fake = createFakeDataPort(recorded('active'))
-    const p = mounted(fake)
+    const p = await mounted(fake)
     await act(() => p.read().clear())
 
     expect(fake.clears).toEqual(['rOpen'])
@@ -1589,7 +1612,7 @@ describe('clearing the staged release (D36)', () => {
   // A scheduled release has to be unscheduled before it can be archived.
   it("won't clear a release that isn't active, and says why", async () => {
     const fake = createFakeDataPort(recorded('scheduled'))
-    const p = mounted(fake)
+    const p = await mounted(fake)
     await act(() => p.read().clear())
 
     expect(fake.clears).toEqual([])
@@ -1604,7 +1627,7 @@ describe('clearing the staged release (D36)', () => {
       ...fake,
       useClearRelease: () => () => Promise.resolve({archived: true, deleted: false, error}),
     }
-    const p = mounted(port)
+    const p = await mounted(port)
     await act(() => p.read().clear())
 
     expect(fake.recordWrites).toEqual([])
@@ -1616,7 +1639,7 @@ describe('clearing the staged release (D36)', () => {
 
   it('does nothing when no open release is recorded', async () => {
     const fake = createFakeDataPort(corpus())
-    const p = mounted(fake)
+    const p = await mounted(fake)
     await act(() => p.read().clear())
     expect(fake.clears).toEqual([])
     expect(fake.recordWrites).toEqual([])

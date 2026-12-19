@@ -22,7 +22,6 @@ import type {
   WatchResult,
   AutoTagRecords,
   ChunkSearchParams,
-  EmbeddingsSettingsResult,
   ForwardSearchParams,
   ReleaseSupportResult,
   GettingStartedResult,
@@ -37,7 +36,7 @@ import type {
   StageToDraftsResult,
   StageToReleaseParams,
   TypeCoverageParams,
-  TypeCoverageResult,
+  TypeCoverage,
 } from '../core/ports'
 import {documentCountsFrom, documentCountsQuery} from '../core/autoTag/counts'
 import {
@@ -451,37 +450,24 @@ function useApplyConceptPlan(): (plan: ConceptPlan) => Promise<void> {
 }
 
 /**
- * The dataset's embeddings settings, from the project API, read once per
- * dataset. Measured 2026-12-07: `/datasets/<name>/settings/embeddings` on the
+ * The dataset's embeddings settings, from the project API, at each call (#291).
+ * Measured 2026-12-07: `/datasets/<name>/settings/embeddings` on the
  * project host answers `{enabled, projection, status}` at this API version.
  * `@sanity/client` 8.10 wraps it as `datasets.getEmbeddingsSettings()`, but
  * older clients in the plugin's peer range don't, so it is called directly. A
  * refusal, for a role that may not read the project's settings, answers
  * `null`: the panel warns and lets a run go on (D17).
  */
-function useEmbeddingsSettings(): EmbeddingsSettingsResult {
+function useReadEmbeddingsSettings(): () => Promise<EmbeddingsSettings | null> {
   const client = useClient({apiVersion: MUTATION_API_VERSION})
-  const dataset = client.config().dataset
-  const [answer, setAnswer] = useState<{
-    dataset: string | undefined
-    settings: EmbeddingsSettings | null
-  } | null>(null)
-  useEffect(() => {
-    let cancelled = false
-    client
-      .request({uri: `/datasets/${dataset}/settings/embeddings`})
-      .then((raw: unknown) => {
-        if (!cancelled) setAnswer({dataset, settings: parseEmbeddingsSettings(raw)})
-      })
-      .catch(() => {
-        if (!cancelled) setAnswer({dataset, settings: null})
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [client, dataset])
-  const current = answer?.dataset === dataset ? answer : null
-  return {settings: current?.settings ?? null, loading: current === null}
+  return useCallback(
+    () =>
+      client.request({uri: `/datasets/${client.config().dataset}/settings/embeddings`}).then(
+        (raw: unknown) => parseEmbeddingsSettings(raw),
+        () => null,
+      ),
+    [client],
+  )
 }
 
 /** The browser's value for a dismissed Getting Started card. */
@@ -561,64 +547,33 @@ const NO_PROJECTED_FIELDS: ReadonlyMap<string, readonly string[]> = new Map()
  * that isn't an object projection, or a query that fails, answers `unknown`
  * for every type rather than guess.
  */
-function useTypeCoverage(params: TypeCoverageParams): TypeCoverageResult {
+function useReadTypeCoverage(): (params: TypeCoverageParams) => Promise<TypeCoverage> {
   const client = useClient({apiVersion: MUTATION_API_VERSION})
-  const {types, projection} = params
-  const key = projection === null || types.length === 0 ? null : JSON.stringify([types, projection])
-  const built = useMemo(() => {
-    if (key === null) return null
-    const [keyTypes, keyProjection] = JSON.parse(key) as [string[], string]
-    try {
-      return {types: keyTypes, ...coverageQuery(keyTypes, keyProjection)}
-    } catch {
-      return {types: keyTypes, query: null, params: {}}
-    }
-  }, [key])
-  const [answer, setAnswer] = useState<{
-    key: string
-    coverage: ReadonlyMap<string, Coverage>
-    projectedFields: ReadonlyMap<string, readonly string[]>
-  } | null>(null)
-  useEffect(() => {
-    if (key === null || !built?.query) return undefined
-    let cancelled = false
-    client
-      .fetch<Record<string, unknown>>(built.query, built.params, {perspective: 'raw'})
-      .then((result) => {
-        if (cancelled) return
-        setAnswer({
-          key,
-          coverage: coverageFromResult(built.types, result),
-          projectedFields: projectedFieldsFromResult(built.types, result),
-        })
-      })
-      .catch(() => {
-        if (cancelled) return
-        setAnswer({
-          key,
-          coverage: coverageFromResult(built.types, null),
-          projectedFields: new Map(),
-        })
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [client, key, built])
-  return useMemo(() => {
-    if (key === null || !built) {
-      return {coverage: NO_COVERAGE, projectedFields: NO_PROJECTED_FIELDS, loading: false}
-    }
-    if (!built.query) {
-      return {
-        coverage: coverageFromResult(built.types, null),
-        projectedFields: NO_PROJECTED_FIELDS,
-        loading: false,
+  return useCallback(
+    async ({types, projection}: TypeCoverageParams): Promise<TypeCoverage> => {
+      if (projection === null || types.length === 0) {
+        return {coverage: NO_COVERAGE, projectedFields: NO_PROJECTED_FIELDS}
       }
-    }
-    return answer?.key === key
-      ? {coverage: answer.coverage, projectedFields: answer.projectedFields, loading: false}
-      : {coverage: null, projectedFields: null, loading: true}
-  }, [key, built, answer])
+      let built: ReturnType<typeof coverageQuery>
+      try {
+        built = coverageQuery(types, projection)
+      } catch {
+        return {coverage: coverageFromResult(types, null), projectedFields: NO_PROJECTED_FIELDS}
+      }
+      try {
+        const result = await client.fetch<Record<string, unknown>>(built.query, built.params, {
+          perspective: 'raw',
+        })
+        return {
+          coverage: coverageFromResult(types, result),
+          projectedFields: projectedFieldsFromResult(types, result),
+        }
+      } catch {
+        return {coverage: coverageFromResult(types, null), projectedFields: NO_PROJECTED_FIELDS}
+      }
+    },
+    [client],
+  )
 }
 
 /**
@@ -1076,10 +1031,10 @@ export const studioDataAdapter: TaxonomyDataPort = {
   useWatchReleases,
   useWatchConceptUsage,
   useApplyConceptPlan,
-  useEmbeddingsSettings,
+  useReadEmbeddingsSettings,
   useReleaseSupport,
   useGettingStarted,
-  useTypeCoverage,
+  useReadTypeCoverage,
   useForwardSearch,
   useChunkSearch,
   useReadRecords,
