@@ -48,6 +48,7 @@ import {
   emptyConceptRecord,
   heldFloors,
   heldMatching,
+  heldModelShift,
   recordId,
   retainScores,
   withScores,
@@ -344,9 +345,9 @@ async function checkAgainstEvidence() {
   )
   const schemeRecord = await client.fetch<Pick<
     SchemeRecord,
-    'calibration' | 'floors' | 'matching'
+    'calibration' | 'floors' | 'matching' | 'modelShift'
   > | null>(
-    `*[_id == $id][0]{calibration, floors, matching}`,
+    `*[_id == $id][0]{calibration, floors, matching, modelShift}`,
     {id: recordId(scheme._id)},
     {perspective: 'raw'},
   )
@@ -358,6 +359,7 @@ async function checkAgainstEvidence() {
     calibration: schemeRecord?.calibration ?? null,
     floors: heldFloors(schemeRecord),
     held: heldMatching(schemeRecord),
+    modelShift: heldModelShift(schemeRecord),
     rules,
     recalibrate: false,
     cap: DEFAULT_SEARCH_CAP,

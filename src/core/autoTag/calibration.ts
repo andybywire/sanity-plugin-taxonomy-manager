@@ -24,6 +24,7 @@
 
 import type {ScoreMatrix} from './matrix'
 import {anchored} from './scale'
+import {isScored} from './search'
 import type {SelectionRules} from './selection'
 
 /** Fewer documents than this and a calibration is flagged thin (D14). */
@@ -66,19 +67,23 @@ export type CurrentShares = {
   cutShort: number[]
 }
 
-/** Every pair's raw score, with its concept's self-match; throws on a gap, naming it. */
-function rawPairs(matrix: ScoreMatrix): {raw: number; self: number}[] {
-  return matrix.concepts.flatMap((concept) =>
-    matrix.docs.map((doc) => {
+/**
+ * Every pair that was scored, its raw score with its concept's self-match, and
+ * the documents with any (#280). A pair with no score, as a document not yet
+ * embedded or past a search's nearest 200 has (D62), is left out rather than
+ * refused: one such document would otherwise fail a whole pass.
+ */
+function rawPairs(matrix: ScoreMatrix): {pairs: {raw: number; self: number}[]; documents: number} {
+  const scoredDocs = new Set<string>()
+  const pairs = matrix.concepts.flatMap((concept) =>
+    matrix.docs.flatMap((doc) => {
       const raw = concept.scores[doc.id]
-      if (typeof raw !== 'number') {
-        throw new Error(
-          `[autoTag] the matrix has no score for document ${doc.id} against concept ${concept.id}`,
-        )
-      }
-      return {raw, self: concept.self}
+      if (!isScored(raw)) return []
+      scoredDocs.add(doc.id)
+      return [{raw, self: concept.self}]
     }),
   )
+  return {pairs, documents: scoredDocs.size}
 }
 
 /** Each minimum's share of `scores`: how many are at or above it, over how many there are. */
@@ -95,13 +100,15 @@ function sharesAtOrAbove(scores: readonly number[], mins: readonly number[]): nu
  * from the top: the lowest score that share of pairs still reaches. With
  * twenty-five pairs, the good minimum, at 20%, is the fifth best.
  *
- * @throws Error when the matrix has no pairs, or a pair has no score
+ * @throws Error when the matrix has no scored pair
  */
 export function calibrate(matrix: ScoreMatrix): Calibration {
-  const pairs = rawPairs(matrix)
+  const {pairs, documents} = rawPairs(matrix)
   if (pairs.length === 0) throw new Error('[autoTag] the matrix has no pairs to calibrate from')
 
-  const lowest = Math.min(...pairs.map((pair) => pair.raw))
+  // A loop, not Math.min(...): a large pass has more pairs than a call can take as arguments (#274).
+  let lowest = Infinity
+  for (const pair of pairs) if (pair.raw < lowest) lowest = pair.raw
   const floor = Math.floor(lowest * 10) / 10
   const scores = pairs.map((pair) => anchored(pair.raw, pair.self, floor))
   const ranked = [...scores].sort((a, b) => b - a)
@@ -119,9 +126,9 @@ export function calibrate(matrix: ScoreMatrix): Calibration {
     mins,
     shares: sharesAtOrAbove(scores, mins),
     pairs: pairs.length,
-    documents: matrix.docs.length,
+    documents,
     concepts: matrix.concepts.length,
-    thin: matrix.docs.length < CALIBRATION_MIN_DOCUMENTS,
+    thin: documents < CALIBRATION_MIN_DOCUMENTS,
   }
 }
 
@@ -161,12 +168,11 @@ export function measureFloors(scores: Iterable<number>): Floors | null {
  * #### Pair Shares
  * The share of a pass's pairs at or above each minimum, on the scale `floor`
  * anchors. With a held calibration's floor and minimums, it is the drift: how
- * far today's pass has moved from the shares they were set for.
- *
- * @throws Error when a pair has no score
+ * far today's pass has moved from the shares they were set for. A pair with
+ * no score is left out (#280).
  */
 export function pairShares(matrix: ScoreMatrix, floor: number, mins: readonly number[]): number[] {
-  const scores = rawPairs(matrix).map((pair) => anchored(pair.raw, pair.self, floor))
+  const scores = rawPairs(matrix).pairs.map((pair) => anchored(pair.raw, pair.self, floor))
   return sharesAtOrAbove(scores, mins)
 }
 
@@ -193,22 +199,73 @@ export function withCalibration(
 }
 
 /**
- * When to recalibrate (D37, D41): a calibration resting on fewer than
- * {@link CALIBRATION_MIN_DOCUMENTS} documents, once at least that many are in
- * scope. D37's drift, strong matches running off a target share, is gone with
- * the targets (#268): "this level would now give different thresholds" takes
- * its place (`levelDrift` in `./settings`, D51).
+ * How far a concept's self-match may move, raw, before it counts as moved
+ * (#276, D3): well above the run-to-run noise D20 measured, 0.0023. Three
+ * searches of Radiocarbon Dating's text gave 9.758, 9.760 and 9.7577.
  */
-export type RecalibrationAdvice = {reason: 'thin'; documents: number}
+export const MODEL_SHIFT = 0.01
+
+/** The fewest concepts compared that can show a model change (#276). */
+export const MODEL_CHECK_MIN = 3
+
+/**
+ * What the self-matches a run compared say (#276): how many concepts it
+ * compared, how many moved past {@link MODEL_SHIFT}, and the median distance
+ * they moved, raw.
+ */
+export type ModelShift = {compared: number; moved: number; median: number}
+
+/**
+ * #### Model Shift
+ * Whether Sanity has changed its embedding model, from the self-matches a run
+ * compared (#276, D3): each concept's score against its own text, fresh, and
+ * as its record holds it from an earlier search of the same text. A changed
+ * model moves every concept's; an edit to a concept outside its query text,
+ * which a projection that embeds more fields, or none, lets through, moves
+ * only that one's. So a change is seen only when more than half the concepts
+ * compared moved past {@link MODEL_SHIFT}, with at least
+ * {@link MODEL_CHECK_MIN} compared; `null` otherwise.
+ */
+export function modelShift(pairs: readonly {fresh: number; held: number}[]): ModelShift | null {
+  if (pairs.length < MODEL_CHECK_MIN) return null
+  const distances = pairs.map((p) => Math.abs(p.fresh - p.held)).sort((a, b) => a - b)
+  const moved = distances.filter((d) => d > MODEL_SHIFT).length
+  if (moved * 2 <= pairs.length) return null
+  const middle = Math.floor(distances.length / 2)
+  const median =
+    distances.length % 2 === 1 ? distances[middle] : (distances[middle - 1] + distances[middle]) / 2
+  return {compared: pairs.length, moved, median}
+}
+
+/**
+ * When to recalibrate (D37, D41):
+ *
+ * - **`model`:** Sanity's embedding model changed (#276), seen by a run and
+ *   held until the next calibration. Scores from before and after it don't
+ *   share a scale, so it comes first.
+ * - **`thin`:** a calibration resting on fewer than
+ *   {@link CALIBRATION_MIN_DOCUMENTS} documents, once at least that many are
+ *   in scope.
+ *
+ * D37's drift, strong matches running off a target share, is gone with the
+ * targets (#268): "this level would now give different thresholds" takes its
+ * place (`levelDrift` in `./settings`, D51).
+ */
+export type RecalibrationAdvice =
+  ({reason: 'model'} & ModelShift & {at: string}) | {reason: 'thin'; documents: number}
 
 /**
  * #### Recalibration Advice
  * Whether recalibrating is advised; `null` when it isn't.
+ *
+ * @param shift - the model change the run saw, or its scheme record holds
  */
 export function recalibrationAdvice(
   calibration: Pick<Calibration, 'thin'>,
   current: Pick<CurrentShares, 'documents'>,
+  shift: (ModelShift & {at: string}) | null = null,
 ): RecalibrationAdvice | null {
+  if (shift) return {reason: 'model', ...shift}
   return calibration.thin && current.documents >= CALIBRATION_MIN_DOCUMENTS
     ? {reason: 'thin', documents: current.documents}
     : null

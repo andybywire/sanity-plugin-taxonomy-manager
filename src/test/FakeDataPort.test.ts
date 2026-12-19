@@ -1,10 +1,10 @@
 import {renderHook} from '@testing-library/react'
-import {describe, expect, it} from 'vitest'
+import {describe, expect, it, vi} from 'vitest'
 
 import {planCreateConcept} from '../core/mutations'
 import type {ConceptSchemeDocument, DocumentConcepts} from '../types'
 
-import {createFakeDataPort} from './FakeDataPort'
+import {createFakeDataPort, type FakeDataPortConfig} from './FakeDataPort'
 
 const scheme = {_id: 'scheme-1', _type: 'skosConceptScheme'} as ConceptSchemeDocument['displayed']
 const TREE: DocumentConcepts = {topConcepts: [], concepts: []}
@@ -99,30 +99,59 @@ describe('createFakeDataPort — concept usage', () => {
     expect(port.lastUsageParams?.perspective).toBe('rMyRelease')
   })
 
-  it("useEmbeddingsSettings returns the configured settings, and loading until they're set", () => {
-    const settings = {enabled: true, projection: null, status: 'ready' as const}
-    const {result} = renderHook(() =>
-      createFakeDataPort({embeddingsSettings: settings}).useEmbeddingsSettings(),
-    )
-    expect(result.current).toEqual({settings, loading: false})
+  // #291: one-shot reads, answering the fixtures as they stand at each call.
+  it('useReadEmbeddingsSettings answers the configured settings at each read, and counts reads', async () => {
+    const fixtures: FakeDataPortConfig = {
+      embeddingsSettings: {enabled: true, projection: null, status: 'ready'},
+    }
+    const port = createFakeDataPort(fixtures)
+    const read = renderHook(() => port.useReadEmbeddingsSettings()).result.current
+    await expect(read()).resolves.toEqual({enabled: true, projection: null, status: 'ready'})
 
-    const unreadable = renderHook(() =>
-      createFakeDataPort({embeddingsSettings: null}).useEmbeddingsSettings(),
-    )
-    expect(unreadable.result.current).toEqual({settings: null, loading: false})
+    fixtures.embeddingsSettings = {enabled: true, projection: '{ title }', status: 'updating'}
+    await expect(read()).resolves.toEqual({
+      enabled: true,
+      projection: '{ title }',
+      status: 'updating',
+    })
+    expect(port.settingsReads).toBe(2)
 
-    const waiting = renderHook(() => createFakeDataPort().useEmbeddingsSettings())
-    expect(waiting.result.current).toEqual({settings: null, loading: true})
+    fixtures.embeddingsSettings = null
+    await expect(read()).resolves.toBeNull()
   })
 
-  it('useTypeCoverage returns the configured coverage by type and records params', () => {
-    const port = createFakeDataPort({coverage: {article: 'projected', skosConcept: 'projected'}})
-    const params = {types: ['article', 'skosConcept'], projection: '{ title }'}
-    const {result} = renderHook(() => port.useTypeCoverage(params))
+  it('useReadEmbeddingsSettings never answers while no settings are configured', async () => {
+    const read = renderHook(() => createFakeDataPort().useReadEmbeddingsSettings()).result.current
+    const answer = vi.fn()
+    void read().then(answer)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(answer).not.toHaveBeenCalled()
+  })
 
-    expect(result.current.loading).toBe(false)
-    expect(result.current.coverage?.get('article')).toBe('projected')
-    expect(port.lastCoverageParams).toEqual(params)
+  it('useReadTypeCoverage answers the configured coverage and projected fields, and records reads', async () => {
+    const fixtures: FakeDataPortConfig = {
+      coverage: {article: 'projected', skosConcept: 'projected'},
+      projectedFields: {article: ['title', 'themes']},
+    }
+    const port = createFakeDataPort(fixtures)
+    const read = renderHook(() => port.useReadTypeCoverage()).result.current
+    const params = {types: ['article', 'skosConcept'], projection: '{ title }'}
+
+    const answer = await read(params)
+    expect(answer.coverage.get('article')).toBe('projected')
+    expect(answer.projectedFields.get('article')).toEqual(['title', 'themes'])
+    expect(port.coverageReads).toEqual([params])
+
+    fixtures.coverage = {article: 'unprojected'}
+    expect((await read(params)).coverage.get('article')).toBe('unprojected')
+  })
+
+  it('useReadTypeCoverage answers nothing known with no coverage configured', async () => {
+    const read = renderHook(() => createFakeDataPort().useReadTypeCoverage()).result.current
+    await expect(read({types: ['article'], projection: null})).resolves.toEqual({
+      coverage: new Map(),
+      projectedFields: new Map(),
+    })
   })
 
   it('answers forward searches from fixtures, narrowed to the ids asked, and counts them', async () => {

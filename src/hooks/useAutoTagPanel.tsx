@@ -1,6 +1,19 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 
 import {isTaggable, type SchemeField} from '../core/autoTag/fields'
+import {setupChecklist} from '../core/autoTag/gettingStarted'
+import {overviewOf} from '../core/autoTag/overview'
+import type {RunOutcome} from '../core/autoTag/run'
+import type {AutoTagRules} from '../core/autoTag/selection'
+import {
+  DEFAULT_SELECTION_SETTINGS,
+  freshThresholds,
+  levelDrift,
+  panelSettings,
+  selectWithSettings,
+  thresholdsFor,
+  type SelectionSettings,
+} from '../core/autoTag/settings'
 import {
   fieldId,
   selectedFields,
@@ -16,6 +29,7 @@ import {
 import type {RunChanges} from '../core/autoTag/run'
 import {runSpecs} from '../core/autoTag/status'
 import type {TaxonomyPerspective} from '../core/ports'
+import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
 
 import {useAutoTagStatus} from './useAutoTagStatus'
 import {useSchemeRun, type SchemeRunState} from './useSchemeRun'
@@ -26,6 +40,19 @@ export const PREPARE_DEBOUNCE_MS = 400
 /** The plan's changes, while a state carries a plan. */
 function changesOf(state: SchemeRunState): RunChanges | null {
   return 'plan' in state ? state.plan.changes : null
+}
+
+/** An outcome to tune from, with the rules it selects under. */
+type Tunable = {outcome: RunOutcome; rules: AutoTagRules}
+
+/**
+ * What the panel tunes from (#288): a finished run's outcome, or what's stored
+ * while a refresh waits; `null` while a plan is being made or a run searches.
+ */
+function tunableOf(state: SchemeRunState): Tunable | null {
+  if ('outcome' in state) return {outcome: state.outcome, rules: state.rules}
+  if (state.status === 'ready' || state.status === 'refused') return state.stored
+  return null
 }
 
 /**
@@ -40,6 +67,16 @@ function changesOf(state: SchemeRunState): RunChanges | null {
  * - **The selection decides only what's staged and counted.** It starts, once
  *   the status arrives, with every field that can be tagged, and changing it
  *   reads nothing.
+ * - **A run that stopped after searching is planned again** (#285): it may
+ *   have saved what it finished (#284), and the next plan picks up the rest.
+ * - **Getting Started** (#285): the setup checklist from the status, whether
+ *   this is the scheme's first run (no calibration held), and whether the user
+ *   has dismissed it.
+ * - **Tuning** (#288): the settings, opening on those last staged under or
+ *   D46's defaults, and what they select: one selection, its overview, and
+ *   whether the held level would now give different thresholds (D51). From a
+ *   finished run, or what's stored while a refresh waits; while a plan is
+ *   being made or a run searches, the last one, so the counts don't blank.
  *
  * @param schemeId - the scheme's `schemeId` field, which the fields' filters name
  * @param debounceMs - how long to wait after a change; tests pass a short one
@@ -57,6 +94,7 @@ export function useAutoTagPanel({
 }) {
   const status = useAutoTagStatus({scheme, schemeId, perspective})
   const run = useSchemeRun({scheme, perspective})
+  const gettingStarted = useTaxonomyDataPort().useGettingStarted()
   const fields = status.status?.fields ?? null
 
   const [selection, setSelection] = useState<PanelSelection | null>(null)
@@ -72,7 +110,23 @@ export function useAutoTagPanel({
   )
   // Every field AutoTag can tag, whatever is selected (#253, D41).
   const specs = useMemo(() => (fields ? runSpecs(fields) : []), [fields])
-  const key = JSON.stringify([specs.map(fieldId), recalibrate])
+  // A run that stopped after searching may have saved what it finished (#284): plan again.
+  const stopped =
+    (run.state.status === 'canceled' || run.state.status === 'failed') && run.state.spent > 0
+      ? run.state
+      : null
+  const lastStop = useRef(stopped)
+  const [stops, setStops] = useState(0)
+  useEffect(() => {
+    if (!stopped || stopped === lastStop.current) return
+    lastStop.current = stopped
+    setStops((n) => n + 1)
+  }, [stopped])
+  // A changed projection plans again (#291): the plan read its documents through the old one.
+  const key = JSON.stringify([specs.map(fieldId), recalibrate, stops, run.projection])
+  // The last run that failed after searching, in view until the next starts (#287): the run
+  // holder keeps it, so it survives leaving the panel (#290).
+  const {lastFailure} = run
 
   const {prepare, canPrepare} = run
   const prepared = useRef<string | null>(null)
@@ -106,8 +160,91 @@ export function useAutoTagPanel({
     [selection],
   )
 
+  const current = status.status
+  const checklist = useMemo(() => (current ? setupChecklist(current) : null), [current])
+
+  // Tuning (#288): the last outcome to tune from stays while a plan is made or a run searches.
+  const live = useMemo(() => tunableOf(run.state), [run.state])
+  const [lastTunable, setLastTunable] = useState<Tunable | null>(live)
+  useEffect(() => {
+    if (live) setLastTunable(live)
+  }, [live])
+  const tunable = live ?? lastTunable
+
+  // The plan waiting to search, kept while the next is made (#288): its cost card holds its
+  // place, dimmed, until the new cost replaces it, rather than leaving and coming back.
+  const pendingNow =
+    run.state.status === 'ready' || run.state.status === 'refused' ? run.state : null
+  const preparing = run.state.status === 'preparing'
+  const [lastPending, setLastPending] = useState(pendingNow)
+  useEffect(() => {
+    if (pendingNow) setLastPending(pendingNow)
+    else if (!preparing) setLastPending(null)
+  }, [pendingNow, preparing])
+  const pending = pendingNow ?? (preparing ? lastPending : null)
+  const [chosen, setChosen] = useState<SelectionSettings | null>(null)
+  // "Apply {level} again" (D51): the level's fresh thresholds, until the level changes.
+  const [fresh, setFresh] = useState(false)
+  const held = tunable?.outcome.held?.settings ?? null
+  const settings = useMemo(
+    () => panelSettings(chosen ?? held ?? DEFAULT_SELECTION_SETTINGS),
+    [chosen, held],
+  )
+  const tune = useMemo(() => {
+    if (!tunable) return null
+    const {outcome, rules} = tunable
+    const thresholds = fresh
+      ? freshThresholds(outcome, settings.precision)
+      : thresholdsFor(outcome, settings.precision)
+    const selection = selectWithSettings(outcome, rules, thresholds, settings)
+    return {
+      outcome,
+      rules,
+      thresholds,
+      selection,
+      overview: overviewOf(outcome, selection, thresholds, settings.max),
+      drift: fresh ? null : levelDrift(outcome, rules, settings),
+    }
+  }, [tunable, fresh, settings])
+  const setSettings = useCallback(
+    (change: Partial<SelectionSettings>) => {
+      if (change.precision !== undefined && change.precision !== settings.precision) setFresh(false)
+      setChosen(panelSettings({...settings, ...change}))
+    },
+    [settings],
+  )
+  const resetSettings = useCallback(() => {
+    setFresh(false)
+    setChosen({...DEFAULT_SELECTION_SETTINGS})
+  }, [])
+  const applyFresh = useCallback(() => setFresh(true), [])
+
   return {
     status: status.status,
+    /** The setup checklist, once the status is read (#285). */
+    checklist,
+    /** No calibration is held: the scheme's first run is still to come (#285). */
+    firstRun: current !== null && current.calibration === null,
+    /** Whether the user dismissed Getting Started, and how to (#285). */
+    gettingStarted,
+    /** The last run that failed after searching, until the next starts (#287). */
+    lastFailure,
+    /** The matching settings (#288), within the panel's bounds. */
+    settings,
+    setSettings,
+    resetSettings,
+    /** What the settings select, or `null` with no outcome to tune from (#288). */
+    tune,
+    /** Whether the level's fresh thresholds were chosen over the held ones (D51). */
+    freshThresholds: fresh,
+    applyFresh,
+    /**
+     * The plan waiting to search, ready or refused, or the last one while the
+     * next is made (#288), so its cost card holds its place.
+     */
+    pending,
+    /** A new plan is being made while the last one's cost still shows. */
+    replanning: preparing && pending !== null,
     loading: status.loading,
     error: status.error,
     run,

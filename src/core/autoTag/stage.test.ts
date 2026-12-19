@@ -3,7 +3,11 @@ import {describe, expect, it} from 'vitest'
 import type {RunSelection} from './run'
 import type {FieldPlan} from './selection'
 import {
+  draftActions,
+  draftSeedFor,
+  draftSeedIds,
   fieldKinds,
+  liveEditTypes,
   releaseCreateAction,
   seedFor,
   seedIds,
@@ -235,6 +239,87 @@ describe('stagingActions', () => {
         ...context,
       }),
     ).toThrow(/themes/)
+  })
+})
+
+// #271, D53: where releases aren't available, staging edits each document's draft.
+describe('draftSeedFor', () => {
+  const published = {_id: 'd1', _rev: 'p', _type: 'article'}
+  const draft = {_id: 'drafts.d1', _rev: 'd', _type: 'article'}
+
+  it("takes the document's draft, and otherwise its published version, saying which", () => {
+    expect(draftSeedFor('d1', seeds([published, draft]))).toEqual({seed: draft, hasDraft: true})
+    expect(draftSeedFor('d1', seeds([published]))).toEqual({seed: published, hasDraft: false})
+  })
+
+  it('finds nothing for a document that no longer exists', () => {
+    expect(draftSeedFor('d1', seeds([]))).toBeNull()
+  })
+
+  it("asks for a document's published and draft ids only", () => {
+    expect(draftSeedIds([{document: 'd1', fields: []}])).toEqual(['d1', 'drafts.d1'])
+  })
+})
+
+describe('draftActions', () => {
+  const published: SeedDocument = {
+    _id: 'd1',
+    _rev: 'r1',
+    _type: 'article',
+    themes: [ref('c1', 'k1'), ref('c2', 'k2')],
+  }
+  const change = {document: 'd1', fields: [{field: 'themes', add: ['c3'], remove: ['c1']}]}
+  const kindOf = (type: string, field: string) =>
+    type === 'article' && field === 'themes' ? ('array' as const) : null
+  const context = {published: new Set(['c3']), newKey: () => 'new', kindOf}
+
+  it("edits the document's draft in one request, which makes the draft from published if needed", () => {
+    expect(draftActions({seed: published, change, ...context})).toEqual([
+      {
+        actionType: 'sanity.action.document.edit',
+        draftId: 'drafts.d1',
+        publishedId: 'd1',
+        patch: {
+          set: {
+            themes: [ref('c2', 'k2'), {_type: 'reference', _ref: 'c3', _key: 'new', _weak: false}],
+          },
+        },
+      },
+    ])
+  })
+
+  it('clears a single-reference field rather than setting it to nothing', () => {
+    const seed = {_id: 'drafts.d3', _rev: 'r3', _type: 'article', primary: {_ref: 'c4'}}
+    const [edit] = draftActions({
+      seed,
+      change: {document: 'd3', fields: [{field: 'primary', add: [], remove: ['c4']}]},
+      ...context,
+      kindOf: () => 'reference',
+    })
+    expect(edit).toMatchObject({
+      draftId: 'drafts.d3',
+      publishedId: 'd3',
+      patch: {unset: ['primary']},
+    })
+  })
+
+  it("refuses a field the document's type doesn't bind to the scheme", () => {
+    expect(() => draftActions({seed: {...published, _type: 'page'}, change, ...context})).toThrow(
+      /themes/,
+    )
+  })
+})
+
+describe('liveEditTypes', () => {
+  it('names the document types that publish on edit, which a draft cannot hold', () => {
+    const spec = {field: 'themes', kind: 'array' as const, limit: null, contentFields: []}
+    expect(
+      liveEditTypes([
+        {...spec, documentType: 'article'},
+        {...spec, documentType: 'note', liveEdit: true},
+        {...spec, documentType: 'note', field: 'mood', liveEdit: true},
+      ]),
+    ).toEqual(new Set(['note']))
   })
 })
 

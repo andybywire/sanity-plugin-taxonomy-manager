@@ -12,14 +12,16 @@
 import {isTaggable, type SchemeField} from './fields'
 import {conceptTextNotes, type ConceptTextNote} from './query'
 import {
+  fieldWarnings,
   readinessReport,
   typeCoverage,
   type Coverage,
+  type FieldWarning,
   type ReadinessInput,
   type ReadinessReport,
 } from './readiness'
-import type {LastRun, SchemeRecord} from './records'
-import type {RunConcept} from './run'
+import {NO_DRAFTS, type ConceptDrafts} from './published'
+import {heldModelShift, type HeldModelShift, type LastRun, type SchemeRecord} from './records'
 import type {RunFieldSpec} from './runQueries'
 import {stagedStatus, type OpenStaged, type ReleaseState} from './staged'
 import {isCandidateConcept, type AutoTagRules} from './selection'
@@ -29,6 +31,8 @@ export type FieldStatus = SchemeField & {
   coverage: Coverage
   /** Documents of the field's type, under the panel's perspective; `null` before they're counted. */
   documents: number | null
+  /** What will cost it results, or leave it none (#277); empty for a field AutoTag can't write. */
+  warnings: FieldWarning[]
 }
 
 /** The scheme's concepts, counted. The notes count only the concepts that can tag. */
@@ -55,6 +59,10 @@ export type AutoTagStatus = {
   staged: OpenStaged | null
   /** The scheme's rules: the project's, with the scheme's own. */
   rules: AutoTagRules
+  /** The embedding-model change a run saw, held until a calibration (#276), or `null` (#286). */
+  modelShift: HeldModelShift | null
+  /** What a run doesn't evaluate as it stands: only published concepts are (#289). */
+  drafts: ConceptDrafts
 }
 
 /**
@@ -63,13 +71,14 @@ export type AutoTagStatus = {
  * @param input.rules - the scheme's rules: the project's, with the scheme's own
  */
 export function autoTagStatus(
-  input: Omit<ReadinessInput, 'concepts'> & {
-    concepts: readonly RunConcept[]
+  input: ReadinessInput & {
     counts: ReadonlyMap<string, number> | null
     schemeRecord: SchemeRecord | null
     /** The document of the release the scheme record names as staged, or `null`. */
     release: ReleaseState | null
     rules: AutoTagRules
+    /** What a run doesn't evaluate as it stands (#289); nothing, when absent. */
+    drafts?: ConceptDrafts
   },
 ): AutoTagStatus {
   const candidates = input.concepts.filter((c) => isCandidateConcept(c, input.rules))
@@ -81,6 +90,7 @@ export function autoTagStatus(
       ...f,
       coverage: typeCoverage(input.settings, input.coverage, f.documentType),
       documents: input.counts?.get(f.documentType) ?? null,
+      warnings: isTaggable(f) ? fieldWarnings(f, input) : [],
     })),
     concepts: {
       total: input.concepts.length,
@@ -94,6 +104,8 @@ export function autoTagStatus(
     lastRun: input.schemeRecord?.lastRun ?? null,
     staged: stagedStatus(input.schemeRecord?.staged, input.release),
     rules: input.rules,
+    modelShift: heldModelShift(input.schemeRecord),
+    drafts: input.drafts ?? NO_DRAFTS,
   }
 }
 
@@ -111,5 +123,6 @@ export function runSpecs(fields: readonly SchemeField[]): RunFieldSpec[] {
     contentFields: [...(field.autoTag?.contentFields ?? [])],
     ...(field.branchId ? {branchId: field.branchId} : {}),
     ...(field.readOnlyChecks ? {readOnly: field.readOnlyChecks} : {}),
+    ...(field.liveEdit ? {liveEdit: true as const} : {}),
   }))
 }

@@ -10,12 +10,14 @@
  *
  * - **A run** sets its concept's query fingerprint, self-match, the schemes
  *   that have scored it and its scores, and never touches the marks, so an author marking a tag while a pass runs
- *   doesn't lose the mark. Optionally conditional on the revision read, so a
+ *   doesn't lose the mark. Saved as it goes (#283), it appends each finished
+ *   round's entries instead, and sets them whole when it completes. Optionally conditional on the revision read, so a
  *   run that merged against stale scores fails rather than overwrite newer
  *   ones.
  * - **A mark** is replaced by its key, one per document and field (D13):
  *   whatever mark was there is unset, then the new one appended.
- * - **A scheme's calibration** is set whole (D12).
+ * - **A scheme's calibration** is set whole (D12), and clears a model change
+ *   held for it (#276), which a calibration answers.
  * - **A scheme's last run** is set whole, by a run that searched (D30).
  * - **A scheme's staged release** is set when staging starts, and cleared when
  *   its release can't be created or is cleared (D36).
@@ -23,13 +25,16 @@
  * Pure.
  */
 
-import type {Calibration, Floors} from './calibration'
+import type {Calibration, Floors, ModelShift} from './calibration'
+import type {DraftedDocument} from './drafted'
 import {
   emptyConceptRecord,
   emptySchemeRecord,
   fieldKey,
   markKey,
   recordId,
+  SCHEME_RECORD_TYPE,
+  scoreKey,
   type ConceptRecord,
   type HeldMatching,
   type LastRun,
@@ -52,6 +57,69 @@ export type RecordMutation =
       }
     }
 
+/**
+ * The most one batch of record mutations may weigh, in bytes of JSON: under
+ * the 4 MB a mutation request may be (Sanity's technical limits), with room
+ * for the request around them.
+ */
+export const RECORD_BATCH_BYTES = 3_500_000
+
+const recordIdOf = (mutation: RecordMutation): string =>
+  'createIfNotExists' in mutation ? mutation.createIfNotExists._id : mutation.patch.id
+
+/** A value's bytes as JSON, as a mutation request sends it. */
+export const bytesOf = (value: unknown): number =>
+  new TextEncoder().encode(JSON.stringify(value)).length
+
+/**
+ * #### Record Batches
+ * A run's record writes, split into requests a mutation request can take
+ * (#274): a full pass writes every concept record, which passed 4 MB around
+ * 1,900 documents in one request (`capacity.md`).
+ *
+ * - **Each record's mutations stay together,** in order: its
+ *   `createIfNotExists`, then its patches.
+ * - **The concept records are packed in order,** as many to a batch as fit
+ *   `budget`. A record larger than the budget goes alone, rather than split.
+ * - **The scheme record's mutations go last, in a batch of their own:** the
+ *   calibration, floors and last run land only after every concept record
+ *   has, so a run counts as done only once its records are in.
+ *
+ * Sent one after another, a batch that fails stops the rest: the next run
+ * pays again for what wasn't written, as it did when everything was one
+ * request.
+ */
+export function recordBatches(
+  mutations: readonly RecordMutation[],
+  budget: number = RECORD_BATCH_BYTES,
+): RecordMutation[][] {
+  const groups = new Map<string, RecordMutation[]>()
+  for (const mutation of mutations) {
+    const id = recordIdOf(mutation)
+    groups.set(id, [...(groups.get(id) ?? []), mutation])
+  }
+  const isScheme = (group: readonly RecordMutation[]) =>
+    group.some((m) => 'createIfNotExists' in m && m.createIfNotExists._type === SCHEME_RECORD_TYPE)
+  const batches: RecordMutation[][] = []
+  let batch: RecordMutation[] = []
+  // A batch's JSON: its brackets, its mutations, and a comma between each two.
+  let bytes = 2
+  for (const group of [...groups.values()].filter((g) => !isScheme(g))) {
+    const groupBytes = group.reduce((sum, m) => sum + bytesOf(m) + 1, 0)
+    if (batch.length > 0 && bytes + groupBytes > budget) {
+      batches.push(batch)
+      batch = []
+      bytes = 2
+    }
+    batch.push(...group)
+    bytes += groupBytes
+  }
+  if (batch.length > 0) batches.push(batch)
+  const scheme = [...groups.values()].filter(isScheme).flat()
+  if (scheme.length > 0) batches.push(scheme)
+  return batches
+}
+
 /** #### Scores Write: a run's scores for one concept, its marks left alone. */
 export function scoresWrite(
   record: ConceptRecord,
@@ -72,6 +140,50 @@ export function scoresWrite(
         },
       },
     },
+  ]
+}
+
+/**
+ * #### Scores Append
+ * Part of a run's scores for one concept, saved while the run goes on (#283):
+ * `record`'s entries for `documents` appended, as `markWrite` appends a mark,
+ * rather than its whole `scores` set again at every save. Each document in
+ * `replacing`, one the record already held an entry for, has that entry unset
+ * by key first, so no document is held twice. A document `record` no longer
+ * keeps is only unset.
+ *
+ * What the run measured of the concept is set beside them: its query
+ * fingerprint, self-match, when, and the schemes that have scored it. The
+ * marks are never touched. The run's write at completion sets `scores` whole
+ * (`scoresWrite`), back in document order.
+ *
+ * @param record - the record as the run would leave it (`withScores`)
+ */
+export function scoresAppend(
+  record: ConceptRecord,
+  change: {documents: readonly string[]; replacing: readonly string[]},
+): RecordMutation[] {
+  const appending = new Set(change.documents)
+  const items = record.scores.filter((entry) => appending.has(entry.doc))
+  const unset = change.replacing.map((doc) => `scores[_key=="${scoreKey(doc)}"]`)
+  // Sanity's docs give no order for the operations within one patch, so none here depends on one:
+  // the insert goes in a patch of its own, after the one that makes sure `scores` is there.
+  return [
+    {createIfNotExists: emptyConceptRecord(record.concept)},
+    {
+      patch: {
+        id: record._id,
+        set: {
+          queryFingerprint: record.queryFingerprint,
+          self: record.self,
+          scoredAt: record.scoredAt,
+          scoredFor: record.scoredFor,
+        },
+        setIfMissing: {scores: []},
+        ...(unset.length > 0 ? {unset} : {}),
+      },
+    },
+    ...(items.length > 0 ? [{patch: {id: record._id, insert: {after: 'scores[-1]', items}}}] : []),
   ]
 }
 
@@ -106,7 +218,8 @@ export function markClear(concept: string, at: {doc: string; field: string}): Re
 /**
  * #### Calibration Write
  * A scheme's calibration, held until the user recalibrates (D12), and the
- * floors the same pass measured, when given, in the same patch (#266).
+ * floors the same pass measured, when given, in the same patch (#266). It
+ * clears any model change held (#276): a calibration is the answer to one.
  */
 export function calibrationWrite(
   scheme: string,
@@ -119,9 +232,25 @@ export function calibrationWrite(
     {
       patch: {
         id: recordId(scheme),
-        set: {calibration: {...calibration, at}, ...(floors ? {floors: {...floors, at}} : {})},
+        set: {
+          calibration: {...calibration, at},
+          ...(floors ? {floors: {...floors, at}} : {}),
+          modelShift: null,
+        },
       },
     },
+  ]
+}
+
+/**
+ * #### Model Shift Write
+ * The embedding-model change a run saw (#276), held until a calibration
+ * clears it (`calibrationWrite`).
+ */
+export function modelShiftWrite(scheme: string, shift: ModelShift, at: string): RecordMutation[] {
+  return [
+    {createIfNotExists: emptySchemeRecord(scheme)},
+    {patch: {id: recordId(scheme), set: {modelShift: {...shift, at}}}},
   ]
 }
 
@@ -186,6 +315,44 @@ export function stagedWrite(
         set: {staged, ...(matching ? {matching: {...matching, at: staged.at}} : {})},
       },
     },
+  ]
+}
+
+/**
+ * #### Drafted Write
+ * What staging to drafts changed, set whole (#272): after a staging, merged
+ * with what was there (`mergeDrafted`); after undo or publish, what's left.
+ * Cleared when nothing is.
+ */
+export function draftedWrite(
+  scheme: string,
+  documents: readonly DraftedDocument[],
+  at: string,
+): RecordMutation[] {
+  return [
+    {createIfNotExists: emptySchemeRecord(scheme)},
+    {
+      patch: {
+        id: recordId(scheme),
+        set: {drafted: documents.length > 0 ? {at, documents: [...documents]} : null},
+      },
+    },
+  ]
+}
+
+/**
+ * #### Matching Write
+ * The matching settings and thresholds staged under, held without a release:
+ * where releases aren't available, staging goes to drafts (#271).
+ */
+export function matchingWrite(
+  scheme: string,
+  matching: HeldMatching,
+  at: string,
+): RecordMutation[] {
+  return [
+    {createIfNotExists: emptySchemeRecord(scheme)},
+    {patch: {id: recordId(scheme), set: {matching: {...matching, at}}}},
   ]
 }
 

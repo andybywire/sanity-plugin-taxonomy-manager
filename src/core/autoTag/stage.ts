@@ -1,7 +1,8 @@
 /**
  * #### Stage
- * Staging a scheme run's tags to a Release (D7, D27): what changes, the seed
- * each document's version starts from, the fields' new values, and the
+ * Staging a scheme run's tags to a Release (D7, D27), or, where releases
+ * aren't available, to each document's draft (#271, D53): what changes, the
+ * seed each document's version starts from, the fields' new values, and the
  * Actions API actions that write them.
  *
  * - **The seed** is the document's version in the release if it already has
@@ -127,6 +128,38 @@ export function stagedFieldValue(
 }
 
 /**
+ * The patch that sets a document's changed fields, from the seed's values:
+ * `set` for a field with a value, `unset` for one cleared.
+ *
+ * @throws Error for a field the seed's type doesn't bind to the scheme, rather
+ *   than write it blind
+ */
+function stagedPatch(
+  seed: SeedDocument,
+  change: DocumentChange,
+  kindOf: (type: string, field: string) => HierarchyFieldKind | null,
+  context: StagingContext,
+): {set?: Record<string, unknown>; unset?: string[]} {
+  const set: Record<string, unknown> = {}
+  const unset: string[] = []
+  for (const fieldChange of change.fields) {
+    const kind = kindOf(seed._type, fieldChange.field)
+    if (!kind) {
+      throw new Error(
+        `[autoTag] "${fieldChange.field}" isn't a field ${seed._type} binds to the scheme`,
+      )
+    }
+    const value = stagedFieldValue(seed[fieldChange.field], fieldChange, kind, context)
+    if (value === null) unset.push(fieldChange.field)
+    else set[fieldChange.field] = value
+  }
+  return {
+    ...(Object.keys(set).length > 0 ? {set} : {}),
+    ...(unset.length > 0 ? {unset} : {}),
+  }
+}
+
+/**
  * #### Staging Actions
  * One document's request: `version.create` from the seed, unless the document
  * is already in the release, then the `document.edit` that sets its fields.
@@ -148,28 +181,11 @@ export function stagingActions(
   const {release, seed, inRelease, change, kindOf} = params
   const publishedId = change.document
   const versionId = getVersionId(DocumentId(publishedId), release)
-  const set: Record<string, unknown> = {}
-  const unset: string[] = []
-  for (const fieldChange of change.fields) {
-    const kind = kindOf(seed._type, fieldChange.field)
-    if (!kind) {
-      throw new Error(
-        `[autoTag] "${fieldChange.field}" isn't a field ${seed._type} binds to the scheme`,
-      )
-    }
-    const value = stagedFieldValue(seed[fieldChange.field], fieldChange, kind, params)
-    if (value === null) unset.push(fieldChange.field)
-    else set[fieldChange.field] = value
-  }
-  const patch = {
-    ...(Object.keys(set).length > 0 ? {set} : {}),
-    ...(unset.length > 0 ? {unset} : {}),
-  }
   const edit: StagingAction = {
     actionType: 'sanity.action.document.edit',
     publishedId,
     versionId,
-    patch,
+    patch: stagedPatch(seed, change, kindOf, params),
   }
   if (inRelease) return [edit]
   return [
@@ -182,6 +198,65 @@ export function stagingActions(
     },
     edit,
   ]
+}
+
+/**
+ * #### Draft Seed For
+ * Where releases aren't available (#271, D53): the version a document's
+ * draft edit works from, its draft, or its published document when it has
+ * none, and whether it had a draft. `null` for a document with no version.
+ *
+ * @param found - the versions read, by id (`draftSeedIds`)
+ */
+export function draftSeedFor(
+  document: string,
+  found: ReadonlyMap<string, SeedDocument>,
+): {seed: SeedDocument; hasDraft: boolean} | null {
+  const draft = found.get(getDraftId(DocumentId(document)))
+  if (draft) return {seed: draft, hasDraft: true}
+  const published = found.get(document)
+  return published ? {seed: published, hasDraft: false} : null
+}
+
+/** #### Draft Seed Ids: every version a draft edit could work from, published and draft. */
+export function draftSeedIds(changes: readonly DocumentChange[]): string[] {
+  return changes.flatMap(({document}) => [document, getDraftId(DocumentId(document))])
+}
+
+/**
+ * #### Draft Actions
+ * One document's request where releases aren't available (#271, D53): a
+ * `document.edit` on its draft, setting the changed fields from the seed's
+ * values. The Actions API makes the draft from the published document when
+ * there's none, as Studio's form does.
+ *
+ * @throws Error for a field the seed's type doesn't bind to the scheme
+ */
+export function draftActions(
+  params: {
+    seed: SeedDocument
+    change: DocumentChange
+    kindOf: (type: string, field: string) => HierarchyFieldKind | null
+  } & StagingContext,
+): StagingAction[] {
+  const {seed, change, kindOf} = params
+  return [
+    {
+      actionType: 'sanity.action.document.edit',
+      draftId: getDraftId(DocumentId(change.document)),
+      publishedId: change.document,
+      patch: stagedPatch(seed, change, kindOf, params),
+    },
+  ]
+}
+
+/**
+ * #### Live Edit Types
+ * The document types that publish on edit (`liveEdit`), which a draft can't
+ * hold: staging to drafts skips their documents (#271, D53).
+ */
+export function liveEditTypes(specs: readonly RunFieldSpec[]): Set<string> {
+  return new Set(specs.filter((s) => s.liveEdit).map((s) => s.documentType))
 }
 
 /**

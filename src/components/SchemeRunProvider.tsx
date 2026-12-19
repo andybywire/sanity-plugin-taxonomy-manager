@@ -12,20 +12,34 @@ import {
 
 import {mergeRules, type AutoTagConfig} from '../core/autoTag/config'
 import {driveRun, type DriveProgress} from '../core/autoTag/drive'
-import type {EmbeddingsSettings} from '../core/autoTag/readiness'
-import {heldFloors, heldMatching} from '../core/autoTag/records'
-import {lastRunWrite, stagedClear, stagedWrite} from '../core/autoTag/recordWrites'
+import {sameEmbeddingsSettings, type EmbeddingsSettings} from '../core/autoTag/readiness'
+import {draftedEntries, mergeDrafted, publishSteps, undoSteps} from '../core/autoTag/drafted'
+import {draftsWaiting, nextRound, stillDrafted} from '../core/autoTag/rounds'
+import {heldFloors, heldMatching, heldModelShift, recordedDrafts} from '../core/autoTag/records'
+import {
+  draftedWrite,
+  lastRunWrite,
+  recordBatches,
+  matchingWrite,
+  stagedClear,
+  stagedWrite,
+} from '../core/autoTag/recordWrites'
 import {
   assembleRun,
   costsNothing,
   narrowOutcome,
   planRun,
+  roundsWrite,
+  SAVE_EVERY_SEARCHES,
+  searchRounds,
+  storedOutcome,
   type FieldRef,
   type RunInput,
   type RunOutcome,
   type RunPlan,
   type RunResults,
 } from '../core/autoTag/run'
+import {CONCEPTS_PERSPECTIVE} from '../core/autoTag/published'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
 import type {AutoTagRules, ExistingTags, Matches} from '../core/autoTag/selection'
 import {
@@ -35,8 +49,9 @@ import {
   type SelectionSettings,
   type Thresholds,
 } from '../core/autoTag/settings'
-import {tagChanges} from '../core/autoTag/stage'
+import {tagChanges, type StagingAction} from '../core/autoTag/stage'
 import {stagedStatus, type OpenStaged} from '../core/autoTag/staged'
+import {stagingTarget, type StagingTarget} from '../core/autoTag/target'
 import type {StageResult, TaxonomyPerspective} from '../core/ports'
 import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
 
@@ -84,7 +99,23 @@ export type AppliedResult = {
   settings: SelectionSettings
   /** The thresholds it was staged under. */
   thresholds: Thresholds
+  /** Where it staged (#271): `null` when that wasn't known yet, and nothing was staged. */
+  target: StagingTarget | null
+  /** The release staged into; `null` for drafts, or when nothing was staged. */
   release: string | null
+  /**
+   * Set when a drafts staging's record couldn't be saved (#272): the drafts
+   * stand, but undo and publish don't cover them.
+   */
+  recordError?: unknown
+  /**
+   * Documents left for later rounds (#273): past this round's 1,000
+   * (`ROUND_SIZE`), and any not tried when it stopped. Every document the
+   * settings would change, when a round was refused.
+   */
+  remaining: number
+  /** Set when the round stopped because the same error repeated (#273). */
+  stopped?: StageResult['stopped']
   staged: string[]
   failed: StageResult['failed']
   skipped: StageResult['skipped']
@@ -92,14 +123,33 @@ export type AppliedResult = {
 }
 
 /**
+ * What undo or publish did to the recorded drafts (#272): the documents
+ * undone or published, the ones whose request failed, the ones left to their
+ * editors (edited since, or, for publish, with a draft from before), and the
+ * ones whose draft was gone.
+ */
+export type DraftsSettled = {
+  mode: 'undo' | 'publish'
+  done: string[]
+  failed: {document: string; error: unknown}[]
+  left: string[]
+  gone: string[]
+}
+
+/**
  * What a finished run holds: searched, with what every field needs to be
  * selected on demand, under whatever the panel's settings are (D46, #260).
  * `recordsError` is set when the records couldn't be written: the outcome
- * still stands, but the next run pays again.
+ * still stands, but the next run pays again for what wasn't saved.
  */
 type Finished = {
   plan: RunPlan
   spent: number
+  /**
+   * How many of the searches' scores are saved (#284): every one, once the
+   * records are in; otherwise those its saves kept as it went.
+   */
+  saved: number
   outcome: RunOutcome
   /**
    * The run's rules: the project's, with the scheme's overrides. Selecting
@@ -110,6 +160,13 @@ type Finished = {
 }
 
 /**
+ * What a plan waiting to search holds besides itself (#288): what's stored,
+ * assembled for free, so the panel can tune from it while a refresh is
+ * pending. `null` before a first run.
+ */
+type Pending = {stored: {outcome: RunOutcome; rules: AutoTagRules} | null}
+
+/**
  * Where a scheme run stands. `spent` counts every search sent, a failed one
  * included, since it may have been billed.
  */
@@ -117,9 +174,9 @@ export type SchemeRunState =
   | {status: 'idle'}
   | {status: 'preparing'}
   /** Planned, within the cap: the estimate is the most it can spend. */
-  | {status: 'ready'; plan: RunPlan}
+  | ({status: 'ready'; plan: RunPlan} & Pending)
   /** Planned, over the cap: it won't start (D22). */
-  | {status: 'refused'; plan: RunPlan; cap: number}
+  | ({status: 'refused'; plan: RunPlan; cap: number} & Pending)
   | {status: 'running'; plan: RunPlan; progress: DriveProgress}
   /**
    * Finished. `applied` is the last time it was applied, or `null`; it can be
@@ -131,13 +188,18 @@ export type SchemeRunState =
       status: 'staging'
       settings: SelectionSettings
       thresholds: Thresholds
-      release: string
+      target: StagingTarget
+      /** The release being staged into; `null` for drafts. */
+      release: string | null
       progress: {done: number; total: number}
     } & Finished)
-  /** Stopped by the user between searches. Nothing was written (D24). */
-  | {status: 'canceled'; spent: number}
-  /** A read or a search failed. Nothing was written (D24). */
-  | {status: 'failed'; spent: number; error: unknown}
+  /**
+   * Stopped by the user between searches. The rounds it finished are saved
+   * (#284): `saved` counts the searches whose scores were kept.
+   */
+  | {status: 'canceled'; spent: number; saved: number}
+  /** A read, a search or the assembly failed. The rounds it finished are saved, as on a cancel. */
+  | {status: 'failed'; spent: number; error: unknown; saved: number}
 
 /** A scheme's run as the holder has it: whose it is, and where it stands. */
 export type HeldRun = {scheme: string; perspective: TaxonomyPerspective; state: SchemeRunState}
@@ -151,11 +213,24 @@ export type SchemeRunHolder = {
   /** Auto Tag's resolved option: the project's rules and the search cap. */
   autoTag: AutoTagConfig
   /**
-   * The dataset's embeddings settings, read once when the Studio loads and
-   * shared, so the panel doesn't ask again. `null` when they can't be read.
+   * The dataset's embeddings settings, read when the Studio loads and shared,
+   * and replaced by {@link SchemeRunHolder.recheckSettings} only when they
+   * differ. `null` when they can't be read.
    */
   settings: EmbeddingsSettings | null
   settingsLoading: boolean
+  /**
+   * Read the settings again (#291), as the panel's status does: they're changed
+   * outside Studio, with the CLI. Answers what it read, and holds it if it
+   * differs, so a changed projection plans again. Never throws.
+   */
+  recheckSettings: () => Promise<EmbeddingsSettings | null>
+  /**
+   * Where runs are staged (#270): a release where the project has Content
+   * Releases and the workspace allows them, drafts otherwise. `null` while
+   * that's being read.
+   */
+  staging: StagingTarget | null
   /** Auto Tag is on and the embeddings settings have been read. */
   canPrepare: boolean
   prepare: (
@@ -168,8 +243,28 @@ export type SchemeRunHolder = {
   apply: (scheme: string, request: ApplyRequest) => Promise<void>
   /** Archive and delete the open release a scheme staged into, then clear its record (D36). */
   clear: (scheme: string) => Promise<void>
+  /**
+   * Undo what staging to drafts changed (#272): a draft AutoTag created is
+   * discarded, and one that existed has its tag fields put back, where nobody
+   * has edited it since. A draft edited since is left to its editor. The
+   * record keeps only documents whose request failed. `null` while another
+   * scheme is spending.
+   */
+  undoDrafts: (scheme: string) => Promise<DraftsSettled | null>
+  /**
+   * Publish the drafts AutoTag created that nobody has edited since (#272).
+   * Drafts that existed before, or were edited since, stay in the record,
+   * left to their editors.
+   */
+  publishDrafts: (scheme: string) => Promise<DraftsSettled | null>
   /** How many times each scheme's staged release has been cleared: the status reads again on each. */
   cleared: ReadonlyMap<string, number>
+  /**
+   * Each scheme's last run that failed after searching, until its next run
+   * starts (#290): planning again replaces the failed state, and a panel that
+   * goes away loses its own, so the holder keeps the reason.
+   */
+  failures: ReadonlyMap<string, {error: unknown}>
 }
 
 export const SchemeRunContext = createContext<SchemeRunHolder | null>(null)
@@ -189,6 +284,11 @@ type Prepared = {
 }
 
 const searches = (n: number) => `${n} ${n === 1 ? 'search' : 'searches'} spent.`
+/** What a stopped run kept, after what it spent (#284). */
+const kept = (saved: number) =>
+  saved > 0
+    ? ` The scores from ${saved} of them were saved; the next refresh picks up the rest.`
+    : ' Nothing was saved.'
 const documents = (n: number) => `${n} ${n === 1 ? 'document' : 'documents'}`
 
 /** A release id in Studio's form: `r`, then eight letters and digits. */
@@ -214,8 +314,15 @@ export const newReleaseId = (): string => `r${releaseSuffix()}`
  *   (D30, D33). The newest prepare of a scheme wins over one still reading.
  *   Otherwise searches go one at a time, and when they finish the run
  *   assembles and writes its records before anything is staged (D24), with
- *   itself as the scheme's most recent run (D30). A canceled or failed run
- *   writes nothing.
+ *   itself as the scheme's most recent run (D30).
+ * - **A run saves as it goes** (#284): its finished rounds at the end of the
+ *   first round after every {@link SAVE_EVERY_SEARCHES} searches, waited for
+ *   before the next search, with itself as the most recent run and what it has
+ *   spent so far. A cancel or a failure saves the rounds it finished, so only a
+ *   closed tab loses anything, up to the last save. A failed save doesn't stop
+ *   the run: the next one sends what it missed. A run that saved as it went
+ *   saves its last rounds first when it completes, and sends its whole write
+ *   only once that has landed, so every record is complete first.
  * - **Leaving the page asks first,** with the browser's own dialog, while a run
  *   is searching or staging. Studio's own navigation can't be stopped, which is why the
  *   run is held here (D25).
@@ -242,7 +349,42 @@ export function SchemeRunProvider({
 }) {
   const port = useTaxonomyDataPort()
   const toast = useToast()
-  const {settings, loading} = port.useEmbeddingsSettings()
+  // The embeddings settings, read when the Studio loads, and again with the panel's status
+  // (#291): they're changed outside Studio, with the CLI. A read that answers the same keeps
+  // what's held, so nothing re-renders or plans again for it.
+  const readSettings = port.useReadEmbeddingsSettings()
+  const [heldSettings, setHeldSettings] = useState<{
+    read: typeof readSettings
+    settings: EmbeddingsSettings | null
+  } | null>(null)
+  const keepSettings = useCallback(
+    (read: typeof readSettings, next: EmbeddingsSettings | null) =>
+      setHeldSettings((held) =>
+        held?.read === read && sameEmbeddingsSettings(held.settings, next)
+          ? held
+          : {read, settings: next},
+      ),
+    [],
+  )
+  useEffect(() => {
+    let cancelled = false
+    void readSettings().then((next) => {
+      if (!cancelled) keepSettings(readSettings, next)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [readSettings, keepSettings])
+  const recheckSettings = useCallback(async () => {
+    const next = await readSettings()
+    keepSettings(readSettings, next)
+    return next
+  }, [readSettings, keepSettings])
+  // A held answer from another dataset's read isn't this one's.
+  const loading = heldSettings === null || heldSettings.read !== readSettings
+  const settings = loading ? null : heldSettings.settings
+  const releaseSupport = port.useReleaseSupport()
+  const staging = releaseSupport.loading ? null : stagingTarget(releaseSupport)
   const readSchemeConcepts = port.useReadSchemeConcepts()
   const readRunDocuments = port.useReadRunDocuments()
   const readRecords = port.useReadRecords()
@@ -250,11 +392,24 @@ export function SchemeRunProvider({
   const chunkSearch = port.useChunkSearch()
   const writeRecords = port.useWriteRecords()
   const stageToRelease = port.useStageToRelease()
+  const stageToDrafts = port.useStageToDrafts()
   const readRelease = port.useReadRelease()
   const clearRelease = port.useClearRelease()
+  const readDraftRevisions = port.useReadDraftRevisions()
+  const sendDraftActions = port.useSendDraftActions()
 
   const [runs, setRuns] = useState<ReadonlyMap<string, HeldRun>>(() => new Map())
   const [cleared, setCleared] = useState<ReadonlyMap<string, number>>(() => new Map())
+  const [failures, setFailures] = useState<ReadonlyMap<string, {error: unknown}>>(() => new Map())
+  const setFailure = useCallback((scheme: string, failure: {error: unknown} | null) => {
+    setFailures((current) => {
+      if (!failure && !current.has(scheme)) return current
+      const next = new Map(current)
+      if (failure) next.set(scheme, failure)
+      else next.delete(scheme)
+      return next
+    })
+  }, [])
   // The runs as callbacks need them, ahead of the next render.
   const current = useRef<Map<string, HeldRun>>(new Map())
   const prepared = useRef(new Map<string, Prepared>())
@@ -315,7 +470,8 @@ export function SchemeRunProvider({
       prepared.current.delete(scheme)
       update({scheme, perspective, state: {status: 'preparing'}})
       try {
-        const concepts = await readSchemeConcepts({scheme, perspective})
+        // Only published concepts are evaluated (#289), whatever the panel's perspective.
+        const concepts = await readSchemeConcepts({scheme, perspective: CONCEPTS_PERSPECTIVE})
         const [documents, records] = await Promise.all([
           readRunDocuments({
             specs: choices.specs,
@@ -333,6 +489,7 @@ export function SchemeRunProvider({
           calibration: schemeRecord?.calibration ?? null,
           floors: heldFloors(schemeRecord),
           held: heldMatching(schemeRecord),
+          modelShift: heldModelShift(schemeRecord),
           rules: mergeRules(config.rules, schemeRecord?.rules),
           recalibrate: choices.recalibrate,
           cap: config.searchCap,
@@ -351,21 +508,38 @@ export function SchemeRunProvider({
             perspective,
             state:
               'error' in finished
-                ? {status: 'failed', spent: 0, error: finished.error}
-                : {status: 'done', ...finished, spent: 0, recordsError: null, applied: null},
+                ? {status: 'failed', spent: 0, error: finished.error, saved: 0}
+                : {
+                    status: 'done',
+                    ...finished,
+                    spent: 0,
+                    saved: 0,
+                    recordsError: null,
+                    applied: null,
+                  },
           })
           return
         }
         prepared.current.set(scheme, {perspective, input, plan, specs: choices.specs})
+        // What's stored, to tune from while the refresh waits (#288): free, and never in the way.
+        let stored: Pending['stored'] = null
+        try {
+          const outcome = storedOutcome({...input, now: new Date().toISOString()})
+          stored = outcome ? {outcome, rules: input.rules} : null
+        } catch {
+          stored = null
+        }
         update({
           scheme,
           perspective,
           state: plan.overCap
-            ? {status: 'refused', plan, cap: config.searchCap}
-            : {status: 'ready', plan},
+            ? {status: 'refused', plan, cap: config.searchCap, stored}
+            : {status: 'ready', plan, stored},
         })
       } catch (error) {
-        if (newest()) update({scheme, perspective, state: {status: 'failed', spent: 0, error}})
+        if (newest()) {
+          update({scheme, perspective, state: {status: 'failed', spent: 0, error, saved: 0}})
+        }
       } finally {
         if (newest()) preparing.current.delete(scheme)
       }
@@ -387,25 +561,32 @@ export function SchemeRunProvider({
       if (!mounted.current) return
       if (state.status === 'done') {
         toast.push(
-          state.recordsError
+          !state.recordsError
             ? {
-                status: 'warning',
-                title: 'AutoTag run finished, but its scores weren’t saved',
-                description: `${searches(state.spent)} The next run will search again.`,
-                closable: true,
-              }
-            : {
                 status: 'success',
                 title: 'AutoTag run finished',
                 description: searches(state.spent),
                 closable: true,
-              },
+              }
+            : state.saved > 0
+              ? {
+                  status: 'warning',
+                  title: 'AutoTag run finished, but not all its scores were saved',
+                  description: `${searches(state.spent)}${kept(state.saved)}`,
+                  closable: true,
+                }
+              : {
+                  status: 'warning',
+                  title: 'AutoTag run finished, but its scores weren’t saved',
+                  description: `${searches(state.spent)} The next run will search again.`,
+                  closable: true,
+                },
         )
       } else if (state.status === 'canceled' || state.status === 'failed') {
         toast.push({
           status: state.status === 'canceled' ? 'info' : 'error',
           title: state.status === 'canceled' ? 'AutoTag run canceled' : 'AutoTag run failed',
-          description: `${searches(state.spent)} Nothing was saved.`,
+          description: `${searches(state.spent)}${kept(state.saved)}`,
           closable: true,
         })
       }
@@ -421,15 +602,55 @@ export function SchemeRunProvider({
       const {perspective, input, plan, specs} = ready
       const controller = new AbortController()
       spending.current = {scheme, controller}
+      setFailure(scheme, null)
       const end = (state: SchemeRunState) => {
         update({scheme, perspective, state})
         announce(state)
+        if (state.status === 'failed' && state.spent > 0) setFailure(scheme, {error: state.error})
       }
       update({
         scheme,
         perspective,
         state: {status: 'running', plan, progress: {spent: 0, estimate: plan.estimate}},
       })
+
+      // Saving as the run goes (#283, #284): the rounds finished since the last save that landed,
+      // in requests by document, then the scheme record's, with the run as the most recent. A
+      // failed save leaves `savedRounds` where it was, and the next one unsets what it may have
+      // landed, so no document is held twice.
+      let savedRounds = 0
+      let saved = 0
+      let retry = false
+      let attempted = false
+      let savedAt = 0
+      const save = async (finished: number, results: RunResults, spent: number) => {
+        const now = new Date().toISOString()
+        try {
+          const writes = roundsWrite({...input, now}, plan, results, {
+            saved: savedRounds,
+            finished,
+            retry,
+          })
+          if (writes.documents.length === 0) {
+            savedRounds = finished
+            return null
+          }
+          attempted = true
+          for (const request of writes.documents) await writeRecords(request)
+          await writeRecords([
+            ...writes.scheme,
+            ...lastRunWrite(scheme, {at: now, spent, fields: specs}),
+          ])
+          savedRounds = finished
+          saved += writes.searches
+          retry = false
+          return null
+        } catch (error) {
+          retry = true
+          return error as unknown
+        }
+      }
+
       try {
         const driven = await driveRun(
           input,
@@ -445,43 +666,64 @@ export function SchemeRunProvider({
                 update({scheme, perspective, state: {status: 'running', plan, progress}})
               }
             },
+            onRound: async ({rounds, spent, results}) => {
+              if (spent - savedAt < SAVE_EVERY_SEARCHES) return
+              savedAt = spent
+              await save(rounds, results, spent)
+            },
           },
         )
-        if (driven.status === 'aborted') {
-          end({status: 'canceled', spent: driven.spent})
-          return
-        }
-        if (driven.status === 'failed') {
-          end({status: 'failed', spent: driven.spent, error: driven.error})
+        // Stopped with the tab still open: what it finished since the last save is saved now.
+        if (driven.status === 'aborted' || driven.status === 'failed') {
+          await save(driven.rounds, driven.results, driven.spent)
+          end(
+            driven.status === 'aborted'
+              ? {status: 'canceled', spent: driven.spent, saved}
+              : {status: 'failed', spent: driven.spent, error: driven.error, saved},
+          )
           return
         }
         const now = new Date().toISOString()
         const finished = assemble(scheme, ready, driven.results, now)
         if ('error' in finished) {
-          end({status: 'failed', spent: driven.spent, error: finished.error})
+          end({status: 'failed', spent: driven.spent, error: finished.error, saved})
           return
         }
         const {outcome} = finished
-        // Records hold scores, which don't depend on the choices: written once. The run is
-        // kept as the most recent in the same transaction, so the two land together (D30).
-        const mutations = [
-          ...outcome.mutations,
-          ...lastRunWrite(scheme, {at: now, spent: driven.spent, fields: specs}),
-        ]
-        let recordsError: unknown = null
-        if (mutations.length > 0) {
+        // A run that saved as it went saves its last rounds first, so every record is complete
+        // before the whole write starts. If that fails, the whole write isn't sent: landing partway,
+        // it could leave a document missing some concepts' scores for good (#284).
+        let recordsError: unknown = attempted
+          ? await save(searchRounds(input, plan).length, driven.results, driven.spent)
+          : null
+        // Records hold scores, which don't depend on the choices: written once. Each request stays
+        // under 4 MB, and the scheme record's, with the run as the most recent, goes last, so the
+        // run counts as done only once its records are in (D30, #274). A failed request stops the
+        // rest; the next run pays again for what wasn't written.
+        if (recordsError === null) {
+          const mutations = [
+            ...outcome.mutations,
+            ...lastRunWrite(scheme, {at: now, spent: driven.spent, fields: specs}),
+          ]
           try {
-            await writeRecords(mutations)
+            for (const batch of recordBatches(mutations)) await writeRecords(batch)
           } catch (error) {
             recordsError = error
           }
         }
-        end({status: 'done', ...finished, spent: driven.spent, recordsError, applied: null})
+        end({
+          status: 'done',
+          ...finished,
+          spent: driven.spent,
+          saved: recordsError === null ? driven.spent : saved,
+          recordsError,
+          applied: null,
+        })
       } finally {
         spending.current = null
       }
     },
-    [announce, assemble, chunkSearch, forwardSearch, update, writeRecords],
+    [announce, assemble, chunkSearch, forwardSearch, setFailure, update, writeRecords],
   )
 
   const cancel = useCallback((scheme: string) => {
@@ -492,6 +734,10 @@ export function SchemeRunProvider({
     (applied: AppliedResult) => {
       if (!mounted.current) return
       const message = applied.error instanceof Error ? ` ${applied.error.message}` : ''
+      // A round takes at most 1,000 documents; the rest go in the next (#273).
+      const later =
+        applied.remaining > 0 ? ` ${documents(applied.remaining)} left for the next round.` : ''
+      const verb = applied.target === 'drafts' ? 'written to drafts' : 'staged'
       if (applied.error) {
         toast.push({
           status: 'error',
@@ -499,30 +745,59 @@ export function SchemeRunProvider({
           description: `Nothing was staged.${message}`,
           closable: true,
         })
-      } else if (applied.release === null) {
+      } else if (applied.staged.length + applied.failed.length + applied.skipped.length === 0) {
         toast.push({
           status: 'info',
           title: 'Nothing to stage',
           description: 'These settings change no documents.',
           closable: true,
         })
-      } else if (applied.failed.length > 0 || applied.skipped.length > 0) {
-        const parts = [`${documents(applied.staged.length)} staged`]
-        if (applied.failed.length > 0) parts.push(`${applied.failed.length} failed`)
-        if (applied.skipped.length > 0) {
-          parts.push(`${applied.skipped.length} with read-only fields skipped`)
-        }
+      } else if (applied.stopped) {
+        const {error} = applied.stopped
+        const reason = error instanceof Error ? error.message : String(error)
         toast.push({
           status: 'warning',
-          title: 'Matches partly staged',
-          description: `${parts.join(', ')}.`,
+          title: 'Staging stopped',
+          description:
+            `${documents(applied.staged.length)} ${verb}, then the same error repeated: ${reason}. ` +
+            `${documents(applied.remaining)} left to stage.`,
+          closable: true,
+        })
+      } else if (applied.failed.length > 0 || applied.skipped.length > 0) {
+        const parts = [`${documents(applied.staged.length)} ${verb}`]
+        if (applied.failed.length > 0) parts.push(`${applied.failed.length} failed`)
+        const readOnly = applied.skipped.filter((s) => s.reason === 'read-only').length
+        const live = applied.skipped.filter((s) => s.reason === 'live-edit').length
+        if (readOnly > 0) parts.push(`${readOnly} with read-only fields skipped`)
+        if (live > 0) parts.push(`${live} that publishes on edit skipped`)
+        toast.push({
+          status: 'warning',
+          title:
+            applied.target === 'drafts'
+              ? 'Matches partly written to drafts'
+              : 'Matches partly staged',
+          description: `${parts.join(', ')}.${later}`,
+          closable: true,
+        })
+      } else if (applied.target === 'drafts' && applied.recordError) {
+        toast.push({
+          status: 'warning',
+          title: 'Matches written to drafts',
+          description: `${documents(applied.staged.length)} written to drafts. Undo won’t cover them: the record of what changed couldn’t be saved.`,
+          closable: true,
+        })
+      } else if (applied.target === 'drafts') {
+        toast.push({
+          status: 'success',
+          title: 'Matches written to drafts',
+          description: `${documents(applied.staged.length)} written to drafts, ready to review and publish.${later}`,
           closable: true,
         })
       } else {
         toast.push({
           status: 'success',
           title: 'Matches staged',
-          description: `${documents(applied.staged.length)} staged.`,
+          description: `${documents(applied.staged.length)} staged.${later}`,
           closable: true,
         })
       }
@@ -558,8 +833,19 @@ export function SchemeRunProvider({
         fields.some((f) => f.documentType === spec.documentType && f.field === spec.field)
       const specs = ranSpecs.filter(chosen)
       const outcome = fields ? narrowOutcome(finished.outcome, fields) : finished.outcome
-      const finish = (applied: Omit<AppliedResult, 'settings' | 'thresholds'>) => {
-        const result: AppliedResult = {settings, thresholds, ...applied}
+      const target = staging
+      const finish = (
+        applied: Omit<AppliedResult, 'settings' | 'thresholds' | 'target' | 'remaining'> & {
+          remaining?: number
+        },
+      ) => {
+        const result: AppliedResult = {
+          settings,
+          thresholds,
+          target,
+          ...applied,
+          remaining: applied.remaining ?? 0,
+        }
         update({scheme, perspective, state: {status: 'done', ...finished, applied: result}})
         announceApplied(result)
       }
@@ -576,6 +862,92 @@ export function SchemeRunProvider({
         finish({release: null, ...nothing, error: null})
         return
       }
+      if (target === null) {
+        finish({
+          release: null,
+          ...nothing,
+          error: new Error(
+            'Still checking whether this project has Content Releases. Try again in a moment.',
+          ),
+        })
+        return
+      }
+      if (target === 'drafts') {
+        // Where releases aren't available, each document's draft is edited (#271, D53): no release
+        // to create, record or check for. The settings and thresholds are still held (#267).
+        spending.current = {scheme, controller: null}
+        try {
+          // A round waits until the last one is settled: no draft AutoTag made still unpublished
+          // and untouched. Drafts left to their editors don't hold it up (#273).
+          const records = await readRecords({schemes: [scheme]})
+          const recorded = recordedDrafts(records.schemes.find((r) => r.scheme === scheme) ?? null)
+          const revisions =
+            recorded.length > 0
+              ? await readDraftRevisions(recorded.map((e) => e.document))
+              : new Map<string, string>()
+          const waiting = draftsWaiting(recorded, revisions)
+          if (waiting.length > 0) {
+            finish({
+              release: null,
+              ...nothing,
+              remaining: changes.length,
+              error: new Error(
+                `${documents(waiting.length)} from the last round ${waiting.length === 1 ? 'is' : 'are'} ` +
+                  'still waiting to be published or undone. Publish or undo them, then stage the next round.',
+              ),
+            })
+            return
+          }
+          const kept = stillDrafted(recorded, revisions)
+          const {round, remaining} = nextRound(changes)
+          const matching = {settings, thresholds}
+          await writeRecords(matchingWrite(scheme, matching, new Date().toISOString()))
+          finished = {...finished, outcome: {...finished.outcome, held: matching}}
+          const drafting = (done: number) =>
+            update({
+              scheme,
+              perspective,
+              state: {
+                status: 'staging',
+                ...finished,
+                settings,
+                thresholds,
+                target,
+                release: null,
+                progress: {done, total: round.length},
+              },
+            })
+          drafting(0)
+          const {drafted, ...result} = await stageToDrafts({
+            changes: round,
+            specs,
+            onProgress: (done) => drafting(done),
+          })
+          // What it changed, merged with what's still as AutoTag left it, for undo and publish
+          // (#272). Drafts edited since, or gone, drop out of the record (#273).
+          let recordError: unknown = null
+          if (drafted.length > 0 || kept.length < recorded.length) {
+            try {
+              const merged = mergeDrafted(kept, draftedEntries(drafted))
+              await writeRecords(draftedWrite(scheme, merged, new Date().toISOString()))
+            } catch (error) {
+              recordError = error
+            }
+          }
+          finish({
+            release: null,
+            ...result,
+            remaining: remaining + (result.stopped?.untried.length ?? 0),
+            error: null,
+            ...(recordError ? {recordError} : {}),
+          })
+        } catch (error) {
+          finish({release: null, ...nothing, error})
+        } finally {
+          spending.current = null
+        }
+        return
+      }
       spending.current = {scheme, controller: null}
       try {
         const open = await readStaged(scheme)
@@ -584,15 +956,17 @@ export function SchemeRunProvider({
             `Documents are already staged in “${open.title ?? open.release}”. Clear them, or ` +
               'publish or archive that release, then stage again.',
           )
-          finish({release: null, ...nothing, error})
+          finish({release: null, ...nothing, remaining: changes.length, error})
           return
         }
+        // A release holds at most 1,000 document versions: one round's worth (#273).
+        const {round, remaining} = nextRound(changes)
         const release = newReleaseId()
         // The settings and thresholds staged under are held with the release (#267).
         const matching = {settings, thresholds}
         await writeRecords(stagedWrite(scheme, {release, at: new Date().toISOString()}, matching))
         finished = {...finished, outcome: {...finished.outcome, held: matching}}
-        const staging = (done: number) =>
+        const progressing = (done: number) =>
           update({
             scheme,
             perspective,
@@ -601,20 +975,26 @@ export function SchemeRunProvider({
               ...finished,
               settings,
               thresholds,
+              target,
               release,
-              progress: {done, total: changes.length},
+              progress: {done, total: round.length},
             },
           })
-        staging(0)
+        progressing(0)
         try {
           const result = await stageToRelease({
             release,
             create: {title: request.release.title},
-            changes,
+            changes: round,
             specs,
-            onProgress: (done) => staging(done),
+            onProgress: (done) => progressing(done),
           })
-          finish({release, ...result, error: null})
+          finish({
+            release,
+            ...result,
+            remaining: remaining + (result.stopped?.untried.length ?? 0),
+            error: null,
+          })
         } catch (error) {
           // A release that was never made isn't left recorded.
           const made = await readRelease(release).catch(() => undefined)
@@ -628,7 +1008,80 @@ export function SchemeRunProvider({
         spending.current = null
       }
     },
-    [announceApplied, readRelease, readStaged, stageToRelease, update, writeRecords],
+    [
+      announceApplied,
+      readDraftRevisions,
+      readRecords,
+      readRelease,
+      readStaged,
+      stageToDrafts,
+      stageToRelease,
+      staging,
+      update,
+      writeRecords,
+    ],
+  )
+
+  // Undo or publish what staging to drafts recorded (#272): one scheme spends at a time.
+  const settleDrafts = useCallback(
+    async (scheme: string, mode: 'undo' | 'publish'): Promise<DraftsSettled | null> => {
+      if (spending.current) return null
+      spending.current = {scheme, controller: null}
+      const say = (status: 'success' | 'warning' | 'error', title: string, description: string) => {
+        if (mounted.current) toast.push({status, title, description, closable: true})
+      }
+      try {
+        const records = await readRecords({schemes: [scheme]})
+        const entries = recordedDrafts(records.schemes.find((r) => r.scheme === scheme) ?? null)
+        const revisions = await readDraftRevisions(entries.map((e) => e.document))
+        const steps: {document: string; outcome: string; actions?: StagingAction[]}[] =
+          mode === 'undo' ? undoSteps(entries, revisions) : publishSteps(entries, revisions)
+        const sent = await sendDraftActions(
+          steps.flatMap((s) => (s.actions ? [{document: s.document, actions: s.actions}] : [])),
+        )
+        const failed = new Set(sent.failed.map((f) => f.document))
+        const left = steps
+          .filter((s) => s.outcome === 'edited' || s.outcome === 'had-draft')
+          .map((s) => s.document)
+        const gone = steps.filter((s) => s.outcome === 'gone').map((s) => s.document)
+        // Undo ends the record, but for requests that failed; publish keeps what it left too.
+        const keep = new Set(mode === 'undo' ? failed : [...failed, ...left])
+        await writeRecords(
+          draftedWrite(
+            scheme,
+            entries.filter((e) => keep.has(e.document)),
+            new Date().toISOString(),
+          ),
+        )
+        const settled: DraftsSettled = {mode, done: sent.done, failed: sent.failed, left, gone}
+        const verb = mode === 'undo' ? 'undone' : 'published'
+        const parts = [`${documents(settled.done.length)} ${verb}`]
+        if (settled.failed.length > 0) parts.push(`${settled.failed.length} failed`)
+        if (left.length > 0) parts.push(`${left.length} left to their editors`)
+        say(
+          settled.failed.length > 0 ? 'warning' : 'success',
+          mode === 'undo' ? 'Drafts undone' : 'Drafts published',
+          `${parts.join(', ')}.`,
+        )
+        return settled
+      } catch (error) {
+        const message = error instanceof Error ? ` ${error.message}` : ''
+        say(
+          'error',
+          mode === 'undo' ? 'Couldn’t undo the drafts' : 'Couldn’t publish the drafts',
+          `Nothing was changed.${message}`,
+        )
+        return null
+      } finally {
+        spending.current = null
+      }
+    },
+    [readDraftRevisions, readRecords, sendDraftActions, toast, writeRecords],
+  )
+  const undoDrafts = useCallback((scheme: string) => settleDrafts(scheme, 'undo'), [settleDrafts])
+  const publishDrafts = useCallback(
+    (scheme: string) => settleDrafts(scheme, 'publish'),
+    [settleDrafts],
   )
 
   const clear = useCallback(
@@ -694,6 +1147,8 @@ export function SchemeRunProvider({
       autoTag,
       settings,
       settingsLoading: loading,
+      recheckSettings,
+      staging,
       canPrepare,
       prepare,
       start,
@@ -701,6 +1156,9 @@ export function SchemeRunProvider({
       apply,
       clear,
       cleared,
+      failures,
+      undoDrafts,
+      publishDrafts,
     }),
     [
       runs,
@@ -708,6 +1166,8 @@ export function SchemeRunProvider({
       autoTag,
       settings,
       loading,
+      recheckSettings,
+      staging,
       canPrepare,
       prepare,
       start,
@@ -715,6 +1175,9 @@ export function SchemeRunProvider({
       apply,
       clear,
       cleared,
+      failures,
+      undoDrafts,
+      publishDrafts,
     ],
   )
   return <SchemeRunContext.Provider value={holder}>{children}</SchemeRunContext.Provider>

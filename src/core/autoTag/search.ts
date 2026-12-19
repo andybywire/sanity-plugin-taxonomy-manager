@@ -63,6 +63,52 @@ export function forwardSearch(params: {
   }
 }
 
+/**
+ * #### Is Scored
+ * Whether a `_score` is a score (#280, D62). One semantic search scores only
+ * the 200 documents nearest its query; every other document in its scope comes
+ * back at 0, as `score()` gives anything it doesn't match, and so does one not
+ * yet embedded. No real semantic score has been seen at or below 0: 4.8 to 9.8
+ * across every search measured. So 0 or below, or no number, is "not scored",
+ * wherever a score is read.
+ */
+export function isScored(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+}
+
+/**
+ * The most documents one semantic search scores (measured, D62): the 200
+ * nearest its query, the concept's own document among them. Every other
+ * document in scope comes back at 0.
+ */
+export const SCORED_PER_SEARCH = 200
+
+/**
+ * A forward search's documents per group (#281): with the concept's own
+ * document, {@link SCORED_PER_SEARCH}, so every one is scored.
+ */
+export const FORWARD_GROUP_SIZE = SCORED_PER_SEARCH - 1
+
+/**
+ * #### Forward Groups
+ * A forward search's scope in groups of {@link FORWARD_GROUP_SIZE}, in order
+ * (#281). Narrowing changes no score (D20, D62), so a concept searched group by
+ * group scores every document. An empty scope keeps one empty group: a search
+ * of the concept alone.
+ */
+export function forwardGroups(ids: readonly string[]): string[][] {
+  if (ids.length === 0) return [[]]
+  const groups: string[][] = []
+  for (let i = 0; i < ids.length; i += FORWARD_GROUP_SIZE) {
+    groups.push(ids.slice(i, i + FORWARD_GROUP_SIZE))
+  }
+  return groups
+}
+
+/** How many groups a scope of `documents` takes: at least one (#281). */
+export const forwardGroupCount = (documents: number): number =>
+  Math.max(1, Math.ceil(documents / FORWARD_GROUP_SIZE))
+
 /** What a forward search measured. */
 export type ForwardScores = {
   /** The concept's own document's raw score; `null` when it wasn't scored, as before it's embedded. */
@@ -71,7 +117,21 @@ export type ForwardScores = {
   scores: Map<string, number>
 }
 
-/** #### Forward Scores From: a forward search's rows, the concept's own split from the rest. */
+/**
+ * #### Merge Forward
+ * One concept's groups joined into one answer (#281): every group's scores,
+ * and the first self-match. A concept's own document scores within run-to-run
+ * noise from group to group (0.0024 over four searches, D62).
+ */
+export function mergeForward(first: ForwardScores, next: ForwardScores): ForwardScores {
+  return {self: first.self ?? next.self, scores: new Map([...first.scores, ...next.scores])}
+}
+
+/**
+ * #### Forward Scores From
+ * A forward search's rows, the concept's own split from the rest. A row that
+ * isn't scored ({@link isScored}) is left out, the concept's own included.
+ */
 export function forwardScoresFrom(
   rows: readonly {_id: string; _score: number}[],
   concept: string,
@@ -79,6 +139,7 @@ export function forwardScoresFrom(
   let self: number | null = null
   const scores = new Map<string, number>()
   for (const row of rows) {
+    if (!isScored(row._score)) continue
     if (row._id === concept) self = row._score
     else scores.set(row._id, row._score)
   }
@@ -98,7 +159,12 @@ export function chunkSearch(params: {text: string; concepts: readonly string[]})
   }
 }
 
-/** #### Chunk Scores From: a chunk search's rows, as the shortlist reads them. */
+/**
+ * #### Chunk Scores From
+ * A chunk search's rows, as the shortlist reads them, less any concept not
+ * scored ({@link isScored}): in a scheme of more than 200 concepts, those past
+ * the chunk's nearest 200.
+ */
 export function chunkScoresFrom(rows: readonly ChunkScore[]): ChunkScore[] {
-  return rows.map(({concept, score}) => ({concept, score}))
+  return rows.filter((row) => isScored(row.score)).map(({concept, score}) => ({concept, score}))
 }

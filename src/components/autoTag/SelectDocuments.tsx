@@ -91,6 +91,9 @@ function TypeChoice({group, panel}: {group: TypeGroup; panel: Panel}) {
   const single = fields.length === 1
   const state = typeState(group.documentType)
   const taggable = fields.some(isTaggable)
+  // With no projection every document is embedded whole; with one, a type it leaves out isn't
+  // embedded at all (#290).
+  const wholeDocuments = panel.status?.readiness.warnings.includes('no-projection') ?? false
   const documents = first?.documents
   const typeChanges = changes && status.lastRun ? changesOfType(changes, group.documentType) : null
   const changeLines = typeChanges
@@ -142,9 +145,15 @@ function TypeChoice({group, panel}: {group: TypeGroup; panel: Panel}) {
             </AutoTagMessage>
           ) : null}
           {first?.coverage === 'unprojected' && taggable ? (
-            <AutoTagMessage kind="caution" title="Document embedded whole">
-              {`“${group.documentTitle}” is not in the embeddings projection, so it is embedded whole. Expect weaker matches.`}
-            </AutoTagMessage>
+            wholeDocuments ? (
+              <AutoTagMessage kind="caution" title="Document embedded whole">
+                {`With no embeddings projection, “${group.documentTitle}” is embedded whole. Expect weaker matches.`}
+              </AutoTagMessage>
+            ) : (
+              <AutoTagMessage kind="caution" title="Not embedded">
+                {`“${group.documentTitle}” isn’t in the embeddings projection, so its documents aren’t embedded and can’t be matched. Add it to the projection.`}
+              </AutoTagMessage>
+            )
           ) : null}
           {single && first && !first.autoTag ? (
             <AutoTagMessage kind="off" title="AutoTag disabled">

@@ -1,7 +1,13 @@
-import {DocumentId, isVersionId} from '@sanity/id-utils'
+import {DocumentId, getDraftId, getPublishedId, isVersionId} from '@sanity/id-utils'
 import {nanoid} from 'nanoid'
 import {useCallback, useEffect, useMemo, useState} from 'react'
-import {type ListenQueryOptions, useClient, useCurrentUser, useDocumentStore} from 'sanity'
+import {
+  type ListenQueryOptions,
+  useClient,
+  useCurrentUser,
+  useDocumentStore,
+  useWorkspace,
+} from 'sanity'
 import {useListeningQuery} from 'sanity-plugin-utils'
 
 import type {
@@ -16,20 +22,42 @@ import type {
   WatchResult,
   AutoTagRecords,
   ChunkSearchParams,
-  EmbeddingsSettingsResult,
   ForwardSearchParams,
+  ReleaseSupportResult,
+  GettingStartedResult,
   ReadRecordsParams,
   ReadRunDocumentsParams,
   ReadSchemeConceptsParams,
   StageResult,
   ClearReleaseResult,
+  DraftRequest,
+  DraftRequestsResult,
+  StageToDraftsParams,
+  StageToDraftsResult,
   StageToReleaseParams,
   TypeCoverageParams,
-  TypeCoverageResult,
+  TypeCoverage,
 } from '../core/ports'
 import {documentCountsFrom, documentCountsQuery} from '../core/autoTag/counts'
-import {coverageFromResult, coverageQuery, parseEmbeddingsSettings} from '../core/autoTag/coverage'
+import {
+  coverageFromResult,
+  coverageQuery,
+  parseEmbeddingsSettings,
+  projectedFieldsFromResult,
+} from '../core/autoTag/coverage'
+import {
+  CONCEPT_MEMBERS_QUERY,
+  CONCEPT_PRESENCE_QUERY,
+  conceptDrafts,
+  memberParams,
+  presenceParams,
+  type ConceptDrafts,
+  type ConceptPresence,
+  type SchemeMembers,
+} from '../core/autoTag/published'
 import type {Coverage, EmbeddingsSettings} from '../core/autoTag/readiness'
+import {failureStreak} from '../core/autoTag/rounds'
+import {parseFeatures} from '../core/autoTag/target'
 import type {RecordMutation} from '../core/autoTag/recordWrites'
 import {recordId, type ConceptRecord, type SchemeRecord} from '../core/autoTag/records'
 import {
@@ -42,20 +70,28 @@ import {
 import type {RunConcept, RunDocument} from '../core/autoTag/run'
 import {
   SCHEME_CONCEPTS_QUERY,
+  WHOLE_DOCUMENTS_QUERY,
+  leftOutByProjection,
   runConceptsFrom,
   runDocumentsFrom,
   runDocumentsQuery,
   type RunDocumentRow,
+  type RunFieldSpec,
   type SchemeConceptsResult,
 } from '../core/autoTag/runQueries'
 import type {ChunkScore} from '../core/autoTag/shortlist'
 import {
+  draftActions,
+  draftSeedFor,
+  draftSeedIds,
   fieldKinds,
+  liveEditTypes,
   releaseCreateAction,
   seedFor,
   seedIds,
   stagingActions,
   stagingSeedsQuery,
+  type DocumentChange,
   type SeedDocument,
   type StagingAction,
 } from '../core/autoTag/stage'
@@ -414,40 +450,95 @@ function useApplyConceptPlan(): (plan: ConceptPlan) => Promise<void> {
 }
 
 /**
- * The dataset's embeddings settings, from the project API, read once per
- * dataset. Measured 2026-12-07: `/datasets/<name>/settings/embeddings` on the
+ * The dataset's embeddings settings, from the project API, at each call (#291).
+ * Measured 2026-12-07: `/datasets/<name>/settings/embeddings` on the
  * project host answers `{enabled, projection, status}` at this API version.
  * `@sanity/client` 8.10 wraps it as `datasets.getEmbeddingsSettings()`, but
  * older clients in the plugin's peer range don't, so it is called directly. A
  * refusal, for a role that may not read the project's settings, answers
  * `null`: the panel warns and lets a run go on (D17).
  */
-function useEmbeddingsSettings(): EmbeddingsSettingsResult {
+function useReadEmbeddingsSettings(): () => Promise<EmbeddingsSettings | null> {
   const client = useClient({apiVersion: MUTATION_API_VERSION})
-  const dataset = client.config().dataset
+  return useCallback(
+    () =>
+      client.request({uri: `/datasets/${client.config().dataset}/settings/embeddings`}).then(
+        (raw: unknown) => parseEmbeddingsSettings(raw),
+        () => null,
+      ),
+    [client],
+  )
+}
+
+/** The browser's value for a dismissed Getting Started card. */
+const DISMISSED = 'dismissed'
+
+/** Reads a browser flag, as false where storage can't be read (a private window, a policy). */
+function readDismissed(key: string): boolean {
+  try {
+    return window.localStorage.getItem(key) === DISMISSED
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Getting Started, dismissed or not (#285): in the browser's `localStorage`,
+ * keyed by project, dataset and user, so it holds for every scheme there.
+ * Where storage can't be written, a dismissal lasts until the page reloads.
+ */
+function useGettingStarted(): GettingStartedResult {
+  const client = useClient({apiVersion: MUTATION_API_VERSION})
+  const currentUser = useCurrentUser()
+  const {projectId, dataset} = client.config()
+  const key = `taxonomyManager.autoTag.gettingStarted.${projectId}.${dataset}.${currentUser?.id ?? ''}`
+  const [dismissed, setDismissed] = useState(() => readDismissed(key))
+  useEffect(() => setDismissed(readDismissed(key)), [key])
+  const dismiss = useCallback(() => {
+    try {
+      window.localStorage.setItem(key, DISMISSED)
+    } catch {
+      // Storage refused: the dismissal holds until the page reloads.
+    }
+    setDismissed(true)
+  }, [key])
+  return {dismissed, dismiss}
+}
+
+/**
+ * Whether releases are available (#270): the project's `/features` list, as
+ * Studio reads it, and the workspace's `releases.enabled`, true unless it's
+ * set false. One request per project; a refusal or a timeout answers `null`.
+ */
+function useReleaseSupport(): ReleaseSupportResult {
+  const client = useClient({apiVersion: MUTATION_API_VERSION})
+  const {releases} = useWorkspace()
+  const releasesEnabled = releases?.enabled !== false
+  const {projectId} = client.config()
   const [answer, setAnswer] = useState<{
-    dataset: string | undefined
-    settings: EmbeddingsSettings | null
+    projectId: string | undefined
+    features: string[] | null
   } | null>(null)
   useEffect(() => {
     let cancelled = false
     client
-      .request({uri: `/datasets/${dataset}/settings/embeddings`})
+      .request({uri: '/features', tag: 'features'})
       .then((raw: unknown) => {
-        if (!cancelled) setAnswer({dataset, settings: parseEmbeddingsSettings(raw)})
+        if (!cancelled) setAnswer({projectId, features: parseFeatures(raw)})
       })
       .catch(() => {
-        if (!cancelled) setAnswer({dataset, settings: null})
+        if (!cancelled) setAnswer({projectId, features: null})
       })
     return () => {
       cancelled = true
     }
-  }, [client, dataset])
-  const current = answer?.dataset === dataset ? answer : null
-  return {settings: current?.settings ?? null, loading: current === null}
+  }, [client, projectId])
+  const current = answer?.projectId === projectId ? answer : null
+  return {features: current?.features ?? null, releasesEnabled, loading: current === null}
 }
 
 const NO_COVERAGE: ReadonlyMap<string, Coverage> = new Map()
+const NO_PROJECTED_FIELDS: ReadonlyMap<string, readonly string[]> = new Map()
 
 /**
  * Which types the projection names, from one ordinary query under `raw`, so
@@ -456,45 +547,33 @@ const NO_COVERAGE: ReadonlyMap<string, Coverage> = new Map()
  * that isn't an object projection, or a query that fails, answers `unknown`
  * for every type rather than guess.
  */
-function useTypeCoverage(params: TypeCoverageParams): TypeCoverageResult {
+function useReadTypeCoverage(): (params: TypeCoverageParams) => Promise<TypeCoverage> {
   const client = useClient({apiVersion: MUTATION_API_VERSION})
-  const {types, projection} = params
-  const key = projection === null || types.length === 0 ? null : JSON.stringify([types, projection])
-  const built = useMemo(() => {
-    if (key === null) return null
-    const [keyTypes, keyProjection] = JSON.parse(key) as [string[], string]
-    try {
-      return {types: keyTypes, ...coverageQuery(keyTypes, keyProjection)}
-    } catch {
-      return {types: keyTypes, query: null, params: {}}
-    }
-  }, [key])
-  const [answer, setAnswer] = useState<{
-    key: string
-    coverage: ReadonlyMap<string, Coverage>
-  } | null>(null)
-  useEffect(() => {
-    if (key === null || !built?.query) return undefined
-    let cancelled = false
-    client
-      .fetch<Record<string, unknown>>(built.query, built.params, {perspective: 'raw'})
-      .then((result) => {
-        if (!cancelled) setAnswer({key, coverage: coverageFromResult(built.types, result)})
-      })
-      .catch(() => {
-        if (!cancelled) setAnswer({key, coverage: coverageFromResult(built.types, null)})
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [client, key, built])
-  return useMemo(() => {
-    if (key === null || !built) return {coverage: NO_COVERAGE, loading: false}
-    if (!built.query) return {coverage: coverageFromResult(built.types, null), loading: false}
-    return answer?.key === key
-      ? {coverage: answer.coverage, loading: false}
-      : {coverage: null, loading: true}
-  }, [key, built, answer])
+  return useCallback(
+    async ({types, projection}: TypeCoverageParams): Promise<TypeCoverage> => {
+      if (projection === null || types.length === 0) {
+        return {coverage: NO_COVERAGE, projectedFields: NO_PROJECTED_FIELDS}
+      }
+      let built: ReturnType<typeof coverageQuery>
+      try {
+        built = coverageQuery(types, projection)
+      } catch {
+        return {coverage: coverageFromResult(types, null), projectedFields: NO_PROJECTED_FIELDS}
+      }
+      try {
+        const result = await client.fetch<Record<string, unknown>>(built.query, built.params, {
+          perspective: 'raw',
+        })
+        return {
+          coverage: coverageFromResult(types, result),
+          projectedFields: projectedFieldsFromResult(types, result),
+        }
+      } catch {
+        return {coverage: coverageFromResult(types, null), projectedFields: NO_PROJECTED_FIELDS}
+      }
+    },
+    [client],
+  )
 }
 
 /**
@@ -574,6 +653,38 @@ function useWriteRecords(): (mutations: readonly RecordMutation[]) => Promise<vo
   )
 }
 
+/**
+ * What a run doesn't evaluate as it stands (#289): the scheme's members under
+ * `raw`, then which of them are published, drafted or in the release.
+ */
+function useReadConceptDrafts(): (params: {
+  scheme: string
+  release: string | null
+}) => Promise<ConceptDrafts> {
+  const client = useClient({apiVersion: MUTATION_API_VERSION})
+  return useCallback(
+    async ({scheme, release}: {scheme: string; release: string | null}) => {
+      const members = await client.fetch<SchemeMembers>(
+        CONCEPT_MEMBERS_QUERY,
+        memberParams(scheme, release),
+        {perspective: 'raw'},
+      )
+      const found = {
+        members: members?.members ?? [],
+        drafted: members?.drafted ?? [],
+        versioned: members?.versioned ?? [],
+      }
+      const presence = await client.fetch<ConceptPresence>(
+        CONCEPT_PRESENCE_QUERY,
+        presenceParams(found, release),
+        {perspective: 'raw'},
+      )
+      return conceptDrafts({...found, ...presence}, release)
+    },
+    [client],
+  )
+}
+
 /** A scheme's concepts with their text, read once (`core/autoTag/runQueries`). */
 function useReadSchemeConcepts(): (params: ReadSchemeConceptsParams) => Promise<RunConcept[]> {
   const client = useClient({apiVersion: MUTATION_API_VERSION})
@@ -597,10 +708,17 @@ function useReadRunDocuments(): (params: ReadRunDocumentsParams) => Promise<RunD
     async (params: ReadRunDocumentsParams) => {
       if (params.specs.length === 0) return []
       const {query, params: queryParams} = runDocumentsQuery(params.specs, params.projection)
-      const rows = await client.fetch<RunDocumentRow[]>(query, queryParams, {
-        perspective: perspectiveOption(params.perspective),
-      })
-      return runDocumentsFrom(rows ?? [], params.specs, params.projection)
+      const options = {perspective: perspectiveOption(params.perspective)}
+      const rows = (await client.fetch<RunDocumentRow[]>(query, queryParams, options)) ?? []
+      // Documents the projection leaves out are embedded whole (D19), so read them again whole
+      // to fingerprint them (#278).
+      const ids = leftOutByProjection(rows, params.projection)
+      const whole = new Map<string, unknown>()
+      if (ids.length > 0) {
+        const read = await client.fetch<{_id: string}[]>(WHOLE_DOCUMENTS_QUERY, {ids}, options)
+        for (const document of read ?? []) whole.set(document._id, document)
+      }
+      return runDocumentsFrom(rows, params.specs, params.projection, whole)
     },
     [client],
   )
@@ -619,36 +737,65 @@ function useReadRunDocuments(): (params: ReadRunDocumentsParams) => Promise<RunD
  * - **One atomic request per document.** A document that fails, or no longer
  *   exists, is named and the rest go on.
  */
+type StudioClient = ReturnType<typeof useClient>
+
+/** Posts one request's actions to the dataset's Actions API. */
+const actionsPoster =
+  (client: StudioClient) =>
+  (actions: readonly StagingAction[]): Promise<unknown> =>
+    client.request({
+      uri: `/data/actions/${client.config().dataset}`,
+      method: 'POST',
+      body: {actions},
+    })
+
+/**
+ * What staging reads before it writes, either way (D27, #271): the seeds,
+ * under `raw`; which added concepts are published, for their references'
+ * strength; and each field's kind and `readOnly` checks.
+ */
+async function stagingReads(
+  client: StudioClient,
+  params: {changes: readonly DocumentChange[]; specs: readonly RunFieldSpec[]},
+  ids: string[],
+) {
+  const seeds = await client.fetch<SeedDocument[]>(
+    stagingSeedsQuery(params.specs),
+    {ids},
+    {perspective: 'raw'},
+  )
+  const adding = [...new Set(params.changes.flatMap((c) => c.fields.flatMap((f) => f.add)))]
+  const published = new Set(
+    await client.fetch<string[]>('*[_id in $ids]._id', {ids: adding}, {perspective: 'raw'}),
+  )
+  return {
+    found: new Map(seeds.map((seed) => [seed._id, seed])),
+    published,
+    kindOf: fieldKinds(params.specs),
+    checksOf: readOnlyChecksOf(params.specs),
+  }
+}
+
 function useStageToRelease(): (params: StageToReleaseParams) => Promise<StageResult> {
   const client = useClient({apiVersion: MUTATION_API_VERSION})
   // Studio's rules for who may edit a field are checked with Studio's own user (D35).
   const currentUser = useCurrentUser()
   return useCallback(
     async (params: StageToReleaseParams): Promise<StageResult> => {
-      const post = (actions: readonly StagingAction[]) =>
-        client.request({
-          uri: `/data/actions/${client.config().dataset}`,
-          method: 'POST',
-          body: {actions},
-        })
+      const post = actionsPoster(client)
       if (params.create) await post([releaseCreateAction(params.release, params.create.title)])
 
-      const seeds = await client.fetch<SeedDocument[]>(
-        stagingSeedsQuery(params.specs),
-        {ids: seedIds(params.changes, params.release)},
-        {perspective: 'raw'},
+      const {found, published, kindOf, checksOf} = await stagingReads(
+        client,
+        params,
+        seedIds(params.changes, params.release),
       )
-      const adding = [...new Set(params.changes.flatMap((c) => c.fields.flatMap((f) => f.add)))]
-      const published = new Set(
-        await client.fetch<string[]>('*[_id in $ids]._id', {ids: adding}, {perspective: 'raw'}),
-      )
-      const found = new Map(seeds.map((seed) => [seed._id, seed]))
-      const kindOf = fieldKinds(params.specs)
-      const checksOf = readOnlyChecksOf(params.specs)
 
       const staged: string[] = []
       const failed: StageResult['failed'] = []
       const skipped: StageResult['skipped'] = []
+      const streak = failureStreak()
+      let stopped: StageResult['stopped']
       for (const [i, change] of params.changes.entries()) {
         const seed = seedFor(change.document, params.release, found)
         if (!seed) {
@@ -658,7 +805,9 @@ function useStageToRelease(): (params: StageToReleaseParams) => Promise<StageRes
           })
         } else {
           const split = splitReadOnly({seed: seed.seed, change, checksOf, currentUser})
-          if (split.skipped) skipped.push({document: change.document, ...split.skipped})
+          if (split.skipped) {
+            skipped.push({document: change.document, ...split.skipped, reason: 'read-only'})
+          }
           if (split.writable) {
             try {
               await post(
@@ -672,16 +821,147 @@ function useStageToRelease(): (params: StageToReleaseParams) => Promise<StageRes
                 }),
               )
               staged.push(change.document)
+              streak.succeed()
             } catch (error) {
               failed.push({document: change.document, error})
+              // The same error over and over: stop the round, and say what's left (#273).
+              if (streak.fail(error)) {
+                stopped = {error, untried: params.changes.slice(i + 1).map((c) => c.document)}
+              }
             }
           }
         }
         params.onProgress?.(i + 1, params.changes.length)
+        if (stopped) break
       }
-      return {staged, failed, skipped}
+      return {staged, failed, skipped, ...(stopped ? {stopped} : {})}
     },
     [client, currentUser],
+  )
+}
+
+/**
+ * Where releases aren't available (#271, D53): each document's draft edited
+ * in a request of its own, from its draft's fields, or its published ones
+ * when it has none. A type that publishes on edit is skipped, since a draft
+ * can't hold its changes; read-only fields are skipped as they are for a
+ * release (D35).
+ */
+function useStageToDrafts(): (params: StageToDraftsParams) => Promise<StageToDraftsResult> {
+  const client = useClient({apiVersion: MUTATION_API_VERSION})
+  const currentUser = useCurrentUser()
+  return useCallback(
+    async (params: StageToDraftsParams): Promise<StageToDraftsResult> => {
+      const post = actionsPoster(client)
+      const {found, published, kindOf, checksOf} = await stagingReads(
+        client,
+        params,
+        draftSeedIds(params.changes),
+      )
+      const live = liveEditTypes(params.specs)
+
+      const staged: string[] = []
+      const failed: StageResult['failed'] = []
+      const skipped: StageResult['skipped'] = []
+      const drafted: StageToDraftsResult['drafted'] = []
+      const streak = failureStreak()
+      let stopped: StageResult['stopped']
+      for (const [i, change] of params.changes.entries()) {
+        const seed = draftSeedFor(change.document, found)
+        if (!seed) {
+          failed.push({
+            document: change.document,
+            error: new Error(`[autoTag] ${change.document} has no version left to stage`),
+          })
+        } else if (live.has(seed.seed._type)) {
+          skipped.push({
+            document: change.document,
+            fields: change.fields.map((f) => f.field),
+            reason: 'live-edit',
+          })
+        } else {
+          const split = splitReadOnly({seed: seed.seed, change, checksOf, currentUser})
+          if (split.skipped) {
+            skipped.push({document: change.document, ...split.skipped, reason: 'read-only'})
+          }
+          const {writable} = split
+          if (writable) {
+            try {
+              const answer = (await post(
+                draftActions({
+                  seed: seed.seed,
+                  change: writable,
+                  kindOf,
+                  published,
+                  newKey: () => nanoid(12),
+                }),
+              )) as {transactionId?: unknown} | null
+              staged.push(change.document)
+              // The draft's revision after the edit is the request's transaction (#272).
+              const rev = typeof answer?.transactionId === 'string' ? answer.transactionId : null
+              drafted.push({
+                document: change.document,
+                hadDraft: seed.hasDraft,
+                rev,
+                before: Object.fromEntries(
+                  writable.fields.map((f) => [f.field, seed.seed[f.field] ?? null]),
+                ),
+              })
+              streak.succeed()
+            } catch (error) {
+              failed.push({document: change.document, error})
+              if (streak.fail(error)) {
+                stopped = {error, untried: params.changes.slice(i + 1).map((c) => c.document)}
+              }
+            }
+          }
+        }
+        params.onProgress?.(i + 1, params.changes.length)
+        if (stopped) break
+      }
+      return {staged, failed, skipped, drafted, ...(stopped ? {stopped} : {})}
+    },
+    [client, currentUser],
+  )
+}
+
+/** Each document's draft revision, under `raw` (#272); a document with no draft is left out. */
+function useReadDraftRevisions(): (documents: readonly string[]) => Promise<Map<string, string>> {
+  const client = useClient({apiVersion: MUTATION_API_VERSION})
+  return useCallback(
+    async (documents: readonly string[]) => {
+      const rows = await client.fetch<{_id: string; _rev: string}[]>(
+        '*[_id in $ids]{_id, _rev}',
+        {ids: documents.map((d) => getDraftId(DocumentId(d)))},
+        {perspective: 'raw'},
+      )
+      return new Map(rows.map((row) => [getPublishedId(DocumentId(row._id)), row._rev]))
+    },
+    [client],
+  )
+}
+
+/** Undo's or publish's actions, one request per document, going on past one that fails (#272). */
+function useSendDraftActions(): (
+  requests: readonly DraftRequest[],
+) => Promise<DraftRequestsResult> {
+  const client = useClient({apiVersion: MUTATION_API_VERSION})
+  return useCallback(
+    async (requests: readonly DraftRequest[]) => {
+      const post = actionsPoster(client)
+      const done: string[] = []
+      const failed: DraftRequestsResult['failed'] = []
+      for (const {document, actions} of requests) {
+        try {
+          await post(actions)
+          done.push(document)
+        } catch (error) {
+          failed.push({document, error})
+        }
+      }
+      return {done, failed}
+    },
+    [client],
   )
 }
 
@@ -751,15 +1031,21 @@ export const studioDataAdapter: TaxonomyDataPort = {
   useWatchReleases,
   useWatchConceptUsage,
   useApplyConceptPlan,
-  useEmbeddingsSettings,
-  useTypeCoverage,
+  useReadEmbeddingsSettings,
+  useReleaseSupport,
+  useGettingStarted,
+  useReadTypeCoverage,
   useForwardSearch,
   useChunkSearch,
   useReadRecords,
   useWriteRecords,
   useReadSchemeConcepts,
+  useReadConceptDrafts,
   useReadRunDocuments,
   useStageToRelease,
+  useStageToDrafts,
+  useReadDraftRevisions,
+  useSendDraftActions,
   useReadRelease,
   useClearRelease,
   useCountDocuments,

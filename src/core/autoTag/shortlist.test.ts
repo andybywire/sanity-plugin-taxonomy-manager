@@ -30,6 +30,12 @@ describe('shortlistConcepts', () => {
   it('gives nothing for no chunks', () => {
     expect(shortlistConcepts([], 15)).toEqual([])
   })
+
+  // #275: a branch's own shortlist, from the same ranking.
+  it('keeps the top `size` among the concepts given, ranked as before', () => {
+    const chunks = [chunk({A: 9, B: 8, C: 7, D: 6, E: 5})]
+    expect(shortlistConcepts(chunks, 2, new Set(['E', 'C', 'D']))).toEqual(['C', 'D'])
+  })
 })
 
 describe('forwardConcepts', () => {

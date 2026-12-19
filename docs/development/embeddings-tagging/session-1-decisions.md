@@ -64,6 +64,29 @@ own section has been updated to match.*
 | D50. Floors at every full pass (2026-12-16) | **Measured from every pair at each full pass, 8% and 20%, and held**; **a `floors` field of their own on the scheme record**, the calibration held apart; **the shares are constants for now**; **the calibration's minimums only where none are held**; **no backfill on `autotag`** |
 | D51. Held settings and thresholds (2026-12-16) | **Held at staging, with the release**; **the panel opens on them**; **the held thresholds stand at the held level**; **"different thresholds" only when a tag would change, with tags and documents**; **one PR per batch of pieces** |
 | D52. The configuration, after the strictness piece (2026-12-16) | **`autoTag.rules` keeps specificity, top concepts and the shortlist size**; **a new calibration's minimums at the floors' shares**; **D37's drift advice removed**; **v5's rules are the golden test's, not the plugin's** |
+| D53. Staging to drafts where releases aren't available (2026-12-17) | **Releases through the API without Content Releases are a bug (Sanity)**; **a release where `/features` lists `contentReleases` and the workspace allows it, drafts otherwise**; **undo restores, publish covers only untouched drafts AutoTag created**; **`liveEdit` types skipped**; **before piece 3** |
+| D54. The drafts writer (2026-12-17) | **One `document.edit` per document, on its draft**; **the release writer's patch, shared**; **`liveEdit` types skipped, with that reason**; **no release made, recorded or checked for drafts**; **staging waits for the check** |
+| D55. Undo and publish for drafts (2026-12-17) | **A drafts staging is recorded: had a draft, fields before as JSON, revision after**; **a second staging keeps the first state**; **undo discards or restores what nobody has edited since**; **publish only untouched drafts AutoTag made, guarded by revision** |
+| D56. Rounds of 1,000 (2026-12-17) | **Rounds of at most 1,000 to a release or to drafts**, in read order; **a drafts round waits until the last is settled**; **count only**; **a round stops cleanly on a repeated error** |
+| D57. Record writes under 4 MB (2026-12-17) | **A run's record writes in requests under 3.5 MB, the scheme record's last**; **a failed request stops the rest**; **`calibrate` no longer overflows the stack past about 124,000 pairs** |
+| D58. Each branch's best twelve (2026-12-17) | **Each document keeps its best 12 within each branch its fields use**, beside its best 12; **those of its own fields**; **each such branch shortlisted too, at the shortlist's size**; **`beyond-stored` unchanged** |
+| D59. The embedding-model check (2026-12-17) | **Every run that searches compares self-matches, for free**; **more than half moved past 0.01, at least 3 compared**; **held on the scheme record, cleared by a calibration**; **records written as usual, recalibration advised**; **`model` ahead of `thin`** |
+| D60. Field warnings (2026-12-18) | **`tags-embedded`, by name among the projection's output**; **a type embedded whole left to its coverage warning**; **`branch-missing` and `branch-empty`, apart**; **on each writable field the panel reads**; **engine only**; **`notices-and-alerts.md` and `best-practices-notes.md` started** |
+| D61. Documents the projection leaves out, read whole (2026-12-18) | **GROQ can't tell an empty object (measured)**; **the adapter reads again, whole, the documents whose projection output was empty**; **fingerprinted as with no projection**; **no seam changes** |
+| D62. A semantic search scores at most 200 documents (2026-12-18) | **Measured, 4 searches: the nearest 200, the concept's own among them; the rest score 0, no error**; **AutoTag as built is right only up to 199 documents per search**; **how the engine works within the cap is a piece of its own** |
+| D63. A score of 0 is no score (2026-12-18) | **0 or below, or none, is "not scored", wherever a score is read**; **calibration leaves out unscored pairs**; **unscored documents listed**; **next: searches in groups of 199, the cap's default 1,000** |
+| D64. Forward searches in groups of 199 (2026-12-18) | **Every forward search group by group, 199 and the concept's own**; **a concept's groups merged**; **the plan counts groups, and D41 weighs the grouped full pass**; **the cap's default 1,000**; **chunk searches unchanged**; **offline against the cap: the same tags as every score**; **live: 1,500 of 1,500 scored in 8 groups**; **say how long a large run takes, and to keep Studio open** |
+| D65. The narrowed forward path, back (2026-12-18) | **The cheapest of shortlist, narrowed and full pass**; **a tie goes to the narrowed path**; **a document with no text narrowed, not a full pass**; **narrowing wins from a few changed documents** |
+| D66. Saving partial runs, piece 1: round by round (2026-12-18) | **Searches round by round, stale documents first**; **two pieces**; **saves append by `_key`**; **a changed concept, or one not yet current, waits for completion, except on a first pass**; **a first pass calibrates from its finished rounds at every save**; **a recalibration holds the old calibration**; **a cancel or failure saves too**; **offline: a stopped run loses only its unfinished round, and tags as one that never stopped** |
+| D67. Saving partial runs, piece 2: as the run goes (2026-12-18) | **A save every ~200 searches, at a round's end, waited for**; **a cancel or failure saves too**; **requests by document, so a save landing partway leaves each document whole or untouched**; **a failed save doesn't stop the run, and the next unsets what it may have landed**; **at completion, the last rounds saved first, and no whole write if that fails**; **`lastRun` at each save**; **the toasts say how many searches' scores were kept** |
+| D68. The panel, piece A1: Getting Started and the first run (2026-12-18) | **The panel in six pieces: A1, A2 (1. Match), B (2. Tune), C1 to C3 (3. Tag, Staging Preview, staging)**; **Getting Started is the whole panel before the first run**; **dismissed in the browser, per user, project and dataset**; **definitions and examples ticked only when every concept has one**; **progress worded from `notices-and-alerts.md`**; **"will use", or "up to" on the shortlist path, and a link to sanity.io/pricing**; **the primary tone's background, the default tone's text** |
+| D69. The panel, piece A2: 1. Match (2026-12-18) | **Three tiles, each icon refresh, then warning, then check, its tooltip saying why**; **a refresh advised when something changed or is left to search: its cost in a card, and Refresh runs it**; **nothing changed: Refresh off, "up to date"**; **with Recalibrate, a confirmation with the full pass's cost (Studio's dialog, no Figma frame)**; **the status carries the held model change** |
+| D70. Why a run failed (2026-12-18) | **A first pass with nothing to calibrate from says why: no concept matched its own text, or no document was matched**; **the panel keeps the last run's failure in view until the next starts** |
+| D71. The panel, piece B: 2. Tune (2026-12-18) | **Tune from stored scores while a refresh waits, leaving out what changed**; **the max capped at 8**; **the info tooltips' copy, drafted and approved**; **the drift note applies the level again**; **the chart: 0 to the max, then max+1 or more, to the dataviz rules, blue and orange validated**; **Tune's own description** |
+| D72. Two refinements from Andy's review (2026-12-18) | **The cost card holds its place, dimmed, while a plan is remade**; **2. Tune's intro and controls 32 apart, and the chart's plot 120 tall, so the controls and the chart share a laptop screen** |
+| D73. Published concepts only (2026-12-18) | **The published scheme's members, with their published text, whatever the panel's view**; **in a release's view too: its changes count once it's published**; **documents read as before**; **what's left out counted, in the Concepts tile and a confirmation before every run that leaves some, one dialog with a recalibration's** |
+| D74. The projection must name the tagged types and the concepts (2026-12-18) | **Measured on `dev`, 3 searches: its articles, left out of the projection, score 0 in both perspectives; the concepts score; the panel's `drafts` isn't the cause**; **a tagged type or the concepts left out stop a run, D19 superseded**; **a required setup line**; **the failure names the projection**; **the run holder keeps the last failure** |
+| D75. The setup re-check (2026-12-18) | **The settings and the coverage read with the rest of the status**: on open, after each run, on refresh; **again when the tab regains focus, while something the settings decide stops a run**; **one-shot port reads**; **the run holder keeps what it holds unless the answer differs**; **a changed projection plans again**; **no "Check again" link**; **this batch ends here** |
 
 ## Where things stand
 
@@ -785,6 +808,10 @@ refines D1, which assumed `dev`.
 
 ### D19. Coverage warns, never blocks (2026-12-07)
 
+*Superseded by D74 (2026-12-18): measured on `dev`, a type the projection leaves out isn't
+embedded, and every one of its documents scores 0. A tagged type or the concepts left out of a
+projection now stop a run.*
+
 **Measured on `autotag`, with Andy's go-ahead (2 reads).** The concept-scheme document is a type
 the dataset's projection leaves out. Filtered to that one document, it scored **8.56** against
 "archaeology and the human past", which matches its title "Human Past", and **5.98** against
@@ -987,7 +1014,8 @@ tell. The staging writers will measure it.
   even if the user closes the panel or stages nothing, and the next run plans from stored scores.
   Records hold scores, not tags, so no content changes.
 - **A canceled or failed run writes nothing.** It stops and says how many searches it spent. On a
-  first full pass, partial scores couldn't be used anyway, with no calibration to hold.
+  first full pass, partial scores couldn't be used anyway, with no calibration to hold. *(Replaced
+  by D66 and D67, 2026-12-18: a run saves the rounds it finished as it goes, and when it stops.)*
 - **Searches go one at a time,** as the first pass sent its 36. Progress is exact, and nothing
   bursts against rate limits nobody has measured. The first real run in the panel gets timed,
   and pacing is revisited if it's slow.
@@ -2642,6 +2670,1299 @@ max set in Matching Behavior.
 **Changed for the fixture:** `pass.ts --run`, the dev corpus's first pass, would now calibrate at 20%
 and 8%, so re-running it gives different minimums than the evidence's. It spends 36 searches and
 isn't run without a go-ahead.
+
+### D53. Staging to drafts where releases aren't available (2026-12-17)
+
+**Sanity's answer** (relayed by Andy): creating releases through the API on a plan without Content
+Releases is a bug, not a feature, and not to be relied on. The plugin had done it on the dev
+project (D27, ADR 0008's fixtures). This settles the open question "Releases on smaller plans".
+
+**Decided (Andy):** stage to a release where releases are available, and write drafts otherwise.
+D7 always meant drafts as the fallback.
+
+**Decided (Andy, as recommended), for the drafts path as a batch:**
+
+- **Detect, don't configure:** Studio's own check (below), read once.
+- **Undo restores what a staging changed:** the tag fields put back on drafts that already existed,
+  and the drafts AutoTag created discarded, if nobody has edited them since.
+- **Publish covers only the drafts AutoTag created and nobody has edited since.** A draft that
+  existed before may hold an editor's unfinished work, so it stays with its editor. The panel
+  lists them.
+- **Types that publish on edit (`liveEdit`) are skipped,** with a reason, as read-only fields are
+  (D35): a draft can't hold their changes.
+- **The drafts path comes before piece 3,** in this order: detection, the writer, then the record
+  with undo and publish. Most Studios will stage this way, and the panel's Document Staging
+  depends on it.
+
+**How Studio decides** (read from the sanity 7.0.0 bundle): it requests the project's `/features`
+list once per session, and offers releases when the list includes `contentReleases`. A failed or
+timed-out request counts as no. On top, it dry-runs release actions for the user's permission,
+honors the workspace's `releases: {enabled: false}` and `releases.limit`, and checks the plan's
+active-release quota when a release is created.
+
+**Measured on the dev project** (`zw90ihi2`), a read-only script, no search: its list has no
+`contentReleases`. It has `singleDocRelease`, Studio's scheduled drafts, a release holding one
+document, which can't stage many at once, and `scheduledPublishing`.
+
+**Built, the first piece (#270):**
+
+- **`core/autoTag/target`:** `stagingTarget(support)`: `'release'` when the features include
+  `contentReleases` (`RELEASES_FEATURE`) and the workspace's `releases.enabled` isn't false,
+  `'drafts'` otherwise, a list that couldn't be read included. `parseFeatures` reads the answer,
+  and anything but a list of names counts as unread, never as releases.
+- **The port's `useReleaseSupport()`:** the feature list and the workspace's option, read once. The
+  Studio adapter sends `/features` as Studio does, and answers `null` features when it's refused
+  or times out. The fake defaults to releases available, so the staging tests stand as they are.
+- **The run holder's `staging`:** `'release'`, `'drafts'`, or `null` while it's read, for the panel
+  and, next, for staging. `useSchemeRun` passes it on.
+
+**Left to staging:** the user's permission and the plan's release quota. Studio checks them in the
+UI; staging reports a refusal (D27).
+
+**Checked:** the gate, 95 files and 1,245 tests.
+
+### D54. The drafts writer (2026-12-17)
+
+**The drafts path's second piece (D53):** where releases aren't available, a run's tags are written
+to each document's draft.
+
+**Built (#271):**
+
+- **`core/autoTag/stage`:**
+  - **`draftActions`:** one `sanity.action.document.edit` per document, on its `draftId`, which
+    the Actions API makes from the published document when there's no draft, as Studio's form
+    does. The patch is the release writer's, now shared (`stagedPatch`): kept items as they were,
+    removed ones out, added ones appended once, a single reference cleared when only removed.
+  - **`draftSeedFor`:** the draft, else the published document, and whether there was a draft:
+    what the field values are worked out from. **`draftSeedIds`** reads published and draft only.
+  - **`liveEditTypes`:** the document types that publish on edit.
+- **`liveEdit` from the schema:** the walk reads a type's `liveEdit`, and `SchemeField` and
+  `RunFieldSpec` carry it, present only when true, so the panel can say why too.
+- **The port's `useStageToDrafts`:** the adapter shares the release writer's reads (the seeds under
+  `raw`, which added concepts are published, the fields' kinds and `readOnly` checks) and posts one
+  request per document. A document of a type that publishes on edit is skipped with all its fields;
+  read-only fields are skipped as for a release (D35).
+- **`StageResult.skipped` names its reason,** `'read-only'` or `'live-edit'`.
+- **The run holder's `apply` follows the staging target:**
+  - **Drafts:** no release created, recorded or checked for, so an open release on the record
+    doesn't block it. The settings and thresholds staged under are held with `matchingWrite`.
+  - **Not yet known:** staging is refused, with a message, until the check is in.
+  - **A release:** as before.
+  - The staging state and `AppliedResult` carry the target; the staging state's `release` is `null`
+    for drafts.
+- **The toasts** say "written to drafts" for drafts, and count each skip reason. "Nothing to stage"
+  now means nothing was staged, failed or skipped, since a drafts staging has no release either way.
+  The copy is still a draft.
+
+**Checked:** the gate, 95 files and 1,260 tests; `pass.ts --check`, 0 searches, 73 of 73.
+
+**Not yet checked against the live API:** that an edit on a document's `draftId` makes the draft
+from the published document, as Sanity's docs and D7 have it, and leaves the published document as
+it was. D27 checked the release writer on `autotag` with `stage-check.ts`. A drafts check there
+writes to `autotag`, so it waits for a go-ahead; it fits with the next piece's undo and publish.
+
+### D55. Undo and publish for drafts (2026-12-17)
+
+**The drafts path's last piece (D53, D54):** a record of what staging to drafts changed, so it can
+be undone, and the drafts AutoTag made can be published.
+
+**Built (#272):**
+
+- **`core/autoTag/drafted`:**
+  - **The record, per document:** whether it had a draft before AutoTag's edit, the draft's
+    revision after it, and each changed field's value before, as JSON text. A reference stored on
+    the scheme record would be a real reference, and would keep the concept from being deleted, so
+    none is stored.
+  - **`mergeDrafted`:** a second staging of the same document keeps the first one's state before
+    AutoTag, gaining only fields first changed now, with the latest revision. Undo goes back to
+    where AutoTag started.
+  - **"Nobody has edited it since"** means the draft's revision is still the one AutoTag's edit
+    left. A revision that wasn't recorded counts as edited, so nothing is discarded blind.
+  - **`undoSteps`:** a draft AutoTag created, untouched, is discarded
+    (`sanity.action.document.discard`); one that existed, untouched, has its tag fields put back,
+    a field that was empty cleared. A draft edited since is left to its editor; one gone, published
+    or discarded since, is noted.
+  - **`publishSteps`:** only a draft AutoTag created and nobody has edited, with
+    `sanity.action.document.publish` guarded by `ifDraftRevisionId`. A draft that existed before,
+    or was edited since, is left to its editor.
+- **`SchemeRecord.drafted`,** `{at, documents}`, optional, `null` on a new record; `recordedDrafts`
+  reads it, and `draftedWrite` sets it whole, or clears it when nothing is left.
+- **The port:**
+  - The drafts writer reports each staged document's edit: whether it had a draft, its fields
+    before, and its revision after, which is the request's transaction.
+  - **`useReadDraftRevisions`** reads the recorded drafts' revisions under `raw`.
+  - **`useSendDraftActions`** sends undo's or publish's actions, a request per document, going on
+    past one that fails.
+- **The run holder:**
+  - **After staging to drafts,** it records what changed, merged with what was recorded. If that
+    record can't be saved, the drafts stand and the toast says undo won't cover them.
+  - **`undoDrafts` and `publishDrafts`,** passed on as `undo()` and `publish()`, one scheme at a
+    time, as staging is. Each reads the record and the drafts' revisions, sends the steps, and
+    writes what's left, and says what it did: done, failed, left to editors, and gone.
+  - **What's left after undo:** only documents whose request failed, to try again. The rest is
+    done, and a draft edited since is its editor's.
+  - **What's left after publish:** documents whose request failed, and the drafts left to their
+    editors, which undo can still put back.
+
+**Checked:** the gate, 96 files and 1,278 tests.
+
+**Checked live on `autotag` (2026-12-17, Andy's go-ahead, no search),** with a throwaway script
+using the core as the adapter does, on three articles, one given a draft of its own first. 22 of 22
+checks passed:
+
+| Step | Result |
+|---|---|
+| An edit on a `draftId` with no draft | Makes the draft from the published document, whole: title and body as published |
+| Staging all three | The themes as planned; each request's `transactionId` is the draft's `_rev` after it; the published documents untouched; `hadDraft` only for the one with a draft |
+| Undo | The two drafts AutoTag made discarded; the third's themes put back, its editor's title kept; the published documents untouched |
+| Staging two again, then publish | Both published with the staged themes, their drafts gone |
+| A draft edited after staging | The publish refused: "unexpected revision ID" |
+| Restore | No drafts left, every article's themes and title as before. The two published twice have new published revisions |
+
+This also settles D54's open question about an edit on a draft id.
+
+**The limits staging can meet,** looked into after the check (Andy's question: is it capped at 500
+documents, or 1,000?), are in `capacity.md`: no limit at 500; a release's 1,000 versions; the plan's
+documents per dataset, which drafts and versions count toward; the 4 MB request; and a semantic
+search's documents scored, which Sanity doesn't document and we haven't measured past 73.
+
+### D56. Rounds of 1,000 (2026-12-17)
+
+**Decided (Andy):** staging goes in rounds of at most 1,000 documents to drafts too, not only to a
+release: a cap of the same size keeps a staging's time, its extra drafts, the drafts record and a
+reviewer's load in bounds. **A drafts round waits until the last is settled,** as a release round
+waits for its release.
+
+**Decided (Andy, as recommended):**
+
+- **A round takes the first 1,000 in the order the run read them.** Later rounds pick up the rest,
+  since documents already tagged read back as tagged.
+- **Count only:** a release's 100 MB is left to the clean stop, since measuring each document
+  would mean reading every one whole, and 1,000 documents of typical size come nowhere near it.
+- **A round stops cleanly when the same error repeats** for several documents in a row. Sanity
+  doesn't document the wording of the dataset-limit error, and we can't trigger it on a test
+  dataset; the repetition catches it, a size refusal, a rate limit or a permission problem alike.
+
+**Built (#273):**
+
+- **`core/autoTag/rounds`:** `ROUND_SIZE` (1,000) and `nextRound`; `REPEATED_FAILURES` (5) and
+  `failureStreak`, the stop rule, reset by a success or a different error; `draftsWaiting`, the
+  drafts AutoTag made that are unpublished and untouched, which hold up a drafts round; and
+  `stillDrafted`, the record's entries undo can still reach.
+- **Both writers** stop a round after five documents in a row fail with the same error, and report
+  it in `StageResult.stopped` with the documents not tried.
+- **The run holder** stages one round. A drafts round reads the record and its drafts' revisions
+  first, and refuses while any draft AutoTag made is waiting. Drafts edited since, or gone, drop
+  out of the record, so it holds at most about one round. `AppliedResult.remaining` counts what's
+  left: past the round, plus any not tried; every document the settings would change when a round
+  was refused.
+- **The toasts** say how many are left for the next round, and when a round stopped, with the
+  error.
+
+**Checked:** the gate, 97 files and 1,292 tests, among them a release round of 1,000 from 1,002
+documents.
+
+**What a round waiting means in practice:** a drafts round with any draft AutoTag created left
+unpublished blocks the next, until it's published, undone, or edited by someone. Drafts that
+existed before staging never block it.
+
+### D57. Record writes under 4 MB (2026-12-17)
+
+**Piece 3's first part:** a run wrote all its records in one request, which the Content Lake
+refuses past 4 MB: around 1,900 documents for a full pass (D39's sizes), and every update that
+costs a full pass rewrites every record (D42).
+
+**Built (#274):**
+
+- **`recordBatches`** (`core/autoTag/recordWrites`): a run's writes in requests under
+  `RECORD_BATCH_BYTES`, 3.5 MB of JSON, leaving room for the request around them. Each record's
+  mutations stay together, in order; the concept records are packed in order; a record larger than
+  the budget goes alone. **The scheme record's mutations go last, on their own,** so its
+  calibration, floors and last run land only once every concept record has: a run counts as done
+  only once its records are in.
+- **The run holder** sends them one after another. A failed request stops the rest and sets
+  `recordsError`, and the next run pays again for what wasn't written, as before.
+
+**Measured offline** (a throwaway test, synthetic full passes through `assembleRun`, 36 concepts,
+UUID ids, no search):
+
+| Documents | All writes in one request | Requests now | Largest |
+|---|---|---|---|
+| 1,000 | 2.06 MB | 2 | 2.06 MB |
+| 2,500 | 5.14 MB, refused before | 3 | 3.42 MB |
+| 10,000 | 20.5 MB | 7 | 3.43 MB |
+
+**Found by the measure, and fixed:** at 10,000 documents `calibrate` overflowed the call stack. It
+took the pass's lowest raw score with `Math.min(...)` over every pair, and 360,000 arguments are
+more than a call can take. Node overflows at about 124,000 (measured), about 3,400 documents at
+36 concepts, and a browser's limit depends on its stack; past it, a first pass or a recalibration
+would have failed outright. It's a loop now, and a test calibrates
+200,000 pairs. No other spread in the core grows with the collection.
+
+**Checked:** the gate, 97 files and 1,299 tests; `pass.ts --check`, 0 searches, 73 of 73.
+
+### D58. Each branch's best twelve (2026-12-17)
+
+**Piece 3's next part (D44, D46, D47):** a branch-filtered field draws only on its branch's
+members, but each document kept its best 12 concepts scheme-wide (D3, D16) and its existing tags
+(D43). A branch whose members all ranked 13th or lower for a document left its field short or
+empty. Since D47 a run selects from what records keep, so this showed in every run, not only in a
+rebuild.
+
+**Measured first, offline, on `autotag`'s first pass** (`evidence/autotag-pass-1.json`, 0
+searches). Each of the scheme's six grouping top concepts became the branch of a field on all 73
+articles, at D46's defaults and Strict, and each field's selection was compared with a selection
+from every score:
+
+| Branch | Members | Fields left empty that every score would tag |
+|---|---|---|
+| Social Organization | 5 | 38 of 73 |
+| Economy and Exchange | 7 | 19 |
+| Ritual and Belief | 4 | 13 |
+| Technology and Material Culture | 6 | 10 |
+| Research Methods | 8 | 9 |
+| Population and Environment | 4 | 8 |
+| **All** | | **97 of 438** |
+
+- **A run and a rebuild agreed in every field.** Both were short.
+- **All 97 missing tags were the minimum's next best.** In a scheme of 36 concepts, a branch member
+  outside a document's best 12 is never a strong or good match. In a larger scheme it can be: a
+  document can have more than 12 good matches.
+- **On the shortlist path,** an edited document is scored only for its shortlist of 15, and its
+  stored scores, kept under its old fingerprint, no longer count. Taking each article's best 15 by
+  forward score as its shortlist, the best case for the chunks, 62 of 438 branch fields came out
+  empty after an edit, even with each branch's best kept.
+
+**Decided (Andy, as recommended):**
+
+- **Each document keeps its best 12 within each branch its fields use,** beside its best 12
+  scheme-wide and its existing tags. Twelve because a branch field can ask its branch for up to
+  the max, and `'beyond-stored'` allows a max of up to 12. The same number keeps that check meaning
+  the same for every field, adds no constant, and leaves the records independent of the max's cap,
+  still open (6 or 8, D46). On `autotag` keeping 4 would have done, but only because just the
+  minimum was at stake.
+- **The branches are those of the document's own fields,** read from each field's `branchId`. The
+  records' shape doesn't change, only which entries are kept.
+- **On the shortlist path, each of those branches is shortlisted too,** from the chunk searches'
+  own ranking, which already scores every concept in play, so the ranking costs nothing. The
+  branch's shortlist is the scheme's shortlist size. Its extra forward searches are shared by every
+  changed document that shortlisted the same concept. The alternatives: accepting the gap, which
+  would last until a full pass that may never come; or making every such update a full pass.
+- **`'beyond-stored'` is unchanged.** It now holds for a branch field too.
+
+**Built (#275):**
+
+- **`assembleRun`** keeps each document's best `RETAINED_PER_DOCUMENT` within each branch its
+  fields use, and a run holds them as candidates, so it selects what a rebuild would.
+- **`planRun`'s shortlist estimate** counts, for each changed document, each of its branches'
+  members in play, up to the shortlist size. A document with many branch fields can make an update
+  cost as much as a full pass, and then it is one (D41).
+- **`shortlistSearches`** adds each branch's own shortlist to the document's forward searches.
+- **`shortlistConcepts`** (`core/autoTag/shortlist`) takes an optional set of concepts to rank
+  among.
+
+**Checked:**
+
+- **The gate:** 97 files and 1,306 tests, among them a branch field whose fourteen members all rank
+  below a document's best 12, in a run, in a rebuild, and after an edit on the shortlist path.
+- **`pass.ts --check`:** 0 searches, 0 record writes, 73 of 73. `autotag`'s articles have no
+  branch field, so nothing changed there.
+
+**Measured after, offline (0 searches):**
+
+- **A full pass, the six branch fields above:** 0 of 438 differ from a selection from every score,
+  at a max of 4 and of 8.
+- **The shortlist path, one branch field per article,** each article edited in turn, its chunks
+  ranked as its forward scores are (the best case):
+
+  | Branch | Fields wrong before | After | Searches per edit, before and after |
+  |---|---|---|---|
+  | Economy and Exchange | 14 of 73 | 0 | 16.0 → 20.5 |
+  | Research Methods | 6 | 0 | 16.0 → 20.1 |
+  | Technology and Material Culture | 7 | 0 | 16.0 → 19.4 |
+  | Population and Environment | 2 | 0 | 16.0 → 18.0 |
+  | Ritual and Belief | 10 | 0 | 16.0 → 18.5 |
+  | Social Organization | 23 | 0 | 16.0 → 19.7 |
+
+  No edit became a full pass. With all six branch fields on one article, they cover 34 of the 36
+  concepts, so every edit does.
+- **What records keep, a full pass:**
+
+  | | Scores kept per document | Record writes |
+  |---|---|---|
+  | `autotag`, no branch field | 12 | 162 KB in 2 requests |
+  | `autotag`, one branch field | 14.4 to 17.0, by branch | 191 to 223 KB |
+  | `autotag`, all six | 34.2 | 433 KB |
+  | Synthetic, 10,000 documents, no branch field | 12 | 24.5 MB in 9 requests |
+  | Synthetic, one branch field of 8 members | 17.3 | 35.4 MB in 13 |
+  | Synthetic, all six | 34.0 | 69.4 MB in 34 |
+
+  The synthetic passes reuse `autotag`'s hierarchy under UUID ids, with random scores at full
+  precision, so their bytes per score run higher than real ones; the ratios are the point. Every
+  request stays under 3.5 MB (D57). At worst a branch field adds 12 scores per document: a branch
+  of 12 or more members, none of them among the document's best.
+
+**Not changed:** `retainScores`, which the corpus fixture's own first pass uses (`pass.ts --run`),
+keeps the best 12 alone. `autotag`'s articles have no branch field.
+
+**Found, and parked:** a field whose branch filter changed since the last run that scored its
+documents comes up short until they're scored again, since the records don't say which branches
+they kept scores for. Recording each field's branch in `lastRun` (D32) would let a plan search a
+new branch's members over every document, one search per member.
+
+### D59. The embedding-model check (2026-12-17)
+
+**Piece 3's next part (D3, D20, D41):** recalibrating is advised after a thin first run, or when
+Sanity changes its embedding model. The second wasn't built. D3 named the check: a concept's
+self-match, its own document's score against its own text, doubles as a canary, and a move beyond
+run-to-run noise means the model changed.
+
+**Measured, already on record:** three searches of Radiocarbon Dating's text gave self-matches of
+9.758 and 9.760 (D20) and 9.7577 (the first pass), within 0.0023 of each other. A real model
+change can't be triggered, so the check is tested with fixtures only.
+
+**Decided (Andy, as recommended):**
+
+- **Every run that searches compares, for free.** Each forward search already scores the concept's
+  own document. A run compares each concept it searched whose query text hasn't changed since its
+  record was last scored: the fresh self-match against the record's, whichever scheme's run wrote
+  it, since the model is the dataset's, not a scheme's. A full pass compares every candidate; an
+  edited article on the shortlist path, its 15 to 20; a run that searches only edited or new
+  concepts, none.
+- **A change is seen when more than half the concepts compared moved by more than 0.01, with at
+  least 3 compared.** A changed model moves every concept's self-match. An edit to a concept outside
+  its query text moves only that one's, which a projection that embeds more fields, or none, lets
+  through.
+- **Held on the scheme record, `modelShift`,** written by the run that sees it and cleared by the
+  next calibration. That run overwrites the self-matches it compared, so the next run couldn't see
+  the change again, nor a free rebuild at all; held, the panel keeps advising until the user
+  recalibrates. The alternatives: each concept's self-match kept in the calibration and compared at
+  every assembly, which counts concepts edited since as moved and mixes runs before and after the
+  change; or advice only in the run that saw it, lost when the panel reopens.
+- **A recalibrating run never sets it.** It would see the same change, and it is the answer.
+- **The run writes its records as usual, and advises.** Recalibration stays advised, not forced
+  (D41). The cost: on the shortlist path, a concept searched over a few documents keeps the rest's
+  old scores under its new self-match, so their matches are off until a recalibration, which is
+  what the advice says. The alternative, writing no concept records and offering only Recalibrate,
+  spends the run's searches for nothing and needs a state of its own in the panel.
+- **`model` comes ahead of `thin`** when both apply: it's the one that changes scores. The panel's
+  copy is Andy's.
+
+**Built (#276):**
+
+- **`core/autoTag/calibration`:** `MODEL_SHIFT` (0.01), `MODEL_CHECK_MIN` (3), `ModelShift`
+  (concepts compared, moved, and the median distance moved, raw), and `modelShift(pairs)`.
+  `RecalibrationAdvice` gains `{reason: 'model', compared, moved, median, at}`, and
+  `recalibrationAdvice` takes the shift.
+- **`core/autoTag/records`:** `SchemeRecord.modelShift`, optional, `null` on a new record;
+  `HeldModelShift` and `heldModelShift`, which keep when it was seen, for the panel to say.
+- **`core/autoTag/recordWrites`:** `modelShiftWrite`; `calibrationWrite` sets `modelShift` to
+  `null`.
+- **`core/autoTag/run`:** `RunInput.modelShift`, as read, and `RunOutcome.modelShift`: the change
+  the run saw, which it writes, else the one held; `null` after a calibration.
+- **`summarizeRun`** advises from the outcome's. **The run holder and the fixture scripts** read it
+  with the floors and the held settings.
+
+**`moved` was added to the shape proposed,** `{at, compared, median}`: the rule counts it, and the
+panel can say how many of how many.
+
+**Checked:** the gate, 97 files and 1,320 tests; `pass.ts --check`, 0 searches, 73 of 73, no
+advice.
+
+**Limits:**
+
+- **A run that searches only edited or new concepts checks nothing.**
+- **Concepts shared by several schemes (D39):** once one scheme's run overwrites a shared concept's
+  self-match, another scheme sharing it no longer sees the change on that concept. Its own concepts
+  still show it, but it holds no advice until one of its runs sees it.
+
+### D60. Field warnings: an embedded tag field, a branch with no terms (2026-12-18)
+
+**Piece 3's last part (D41, D44):** two configurations leave a field with poor results or none,
+and nothing said so before a run.
+
+**Measured on both datasets, a read-only script, 0 searches:**
+
+| Dataset | Projection | What it outputs for each content type |
+|---|---|---|
+| `autotag` | concepts and articles | article: `title`, `shortDescription`, `body`, so not `themes` |
+| `dev` | concepts only | `article` and `post`: `{}`, so embedded whole (D19) |
+
+`dev`'s one branch field, the Subjects branch, resolves (D44), so a branch with no terms exists
+only in fixtures.
+
+**Decided (Andy, as recommended):**
+
+- **`tags-embedded`: a tag field the projection outputs, by name.** The coverage check already
+  applies the projection to one document of each type; it now keeps the output's field names
+  too, at no extra cost. A field renamed or folded into another isn't caught. The alternative, an
+  exact check by behavior (the projection applied with the tag field replaced), costs an ordinary
+  query per field.
+- **A type embedded whole isn't warned about here.** With no projection, or a type it leaves out,
+  the tag fields are embedded too, as references, and the coverage warnings already say to add
+  the type to the projection.
+- **`branch-missing` and `branch-empty`, apart:** no concept in the scheme carries the branch, or
+  its concept has nothing beneath it. The fixes differ.
+- **On each field the panel already reads,** `status.fields[].warnings`, beside its coverage,
+  only for fields AutoTag can write: D46's tooltips sit beside what they're about.
+- **Engine only.** The copy and tooltips come with the panel from Andy's Figma frames.
+
+**Decided (Andy), alongside:** two new documents beside this one. `notices-and-alerts.md` lists
+every message AutoTag can show, with its code, severity (notice, caution, warning, error), type,
+title, text and purpose. Figma stays the source of truth for the panel's copy, except that the
+wording of notices and alerts is drafted and tuned in that document while it settles.
+`best-practices-notes.md`
+gathers what leads to poor results or none, as checks a developer can hand an agent, raw material
+for the user docs.
+
+**Built (#277):**
+
+- **`core/autoTag/coverage`:** `projectedFieldsFromResult`, the field names each type's sample
+  came back with, for the types the projection names.
+- **`core/autoTag/readiness`:** `FieldWarning` and `fieldWarnings(field, input)`.
+  `ReadinessInput` gains `projectedFields`, and reads the concepts as a run does, with
+  `conceptId` and `broader`, to find a branch's members (`branchMembers`).
+- **`core/autoTag/status`:** `FieldStatus.warnings`, empty for a field AutoTag can't write.
+- **The port's `useTypeCoverage`** answers `projectedFields` beside the coverage, from the same
+  query; the Studio adapter, the fake and `useAutoTagStatus` carry it.
+
+**Checked:** the gate, 97 files and 1,330 tests.
+
+**Found, the next piece:** for a type the projection leaves out, a run fingerprints the
+projection's output, `{}`, so every document of the type has the same fingerprint, forever. An
+edit to one is never noticed, and its old scores stand. On `dev`, that's every article and post.
+
+### D61. Documents the projection leaves out, read whole (2026-12-18)
+
+**The bug D60 found (D3, D19):** a run fingerprints each document by what the index embeds of
+it, the projection's output. For a document the projection leaves out, that output is `{}`, the
+same for every such document, so an edit to one was never noticed, and its old scores stood.
+D19 measured that Sanity embeds such a document whole.
+
+**Proposed with D60:** pass the panel's coverage into the run's read, and read the types it
+marks `unprojected` whole in the same query. **Changed while building, and why:** GROQ can't tell
+an empty object in a query, which would have let each document decide for itself. Measured on
+both datasets with a read-only script, 0 searches: `{} == {}`, `{"title": null} == {}` and
+`{"x": 1} == {"x": 1}` are all `false`, as is `@{projection} == {}` for a document the
+projection leaves out. So the Studio adapter decides per document, after the read:
+
+- **The documents whose projection output came back empty are read again, whole,** by id and
+  under the same perspective (`leftOutByProjection`, `WHOLE_DOCUMENTS_QUERY`). It costs a second
+  ordinary query only when there are such documents, and nothing when the projection names
+  every type.
+- **They're fingerprinted as with no projection:** the whole document, less its system fields and
+  the tag fields being written.
+- **No port or seam changes,** and it doesn't depend on the panel's coverage, which can be
+  `unknown`.
+
+**Built (#278):** `core/autoTag/runQueries`: `leftOutByProjection`, `WHOLE_DOCUMENTS_QUERY`, and
+`runDocumentsFrom`'s `whole`, the documents read whole, by id. The Studio adapter's
+`useReadRunDocuments` reads them.
+
+**Checked:**
+
+- **The gate:** 97 files and 1,336 tests. **`pass.ts --check`:** 0 searches, 73 of 73.
+  `autotag`'s projection names its articles, so nothing changed there.
+- **On `dev`, read-only, 0 searches:** its 5 articles are all left out by its projection. Before,
+  they shared 1 fingerprint; now each has its own, 5.
+
+**One-time cost:** a Studio that already ran with a type the projection leaves out sees its
+documents as edited once, and the next refresh scores them again.
+
+**Not changed:** the fixture scripts (`pass.ts`, `stage-check.ts`) read `autotag`, whose
+projection names every type they read, so they don't read anything again whole.
+
+### D62. A semantic search scores at most 200 documents (2026-12-18)
+
+**The question (`capacity.md`, D55):** Sanity doesn't document how many documents one semantic
+search scores, and nothing had been measured past `autotag`'s 73 articles. A cap would lose
+matches on a large collection without an error.
+
+**Measured on `autotag`, with Andy's go-ahead (4 searches of the ~12 approved, #279).** 1,500
+probe documents of a type of their own, `scaleProbe`, their text drawn from the corpus's
+articles with a fixed seed, were added, measured and deleted (`fixtures/auto-tag-corpus/
+scale-probe.ts`, `evidence/search-cap.json`). Each search used Radiocarbon Dating's text, built
+by the plugin's own `forwardSearch`:
+
+| Search | Documents in scope | Rows | Scored | Time |
+|---|---|---|---|---|
+| Scoped by type | 1,500 | 1,501 | **199**, and the concept's own | 0.5 s |
+| Scoped by id, every probe, as AutoTag sends a full pass | 1,500 | 1,501 | **199** | 0.9 s |
+| Narrowed: 25 the first left at 0, the 25 lowest-ranked | 50 | 51 | **50** | 0.7 s |
+| Scoped by id, 400 probes at random | 400 | 401 | **199** | 0.3 s |
+
+**One semantic search scores at most 200 documents:** the 200 nearest to its query, the concept's
+own document among them, whatever the scope. Every other document in scope comes back with
+`_score: 0`, and no error. The 25 probes the full search left at 0 all scored when narrowed, so
+they were embedded: a cap, not lag. The function reference gives `text::semanticSimilarity` no
+options, and documents a `score()` doesn't match always score 0. The plan stopped at the first
+level that showed a cap, so 5,000 and 10,000 weren't seeded.
+
+**Also measured:**
+
+- **The 200 is approximate at its edge.** Scoped by type and by id, one probe near the boundary
+  (6.735) scored in one search and not the other.
+- **Narrowed and full scores agree within 0.0097** for the lowest-ranked probes, more than D20's
+  0.0032, though under 0.002 anchored. The self-match ranged over 0.0024 across the four searches
+  (9.7575 to 9.7600), so D59's 0.01 holds.
+- **An id scope of 1,500 ids is accepted.** 10,000 is untested.
+- **D19 again:** the probes' type is one the projection leaves out, and they were scored.
+- **The embeddings status stayed `ready`** while the probes were written and embedded, so it
+  doesn't say whether new documents are embedded yet.
+
+**What it means for AutoTag, measured offline** (a synthetic full pass, 36 concepts with random
+scores through `assembleRun`, D46's defaults at Strict, 0 searches):
+
+| Documents | Real scores, of all pairs | Floor | Strict thresholds | Tags per document |
+|---|---|---|---|---|
+| 150, capped or not | 100% | 4.8 | 0.724 and 0.616 | 3.84 |
+| 1,000, capped | 20% | **0** | 0.863 and 0.733 | 3.92 |
+| 5,000, capped | 4% | **0** | 0.862 and 0.733 | 1.65 |
+
+The engine takes the zeros as scores: the calibration's floor, the pass's lowest raw score,
+falls to 0; the thresholds move; and most documents' tags, their minimum tag included, are
+chosen among concepts that scored 0. It looks like a result and is noise. **AutoTag as built is
+right only while each forward search covers 199 documents or fewer:** a collection of up to 199
+documents for a full pass, and an update's searches narrowed to as many.
+
+**Not decided: how the engine works within the cap.** A piece of its own, with Andy. What it has
+to weigh:
+
+- **Every search's scope in groups of 199 or fewer.** Exact, since narrowing changes no score
+  (D20, and 0.0097 here), but a full pass then costs `ceil(documents / 199)` searches per concept:
+  36 concepts over 1,000 documents is 216 searches, over 10,000 is 1,836, past Growth's 1,000 a
+  month.
+- **Each concept's nearest 200 as what's kept.** A forward search over everything still names
+  each concept's best documents; a document in no concept's nearest 200 would then be scored from
+  its own text (the shortlist path), whose chunk searches score up to 200 concepts each.
+- **Zeros never taken as scores,** whatever else: in records, calibration and selection.
+- **A stopgap:** refusing a run whose forward searches would cover more than 199 documents, with
+  a notice, until the engine is changed.
+
+`capacity.md` and `best-practices-notes.md` now say so.
+
+### D63. A score of 0 is no score (2026-12-18)
+
+**The first piece of working within the cap (D62).** Past a search's nearest 200, documents come
+back at 0, and the engine took the zeros as scores.
+
+**Answered first (Andy's questions):**
+
+- **The 200 are the highest-scoring, as far as the evidence goes.** The 199 probes the capped
+  search scored ran 6.74 to 8.52 (median 7.05), where the same concept scores the corpus's own
+  articles, the probes' source, 5.29 to 8.11 (median 6.08, D20). Even the lowest scored probe sits
+  above the corpus's median. The two scopes disagreed on exactly one document, at the edge (6.735),
+  as an approximate nearest-neighbor search does. And the probes the full search left at 0 all
+  scored when narrowed, so the filter applies before the cap. Their narrowed scores weren't
+  recorded, so whether all fall below 6.735 is inference; grouped searches' live check measures
+  it. The fix
+  doesn't depend on it: a scope of 199 and the concept's own is 200, so all are scored either way.
+- **Why search past a concept's 199 nearest:** a forward search ranks documents for one concept,
+  and a tag ranks concepts for one document. A concept's 201st document isn't anyone's 201st-best
+  tag; it may be a document whose best tag that concept is. In the corpus, Dendrochronology tags
+  20 of 73 articles (27%); with the same mix at 5,000 articles that's about 1,370, and 30 of the
+  36 concepts would each rightly tag more than 199 (at 1,000 articles, 3 would). So the cap limits
+  how many documents any one concept can tag, not how good a match is.
+- **Calibration alone wouldn't need it:** its floor, floors and levels could be estimated from a
+  sample of 199 documents, one search per concept. But a first run and a model change score every
+  pair anyway, to tag and because every stored score is stale, and calibration comes free from
+  them. Tagging is the reason.
+- **A real score of 0 has never been seen.** Every score measured lies between 4.8 (the lowest of
+  the first pass's 2,628 pairs) and 9.8 (self-matches), and `score()` gives 0 to whatever it
+  doesn't match. So 0 or below, or none, means "not scored" (Andy).
+
+**Decided (Andy, 2026-12-18), for the pieces after this:** searches go in groups of 199, and the
+search cap's default becomes 1,000. The best-practices notes tell users early that large
+collections and large taxonomies, and above all both, need more searches. They cost little for
+now. And Andy's argument for the feature: grouped forward searches are the cheapest way to
+consider every document for every concept (936 searches at 36 concepts over 5,000 articles,
+against 5,000 or more scoring each document from its own text); and once documents are tagged,
+their similarity can be worked out from their tags by free algorithms, rather than by a semantic
+search at every build or visit.
+
+**Built (#280):**
+
+- **`isScored`** (`core/autoTag/search`): a positive, finite number. `forwardScoresFrom` and
+  `chunkScoresFrom` leave out every row that isn't, a self-match of 0 included.
+- **`currentScores`** (`core/autoTag/records`) leaves out a stored score of 0, which a run past a
+  search's nearest 200 could have stored before.
+- **`calibrate`** leaves out a pair with no score, rather than refusing the matrix: one document
+  not yet embedded would otherwise fail a whole first pass. `documents` counts those with a score,
+  and so does `thin`. A matrix with no score at all is still refused.
+- **`assembleRun`** takes no 0 as a score, fresh or stored, for a self-match, a pair, the model
+  check (D59) or a record write. `RunOutcome.unscored` lists the documents it has no score for at
+  all: they get no tags, no record keeps them, so the next run that searches scores them again.
+
+**Checked:** the gate, 97 files and 1,345 tests; `pass.ts --check`, 0 searches, 73 of 73.
+
+**Measured offline,** the same synthetic full pass as D62 (36 concepts, capped searches, Strict):
+
+| Documents, capped | Before | Now |
+|---|---|---|
+| 1,000 | floor 0, tags chosen among zeros | floor 7.5, 1.63 tags per document, all from real scores |
+| 5,000 | floor 0, 1.65 tags per document, mostly zeros | floor 8.1, 0.80 per document; 1,179 listed as unscored |
+
+**Piece 1 alone doesn't make a capped run right.** It stops it pretending: no tag comes from a
+zero, and what wasn't scored is said. Calibrating only on each concept's nearest 199 still pushes
+the floor up. Grouped searches, next, remove the cap's effect.
+
+**A message, drafted:** "Documents not scored", in `notices-and-alerts.md`.
+
+### D64. Forward searches in groups of 199 (2026-12-18)
+
+**The second piece of working within the cap (D62, D63), as Andy decided:** every forward search's
+scope goes in groups of at most 199 documents, so each group and the concept's own document make
+the 200 one search scores. Narrowing changes no score (D20; 0.0097 at most in D62), so a concept
+searched group by group scores every document in scope. The search cap's default becomes 1,000.
+
+**Built (#281):**
+
+- **`core/autoTag/search`:** `SCORED_PER_SEARCH` (200, measured), `FORWARD_GROUP_SIZE` (199),
+  `forwardGroups` (a scope in groups, in order; an empty scope keeps one empty group, a search of
+  the concept alone), `forwardGroupCount`, and `mergeForward`: a concept's groups joined into one
+  answer, every group's scores and the first self-match.
+- **`firstSearches` and `shortlistSearches`** send each concept's search group by group: a full
+  pass's and a stale concept's over every document, and the shortlist path's over the documents
+  that shortlisted it.
+- **`driveRun`** merges a concept's groups as they come, still one search at a time (D24).
+- **`planRun` counts groups.** A full pass costs one search per candidate for every 199 documents.
+  The shortlist path's bound is a search per concept shortlisted and one more for every 199
+  documents past that, never more than a search per concept for every 199 changed documents.
+  D41's rule compares an update with a full pass's grouped cost, so an edited article among 450
+  is shortlisted (4 searches) rather than made a full pass (9), where one search per candidate
+  would have made it one.
+- **`DEFAULT_SEARCH_CAP`** is 1,000: the Growth plan's monthly searches. At 100, a first pass over
+  about 600 documents at 36 concepts was refused. The panel shows a run's cost first (D46).
+
+**Checked:** the gate, 97 files and 1,354 tests; `pass.ts --check`, 0 searches, 73 of 73.
+`autotag`'s 73 articles take one group, so nothing changed there.
+
+**Measured offline,** a synthetic full pass of 36 concepts through `driveRun` and `assembleRun`,
+against a search that applies Sanity's cap as D62 measured it (the nearest 200 in scope, the rest
+at 0), compared with a run given every score:
+
+| Documents | Estimate | Spent | Largest scope | Unscored | Floor | Tags against every score |
+|---|---|---|---|---|---|---|
+| 150 | 36 | 36 | 150 | 0 | 4.8 | identical |
+| 1,000 | 216 | 216 | 199 | 0 | 4.8 | identical |
+| 5,000 | 936 | 936 | 199 | 0 | 4.8 | identical |
+
+**Unchanged:**
+
+- **Chunk searches.** They score concepts, so they meet the cap only in a scheme of more than 199
+  candidate concepts, where a chunk's nearest 200 are what a shortlist wants. There, a branch
+  whose members all fall outside a chunk's nearest 200 gets no branch shortlist (D58).
+- **Searches go one at a time** (D24). A grouped search takes about 0.27 s (below), so 936 take
+  about four minutes. Sending a few at once is left for later.
+
+**Checked live on `autotag` (2026-12-18, Andy's go-ahead, 9 searches):** the same 1,500 probes
+seeded again, Radiocarbon Dating's text searched the way AutoTag now does, with the core's own
+`forwardGroups` and `mergeForward`, then once over every probe (`scale-probe.ts --grouped`,
+`evidence/search-cap.json` under `grouped`). The probes were deleted afterward; `pass.ts --check`
+read 73 of 73 before and after.
+
+| | Result |
+|---|---|
+| Grouped, 8 searches (seven of 199, one of 107) | **Every probe scored: 1,500 of 1,500** |
+| The self-match across the 8 groups | 9.7588 to 9.7614 |
+| Time per grouped search | 211 to 301 ms, median 268 |
+| One search over all 1,500, capped | 199 scored, **196 of them among the top 199 by grouped score** |
+
+- **A capped search's 200 are nearly its top 200, not exactly** (D63's question, answered). Of the
+  capped search's 199, 196 are the top 199 by grouped score. The other 3 sit at the edge: the
+  lowest grouped score among the capped set is 6.7319, the highest among the rest 6.7492. A
+  search over a large scope ranks by approximate nearest neighbor. For a search box that's the
+  best 200, near enough; for tagging, grouping is what reaches the rest.
+- **A document's score moves with the size of the scope, more than D20 found.** The same probe
+  scored up to 0.081 apart in the capped search and in its group, about 0.016 anchored, where D62's
+  narrowing found 0.0097 and D20's 0.0032, both within scopes under 200. Every search AutoTag sends
+  now covers 200 or fewer, as every stored score has (the first pass searched 73 articles), so the
+  scores it compares come from the same kind of search.
+
+**Decided (Andy, 2026-12-18): say how long a large run takes, and what users can do meanwhile.**
+A large refresh can take several minutes. Users can leave the pane and work anywhere in Studio
+(D25), but must keep Studio open in that tab until it finishes: closing or reloading it stops the
+run, saves nothing, and the searches already sent still count (D24). Drafted in
+`notices-and-alerts.md`: "A long refresh ahead", "Refresh in progress", and the browser's own
+dialog on leaving.
+
+**Found, worth a piece:** a run writes its records only once every search has finished (D24,
+D57), so a long run stopped near its end loses everything it paid for. Writing each concept's
+records as its groups finish would let a stopped run keep what it spent, and the next run pick up
+the rest.
+
+**Still to come: the narrowed forward path back (piece 3).** Scoring many changed documents
+concept by concept, narrowed to them and grouped, costs far less than shortlisting each one.
+
+### D65. The narrowed forward path, back (2026-12-18)
+
+**The third piece of working within the cap (D62 to D64), as proposed with them.** D41 dropped
+scoring changed documents with a forward search per candidate narrowed to them: one search
+scored every document, so it always cost a full pass. With searches in groups of 199, a full pass
+costs a search per candidate for every 199 documents, and the narrowed path a search per
+candidate for every 199 *changed* documents.
+
+**Built (#282):**
+
+- **`planRun` picks the cheapest of three paths** for changed documents: the shortlist (each
+  document's chunks, then the concepts they shortlist), the narrowed path (`documentPath:
+  'forward'`: every other candidate over just the changed documents, in groups of 199), or a full
+  pass (D41: an update that costs as much as one becomes one).
+- **A tie goes to the narrowed path.** It scores every candidate for each changed document, where
+  the shortlist samples them (68 of 73 reproduced in the research).
+- **A changed document with no text to chunk** no longer forces a full pass: the narrowed path
+  scores it.
+- **`firstSearches`** sends the narrowed path's searches after the changed concepts', so the
+  driver is unchanged. `assembleRun` is too: a changed document's pool holds every candidate's
+  fresh score, and keeps its best 12 as on any path.
+
+**Checked:** the gate, 97 files and 1,360 tests; `pass.ts --check`, 0 searches, 73 of 73. Three of
+D64's tests now take the cheaper path. An edited article among 450 is narrowed, 3 searches,
+rather than shortlisted, 4; D41 still weighs it against the grouped full pass, 9. The tests of a
+concept shortlisted by more than 199 documents now use 220 candidates, so that shortlisting
+(421) stays cheaper than narrowing (440) and they still pin the shortlist's grouped estimate.
+
+**Projected by the planner** (5,000 documents, 36 concepts, two chunks each, 0 searches):
+
+| Edited documents | Path | Searches | Shortlisted | Before D65 |
+|---|---|---|---|---|
+| 1 | shortlist | 17 | 17 | 17 |
+| 2 | shortlist | 34 | 34 | 34 |
+| 5 | narrowed | 36 | 46 | 46 |
+| 100 | narrowed | 36 | 236 | 236 |
+| 500 | narrowed | 108 | 1,073 | 936, a full pass |
+| 1,000 | narrowed | 216 | 2,111 | 936, a full pass |
+| 4,000 | narrowed | 756 | 8,337 | 936, a full pass |
+
+From about three changed documents at 36 concepts, narrowing wins; a full pass now comes only
+when nearly every document changed. The shortlist's figure is the plan's bound, not its exact
+cost: documents that shortlist the same concepts share searches.
+
+### D66. Saving partial runs, piece 1: round by round (2026-12-18)
+
+**The problem (D64):** a run writes its records only once every search has finished (D24, D57).
+A long run, minutes at scale, stopped near its end by a cancel, a failure or a closed tab, lost
+every search it paid for.
+
+**Decided (Andy, 2026-12-18):** search round by round: group 1 for every concept, then group 2,
+and so on. A finished round's 199 documents have been scored by every concept the run searches
+for them, so their best 12 are exact and their scores can be saved for good. A stopped run's
+next refresh needs no resume logic: the documents of unfinished rounds have no current scores,
+so `planRun` finds them stale, and D65's narrowed path scores just them. Confirmed before
+building: **two pieces** (this one, the order and what a save writes, proven offline; then
+saving during the run, `lastRun` and the messages), and **saves that append** rather than set
+records whole. Nothing reads `scores` in order: records are read whole, and every reader finds,
+filters or loops over the entries.
+
+**Refinements found while reading, approved with them:**
+
+1. **The stale concepts' scope puts the stale documents first.** Changed concepts search every
+   document, the narrowed path's concepts only the stale ones; with the stale documents first,
+   round k covers the same stale documents for every concept. Every group is still 199 or fewer.
+2. **Choice 6 reaches further than a changed text.** A concept added to the scheme, or a shared
+   one it hasn't scored, has the same problem: marked current part-way, it would leave the
+   documents of unfinished rounds without its score for good, since other records keep them. It
+   waits too, except on a first pass, where no record current for the scheme keeps anything and
+   those documents stay stale either way.
+3. **A first pass writes its calibration at every save,** since a closed tab gets no last word.
+4. **A stopped recalibration holds the old calibration** and keeps advising one.
+5. **A cancel or a failure saves its finished rounds too:** the tab is still open. Only a closed
+   tab loses up to the last ~200 searches. This replaces D24's "a canceled or failed run writes
+   nothing" once the second piece wires it.
+
+**Built (#283):**
+
+- **`searchRounds`** (`core/autoTag/run`): the first searches as rounds, each with the documents
+  it finishes. `firstSearches` is its rounds, flattened. What's searched is unchanged; only the
+  order. On the shortlist path a round doesn't finish the stale documents: their shortlists come
+  after the rounds.
+- **`driveRun`** reports each finished round (`onRound`, awaited before the next search), and a
+  stopped run, aborted or failed, hands back the rounds it finished and every answer so far.
+- **`roundsWrite`**: the record writes for the rounds finished since the last save. It assembles
+  over the finished documents alone, through the same code as `assembleRun` (now split into a
+  shared `assemble` and the writes), so its kept flags are the ones the completed run writes.
+  - **`scoresAppend`** (`core/autoTag/recordWrites`): each savable concept's entries for the new
+    documents, inserted after `scores[-1]`, each document's old entry unset by `_key` first
+    (`scoreKey`). What the run measured of the concept is set beside them; the marks are never
+    touched. The insert goes in a patch of its own: Sanity's docs give no order for the
+    operations within one patch (read 2026-12-18), only that they apply atomically.
+  - **Which concepts are savable** (`savablePartway`): one whose record is current for the scheme;
+    never one whose text changed; any other only when no record current for the scheme keeps a
+    document in scope, which in practice is a first pass.
+  - **A first pass** writes a calibration from every finished round, without floors (D50 measures
+    them when a full pass completes). **A recalibration** ranks by the held calibration and
+    writes the model change it sees (#276), as a run that doesn't calibrate does: a partial one
+    would clear the model-change advice while the documents of unfinished rounds keep scores from
+    the old model, and the next refresh would find nothing to do. **The shortlist path** writes
+    nothing.
+- **The write at completion is unchanged:** each record set whole, back in document order.
+- **`test/recordStore`:** an in-memory Content Lake that applies the record mutations, refusing
+  shapes it doesn't know and an array holding a `_key` twice, so a test can plan the next run
+  from what a stopped one left.
+
+**Checked:** the gate, 97 files and 1,391 tests; `pass.ts --check`, 0 searches, 73 of 73. Against
+a search that applies Sanity's cap, through the in-memory store: a first pass of 450 documents
+stopped in its last round and refreshed tags exactly as one that never stopped; saved as it goes,
+a run that completes leaves the same records as one saved only at its end; and a changed concept
+stopped partway is left as it was, and searched again by the refresh, with the same tags.
+
+**Measured offline,** 36 concepts against the cap, saved every ~200 searches and at the stop, then
+refreshed:
+
+| Documents | Full pass | Stopped at | Rounds finished | Refresh | Searches lost | Tags against one unstopped |
+|---|---|---|---|---|---|---|
+| 1,000 | 216 | 129 | 3 of 6 | 108, narrowed | 21 | identical |
+| 5,000 | 936 | 561 | 15 of 26 | 396, narrowed | 21 | identical |
+
+The searches lost are those of the round the run was in. Each partial calibration held its floor
+at 5.0, the full pass's. **Bytes, at 10,000 documents** (1,836 searches, 8 saves): appending wrote
+12.9 MB, the largest save 1.62 MB, where setting each record whole at every save would have
+written 57.6 MB. The write at completion is 13.4 MB either way.
+
+**Worth knowing:**
+
+- **Each save's kept flags are ranked under the calibration so far.** On a first pass, an early
+  round's could differ from the calibration finally held. The floor rounds down to 0.1 and held
+  at 5.0 in every save above, and at 4.8 from 150 to 5,000 documents in D64.
+- **A stopped first pass has no floors** until a full pass completes; the calibration's minimums
+  stand in (D52: at the floors' shares, from the rounds it finished).
+- **A stopped run searches its changed concepts again in full,** one search per 199 documents.
+  Searching them concept by concept, first, could save each as it completes, but only where every
+  document is already current, never on a first pass. Not built.
+
+**Next, piece 2:** the run holder saves every ~200 searches at a round's end, and at a cancel or a
+failure; `lastRun` updated at each save with the searches spent so far; and the messages, drafted
+in `notices-and-alerts.md`.
+
+### D67. Saving partial runs, piece 2: as the run goes (2026-12-18)
+
+**The second piece (D66).** The engine could search round by round and work out what a save
+writes; the run holder still wrote only once every search had finished.
+
+**Decided (Andy, 2026-12-18),** besides what the kickoff settled (a save at the first round's end
+after every ~200 searches; `lastRun` at each save; a cancel or a failure saves what it finished),
+three points found while reading how saves become requests, and the messages' wording:
+
+1. **A save's writes go in requests by document, not by record.** A save can need more than one
+   request, and batched by record, one landing while the next fails could leave a document with
+   some concepts' new scores and not others': it would count as scored, and miss the rest for
+   good. By document, each request holds every concept's entries for its documents, so a save
+   that lands partway leaves each document whole or untouched, and an untouched one stays stale.
+2. **A failed save doesn't stop the run.** The next one, at the next ~200 searches, the stop or
+   completion, sends everything since the last save that landed, and first unsets every document
+   it appends, since part of the failed save may have landed. Stopping saves for the rest of the
+   run was the simpler alternative, but one network blip would have cost everything after it.
+3. **At completion, a run that saved as it went saves its last rounds first,** then writes as
+   before. After mid-run saves, a whole write landing partway would have the problem of point 1:
+   records written whole would mark documents scored that the others lack. If that last save
+   fails, the whole write isn't sent. A run that never saved midway completes as before.
+
+**Built (#284):**
+
+- **`roundsWrite`** returns a `RoundsSave`: the concept records' writes in requests by document,
+  each under `RECORD_BATCH_BYTES`; the scheme record's writes apart, sent last; and how many
+  searches' scores the save keeps. `retry` unsets every document appended.
+  `SAVE_EVERY_SEARCHES` is 200.
+- **`SchemeRunProvider`** saves at the end of the first round after every 200 searches, waited for
+  before the next search: the documents' requests, then the scheme record's with the run as the
+  most recent and what it has spent so far. A failed save leaves the rounds it covered for the
+  next. A cancel, a failure or a closed Studio saves what it finished since the last save. At
+  completion, a run that saved as it went saves its last rounds first, and sends its whole write
+  only once that landed.
+- **The run's states carry `saved`:** the searches whose scores were kept. A canceled or failed
+  run's, or a finished one's whose last writes failed, counts its saves; a finished run whose
+  records are in has saved every search. A changed concept's searches count only at completion.
+- **The toasts** say what was kept: "{n} searches spent. The scores from {saved} of them were
+  saved; the next refresh picks up the rest.", or "Nothing was saved." when none were; a
+  finished run whose last writes failed after saving midway is "AutoTag run finished, but not
+  all its scores were saved". `notices-and-alerts.md` drafts them, and the long-run messages now
+  say closing the tab keeps what finished up to the last minute or so.
+
+**Checked:** the gate, 97 files and 1,398 tests; `pass.ts --check`, 0 searches, 73 of 73. Through
+the run holder, against the in-memory store, at 100 concepts over 650 documents: a run saves after
+rounds 2 and 4, then writes whole; a run canceled 50 searches into its fourth round keeps 300 of
+350 searches' scores, says so, and the next prepare plans 100 searches over the 53 documents left;
+a save whose scheme request fails is sent again by the next, which unsets what landed (the test
+fails with the unset turned off); and a run whose last save fails sends no whole write, keeps 400
+of 500, and says so. **Offline,** D66's check through the new save shape gave the same results at
+1,000, 5,000 and 10,000 documents. At 10,000 without branch fields, every save fit one request,
+1.62 MB at most. **Projected:** D58's six branch fields kept 34 scores per document, against 12,
+which would take a ~200-search save past 3.5 MB, into requests by document.
+
+**Worth knowing:**
+
+- **A save pauses searching** while it's written. Not measured: at 10,000 documents a save is
+  one request of up to 1.62 MB, then the scheme record's, eight of them over a run of about
+  eight minutes. Searching on while saving was the alternative, at the cost of ordering saves
+  against each other.
+- **D24's "a canceled or failed run writes nothing" no longer holds,** nor D25's "neither writes
+  anything" of leaving the page or the workspace: a run keeps what it saved, up to the last ~200
+  searches.
+
+### D68. The panel, piece A1: Getting Started and the first run (2026-12-18)
+
+**The panel, from Andy's Figma** (file `oj9UKChycjNovpdObXgB0J`): "Auto Tag — New Use, Happy Path
+1" to "5" (`545:2348`, `550:2927`, `555:10797`, `574:15583`, `578:16337`), the "Getting Started"
+component (`611:16807`) and "Staging Preview" (`571:15474`). The panel had only the old "1. Select
+Documents" rows, and no way to start a run. Figma has Getting Started, then 1. Match, 2. Tune and
+3. Tag.
+
+**Decided (Andy, 2026-12-18): six pieces, each reviewed before the next.** A1, Getting Started,
+the first run and its progress; A2, 1. Match (the tiles, the refresh card and modal,
+Recalibrate); B, 2. Tune; C1, 3. Tag's rows and bars, replacing today's field rows; C2, the Staging
+Preview; C3, the staging controls, D55's undo and publish among them. Until C1, the field rows
+stay below.
+
+**A1's choices, as recommended:**
+
+1. **Getting Started is dismissed in the browser,** per user, project and dataset, for every
+   scheme: it guides AutoTag, not one scheme, and remembering it writes nothing to the dataset.
+   Before the first run it holds Find matches and has no Dismiss, as Happy Path 1 draws it.
+2. **The checklist is read from the status.** The required lines from readiness: Find matches
+   stays off while either is to do. The recommended: a projection set; definitions and examples
+   ticked only when every concept that can tag has one, the tooltip counting the rest.
+3. **The progress is worded from `notices-and-alerts.md`,** which governs notices: Figma's
+   "Closing the Studio stops it." predates D64 and D67.
+4. **The cost says "will use N", or "up to N" on the shortlist path,** where the estimate is a
+   ceiling; past about a minute it adds the time and the keep-the-tab-open note. "Included plan
+   queries" links to sanity.io/pricing.
+
+**Built (#285):**
+
+- **`core/autoTag/gettingStarted`:** `setupChecklist` (done, to do, or unknown when the settings
+  can't be read, D2), `problemMessage` for what stops a run, `costText`, `longRunText`,
+  `progressText`, and `minutesFor` at `SECONDS_PER_SEARCH`, 0.3 (D64 measured 0.21 to 0.30).
+- **A port member, `useGettingStarted`:** the Studio adapter keeps the dismissal in
+  `localStorage`, keyed by project, dataset and user id; where storage is refused, it lasts until
+  the page reloads. The fake keeps it in memory.
+- **`GettingStarted`, `FirstRun` and `RunControls` (`CostNote`, `RunProgress`):** the card, the
+  first run's controls, and the cost and progress A2 will reuse. Before the first run Getting
+  Started is the whole panel; after it, it sits above the rows until dismissed.
+- **The card's colors, measured** (`buildTheme()`): the primary tone's background and border are
+  Figma's `#f5f8ff` and `#d2dfff` exactly. A `tone="primary"` card would also turn muted text
+  `#5b5bbf` and the progress track `#dce7ff`, where Figma keeps the default tone's `#515870` and
+  `#eeeef1`. So the card keeps the default tone and takes the primary tone's background and
+  border from the theme (`usePrimaryOutline`), in whichever color scheme. The spacing and type map
+  onto the theme's scales exactly: headings 13 and 16, text 13 and 15, icons 21 and 17, space 4,
+  8, 12, 20 and 32.
+- **A stopped run is planned again, and the status read again when it saved** (#284): a canceled
+  first run that saved rounds leaves a calibration, and the panel moves past its first run.
+- **Figma's "Read more about AutoTag configuration" isn't built:** it waits for the docs page it
+  would open (D38).
+
+**Checked:** the gate, 99 files and 1,415 tests; the Studio builds. DOM tests, through the fake
+port and the in-memory store: before the first run, the setup, the cost and Find matches, and no
+rows or Dismiss; embeddings off leave their line to do, say so, and keep Find matches off; a run
+over the cap is refused, and says so; a run's progress, then, calibrated, the rows and Dismiss,
+which hides the card; a dismissal that holds; a canceled first run planned again. **Not checked:**
+how it looks, Andy's to eyeball.
+
+**Messages:** `notices-and-alerts.md` gains a Getting Started section (the checklist's tooltips,
+the first run's cost), "Another scheme is finding matches" and "Couldn't work out this run", and
+marks what's now in the panel. The search cap's message says "run", not "refresh".
+
+### D69. The panel, piece A2: 1. Match (2026-12-18)
+
+**The second piece of the panel (D68):** 1. Match, from "Auto Tag — New Use, Happy Path 3" to "5"
+(its card `578:16344` advised, `574:15597` not). After a first run the panel had no way to
+refresh.
+
+**Decided (Andy, 2026-12-18), as recommended, where the frames don't say:**
+
+1. **With nothing changed, Refresh matches is off.** Without Recalibrate there's nothing to
+   search: every stored score is current, and the panel rebuilds for free. Its tooltip: "Matches
+   are up to date: nothing has changed since the last run." With Recalibrate checked, it opens a
+   confirmation with the full pass's cost.
+2. **The confirmation is Studio's own dialog,** with no Figma frame: "Recalibrate and refresh
+   matches?", what recalibrating does, the cost card, Cancel and Refresh matches.
+3. **A refresh is advised** when the plan has something new or edited, or anything else to
+   search, such as documents a stopped run left (#284). Its cost shows in the pale blue card, the
+   full pass's with Recalibrate checked, and Refresh matches runs it: the card is the
+   confirmation.
+4. **Each tile's icon:** refresh for something new or edited, ahead of a warning for something
+   costing results, ahead of a check; its tooltip says why. Calibration: when, from how many
+   documents, and what recalibrating costs (D46), or the `thin` or `model` advice (D59). Concepts:
+   those that can tag, with what lacks text, wasn't matched or is embedded whole. Documents: those
+   in scope, with those a run couldn't score (D63).
+
+**Built (#286):**
+
+- **`core/autoTag/match`:** `matchTiles`, `documentsInScope`, `fullPassCost`, `refreshAdvised`,
+  and the confirmation's and "up to date" copy. `lacking` moved to an export of
+  `gettingStarted`, so both count missing text alike.
+- **The status carries `modelShift`,** held on the scheme record (#276), so the model advice
+  shows without a run in the session.
+- **`MatchSection`:** the card, padding 4, its parts 6 apart; the tiles, bordered, padding 3;
+  the cost card (`CostNote`, now `advised` in the primary badge's `#e5edff`); Recalibrate; the
+  two Refresh buttons; the run's progress; the dialog. Figma's colors are the theme's, measured:
+  the text button's `#2927aa` is a bleed primary button's, the check's `#0D794C` within one step
+  of the positive badge's foreground, the warning the caution badge's icon `#D08412`, the refresh
+  icon the muted `#515870`.
+- **`RunMessages` and `OverCap`,** shared by Getting Started and 1. Match. 1. Match leaves out
+  "nothing to tag", which the field rows say.
+- **A plan is pending only while it's ready or refused:** a finished run holds the plan it ran,
+  which isn't advice any more.
+
+**Checked:** the gate, 101 files and 1,435 tests; the Studio builds. DOM tests, through the fake
+port: the tiles with nothing changed, and Refresh off; a new document's refresh icon, its cost
+card, and a refresh that runs and leaves the matches up to date; a concept with no definition
+warns; Recalibrate confirmed, canceled and confirmed again, searching only once confirmed; the
+refresh's progress, Refresh and Recalibrate off while it runs. **Not checked:** how it looks.
+
+**Still to come here:** re-planning when Recalibrate changes replaces a finished run with the new
+plan, so 2. Tune's counts would blank while the plan is remade. B should hold the last outcome
+while a plan is being made.
+
+### D70. Why a run failed (2026-12-18)
+
+**Found by Andy, testing the panel:** a first run on `dev`'s Subjects scheme spent its 7 searches
+and ended "AutoTag run failed … Nothing was saved", with no reason. Read without searching: no
+record was written, and every search had answered, since a failed search stops a run at the
+first. So the run failed while assembling. The likeliest cause is a first pass with nothing to
+calibrate from: `calibrate` throws on a matrix with no scored pair, which is what a run sees
+before Sanity has embedded the concepts' own documents or the documents in scope. Of Subjects'
+seven concepts, one exists only as a draft, never published, and three have unpublished edits.
+Not confirmed: that needs a search, and the panel now shows the reason when it's run again.
+
+**Fixed (#287):**
+
+- **`UnmatchedRunError`** (`core/autoTag/run`): a run that calibrates with no concept matching its
+  own text, or no document in scope matched, says which, in words for the panel, rather than
+  `calibrate`'s developer's message.
+- **The panel keeps the last run's failure in view** (`lastFailure`), in Getting Started and in
+  1. Match, until the next run starts: planning again after a stop (D68) replaced the failed
+  state, and the reason with it.
+
+**Checked:** the gate, 101 files and 1,438 tests: both reasons through the engine, and a first run
+whose concepts aren't embedded, which says so, stays in view and offers Find matches again.
+
+### D71. The panel, piece B: 2. Tune (2026-12-18)
+
+**The third piece of the panel (D68):** 2. Tune, from "Auto Tag — New Use, Happy Path 3" to "5" (its
+card `578:16387`). The engine selected on demand under the panel's settings (D47–D51); the panel
+had no controls for them.
+
+**Decided (Andy, 2026-12-18), as recommended:**
+
+1. **Tune works from stored scores while a refresh waits.** With any change pending the run
+   holder held only a plan, so Tune had nothing to count until searches were spent, and toggling
+   Recalibrate blanked a finished run. Now a plan that would search also carries what's stored,
+   assembled for free (`storedOutcome`), leaving out what a refresh would score: concepts with
+   no current record, and documents no current record keeps, which can't be tagged until
+   they're scored (D46). Whether staging can use it is C3's question.
+2. **The max is capped at 8** (`MAX_TAG_COUNT`); D46 had left 6 or 8. The min runs from 0 to the
+   max.
+3. **The info tooltips' copy,** which Figma doesn't have: drafted and approved (`TUNE_HELP`,
+   `notices-and-alerts.md`).
+4. **"This level would now give different thresholds"** (D51) shows under Precision, with "Apply
+   {level} again", which takes the level's fresh thresholds until the level changes. The held
+   ones are replaced only when staged.
+5. **The chart,** which Figma has only as a pasted sketch: columns 0 to the max, then "max+1 or
+   more", stacked Unchanged, Gains tags and Loses a tag.
+6. **Tune's description:** Figma repeated 1. Match's word for word, so: "Fine-tune how AutoTag
+   picks tags from the matches: how close a strong match must be, what happens to tags already
+   there, and how many each field gets. Changes here spend no searches."
+
+**Built (#288):**
+
+- **`storedOutcome`** (`core/autoTag/run`), sharing `staleness` with `planRun`. A stale concept
+  isn't listed as skipped, since nothing says it isn't embedded. The ready and refused states
+  carry it as `stored`.
+- **`MAX_TAG_COUNT` and `panelSettings`** (`core/autoTag/settings`): settings within the panel's
+  bounds, held ones from before the cap brought within it.
+- **`useAutoTagPanel`'s tuning:** the settings, opening on those last staged under or D46's
+  defaults; one selection under them (`selectWithSettings`), its overview (`overviewOf`), and
+  the drift note (`levelDrift`). It tunes from a finished run's outcome, or the stored one while a
+  refresh waits, and keeps the last while a plan is made or a run searches.
+- **`TuneSection`:** the radios, the steppers, the matches dropdown (All matches, Best and good
+  matches, Best matches), the three count cards, Reset to default.
+- **`TagsPerDocumentChart`,** to the dataviz skill: columns 24px wide with a 4px rounded top and a
+  square base, a 2px gap between segments, the total on each cap, hairline gridlines in the
+  border color, a legend above, a tooltip per column, and the numbers in a visually hidden table.
+  Unchanged is the theme's neutral gray; Gains the design system's chart blue `#2A78D6`; Loses the
+  theme's orange `#fa6412`, as the panel's other removals. Blue and orange pass every check of
+  the skill's validator in light and on Studio's dark surface `#13141b` (worst CVD ΔE 26.8); the
+  theme's dark orange `#ff9149` and blue `#7898ff` fall outside the dark lightness band, so the
+  light steps serve both.
+
+**Checked:** the gate, 102 files and 1,449 tests; the Studio builds. DOM tests, through the fake
+port: D46's defaults, with every document in the chart's table; the max capped at 8 and down to
+1, the min within it and off unless All matches; Reset to default; the held settings opened on;
+Tune from stored scores while a refresh is advised, leaving out the new document; the drift note,
+and Apply Strict again clearing it. **Not checked:** how it looks, and the chart above all.
+
+### D72. Two refinements from Andy's review (2026-12-18)
+
+**Andy, eyeballing A2 and B:**
+
+- **Toggling Recalibrate shifted the layout.** Remaking the plan took the panel through
+  `preparing`, and the cost card, shown only for a plan ready or refused, left and came back.
+  Now the panel keeps the last plan waiting to search while the next is made (`pending`,
+  `replanning`), and the card holds its place, dimmed and marked busy, until the new cost
+  replaces it. Getting Started's card holds its place while the first plan is made, saying
+  "Working out what finding matches will cost…", where a line of text grew into a card.
+  React Suspense, which Andy raised, wasn't needed: the plan is held state, not a suspended
+  read.
+- **The controls and the chart in one view on a 14-inch MacBook Pro.** 2. Tune's intro, Precision
+  and Existing tags now sit 32px apart (space 5), where every block was 52 (space 6); the chart's
+  plot is 120px tall, from 160. The Tag overview and Reset to default keep their 52.
+
+**Checked:** the gate, 102 files and 1,450 tests, one new: a refresh's card held, busy, while
+Recalibrate remakes the plan, with Refresh disabled until the new cost arrives. The Studio builds.
+**Not checked:** whether it all fits the screen, Andy's to eyeball.
+
+### D73. Published concepts only (2026-12-18)
+
+**Andy, after his `dev` test (D70):** match on published concepts only, as the field input offers
+only published concepts (`inputTreePerspective`): it simplifies tagging and what's offered. A
+caution in the Concepts tile, and a confirmation when Find or Refresh matches would leave some
+concepts as they stand: "Only published concepts will be evaluated", Cancel or go on.
+
+**Found first:** the run read the scheme's concepts in the panel's perspective, so in the default
+view a draft's text could be searched against a concept's published embedding, and a concept
+that existed only as a draft could be a candidate. Sanity's embeddings page doesn't say whether
+drafts or release versions are embedded, or which embedding a perspective's query scores; only
+that `documents::semanticSimilarity` uses the version a query sees. Reading text and anchor from
+the same published document is coherent whatever the answer, and a draft edit no longer makes a
+concept look changed until it's published.
+
+**Decided (Andy, 2026-12-18), as recommended:**
+
+1. **The published scheme defines membership:** a concept only the scheme's draft names is left
+   out, and counted.
+2. **Published concepts in a release's view too,** for now: the field input offers a release's
+   versions there, but whether release versions are embedded isn't established. The panel says
+   that concepts changed or added in the release are evaluated once it's published. Measuring it,
+   about four searches, would let a release's view use its versions.
+3. **The documents being tagged are read as before,** in the panel's perspective. The same
+   embedding question applies to them: an article with unpublished edits may be scored on its
+   published text while its fingerprint follows the draft. Worth the same measurement.
+4. **One confirmation, every time a run would leave some concepts:** on Find matches, on an
+   advised Refresh matches, and in the recalibration's confirmation, never a second dialog.
+
+**Built (#289):**
+
+- **`core/autoTag/published`:** two one-shot reads under `raw` (the members as published, as the
+  scheme's draft names them and as a release's version does; then which are published, drafted or
+  in the release), `conceptDrafts` for what they mean, `unevaluatedText`, and
+  `CONCEPTS_PERSPECTIVE`, `published`.
+- **A port read, `useReadConceptDrafts`;** the status carries `drafts`. The run and the status read
+  the scheme's concepts as published, so the counts, the checklist and the candidates are the
+  published concepts'.
+- **The Concepts tile** warns with what isn't evaluated, ahead of the concept-text notes.
+- **`ConfirmRun`,** one dialog for both reasons, replacing 1. Match's recalibration dialog and used
+  by Getting Started's Find matches.
+
+**Checked:** the gate, 103 files and 1,464 tests; the Studio builds. DOM tests: the run and the
+status read concepts as published, and what isn't evaluated in the default view; the tile's
+warning; an advised refresh confirmed, canceled and confirmed again; the note in the
+recalibration's confirmation, one dialog; a first run confirmed. `pass.ts --check` (0 searches)
+read `autotag` but didn't compare tags: an article has a draft edited at 21:47 UTC, from Andy's
+eyeball check of A2, so its plan holds one edited document.
+
+### D74. The projection must name the tagged types and the concepts (2026-12-18)
+
+**Andy's second first run on `dev`'s Subjects** (published concepts only, D73) failed again: "No
+document in scope was matched…", though the setup checklist had ticked embeddings and the
+projection. The message was gone once he left the panel.
+
+**Found, reading for free:** `dev`'s projection is `{ _type == "skosConcept" => { prefLabel,
+definition, scopeNote, example } }`: it names only concepts. And every search measured before ran
+from a script in the `published` perspective, where the panel's run in its own, `drafts` in the
+default view: his two runs were the first searches the panel ever sent.
+
+**Measured, with Andy's go-ahead (3 searches, `evidence/dev-projection-probe.json`):** the plugin's
+own `forwardSearch` over the five published articles and the concept's own document.
+
+| Concept | Perspective | Its own score | The five articles |
+|---|---|---|---|
+| Sociology, no draft | `published` | 9.14 | all 0 |
+| Sociology | `drafts` | 9.14 | all 0 |
+| Modern History, drafted | `drafts` | 8.97 | all 0 |
+
+- **`dev`'s articles aren't embedded,** the one with no draft included, as Sanity's docs say of a
+  type a projection leaves out. **D19 had measured the opposite on `autotag`,** where the scheme
+  document, left out, scored by its own text, and so did D62's probes. A likely reason, not
+  measured: those documents were all written after embeddings were turned on, where `dev`'s
+  articles were last written months before. Either way it can't be relied on.
+- **The `drafts` perspective isn't the cause:** the concepts score their own text there as in
+  `published`.
+
+**Decided (Andy, 2026-12-18): the projection's coverage is required.**
+
+- **A tagged type the projection leaves out stops a run** (`types-not-projected`, naming the
+  types), **and so do the concepts** (`concepts-not-projected`, a warning before). With no
+  projection nothing is left out: every document is embedded whole. D19 is superseded.
+- **A required setup line,** "Include the tagged types and concepts in the embeddings
+  projection": Find matches stays off until it's done, its tooltip naming what's left out.
+- **The field rows say "Not embedded"** under a type a projection leaves out, and "Document
+  embedded whole" only with no projection.
+- **A run that still finds nothing to calibrate from names the projection** as well as embedding
+  lag.
+- **The run holder keeps each scheme's last failure** until its next run starts (`failures`,
+  `lastFailure`): the panel kept it in its own state, lost on leaving.
+
+**Checked:** the gate, 103 files and 1,467 tests; the Studio builds. DOM tests: a tagged type left
+out keeps Find matches off, with its message and the required line to do; a failure stays in view
+when the panel goes away and comes back.
+
+**For Andy to do on `dev`:** add `_type == "article" => { title, shortDescription, body }` to its
+projection, then wait for the articles to be embedded (usually under a minute, but the status stays
+`ready` meanwhile, D62).
+
+### D75. The setup re-check (2026-12-18)
+
+**Found by Andy on `dev`:** after he added `article` to the projection with the CLI (D74), the
+panel kept showing the old setup, its projection line still to do, until he reloaded the Studio.
+The run holder read the embeddings settings once per Studio load (D25), the coverage was read once
+per projection, and nothing read either again: `useAutoTagStatus`'s `refresh()` had no caller.
+
+**Decided (Andy, 2026-12-18), as recommended:**
+
+1. **The settings and the coverage are read with the rest of the status:** when the panel opens,
+   after each run, and on refresh. Two ordinary requests, no search. Leaving the panel and coming
+   back is enough.
+2. **While something the embeddings settings decide stops a run, the status is read again when
+   the browser tab regains focus:** embeddings off, updating or in error, a tagged type or the
+   concepts left out of the projection, or settings or the concepts' coverage that couldn't be
+   read. Switch to a terminal, run the CLI, come back. Having no field to tag isn't among them:
+   that's a schema change, which Studio picks up itself. A browser event, not one of the
+   listeners D29 ruled out.
+3. **No "Check again" link.** Coming back to the tab covers the CLI. The one case it would add is
+   watching the panel while embeddings update.
+4. **This batch ends here (Andy):** one PR from `test/270-draft-staging` into
+   `feat/embeddings-tagging`, D53 through D75. C1 to C3 start the next.
+
+**The limit, said, not solved:** the status reads `ready` while documents are still being
+embedded (D62), so a re-read can tick the projection line before they're in the index. The
+best-practices notes' `--wait` covers it.
+
+**Built (#291):**
+
+- **Two one-shot port reads replace two hooks:** `useReadEmbeddingsSettings` and
+  `useReadTypeCoverage`, as the status's other reads are (D29). Neither throws: settings that
+  can't be read answer `null`, a coverage query that fails answers `unknown` for every type.
+- **The run holder reads the settings when the Studio loads, as before, and `recheckSettings`
+  reads them again,** holding the answer only if it differs (`sameEmbeddingsSettings`), so an
+  unchanged re-read re-renders and re-plans nothing. The status reads its settings through it,
+  so a run plans with what the panel shows.
+- **A changed projection plans again:** the panel's plan key carries the projection
+  (`useSchemeRun`'s `projection`), since a plan reads its documents through it (D61).
+- **`awaitsEmbeddingsSetup`** (`core/autoTag/readiness`) says when focus reads again.
+- **No layout shift:** a read in progress leaves the last status in view (D72).
+
+**Not handled:** a projection changed while a run searches. The holder won't prepare a scheme
+that's searching, and the panel counts the projection as planned with, so the run finishes
+on what it read, and its fingerprints follow the old projection. The next prepare, when the
+panel opens again, sees those documents as edited and advises a refresh.
+
+**Checked:** the gate, 103 files and 1,482 tests; the Studio builds. Tests through the fake, whose
+settings and coverage are read as they stand at each read: the settings and coverage read again
+each time the panel opens, through the new projection; again on focus while a tagged type is left
+out, and not once nothing the settings decide stops a run; the last status kept in view while a
+read waits; a changed projection planned again through it, and an unchanged re-read not. The run
+holder's tests now wait for its first settings read, which a one-shot read can't answer in the
+same tick. **Not checked:** the CLI round trip in a real Studio, Andy's to eyeball.
 
 ## 4. A short plan of pieces after the first
 

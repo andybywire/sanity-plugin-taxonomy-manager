@@ -298,6 +298,8 @@ const isWholeNumber = (n: number) => Number.isInteger(n)
  *   minimum, ask for more tags than records keep scores for per document
  *   ({@link RETAINED_PER_DOCUMENT}), so a rebuild from stored scores couldn't
  *   fill them exactly. Under a max, the bands' slots may sum past it (#260).
+ *   It holds for a branch-filtered field too: records keep as many of each
+ *   document's best within each branch its fields use (#275).
  * - **`shortlist-size`:** the shortlist size is not a whole number of at least
  *   one.
  *

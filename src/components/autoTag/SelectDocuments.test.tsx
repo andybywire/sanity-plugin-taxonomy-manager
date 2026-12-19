@@ -58,13 +58,28 @@ const SCHEMA = {
 
 const AUTO_TAG: AutoTagConfig = {enabled: true, rules: DEFAULT_SELECTION_RULES, searchCap: 100}
 
+/** A scheme past its first run, as the field rows show only after one (#285). */
+const CALIBRATED = {
+  ...emptySchemeRecord('scheme'),
+  calibration: {
+    floor: 5,
+    mins: [0.45, 0.54],
+    shares: [0.2, 0.08],
+    pairs: 6,
+    documents: 2,
+    concepts: 3,
+    thin: true,
+    at: 't0',
+  },
+}
+
 const config = (over: FakeDataPortConfig = {}): FakeDataPortConfig => ({
   embeddingsSettings: {enabled: true, projection: null, status: 'ready'},
   coverage: {article: 'projected', post: 'projected', page: 'projected', skosConcept: 'projected'},
   schemeConcepts: [],
   runDocuments: [],
   documentCounts: {article: 73, post: 22, page: 1},
-  records: {schemes: [emptySchemeRecord('scheme')]},
+  records: {schemes: [CALIBRATED]},
   ...over,
 })
 
@@ -118,6 +133,7 @@ describe('Select Documents', () => {
     expect(screen.getAllByText('AutoTag disabled')).toHaveLength(2)
   })
 
+  // #290: with a projection, a type it leaves out isn't embedded at all.
   it('warns about a type the projection leaves out', async () => {
     renderPanel(
       createFakeDataPort(
@@ -136,9 +152,11 @@ describe('Select Documents', () => {
         }),
       ),
     )
-    expect(await screen.findByText('Document embedded whole')).toBeInTheDocument()
+    expect(await screen.findByText('Not embedded')).toBeInTheDocument()
     expect(
-      screen.getByText(/“Article” is not in the embeddings projection, so it is embedded whole/),
+      screen.getByText(
+        /“Article” isn’t in the embeddings projection, so its documents aren’t embedded/,
+      ),
     ).toBeInTheDocument()
   })
 
@@ -166,7 +184,7 @@ describe('Select Documents', () => {
       createFakeDataPort(
         config({
           runDocuments: documents,
-          records: {schemes: [{...emptySchemeRecord('scheme'), lastRun}]},
+          records: {schemes: [{...CALIBRATED, lastRun}]},
         }),
       ),
     )

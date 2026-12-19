@@ -1,4 +1,4 @@
-import {act, renderHook, waitFor} from '@testing-library/react'
+import {act, render, renderHook, waitFor} from '@testing-library/react'
 import type {ReactNode} from 'react'
 import {describe, expect, it, vi} from 'vitest'
 
@@ -118,6 +118,17 @@ describe('useAutoTagStatus', () => {
     expect(result.current.loading).toBe(false)
   })
 
+  // #277: the coverage read's projected fields reach each field's warnings.
+  it("warns of a tag field the projection embeds, from the coverage read's field names", async () => {
+    const port = createFakeDataPort(config({projectedFields: {article: ['title', 'themes']}}))
+    const {result} = renderHook(() => useAutoTagStatus(params), {wrapper: wrapper(port)})
+
+    await waitFor(() => expect(result.current.status).not.toBeNull())
+    expect(result.current.status?.fields.map((f) => [f.field, f.warnings])).toEqual([
+      ['themes', ['tags-embedded']],
+    ])
+  })
+
   it('is loading until the embeddings settings have been read', () => {
     const port = createFakeDataPort(config({embeddingsSettings: undefined}))
     const {result} = renderHook(() => useAutoTagStatus(params), {wrapper: wrapper(port)})
@@ -233,5 +244,95 @@ describe('useAutoTagStatus', () => {
     await act(() => result.current.run.clear())
     expect(fake.clears).toEqual(['rOpen'])
     await waitFor(() => expect(result.current.status.status?.staged).toBeNull())
+  })
+
+  // #291: a projection changed with the CLI shows without a Studio reload.
+  describe('reading the setup again', () => {
+    const LEFT_OUT = '{ _type == "skosConcept" => { prefLabel } }'
+    const NAMED = '{ _type == "skosConcept" => { prefLabel }, _type == "article" => { title } }'
+    /** `dev` before Andy's fix: the projection leaves the articles out. */
+    const leftOut = () =>
+      config({
+        embeddingsSettings: {enabled: true, projection: LEFT_OUT, status: 'ready'},
+        coverage: {article: 'unprojected', skosConcept: 'projected'},
+      })
+    /** After it: the CLI added the articles. */
+    const fix = (fixtures: FakeDataPortConfig) => {
+      fixtures.embeddingsSettings = {enabled: true, projection: NAMED, status: 'ready'}
+      fixtures.coverage = {article: 'projected', skosConcept: 'projected'}
+    }
+
+    it('reads the settings and the coverage again each time the panel opens', async () => {
+      const fixtures = leftOut()
+      const port = createFakeDataPort(fixtures)
+      const Studio = wrapper(port)
+      let latest: ReturnType<typeof useAutoTagStatus> | null = null
+      function Panel() {
+        latest = useAutoTagStatus(params)
+        return null
+      }
+      const view = render(
+        <Studio>
+          <Panel />
+        </Studio>,
+      )
+      await waitFor(() =>
+        expect(latest?.status?.readiness.problems).toEqual(['types-not-projected']),
+      )
+
+      fix(fixtures)
+      view.rerender(<Studio>{null}</Studio>)
+      latest = null
+      view.rerender(
+        <Studio>
+          <Panel />
+        </Studio>,
+      )
+      await waitFor(() => expect(latest?.status?.readiness.canRun).toBe(true))
+      expect(port.coverageReads.at(-1)).toEqual({
+        types: ['article', 'skosConcept'],
+        projection: NAMED,
+      })
+    })
+
+    it('reads them again when the tab regains focus, while the projection leaves a tagged type out', async () => {
+      const fixtures = leftOut()
+      const port = createFakeDataPort(fixtures)
+      const {result} = renderHook(() => useAutoTagStatus(params), {wrapper: wrapper(port)})
+      await waitFor(() => expect(result.current.status?.readiness.canRun).toBe(false))
+
+      fix(fixtures)
+      act(() => {
+        window.dispatchEvent(new Event('focus'))
+      })
+      await waitFor(() => expect(result.current.status?.readiness.canRun).toBe(true))
+    })
+
+    it("doesn't read again on focus once nothing the settings decide stops a run", async () => {
+      const port = createFakeDataPort(config())
+      const {result} = renderHook(() => useAutoTagStatus(params), {wrapper: wrapper(port)})
+      await waitFor(() => expect(result.current.status?.readiness.canRun).toBe(true))
+      const reads = port.settingsReads
+
+      act(() => {
+        window.dispatchEvent(new Event('focus'))
+      })
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      expect(port.settingsReads).toBe(reads)
+    })
+
+    it('keeps what it shows while it reads again', async () => {
+      const fixtures = leftOut()
+      const port = createFakeDataPort(fixtures)
+      const {result} = renderHook(() => useAutoTagStatus(params), {wrapper: wrapper(port)})
+      await waitFor(() => expect(result.current.status?.readiness.canRun).toBe(false))
+
+      // A settings read that hasn't answered yet.
+      fixtures.embeddingsSettings = undefined
+      act(() => result.current.refresh())
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      expect(result.current.loading).toBe(false)
+      expect(result.current.status?.readiness.problems).toEqual(['types-not-projected'])
+    })
   })
 })

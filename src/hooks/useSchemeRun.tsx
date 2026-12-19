@@ -17,6 +17,7 @@ export type {
   Precision,
   SchemeRunChoices,
   SchemeRunState,
+  DraftsSettled,
   SelectionSettings,
   Thresholds,
 } from '../components/SchemeRunProvider'
@@ -33,18 +34,24 @@ const IDLE: SchemeRunState = {status: 'idle'}
  *   finishes there, rebuilt from stored scores (D33). The panel calls it on
  *   open and when its selection changes; the newest call wins.
  * - **`start()` spends,** from a prepared plan within the cap only, and
- *   `cancel()` stops it between searches, writing nothing (D24).
+ *   `cancel()` stops it between searches, saving the rounds it finished
+ *   (#284).
  * - **`apply(request)`** stages a finished run's tags under the panel's
  *   settings and thresholds into a new release (D7, D27, D46). It refuses while
  *   the release the scheme last staged into is open (D36), and settings the
  *   rules refuse stage nothing.
  * - **`clear()`** archives and deletes that release, if it's active, and clears
  *   its record (D36).
+ * - **`undo()`** and **`publish()`** settle what staging to drafts recorded
+ *   (#272): undo puts back what AutoTag changed, and publish publishes the
+ *   drafts it made, each where nobody has edited them since.
  * - **`busy`** names another scheme that is searching or staging. While it
  *   is, this scheme can prepare, and rebuild for free, but not start or stage:
  *   one scheme spends at a time (D33).
  * - **`canPrepare`** is false while this scheme itself is searching or
  *   staging.
+ * - **`staging`** says where runs are staged: a release where releases are
+ *   available, drafts otherwise (#270); `null` while that's being read.
  *
  * @param perspective - which version of each concept and document is read and
  *   scored
@@ -67,12 +74,17 @@ export function useSchemeRun({
   const {
     runs,
     spending,
+    staging,
     canPrepare,
     prepare: prepareRun,
     start: startRun,
     cancel: cancelRun,
     apply: applyRun,
     clear: clearRun,
+    undoDrafts,
+    publishDrafts,
+    failures,
+    settings,
   } = holder
   const held = runs.get(scheme)
   const busy = spending !== null && spending !== scheme ? {scheme: spending} : null
@@ -89,15 +101,27 @@ export function useSchemeRun({
     [applyRun, scheme],
   )
   const clear = useCallback(() => clearRun(scheme), [clearRun, scheme])
+  const undo = useCallback(() => undoDrafts(scheme), [undoDrafts, scheme])
+  const publish = useCallback(() => publishDrafts(scheme), [publishDrafts, scheme])
 
   return {
     state: held?.state ?? IDLE,
+    /** The last run that failed after searching, until the next starts (#290). */
+    lastFailure: failures.get(scheme) ?? null,
+    /**
+     * The projection a plan reads its documents through (#291): when a re-read
+     * changes it, the plan held was read through another.
+     */
+    projection: settings?.projection ?? null,
     busy,
+    staging,
     canPrepare: canPrepare && !own,
     prepare,
     start,
     cancel,
     apply,
     clear,
+    undo,
+    publish,
   }
 }

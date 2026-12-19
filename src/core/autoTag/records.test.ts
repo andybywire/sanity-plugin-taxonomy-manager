@@ -12,6 +12,8 @@ import {
   emptySchemeRecord,
   heldFloors,
   heldMatching,
+  heldModelShift,
+  recordedDrafts,
   fieldMarks,
   isCurrentFor,
   recordId,
@@ -88,6 +90,8 @@ describe('empty records', () => {
       staged: null,
       floors: null,
       matching: null,
+      drafted: null,
+      modelShift: null,
     })
     expect(SCHEME_RECORD_TYPE).toBe('skosConceptSchemeAutoTag')
   })
@@ -254,6 +258,19 @@ describe('currentScores', () => {
     expect(currentScores(record, 's1', fingerprints).map((s) => s.doc)).toEqual(['d1'])
     expect(currentScores(record, 's2', fingerprints).map((s) => s.doc)).toEqual(['d3'])
   })
+
+  // #280, D62: a run past a search's nearest 200, before zeros were dropped, could store one.
+  it('leaves out a stored score of 0, which was never a score', () => {
+    const record = withScores(
+      emptyConceptRecord('c1'),
+      run({scores: [searched('d1', 7, true), searched('d2', 0, true)]}),
+    )
+    const fingerprints = new Map([
+      ['d1', 'f1'],
+      ['d2', 'f2'],
+    ])
+    expect(currentScores(record, 's1', fingerprints).map((s) => s.doc)).toEqual(['d1'])
+  })
 })
 
 describe('marks', () => {
@@ -326,6 +343,20 @@ describe('heldFloors', () => {
 })
 
 // #267: the settings last staged under, and their thresholds, as a run takes them.
+// #276: the model change a run saw, held until the next calibration.
+describe('heldModelShift', () => {
+  it("gives a scheme record's model shift, with when it was seen", () => {
+    const modelShift = {compared: 15, moved: 14, median: 0.4, at: 't'}
+    expect(heldModelShift({...emptySchemeRecord('s1'), modelShift})).toEqual(modelShift)
+  })
+
+  it('gives none for a record without one, or no record', () => {
+    expect(heldModelShift(emptySchemeRecord('s1'))).toBeNull()
+    expect(heldModelShift({...emptySchemeRecord('s1'), modelShift: undefined})).toBeNull()
+    expect(heldModelShift(null)).toBeNull()
+  })
+})
+
 describe('heldMatching', () => {
   const settings = {
     precision: 'acceptable' as const,
@@ -345,5 +376,17 @@ describe('heldMatching', () => {
     expect(heldMatching(emptySchemeRecord('s1'))).toBeNull()
     expect(heldMatching({...emptySchemeRecord('s1'), matching: undefined})).toBeNull()
     expect(heldMatching(null)).toBeNull()
+  })
+})
+
+// #272: what a drafts staging changed, as undo and publish read it.
+describe('recordedDrafts', () => {
+  it("gives a scheme record's drafted documents, or none", () => {
+    const documents = [{_key: 'k', document: 'd1', hadDraft: false, rev: 't1', before: []}]
+    const record = {...emptySchemeRecord('s1'), drafted: {at: 't', documents}}
+    expect(recordedDrafts(record)).toEqual(documents)
+    expect(recordedDrafts(emptySchemeRecord('s1'))).toEqual([])
+    expect(recordedDrafts({...emptySchemeRecord('s1'), drafted: undefined})).toEqual([])
+    expect(recordedDrafts(null)).toEqual([])
   })
 })

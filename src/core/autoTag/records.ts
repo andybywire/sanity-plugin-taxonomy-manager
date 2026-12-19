@@ -34,18 +34,24 @@
  * Pure.
  */
 
-import type {Calibration, Floors} from './calibration'
+import type {Calibration, Floors, ModelShift} from './calibration'
+import type {DraftedDocument, DraftedRecord} from './drafted'
 import type {SelectionSettings, Thresholds} from './settings'
 import {hashText} from './fingerprint'
 import type {FieldMarks} from './marks'
 import type {ScoreMatrix} from './matrix'
 import {anchored} from './scale'
+import {isScored} from './search'
 import type {AutoTagRules} from './selection'
 
 export const CONCEPT_RECORD_TYPE = 'skosConceptAutoTag'
 export const SCHEME_RECORD_TYPE = 'skosConceptSchemeAutoTag'
 
-/** How many of each document's best concepts a full pass keeps (the README's "top dozen or so"). */
+/**
+ * How many of each document's best concepts a full pass keeps (the README's
+ * "top dozen or so"), and as many within each branch its fields are filtered
+ * to (#275).
+ */
 export const RETAINED_PER_DOCUMENT = 12
 
 const RECORD_ID_PREFIX = 'autoTag.'
@@ -106,7 +112,10 @@ export type ConceptRecord = {
    * (sorted). A changed query resets it to the scheme that ran.
    */
   scoredFor: string[]
-  /** Sorted by document id. */
+  /**
+   * Sorted by document id when written whole; a run saved as it went (#283)
+   * appends, so it may not be. Nothing reads it in order.
+   */
   scores: ScoreEntry[]
   marks: MarkEntry[]
 }
@@ -145,12 +154,23 @@ export type SchemeRecord = {
    * staged.
    */
   matching?: (HeldMatching & {at: string}) | null
+  /**
+   * What staging to drafts changed, for undo and publish (#272). Absent or
+   * `null` when nothing is recorded.
+   */
+  drafted?: DraftedRecord | null
   /** Rules set for this scheme over the project's defaults (D4). */
   rules: Partial<AutoTagRules> | null
   /** The most recent run that searched. Absent from a record written before it was kept. */
   lastRun?: LastRun | null
   /** The release the panel staged into. Absent from a record written before it was kept. */
   staged?: StagedRelease | null
+  /**
+   * The embedding-model change a run saw in its self-matches, and when (#276,
+   * D3): held so the panel keeps advising a recalibration until one clears it.
+   * Absent from a record written before it was kept.
+   */
+  modelShift?: HeldModelShift | null
 }
 
 export function emptyConceptRecord(concept: string): ConceptRecord {
@@ -178,6 +198,8 @@ export function emptySchemeRecord(scheme: string): SchemeRecord {
     staged: null,
     floors: null,
     matching: null,
+    drafted: null,
+    modelShift: null,
   }
 }
 
@@ -221,6 +243,9 @@ export function retainScores(
 
 const byDoc = (a: {doc: string}, b: {doc: string}) => (a.doc < b.doc ? -1 : a.doc > b.doc ? 1 : 0)
 
+/** The key of a document's entry in a concept record's `scores`: one per document. */
+export const scoreKey = (doc: string) => hashText(doc)
+
 /** One document a run searched for the record's concept: its score, and whether the run's scheme keeps it. */
 export type SearchedScore = {doc: string; raw: number; docFingerprint: string; kept: boolean}
 
@@ -242,7 +267,9 @@ const sortedUnique = (values: Iterable<string>) => [...new Set(values)].sort()
  * - **A changed query drops every earlier entry,** since each answered
  *   another query, and `scoredFor` restarts with the scheme that ran.
  *
- * Marks are kept.
+ * Marks are kept. `scores` comes back sorted by document, though a run saved
+ * as it went (#283) leaves a record's entries out of that order until its
+ * next whole write: nothing reads them in order.
  */
 export function withScores(
   record: ConceptRecord,
@@ -265,7 +292,7 @@ export function withScores(
         ? before.keptBy.filter((scheme) => scheme !== run.scheme)
         : []
     const keptBy = sortedUnique(kept ? [...others, run.scheme] : others)
-    return keptBy.length > 0 ? [{_key: hashText(score.doc), ...score, keptBy}] : []
+    return keptBy.length > 0 ? [{_key: scoreKey(score.doc), ...score, keptBy}] : []
   })
   return {
     ...record,
@@ -301,6 +328,8 @@ export function isCurrentFor(
  * The entries `scheme` kept that are still true of their documents: those
  * whose fingerprint matches the document's text now. A stale entry is ignored
  * rather than deleted, and the next run that scores its document replaces it.
+ * So is a score of 0, which a run past a search's nearest 200 could have
+ * stored before zeros were dropped (#280): it was never a score.
  */
 export function currentScores(
   record: ConceptRecord,
@@ -309,7 +338,9 @@ export function currentScores(
 ): ScoreEntry[] {
   return record.scores.filter(
     (entry) =>
-      entry.keptBy.includes(scheme) && docFingerprints.get(entry.doc) === entry.docFingerprint,
+      entry.keptBy.includes(scheme) &&
+      docFingerprints.get(entry.doc) === entry.docFingerprint &&
+      isScored(entry.raw),
   )
 }
 
@@ -391,6 +422,25 @@ export type HeldMatching = {settings: SelectionSettings; thresholds: Thresholds}
 export function heldMatching(record: Pick<SchemeRecord, 'matching'> | null): HeldMatching | null {
   const matching = record?.matching
   return matching ? {settings: matching.settings, thresholds: matching.thresholds} : null
+}
+
+/** A model change a run saw, with when (#276). */
+export type HeldModelShift = ModelShift & {at: string}
+
+/**
+ * #### Held Model Shift
+ * The model change a scheme's record holds (#276), as a run takes it, with
+ * when it was seen; `null` for a record that holds none, or none.
+ */
+export function heldModelShift(
+  record: Pick<SchemeRecord, 'modelShift'> | null,
+): HeldModelShift | null {
+  return record?.modelShift ?? null
+}
+
+/** #### Recorded Drafts: a scheme record's drafted documents, none when it holds none (#272). */
+export function recordedDrafts(record: Pick<SchemeRecord, 'drafted'> | null): DraftedDocument[] {
+  return record?.drafted?.documents ?? []
 }
 
 export function schemeRecordWithCalibration(

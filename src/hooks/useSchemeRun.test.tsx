@@ -9,6 +9,7 @@ import {conceptFingerprint} from '../core/autoTag/fingerprint'
 import {
   emptyConceptRecord,
   emptySchemeRecord,
+  scoreKey,
   withScores,
   type ConceptRecord,
 } from '../core/autoTag/records'
@@ -16,7 +17,16 @@ import type {RunConcept, RunDocument} from '../core/autoTag/run'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
 import type {ForwardScores} from '../core/autoTag/search'
 import {overviewOf, type RunOverview} from '../core/autoTag/overview'
-import {lastRunWrite, stagedClear, stagedWrite} from '../core/autoTag/recordWrites'
+import {draftedEntries} from '../core/autoTag/drafted'
+import {
+  draftedWrite,
+  lastRunWrite,
+  recordBatches,
+  matchingWrite,
+  stagedClear,
+  stagedWrite,
+  type RecordMutation,
+} from '../core/autoTag/recordWrites'
 import {tagChanges} from '../core/autoTag/stage'
 import {
   DEFAULT_SELECTION_SETTINGS,
@@ -33,6 +43,7 @@ import type {
 } from '../core/ports'
 import {TaxonomyPortProvider} from '../seams/TaxonomyPortContext'
 import {createFakeDataPort, type FakeDataPortConfig} from '../test/FakeDataPort'
+import {recordStore} from '../test/recordStore'
 import {UiProviders} from '../test/renderWithUi'
 
 import {useSchemeRun, type SchemeRunChoices, type SchemeRunState} from './useSchemeRun'
@@ -148,14 +159,22 @@ function Studio({
   )
 }
 
-function renderRun(port: TaxonomyDataPort, autoTag: AutoTagConfig = AUTO_TAG) {
-  return renderHook(() => useSchemeRun({scheme: 'scheme', perspective: undefined}), {
+/**
+ * Let the holder's first read of the embeddings settings answer (#291): a
+ * one-shot read, so a run can't be prepared in the same tick as the render.
+ */
+const settled = () => act(() => Promise.resolve())
+
+async function renderRun(port: TaxonomyDataPort, autoTag: AutoTagConfig = AUTO_TAG) {
+  const view = renderHook(() => useSchemeRun({scheme: 'scheme', perspective: undefined}), {
     wrapper: ({children}: {children: ReactNode}) => (
       <Studio port={port} autoTag={autoTag}>
         {children}
       </Studio>
     ),
   })
+  await settled()
+  return view
 }
 
 /** A panel for one scheme that can come and go, and what it last read. */
@@ -193,18 +212,18 @@ function gated(port: ReturnType<typeof createFakeDataPort>) {
 }
 
 describe('useSchemeRun', () => {
-  it('can prepare once Auto Tag is on and the settings have loaded', () => {
-    expect(renderRun(createFakeDataPort(corpus())).result.current.canPrepare).toBe(true)
+  it('can prepare once Auto Tag is on and the settings have loaded', async () => {
+    expect((await renderRun(createFakeDataPort(corpus()))).result.current.canPrepare).toBe(true)
     const loading = createFakeDataPort(corpus({embeddingsSettings: undefined}))
-    expect(renderRun(loading).result.current.canPrepare).toBe(false)
+    expect((await renderRun(loading)).result.current.canPrepare).toBe(false)
     expect(
-      renderRun(createFakeDataPort(corpus()), {enabled: false}).result.current.canPrepare,
+      (await renderRun(createFakeDataPort(corpus()), {enabled: false})).result.current.canPrepare,
     ).toBe(false)
   })
 
   it('prepares for free: reads the inputs with the projection, and plans a first run as a full pass', async () => {
     const port = createFakeDataPort(corpus())
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
     expect(port.lastRunDocumentsParams).toEqual({
       specs,
@@ -221,7 +240,7 @@ describe('useSchemeRun', () => {
 
   it('refuses a run over the cap, and starting it sends nothing', async () => {
     const port = createFakeDataPort(corpus())
-    const {result} = renderRun(port, {...AUTO_TAG, searchCap: 2})
+    const {result} = await renderRun(port, {...AUTO_TAG, searchCap: 2})
     await act(() => result.current.prepare(choices))
     expect(result.current.state).toMatchObject({status: 'refused', cap: 2, plan: {estimate: 3}})
     await act(() => result.current.start())
@@ -231,7 +250,7 @@ describe('useSchemeRun', () => {
 
   it('runs a full pass, then writes the records and the calibration', async () => {
     const port = createFakeDataPort(corpus())
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
     await act(() => result.current.start())
     expect(port.forwardSearches.map((s) => [s.concept, s.scope, s.perspective])).toEqual([
@@ -243,15 +262,31 @@ describe('useSchemeRun', () => {
     expect(state).toMatchObject({status: 'done', spent: 3, recordsError: null})
     if (state.status !== 'done') return
     expect(selected(state).get('d1')?.get('topics')?.tags[0]?.concept).toBe('a')
-    expect(port.recordWrites).toHaveLength(1)
-    const [written] = port.recordWrites
-    expect(written.slice(0, state.outcome.mutations.length)).toEqual(state.outcome.mutations)
+    // #274: the concept records in one request under 4 MB, then the scheme record's, last.
+    expect(port.recordWrites).toHaveLength(2)
+    const written = port.recordWrites.flat()
+    expect(written.slice(0, state.outcome.mutations.length)).toEqual(
+      recordBatches(state.outcome.mutations).flat(),
+    )
+    expect(port.recordWrites[1].every((m) => JSON.stringify(m).includes('autoTag.scheme'))).toBe(
+      true,
+    )
     expect(state.outcome.mutations.some((m) => JSON.stringify(m).includes('calibration'))).toBe(
       true,
     )
     // #266: a full pass measures the floors and writes them with the calibration.
     expect(state.outcome.floors).not.toBeNull()
     expect(written.some((m) => 'patch' in m && m.patch.set?.floors !== undefined)).toBe(true)
+  })
+
+  // #270: a release where the project has Content Releases, drafts otherwise.
+  it('says where it stages: a release where releases are available, drafts otherwise', async () => {
+    const at = async (releaseSupport: FakeDataPortConfig['releaseSupport']) =>
+      (await renderRun(createFakeDataPort(corpus({releaseSupport})))).result.current.staging
+    expect(await at({features: ['contentReleases'], releasesEnabled: true})).toBe('release')
+    expect(await at({features: ['singleDocRelease'], releasesEnabled: true})).toBe('drafts')
+    expect(await at({features: ['contentReleases'], releasesEnabled: false})).toBe('drafts')
+    expect(await at(null)).toBeNull()
   })
 
   // #267, D12, D46: the panel opens on the settings last staged under; their thresholds are held.
@@ -264,7 +299,7 @@ describe('useSchemeRun', () => {
       at: 't0',
     }
     const port = createFakeDataPort(corpus({records: {...held, schemes: [{...scheme, matching}]}}))
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
     const {state} = result.current
     if (state.status !== 'done') throw new Error(state.status)
@@ -287,7 +322,7 @@ describe('useSchemeRun', () => {
     const [scheme] = held.schemes ?? []
     const floors = {strong: 0.8, good: 0.7, at: 't0'}
     const port = createFakeDataPort(corpus({records: {...held, schemes: [{...scheme, floors}]}}))
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
     const {state} = result.current
     if (state.status !== 'done') throw new Error(state.status)
@@ -297,13 +332,33 @@ describe('useSchemeRun', () => {
   })
 
   // D30: the panel shows the most recent run, and can reset to its fields.
-  it('writes the run as the most recent, with its records: when, what it spent, and its fields', async () => {
-    const port = createFakeDataPort(corpus())
-    const {result} = renderRun(port)
+  // #274: a failed request stops the rest, so the scheme record never says a run is done early.
+  it("stops writing at a failed request, leaving the run's calibration and last run unwritten", async () => {
+    const fake = createFakeDataPort(corpus())
+    const error = new Error('413 Payload Too Large')
+    const sent: unknown[] = []
+    const port: TaxonomyDataPort = {
+      ...fake,
+      useWriteRecords: () => (mutations) => {
+        sent.push(mutations)
+        return Promise.reject(error)
+      },
+    }
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
     await act(() => result.current.start())
-    expect(port.recordWrites).toHaveLength(1)
-    const [written] = port.recordWrites
+    expect(sent).toHaveLength(1)
+    expect(JSON.stringify(sent)).not.toMatch(/autoTag\.scheme/)
+    expect(result.current.state).toMatchObject({status: 'done', recordsError: error})
+  })
+
+  it('writes the run as the most recent, with its records: when, what it spent, and its fields', async () => {
+    const port = createFakeDataPort(corpus())
+    const {result} = await renderRun(port)
+    await act(() => result.current.prepare(choices))
+    await act(() => result.current.start())
+    expect(port.recordWrites).toHaveLength(2)
+    const written = port.recordWrites.flat()
     // The run's own time, as its calibration has it.
     const calibration = written.flatMap((m) =>
       'patch' in m && m.patch.set?.calibration ? [m.patch.set.calibration as {at: string}] : [],
@@ -327,11 +382,11 @@ describe('useSchemeRun', () => {
         },
       }),
     )
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
     await act(() => result.current.start())
     expect(port.forwardSearches).toHaveLength(3)
-    expect(port.recordWrites).toHaveLength(1)
+    expect(port.recordWrites).toHaveLength(2)
     const {state} = result.current
     if (state.status !== 'done') throw new Error(state.status)
     expect(state.rules).toEqual(DEFAULT_AUTO_TAG_RULES)
@@ -358,7 +413,7 @@ describe('useSchemeRun', () => {
   // D30, D33: a plan that costs nothing is rebuilt from stored scores without a click.
   it('finishes a plan that costs nothing when it is prepared: nothing searched, written or announced', async () => {
     const port = createFakeDataPort(corpus({records: current()}))
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
     expect(port.forwardSearches).toEqual([])
     expect(port.recordWrites).toEqual([])
@@ -378,7 +433,7 @@ describe('useSchemeRun', () => {
   it('reports progress, one search at a time', async () => {
     const fake = createFakeDataPort(corpus())
     const {port, release, waiting} = gated(fake)
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
     let run!: Promise<void>
     act(() => {
@@ -408,10 +463,10 @@ describe('useSchemeRun', () => {
     expect(result.current.state).toMatchObject({status: 'done', spent: 3})
   })
 
-  it('cancels between searches and writes nothing, saying what it spent', async () => {
+  it('cancels between searches, and with no round finished writes nothing, saying what it spent', async () => {
     const fake = createFakeDataPort(corpus())
     const {port, release, waiting} = gated(fake)
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
     let run!: Promise<void>
     act(() => {
@@ -425,10 +480,10 @@ describe('useSchemeRun', () => {
     })
     expect(fake.forwardSearches).toHaveLength(1)
     expect(fake.recordWrites).toEqual([])
-    expect(result.current.state).toEqual({status: 'canceled', spent: 1})
+    expect(result.current.state).toEqual({status: 'canceled', spent: 1, saved: 0})
   })
 
-  it('stops at a failed search and writes nothing, saying what it spent', async () => {
+  it('stops at a failed search, and with no round finished writes nothing, saying what it spent', async () => {
     const fake = createFakeDataPort(corpus())
     const error = new Error('network')
     let calls = 0
@@ -439,18 +494,18 @@ describe('useSchemeRun', () => {
         return calls === 2 ? Promise.reject(error) : fake.useForwardSearch()(params)
       },
     }
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
     await act(() => result.current.start())
     expect(fake.recordWrites).toEqual([])
-    expect(result.current.state).toEqual({status: 'failed', spent: 2, error})
+    expect(result.current.state).toEqual({status: 'failed', spent: 2, error, saved: 0})
   })
 
   it("keeps the run's outcome when writing the records fails, and says so", async () => {
     const fake = createFakeDataPort(corpus())
     const error = new Error('permission denied')
     const port: TaxonomyDataPort = {...fake, useWriteRecords: () => () => Promise.reject(error)}
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
     await act(() => result.current.start())
     expect(result.current.state).toMatchObject({status: 'done', spent: 3, recordsError: error})
@@ -463,9 +518,191 @@ describe('useSchemeRun', () => {
       ...fake,
       useReadRunDocuments: () => () => Promise.reject(error),
     }
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     await act(() => result.current.prepare(choices))
-    expect(result.current.state).toEqual({status: 'failed', spent: 0, error})
+    expect(result.current.state).toEqual({status: 'failed', spent: 0, error, saved: 0})
+  })
+})
+
+// #284: a run saves its finished rounds as it goes, and when it stops, so only a closed tab loses
+// anything. Every write goes through an in-memory Content Lake the next prepare reads back.
+describe('saving as a run goes', () => {
+  // 100 concepts over 650 documents: 4 rounds of 100 searches, so a save falls due after the second.
+  const ks = Array.from({length: 100}, (_, i) => concept(`k${i}`))
+  const docs = Array.from({length: 650}, (_, i) => doc(`d${i}`))
+  const forwardScores = Object.fromEntries(
+    ks.map((k, c) => [
+      k.id,
+      {
+        self: 9.7,
+        scores: Object.fromEntries(
+          docs.map((d, i) => [d.id, 5.05 + ((c * 31 + i * 17) % 340) / 100]),
+        ),
+      },
+    ]),
+  )
+  const big = corpus({schemeConcepts: ks, runDocuments: docs, forwardScores})
+  const autoTag = {...AUTO_TAG, searchCap: 1000}
+
+  /** A port whose records live in a store, whose writes can fail, and whose searches are counted. */
+  function storing(options: {failWrite?: (write: number, searched: number) => boolean} = {}) {
+    const fake = createFakeDataPort(big)
+    const store = recordStore()
+    const writes: RecordMutation[][] = []
+    let searched = 0
+    const cancelAt: {at: number; cancel: (() => void) | null} = {at: 0, cancel: null}
+    const forward = (params: ForwardSearchParams) => {
+      searched += 1
+      if (searched === cancelAt.at) cancelAt.cancel?.()
+      return fake.useForwardSearch()(params)
+    }
+    const write = (mutations: readonly RecordMutation[]) => {
+      writes.push([...mutations])
+      return options.failWrite?.(writes.length, searched)
+        ? Promise.reject(new Error('network'))
+        : store.write(mutations)
+    }
+    const read = () => {
+      const scheme = store.scheme('scheme')
+      return Promise.resolve({concepts: store.concepts(), schemes: scheme ? [scheme] : []})
+    }
+    const port: TaxonomyDataPort = {
+      ...fake,
+      useForwardSearch: () => forward,
+      useWriteRecords: () => write,
+      useReadRecords: () => read,
+    }
+    return {port, store, writes, cancelAt}
+  }
+  /** Each save's and write's `lastRun`, in the order sent: what each said the run had spent. */
+  const lastRuns = (writes: RecordMutation[][]) =>
+    writes.flatMap((request) =>
+      request.flatMap((m) => ('patch' in m && m.patch.set?.lastRun ? [m.patch.set.lastRun] : [])),
+    ) as {spent: number}[]
+
+  it('saves its finished rounds every ~200 searches, with the run as the most recent', async () => {
+    const {port, writes, store} = storing()
+    const {result} = await renderRun(port, autoTag)
+    await act(() => result.current.prepare(choices))
+    expect(result.current.state).toMatchObject({status: 'ready', plan: {estimate: 400}})
+    await act(() => result.current.start())
+    expect(result.current.state).toMatchObject({
+      status: 'done',
+      spent: 400,
+      saved: 400,
+      recordsError: null,
+    })
+    // Saved after rounds 2 and 4, then written whole.
+    expect(lastRuns(writes).map((run) => run.spent)).toEqual([200, 400, 400])
+    expect(store.scheme('scheme')?.lastRun).toMatchObject({spent: 400})
+  })
+
+  it('saves the rounds a canceled run finished, says how many searches it kept, and the next refresh picks up the rest', async () => {
+    const {port, cancelAt} = storing()
+    const p = panel('scheme')
+    render(
+      <Studio port={port} autoTag={autoTag}>
+        <p.Panel />
+      </Studio>,
+    )
+    await settled()
+    await act(() => p.read().prepare(choices))
+    // Canceled 50 searches into the fourth round: rounds 1 and 2 were saved as it went, round 3
+    // as it stopped.
+    cancelAt.at = 350
+    cancelAt.cancel = () => p.read().cancel()
+    await act(() => p.read().start())
+    expect(p.read().state).toEqual({status: 'canceled', spent: 350, saved: 300})
+    expect(
+      await screen.findByText(
+        '350 searches spent. The scores from 300 of them were saved; the next refresh picks up the rest.',
+      ),
+    ).toBeInTheDocument()
+    await act(() => p.read().prepare(choices))
+    expect(p.read().state).toMatchObject({
+      status: 'ready',
+      plan: {
+        mode: 'incremental',
+        documentPath: 'forward',
+        staleDocuments: docs.slice(597).map((d) => d.id),
+        estimate: 100,
+      },
+    })
+  })
+
+  it('keeps going when a save fails, and the next save sends what it missed, holding no document twice', async () => {
+    // The first save's scheme request fails, after its documents' requests landed.
+    const {port, writes, store} = storing({
+      failWrite: (write) => write === 2,
+    })
+    const {result} = await renderRun(port, autoTag)
+    await act(() => result.current.prepare(choices))
+    await act(() => result.current.start())
+    // The store refuses a _key held twice, so a re-sent document that wasn't unset would fail.
+    expect(result.current.state).toMatchObject({status: 'done', spent: 400, recordsError: null})
+    expect(writes[1].some((m) => 'patch' in m && m.patch.set?.lastRun)).toBe(true)
+    // The next save, after round 4, unsets the first save's documents before appending them again.
+    const unset = writes[2].flatMap((m) => ('patch' in m ? (m.patch.unset ?? []) : []))
+    expect(unset).toContain(`scores[_key=="${scoreKey('d0')}"]`)
+    expect(lastRuns(writes.slice(2, 4)).map((run) => run.spent)).toEqual([400])
+    const entries = store.concepts().reduce((sum, r) => sum + r.scores.length, 0)
+    expect(entries).toBe(650 * 12)
+  })
+
+  it('at completion, saves its last rounds first, and if that fails sends no whole write and says what was kept', async () => {
+    // 800 documents: 5 rounds; saved after rounds 2 and 4, so the last round waits for completion.
+    const more = Array.from({length: 800}, (_, i) => doc(`d${i}`))
+    const scores = Object.fromEntries(
+      ks.map((k, c) => [
+        k.id,
+        {
+          self: 9.7,
+          scores: Object.fromEntries(
+            more.map((d, i) => [d.id, 5.05 + ((c * 31 + i * 17) % 340) / 100]),
+          ),
+        },
+      ]),
+    )
+    const fake = createFakeDataPort(
+      corpus({schemeConcepts: ks, runDocuments: more, forwardScores: scores}),
+    )
+    const store = recordStore()
+    const writes: RecordMutation[][] = []
+    let searched = 0
+    const port: TaxonomyDataPort = {
+      ...fake,
+      useForwardSearch: () => (params) => {
+        searched += 1
+        return fake.useForwardSearch()(params)
+      },
+      // Every search is in: what's left is the last save, then the whole write.
+      useWriteRecords: () => (mutations) => {
+        writes.push([...mutations])
+        return searched === 500 ? Promise.reject(new Error('network')) : store.write(mutations)
+      },
+    }
+    const p = panel('scheme')
+    render(
+      <Studio port={port} autoTag={autoTag}>
+        <p.Panel />
+      </Studio>,
+    )
+    await settled()
+    await act(() => p.read().prepare(choices))
+    await act(() => p.read().start())
+    expect(p.read().state).toMatchObject({status: 'done', spent: 500, saved: 400})
+    // Only the last save's first request went out, and nothing set a record's scores whole.
+    expect(writes.some((request) => request.some((m) => 'patch' in m && m.patch.set?.scores))).toBe(
+      false,
+    )
+    expect(
+      await screen.findByText(
+        '500 searches spent. The scores from 400 of them were saved; the next refresh picks up the rest.',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('AutoTag run finished, but not all its scores were saved'),
+    ).toBeInTheDocument()
   })
 })
 
@@ -479,6 +716,7 @@ describe('a run held above the panel (D25)', () => {
         <p.Panel />
       </Studio>,
     )
+    await settled()
     await act(() => p.read().prepare(choices))
     let run!: Promise<void>
     act(() => {
@@ -495,7 +733,7 @@ describe('a run held above the panel (D25)', () => {
       await run
     })
     expect(fake.forwardSearches).toHaveLength(3)
-    expect(fake.recordWrites).toHaveLength(1)
+    expect(fake.recordWrites).toHaveLength(2)
     view.rerender(
       <Studio port={port}>
         <p.Panel />
@@ -517,6 +755,7 @@ describe('a run held above the panel (D25)', () => {
         <places.Panel />
       </Studio>,
     )
+    await settled()
     await act(() => subjects.read().prepare(choices))
     let run!: Promise<void>
     act(() => {
@@ -557,6 +796,7 @@ describe('a run held above the panel (D25)', () => {
         <p.Panel />
       </Studio>,
     )
+    await settled()
     await act(() => p.read().prepare(choices))
     let run!: Promise<void>
     act(() => {
@@ -593,7 +833,7 @@ describe('a run held above the panel (D25)', () => {
         })
       },
     }
-    const {result} = renderRun(port)
+    const {result} = await renderRun(port)
     let first!: Promise<void>
     act(() => {
       // Recalibrating: it would plan a full pass.
@@ -618,6 +858,7 @@ describe('a run held above the panel (D25)', () => {
         <places.Panel />
       </Studio>,
     )
+    await settled()
     await act(() => subjects.read().prepare(choices))
     await act(() => subjects.read().start())
     const finished = subjects.read().state
@@ -636,6 +877,7 @@ describe('a run held above the panel (D25)', () => {
         <p.Panel />
       </Studio>,
     )
+    await settled()
     await act(() => p.read().prepare(choices))
     expect(unloadIsBlocked()).toBe(false)
     let run!: Promise<void>
@@ -662,6 +904,7 @@ describe('a run held above the panel (D25)', () => {
         <p.Panel />
       </Studio>,
     )
+    await settled()
     await act(() => p.read().prepare(choices))
     await act(() => p.read().start())
     const toast = (await screen.findByText('3 searches spent.')).closest('[data-ui="Toast"]')
@@ -677,6 +920,7 @@ describe('a run held above the panel (D25)', () => {
         <p.Panel />
       </Studio>,
     )
+    await settled()
     await act(() => p.read().prepare(choices))
     let run!: Promise<void>
     act(() => {
@@ -701,6 +945,7 @@ describe('a run held above the panel (D25)', () => {
         <p.Panel />
       </Studio>,
     )
+    await settled()
     await act(() => p.read().prepare(choices))
     let run!: Promise<void>
     act(() => {
@@ -730,6 +975,7 @@ async function finishedRun(port: TaxonomyDataPort) {
       <p.Panel />
     </Studio>,
   )
+  await settled()
   await act(() => p.read().prepare(choices))
   await act(() => p.read().start())
   const {state} = p.read()
@@ -859,6 +1105,7 @@ describe('applying a run (D7, D27, D30)', () => {
         <p.Panel />
       </Studio>,
     )
+    await settled()
     await act(() => p.read().prepare({specs: [...specs, primary], recalibrate: false}))
     await act(() => p.read().start())
     await act(() =>
@@ -875,6 +1122,246 @@ describe('applying a run (D7, D27, D30)', () => {
       'primary',
     ])
     expect(staging.specs).toEqual([primary])
+  })
+
+  // #271, D53: where releases aren't available, each document's draft is edited instead.
+  describe('to drafts', () => {
+    const noReleases = {features: ['singleDocRelease'], releasesEnabled: true}
+
+    it('creates, records and checks no release, and holds the settings it stages under', async () => {
+      // An open release on the record would block a release; drafts don't look.
+      const fake = createFakeDataPort(
+        corpus({
+          releaseSupport: noReleases,
+          records: {
+            schemes: [{...emptySchemeRecord('scheme'), staged: {release: 'rOpen', at: 't'}}],
+          },
+          releaseStates: {
+            rOpen: {name: 'rOpen', state: 'active', title: 'Earlier', releaseType: 'undecided'},
+          },
+        }),
+      )
+      const {p, done} = await finishedRun(fake)
+      await act(() => p.read().apply({...DEFAULTS, release: {title: 'AutoTag'}}))
+
+      expect(fake.stagings).toEqual([])
+      const [drafting] = fake.draftStagings
+      expect(drafting.changes).toEqual(tagChanges(selected(done)))
+      expect(drafting.specs).toEqual(specs)
+      const matching = {
+        settings: DEFAULT_SELECTION_SETTINGS,
+        thresholds: thresholdsFor(done.outcome, 'strict'),
+      }
+      // The settings are held before staging; what it changed is recorded after (#272).
+      expect(fake.recordWrites.at(-2)).toEqual(
+        matchingWrite('scheme', matching, expect.any(String) as string),
+      )
+      expect(p.read().state).toMatchObject({
+        status: 'done',
+        outcome: {held: matching},
+        applied: {target: 'drafts', release: null, staged: drafting.changes.map((c) => c.document)},
+      })
+      expect(await screen.findByText('Matches written to drafts')).toBeInTheDocument()
+    })
+
+    it('names the documents skipped because their type publishes on edit', async () => {
+      const fake = createFakeDataPort(corpus({releaseSupport: noReleases}))
+      const port: TaxonomyDataPort = {
+        ...fake,
+        useStageToDrafts: () => (params) =>
+          Promise.resolve({
+            staged: params.changes.slice(1).map((c) => c.document),
+            failed: [],
+            skipped: [
+              {document: params.changes[0].document, fields: ['topics'], reason: 'live-edit'},
+            ],
+            drafted: [],
+          }),
+      }
+      const {p} = await finishedRun(port)
+      await act(() => p.read().apply({...DEFAULTS, release: {title: 'AutoTag'}}))
+      expect(await screen.findByText(/1 that publishes on edit skipped/)).toBeInTheDocument()
+    })
+  })
+
+  // #272: what staging to drafts changed is recorded, to undo it or publish what AutoTag made.
+  describe('recorded drafts', () => {
+    const noReleases = {features: ['singleDocRelease'], releasesEnabled: true}
+    const recorded = draftedEntries([
+      {document: 'created', hadDraft: false, rev: 't-created', before: {topics: null}},
+      {
+        document: 'existed',
+        hadDraft: true,
+        rev: 't-existed',
+        before: {topics: [{_type: 'reference', _ref: 'c', _key: 'k'}]},
+      },
+      {document: 'edited', hadDraft: false, rev: 't-edited', before: {topics: null}},
+      {document: 'gone', hadDraft: false, rev: 't-gone', before: {topics: null}},
+    ])
+    const withRecord = (over: FakeDataPortConfig = {}) =>
+      corpus({
+        releaseSupport: noReleases,
+        records: {
+          ...current(),
+          schemes: [{...emptySchemeRecord('scheme'), drafted: {at: 't', documents: recorded}}],
+        },
+        draftRevisions: {created: 't-created', existed: 't-existed', edited: 'someone-else'},
+        ...over,
+      })
+    const sentFor = (fake: ReturnType<typeof createFakeDataPort>) =>
+      fake.draftActionsSent.map((r) => [r.document, r.actions.map((a) => a.actionType)])
+
+    it('records what a drafts staging changed, keeping only what AutoTag can still undo', async () => {
+      // The last round is settled: only an editor's draft, one edited since, and one gone remain.
+      const settled = recorded.filter((r) => r.document !== 'created')
+      const fake = createFakeDataPort(
+        withRecord({
+          records: {
+            ...current(),
+            schemes: [{...emptySchemeRecord('scheme'), drafted: {at: 't', documents: settled}}],
+          },
+        }),
+      )
+      const {p, done} = await finishedRun(fake)
+      await act(() => p.read().apply({...DEFAULTS, release: {title: 'AutoTag'}}))
+
+      const staged = tagChanges(selected(done)).map((c) => c.document)
+      const written = fake.recordWrites.at(-1) ?? []
+      const set = written.flatMap((m) =>
+        'patch' in m && m.patch.set?.drafted ? [m.patch.set] : [],
+      )
+      const documents = (set[0]?.drafted as {documents: {document: string}[]}).documents
+      // #273: the draft edited since, and the one gone, are their editors' now.
+      expect(documents.map((d) => d.document)).toEqual(['existed', ...staged])
+    })
+
+    // #273: a drafts round waits until AutoTag's drafts from the last are published or undone.
+    it('waits while the last round has drafts AutoTag made, unpublished and untouched', async () => {
+      const fake = createFakeDataPort(withRecord())
+      const {p, done} = await finishedRun(fake)
+      await act(() => p.read().apply({...DEFAULTS, release: {title: 'AutoTag'}}))
+
+      expect(fake.draftStagings).toEqual([])
+      const {state} = p.read()
+      if (state.status !== 'done') throw new Error(state.status)
+      expect(String(state.applied?.error)).toMatch(
+        /1 document from the last round is still waiting/,
+      )
+      expect(state.applied?.remaining).toBe(tagChanges(selected(done)).length)
+    })
+
+    it('undoes what nobody has edited since, leaves edited drafts to their editors, and ends the record', async () => {
+      const fake = createFakeDataPort(withRecord())
+      const {p} = await finishedRun(fake)
+      let settled: Awaited<ReturnType<ReturnType<typeof p.read>['undo']>> = null
+      await act(async () => {
+        settled = await p.read().undo()
+      })
+
+      expect(sentFor(fake)).toEqual([
+        ['created', ['sanity.action.document.discard']],
+        ['existed', ['sanity.action.document.edit']],
+      ])
+      expect(settled).toEqual({
+        mode: 'undo',
+        done: ['created', 'existed'],
+        failed: [],
+        left: ['edited'],
+        gone: ['gone'],
+      })
+      expect(fake.recordWrites.at(-1)).toEqual(
+        draftedWrite('scheme', [], expect.any(String) as string),
+      )
+      expect(await screen.findByText('Drafts undone')).toBeInTheDocument()
+    })
+
+    it('publishes only the drafts AutoTag made that nobody has edited, keeping the rest recorded', async () => {
+      const fake = createFakeDataPort(withRecord())
+      const {p} = await finishedRun(fake)
+      await act(() => p.read().publish())
+
+      expect(sentFor(fake)).toEqual([['created', ['sanity.action.document.publish']]])
+      const kept = recorded.filter((r) => r.document === 'existed' || r.document === 'edited')
+      expect(fake.recordWrites.at(-1)).toEqual(
+        draftedWrite('scheme', kept, expect.any(String) as string),
+      )
+      expect(await screen.findByText('Drafts published')).toBeInTheDocument()
+    })
+
+    it('keeps a document whose request failed in the record, to try again', async () => {
+      const fake = createFakeDataPort(withRecord())
+      const error = new Error('409')
+      const port: TaxonomyDataPort = {
+        ...fake,
+        useSendDraftActions: () => (requests) =>
+          Promise.resolve({
+            done: requests.slice(1).map((r) => r.document),
+            failed: [{document: requests[0].document, error}],
+          }),
+      }
+      const {p} = await finishedRun(port)
+      await act(() => p.read().undo())
+
+      const created = recorded.filter((r) => r.document === 'created')
+      expect(fake.recordWrites.at(-1)).toEqual(
+        draftedWrite('scheme', created, expect.any(String) as string),
+      )
+    })
+  })
+
+  // #273: a release holds at most 1,000 document versions, so a round does too.
+  it('stages at most 1,000 documents a round, saying how many are left for the next', async () => {
+    const many = Array.from({length: 1002}, (_, i) => doc(`d${i}`))
+    const scores = (raw: number) => Object.fromEntries(many.map((d) => [d.id, raw]))
+    const fake = createFakeDataPort(
+      corpus({
+        runDocuments: many,
+        forwardScores: {
+          a: {self: 9, scores: scores(8)},
+          b: {self: 9, scores: scores(6)},
+          c: {self: 9, scores: scores(5.5)},
+        },
+      }),
+    )
+    const {p} = await finishedRun(fake)
+    await act(() => p.read().apply({...DEFAULTS, release: {title: 'AutoTag'}}))
+
+    const [staging] = fake.stagings
+    expect(staging.changes).toHaveLength(1000)
+    expect(staging.changes[0].document).toBe('d0')
+    expect(p.read().state).toMatchObject({applied: {remaining: 2}})
+    expect(await screen.findByText(/2 documents left for the next round/)).toBeInTheDocument()
+  })
+
+  it('says when a round stopped on a repeated error, and how many are left', async () => {
+    const fake = createFakeDataPort(corpus())
+    const error = new Error('Document limit exceeded')
+    const port: TaxonomyDataPort = {
+      ...fake,
+      useStageToRelease: () => (params) =>
+        Promise.resolve({
+          staged: [],
+          failed: params.changes.slice(0, 1).map((c) => ({document: c.document, error})),
+          skipped: [],
+          stopped: {error, untried: params.changes.slice(1).map((c) => c.document)},
+        }),
+    }
+    const {p} = await finishedRun(port)
+    await act(() => p.read().apply({...DEFAULTS, release: {title: 'AutoTag'}}))
+    expect(await screen.findByText('Staging stopped')).toBeInTheDocument()
+    expect(screen.getByText(/the same error repeated: Document limit exceeded/)).toBeInTheDocument()
+  })
+
+  it("refuses to stage while it's still reading whether releases are available", async () => {
+    const fake = createFakeDataPort(corpus({releaseSupport: null}))
+    const {p} = await finishedRun(fake)
+    await act(() => p.read().apply({...DEFAULTS, release: {title: 'AutoTag'}}))
+
+    expect(fake.stagings).toEqual([])
+    expect(fake.draftStagings).toEqual([])
+    const {state} = p.read()
+    if (state.status !== 'done') throw new Error(state.status)
+    expect(String(state.applied?.error)).toMatch(/Content Releases/)
   })
 
   it('refuses to stage while the release it last staged into is open', async () => {
@@ -982,6 +1469,7 @@ describe('applying a run (D7, D27, D30)', () => {
         <other.Panel />
       </Studio>,
     )
+    await settled()
     await act(() => p.read().prepare(choices))
     await act(() => p.read().start())
     let applying!: Promise<void>
@@ -1061,7 +1549,9 @@ describe('applying a run (D7, D27, D30)', () => {
         Promise.resolve({
           staged: params.changes.slice(1).map((c) => c.document),
           failed: [],
-          skipped: [{document: params.changes[0].document, fields: ['topics']}],
+          skipped: [
+            {document: params.changes[0].document, fields: ['topics'], reason: 'read-only'},
+          ],
         }),
     }
     const {p} = await finishedRun(port)
@@ -1082,6 +1572,7 @@ describe('applying a run (D7, D27, D30)', () => {
         <p.Panel />
       </Studio>,
     )
+    await settled()
     await act(() => p.read().prepare(choices))
     await act(() => p.read().apply({...DEFAULTS, release: {title: 'Auto Tag: Subjects'}}))
     expect(fake.stagings).toEqual([])
@@ -1097,19 +1588,20 @@ describe('clearing the staged release (D36)', () => {
         rOpen: {name: 'rOpen', state, title: 'Auto Tag: Subjects', releaseType: 'undecided'},
       },
     })
-  const mounted = (port: TaxonomyDataPort) => {
+  const mounted = async (port: TaxonomyDataPort) => {
     const p = panel('scheme')
     render(
       <Studio port={port}>
         <p.Panel />
       </Studio>,
     )
+    await settled()
     return p
   }
 
   it('archives and deletes the open release, then clears the record, and says so', async () => {
     const fake = createFakeDataPort(recorded('active'))
-    const p = mounted(fake)
+    const p = await mounted(fake)
     await act(() => p.read().clear())
 
     expect(fake.clears).toEqual(['rOpen'])
@@ -1120,7 +1612,7 @@ describe('clearing the staged release (D36)', () => {
   // A scheduled release has to be unscheduled before it can be archived.
   it("won't clear a release that isn't active, and says why", async () => {
     const fake = createFakeDataPort(recorded('scheduled'))
-    const p = mounted(fake)
+    const p = await mounted(fake)
     await act(() => p.read().clear())
 
     expect(fake.clears).toEqual([])
@@ -1135,7 +1627,7 @@ describe('clearing the staged release (D36)', () => {
       ...fake,
       useClearRelease: () => () => Promise.resolve({archived: true, deleted: false, error}),
     }
-    const p = mounted(port)
+    const p = await mounted(port)
     await act(() => p.read().clear())
 
     expect(fake.recordWrites).toEqual([])
@@ -1147,7 +1639,7 @@ describe('clearing the staged release (D36)', () => {
 
   it('does nothing when no open release is recorded', async () => {
     const fake = createFakeDataPort(corpus())
-    const p = mounted(fake)
+    const p = await mounted(fake)
     await act(() => p.read().clear())
     expect(fake.clears).toEqual([])
     expect(fake.recordWrites).toEqual([])

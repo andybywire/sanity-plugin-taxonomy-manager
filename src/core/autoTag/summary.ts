@@ -58,7 +58,7 @@ export function summarizeRun(
     documentsOnMinimum,
     recalibration: {
       shares: outcome.currentShares,
-      advice: recalibrationAdvice(outcome.calibration, outcome.currentShares),
+      advice: recalibrationAdvice(outcome.calibration, outcome.currentShares, outcome.modelShift),
     },
   }
 }

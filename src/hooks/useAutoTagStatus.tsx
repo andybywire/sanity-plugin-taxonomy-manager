@@ -2,26 +2,31 @@ import {useCallback, useContext, useEffect, useMemo, useRef, useState} from 'rea
 import {useSchema} from 'sanity'
 
 import {SchemeRunContext} from '../components/SchemeRunProvider'
+import {CONCEPTS_PERSPECTIVE, releaseOf, type ConceptDrafts} from '../core/autoTag/published'
 import {mergeRules} from '../core/autoTag/config'
 import {schemeFields, type SchemaTypeLike} from '../core/autoTag/fields'
-import type {Coverage} from '../core/autoTag/readiness'
+import {awaitsEmbeddingsSetup, type EmbeddingsSettings} from '../core/autoTag/readiness'
 import type {SchemeRecord} from '../core/autoTag/records'
 import type {ReleaseState} from '../core/autoTag/staged'
 import type {RunConcept} from '../core/autoTag/run'
 import {DEFAULT_SELECTION_RULES} from '../core/autoTag/selection'
 import {autoTagStatus, type AutoTagStatus} from '../core/autoTag/status'
-import type {TaxonomyPerspective} from '../core/ports'
+import type {TaxonomyPerspective, TypeCoverage} from '../core/ports'
 import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
 
 type Reads = {
+  /** Read again with the rest (#291): they're changed outside Studio. */
+  settings: EmbeddingsSettings | null
+  /** Read through the settings' projection, with them. */
+  coverage: TypeCoverage
   concepts: RunConcept[]
   counts: ReadonlyMap<string, number>
   schemeRecord: SchemeRecord | null
   /** The document of the release the scheme record names as staged (D36). */
   release: ReleaseState | null
+  /** What a run doesn't evaluate as it stands (#289). */
+  drafts: ConceptDrafts
 }
-
-const NO_COVERAGE: ReadonlyMap<string, Coverage> = new Map()
 
 /**
  * #### Use Auto Tag Status
@@ -31,8 +36,11 @@ const NO_COVERAGE: ReadonlyMap<string, Coverage> = new Map()
  *
  * Read with one-shot queries when the panel opens, again when a run of this
  * scheme finishes or is applied, and on `refresh()` (Andy, 2026-12-08): no
- * listeners. The embeddings settings and the project's rules come from the
- * run holder, which reads the settings once when the Studio loads.
+ * listeners. The embeddings settings and the projection's coverage are read
+ * with the rest (#291), the settings through the run holder, which holds what
+ * changed; and while something they decide stops a run, the status is read
+ * again whenever the browser tab regains focus, as after running the CLI. A
+ * read in progress leaves the last status in view.
  *
  * @param scheme - the scheme document's published id
  * @param schemeId - the scheme's `schemeId` field, which the fields' filters name
@@ -55,7 +63,7 @@ export function useAutoTagStatus({
       '[autoTag] useAutoTagStatus needs the SchemeRunProvider the plugin mounts around the Studio',
     )
   }
-  const {settings, settingsLoading, autoTag, runs, cleared} = holder
+  const {recheckSettings, autoTag, runs, cleared} = holder
   // Clearing the staged release changes what the panel shows: read again (D36).
   const clears = cleared.get(scheme) ?? 0
   const port = useTaxonomyDataPort()
@@ -71,12 +79,9 @@ export function useAutoTagStatus({
   const documentTypes = useMemo(() => [...new Set(fields.map((f) => f.documentType))], [fields])
   const typesKey = documentTypes.join('\u0000')
   const coverageTypes = useMemo(() => [...documentTypes, 'skosConcept'], [documentTypes])
-  const {coverage, loading: coverageLoading} = port.useTypeCoverage({
-    types: coverageTypes,
-    projection: settings?.projection ?? null,
-  })
-
+  const readTypeCoverage = port.useReadTypeCoverage()
   const readSchemeConcepts = port.useReadSchemeConcepts()
+  const readConceptDrafts = port.useReadConceptDrafts()
   const countDocuments = port.useCountDocuments()
   const readRecords = port.useReadRecords()
   const readRelease = port.useReadRelease()
@@ -98,24 +103,43 @@ export function useAutoTagStatus({
     const staged = finished.applied !== null && finished.applied !== previous?.applied
     if (searched || staged) setRefreshes((n) => n + 1)
   }, [finished])
+  // A run that stopped but saved what it finished changed the records too (#284, #285): a
+  // first run's calibration among them.
+  const stopped =
+    (held?.status === 'canceled' || held?.status === 'failed') && held.saved > 0 ? held : null
+  const seenStop = useRef(stopped)
+  useEffect(() => {
+    if (!stopped || stopped === seenStop.current) return
+    seenStop.current = stopped
+    setRefreshes((n) => n + 1)
+  }, [stopped])
 
   const [reads, setReads] = useState<Reads | null>(null)
   const [error, setError] = useState<unknown>(null)
   useEffect(() => {
     let cancelled = false
     Promise.all([
-      readSchemeConcepts({scheme, perspective}),
+      recheckSettings().then(async (settings) => ({
+        settings,
+        coverage: await readTypeCoverage({
+          types: coverageTypes,
+          projection: settings?.projection ?? null,
+        }),
+      })),
+      // Only published concepts are evaluated (#289), whatever the panel's perspective.
+      readSchemeConcepts({scheme, perspective: CONCEPTS_PERSPECTIVE}),
       countDocuments({types: documentTypes, perspective}),
       readRecords({schemes: [scheme]}).then(async (records) => {
         const schemeRecord = records.schemes.find((r) => r.scheme === scheme) ?? null
         const staged = schemeRecord?.staged
         return {schemeRecord, release: staged ? await readRelease(staged.release) : null}
       }),
+      readConceptDrafts({scheme, release: releaseOf(perspective)}),
     ]).then(
-      ([concepts, counts, {schemeRecord, release}]) => {
+      ([{settings, coverage}, concepts, counts, {schemeRecord, release}, drafts]) => {
         if (cancelled) return
         setError(null)
-        setReads({concepts, counts, schemeRecord, release})
+        setReads({settings, coverage, concepts, counts, schemeRecord, release, drafts})
       },
       (reason: unknown) => {
         if (!cancelled) setError(reason)
@@ -124,7 +148,8 @@ export function useAutoTagStatus({
     return () => {
       cancelled = true
     }
-    // `typesKey` stands for `documentTypes`, whose identity changes with the schema.
+    // `typesKey` stands for `documentTypes` and `coverageTypes`, whose identity changes with the
+    // schema.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     scheme,
@@ -136,23 +161,37 @@ export function useAutoTagStatus({
     countDocuments,
     readRecords,
     readRelease,
+    readConceptDrafts,
+    recheckSettings,
+    readTypeCoverage,
   ])
 
-  const loading = settingsLoading || reads === null
+  const loading = reads === null
   const status = useMemo<AutoTagStatus | null>(() => {
-    if (loading || !reads) return null
+    if (!reads) return null
     const projectRules = autoTag.enabled ? autoTag.rules : DEFAULT_SELECTION_RULES
     return autoTagStatus({
-      settings,
-      coverage: coverage ?? NO_COVERAGE,
+      settings: reads.settings,
+      coverage: reads.coverage.coverage,
+      projectedFields: reads.coverage.projectedFields,
       fields,
       concepts: reads.concepts,
       counts: reads.counts,
       schemeRecord: reads.schemeRecord,
       release: reads.release,
       rules: mergeRules(projectRules, reads.schemeRecord?.rules),
+      drafts: reads.drafts,
     })
-  }, [autoTag, coverage, fields, loading, reads, settings])
+  }, [autoTag, fields, reads])
 
-  return {loading, coverageLoading, status, error, refresh}
+  // Settings changed outside Studio show when the user comes back to the tab (#291), but only
+  // while they're what stops a run: otherwise focus costs nothing.
+  const awaitingSetup = status !== null && awaitsEmbeddingsSetup(status.readiness)
+  useEffect(() => {
+    if (!awaitingSetup) return undefined
+    window.addEventListener('focus', refresh)
+    return () => window.removeEventListener('focus', refresh)
+  }, [awaitingSetup, refresh])
+
+  return {loading, status, error, refresh}
 }

@@ -1,0 +1,104 @@
+{
+  "measured": "2026-12-18",
+  "dataset": "dev",
+  "approved": "Andy, 3 searches",
+  "why": "A first run on dev's Subjects scheme failed with nothing to calibrate from, though embeddings were enabled and ready.",
+  "projection": "{ _type == \"skosConcept\" => { prefLabel, definition, scopeNote, example } }",
+  "scope": "the five published articles, by id, and the concept's own document; built with the plugin's forwardSearch",
+  "searches": [
+    {
+      "label": "Sociology",
+      "perspective": "published",
+      "ms": 246,
+      "rows": [
+        {
+          "_id": "14737bdd838840bc25a2ce5e1e54b024",
+          "_score": 9.140511
+        },
+        {
+          "_id": "22ee8d35-f20d-4223-8622-d9b3d46147bd",
+          "_score": 0
+        },
+        {
+          "_id": "2616a51d-33d1-48a9-8ca5-f516e210b3eb",
+          "_score": 0
+        },
+        {
+          "_id": "27a17387-3355-42a2-b37b-c4ec93c8f8cf",
+          "_score": 0
+        },
+        {
+          "_id": "2a319797-0ffd-4359-bcf3-f654655dd564",
+          "_score": 0
+        },
+        {
+          "_id": "eebb0bb8-0120-4a23-824d-b7005c51eea5",
+          "_score": 0
+        }
+      ]
+    },
+    {
+      "label": "Sociology",
+      "perspective": "drafts",
+      "ms": 312,
+      "rows": [
+        {
+          "_id": "14737bdd838840bc25a2ce5e1e54b024",
+          "_score": 9.140511
+        },
+        {
+          "_id": "22ee8d35-f20d-4223-8622-d9b3d46147bd",
+          "_score": 0
+        },
+        {
+          "_id": "2616a51d-33d1-48a9-8ca5-f516e210b3eb",
+          "_score": 0
+        },
+        {
+          "_id": "27a17387-3355-42a2-b37b-c4ec93c8f8cf",
+          "_score": 0
+        },
+        {
+          "_id": "2a319797-0ffd-4359-bcf3-f654655dd564",
+          "_score": 0
+        },
+        {
+          "_id": "eebb0bb8-0120-4a23-824d-b7005c51eea5",
+          "_score": 0
+        }
+      ]
+    },
+    {
+      "label": "Modern History",
+      "perspective": "drafts",
+      "ms": 341,
+      "rows": [
+        {
+          "_id": "480c9f0326e9c01b616781eb3c423b6f",
+          "_score": 8.965306
+        },
+        {
+          "_id": "22ee8d35-f20d-4223-8622-d9b3d46147bd",
+          "_score": 0
+        },
+        {
+          "_id": "2616a51d-33d1-48a9-8ca5-f516e210b3eb",
+          "_score": 0
+        },
+        {
+          "_id": "27a17387-3355-42a2-b37b-c4ec93c8f8cf",
+          "_score": 0
+        },
+        {
+          "_id": "2a319797-0ffd-4359-bcf3-f654655dd564",
+          "_score": 0
+        },
+        {
+          "_id": "eebb0bb8-0120-4a23-824d-b7005c51eea5",
+          "_score": 0
+        }
+      ]
+    }
+  ],
+  "reading": "Every article scored 0 in both perspectives, the one with no draft included; the concepts scored their own text (9.14, 8.97). dev's articles, a type the projection leaves out, aren't embedded, as Sanity's docs say. D19 had measured the opposite on autotag."
+}

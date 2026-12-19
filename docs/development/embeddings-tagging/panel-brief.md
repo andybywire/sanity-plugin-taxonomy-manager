@@ -75,7 +75,7 @@ browseOnly, autoTag})`
 | `rules.specificity` | `narrower-wins` | or `off` |
 | `rules.topConcepts` | `leaves` | `never`, `always` |
 | `rules.shortlistSize` | 15 | |
-| `searchCap` | 100 | The most searches one run may spend |
+| `searchCap` | 1,000 (100 until D64) | The most searches one run may spend |
 
 **d) Outside the plugin:**
 

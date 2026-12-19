@@ -2,11 +2,14 @@ import type {Coverage, EmbeddingsSettings} from './autoTag/readiness'
 import type {RecordMutation} from './autoTag/recordWrites'
 import type {ConceptRecord, SchemeRecord} from './autoTag/records'
 import type {ReleaseState} from './autoTag/staged'
+import type {ReleaseSupport} from './autoTag/target'
 import type {RunConcept, RunDocument} from './autoTag/run'
 import type {RunFieldSpec} from './autoTag/runQueries'
-import type {DocumentChange} from './autoTag/stage'
+import type {DocumentChange, StagingAction} from './autoTag/stage'
+import type {DraftedEdit} from './autoTag/drafted'
 import type {ForwardScope, ForwardScores} from './autoTag/search'
 import type {ChunkScore} from './autoTag/shortlist'
+import type {ConceptDrafts} from './autoTag/published'
 import type {ConceptPlan} from './mutations'
 import type {ReleaseSummary} from './releases'
 import type {ConceptVersions} from './versionStatus'
@@ -56,17 +59,34 @@ export interface TaxonomyDataPort {
   /** One-shot search for concepts outside a scheme, for the insert picker. */
   useSearchConcepts(): (params: ConceptSearchParams) => Promise<ConceptSearchResult[]>
   /**
-   * The dataset's embeddings settings, read once: what Auto Tag's readiness
-   * check starts from (`core/autoTag/readiness`). `null` when they can't be
-   * read, for a role that may not read the project's settings (D17).
+   * The dataset's embeddings settings, read at each call with one ordinary
+   * request: what Auto Tag's readiness check starts from
+   * (`core/autoTag/readiness`). Read again with the panel's status (#291),
+   * since they're changed outside Studio. Never throws: `null` when they
+   * can't be read, for a role that may not read the project's settings (D17).
    */
-  useEmbeddingsSettings(): EmbeddingsSettingsResult
+  useReadEmbeddingsSettings(): () => Promise<EmbeddingsSettings | null>
   /**
-   * Which of the given document types the embeddings projection names, read
-   * once, with one ordinary query and no semantic search
-   * (`core/autoTag/coverage`).
+   * Whether the project and workspace allow releases, read once: the
+   * project's `/features` list and the workspace's `releases` option (#270).
+   * Staging goes to a release where they do, and to drafts otherwise
+   * (`core/autoTag/target`). Never throws: a list that can't be read is
+   * `null`.
    */
-  useTypeCoverage(params: TypeCoverageParams): TypeCoverageResult
+  useReleaseSupport(): ReleaseSupportResult
+  /**
+   * Whether this user has dismissed the AutoTag panel's Getting Started card
+   * (#285), remembered in the browser per user, project and dataset, for
+   * every scheme. Nothing is written to the dataset.
+   */
+  useGettingStarted(): GettingStartedResult
+  /**
+   * Which of the given document types the embeddings projection names, and
+   * the fields it outputs for each, read at each call with one ordinary query
+   * and no semantic search (`core/autoTag/coverage`). Never throws: a query
+   * that fails answers `unknown` for every type.
+   */
+  useReadTypeCoverage(): (params: TypeCoverageParams) => Promise<TypeCoverage>
   /**
    * One concept's forward search (`core/autoTag/search`): its text against the
    * scope and its own document. **One billed read per call.**
@@ -83,6 +103,16 @@ export interface TaxonomyDataPort {
   useWriteRecords(): (mutations: readonly RecordMutation[]) => Promise<void>
   /** A scheme's concepts with their text, read once, as a run plans with them (`core/autoTag/runQueries`). */
   useReadSchemeConcepts(): (params: ReadSchemeConceptsParams) => Promise<RunConcept[]>
+  /**
+   * What a run doesn't evaluate as it stands (#289): the scheme's members with
+   * unpublished changes, those not published, and, in a release's view, those
+   * changed or added in it. Two one-shot reads under `raw`
+   * (`core/autoTag/published`).
+   */
+  useReadConceptDrafts(): (params: {
+    scheme: string
+    release: string | null
+  }) => Promise<ConceptDrafts>
   /** The documents in a run's scope, read once, with their fields, text and fingerprints. */
   useReadRunDocuments(): (params: ReadRunDocumentsParams) => Promise<RunDocument[]>
   /**
@@ -92,6 +122,23 @@ export interface TaxonomyDataPort {
    * created throws before any document is touched.
    */
   useStageToRelease(): (params: StageToReleaseParams) => Promise<StageResult>
+  /**
+   * Stage a run's changes to each document's draft, where releases aren't
+   * available (#271, D53): one request per document, skipping read-only
+   * fields (D35) and types that publish on edit.
+   */
+  useStageToDrafts(): (params: StageToDraftsParams) => Promise<StageToDraftsResult>
+  /**
+   * Each document's draft revision now, read once under `raw` (#272): what
+   * undo and publish check a recorded draft against. A document with no
+   * draft is left out.
+   */
+  useReadDraftRevisions(): (documents: readonly string[]) => Promise<Map<string, string>>
+  /**
+   * Undo's or publish's actions (`core/autoTag/drafted`), one request per
+   * document, going on past one that fails (#272).
+   */
+  useSendDraftActions(): (requests: readonly DraftRequest[]) => Promise<DraftRequestsResult>
   /**
    * A release's document, read once under `raw` (`core/autoTag/staged`, D36):
    * its state and metadata, or `null` when it's gone. The scheme panel checks
@@ -222,12 +269,11 @@ export type ConceptSearchResult = {
   broaderRefs?: string[]
 }
 
-/** What {@link TaxonomyDataPort.useEmbeddingsSettings} answers. */
-export type EmbeddingsSettingsResult = {
-  /** `null` while loading, and when the settings couldn't be read. */
-  settings: EmbeddingsSettings | null
-  loading: boolean
-}
+/** What {@link TaxonomyDataPort.useReleaseSupport} answers. */
+export type ReleaseSupportResult = ReleaseSupport & {loading: boolean}
+
+/** What {@link TaxonomyDataPort.useGettingStarted} answers. */
+export type GettingStartedResult = {dismissed: boolean; dismiss: () => void}
 
 /** Which types to test, against which projection. */
 export type TypeCoverageParams = {
@@ -240,11 +286,16 @@ export type TypeCoverageParams = {
   projection: string | null
 }
 
-/** What {@link TaxonomyDataPort.useTypeCoverage} answers. */
-export type TypeCoverageResult = {
-  /** By type; `null` while loading. A query that fails answers `unknown` for every type. */
-  coverage: ReadonlyMap<string, Coverage> | null
-  loading: boolean
+/** What {@link TaxonomyDataPort.useReadTypeCoverage} answers. */
+export type TypeCoverage = {
+  /** By type. A query that fails answers `unknown` for every type. */
+  coverage: ReadonlyMap<string, Coverage>
+  /**
+   * The names of the fields the projection outputs, for each type it names,
+   * from the same samples (#277, `projectedFieldsFromResult`). Empty with no
+   * projection, or when the query fails.
+   */
+  projectedFields: ReadonlyMap<string, readonly string[]>
 }
 
 /** One concept's forward search. */
@@ -309,16 +360,51 @@ export type StageToReleaseParams = {
   onProgress?: (done: number, total: number) => void
 }
 
+/** What staging to drafts takes (#271): the changes, and the fields' specs. */
+export type StageToDraftsParams = {
+  /** What applying the chosen outcome changes, per document (`tagChanges`). */
+  changes: readonly DocumentChange[]
+  /** The fields being tagged, for their kinds, `readOnly` checks and `liveEdit`. */
+  specs: readonly RunFieldSpec[]
+  /** After each document, staged or not. */
+  onProgress?: (done: number, total: number) => void
+}
+
 /**
- * Which documents were staged, which failed, with why, and the fields skipped
- * because the current user can't edit them (D35). A document can be staged and
- * have a field skipped; one whose every changed field was skipped isn't staged.
- * `error` is the first error a `readOnly` function threw.
+ * What staging to drafts reports (#272): beside what was staged, each staged
+ * document's edit, whether it had a draft, its fields before, and the
+ * revision its edit left, for undo and publish.
+ */
+export type StageToDraftsResult = StageResult & {drafted: DraftedEdit[]}
+
+/** One document's request, for undo or publish. */
+export type DraftRequest = {document: string; actions: StagingAction[]}
+
+/** Which documents' requests went through, and which failed, with why. */
+export type DraftRequestsResult = {done: string[]; failed: {document: string; error: unknown}[]}
+
+/**
+ * Which documents were staged, which failed, with why, and the fields skipped,
+ * with why: `read-only`, the current user can't edit them (D35), or
+ * `live-edit`, their type publishes on edit, so a draft can't hold them
+ * (#271). A document can be staged and have a field skipped; one whose every
+ * changed field was skipped isn't staged. `error` is the first error a
+ * `readOnly` function threw.
  */
 export type StageResult = {
   staged: string[]
   failed: {document: string; error: unknown}[]
-  skipped: {document: string; fields: string[]; error?: unknown}[]
+  /**
+   * Set when the round stopped because the same error repeated for several
+   * documents in a row (#273): the error, and the documents not tried.
+   */
+  stopped?: {error: unknown; untried: string[]}
+  skipped: {
+    document: string
+    fields: string[]
+    reason: 'read-only' | 'live-edit'
+    error?: unknown
+  }[]
 }
 
 /** How far clearing a release got. A release that wasn't archived isn't deleted. */

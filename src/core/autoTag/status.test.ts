@@ -86,6 +86,7 @@ const input = (over: Partial<Parameters<typeof autoTagStatus>[0]> = {}) =>
       ['article', 'projected'],
       ['presentation', 'unprojected'],
     ]),
+    projectedFields: new Map([['article', ['title']]]),
     fields: [ARTICLE, PRESENTATION, PAGE],
     concepts: CONCEPTS,
     counts: new Map([
@@ -113,6 +114,20 @@ describe('autoTagStatus', () => {
       ['article', 'themes', true, 'projected', 73],
       ['presentation', 'topics', true, 'unprojected', 12],
       ['page', 'subjects', false, 'unknown', 18],
+    ])
+  })
+
+  // #277: each field AutoTag can write carries what readiness warns of it.
+  it("carries each writable field's warnings, beside its coverage", () => {
+    // article's projection now outputs its themes field; page's subjects has AutoTag off.
+    const projectedFields = new Map([
+      ['article', ['title', 'themes']],
+      ['page', ['subjects']],
+    ])
+    expect(input({projectedFields}).fields.map((f) => [f.field, f.warnings])).toEqual([
+      ['themes', ['tags-embedded']],
+      ['topics', []],
+      ['subjects', []],
     ])
   })
 
@@ -146,6 +161,17 @@ describe('autoTagStatus', () => {
     expect(input({schemeRecord: older}).lastRun).toBeNull()
   })
 
+  // #286: 1. Match advises recalibrating after a model change without a run in the session.
+  it("carries the embedding-model change the scheme's record holds, or none", () => {
+    const modelShift = {compared: 36, moved: 30, median: 0.04, at: 't1'}
+    expect(input({schemeRecord: {...emptySchemeRecord('scheme'), modelShift}}).modelShift).toEqual(
+      modelShift,
+    )
+    expect(input({schemeRecord: null}).modelShift).toBeNull()
+    const {modelShift: _, ...older} = emptySchemeRecord('scheme')
+    expect(input({schemeRecord: older}).modelShift).toBeNull()
+  })
+
   // D36: Stage is blocked, and Clear offered, while the release the scheme staged into is open.
   it('carries the open release the scheme staged into, or none', () => {
     const staged = {release: 'rTag', at: 't'}
@@ -167,7 +193,12 @@ describe('autoTagStatus', () => {
   })
 
   it('carries the readiness report, which a scheme with no field to tag fails', () => {
-    expect(input().readiness.canRun).toBe(true)
+    // Presentation is left out of the projection (#290), so the run can't start.
+    expect(input().readiness).toMatchObject({
+      canRun: false,
+      problems: ['types-not-projected'],
+      notProjected: ['Presentation'],
+    })
     expect(input({fields: [PAGE]}).readiness.problems).toEqual(['no-fields'])
   })
 })
@@ -201,5 +232,11 @@ describe('runSpecs', () => {
 
   it("leaves out a field Auto Tag can't tag", () => {
     expect(runSpecs([PAGE, field({readOnly: true})])).toEqual([])
+  })
+
+  // #271: staging to drafts skips a type that publishes on edit.
+  it('carries a document type that publishes on edit, for staging to know', () => {
+    expect(runSpecs([field({liveEdit: true})])[0].liveEdit).toBe(true)
+    expect(runSpecs([ARTICLE])[0]).not.toHaveProperty('liveEdit')
   })
 })

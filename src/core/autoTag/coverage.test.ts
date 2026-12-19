@@ -1,6 +1,11 @@
 import {describe, expect, it} from 'vitest'
 
-import {coverageFromResult, coverageQuery, parseEmbeddingsSettings} from './coverage'
+import {
+  coverageFromResult,
+  coverageQuery,
+  parseEmbeddingsSettings,
+  projectedFieldsFromResult,
+} from './coverage'
 
 const PROJECTION = '{ _type == "skosConcept" => { prefLabel }, _type == "article" => { title } }'
 
@@ -15,6 +20,24 @@ describe('coverageQuery', () => {
   it('refuses a projection that is not an object projection, rather than build a broken query', () => {
     expect(() => coverageQuery(['article'], 'title, body')).toThrow(/projection/)
     expect(() => coverageQuery(['article'], '{ title } | order(_id)')).toThrow(/projection/)
+  })
+})
+
+// #277: what the projection outputs for each type it names, from the same samples.
+describe('projectedFieldsFromResult', () => {
+  it("lists the field names each type's sample came back with, for the types the projection names", () => {
+    const types = ['article', 'post', 'skosConcept', 'page']
+    const result = {t0: {title: 'A title', themes: null}, t1: {}, t2: {prefLabel: null}}
+    expect(projectedFieldsFromResult(types, result)).toEqual(
+      new Map([
+        ['article', ['title', 'themes']],
+        ['skosConcept', ['prefLabel']],
+      ]),
+    )
+  })
+
+  it('lists none when the query failed', () => {
+    expect(projectedFieldsFromResult(['article'], null)).toEqual(new Map())
   })
 })
 

@@ -1,3 +1,6 @@
+import {useState} from 'react'
+
+import {NO_DRAFTS, type ConceptDrafts} from '../core/autoTag/published'
 import type {Coverage, EmbeddingsSettings} from '../core/autoTag/readiness'
 import type {RecordMutation} from '../core/autoTag/recordWrites'
 import type {ConceptRecord, SchemeRecord} from '../core/autoTag/records'
@@ -5,6 +8,7 @@ import type {RunConcept, RunDocument} from '../core/autoTag/run'
 import type {ForwardScores} from '../core/autoTag/search'
 import type {ChunkScore} from '../core/autoTag/shortlist'
 import type {ReleaseState} from '../core/autoTag/staged'
+import type {ReleaseSupport} from '../core/autoTag/target'
 import type {
   ConceptPlan,
   ConceptSearchParams,
@@ -15,17 +19,22 @@ import type {
   ChunkSearchParams,
   ConceptVersionsParams,
   CountDocumentsParams,
-  EmbeddingsSettingsResult,
+  ReleaseSupportResult,
+  GettingStartedResult,
   ForwardSearchParams,
   ReadRecordsParams,
   ReadRunDocumentsParams,
   ReadSchemeConceptsParams,
   StageResult,
   ClearReleaseResult,
+  DraftRequest,
+  DraftRequestsResult,
+  StageToDraftsParams,
+  StageToDraftsResult,
   StageToReleaseParams,
   TaxonomyDataPort,
   TypeCoverageParams,
-  TypeCoverageResult,
+  TypeCoverage,
   WatchResult,
 } from '../core/ports'
 import type {ReleaseSummary} from '../core/releases'
@@ -53,12 +62,28 @@ export interface FakeDataPortConfig {
   /** The active releases. `undefined` stands for "not loaded yet". */
   releases?: ReleaseSummary[]
   /**
-   * The dataset's embeddings settings. `undefined` stands for "not loaded
-   * yet"; `null` for settings that couldn't be read.
+   * The dataset's embeddings settings, read as they stand at each read, so a
+   * test can change them between reads (#291). `undefined` stands for "not
+   * answered yet": a read that never settles. `null` for settings that
+   * couldn't be read.
    */
   embeddingsSettings?: EmbeddingsSettings | null
-  /** Each type's coverage. `undefined` stands for "not loaded yet". */
+  /**
+   * Whether releases are available (#270). Left out, they are, as the staging
+   * tests assume; `null` stands for "not loaded yet".
+   */
+  releaseSupport?: ReleaseSupport | null
+  /** Whether Getting Started starts dismissed (#285). Dismissing it holds for the fake's life. */
+  gettingStartedDismissed?: boolean
+  /**
+   * Each document's draft revision, by published id (#272). Staging to drafts
+   * sets its documents'; a discard or publish takes one away.
+   */
+  draftRevisions?: Record<string, string>
+  /** Each type's coverage, read as it stands at each read (#291). None known by default. */
   coverage?: Record<string, Coverage>
+  /** The fields the projection outputs, by type (#277). None by default. */
+  projectedFields?: Record<string, string[]>
   /**
    * What each concept's forward search answers, by concept id: its self-match
    * and documents' raw scores. A concept missing answers no self-match and no
@@ -71,6 +96,8 @@ export interface FakeDataPortConfig {
   records?: {concepts?: ConceptRecord[]; schemes?: SchemeRecord[]}
   /** The scheme's concepts a run reads. */
   schemeConcepts?: RunConcept[]
+  /** What a run doesn't evaluate as it stands (#289); nothing, when absent. */
+  conceptDrafts?: ConceptDrafts
   /** The documents in a run's scope. */
   runDocuments?: RunDocument[]
   /** Documents by type; a type missing has none. */
@@ -96,8 +123,10 @@ export interface FakeDataPort extends TaxonomyDataPort {
   lastUsageParams: ConceptUsageParams | null
   /** Params from the most recent `useSearchConcepts` call. */
   lastSearchParams: ConceptSearchParams | null
-  /** Params from the most recent `useTypeCoverage` call. */
-  lastCoverageParams: TypeCoverageParams | null
+  /** How many times the embeddings settings were read (#291). */
+  settingsReads: number
+  /** Every coverage read, in call order (#291). */
+  readonly coverageReads: TypeCoverageParams[]
   /** Every forward search, in call order: what a run would have spent. */
   readonly forwardSearches: ForwardSearchParams[]
   /** Every chunk search, in call order. */
@@ -106,8 +135,16 @@ export interface FakeDataPort extends TaxonomyDataPort {
   readonly recordWrites: (readonly RecordMutation[])[]
   /** Params from the most recent `useReadRunDocuments` call. */
   lastRunDocumentsParams: ReadRunDocumentsParams | null
+  /** Every read of a scheme's concepts, with its perspective (#289). */
+  schemeConceptsReads: ReadSchemeConceptsParams[]
+  /** Every read of what a run doesn't evaluate (#289). */
+  conceptDraftsReads: {scheme: string; release: string | null}[]
   /** Every staging, in call order. */
   readonly stagings: StageToReleaseParams[]
+  /** Every staging to drafts asked for (#271), in order. */
+  readonly draftStagings: StageToDraftsParams[]
+  /** Every undo or publish request sent (#272), in order. */
+  readonly draftActionsSent: DraftRequest[]
   /** Every release cleared, in call order. */
   readonly clears: string[]
   /** Params from the most recent `useCountDocuments` call. */
@@ -144,13 +181,26 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     loading: config.loading ?? false,
     error: config.error ?? null,
   }
-  const settingsResult: EmbeddingsSettingsResult =
-    config.embeddingsSettings === undefined
-      ? {settings: null, loading: true}
-      : {settings: config.embeddingsSettings, loading: false}
-  const coverageResult: TypeCoverageResult = config.coverage
-    ? {coverage: new Map(Object.entries(config.coverage)), loading: false}
-    : {coverage: null, loading: true}
+  // Read at each call, so a test can change the fixtures between reads (#291).
+  const readSettings = (): Promise<EmbeddingsSettings | null> => {
+    fake.settingsReads += 1
+    const settings = config.embeddingsSettings
+    return settings === undefined ? new Promise(() => {}) : Promise.resolve(settings)
+  }
+  const releaseSupportResult: ReleaseSupportResult =
+    config.releaseSupport === null
+      ? {features: null, releasesEnabled: true, loading: true}
+      : {
+          ...(config.releaseSupport ?? {features: ['contentReleases'], releasesEnabled: true}),
+          loading: false,
+        }
+  const readCoverage = (params: TypeCoverageParams): Promise<TypeCoverage> => {
+    fake.coverageReads.push(params)
+    return Promise.resolve({
+      coverage: new Map(Object.entries(config.coverage ?? {})),
+      projectedFields: new Map(Object.entries(config.projectedFields ?? {})),
+    })
+  }
   const forward = (params: ForwardSearchParams): Promise<ForwardScores> => {
     fake.forwardSearches.push(params)
     const answer = config.forwardScores?.[params.concept]
@@ -173,8 +223,14 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
       schemes: (config.records?.schemes ?? []).filter((r) => schemes.has(r.scheme)),
     })
   }
-  const readSchemeConcepts = (_params: ReadSchemeConceptsParams): Promise<RunConcept[]> =>
-    Promise.resolve(config.schemeConcepts ?? [])
+  const readSchemeConcepts = (params: ReadSchemeConceptsParams): Promise<RunConcept[]> => {
+    fake.schemeConceptsReads.push(params)
+    return Promise.resolve(config.schemeConcepts ?? [])
+  }
+  const readConceptDrafts = (params: {scheme: string; release: string | null}) => {
+    fake.conceptDraftsReads.push(params)
+    return Promise.resolve(config.conceptDrafts ?? NO_DRAFTS)
+  }
   const readRunDocuments = (params: ReadRunDocumentsParams): Promise<RunDocument[]> => {
     fake.lastRunDocumentsParams = params
     return Promise.resolve(config.runDocuments ?? [])
@@ -200,6 +256,43 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
       }
     }
     return Promise.resolve({staged: params.changes.map((c) => c.document), failed: [], skipped: []})
+  }
+  const stageToDrafts = (params: StageToDraftsParams): Promise<StageToDraftsResult> => {
+    fake.draftStagings.push(params)
+    // Each staged document as the writer reports it: no draft before, revision `t-<id>` after.
+    const drafted = params.changes.map((c) => ({
+      document: c.document,
+      hadDraft: false,
+      rev: `t-${c.document}`,
+      before: Object.fromEntries(c.fields.map((f) => [f.field, null])),
+    }))
+    for (const d of drafted) config.draftRevisions = {...config.draftRevisions, [d.document]: d.rev}
+    return Promise.resolve({
+      staged: params.changes.map((c) => c.document),
+      failed: [],
+      skipped: [],
+      drafted,
+    })
+  }
+  const readDraftRevisions = (documents: readonly string[]): Promise<Map<string, string>> =>
+    Promise.resolve(
+      new Map(
+        documents.flatMap((d) => {
+          const rev = config.draftRevisions?.[d]
+          return rev ? [[d, rev] as [string, string]] : []
+        }),
+      ),
+    )
+  // Every request goes through, and a discard or publish takes the draft away.
+  const sendDraftActions = (requests: readonly DraftRequest[]): Promise<DraftRequestsResult> => {
+    fake.draftActionsSent.push(...requests)
+    for (const {document, actions} of requests) {
+      if (actions.some((a) => /discard|publish/.test(a.actionType))) {
+        const {[document]: _gone, ...rest} = config.draftRevisions ?? {}
+        config.draftRevisions = rest
+      }
+    }
+    return Promise.resolve({done: requests.map((r) => r.document), failed: []})
   }
   const readRelease = (name: string): Promise<ReleaseState | null> =>
     Promise.resolve(config.releaseStates?.[name] ?? null)
@@ -227,6 +320,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     fake.appliedPlans.push(plan)
     return Promise.resolve()
   }
+  const gettingStarted = {dismissed: config.gettingStartedDismissed ?? false}
   const fake: FakeDataPort = {
     appliedPlans: [],
     lastWatchParams: null,
@@ -234,14 +328,19 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     releasesWatched: 0,
     lastUsageParams: null,
     lastSearchParams: null,
-    lastCoverageParams: null,
+    settingsReads: 0,
+    coverageReads: [],
     forwardSearches: [],
     chunkSearches: [],
     recordWrites: [],
     stagings: [],
+    draftStagings: [],
+    draftActionsSent: [],
     clears: [],
     lastCountParams: null,
     lastRunDocumentsParams: null,
+    schemeConceptsReads: [],
+    conceptDraftsReads: [],
     useWatchTree: (params: ConceptTreeParams) => {
       fake.lastWatchParams = params
       return watchResult
@@ -260,20 +359,32 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     },
     useSearchConcepts: () => search,
     useApplyConceptPlan: () => apply,
-    useEmbeddingsSettings: () => settingsResult,
-    useTypeCoverage: (params: TypeCoverageParams) => {
-      fake.lastCoverageParams = params
-      return coverageResult
+    useReadEmbeddingsSettings: () => readSettings,
+    useReleaseSupport: () => releaseSupportResult,
+    useGettingStarted: (): GettingStartedResult => {
+      const [dismissed, setDismissed] = useState(gettingStarted.dismissed)
+      return {
+        dismissed,
+        dismiss: () => {
+          gettingStarted.dismissed = true
+          setDismissed(true)
+        },
+      }
     },
+    useReadTypeCoverage: () => readCoverage,
     useForwardSearch: () => forward,
     useChunkSearch: () => chunk,
     useReadRecords: () => readRecords,
     useWriteRecords: () => writeRecords,
     useStageToRelease: () => stage,
+    useStageToDrafts: () => stageToDrafts,
+    useReadDraftRevisions: () => readDraftRevisions,
+    useSendDraftActions: () => sendDraftActions,
     useReadRelease: () => readRelease,
     useClearRelease: () => clearRelease,
     useCountDocuments: () => countDocuments,
     useReadSchemeConcepts: () => readSchemeConcepts,
+    useReadConceptDrafts: () => readConceptDrafts,
     useReadRunDocuments: () => readRunDocuments,
   }
   return fake
