@@ -101,6 +101,24 @@ const input = (over: Partial<Parameters<typeof autoTagStatus>[0]> = {}) =>
   })
 
 describe('autoTagStatus', () => {
+  // #297: the Staging Preview names each segment's concepts on hover.
+  it("names the scheme's concepts by id, every one, candidate or not, and 'Untitled' unlabeled", () => {
+    const names = input({
+      concepts: [
+        concept('group', {prefLabel: 'Methods', top: true, hasNarrower: true}),
+        concept('a', {prefLabel: 'Survey'}),
+        concept('b', {prefLabel: null}),
+      ],
+    }).conceptNames
+    expect(names).toEqual(
+      new Map([
+        ['group', 'Methods'],
+        ['a', 'Survey'],
+        ['b', 'Untitled'],
+      ]),
+    )
+  })
+
   it('lists every field bound to the scheme, Auto Tag on or off, with its coverage and document count', () => {
     expect(
       input().fields.map((f) => [

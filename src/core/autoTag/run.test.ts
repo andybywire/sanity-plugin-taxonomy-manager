@@ -1456,6 +1456,22 @@ describe('narrowOutcome', () => {
     )
   })
 
+  // #297: the Staging Preview orders its rows by them.
+  it("carries each document's dates, where its read had them", () => {
+    const dated = assemble(
+      input({
+        documents: [
+          doc('d1', {createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-19T08:30:00Z'}),
+          doc('d2'),
+        ],
+      }),
+      {a: [9, {d1: 8, d2: 6}]},
+    )
+    expect(dated.dates).toEqual(
+      new Map([['d1', {createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-19T08:30:00Z'}]]),
+    )
+  })
+
   it('leaves what the run measured, and its record writes, as they were', () => {
     const narrowed = narrowOutcome(outcome, [])
     expect(narrowed.calibration).toBe(outcome.calibration)
@@ -1463,6 +1479,7 @@ describe('narrowOutcome', () => {
     expect(narrowed.mutations).toBe(outcome.mutations)
     expect(narrowed.context).toBe(outcome.context)
     expect(narrowed.types).toBe(outcome.types)
+    expect(narrowed.dates).toBe(outcome.dates)
     expect(narrowed.best).toBe(outcome.best)
     expect(narrowed.held).toBe(outcome.held)
   })

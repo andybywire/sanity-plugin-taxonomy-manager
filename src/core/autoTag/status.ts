@@ -63,6 +63,11 @@ export type AutoTagStatus = {
   modelShift: HeldModelShift | null
   /** What a run doesn't evaluate as it stands: only published concepts are (#289). */
   drafts: ConceptDrafts
+  /**
+   * Every concept of the scheme by published id, its name as published (D73):
+   * the Staging Preview names each segment's concepts with them (#297).
+   */
+  conceptNames: ReadonlyMap<string, string>
 }
 
 /**
@@ -106,6 +111,8 @@ export function autoTagStatus(
     rules: input.rules,
     modelShift: heldModelShift(input.schemeRecord),
     drafts: input.drafts ?? NO_DRAFTS,
+    // A concept with no label reads "Untitled", as Studio titles such a document.
+    conceptNames: new Map(input.concepts.map((c) => [c.id, c.prefLabel || 'Untitled'])),
   }
 }
 

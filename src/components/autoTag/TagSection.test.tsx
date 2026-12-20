@@ -1,5 +1,5 @@
 import {fireEvent, render, screen, waitFor, within} from '@testing-library/react'
-import {describe, expect, it, vi} from 'vitest'
+import {beforeEach, describe, expect, it, vi} from 'vitest'
 
 import type {AutoTagConfig} from '../../core/autoTag/config'
 import {withFilterOptions} from '../../core/autoTag/fieldOptions'
@@ -19,12 +19,40 @@ import {createFakeDataPort, type FakeDataPortConfig} from '../../test/FakeDataPo
 import {UiProviders} from '../../test/renderWithUi'
 import {SchemeRunProvider} from '../SchemeRunProvider'
 
-/** Studio's compiled schema, set per test. */
-const mocks = vi.hoisted(() => ({types: {} as Record<string, unknown>}))
+/**
+ * Studio's compiled schema, set per test; and for the Staging Preview (#297), the pane
+ * router, its open pane, and the preview store, which titles each document "Title {id}".
+ */
+// One stack and one store for every render, as Studio's: a new one each time would
+// re-subscribe each row on every render, and the store answers at once.
+const PERSPECTIVE = vi.hoisted(() => ({perspectiveStack: [] as string[]}))
+const PREVIEW_STORE = vi.hoisted(() => ({
+  observeForPreview: ({_id}: {_id: string}) => ({
+    subscribe: (next: (prepared: {snapshot: unknown}) => void) => {
+      next({snapshot: {title: `Title ${_id}`}})
+      return {unsubscribe: () => {}}
+    },
+  }),
+}))
+const mocks = vi.hoisted(() => ({
+  types: {} as Record<string, unknown>,
+  panes: [] as {id: string; params?: Record<string, string>}[][],
+  handleEditReference: vi.fn(),
+}))
 vi.mock('sanity', () => ({
   useSchema: () => ({
     getTypeNames: () => Object.keys(mocks.types),
     get: (name: string) => mocks.types[name],
+  }),
+  usePerspective: () => PERSPECTIVE,
+  useDocumentPreviewStore: () => PREVIEW_STORE,
+  stringToPath: (path: string) => path.split('.'),
+}))
+vi.mock('sanity/structure', () => ({
+  usePaneRouter: () => ({
+    routerPanesState: mocks.panes,
+    groupIndex: 0,
+    handleEditReference: mocks.handleEditReference,
   }),
 }))
 
@@ -324,6 +352,184 @@ describe('3. Tag: a field’s bar', () => {
   it('has nothing axe finds wrong, bars and all', async () => {
     renderPanel(createFakeDataPort(scored), ARTICLE)
     await screen.findByTestId('bar-article-themes')
+    expect(await axeViolations(screen.getByTestId('tag'))).toEqual([])
+  })
+})
+
+/**
+ * The Staging Preview (#297, D82): Article and Post, every document scored and dated, none
+ * tagged yet, so under D46's defaults (min 1, All matches) every document gains a tag.
+ */
+describe('3. Tag: the Staging Preview', () => {
+  const TYPES = {article: SCHEMA.article, post: SCHEMA.post}
+  const concept = (id: string): RunConcept => ({
+    id,
+    prefLabel: id.toUpperCase(),
+    definition: `${id} defined.`,
+    example: `${id}, for example.`,
+    top: false,
+    hasNarrower: false,
+    broader: [],
+  })
+  const themes = (existing: string[] = []) => ({field: 'themes', existing, limit: null})
+  const dated = (
+    id: string,
+    type: string,
+    day: number,
+    fields: RunDocument['fields'] = [themes()],
+  ): RunDocument => ({
+    id,
+    type,
+    createdAt: `2026-12-0${day}T00:00:00Z`,
+    updatedAt: `2026-12-0${day}T00:00:00Z`,
+    fingerprint: `fp-${id}`,
+    chunks: [`${id} text.`],
+    fields,
+  })
+  const CONCEPTS = ['a', 'b', 'c', 'e', 'f'].map(concept)
+  // Created Dec 1, 4, 2 and 3: newest first is d2, d4, d3, d1.
+  const ARTICLES = [
+    dated('d1', 'article', 1),
+    dated('d2', 'article', 4),
+    dated('d3', 'article', 2),
+    dated('d4', 'article', 3),
+  ]
+  const POSTS = [
+    dated('p1', 'post', 5, [themes(), {field: 'subject', existing: [], limit: 1}]),
+    dated('p2', 'post', 6, [themes(), {field: 'subject', existing: [], limit: 1}]),
+  ]
+  const raw = (c: number, d: number) => 5.4 + ((c * 7 + d * 3) % 11) * 0.3
+  const scored = (docs: RunDocument[]) =>
+    config({
+      embeddingsSettings: {
+        enabled: true,
+        projection: '{ _type == "article" => { body }, _type == "post" => { body } }',
+        status: 'ready',
+      },
+      coverage: {article: 'projected', post: 'projected', skosConcept: 'projected'},
+      schemeConcepts: CONCEPTS,
+      runDocuments: docs,
+      documentCounts: {
+        article: docs.filter((d) => d.type === 'article').length,
+        post: docs.filter((d) => d.type === 'post').length,
+      },
+      gettingStartedDismissed: true,
+      records: {
+        concepts: CONCEPTS.map((c, ci) =>
+          withScores(emptyConceptRecord(c.id), {
+            scheme: 'scheme',
+            queryFingerprint: conceptFingerprint(c),
+            self: 9,
+            scoredAt: 't0',
+            scores: docs.map((d, di) => ({
+              doc: d.id,
+              raw: raw(ci, di),
+              docFingerprint: d.fingerprint,
+              kept: true,
+            })),
+          }),
+        ),
+        schemes: [{...CALIBRATED, calibration: {...CALIBRATED.calibration, mins: [0.3, 0.45]}}],
+      },
+    })
+  const preview = (name: string) => screen.queryByRole('region', {name})
+  const ARTICLE_PREVIEW = 'Article, Themes: documents that change'
+
+  beforeEach(() => {
+    mocks.panes = []
+    mocks.handleEditReference.mockClear()
+  })
+
+  it('opens under the field’s bar, its button becoming a close icon in place, and closes again', async () => {
+    renderPanel(createFakeDataPort(scored(ARTICLES)), {article: SCHEMA.article})
+    const button = await screen.findByRole('button', {name: 'Preview Article, Themes'})
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(preview(ARTICLE_PREVIEW)).toBeNull()
+
+    fireEvent.click(button)
+    const region = preview(ARTICLE_PREVIEW) as HTMLElement
+    expect(region).toBeInTheDocument()
+    // The same button, so focus stays on it: now it closes, and says what it controls.
+    expect(button).toHaveAccessibleName('Close preview of Article, Themes')
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    expect(button).toHaveAttribute('aria-controls', region.id)
+    // The summary moves below the Preview.
+    const summary = within(screen.getByTestId('bar-article-themes')).getByText(/documents change/)
+    expect(region.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    fireEvent.click(button)
+    expect(preview(ARTICLE_PREVIEW)).toBeNull()
+    expect(button).toHaveAccessibleName('Preview Article, Themes')
+  })
+
+  it('lists the documents that change, newest created first, each opening in the pane to the right', async () => {
+    renderPanel(createFakeDataPort(scored(ARTICLES)), {article: SCHEMA.article})
+    fireEvent.click(await screen.findByRole('button', {name: 'Preview Article, Themes'}))
+    const rows = within(preview(ARTICLE_PREVIEW) as HTMLElement).getAllByRole('button')
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringMatching(/^Title d2/),
+      expect.stringMatching(/^Title d4/),
+      expect.stringMatching(/^Title d3/),
+      expect.stringMatching(/^Title d1/),
+    ])
+    expect(screen.getByText(/^4 of 4 documents change/)).toBeInTheDocument()
+
+    fireEvent.click(rows[1])
+    expect(mocks.handleEditReference).toHaveBeenCalledWith(
+      expect.objectContaining({id: 'd4', type: 'article', template: {id: 'd4'}}),
+    )
+  })
+
+  it('marks the row of the document open to the right as current', async () => {
+    mocks.panes = [[{id: 'scheme'}], [{id: 'drafts.d3'}]]
+    renderPanel(createFakeDataPort(scored(ARTICLES)), {article: SCHEMA.article})
+    fireEvent.click(await screen.findByRole('button', {name: 'Preview Article, Themes'}))
+    const region = within(preview(ARTICLE_PREVIEW) as HTMLElement)
+    const current = region.getAllByRole('button').filter((row) => row.hasAttribute('aria-current'))
+    expect(current.map((row) => row.textContent)).toEqual([expect.stringMatching(/^Title d3/)])
+  })
+
+  it('describes each row’s changes to screen readers, every part with its concepts by name', async () => {
+    renderPanel(createFakeDataPort(scored(ARTICLES)), {article: SCHEMA.article})
+    fireEvent.click(await screen.findByRole('button', {name: 'Preview Article, Themes'}))
+    for (const row of within(preview(ARTICLE_PREVIEW) as HTMLElement).getAllByRole('button')) {
+      // New tags only, since none were tagged: each part, its count, its concepts' labels.
+      expect(row).toHaveAccessibleDescription(
+        /^New (strong|good|next best) \d: [ABCEF](, [ABCEF])*\.( New (strong|good|next best) \d: [ABCEF](, [ABCEF])*\.)*$/,
+      )
+    }
+  })
+
+  it('opens one Preview at a time, and closes one whose field is unchecked', async () => {
+    renderPanel(createFakeDataPort(scored([...ARTICLES, ...POSTS])), TYPES)
+    fireEvent.click(await screen.findByRole('button', {name: 'Preview Article, Themes'}))
+    fireEvent.click(screen.getByRole('button', {name: 'Preview Post, Subject'}))
+    expect(preview(ARTICLE_PREVIEW)).toBeNull()
+    expect(preview('Post, Subject: documents that change')).toBeInTheDocument()
+    expect(screen.getAllByRole('region', {name: /documents that change$/})).toHaveLength(1)
+
+    fireEvent.click(checkbox('Post: Subject'))
+    expect(preview('Post, Subject: documents that change')).toBeNull()
+    // Choosing the field again doesn't bring it back.
+    fireEvent.click(checkbox('Post: Subject'))
+    expect(await screen.findByRole('button', {name: 'Preview Post, Subject'})).toBeInTheDocument()
+    expect(preview('Post, Subject: documents that change')).toBeNull()
+  })
+
+  it('is off for a field where no document changes', async () => {
+    // Every article already holds four tags, the max: kept, nothing has room to change.
+    const full = ARTICLES.map((d) => ({...d, fields: [themes(['a', 'b', 'c', 'e'])]}))
+    renderPanel(createFakeDataPort(scored(full)), {article: SCHEMA.article})
+    fireEvent.click(await screen.findByRole('radio', {name: 'Keep existing tags'}))
+    await waitFor(() =>
+      expect(screen.getByRole('button', {name: 'Preview Article, Themes'})).toBeDisabled(),
+    )
+    expect(screen.getByText(/^0 of 4 documents change/)).toBeInTheDocument()
+  })
+
+  it('has nothing axe finds wrong, open', async () => {
+    renderPanel(createFakeDataPort(scored(ARTICLES)), {article: SCHEMA.article})
+    fireEvent.click(await screen.findByRole('button', {name: 'Preview Article, Themes'}))
     expect(await axeViolations(screen.getByTestId('tag'))).toEqual([])
   })
 })

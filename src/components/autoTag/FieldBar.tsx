@@ -1,8 +1,8 @@
 import {Box, Flex, Stack, Text, useRootTheme} from '@sanity/ui'
 import {Tooltip} from '@sanity/ui/tooltip'
-import type {CSSProperties} from 'react'
+import type {CSSProperties, ReactNode} from 'react'
 
-import type {FieldSummary, Part} from '../../core/autoTag/overview'
+import type {FieldSummary, Part, PartCounts} from '../../core/autoTag/overview'
 import {PARTS} from '../../core/autoTag/overview'
 import {barSegments, barTicks, summaryLines, type BarScale} from '../../core/autoTag/tagRows'
 
@@ -39,40 +39,36 @@ export function useKeptGray(): string {
 const decimals = (n: number) => (Math.round(n * 100) / 100).toString()
 
 /**
- * #### Field Bar
- * A chosen field's tags after staging, per document, on one line (#295, Andy,
- * 2026-12-19): removed left of 0, then kept, new strong, good and next best,
- * an empty track out to the field's cap, and every whole-number tick. Every
- * bar in the section takes the same `BarScale`: ten tags to a full row, so a
- * field with a max of 1 draws a short bar, and each bar is placed as a share
- * of its own row, a nested field's narrower by its indent (Andy's review,
- * D79). The zeros of rows nested alike line up.
+ * #### Bar Pieces
+ * One bar's pieces on its scale (#295, #297): the track left of what's
+ * removed, the parts in the order {@link PARTS} draws them, and the track out
+ * to the cap. Each piece is placed as a share of the bar's own width, with a
+ * 2px surface gap between pieces and the outer ends rounded, and each part has
+ * a tooltip. Hidden from screen readers: the bar's owner gives its numbers.
  *
- * To the dataviz skill's marks: a 2px surface gap between pieces, the bar's
- * outer ends rounded, a tooltip on each part, and the numbers in a table for
- * screen readers, since the legend is hidden from them. Beneath it, the
- * summary on one line where it fits, wrapping at the rule between its halves.
+ * @param counts - each part's size in tags: a field's averages, or one
+ *   document's counts
+ * @param tooltip - what a part's tooltip says
  */
-export function FieldBar({
-  summary,
-  documentTitle,
-  fieldTitle,
+export function BarPieces({
+  counts,
   scale,
+  cap,
+  tooltip,
 }: {
-  summary: FieldSummary
-  documentTitle: string
-  fieldTitle: string
+  counts: PartCounts
   scale: BarScale
+  cap: number
+  tooltip: (part: Part) => string
 }) {
   const gray = useKeptGray()
   const colorOf = (part: Part) => BAR_PARTS[part].color ?? gray
-  const {cap, averages, totals} = summary
   const {slots, span} = scale
-  // Where a number of tags falls, as a percentage of the row.
+  // Where a number of tags falls, as a percentage of the bar.
   const x = (tags: number) => ((tags + slots) / span) * 100
-  const segments = barSegments(averages)
+  const segments = barSegments(counts)
   const end = segments.length > 0 ? Math.max(0, ...segments.map((s) => s.to)) : 0
-  const removed = averages.removed
+  const removed = counts.removed
   // The pieces left to right: the track left of what's removed, the parts, the track past them.
   const pieces: {key: string; from: number; to: number; color: string; part?: Part}[] = [
     ...(removed < slots
@@ -89,60 +85,123 @@ export function FieldBar({
       ? [{key: 'track-right', from: end, to: cap, color: 'var(--card-muted-bg-color)'}]
       : []),
   ]
+
+  return (
+    <Box style={{position: 'relative', height: HEIGHT}} aria-hidden>
+      {pieces.map((piece, i) => {
+        const style: CSSProperties = {
+          position: 'absolute',
+          left: `calc(${x(piece.from)}% + ${HALF_GAP}px)`,
+          width: `max(1px, calc(${x(piece.to) - x(piece.from)}% - ${2 * HALF_GAP}px))`,
+          top: 0,
+          height: HEIGHT,
+          background: piece.color,
+          borderTopLeftRadius: i === 0 ? RADIUS : 0,
+          borderBottomLeftRadius: i === 0 ? RADIUS : 0,
+          borderTopRightRadius: i === pieces.length - 1 ? RADIUS : 0,
+          borderBottomRightRadius: i === pieces.length - 1 ? RADIUS : 0,
+        }
+        const {part} = piece
+        if (!part) return <span key={piece.key} style={style} />
+        return (
+          <Tooltip
+            key={piece.key}
+            content={
+              <Box padding={2} style={{maxWidth: 320}}>
+                <Text size={1}>{tooltip(part)}</Text>
+              </Box>
+            }
+            placement="top"
+            portal
+          >
+            <span style={style} />
+          </Tooltip>
+        )
+      })}
+    </Box>
+  )
+}
+
+/** #### Bar Ticks: every whole number from left of 0 to the cap, under a bar on the same scale. */
+export function BarTicks({scale, cap, testId}: {scale: BarScale; cap: number; testId?: string}) {
+  const {slots, span} = scale
+  const x = (tags: number) => ((tags + slots) / span) * 100
+  return (
+    <Box style={{position: 'relative', height: 13}} aria-hidden data-testid={testId}>
+      {barTicks(slots, cap).map((tick) => (
+        <Box
+          key={tick}
+          style={{position: 'absolute', left: `${x(tick)}%`, transform: 'translateX(-50%)'}}
+        >
+          <Text size={0} muted>
+            {tick}
+          </Text>
+        </Box>
+      ))}
+    </Box>
+  )
+}
+
+/**
+ * #### Field Bar
+ * A chosen field's tags after staging, per document, on one line (#295, Andy,
+ * 2026-12-19): removed left of 0, then kept, new strong, good and next best,
+ * an empty track out to the field's cap, and every whole-number tick. Every
+ * bar in the section takes the same `BarScale`: ten tags to a full row, so a
+ * field with a max of 1 draws a short bar, and each bar is placed as a share
+ * of its own row, a nested field's narrower by its indent (Andy's review,
+ * D79). The zeros of rows nested alike line up.
+ *
+ * To the dataviz skill's marks: a 2px surface gap between pieces, the bar's
+ * outer ends rounded, a tooltip on each part, and the numbers in a table for
+ * screen readers, since the legend is hidden from them. Beneath it, the
+ * summary on one line where it fits, wrapping at the rule between its halves.
+ *
+ * **The Staging Preview (#297, D82):** its button, `action`, sits to the right
+ * of the bar, which narrows by it; open, the Preview, `preview`, sits directly
+ * under the bar, and the summary moves below it.
+ */
+export function FieldBar({
+  summary,
+  documentTitle,
+  fieldTitle,
+  scale,
+  action,
+  preview,
+}: {
+  summary: FieldSummary
+  documentTitle: string
+  fieldTitle: string
+  scale: BarScale
+  /** Beside the bar: the Preview button, or its close icon. */
+  action?: ReactNode
+  /** Between the bar and its summary: the open Preview. */
+  preview?: ReactNode
+}) {
+  const {cap, averages, totals} = summary
   const lines = summaryLines(summary)
 
   return (
     <Stack gap={2} data-testid={`bar-${summary.documentType}-${summary.field}`}>
-      <Box style={{position: 'relative', height: HEIGHT}} aria-hidden>
-        {pieces.map((piece, i) => {
-          const style: CSSProperties = {
-            position: 'absolute',
-            left: `calc(${x(piece.from)}% + ${HALF_GAP}px)`,
-            width: `max(1px, calc(${x(piece.to) - x(piece.from)}% - ${2 * HALF_GAP}px))`,
-            top: 0,
-            height: HEIGHT,
-            background: piece.color,
-            borderTopLeftRadius: i === 0 ? RADIUS : 0,
-            borderBottomLeftRadius: i === 0 ? RADIUS : 0,
-            borderTopRightRadius: i === pieces.length - 1 ? RADIUS : 0,
-            borderBottomRightRadius: i === pieces.length - 1 ? RADIUS : 0,
-          }
-          const {part} = piece
-          if (!part) return <span key={piece.key} style={style} />
-          return (
-            <Tooltip
-              key={piece.key}
-              content={
-                <Box padding={2}>
-                  <Text size={1}>
-                    {`${BAR_PARTS[part].label}: ${decimals(averages[part])} per document · ${totals[part]} in all`}
-                  </Text>
-                </Box>
-              }
-              placement="top"
-              portal
-            >
-              <span style={style} />
-            </Tooltip>
-          )
-        })}
-      </Box>
-      <Box
-        style={{position: 'relative', height: 13}}
-        aria-hidden
-        data-testid={`ticks-${summary.documentType}-${summary.field}`}
-      >
-        {barTicks(slots, cap).map((tick) => (
-          <Box
-            key={tick}
-            style={{position: 'absolute', left: `${x(tick)}%`, transform: 'translateX(-50%)'}}
-          >
-            <Text size={0} muted>
-              {tick}
-            </Text>
-          </Box>
-        ))}
-      </Box>
+      <Flex gap={3} align="flex-start">
+        <Stack flex={1} gap={2}>
+          <BarPieces
+            counts={averages}
+            scale={scale}
+            cap={cap}
+            tooltip={(part) =>
+              `${BAR_PARTS[part].label}: ${decimals(averages[part])} per document · ${totals[part]} in all`
+            }
+          />
+          <BarTicks
+            scale={scale}
+            cap={cap}
+            testId={`ticks-${summary.documentType}-${summary.field}`}
+          />
+        </Stack>
+        {action ? <Box flex="none">{action}</Box> : null}
+      </Flex>
+      {preview}
       <Flex wrap="wrap" align="center" style={{columnGap: 10, rowGap: 4}} paddingTop={1}>
         <Text size={1} muted>
           {lines.tags}

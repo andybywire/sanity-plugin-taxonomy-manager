@@ -2,7 +2,7 @@ import {ErrorFilledIcon} from '@sanity/icons/ErrorFilled'
 import {InfoOutlineIcon} from '@sanity/icons/InfoOutline'
 import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
 import {Box, Card, Checkbox, Flex, Heading, Stack, Text} from '@sanity/ui'
-import type {ReactElement} from 'react'
+import {useCallback, useEffect, useId, useState, type ReactElement} from 'react'
 
 import {isTaggable} from '../../core/autoTag/fields'
 import type {FieldSummary} from '../../core/autoTag/overview'
@@ -25,6 +25,7 @@ import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 import {AutoTagMessage} from './AutoTagMessage'
 import {BAR_PARTS, FieldBar, useKeptGray} from './FieldBar'
 import {HelpTip} from './HelpTip'
+import {PreviewToggle, StagingPreview} from './StagingPreview'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
 
@@ -66,8 +67,11 @@ const LEVELS: Record<RowLevel, {icon: ReactElement; color: string | undefined; w
  *   A row has an icon only when it has something to say: the summary is in
  *   plain text beneath the bar (D78).
  *
- * The Preview buttons come with C2, and Filter and sort and staging with C3
- * (D76).
+ * - **A Preview button beside each chosen field's bar** opens its Staging
+ *   Preview under it (#297, D82): one at a time, closed when its field is
+ *   unchecked.
+ *
+ * Filter and sort and staging come with C3 (D76).
  */
 export function TagSection({panel}: {panel: Panel}) {
   const {status, groups, tune, isSelected} = panel
@@ -80,6 +84,21 @@ export function TagSection({panel}: {panel: Panel}) {
   )
   // One scale for every bar: ten tags to a full row (Andy's review, D79).
   const scale = barScale(shown)
+  // One Preview at a time (D82), and none for a field no longer chosen.
+  const [openPreview, setOpenPreview] = useState<string | null>(null)
+  const openId = shown.some((s) => previewKey(s) === openPreview) ? openPreview : null
+  useEffect(() => {
+    if (openPreview !== null && openId === null) setOpenPreview(null)
+  }, [openPreview, openId])
+  const toggle = useCallback(
+    (key: string) => setOpenPreview((current) => (current === key ? null : key)),
+    [],
+  )
+  const previews: Previews = {
+    openId,
+    toggle,
+    names: status?.conceptNames ?? NO_NAMES,
+  }
 
   return (
     <Card border radius={2} paddingTop={4} paddingX={4} paddingBottom={5} data-testid="tag">
@@ -114,6 +133,7 @@ export function TagSection({panel}: {panel: Panel}) {
                   panel={panel}
                   summaries={summaries}
                   scale={scale}
+                  previews={previews}
                 />
               ))}
             </Stack>
@@ -160,17 +180,75 @@ function StatusIcon({label, status}: {label: string; status: RowStatus}) {
 const summaryOf = (summaries: readonly FieldSummary[], field: FieldStatus) =>
   summaries.find((s) => s.documentType === field.documentType && s.field === field.field) ?? null
 
+/** A field's key for its Preview. */
+const previewKey = (summary: Pick<FieldSummary, 'documentType' | 'field'>) =>
+  `${summary.documentType}\u0000${summary.field}`
+
+const NO_NAMES: ReadonlyMap<string, string> = new Map()
+
+/** Which field's Preview is open, how to open or close one, and the concepts' names. */
+type Previews = {
+  openId: string | null
+  toggle: (key: string) => void
+  names: ReadonlyMap<string, string>
+}
+
+/** A chosen field's bar, with its Preview button and, open, its Preview (D82). */
+function ChosenFieldBar({
+  summary,
+  documentTitle,
+  fieldTitle,
+  scale,
+  previews,
+}: {
+  summary: FieldSummary
+  documentTitle: string
+  fieldTitle: string
+  scale: BarScale
+  previews: Previews
+}) {
+  const id = useId()
+  const key = previewKey(summary)
+  const open = previews.openId === key
+  const label = `${documentTitle}, ${fieldTitle}`
+  return (
+    <FieldBar
+      summary={summary}
+      documentTitle={documentTitle}
+      fieldTitle={fieldTitle}
+      scale={scale}
+      action={
+        <PreviewToggle
+          open={open}
+          // Off with nothing to preview; never while open, so it can always close.
+          disabled={!open && summary.changed === 0}
+          label={label}
+          controls={id}
+          onToggle={() => previews.toggle(key)}
+        />
+      }
+      preview={
+        open ? (
+          <StagingPreview id={id} summary={summary} label={label} names={previews.names} />
+        ) : null
+      }
+    />
+  )
+}
+
 /** One document type's row, and its fields' rows when it has more than one. */
 function TypeRow({
   group,
   panel,
   summaries,
   scale,
+  previews,
 }: {
   group: TypeGroup
   panel: Panel
   summaries: readonly FieldSummary[]
   scale: BarScale
+  previews: Previews
 }) {
   const {status, changes, typeState, toggleType, isSelected, settings, run} = panel
   if (!status) return null
@@ -238,11 +316,12 @@ function TypeRow({
             </Flex>
           </Flex>
           {single && summary && isSelected(first) ? (
-            <FieldBar
+            <ChosenFieldBar
               summary={summary}
               documentTitle={group.documentTitle}
               fieldTitle={first.fieldTitle}
               scale={scale}
+              previews={previews}
             />
           ) : null}
         </Stack>
@@ -257,6 +336,7 @@ function TypeRow({
                 panel={panel}
                 summary={summaryOf(summaries, field)}
                 scale={scale}
+                previews={previews}
               />
             ))}
           </Stack>
@@ -272,11 +352,13 @@ function FieldRow({
   panel,
   summary,
   scale,
+  previews,
 }: {
   field: FieldStatus
   panel: Panel
   summary: FieldSummary | null
   scale: BarScale
+  previews: Previews
 }) {
   const {isSelected, toggleField, settings} = panel
   const rowState = rowStatus(fieldNotes(field))
@@ -298,11 +380,12 @@ function FieldRow({
           ) : null}
         </Flex>
         {summary && isSelected(field) ? (
-          <FieldBar
+          <ChosenFieldBar
             summary={summary}
             documentTitle={field.documentTitle}
             fieldTitle={field.fieldTitle}
             scale={scale}
+            previews={previews}
           />
         ) : null}
       </Stack>

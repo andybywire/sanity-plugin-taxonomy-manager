@@ -44,6 +44,7 @@ const status = (over: Partial<AutoTagStatus> = {}): AutoTagStatus => ({
   rules: {} as AutoTagStatus['rules'],
   modelShift: null,
   drafts: NO_DRAFTS,
+  conceptNames: new Map(),
   ...over,
 })
 

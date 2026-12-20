@@ -148,12 +148,35 @@ export type RunDocument = {
   id: string
   /** Its document type. */
   type: string
+  /**
+   * When it was created and last updated (`_createdAt`, `_updatedAt`), as
+   * read (#297): the Staging Preview, and staging's batches, order documents
+   * by them (D76). Absent where a read didn't carry them.
+   */
+  createdAt?: string
+  updatedAt?: string
   /** Of what the index embeds (`documentFingerprint`). */
   fingerprint: string
   /** Its text, chunked from the field's content fields (`chunkContent`). */
   chunks: readonly string[]
   /** The fields being tagged. */
   fields: readonly RunField[]
+}
+
+/** When a document was created and last updated, as far as its read said. */
+export type DocumentDates = Pick<RunDocument, 'createdAt' | 'updatedAt'>
+
+/** The documents' dates, by published id: only those whose read had either. */
+function datesOf(documents: readonly RunDocument[]): Map<string, DocumentDates> {
+  const dates = new Map<string, DocumentDates>()
+  for (const {id, createdAt, updatedAt} of documents) {
+    if (createdAt === undefined && updatedAt === undefined) continue
+    dates.set(id, {
+      ...(createdAt === undefined ? {} : {createdAt}),
+      ...(updatedAt === undefined ? {} : {updatedAt}),
+    })
+  }
+  return dates
 }
 
 export type RunInput = {
@@ -732,6 +755,11 @@ export type RunOutcome = {
   /** Each document's type, by published id, for narrowing and counting by field (#262). */
   types: Map<string, string>
   /**
+   * Each document's dates, by published id, where its read had them (#297):
+   * what the Staging Preview orders its rows by.
+   */
+  dates: Map<string, DocumentDates>
+  /**
    * Each document's best match on the anchored scale, across every candidate
    * the run scored, by published id (#264): what precision levels set the
    * thresholds from. A document with no score isn't listed.
@@ -1030,6 +1058,7 @@ function assemble(input: RunInput & {now: string}, plan: RunPlan, results: RunRe
     fields,
     context: {broaderOf},
     types: new Map(input.documents.map((d) => [d.id, d.type])),
+    dates: datesOf(input.documents),
     best,
     held: input.held,
     skipped,

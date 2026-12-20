@@ -57,7 +57,9 @@ export function ConceptUseRow({
           <TypeIcon icon={schemaType?.icon} />
         </Text>
       </Flex>
-      <Stack flex={1} gap={2}>
+      {/* Free to shrink, so a long title ends in an ellipsis in a narrow row, as in the
+          Staging Preview (#297), rather than overflowing it. */}
+      <Stack flex={1} gap={2} style={{minWidth: 0}}>
         <Text size={1} weight="medium" textOverflow="ellipsis">
           {title}
         </Text>
