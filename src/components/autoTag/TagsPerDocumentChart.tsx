@@ -239,7 +239,8 @@ function Column({
   )
 }
 
-const VISUALLY_HIDDEN: CSSProperties = {
+/** Hidden from sight, read by screen readers: the charts' tables. */
+export const VISUALLY_HIDDEN: CSSProperties = {
   position: 'absolute',
   width: 1,
   height: 1,

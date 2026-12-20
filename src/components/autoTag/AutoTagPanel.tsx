@@ -9,7 +9,7 @@ import {AutoTagMessage} from './AutoTagMessage'
 import {FirstRun} from './FirstRun'
 import {GettingStarted} from './GettingStarted'
 import {MatchSection} from './MatchSection'
-import {SelectDocuments} from './SelectDocuments'
+import {TagSection} from './TagSection'
 import {TuneSection} from './TuneSection'
 
 /**
@@ -70,7 +70,7 @@ export function AutoTagPanel({
               ) : null}
               <MatchSection panel={panel} />
               <TuneSection panel={panel} />
-              <SelectDocuments panel={panel} />
+              <TagSection panel={panel} />
             </>
           )}
         </Stack>

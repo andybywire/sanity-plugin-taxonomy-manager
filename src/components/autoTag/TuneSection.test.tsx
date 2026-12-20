@@ -16,6 +16,7 @@ import {DEFAULT_SELECTION_SETTINGS} from '../../core/autoTag/settings'
 import type {TaxonomyDataPort} from '../../core/ports'
 import {TaxonomyPortProvider} from '../../seams/TaxonomyPortContext'
 import {createFakeDataPort, type FakeDataPortConfig} from '../../test/FakeDataPort'
+import {axeViolations} from '../../test/axe'
 import {UiProviders} from '../../test/renderWithUi'
 import {SchemeRunProvider} from '../SchemeRunProvider'
 
@@ -30,6 +31,7 @@ vi.mock('sanity', () => ({
 
 import {AutoTagPanel} from './AutoTagPanel'
 import {buckets} from './TagsPerDocumentChart'
+import {TUNE_HELP} from './TuneSection'
 
 const filter = withFilterOptions((props: unknown) => props, {
   schemeId: 'sch1',
@@ -160,6 +162,17 @@ describe('2. Tune (#288)', () => {
       0,
     )
     expect(counted).toBe(4)
+  })
+
+  // #295: the info icons were bare icons, out of reach of the keyboard and screen readers.
+  it('makes each info icon a button the keyboard reaches, described by its help', async () => {
+    renderPanel(createFakeDataPort(config()))
+    const precision = await screen.findByRole('button', {name: 'About Precision'})
+    expect(precision).toHaveAccessibleDescription(TUNE_HELP.precision)
+    expect(screen.getByRole('button', {name: 'About Existing tags'})).toHaveAccessibleDescription(
+      TUNE_HELP.existingTags,
+    )
+    expect(await axeViolations(screen.getByTestId('tune'))).toEqual([])
   })
 
   it('caps the max at 8, keeps the min within it, and turns the min off unless All matches', async () => {

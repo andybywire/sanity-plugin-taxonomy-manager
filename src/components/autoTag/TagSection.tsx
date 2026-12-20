@@ -1,0 +1,315 @@
+import {ErrorFilledIcon} from '@sanity/icons/ErrorFilled'
+import {InfoOutlineIcon} from '@sanity/icons/InfoOutline'
+import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
+import {Box, Card, Checkbox, Flex, Heading, Stack, Text} from '@sanity/ui'
+import type {ReactElement} from 'react'
+
+import {isTaggable} from '../../core/autoTag/fields'
+import type {FieldSummary} from '../../core/autoTag/overview'
+import {PARTS} from '../../core/autoTag/overview'
+import {changesOfType, type TypeGroup} from '../../core/autoTag/panelSelection'
+import type {FieldStatus} from '../../core/autoTag/status'
+import {
+  fieldLabel,
+  fieldNotes,
+  removedSlots,
+  rowStatus,
+  summaryLines,
+  typeNotes,
+  type RowLevel,
+  type RowNote,
+  type RowStatus,
+} from '../../core/autoTag/tagRows'
+import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
+
+import {AutoTagMessage} from './AutoTagMessage'
+import {BAR_PARTS, FieldBar, useKeptGray} from './FieldBar'
+import {HelpTip} from './HelpTip'
+
+type Panel = ReturnType<typeof useAutoTagPanel>
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+/**
+ * Each level's icon, color and the word its button's name ends with. Can't be
+ * tagged is Figma's filled icon in the text color; a warning the caution
+ * badge's icon color, as 1. Match's tiles; info muted.
+ */
+const LEVELS: Record<RowLevel, {icon: ReactElement; color: string | undefined; word: string}> = {
+  blocked: {icon: <ErrorFilledIcon />, color: 'var(--card-fg-color)', word: 'can’t be tagged'},
+  warning: {
+    icon: <WarningOutlineIcon />,
+    color: 'var(--card-badge-caution-icon-color)',
+    word: 'warning',
+  },
+  info: {icon: <InfoOutlineIcon />, color: undefined, word: 'details'},
+}
+
+/**
+ * #### Tag Section
+ * 3. Tag (#295, D77), from Andy's Figma ("Auto Tag — New Use, Happy Path 3"):
+ * a row for each document type bound to the scheme, with its checkbox, its
+ * field and the most tags it takes, its document count and a status icon, and
+ * under each chosen field its bar. It replaces "1. Select Documents".
+ *
+ * - **A type's checkbox** selects every field it can tag, or clears them, and
+ *   shows mixed when only some are. A type with more than one field says how
+ *   many, and lists each beneath it, indented, with a checkbox of its own.
+ * - **A field AutoTag can't write** can't be chosen: AutoTag off for it, or
+ *   always read-only.
+ * - **What's chosen decides only what's staged:** a run covers every field it
+ *   can tag, and 2. Tune's overview never narrows to the checked ones (D41,
+ *   D47). The bars come from the same overview.
+ * - **One status icon a row** says the most serious reason first, and its
+ *   tooltip lists every one (`core/autoTag/tagRows`). The messages that sat
+ *   under the rows, the changes since the last run among them, live there now.
+ *   A field row has an icon only when it has something to say.
+ *
+ * The Preview buttons come with C2, and Filter and sort and staging with C3
+ * (D76).
+ */
+export function TagSection({panel}: {panel: Panel}) {
+  const {status, groups, tune, isSelected} = panel
+  const nothingToTag = Boolean(status) && !status?.fields.some(isTaggable)
+  const summaries = tune?.overview.fields ?? []
+  const shown = summaries.filter((summary) =>
+    status?.fields.some(
+      (f) => f.documentType === summary.documentType && f.field === summary.field && isSelected(f),
+    ),
+  )
+  // Every bar shares one zero (Andy, 2026-12-19).
+  const slots = removedSlots(shown)
+
+  return (
+    <Card border radius={2} paddingTop={4} paddingX={4} paddingBottom={5} data-testid="tag">
+      <Stack gap={5}>
+        <Stack gap={4} paddingY={2}>
+          <Heading as="h2" size={1}>
+            3. Tag
+          </Heading>
+          <Text size={1} muted>
+            Staging tag matches will add them to the documents selected above in a staging release.
+            You will be able to review each staged document before any change is made to your
+            content.
+          </Text>
+        </Stack>
+        {nothingToTag ? (
+          <AutoTagMessage kind="caution">
+            No field bound to this scheme has AutoTag on, so there’s nothing to tag. Add autoTag to
+            a field’s filter.
+          </AutoTagMessage>
+        ) : null}
+        {status ? (
+          <Stack gap={4}>
+            <Heading as="h3" size={0}>
+              Document types
+            </Heading>
+            <Legend />
+            <Stack gap={5} paddingTop={1}>
+              {groups.map((group) => (
+                <TypeRow
+                  key={group.documentType}
+                  group={group}
+                  panel={panel}
+                  summaries={summaries}
+                  slots={slots}
+                />
+              ))}
+            </Stack>
+          </Stack>
+        ) : null}
+      </Stack>
+    </Card>
+  )
+}
+
+/** Figma's "Tag Key:", once for every bar. Hidden from screen readers: each bar's table names its parts. */
+function Legend() {
+  const gray = useKeptGray()
+  return (
+    <Flex gap={3} wrap="wrap" align="center" aria-hidden>
+      <Text size={0} weight="medium">
+        Tag Key:
+      </Text>
+      {PARTS.map((part) => (
+        <Flex key={part} align="center" gap={2}>
+          <span
+            style={{
+              width: 10,
+              height: 10,
+              borderRadius: 2,
+              background: BAR_PARTS[part].color ?? gray,
+            }}
+          />
+          <Text size={0} muted>
+            {BAR_PARTS[part].label}
+          </Text>
+        </Flex>
+      ))}
+    </Flex>
+  )
+}
+
+/** A row's status icon: a focusable button whose tooltip lists the row's notes. */
+function StatusIcon({label, status}: {label: string; status: RowStatus}) {
+  const {icon, color, word} = LEVELS[status.level]
+  return <HelpTip icon={icon} color={color} label={`${label}: ${word}`} notes={status.notes} />
+}
+
+const summaryOf = (summaries: readonly FieldSummary[], field: FieldStatus) =>
+  summaries.find((s) => s.documentType === field.documentType && s.field === field.field) ?? null
+
+/** One document type's row, and its fields' rows when it has more than one. */
+function TypeRow({
+  group,
+  panel,
+  summaries,
+  slots,
+}: {
+  group: TypeGroup
+  panel: Panel
+  summaries: readonly FieldSummary[]
+  slots: number
+}) {
+  const {status, changes, typeState, toggleType, isSelected, settings, run} = panel
+  if (!status) return null
+  const fields = group.fields
+    .map((f) => status.fields.find((s) => s.documentType === f.documentType && s.field === f.field))
+    .filter((f): f is FieldStatus => f !== undefined)
+  const [first] = fields
+  if (!first) return null
+  const single = fields.length === 1
+  const state = typeState(group.documentType)
+  const taggable = fields.some(isTaggable)
+  const documents = first.documents
+  const count = typeof documents === 'number' ? plural(documents, 'document', 'documents') : null
+
+  const typeLevel: RowNote[] = [
+    ...typeNotes({
+      documentTitle: group.documentTitle,
+      coverage: first.coverage,
+      wholeDocuments: status.readiness.warnings.includes('no-projection'),
+      liveEdit: Boolean(first.liveEdit),
+      staging: run.staging,
+      changes: changes && status.lastRun ? changesOfType(changes, group.documentType) : null,
+    }),
+    ...(single ? fieldNotes(first) : []),
+    ...(!single && !taggable
+      ? [
+          {
+            level: 'blocked' as const,
+            title: null,
+            text: `None of ${group.documentTitle}’s fields can be tagged.`,
+          },
+        ]
+      : []),
+  ]
+  const summary = single ? summaryOf(summaries, first) : null
+  const lines = summary ? summaryLines(summary) : null
+  const info = lines ? [lines.tags, lines.documents] : count ? [count] : []
+  const rowState = rowStatus(typeLevel, info)
+
+  return (
+    <Stack gap={4}>
+      <Flex gap={3} align="flex-start">
+        <Checkbox
+          checked={state === 'all'}
+          indeterminate={state === 'some'}
+          disabled={!taggable}
+          onChange={() => toggleType(group.documentType)}
+          aria-label={group.documentTitle}
+        />
+        <Stack flex={1} gap={4} paddingY={1}>
+          <Flex align="center" justify="space-between" gap={2}>
+            <Flex align="center" gap={2} wrap="wrap">
+              <Text size={1} weight="semibold">
+                {group.documentTitle}
+              </Text>
+              <Text size={1} muted>
+                {single ? fieldLabel(first, settings.max) : `${fields.length} Fields`}
+              </Text>
+            </Flex>
+            <Flex align="center" gap={2}>
+              {count ? (
+                <Text size={1} muted>
+                  {count}
+                </Text>
+              ) : null}
+              <StatusIcon label={group.documentTitle} status={rowState} />
+            </Flex>
+          </Flex>
+          {single && summary && isSelected(first) ? (
+            <FieldBar
+              summary={summary}
+              documentTitle={group.documentTitle}
+              fieldTitle={first.fieldTitle}
+              slots={slots}
+            />
+          ) : null}
+        </Stack>
+      </Flex>
+      {single ? null : (
+        <Box paddingLeft={5}>
+          <Stack gap={4}>
+            {fields.map((field) => (
+              <FieldRow
+                key={field.field}
+                field={field}
+                panel={panel}
+                summary={summaryOf(summaries, field)}
+                slots={slots}
+              />
+            ))}
+          </Stack>
+        </Box>
+      )}
+    </Stack>
+  )
+}
+
+/** One field of a type with several, indented beneath it: an icon only when it has something to say. */
+function FieldRow({
+  field,
+  panel,
+  summary,
+  slots,
+}: {
+  field: FieldStatus
+  panel: Panel
+  summary: FieldSummary | null
+  slots: number
+}) {
+  const {isSelected, toggleField, settings} = panel
+  const notes = fieldNotes(field)
+  return (
+    <Flex gap={3} align="flex-start">
+      <Checkbox
+        checked={isSelected(field)}
+        disabled={!isTaggable(field)}
+        onChange={() => toggleField(field)}
+        aria-label={`${field.documentTitle}: ${field.fieldTitle}`}
+      />
+      <Stack flex={1} gap={4} paddingY={1}>
+        <Flex align="center" gap={2}>
+          <Text size={1} muted>
+            {fieldLabel(field, settings.max)}
+          </Text>
+          {notes.length > 0 ? (
+            <StatusIcon
+              label={`${field.documentTitle} ${field.fieldTitle}`}
+              status={rowStatus(notes, [])}
+            />
+          ) : null}
+        </Flex>
+        {summary && isSelected(field) ? (
+          <FieldBar
+            summary={summary}
+            documentTitle={field.documentTitle}
+            fieldTitle={field.fieldTitle}
+            slots={slots}
+          />
+        ) : null}
+      </Stack>
+    </Flex>
+  )
+}

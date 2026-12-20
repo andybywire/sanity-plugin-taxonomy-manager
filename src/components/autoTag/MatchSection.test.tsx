@@ -11,6 +11,7 @@ import {DEFAULT_SELECTION_RULES} from '../../core/autoTag/selection'
 import type {ForwardSearchParams, TaxonomyDataPort} from '../../core/ports'
 import {TaxonomyPortProvider} from '../../seams/TaxonomyPortContext'
 import {createFakeDataPort, type FakeDataPortConfig} from '../../test/FakeDataPort'
+import {axeViolations} from '../../test/axe'
 import {UiProviders} from '../../test/renderWithUi'
 import {SchemeRunProvider} from '../SchemeRunProvider'
 
@@ -152,6 +153,16 @@ describe('1. Match (#286)', () => {
     expect(tile('documents')).toHaveAttribute('data-icon', 'ok')
     expect(refresh()).toBeDisabled()
     expect(match().queryByTestId('cost-note')).not.toBeInTheDocument()
+  })
+
+  // #295: the tiles' icons were bare icons, out of reach of the keyboard and screen readers.
+  it('makes each tile’s icon a button the keyboard reaches, described by why it shows', async () => {
+    renderPanel(createFakeDataPort(config()))
+    await waitFor(() => expect(tile('documents')).toHaveAttribute('data-icon', 'ok'))
+    const icon = within(tile('documents')).getByRole('button', {name: 'Documents: Up to date'})
+    expect(icon.getAttribute('aria-describedby')).toBeTruthy()
+    expect(icon).toHaveAccessibleDescription(/\S/)
+    expect(await axeViolations(screen.getByTestId('match'))).toEqual([])
   })
 
   it('advises a refresh when a document is new: its cost, and a Refresh matches that runs it', async () => {

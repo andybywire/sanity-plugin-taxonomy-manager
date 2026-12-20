@@ -2,7 +2,6 @@ import {AddCircleIcon} from '@sanity/icons/AddCircle'
 import {InfoOutlineIcon} from '@sanity/icons/InfoOutline'
 import {RemoveCircleIcon} from '@sanity/icons/RemoveCircle'
 import {Box, Button, Card, Flex, Heading, Radio, Select, Stack, Text} from '@sanity/ui'
-import {Tooltip} from '@sanity/ui/tooltip'
 import {useId, type ReactNode} from 'react'
 
 import type {Matches} from '../../core/autoTag/selection'
@@ -10,6 +9,7 @@ import {MAX_TAG_COUNT, PRECISIONS, type Precision} from '../../core/autoTag/sett
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
 import {AutoTagMessage} from './AutoTagMessage'
+import {HelpTip} from './HelpTip'
 import {TagsPerDocumentChart} from './TagsPerDocumentChart'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
@@ -235,26 +235,23 @@ export function TuneSection({panel}: {panel: Panel}) {
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
-/** A control's heading, 13px bold, with its info icon and tooltip. */
+/**
+ * A control's heading, 13px bold, with its info icon and tooltip: a help tip,
+ * so the keyboard reaches it and a screen reader reads the help (#295).
+ */
 function Label({help, children}: {help: string; children: ReactNode}) {
   return (
     <Flex align="center" gap={2}>
       <Heading as="h3" size={0}>
         {children}
       </Heading>
-      <Tooltip
-        content={
-          <Box padding={2} style={{maxWidth: 320}}>
-            <Text size={1}>{help}</Text>
-          </Box>
-        }
-        placement="top"
-        portal
-      >
-        <Text size={0} muted>
-          <InfoOutlineIcon aria-label={`About ${String(children)}`} />
-        </Text>
-      </Tooltip>
+      <Text size={0} muted>
+        <HelpTip
+          icon={<InfoOutlineIcon />}
+          label={`About ${String(children)}`}
+          notes={[{title: null, text: help}]}
+        />
+      </Text>
     </Flex>
   )
 }

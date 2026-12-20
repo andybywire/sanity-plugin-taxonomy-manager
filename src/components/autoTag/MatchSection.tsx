@@ -17,6 +17,7 @@ import {UNEVALUATED_CONFIRM_TITLE, unevaluatedText} from '../../core/autoTag/pub
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
 import {ConfirmRun} from './ConfirmRun'
+import {HelpTip} from './HelpTip'
 import {CostNote, OverCap, RunMessages, RunProgress} from './RunControls'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
@@ -218,30 +219,14 @@ function Tile({tile}: {tile: MatchTile}) {
           <Text size={1} muted>
             {tile.label}
           </Text>
-          <Tooltip
-            content={
-              <Stack gap={3} padding={2} style={{maxWidth: 320}}>
-                {tile.tooltip.map((note) => (
-                  <Stack key={note.title ?? note.text} gap={2}>
-                    {note.title ? (
-                      <Text size={1} weight="medium">
-                        {note.title}
-                      </Text>
-                    ) : null}
-                    <Text size={1}>{note.text}</Text>
-                  </Stack>
-                ))}
-              </Stack>
-            }
-            placement="top"
-            portal
-          >
-            <Text size={0}>
-              <span role="img" aria-label={`${tile.label}: ${label}`} style={{color}}>
-                {icon}
-              </span>
-            </Text>
-          </Tooltip>
+          <Text size={0}>
+            <HelpTip
+              icon={icon}
+              color={color}
+              label={`${tile.label}: ${label}`}
+              notes={tile.tooltip}
+            />
+          </Text>
         </Flex>
         <Text size={2} weight="semibold">
           {tile.value}
