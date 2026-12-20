@@ -91,6 +91,7 @@ own section has been updated to match.*
 | D77. The panel, piece C1: 3. Tag's rows, bars and status icons (2026-12-19) | **3. Tag replaces "1. Select Documents"**; **removed left of 0, one zero and one width per tag for every bar**; **every whole-number tick**; **a blue ramp for strength, validated**; **the summary on one line, wrapping**; **"documents", never the type's name**; **one status icon a row, its tooltip every reason**; **a help tip the keyboard reaches, retrofitted to 1. Match and 2. Tune**; **axe in the DOM tests** |
 | D78. Andy's review of C1 (2026-12-19) | **The widest bar fills its row**, the others on the same zero and width per tag; **icons on their text's line**; **no icon for a row with nothing to say**: the summary isn't repeated in a tooltip |
 | D79. Andy's second review of C1 (2026-12-19) | **Ten tags to a full row, every bar to that scale**; **wider only to fit a field that needs more room**; **each bar a share of its own row, nested ones narrower**; **2. Tune's info icons a size smaller** |
+| D80. Posts and pages in the corpus (2026-12-19) | **A `post` with three fields AutoTag tags and a `page` with AutoTag off, in `autotag`'s workspace**; **five posts and three pages, to the corpus's rules**; **the projection names them before they're imported**; **imported with `--missing`, never `--replace`** |
 
 ## Where things stand
 
@@ -4131,6 +4132,33 @@ the largest cap; a `size` for `HelpTip`.
 
 **Checked:** the gate, 105 files and 1,515 tests, three new for the scale and one placing a max
 of 4's ticks at 0% to 50%; the Studio builds. **Not checked:** how it looks, Andy's.
+
+### D80. Posts and pages in the corpus (2026-12-19)
+
+**Andy:** `autotag` has only articles, so 3. Tag showed one type with one field. Figma draws a
+type with several fields and a type AutoTag can't tag; the corpus should have both, with a
+handful of documents each that can match Human Past's terms.
+
+**Decided (Andy, 2026-12-19), as proposed:**
+
+1. **A `post`, "Post",** with three fields AutoTag tags: `themes`, the whole scheme, max 3;
+   `subject`, a single reference; `methods`, the Research Methods branch (`Wn01BN`, D44), with
+   no cap of its own.
+2. **A `page`, "Page",** whose `subjects` is bound to the scheme with AutoTag off: a type the
+   panel can't tag, Figma's Page. Not a type left out of the projection, which would stop every
+   run on the scheme (D74).
+3. **Five posts and three pages,** shorter than the articles, on research methods and a
+   collection's own pages, to the corpus's rules. No six-word run is shared with the vocabulary,
+   the articles or each other, checked by script.
+4. **Each dataset step waits for Andy's go-ahead:** the projection first, naming `post` and
+   `page`; then the import, with `--missing`, so the articles keep whatever is staged or
+   published on them (`--replace` would overwrite them); then a refresh from the panel, about
+   one search per candidate concept, its cost shown first.
+
+**Built (#296):** the two types in `studio/schemaTypes.tsx`'s `corpusSchemaTypes`; `posts/` and
+`pages/` beside `articles/`; `build.mjs` reading all three folders, `corpus.ndjson` 124
+documents, the 116 before unchanged; the README's "The posts and pages" and "Adding the posts
+and pages". **Checked:** the Studio typechecks and builds; `node build.mjs --check`.
 
 ## 4. A short plan of pieces after the first
 
