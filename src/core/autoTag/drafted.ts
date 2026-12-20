@@ -48,8 +48,13 @@ export type DraftedDocument = {
   before: {_key: string; field: string; value: string}[]
 }
 
-/** A drafts staging as the scheme record keeps it, and when it was last added to. */
-export type DraftedRecord = {at: string; documents: DraftedDocument[]}
+/**
+ * A drafts staging as the scheme record keeps it, and when it was last added
+ * to. `eligible`, the documents eligible when the batch was staged (#299,
+ * D88): once drafted, those documents read as tagged, so it can't be worked
+ * out again. Absent in records from before it.
+ */
+export type DraftedRecord = {at: string; documents: DraftedDocument[]; eligible?: number}
 
 /** #### Drafted Entries: the writer's report, in the record's form. */
 export function draftedEntries(edits: readonly DraftedEdit[]): DraftedDocument[] {

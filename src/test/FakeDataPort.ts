@@ -3,7 +3,7 @@ import {useState} from 'react'
 import {NO_DRAFTS, type ConceptDrafts} from '../core/autoTag/published'
 import type {Coverage, EmbeddingsSettings} from '../core/autoTag/readiness'
 import type {RecordMutation} from '../core/autoTag/recordWrites'
-import type {ConceptRecord, SchemeRecord} from '../core/autoTag/records'
+import {recordId, type ConceptRecord, type SchemeRecord} from '../core/autoTag/records'
 import type {RunConcept, RunDocument} from '../core/autoTag/run'
 import type {ForwardScores} from '../core/autoTag/search'
 import type {ChunkScore} from '../core/autoTag/shortlist'
@@ -143,6 +143,8 @@ export interface FakeDataPort extends TaxonomyDataPort {
   readonly stagings: StageToReleaseParams[]
   /** Every staging to drafts asked for (#271), in order. */
   readonly draftStagings: StageToDraftsParams[]
+  /** How many times a run's documents were read: once a plan (#299). */
+  runDocumentsReads: number
   /** Every undo or publish request sent (#272), in order. */
   readonly draftActionsSent: DraftRequest[]
   /** Every release cleared, in call order. */
@@ -233,6 +235,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
   }
   const readRunDocuments = (params: ReadRunDocumentsParams): Promise<RunDocument[]> => {
     fake.lastRunDocumentsParams = params
+    fake.runDocumentsReads += 1
     return Promise.resolve(config.runDocuments ?? [])
   }
   const countDocuments = (params: CountDocumentsParams): Promise<ReadonlyMap<string, number>> => {
@@ -305,6 +308,23 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
   }
   const writeRecords = (mutations: readonly RecordMutation[]): Promise<void> => {
     fake.recordWrites.push(mutations)
+    // A scheme record's drafts record is kept (#299), so the status reads back what staging,
+    // publishing and discarding left. Nothing else written is.
+    for (const mutation of mutations) {
+      if (!('patch' in mutation) || !mutation.patch.set || !('drafted' in mutation.patch.set)) {
+        continue
+      }
+      const {id, set} = mutation.patch
+      const schemes = config.records?.schemes ?? []
+      config.records = {
+        ...config.records,
+        schemes: schemes.map((record) =>
+          recordId(record.scheme) === id
+            ? {...record, drafted: set.drafted as SchemeRecord['drafted']}
+            : record,
+        ),
+      }
+    }
     return Promise.resolve()
   }
   // The real query excludes the scheme's members in GROQ; the fake applies the
@@ -335,6 +355,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     recordWrites: [],
     stagings: [],
     draftStagings: [],
+    runDocumentsReads: 0,
     draftActionsSent: [],
     clears: [],
     lastCountParams: null,

@@ -101,6 +101,22 @@ const input = (over: Partial<Parameters<typeof autoTagStatus>[0]> = {}) =>
   })
 
 describe('autoTagStatus', () => {
+  // #299, D88: what 3. Tag's Tagged drafts lists, from the record and the drafts as they stand.
+  it('carries the drafts still as AutoTag left them, none without their revisions', () => {
+    const drafted = {
+      at: 't',
+      documents: [{_key: 'd1', document: 'd1', hadDraft: false, rev: 'r1', before: []}],
+      eligible: 12,
+    }
+    const schemeRecord = {...emptySchemeRecord('scheme'), drafted}
+    expect(input({schemeRecord, draftRevisions: new Map([['d1', 'r1']])}).taggedDrafts).toEqual({
+      documents: ['d1'],
+      publishable: 1,
+      eligible: 12,
+    })
+    expect(input({schemeRecord}).taggedDrafts).toBeNull()
+  })
+
   // #297: the Staging Preview names each segment's concepts on hover.
   it("names the scheme's concepts by id, every one, candidate or not, and 'Untitled' unlabeled", () => {
     const names = input({

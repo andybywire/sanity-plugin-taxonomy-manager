@@ -1230,9 +1230,37 @@ describe('applying a run (D7, D27, D30)', () => {
       const set = written.flatMap((m) =>
         'patch' in m && m.patch.set?.drafted ? [m.patch.set] : [],
       )
-      const documents = (set[0]?.drafted as {documents: {document: string}[]}).documents
+      const {documents, eligible} = set[0]?.drafted as {
+        documents: {document: string}[]
+        eligible: number
+      }
       // #273: the draft edited since, and the one gone, are their editors' now.
       expect(documents.map((d) => d.document)).toEqual(['existed', ...staged])
+      // #299: how many were eligible, for Tagged drafts' line.
+      expect(eligible).toBe(staged.length)
+    })
+
+    // #299: publishing part of a batch keeps the count Tagged drafts' line reads.
+    it('keeps the eligible count when what it leaves stays recorded', async () => {
+      const fake = createFakeDataPort(
+        withRecord({
+          records: {
+            ...current(),
+            schemes: [
+              {
+                ...emptySchemeRecord('scheme'),
+                drafted: {at: 't', documents: recorded, eligible: 9},
+              },
+            ],
+          },
+        }),
+      )
+      const {p} = await finishedRun(fake)
+      await act(() => p.read().publish())
+      const kept = recorded.filter((r) => r.document === 'existed' || r.document === 'edited')
+      expect(fake.recordWrites.at(-1)).toEqual(
+        draftedWrite('scheme', kept, expect.any(String) as string, 9),
+      )
     })
 
     // #273: a drafts round waits until AutoTag's drafts from the last are published or undone.

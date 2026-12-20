@@ -14,6 +14,7 @@ import {
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
 import {HelpTip} from './HelpTip'
+import {DraftActions, TaggedDrafts} from './TaggedDrafts'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
 
@@ -75,6 +76,8 @@ function Help({label, text}: {label: string; text: string}) {
  * - **It's off** with nothing to stage, while another scheme spends, while
  *   where staging goes is read, and while a refresh waits, which it says.
  *   While staging writes, its progress shows beside it.
+ * - **While AutoTag's drafts wait,** Filter and sort is off, and Tagged drafts,
+ *   with Discard and Publish, takes the button's place (#299, D88).
  */
 export function StageControls({panel}: {panel: Panel}) {
   const {batch, setBatch, eligible, count, target, waitingForRefresh, progress, ready, stage} =
@@ -83,6 +86,9 @@ export function StageControls({panel}: {panel: Panel}) {
   const untaggedId = useId()
   const sizeId = useId()
   const size = batchSizeFor(batch.size, eligible)
+  // While AutoTag's drafts wait, Filter and sort is off, and they take the button's place (D76, D88).
+  const drafts = panel.taggedDrafts
+  const waiting = drafts !== null
   const note = progress
     ? `${target === 'drafts' ? 'Writing' : 'Staging'} ${progress.done} of ${progress.total}…`
     : waitingForRefresh
@@ -115,6 +121,7 @@ export function StageControls({panel}: {panel: Panel}) {
                   id={sortId}
                   fontSize={1}
                   padding={2}
+                  disabled={waiting}
                   value={batch.order}
                   onChange={(event) => setBatch({order: event.currentTarget.value as SortOrder})}
                 >
@@ -129,6 +136,7 @@ export function StageControls({panel}: {panel: Panel}) {
             <Flex align="center" gap={3}>
               <Checkbox
                 id={untaggedId}
+                disabled={waiting}
                 checked={batch.untaggedOnly}
                 onChange={(event) => setBatch({untaggedOnly: event.currentTarget.checked})}
               />
@@ -145,6 +153,7 @@ export function StageControls({panel}: {panel: Panel}) {
                 id={sizeId}
                 fontSize={1}
                 padding={2}
+                disabled={waiting}
                 value={String(size)}
                 onChange={(event) => {
                   const {value} = event.currentTarget
@@ -161,20 +170,27 @@ export function StageControls({panel}: {panel: Panel}) {
           </Flex>
         </Stack>
       </Stack>
-      <Flex align="center" justify="flex-end" gap={4} wrap="wrap">
-        {note ? (
-          <Text size={1} muted>
-            {note}
-          </Text>
-        ) : null}
-        <Button
-          fontSize={2}
-          padding={3}
-          text={stageLabel(count, target)}
-          disabled={!ready}
-          onClick={stage}
-        />
-      </Flex>
+      {drafts ? (
+        <>
+          <TaggedDrafts panel={panel} drafts={drafts} />
+          <DraftActions panel={panel} drafts={drafts} />
+        </>
+      ) : (
+        <Flex align="center" justify="flex-end" gap={4} wrap="wrap">
+          {note ? (
+            <Text size={1} muted>
+              {note}
+            </Text>
+          ) : null}
+          <Button
+            fontSize={2}
+            padding={3}
+            text={stageLabel(count, target)}
+            disabled={!ready}
+            onClick={stage}
+          />
+        </Flex>
+      )}
     </Stack>
   )
 }

@@ -158,8 +158,18 @@ export function useAutoTagPanel({
     lastStop.current = stopped
     setStops((n) => n + 1)
   }, [stopped])
+  // Staging, publishing or discarding drafts changes the documents a plan read (#299, D88): plan
+  // again, so the counts follow the dataset. It costs nothing: tag fields aren't fingerprinted.
+  const [settles, setSettles] = useState(0)
+  const applied = run.state.status === 'done' ? run.state.applied : null
+  const seenApplied = useRef(applied)
+  useEffect(() => {
+    if (!applied || applied === seenApplied.current) return
+    seenApplied.current = applied
+    if (applied.staged.length > 0) setSettles((n) => n + 1)
+  }, [applied])
   // A changed projection plans again (#291): the plan read its documents through the old one.
-  const key = JSON.stringify([specs.map(fieldId), recalibrate, stops, run.projection])
+  const key = JSON.stringify([specs.map(fieldId), recalibrate, stops, run.projection, settles])
   // The last run that failed after searching, in view until the next starts (#287): the run
   // holder keeps it, so it survives leaving the panel (#290).
   const {lastFailure} = run
@@ -281,7 +291,21 @@ export function useAutoTagPanel({
       return null
     }
   }, [tune, settings, fieldRefs, batch])
-  const {state, busy, apply} = run
+  const {state, busy, apply, publish, undo} = run
+  const {refresh} = status
+  // Publish or Discard the tagged drafts (#299, D88): then read them again, and plan again.
+  const settleDrafts = useCallback(
+    async (mode: 'publish' | 'discard') => {
+      const settled = await (mode === 'publish' ? publish() : undo())
+      refresh()
+      setSettles((n) => n + 1)
+      return settled
+    },
+    [publish, undo, refresh],
+  )
+  const publishDrafts = useCallback(() => settleDrafts('publish'), [settleDrafts])
+  const discardDrafts = useCallback(() => settleDrafts('discard'), [settleDrafts])
+  const taggedDrafts = current?.taggedDrafts ?? null
   const waitingForRefresh = state.status === 'ready' || state.status === 'refused'
   const count = plan?.batch.length ?? 0
   const stage = useCallback(() => {
@@ -353,9 +377,21 @@ export function useAutoTagPanel({
       waitingForRefresh,
       /** Staging's progress, while it writes. */
       progress: state.status === 'staging' ? state.progress : null,
-      /** Staging can start now. */
-      ready: state.status === 'done' && busy === null && target !== null && count > 0,
+      /** Staging can start now: not while AutoTag's drafts wait (D76). */
+      ready:
+        state.status === 'done' &&
+        busy === null &&
+        target !== null &&
+        count > 0 &&
+        taggedDrafts === null,
       stage,
     },
+    /**
+     * AutoTag's drafts waiting to be published or discarded (#299, D88), or
+     * `null`: while they wait, the rows and Filter and sort are off (D76).
+     */
+    taggedDrafts,
+    publishDrafts,
+    discardDrafts,
   }
 }

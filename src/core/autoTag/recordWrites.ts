@@ -328,13 +328,20 @@ export function draftedWrite(
   scheme: string,
   documents: readonly DraftedDocument[],
   at: string,
+  /** The documents eligible when the batch was staged (#299, D88), when known. */
+  eligible?: number,
 ): RecordMutation[] {
   return [
     {createIfNotExists: emptySchemeRecord(scheme)},
     {
       patch: {
         id: recordId(scheme),
-        set: {drafted: documents.length > 0 ? {at, documents: [...documents]} : null},
+        set: {
+          drafted:
+            documents.length > 0
+              ? {at, documents: [...documents], ...(eligible === undefined ? {} : {eligible})}
+              : null,
+        },
       },
     },
   ]

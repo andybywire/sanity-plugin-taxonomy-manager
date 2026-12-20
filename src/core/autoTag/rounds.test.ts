@@ -2,6 +2,8 @@ import {describe, expect, it} from 'vitest'
 
 import {draftedEntries} from './drafted'
 import {
+  taggedDrafts,
+  taggedDraftsLine,
   draftsWaiting,
   failureStreak,
   nextRound,
@@ -81,5 +83,63 @@ describe('the drafts a round waits for', () => {
 
   it('keeps in the record only drafts still as AutoTag left them, dropping edited and gone ones', () => {
     expect(stillDrafted(recorded, now).map((e) => e.document)).toEqual(['created', 'existed'])
+  })
+})
+
+// #299, D88: the Tagged drafts list, Publish's count, and the eligible count recorded with them.
+describe('taggedDrafts', () => {
+  const entry = (document: string, hadDraft: boolean, rev: string) => ({
+    _key: document,
+    document,
+    hadDraft,
+    rev,
+    before: [],
+  })
+  // d1 made by AutoTag and untouched; d2 a draft that was there before, untouched; d3 edited since.
+  const record = {
+    at: 't',
+    documents: [entry('d1', false, 'r1'), entry('d2', true, 'r2'), entry('d3', false, 'r3')],
+    eligible: 78,
+  }
+  const revisions = new Map([
+    ['d1', 'r1'],
+    ['d2', 'r2'],
+    ['d3', 'edited'],
+  ])
+
+  it('lists the drafts still as AutoTag left them, in the order staged, and counts what Publish covers', () => {
+    expect(taggedDrafts(record, revisions)).toEqual({
+      documents: ['d1', 'd2'],
+      publishable: 1,
+      eligible: 78,
+    })
+  })
+
+  it('has nothing to list once none is as AutoTag left it, or with no record', () => {
+    expect(taggedDrafts(record, new Map([['d1', 'x']]))).toBeNull()
+    expect(taggedDrafts(null, revisions)).toBeNull()
+  })
+
+  it('reads a record from before the eligible count as not knowing it', () => {
+    const {eligible: _eligible, ...older} = record
+    expect(taggedDrafts(older, revisions)?.eligible).toBeNull()
+  })
+})
+
+describe('taggedDraftsLine', () => {
+  it('says how many of the eligible documents were drafted', () => {
+    expect(taggedDraftsLine({documents: ['d1', 'd2'], publishable: 2, eligible: 78})).toBe(
+      '2 of 78 eligible documents',
+    )
+    expect(taggedDraftsLine({documents: ['d1'], publishable: 1, eligible: 1})).toBe(
+      '1 of 1 eligible document',
+    )
+  })
+
+  it('counts the drafts alone where the eligible count was never recorded', () => {
+    expect(taggedDraftsLine({documents: ['d1', 'd2'], publishable: 2, eligible: null})).toBe(
+      '2 drafts',
+    )
+    expect(taggedDraftsLine({documents: ['d1'], publishable: 1, eligible: null})).toBe('1 draft')
   })
 })

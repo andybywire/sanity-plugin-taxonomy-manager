@@ -9,6 +9,8 @@
  * Pure.
  */
 
+import type {DraftRevisions} from './drafted'
+import {taggedDrafts, type TaggedDrafts} from './rounds'
 import {isTaggable, type SchemeField} from './fields'
 import {conceptTextNotes, type ConceptTextNote} from './query'
 import {
@@ -68,6 +70,11 @@ export type AutoTagStatus = {
    * the Staging Preview names each segment's concepts with them (#297).
    */
   conceptNames: ReadonlyMap<string, string>
+  /**
+   * AutoTag's drafts still as it left them, waiting to be published or
+   * discarded (#299, D88), or `null` with none: 3. Tag's Tagged drafts.
+   */
+  taggedDrafts: TaggedDrafts | null
 }
 
 /**
@@ -84,6 +91,11 @@ export function autoTagStatus(
     rules: AutoTagRules
     /** What a run doesn't evaluate as it stands (#289); nothing, when absent. */
     drafts?: ConceptDrafts
+    /**
+     * The current draft revision of each document the drafts record names
+     * (#299): which drafts are still as AutoTag left them. None, when absent.
+     */
+    draftRevisions?: DraftRevisions
   },
 ): AutoTagStatus {
   const candidates = input.concepts.filter((c) => isCandidateConcept(c, input.rules))
@@ -113,6 +125,7 @@ export function autoTagStatus(
     drafts: input.drafts ?? NO_DRAFTS,
     // A concept with no label reads "Untitled", as Studio titles such a document.
     conceptNames: new Map(input.concepts.map((c) => [c.id, c.prefLabel || 'Untitled'])),
+    taggedDrafts: taggedDrafts(input.schemeRecord?.drafted, input.draftRevisions ?? new Map()),
   }
 }
 

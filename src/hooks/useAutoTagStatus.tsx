@@ -6,7 +6,7 @@ import {CONCEPTS_PERSPECTIVE, releaseOf, type ConceptDrafts} from '../core/autoT
 import {mergeRules} from '../core/autoTag/config'
 import {schemeFields, type SchemaTypeLike} from '../core/autoTag/fields'
 import {awaitsEmbeddingsSetup, type EmbeddingsSettings} from '../core/autoTag/readiness'
-import type {SchemeRecord} from '../core/autoTag/records'
+import {recordedDrafts, type SchemeRecord} from '../core/autoTag/records'
 import type {ReleaseState} from '../core/autoTag/staged'
 import type {RunConcept} from '../core/autoTag/run'
 import {DEFAULT_SELECTION_RULES} from '../core/autoTag/selection'
@@ -26,6 +26,8 @@ type Reads = {
   release: ReleaseState | null
   /** What a run doesn't evaluate as it stands (#289). */
   drafts: ConceptDrafts
+  /** Each recorded draft's revision now (#299): which are still as AutoTag left them. */
+  draftRevisions: ReadonlyMap<string, string>
 }
 
 /**
@@ -85,6 +87,7 @@ export function useAutoTagStatus({
   const countDocuments = port.useCountDocuments()
   const readRecords = port.useReadRecords()
   const readRelease = port.useReadRelease()
+  const readDraftRevisions = port.useReadDraftRevisions()
 
   // A run of this scheme that searched, or staging, changes what the panel
   // shows. A free rebuild doesn't: it runs on every selection change, and
@@ -132,14 +135,35 @@ export function useAutoTagStatus({
       readRecords({schemes: [scheme]}).then(async (records) => {
         const schemeRecord = records.schemes.find((r) => r.scheme === scheme) ?? null
         const staged = schemeRecord?.staged
-        return {schemeRecord, release: staged ? await readRelease(staged.release) : null}
+        // The drafts AutoTag made, as they stand now (#299): which still wait for Publish or Discard.
+        const drafted = recordedDrafts(schemeRecord).map((entry) => entry.document)
+        const [release, draftRevisions] = await Promise.all([
+          staged ? readRelease(staged.release) : null,
+          drafted.length > 0 ? readDraftRevisions(drafted) : new Map<string, string>(),
+        ])
+        return {schemeRecord, release, draftRevisions}
       }),
       readConceptDrafts({scheme, release: releaseOf(perspective)}),
     ]).then(
-      ([{settings, coverage}, concepts, counts, {schemeRecord, release}, drafts]) => {
+      ([
+        {settings, coverage},
+        concepts,
+        counts,
+        {schemeRecord, release, draftRevisions},
+        drafts,
+      ]) => {
         if (cancelled) return
         setError(null)
-        setReads({settings, coverage, concepts, counts, schemeRecord, release, drafts})
+        setReads({
+          settings,
+          coverage,
+          concepts,
+          counts,
+          schemeRecord,
+          release,
+          drafts,
+          draftRevisions,
+        })
       },
       (reason: unknown) => {
         if (!cancelled) setError(reason)
@@ -161,6 +185,7 @@ export function useAutoTagStatus({
     countDocuments,
     readRecords,
     readRelease,
+    readDraftRevisions,
     readConceptDrafts,
     recheckSettings,
     readTypeCoverage,
@@ -181,17 +206,20 @@ export function useAutoTagStatus({
       release: reads.release,
       rules: mergeRules(projectRules, reads.schemeRecord?.rules),
       drafts: reads.drafts,
+      draftRevisions: reads.draftRevisions,
     })
   }, [autoTag, fields, reads])
 
   // Settings changed outside Studio show when the user comes back to the tab (#291), but only
-  // while they're what stops a run: otherwise focus costs nothing.
+  // while they're what stops a run: otherwise focus costs nothing. So do drafts published or
+  // discarded elsewhere, while AutoTag's wait (#299).
   const awaitingSetup = status !== null && awaitsEmbeddingsSetup(status.readiness)
+  const draftsWait = status?.taggedDrafts != null
   useEffect(() => {
-    if (!awaitingSetup) return undefined
+    if (!awaitingSetup && !draftsWait) return undefined
     window.addEventListener('focus', refresh)
     return () => window.removeEventListener('focus', refresh)
-  }, [awaitingSetup, refresh])
+  }, [awaitingSetup, draftsWait, refresh])
 
   return {loading, status, error, refresh}
 }

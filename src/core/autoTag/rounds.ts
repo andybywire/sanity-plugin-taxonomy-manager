@@ -23,7 +23,13 @@
  * Pure.
  */
 
-import {publishSteps, undoSteps, type DraftedDocument, type DraftRevisions} from './drafted'
+import {
+  publishSteps,
+  undoSteps,
+  type DraftedDocument,
+  type DraftedRecord,
+  type DraftRevisions,
+} from './drafted'
 import type {DocumentChange} from './stage'
 
 /** The most documents a round stages: a release's cap on versions, used for drafts too. */
@@ -99,4 +105,46 @@ export function stillDrafted(
       .map((step) => step.document),
   )
   return entries.filter((entry) => reachable.has(entry.document))
+}
+
+/** What 3. Tag's Tagged drafts shows (#299, D88). */
+export type TaggedDrafts = {
+  /** The drafts still as AutoTag left them, which Discard can reach, in the order staged. */
+  documents: string[]
+  /** The drafts AutoTag made, unpublished and untouched: what Publish publishes. */
+  publishable: number
+  /** The documents eligible when the batch was staged, or `null` in a record from before. */
+  eligible: number | null
+}
+
+/**
+ * #### Tagged Drafts
+ * The drafts a record holds as AutoTag left them, `null` when there are none:
+ * a draft edited since is its editor's, and drops out. A draft that was there
+ * before AutoTag is listed, since Discard puts it back, but Publish leaves it
+ * to its editor (D55), so `publishable` can count fewer.
+ */
+export function taggedDrafts(
+  record: DraftedRecord | null | undefined,
+  revisions: DraftRevisions,
+): TaggedDrafts | null {
+  const entries = record?.documents ?? []
+  const listed = stillDrafted(entries, revisions)
+  if (listed.length === 0) return null
+  return {
+    documents: listed.map((entry) => entry.document),
+    publishable: draftsWaiting(entries, revisions).length,
+    eligible: record?.eligible ?? null,
+  }
+}
+
+/**
+ * #### Tagged Drafts Line
+ * Beneath the Tagged drafts heading (Andy, D85): "2 of 78 eligible documents",
+ * or "2 drafts" in a record from before the eligible count.
+ */
+export function taggedDraftsLine(drafts: TaggedDrafts): string {
+  const n = drafts.documents.length
+  if (drafts.eligible === null) return `${n} ${n === 1 ? 'draft' : 'drafts'}`
+  return `${n} of ${drafts.eligible} eligible ${drafts.eligible === 1 ? 'document' : 'documents'}`
 }

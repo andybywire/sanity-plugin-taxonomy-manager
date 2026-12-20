@@ -128,6 +128,46 @@ export function PreviewToggle({
   )
 }
 
+/**
+ * #### Use Open Document
+ * The document open in the pane to the right, by published id, and how to open
+ * one there, as the concept usage view does (#297, #299).
+ */
+export function useOpenDocument(): {
+  active: string | undefined
+  open: (document: string, type: string) => void
+} {
+  const {routerPanesState, groupIndex, handleEditReference} = usePaneRouter()
+  const open = useCallback(
+    (document: string, type: string) => {
+      const {parentRefPath} = routerPanesState[groupIndex + 1]?.[0]?.params ?? {}
+      handleEditReference({
+        id: document,
+        type,
+        parentRefPath: parentRefPath ? stringToPath(parentRefPath) : [``],
+        template: {id: document},
+      })
+    },
+    [routerPanesState, groupIndex, handleEditReference],
+  )
+  return {active: activeConceptId(routerPanesState, groupIndex), open}
+}
+
+/**
+ * #### Use Row Fill
+ * Studio's selected fill for the row of the document open to the right, and
+ * its paired foreground for the row's own text and icon, which `Text` draws
+ * from these variables (#297).
+ */
+export function useRowFill(active: boolean): CSSProperties {
+  const selected = useSelectedStyle(active)
+  const fg = selected.label.color
+  return {
+    ...selected.button,
+    ...(fg ? {'--card-fg-color': fg, '--card-muted-fg-color': fg, '--card-icon-color': fg} : {}),
+  } as CSSProperties
+}
+
 /** How Studio marks each of its panes. */
 const PANE = '[data-ui="Pane"]'
 
@@ -209,21 +249,10 @@ export function StagingPreview({
   )
   const untaggedLabel = useId()
   const schemaType = useSchema().get(summary.documentType) as SchemaType | undefined
-  const {routerPanesState, groupIndex, handleEditReference} = usePaneRouter()
-  const active = activeConceptId(routerPanesState, groupIndex)
-
-  // Opens a document in the pane to the right, as the concept usage view does.
+  const {active, open} = useOpenDocument()
   const openDocument = useCallback(
-    (document: string) => {
-      const {parentRefPath} = routerPanesState[groupIndex + 1]?.[0]?.params ?? {}
-      handleEditReference({
-        id: document,
-        type: summary.documentType,
-        parentRefPath: parentRefPath ? stringToPath(parentRefPath) : [``],
-        template: {id: document},
-      })
-    },
-    [routerPanesState, groupIndex, handleEditReference, summary.documentType],
+    (document: string) => open(document, summary.documentType),
+    [open, summary.documentType],
   )
 
   const rowsOf = (rows: readonly DocumentRow[]) =>
@@ -300,7 +329,7 @@ function PreviewRow({
   onOpen: (document: string) => void
 }) {
   const descriptionId = useId()
-  const selected = useSelectedStyle(active)
+  const fill = useRowFill(active)
   const parts = rowParts(row, names)
   const conceptsOf = new Map(parts.map(({part, concepts}) => [part, concepts]))
   const description =
@@ -313,13 +342,6 @@ function PreviewRow({
           )
           .join(' ')
   const focus = useKeyboardFocus()
-  // The selected fill, and its paired foreground for the row's own text and icon, which
-  // `Text` draws from these variables.
-  const fg = selected.label.color
-  const fill = {
-    ...selected.button,
-    ...(fg ? {'--card-fg-color': fg, '--card-muted-fg-color': fg, '--card-icon-color': fg} : {}),
-  } as CSSProperties
   const document = {_id: row.document, _type: type}
 
   return (

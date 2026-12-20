@@ -947,7 +947,10 @@ export function SchemeRunProvider({
           if (drafted.length > 0 || kept.length < recorded.length) {
             try {
               const merged = mergeDrafted(kept, draftedEntries(drafted))
-              await writeRecords(draftedWrite(scheme, merged, new Date().toISOString()))
+              // With how many were eligible, for Tagged drafts' line (#299, D88).
+              await writeRecords(
+                draftedWrite(scheme, merged, new Date().toISOString(), changes.length + leftOut),
+              )
             } catch (error) {
               recordError = error
             }
@@ -1050,7 +1053,8 @@ export function SchemeRunProvider({
       }
       try {
         const records = await readRecords({schemes: [scheme]})
-        const entries = recordedDrafts(records.schemes.find((r) => r.scheme === scheme) ?? null)
+        const record = records.schemes.find((r) => r.scheme === scheme) ?? null
+        const entries = recordedDrafts(record)
         const revisions = await readDraftRevisions(entries.map((e) => e.document))
         const steps: {document: string; outcome: string; actions?: StagingAction[]}[] =
           mode === 'undo' ? undoSteps(entries, revisions) : publishSteps(entries, revisions)
@@ -1069,6 +1073,7 @@ export function SchemeRunProvider({
             scheme,
             entries.filter((e) => keep.has(e.document)),
             new Date().toISOString(),
+            record?.drafted?.eligible,
           ),
         )
         const settled: DraftsSettled = {mode, done: sent.done, failed: sent.failed, left, gone}

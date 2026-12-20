@@ -791,6 +791,137 @@ describe('3. Tag: the Staging Preview', () => {
     })
   })
 
+  // #299, D88: AutoTag's drafts waiting to be published or discarded.
+  describe('Tagged drafts', () => {
+    const DRAFTS = {releaseSupport: {features: [], releasesEnabled: true}}
+    const FIVE = ['d1', 'd2', 'd3', 'd4', 'd5']
+    const docs = [...ARTICLES, dated('d5', 'article', 5)]
+    /** Five drafts AutoTag made, untouched, of twelve eligible. */
+    const waiting = () => {
+      const config = scored(docs)
+      const [scheme] = config.records?.schemes ?? []
+      const documents = FIVE.map((document) => ({
+        _key: document,
+        document,
+        hadDraft: false,
+        rev: `t-${document}`,
+        before: [{_key: 'themes', field: 'themes', value: 'null'}],
+      }))
+      return {
+        ...config,
+        ...DRAFTS,
+        records: {
+          ...config.records,
+          schemes: [{...scheme, drafted: {at: 't', documents, eligible: 12}}],
+        },
+        draftRevisions: Object.fromEntries(FIVE.map((d) => [d, `t-${d}`])),
+      }
+    }
+    const drafts = () => within(screen.getByTestId('tagged-drafts'))
+    const rows = () =>
+      within(drafts().getByRole('list', {name: 'Tagged drafts'})).getAllByRole('button')
+
+    it('lists them while they wait, with how many of the eligible, four rows and then the rest', async () => {
+      renderPanel(createFakeDataPort(waiting()), {article: SCHEMA.article})
+      expect(await screen.findByRole('heading', {name: 'Tagged drafts'})).toBeInTheDocument()
+      expect(drafts().getByText('5 of 12 eligible documents')).toBeInTheDocument()
+      expect(rows().map((row) => row.textContent)).toEqual(
+        ['d1', 'd2', 'd3', 'd4'].map((d) => expect.stringMatching(new RegExp(`^Title ${d}`))),
+      )
+      fireEvent.click(drafts().getByRole('button', {name: 'Show all 5 items'}))
+      expect(rows()).toHaveLength(5)
+      fireEvent.click(drafts().getByRole('button', {name: 'Show fewer items'}))
+      expect(rows()).toHaveLength(4)
+    })
+
+    it('opens a draft in the pane to the right', async () => {
+      renderPanel(createFakeDataPort(waiting()), {article: SCHEMA.article})
+      await screen.findByRole('heading', {name: 'Tagged drafts'})
+      fireEvent.click(rows()[1])
+      expect(mocks.handleEditReference).toHaveBeenCalledWith(
+        expect.objectContaining({id: 'd2', type: 'article'}),
+      )
+    })
+
+    it('turns the rows and Filter and sort off, Discard and Publish in the button’s place', async () => {
+      renderPanel(createFakeDataPort(waiting()), {article: SCHEMA.article})
+      await screen.findByRole('heading', {name: 'Tagged drafts'})
+      expect(checkbox('Article').disabled).toBe(true)
+      expect(screen.getByRole('combobox', {name: 'Sort order'})).toBeDisabled()
+      expect(screen.getByRole('combobox', {name: 'Batch size'})).toBeDisabled()
+      expect(screen.getByRole('checkbox', {name: 'Untagged documents only'})).toBeDisabled()
+      expect(screen.queryByRole('button', {name: /^Create \d+ draft/})).toBeNull()
+      expect(screen.getByRole('button', {name: 'Publish 5 documents'})).toBeEnabled()
+      expect(screen.getByRole('button', {name: 'Discard draft documents'})).toBeEnabled()
+    })
+
+    it('publishes them once confirmed, then lists none, and staging is back', async () => {
+      const fake = createFakeDataPort(waiting())
+      renderPanel(fake, {article: SCHEMA.article})
+      fireEvent.click(await screen.findByRole('button', {name: 'Publish 5 documents'}))
+      const dialog = within(await screen.findByRole('dialog'))
+      expect(dialog.getByText('Publish 5 documents?')).toBeInTheDocument()
+      expect(fake.draftActionsSent).toEqual([])
+      fireEvent.click(dialog.getByRole('button', {name: 'Publish 5 documents'}))
+
+      await waitFor(() => expect(fake.draftActionsSent.map((r) => r.document)).toEqual(FIVE))
+      await waitFor(() => expect(screen.queryByTestId('tagged-drafts')).toBeNull())
+      expect(await screen.findByRole('button', {name: /^Create \d+ draft/})).toBeInTheDocument()
+    })
+
+    // Publishing changed the documents a plan read: the panel plans again, for free.
+    it('plans again once they’re published', async () => {
+      const fake = createFakeDataPort(waiting())
+      renderPanel(fake, {article: SCHEMA.article})
+      fireEvent.click(await screen.findByRole('button', {name: 'Publish 5 documents'}))
+      const reads = fake.runDocumentsReads
+      fireEvent.click(
+        within(await screen.findByRole('dialog')).getByRole('button', {
+          name: 'Publish 5 documents',
+        }),
+      )
+      await waitFor(() => expect(fake.runDocumentsReads).toBe(reads + 1))
+    })
+
+    it('discards them once confirmed, and does nothing on Cancel', async () => {
+      const fake = createFakeDataPort(waiting())
+      renderPanel(fake, {article: SCHEMA.article})
+      fireEvent.click(await screen.findByRole('button', {name: 'Discard draft documents'}))
+      fireEvent.click(
+        within(await screen.findByRole('dialog')).getByRole('button', {name: 'Cancel'}),
+      )
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(fake.draftActionsSent).toEqual([])
+
+      fireEvent.click(screen.getByRole('button', {name: 'Discard draft documents'}))
+      const dialog = within(await screen.findByRole('dialog'))
+      expect(dialog.getByText('Discard draft documents?')).toBeInTheDocument()
+      fireEvent.click(dialog.getByRole('button', {name: 'Discard draft documents'}))
+      await waitFor(() =>
+        expect(fake.draftActionsSent.flatMap((r) => r.actions.map((a) => a.actionType))).toEqual(
+          FIVE.map(() => 'sanity.action.document.discard'),
+        ),
+      )
+      await waitFor(() => expect(screen.queryByTestId('tagged-drafts')).toBeNull())
+    })
+
+    it('lists the drafts a batch writes, with how many were eligible', async () => {
+      renderPanel(createFakeDataPort({...scored(ARTICLES), ...DRAFTS}), {article: SCHEMA.article})
+      await waitFor(() =>
+        expect(screen.getByRole('button', {name: 'Create 4 draft documents'})).toBeEnabled(),
+      )
+      fireEvent.click(screen.getByRole('button', {name: 'Create 4 draft documents'}))
+      expect(await screen.findByText('4 of 4 eligible documents')).toBeInTheDocument()
+      expect(rows()).toHaveLength(4)
+    })
+
+    it('has nothing axe finds wrong', async () => {
+      renderPanel(createFakeDataPort(waiting()), {article: SCHEMA.article})
+      await screen.findByRole('heading', {name: 'Tagged drafts'})
+      expect(await axeViolations(screen.getByTestId('stage-controls'))).toEqual([])
+    })
+  })
+
   it('has nothing axe finds wrong, open', async () => {
     renderPanel(createFakeDataPort(scored(ARTICLES)), {article: SCHEMA.article})
     fireEvent.click(await screen.findByRole('button', {name: 'Preview Article, Themes'}))
