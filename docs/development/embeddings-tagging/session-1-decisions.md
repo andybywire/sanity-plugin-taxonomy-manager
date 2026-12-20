@@ -94,6 +94,7 @@ own section has been updated to match.*
 | D80. Posts and pages in the corpus (2026-12-19) | **A `post` with three fields AutoTag tags and a `page` with AutoTag off, in `autotag`'s workspace**; **five posts and three pages, to the corpus's rules**; **the projection names them before they're imported**; **imported with `--missing`, never `--replace`** |
 | D81. Changes after a run, and the chart's axes (2026-12-19) | **A finished run leaves nothing changed**: 1. Match's tiles and 3. Tag's rows no longer read its plan's changes as still to come; **the tags-per-document chart's axes titled "Documents" and "Tags after staging"** |
 | D82. The panel, piece C2: the Staging Preview (2026-12-20) | **Inline under the field's bar, opened by a smaller Preview button that becomes a close icon in place, the summary below**; **one at a time**; **changed documents only, newest created first, in a field five rows tall**; **titles from Studio's preview store, dates from the run's query: `RunDocument.createdAt` and `updatedAt`**, refining D76; **concept names from the status**; **the open row's fill on its title alone** |
+| D83. Andy's review of C2 (2026-12-20) | **The close icon hugs its icon at the right edge, the bar still**; **documents left with no tags listed after those that change, under a label, in the same scrolling field, never staged**; **a row's concepts shown on keyboard focus, never on hover**; **the Preview button's tooltip, Andy's wording** |
 
 ## Where things stand
 
@@ -4297,6 +4298,53 @@ seen to fail with their behavior broken: the order, the current row, the descrip
 time and closing, and off with nothing to change. The Studio typechecks and builds. **Not checked:** how it looks,
 the button's size, the rows' height and the scrolling above all; and a keyboard and VoiceOver
 pass: Andy's.
+
+### D83. Andy's review of C2 (2026-12-20)
+
+**Andy, eyeballing D82 on `autotag`:** "Overall this looks great", with four notes.
+
+**Decided (Andy, 2026-12-20):**
+
+1. **The close icon hugs its icon,** against the right edge: at the Preview button's full width
+   it looked odd. **The bar stays still** (asked, as recommended): the button's slot keeps the
+   Preview button's width, so the bar and its ticks don't move as the Preview opens and closes.
+2. **Documents left with no tags are listed too,** reversing D82's "changed only": a user may
+   want to see what content gets no tags, to find out why. **After the documents that change,
+   under a label, in the same scrolling field** (asked; Andy added "the same scrolling window, not
+   a separate pane"). Listed, never staged. A document that loses its last tag changes, so it's
+   with the first group.
+3. **A tooltip on a row's keyboard focus naming its concepts,** never on hover: an accessibility
+   addition for sighted keyboard users, who couldn't see the names segments give on hover.
+4. **A tooltip on the Preview button,** Andy's wording, in `notices-and-alerts.md`.
+
+**Built (#297):**
+
+- **`previewRows`** answers two groups, `changed` and `untagged`, each in the order asked for;
+  the scale covers both.
+- **`PreviewToggle`:** one `@sanity/ui` Button, its text "Preview" closed and `CloseIcon` open, so
+  focus stays on it; it sits at the end of a grid cell that a hidden copy of the label holds at the
+  Preview button's width. The tooltip is off while open, and the button's own hidden description
+  carries its text while closed, as `HelpTip`'s does.
+- **`StagingPreview`:** two lists, "Documents that change" and one labeled by "Left with no
+  tags", and the region renamed "{type}, {field}: staging preview". "No documents change with
+  these settings." shows whenever the first list is empty. The button is off only when no document
+  changes or is left with no tags.
+- **A row's concepts on keyboard focus:** a `@sanity/ui` Popover above the row's title, open on a
+  focus that no pointer press began, closed on blur or Escape, its content drawn only while open
+  and hidden from screen readers, which hear the row's description. A row with no tags: "No
+  tags."
+
+**Found:**
+
+- **`@sanity/ui`'s Popover hides itself in jsdom:** with no layout, its reference reads as off
+  screen. Its content is drawn only while open, so the tests read it by presence.
+
+**Checked:** the gate, 106 files and 1,543 tests: the two groups and their order; and in the DOM,
+the close face holding its icon alone, the button's description, the untagged rows after the rest
+in the one field, described "No tags.", and a row's concepts on keyboard focus but not on hover
+or a pointer press, dismissed by Escape. Each was seen to fail with its behavior broken. The Studio
+builds. **Not checked:** how it looks, the close icon's place and the popover above all; and a
+keyboard and VoiceOver pass: Andy's.
 
 ## 4. A short plan of pieces after the first
 
