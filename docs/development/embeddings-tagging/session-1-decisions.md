@@ -95,6 +95,7 @@ own section has been updated to match.*
 | D81. Changes after a run, and the chart's axes (2026-12-19) | **A finished run leaves nothing changed**: 1. Match's tiles and 3. Tag's rows no longer read its plan's changes as still to come; **the tags-per-document chart's axes titled "Documents" and "Tags after staging"** |
 | D82. The panel, piece C2: the Staging Preview (2026-12-20) | **Inline under the field's bar, opened by a smaller Preview button that becomes a close icon in place, the summary below**; **one at a time**; **changed documents only, newest created first, in a field five rows tall**; **titles from Studio's preview store, dates from the run's query: `RunDocument.createdAt` and `updatedAt`**, refining D76; **concept names from the status**; **the open row's fill on its title alone** |
 | D83. Andy's review of C2 (2026-12-20) | **The close icon hugs its icon at the right edge, the bar still**; **documents left with no tags listed after those that change, under a label, in the same scrolling field, never staged**; **a row's concepts shown on keyboard focus, never on hover**; **the Preview button's tooltip, Andy's wording** |
+| D84. Andy's second review of C2 (2026-12-20) | **Escape closes the open Preview while the focus is in the panel's own pane, or nowhere**; **a row's concepts close first**; **focus inside the Preview returns to its button**; **"Documents left with no tags"** |
 
 ## Where things stand
 
@@ -4345,6 +4346,38 @@ in the one field, described "No tags.", and a row's concepts on keyboard focus b
 or a pointer press, dismissed by Escape. Each was seen to fail with its behavior broken. The Studio
 builds. **Not checked:** how it looks, the close icon's place and the popover above all; and a
 keyboard and VoiceOver pass: Andy's.
+
+### D84. Andy's second review of C2 (2026-12-20)
+
+**Andy, eyeballing D83:** "This is looking great", with two notes.
+
+**Decided (Andy, 2026-12-20):**
+
+1. **Escape closes the open Preview,** as its close button does, while another pane doesn't have
+   the focus.
+2. **The no-tags label reads "Documents left with no tags".**
+
+**Built (#297):**
+
+- **Where Escape counts:** while the keyboard's focus is in the panel's own pane, the one Studio
+  marks `data-ui="Pane"` around the Preview button, or nowhere. Not while it's in another pane,
+  nor in a dialog or menu, which Studio draws outside every pane and which close on Escape
+  themselves. Outside Studio's panes, as in tests, anywhere counts.
+- **An Escape already handled is left alone:** on a row showing its concepts (D83), the first
+  Escape hides them and marks itself handled, and the next closes the Preview.
+- **Focus inside the Preview goes back to its button,** since closing removes what had it; from
+  the button itself, the focus stays.
+- **`useEscapeToClose`,** in `StagingPreview`: a `keydown` listener on the document while a Preview
+  is open, which runs after React's own handlers, so a row's handled Escape reads as such. The
+  button takes an `id` to find its pane and to return the focus to.
+
+**Checked:** the gate, 106 files and 1,548 tests. In the DOM, drawn in a pane beside another:
+Escape from the button closes the Preview and keeps the focus there; with nothing focused it
+closes; from a row it closes the row's concepts first, then the Preview, the focus back on its
+button; from the other pane, nothing; with no Preview open, nothing. Three of those were seen to
+fail with their behavior broken: the pane check, the row's handled Escape, and the focus's return.
+The Studio builds. **Not checked:** Escape in a real Studio, with a document open to the right;
+Andy's.
 
 ## 4. A short plan of pieces after the first
 

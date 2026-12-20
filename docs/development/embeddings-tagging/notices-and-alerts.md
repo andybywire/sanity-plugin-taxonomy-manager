@@ -306,14 +306,15 @@ Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag
 - **The button** beside a chosen field's bar reads "Preview"; open, it's a close icon hugging its
   icon at the right edge. Its name says what it previews: "Preview Article, Themes", "Close
   preview of Article, Themes". It's off when no document changes or is left with no tags, except
-  while open, so it can always close.
+  while open, so it can always close. Escape closes the open Preview too, while the focus is in
+  the panel's own pane or nowhere (D84).
 - **The button's tooltip,** on "Preview" only, and its description for screen readers: Preview
   the tags recommended by this configuration for each document. No changes are made to document
   drafts until you create drafts in the next step below. *To revisit with C3:* where releases are
   supported, staging adds documents to a release, not drafts.
 - **The Preview** is a region named "{type}, {field}: staging preview", with two lists in one
-  scrolling field: "Documents that change", then, under a label, "Left with no tags", the
-  documents staging won't change that hold no tags. No heading: the row above names the type and
+  scrolling field: "Documents that change", then, under a label, "Documents left with no tags",
+  the documents staging won't change that hold no tags. No heading: the row above names the type and
   field, and the section has the legend.
 - **With nothing to change,** when the settings change while it's open or only documents with
   no tags are left: "No documents change with these settings."
@@ -325,7 +326,7 @@ Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag
 - **Each row's description,** for screen readers, every part with its count and concepts, in the
   bar's order: "Removed 1: Warfare. New strong 2: Oral history, Migration." A row left with no
   tags: "No tags."
-- **Purpose:** D82, D83: a field's documents as staging would change them, and those that get no
+- **Purpose:** D82 to D84: a field's documents as staging would change them, and those that get no
   tags, before anything is staged.
 - **Status:** In the panel (#297).
 
