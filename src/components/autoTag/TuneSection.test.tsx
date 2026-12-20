@@ -30,7 +30,7 @@ vi.mock('sanity', () => ({
 }))
 
 import {AutoTagPanel} from './AutoTagPanel'
-import {buckets} from './TagsPerDocumentChart'
+import {buckets, tickWidth} from './TagsPerDocumentChart'
 import {TUNE_HELP} from './TuneSection'
 
 const filter = withFilterOptions((props: unknown) => props, {
@@ -170,6 +170,10 @@ describe('2. Tune (#288)', () => {
     const chart = within(await screen.findByTestId('tags-per-document'))
     expect(chart.getByText('Documents')).toBeInTheDocument()
     expect(chart.getByText('Tags after staging')).toBeInTheDocument()
+  })
+
+  it('keeps the y-axis’s tick column 20px wide, wider only for a four-digit top tick', () => {
+    expect([tickWidth(5), tickWidth(30), tickWidth(500), tickWidth(1000)]).toEqual([20, 20, 20, 28])
   })
 
   // #295: the info icons were bare icons, out of reach of the keyboard and screen readers.

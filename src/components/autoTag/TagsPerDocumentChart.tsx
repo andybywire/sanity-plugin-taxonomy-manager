@@ -24,6 +24,13 @@ const SERIES: readonly {status: DocumentStatus; label: string; color: string | n
 const Y_AXIS_TITLE = 'Documents'
 const X_AXIS_TITLE = 'Tags after staging'
 
+/**
+ * The y-axis's tick column (Andy, 2026-12-19): 20px, which holds three digits and keeps the
+ * axis title beside its ticks, widening to 28px only for a four-digit top tick, which would
+ * otherwise run into the title.
+ */
+export const tickWidth = (top: number) => (top < 1000 ? 20 : 28)
+
 /** Short enough that the controls and the chart share a laptop screen (Andy, 2026-12-18). */
 const PLOT_HEIGHT = 120
 const COLUMN_WIDTH = 24
@@ -121,7 +128,9 @@ export function TagsPerDocumentChart({
           </Box>
         </Box>
         {/* The y-axis: its ticks, beside the plot. */}
-        <Box style={{position: 'relative', width: 28, height: PLOT_HEIGHT, marginTop: 23}}>
+        <Box
+          style={{position: 'relative', width: tickWidth(top), height: PLOT_HEIGHT, marginTop: 23}}
+        >
           {ticks.map((tick) => (
             <Box key={tick} style={{position: 'absolute', right: 0, bottom: px(tick) - 7}}>
               <Text size={0} muted align="right">
