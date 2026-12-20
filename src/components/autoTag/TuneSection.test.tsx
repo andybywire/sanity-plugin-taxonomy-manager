@@ -164,6 +164,14 @@ describe('2. Tune (#288)', () => {
     expect(counted).toBe(4)
   })
 
+  // Andy, 2026-12-19 (D81): the chart's axes were unlabeled.
+  it('labels the chart’s axes', async () => {
+    renderPanel(createFakeDataPort(config()))
+    const chart = within(await screen.findByTestId('tags-per-document'))
+    expect(chart.getByText('Documents')).toBeInTheDocument()
+    expect(chart.getByText('Tags after staging')).toBeInTheDocument()
+  })
+
   // #295: the info icons were bare icons, out of reach of the keyboard and screen readers.
   it('makes each info icon a button the keyboard reaches, described by its help', async () => {
     renderPanel(createFakeDataPort(config()))
