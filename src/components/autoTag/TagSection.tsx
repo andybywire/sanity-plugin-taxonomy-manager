@@ -220,8 +220,9 @@ function ChosenFieldBar({
       action={
         <PreviewToggle
           open={open}
-          // Off with nothing to preview; never while open, so it can always close.
-          disabled={!open && summary.changed === 0}
+          // Off with nothing to list, no document changing or left with no tags; never while
+          // open, so it can always close.
+          disabled={!open && summary.changed + summary.empty === 0}
           label={label}
           controls={id}
           onToggle={() => previews.toggle(key)}

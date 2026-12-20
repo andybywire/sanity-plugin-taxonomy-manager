@@ -4,6 +4,7 @@ import type {DocumentRow, Part} from './overview'
 import {
   PREVIEW_ORDERS,
   UNKNOWN_CONCEPT,
+  type PreviewOrder,
   previewRows,
   previewScale,
   rowCounts,
@@ -40,17 +41,20 @@ const ROWS = [
 ]
 
 describe('previewRows', () => {
-  it('keeps only the documents staging would give or take tags from', () => {
-    expect(previewRows(ROWS).map((r) => r.document)).not.toContain('a')
+  const changed = (rows: readonly DocumentRow[], order?: PreviewOrder) =>
+    previewRows(rows, order).changed.map((r) => r.document)
+
+  it('lists the documents staging would give or take tags from, apart from the rest', () => {
+    expect(changed(ROWS)).not.toContain('a')
   })
 
   it('puts the newest created first by default, as staging batches them (D76)', () => {
-    expect(previewRows(ROWS).map((r) => r.document)).toEqual(['c', 'd', 'b'])
+    expect(changed(ROWS)).toEqual(['c', 'd', 'b'])
   })
 
   it('orders by the most recently updated, or the oldest created, when asked', () => {
-    expect(previewRows(ROWS, 'updated').map((r) => r.document)).toEqual(['d', 'b', 'c'])
-    expect(previewRows(ROWS, 'oldest').map((r) => r.document)).toEqual(['b', 'd', 'c'])
+    expect(changed(ROWS, 'updated')).toEqual(['d', 'b', 'c'])
+    expect(changed(ROWS, 'oldest')).toEqual(['b', 'd', 'c'])
   })
 
   it('breaks a tie by id, and puts a document read without its dates last, in every order', () => {
@@ -59,9 +63,22 @@ describe('previewRows', () => {
       row('undated', {strong: ['x']}),
       row('p', {strong: ['x']}, {createdAt: '2026-12-02T00:00:00Z'}),
     ]
-    for (const order of PREVIEW_ORDERS) {
-      expect(previewRows(tied, order).map((r) => r.document)).toEqual(['p', 'q', 'undated'])
-    }
+    for (const order of PREVIEW_ORDERS) expect(changed(tied, order)).toEqual(['p', 'q', 'undated'])
+  })
+
+  // Andy's review (D83): to see what content gets no tags, and find out why.
+  it('lists the documents left with no tags that staging won’t change, after, in the same order', () => {
+    const rows = [
+      ...ROWS,
+      row('e', {}, {createdAt: '2026-12-01T00:00:00Z'}),
+      row('f', {}, {createdAt: '2026-12-05T00:00:00Z'}),
+    ]
+    expect(previewRows(rows).untagged.map((r) => r.document)).toEqual(['f', 'e'])
+    expect(previewRows(rows, 'oldest').untagged.map((r) => r.document)).toEqual(['e', 'f'])
+    // A document that loses its last tag changes: it's staged, so it's listed with those.
+    const emptied = row('g', {removed: ['y']}, {createdAt: '2026-12-06T00:00:00Z'})
+    expect(previewRows([emptied]).changed.map((r) => r.document)).toEqual(['g'])
+    expect(previewRows([emptied]).untagged).toEqual([])
   })
 
   it('leaves the rows it was given in the order the run read them', () => {

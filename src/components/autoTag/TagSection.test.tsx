@@ -356,6 +356,10 @@ describe('3. Tag: a field’s bar', () => {
   })
 })
 
+/** The Preview button's tooltip (Andy's review, D83), as `notices-and-alerts.md` has it. */
+const PREVIEW_HELP =
+  'Preview the tags recommended by this configuration for each document. No changes are made to document drafts until you create drafts in the next step below.'
+
 /**
  * The Staging Preview (#297, D82): Article and Post, every document scored and dated, none
  * tagged yet, so under D46's defaults (min 1, All matches) every document gains a tag.
@@ -399,7 +403,8 @@ describe('3. Tag: the Staging Preview', () => {
     dated('p2', 'post', 6, [themes(), {field: 'subject', existing: [], limit: 1}]),
   ]
   const raw = (c: number, d: number) => 5.4 + ((c * 7 + d * 3) % 11) * 0.3
-  const scored = (docs: RunDocument[]) =>
+  /** Every document scored; those named in `low` below every concept's good threshold. */
+  const scored = (docs: RunDocument[], low: readonly string[] = []) =>
     config({
       embeddingsSettings: {
         enabled: true,
@@ -423,7 +428,7 @@ describe('3. Tag: the Staging Preview', () => {
             scoredAt: 't0',
             scores: docs.map((d, di) => ({
               doc: d.id,
-              raw: raw(ci, di),
+              raw: low.includes(d.id) ? 5.05 : raw(ci, di),
               docFingerprint: d.fingerprint,
               kept: true,
             })),
@@ -433,7 +438,10 @@ describe('3. Tag: the Staging Preview', () => {
       },
     })
   const preview = (name: string) => screen.queryByRole('region', {name})
-  const ARTICLE_PREVIEW = 'Article, Themes: documents that change'
+  const ARTICLE_PREVIEW = 'Article, Themes: staging preview'
+  /** The Preview's list of documents that change, or of those left with no tags. */
+  const list = (name: string) =>
+    within(preview(ARTICLE_PREVIEW) as HTMLElement).getByRole('list', {name})
 
   beforeEach(() => {
     mocks.panes = []
@@ -446,9 +454,16 @@ describe('3. Tag: the Staging Preview', () => {
     expect(button).toHaveAttribute('aria-expanded', 'false')
     expect(preview(ARTICLE_PREVIEW)).toBeNull()
 
+    // Its tooltip, which screen readers hear as its description (Andy's review, D83).
+    expect(button).toHaveAccessibleDescription(PREVIEW_HELP)
+    expect(button).toHaveTextContent(/^Preview$/)
+
     fireEvent.click(button)
     const region = preview(ARTICLE_PREVIEW) as HTMLElement
     expect(region).toBeInTheDocument()
+    // Open, the button holds its icon alone, hugging it, and drops the Preview's help.
+    expect(button).toHaveTextContent(/^$/)
+    expect(button).not.toHaveAccessibleDescription()
     // The same button, so focus stays on it: now it closes, and says what it controls.
     expect(button).toHaveAccessibleName('Close preview of Article, Themes')
     expect(button).toHaveAttribute('aria-expanded', 'true')
@@ -465,7 +480,7 @@ describe('3. Tag: the Staging Preview', () => {
   it('lists the documents that change, newest created first, each opening in the pane to the right', async () => {
     renderPanel(createFakeDataPort(scored(ARTICLES)), {article: SCHEMA.article})
     fireEvent.click(await screen.findByRole('button', {name: 'Preview Article, Themes'}))
-    const rows = within(preview(ARTICLE_PREVIEW) as HTMLElement).getAllByRole('button')
+    const rows = within(list('Documents that change')).getAllByRole('button')
     expect(rows.map((row) => row.textContent)).toEqual([
       expect.stringMatching(/^Title d2/),
       expect.stringMatching(/^Title d4/),
@@ -505,15 +520,15 @@ describe('3. Tag: the Staging Preview', () => {
     fireEvent.click(await screen.findByRole('button', {name: 'Preview Article, Themes'}))
     fireEvent.click(screen.getByRole('button', {name: 'Preview Post, Subject'}))
     expect(preview(ARTICLE_PREVIEW)).toBeNull()
-    expect(preview('Post, Subject: documents that change')).toBeInTheDocument()
-    expect(screen.getAllByRole('region', {name: /documents that change$/})).toHaveLength(1)
+    expect(preview('Post, Subject: staging preview')).toBeInTheDocument()
+    expect(screen.getAllByRole('region', {name: /staging preview$/})).toHaveLength(1)
 
     fireEvent.click(checkbox('Post: Subject'))
-    expect(preview('Post, Subject: documents that change')).toBeNull()
+    expect(preview('Post, Subject: staging preview')).toBeNull()
     // Choosing the field again doesn't bring it back.
     fireEvent.click(checkbox('Post: Subject'))
     expect(await screen.findByRole('button', {name: 'Preview Post, Subject'})).toBeInTheDocument()
-    expect(preview('Post, Subject: documents that change')).toBeNull()
+    expect(preview('Post, Subject: staging preview')).toBeNull()
   })
 
   it('is off for a field where no document changes', async () => {
@@ -525,6 +540,60 @@ describe('3. Tag: the Staging Preview', () => {
       expect(screen.getByRole('button', {name: 'Preview Article, Themes'})).toBeDisabled(),
     )
     expect(screen.getByText(/^0 of 4 documents change/)).toBeInTheDocument()
+  })
+
+  // Andy's review (D83): to see what content gets no tags, and find out why.
+  it('lists the documents left with no tags after those that change, in the same scrolling field', async () => {
+    const docs = [...ARTICLES, dated('d5', 'article', 7), dated('d6', 'article', 8)]
+    renderPanel(createFakeDataPort(scored(docs, ['d5', 'd6'])), {article: SCHEMA.article})
+    // Best and good matches: no minimum, so the two below every good threshold get nothing.
+    fireEvent.change(await screen.findByRole('combobox', {name: 'Matches to stage'}), {
+      target: {value: 'strong-and-good'},
+    })
+    fireEvent.click(screen.getByRole('button', {name: 'Preview Article, Themes'}))
+    const untagged = within(list('Left with no tags'))
+      .getAllByRole('button')
+      .map((row) => row.textContent)
+    expect(untagged.slice(0, 2)).toEqual([
+      expect.stringMatching(/^Title d6/),
+      expect.stringMatching(/^Title d5/),
+    ])
+    const changed = within(list('Documents that change'))
+      .queryAllByRole('button')
+      .map((row) => row.textContent ?? '')
+    expect(changed.some((title) => /^Title d[56]/.test(title))).toBe(false)
+    // Both lists in the one field, the documents that change first.
+    const region = preview(ARTICLE_PREVIEW) as HTMLElement
+    expect(within(region).getAllByRole('list')).toHaveLength(2)
+    const [row] = within(list('Left with no tags')).getAllByRole('button')
+    expect(row).toHaveAccessibleDescription('No tags.')
+  })
+
+  /**
+   * A focused row's concepts, drawn only while its popover is open. Read by their presence:
+   * jsdom has no layout, so the popover hides itself as if its row were off screen.
+   */
+  const tips = () => screen.queryAllByTestId('row-concepts')
+
+  it('shows a row’s concepts when the keyboard focuses it, never on hover or a click', async () => {
+    renderPanel(createFakeDataPort(scored(ARTICLES)), {article: SCHEMA.article})
+    fireEvent.click(await screen.findByRole('button', {name: 'Preview Article, Themes'}))
+    const [first, second] = within(list('Documents that change')).getAllByRole('button')
+    expect(tips()).toHaveLength(0)
+
+    fireEvent.mouseEnter(first)
+    expect(tips()).toHaveLength(0)
+
+    fireEvent.focus(first)
+    await waitFor(() => expect(tips()).toHaveLength(1))
+    expect(tips()[0]).toHaveTextContent(/^New (strong|good|next best): [ABCEF]/)
+    fireEvent.keyDown(first, {key: 'Escape'})
+    expect(tips()).toHaveLength(0)
+
+    fireEvent.blur(first)
+    fireEvent.pointerDown(second)
+    fireEvent.focus(second)
+    expect(tips()).toHaveLength(0)
   })
 
   it('has nothing axe finds wrong, open', async () => {

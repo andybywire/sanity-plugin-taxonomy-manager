@@ -4,11 +4,11 @@
  * staging would give or take tags from, each with its own bar, opened under
  * the field's bar.
  *
- * - **Only documents that change** (Andy, 2026-12-19). A document left with no
- *   tags that didn't change counts in the field's "with no tags", but isn't
- *   listed.
- * - **Newest created first,** staging's default batch order (D76). Filter and
- *   sort will choose the order once staging is built.
+ * - **The documents that change,** staging's, then **those left with no tags
+ *   that staging won't change** (Andy's review, D83): to see what content gets
+ *   no tags, and find out why. They're never staged.
+ * - **Newest created first,** staging's default batch order (D76), in both.
+ *   Filter and sort will choose the order once staging is built.
  * - **One scale for the Preview's rows:** the room left of 0 for the most any
  *   row removes, and 0 out to the field's cap.
  * - **Each segment names its concepts,** from the scheme's published concepts.
@@ -36,30 +36,52 @@ const ORDER_BY: Record<PreviewOrder, {date: 'createdAt' | 'updatedAt'; latestFir
   oldest: {date: 'createdAt', latestFirst: false},
 }
 
+/** A Preview's two groups of rows, each in the order asked for. */
+export type PreviewGroups = {
+  /** The documents staging would give or take tags from. */
+  changed: DocumentRow[]
+  /** The documents left with no tags that staging won't change: listed, never staged. */
+  untagged: DocumentRow[]
+}
+
+const isEmpty = (row: DocumentRow) => PARTS.every((part) => row.tags[part].length === 0)
+
 /**
  * #### Preview Rows
- * A field's rows as the Preview lists them: those that change, in the order
- * given. Dates compare as Sanity writes them, ISO 8601 in UTC, so as text. A
- * tie goes by id, and a document read without its date comes last, in every
- * order.
+ * A field's rows as the Preview lists them: those that change, then those left
+ * with no tags that don't, each in the order given. A document that loses its
+ * last tag changes, so it's with the first. Dates compare as Sanity writes
+ * them, ISO 8601 in UTC, so as text. A tie goes by id, and a document read
+ * without its date comes last, in every order.
  */
 export function previewRows(
   rows: readonly DocumentRow[],
   order: PreviewOrder = 'newest',
-): DocumentRow[] {
+): PreviewGroups {
+  return {
+    changed: ordered(
+      rows.filter((row) => row.changed),
+      order,
+    ),
+    untagged: ordered(
+      rows.filter((row) => !row.changed && isEmpty(row)),
+      order,
+    ),
+  }
+}
+
+function ordered(rows: DocumentRow[], order: PreviewOrder): DocumentRow[] {
   const {date, latestFirst} = ORDER_BY[order]
-  return rows
-    .filter((row) => row.changed)
-    .sort((a, b) => {
-      const x = a[date]
-      const y = b[date]
-      if (x !== y) {
-        if (x === undefined) return 1
-        if (y === undefined) return -1
-        return (x < y ? -1 : 1) * (latestFirst ? -1 : 1)
-      }
-      return a.document < b.document ? -1 : a.document > b.document ? 1 : 0
-    })
+  return rows.sort((a, b) => {
+    const x = a[date]
+    const y = b[date]
+    if (x !== y) {
+      if (x === undefined) return 1
+      if (y === undefined) return -1
+      return (x < y ? -1 : 1) * (latestFirst ? -1 : 1)
+    }
+    return a.document < b.document ? -1 : a.document > b.document ? 1 : 0
+  })
 }
 
 /** #### Row Counts: how many of a row's concepts fall in each part, for its bar. */
