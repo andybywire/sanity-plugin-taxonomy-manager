@@ -93,6 +93,7 @@ own section has been updated to match.*
 | D79. Andy's second review of C1 (2026-12-19) | **Ten tags to a full row, every bar to that scale**; **wider only to fit a field that needs more room**; **each bar a share of its own row, nested ones narrower**; **2. Tune's info icons a size smaller** |
 | D80. Posts and pages in the corpus (2026-12-19) | **A `post` with three fields AutoTag tags and a `page` with AutoTag off, in `autotag`'s workspace**; **five posts and three pages, to the corpus's rules**; **the projection names them before they're imported**; **imported with `--missing`, never `--replace`** |
 | D81. Changes after a run, and the chart's axes (2026-12-19) | **A finished run leaves nothing changed**: 1. Match's tiles and 3. Tag's rows no longer read its plan's changes as still to come; **the tags-per-document chart's axes titled "Documents" and "Tags after staging"** |
+| D82. The panel, piece C2: the Staging Preview (2026-12-20) | **Inline under the field's bar, opened by a smaller Preview button that becomes a close icon in place, the summary below**; **one at a time**; **changed documents only, newest created first, in a field five rows tall**; **titles from Studio's preview store, dates from the run's query: `RunDocument.createdAt` and `updatedAt`**, refining D76; **concept names from the status**; **the open row's fill on its title alone** |
 
 ## Where things stand
 
@@ -4191,6 +4192,111 @@ axes' muted ink, hidden from screen readers with the axes, as the table names it
 **Checked:** the gate, 105 files and 1,517 tests: a refresh that runs leaves the Documents tile
 "0 new or edited" with its check, and no warning on 3. Tag's row; the axes' titles. The Studio
 builds. **Not checked:** how the titles look, Andy's.
+
+### D82. The panel, piece C2: the Staging Preview (2026-12-20)
+
+**The fifth piece of the panel (D68):** a field's documents as staging would change them, each
+with its own bar, opened from 3. Tag. Figma draws it as a modal ("Staging Preview",
+`571:15474`), opened by the Preview button beside the bar in "Auto Tag — New Use, Happy Path 3"
+(`555:10797`); Andy moved it inline.
+
+**Decided (Andy, 2026-12-19):**
+
+1. **Inline, under the field's bar.** The Preview button sits to the right of the bar, smaller
+   than the panel's other buttons, and the bar narrows by it, keeping its proportions and behavior
+   otherwise.
+2. **Open, the button becomes a close icon in place,** and the Preview sits directly under the
+   bar, with the summary lines below it, so the close icon stays beside the bar. No header of its
+   own: the row above names the type and field, and the section has the legend.
+3. **One Preview at a time:** opening another closes the first.
+4. **A scrolling field, five rows tall,** not "Show more", its height to tune later. It's a
+   preview: less convenient than the drafts list is fine.
+5. **Changed documents only,** the ones staging would give or take tags from. No toggle.
+6. **Each row:** the document's title with its type's icon, from Studio's preview store, as
+   `ConceptUseRow` draws it; a click opens the document in the pane to the right, and the open row
+   is highlighted. Beside it, the document's bar on one scale shared by the Preview's rows. Hovering
+   a segment lists its concepts by name.
+7. **Titles from the preview store, dates from the run's query.** This refines D76, which put
+   titles in the query too: each type sets its own preview title, and not every type has a
+   `title`. Sorting must see every document, so `_createdAt` and `_updatedAt` join the query.
+8. **Newest created first,** C3's default batch order. C3's Filter and sort will drive it.
+9. **Accessibility:** rows reachable by keyboard, within the scrolling field too; each row's
+   numbers available to screen readers; axe on the open Preview.
+
+**Confirmed at the start (Andy, 2026-12-20, as recommended):**
+
+- **A document left with no tags that didn't change** counts in the field's "with no tags" but
+  isn't in the Preview.
+- **The button's size, measured from Figma:** 13px medium text (Text size 1), 6px padding all
+  round, a 1px border on the card's background, 62×29. That's `@sanity/ui`'s `fontSize={1}` and
+  `mode="ghost"`; the space scale has no 6px step, so `padding={2}`, 8px around text trimmed to
+  its cap height, which Figma's button doesn't trim. The panel's other buttons are
+  `fontSize={2} padding={3}`.
+
+**Proposed and built, as Andy approved (#297):**
+
+- **The seam change:** the run's documents query reads `_createdAt` and `_updatedAt`, and
+  `RunDocument` gains `createdAt` and `updatedAt`, optional, so a read without them, as in the
+  engine's fixtures, still stands; such a document sorts last. The query keeps `order(_id)`:
+  ordering is the core's. `RunOutcome.dates` carries them beside `types`, and `overviewOf` puts
+  them on each `DocumentRow`.
+- **`AutoTagStatus.conceptNames`:** every concept of the scheme by published id, its name as
+  published (D73), from the concepts the status already reads. One with no label is "Untitled",
+  as Studio titles such a document; a tag on a concept not among them, an existing tag from
+  outside the scheme or a concept never published, reads "(not in this scheme)".
+- **`core/autoTag/preview`, pure:** `previewRows`, the changed rows in one of D76's three orders
+  (newest created, recently updated, oldest created), a tie by id and an undated document last;
+  `previewScale`, room left of 0 for the most any row removes and 0 out to the field's cap, or
+  past it for a document keeping more under Keep existing tags; `rowCounts`; and `rowParts`,
+  each part's concepts by name.
+- **`FieldBar`'s drawing split** into `BarPieces` and `BarTicks`, which the Preview's rows reuse,
+  and two slots: the button beside the bar, and the open Preview between the bar and its summary.
+  A segment's tooltip wraps at 320px, for a long list of names.
+- **`PreviewToggle`:** one button for both faces, so focus stays on it, with `aria-expanded` and
+  `aria-controls`; both faces share one grid cell, so it keeps the label's width and the bar
+  beside it doesn't move as it toggles. Off when no document changes, except while open: settings
+  changed under an open Preview leave "No documents change with these settings." and a close
+  icon that still works. Unchecking a field closes its Preview; checking it again doesn't reopen
+  it.
+- **`StagingPreview`:** a region named "{type}, {field}: documents that change", a list of rows
+  in a bordered field. Each row's title is a bleed button opening the document with
+  `handleEditReference`, as the concept usage view does, and the open one, found with
+  `activeConceptId`, is marked `aria-current` and takes Studio's selected fill. **The fill stays on
+  the title:** 3. Tag's blues would vanish on Studio's blue, so the bar keeps the panel's surface.
+  The row's text takes the fill's foreground through `--card-fg-color` and its muted and icon
+  colors, which `Text` draws from. Each button is described by its row's changes, every part with
+  its count and concepts by name. The bar is hidden from screen readers. `ConceptUseRow`'s text
+  column may now shrink (`min-width: 0`), so a long title ends in an ellipsis in a narrow row, in
+  the concept usage view too.
+- **Sizes:** 22px a tag on every Preview's bars, Figma's 19px piece and 3px gap, so a field with a
+  max of 6 draws Figma's 160px; the title takes the rest. A row is 49px, `ConceptUseRow`'s 33px
+  icon box inside its button's 8px padding, so the field is 269px: five rows, their 4px gaps and
+  its own 4px padding. **Derived, not measured,** and to be tuned.
+
+**Found:**
+
+- **`pass.ts --check` matched the evidence on 0 of 73 articles,** where 73 of 73 was expected: it
+  planned 0 searches with nothing stale, but the stored scores themselves had moved. The panel's
+  refresh after D80's import was a full pass, 36 searches, and AutoTag's model check (D59) held a
+  change: 30 of 36 concepts' scores against their own documents moved, by a median of 0.053, and
+  Benin Bronzes against Museums went from 0.628 to 0.538. Re-enabling the projection re-embedded
+  the articles, whose branch hadn't changed, or Sanity's model changed in the same window; nothing
+  measured tells them apart. `--check` serves as a regression check again only once its evidence
+  is re-baselined from the stored scores, after a recalibration if Andy runs one (a full pass).
+  Noted in `best-practices-notes.md`.
+- **A preview store fake must be one object,** as Studio's is. `ConceptUseRow` subscribes in an
+  effect keyed on the store and the perspective stack, so a fake giving new ones each render, and
+  answering at once, re-subscribed every row on every render and hung the tests.
+
+**Checked:** the gate, 106 files and 1,540 tests: the dates through the query, the run and the
+overview; the Preview's rows, order and scale; the concept names; and in the DOM, the button
+opening and closing in place, the summary below the Preview, the rows newest first and opening
+their documents, the open row current, each row's description, one Preview at a time and closed
+by unchecking, off with nothing to change, and no axe violations open. Five of those tests were
+seen to fail with their behavior broken: the order, the current row, the description, one at a
+time and closing, and off with nothing to change. The Studio typechecks and builds. **Not checked:** how it looks,
+the button's size, the rows' height and the scrolling above all; and a keyboard and VoiceOver
+pass: Andy's.
 
 ## 4. A short plan of pieces after the first
 

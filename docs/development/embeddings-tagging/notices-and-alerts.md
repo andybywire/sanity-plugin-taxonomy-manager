@@ -63,6 +63,7 @@ The severities are first guesses, for Andy to settle.
 | Publishes on edit | Caution | Tooltip | In the panel, 3. Tag's status icon |
 | `no-definition`, `no-example`, `too-long` | Caution | Tooltip | Counted in the setup and Concepts tooltips |
 | Setup checklist | Notice | Tooltip | In the panel |
+| Staging Preview | Notice | Inline | In the panel |
 | Changes since last matching run | Notice | Inline | Replaced by Changed since the last refresh |
 | Changed since the last refresh | Caution | Tooltip | In the panel, 3. Tag's status icon |
 | First run's cost | Notice | Card | In the panel |
@@ -299,6 +300,23 @@ Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag
 - **The button's name** is the row and its level: "Article: can’t be tagged", "Article: warning",
   "Article: note", "Post Topics: can’t be tagged".
 - **Status:** In the panel (#295).
+
+### Staging Preview · Notice · Inline
+
+- **The button** beside a chosen field's bar reads "Preview"; open, it's a close icon. Its name
+  says what it previews: "Preview Article, Themes", "Close preview of Article, Themes". It's off
+  when no document changes, except while open, so it can always close.
+- **The Preview** is a region named "{type}, {field}: documents that change". No heading: the row
+  above names the type and field, and the section has the legend.
+- **With nothing left to change,** when the settings change while it's open: "No documents
+  change with these settings."
+- **A segment's tooltip** names its concepts: "New strong: Oral history, Migration". A concept the
+  scheme's published concepts don't include reads "(not in this scheme)"; one with no label,
+  "Untitled".
+- **Each row's description,** for screen readers, every part with its count and concepts, in the
+  bar's order: "Removed 1: Warfare. New strong 2: Oral history, Migration."
+- **Purpose:** D82: a field's documents as staging would change them, before anything is staged.
+- **Status:** In the panel (#297).
 
 ## A concept's text
 

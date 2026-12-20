@@ -83,6 +83,15 @@ AutoTag's results than any setting.
   - *Why:* AutoTag fingerprints what the index embeds of each document, so a new projection makes
     every document of the changed types look edited. Changing it for many types at once can cost
     a full pass: one search per concept.
+- **Expect a projection change to move scores, even for types it didn't change.**
+  - ***Measured* on `autotag` (D82):** re-enabling the projection to add posts and pages left the
+    articles' branch as it was, yet the refresh after it found 30 of 36 concepts' scores against
+    their own documents moved, by a median of 0.053, and the articles' scores with them (Benin
+    Bronzes against Museums, 0.628 to 0.538). Re-embedding the unchanged types, or a model change
+    on Sanity's side in the same window: nothing measured tells them apart.
+  - *What AutoTag does:* its model check (D59) holds the change and advises Recalibrate, a full
+    pass. Until then, matching runs on the old calibration against the new scores.
+  - *Fix:* recalibrate after a projection change once the panel advises it, at a full pass's cost.
 - **Open question:** AutoTag's own records (`skosConceptAutoTag`, `skosConceptSchemeAutoTag`)
   may be embedded whole by the fallback D19 saw on `autotag`, which `dev` doesn't show (D74).
   They never touch AutoTag's results, which are always filtered by type or id, but an unfiltered
