@@ -4,7 +4,12 @@ import {describe, expect, it, vi} from 'vitest'
 import type {AutoTagConfig} from '../../core/autoTag/config'
 import {withFilterOptions} from '../../core/autoTag/fieldOptions'
 import {conceptFingerprint} from '../../core/autoTag/fingerprint'
-import {emptyConceptRecord, emptySchemeRecord, withScores} from '../../core/autoTag/records'
+import {
+  emptyConceptRecord,
+  emptySchemeRecord,
+  fieldKey,
+  withScores,
+} from '../../core/autoTag/records'
 import type {RunConcept, RunDocument} from '../../core/autoTag/run'
 import type {ForwardScores} from '../../core/autoTag/search'
 import {DEFAULT_SELECTION_RULES} from '../../core/autoTag/selection'
@@ -180,6 +185,32 @@ describe('1. Match (#286)', () => {
     // Run and saved, the matches are up to date again.
     await waitFor(() => expect(refresh()).toBeDisabled())
   })
+
+  // Andy, 2026-12-19 (D81): a finished run held the plan it ran, and the panel read that plan's
+  // changes as still to come, so 3. Tag warned of new documents the refresh had just matched.
+  it('says nothing has changed once a refresh has run, in the tiles and in 3. Tag', async () => {
+    const lastRun = {
+      at: 't0',
+      spent: 3,
+      fields: [{_key: fieldKey('article', 'themes'), documentType: 'article', field: 'themes'}],
+    }
+    const scheme = {...records().schemes[0], lastRun}
+    const port = createFakeDataPort(
+      config({
+        runDocuments: [doc('d1'), doc('d2'), doc('d3')],
+        records: {...records(), schemes: [scheme]},
+      }),
+    )
+    renderPanel(port)
+    await waitFor(() => expect(tile('documents')).toHaveAttribute('data-icon', 'refresh'))
+    expect(screen.getByRole('button', {name: 'Article: warning'})).toBeInTheDocument()
+    await waitFor(() => expect(refresh()).toBeEnabled())
+    fireEvent.click(refresh())
+    await waitFor(() => expect(refresh()).toBeDisabled())
+    await waitFor(() => expect(tile('documents')).toHaveAttribute('data-icon', 'ok'))
+    expect(within(tile('documents')).getByText('0 new or edited')).toBeInTheDocument()
+    expect(screen.queryByRole('button', {name: 'Article: warning'})).toBeNull()
+  }, 15_000)
 
   // Andy, 2026-12-18: the card left and came back as the plan was remade, shifting the layout.
   it('holds the cost card in place, dimmed, while Recalibrate remakes the plan', async () => {

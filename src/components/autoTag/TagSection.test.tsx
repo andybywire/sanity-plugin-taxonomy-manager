@@ -189,37 +189,6 @@ describe('3. Tag', () => {
     ).toBeInTheDocument()
   })
 
-  // D46, D71: in place of the "Changes since last matching run" box.
-  it('warns, per type, of documents added since the last refresh', async () => {
-    const lastRun = {
-      at: 't',
-      spent: 1,
-      fields: [{_key: fieldKey('article', 'themes'), documentType: 'article', field: 'themes'}],
-    }
-    const documents: RunDocument[] = ['a1', 'a2'].map((id) => ({
-      id,
-      type: 'article',
-      fingerprint: `fp-${id}`,
-      chunks: [],
-      fields: [{field: 'themes', existing: [], limit: null}],
-    }))
-    renderPanel(
-      createFakeDataPort(
-        config({
-          runDocuments: documents,
-          records: {schemes: [{...CALIBRATED, lastRun}]},
-        }),
-      ),
-    )
-    await screen.findByText('3. Tag')
-    await waitFor(() =>
-      expect(status('Article: warning')).toHaveAccessibleDescription(
-        'Changed since the last refresh: 2 added since their matches were found. They can’t be tagged until the matches are refreshed.',
-      ),
-    )
-    expect(screen.queryByText('Changes since last matching run')).toBeNull()
-  })
-
   it('warns of every type embedded whole when there’s no projection', async () => {
     renderPanel(
       createFakeDataPort(
@@ -324,6 +293,32 @@ describe('3. Tag: a field’s bar', () => {
     await screen.findByTestId('bar-article-themes')
     fireEvent.click(checkbox('Article'))
     expect(screen.queryByTestId('bar-article-themes')).toBeNull()
+  })
+
+  // D46, D71: in place of the "Changes since last matching run" box, while a refresh waits.
+  it('warns, per type, of documents added since the last refresh', async () => {
+    const lastRun = {
+      at: 't',
+      spent: 5,
+      fields: [{_key: fieldKey('article', 'themes'), documentType: 'article', field: 'themes'}],
+    }
+    const records = scored.records ?? {}
+    const schemes = (records.schemes ?? []).map((scheme) => ({...scheme, lastRun}))
+    renderPanel(
+      createFakeDataPort({
+        ...scored,
+        runDocuments: [...DOCS, doc('d5'), doc('d6')],
+        documentCounts: {article: 6},
+        records: {...records, schemes},
+      }),
+      ARTICLE,
+    )
+    await waitFor(() =>
+      expect(status('Article: warning')).toHaveAccessibleDescription(
+        'Changed since the last refresh: 2 added since their matches were found. They can’t be tagged until the matches are refreshed.',
+      ),
+    )
+    expect(screen.queryByText('Changes since last matching run')).toBeNull()
   })
 
   it('has nothing axe finds wrong, bars and all', async () => {

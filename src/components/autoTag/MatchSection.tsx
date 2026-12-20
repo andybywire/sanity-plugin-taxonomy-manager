@@ -55,12 +55,11 @@ const ICONS: Record<TileIcon, {icon: ReactElement; color: string; label: string}
  * Only after the scheme's first run, which calibrated it.
  */
 export function MatchSection({panel}: {panel: Panel}) {
-  const {run, status, recalibrate, setRecalibrate} = panel
+  const {run, status, recalibrate, setRecalibrate, changes} = panel
   const {state, busy} = run
   const [confirming, setConfirming] = useState(false)
   const recalibrateId = useId()
 
-  const changes = 'plan' in state ? state.plan.changes : null
   const outcome = 'outcome' in state ? state.outcome : null
   const tiles = useMemo(
     () => (status ? matchTiles({status, changes, outcome}) : null),

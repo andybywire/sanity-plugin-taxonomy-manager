@@ -37,9 +37,26 @@ import {useSchemeRun, type SchemeRunState} from './useSchemeRun'
 /** How long the panel waits after a change before preparing (D33). */
 export const PREPARE_DEBOUNCE_MS = 400
 
-/** The plan's changes, while a state carries a plan. */
-function changesOf(state: SchemeRunState): RunChanges | null {
-  return 'plan' in state ? state.plan.changes : null
+/** Nothing changed: what a finished run leaves, since it matched what its plan found (D81). */
+const NO_CHANGES: RunChanges = Object.freeze({
+  concepts: {added: [], edited: []},
+  documents: {added: [], edited: []},
+})
+
+/**
+ * What's new or edited since the last run (D34), as 1. Match's tiles and 3. Tag's rows say it.
+ * A finished run holds the plan it ran, whose changes it has just matched: nothing is left
+ * changed (D81). Read as still to come, they warned of documents a refresh had just scored,
+ * until the panel planned again. A plan waiting, or one stopped partway, says what it found;
+ * while the next plan is made, the last one waiting holds its place (D72).
+ */
+function changesOf(
+  state: SchemeRunState,
+  pending: {plan: {changes: RunChanges}} | null,
+): RunChanges | null {
+  if (state.status === 'done') return NO_CHANGES
+  if ('plan' in state) return state.plan.changes
+  return pending?.plan.changes ?? null
 }
 
 /** An outcome to tune from, with the rules it selects under. */
@@ -249,8 +266,8 @@ export function useAutoTagPanel({
     error: status.error,
     run,
     groups: useMemo(() => (fields ? typeGroups(fields) : []), [fields]),
-    /** The plan's changes since the last run, while the run holds a plan. */
-    changes: changesOf(run.state),
+    /** What's new or edited since the last run: none once a run has finished (D81). */
+    changes: changesOf(run.state, pending),
     /** The fields to stage: every one that can be tagged, to start (D41). */
     selected,
     selectedCount: selected.length,
