@@ -101,6 +101,7 @@ own section has been updated to match.*
 | D87. Andy's second review of C3a (2026-12-20) | **Sort order and Batch size 20px apart**; **52px above the stage button**, both Figma's |
 | D88. The panel, piece C3b: the Tagged drafts list, Publish and Discard (2026-12-20) | **Tagged drafts while AutoTag's drafts wait, "{n} of {n} eligible documents" beneath it**; **the drafts still as AutoTag left them**; **the status reads their revisions**; **the eligible count recorded with the drafts**; **the panel plans again after staging, publishing and discarding**; **each confirmed**; **release mode as C3c** |
 | D89. Andy's review of C3b (2026-12-20) | **A draft that was there before stays listed, and a line beneath the buttons says why Publish counts fewer**; **the drafts watched live, so an edit in the next pane shows at once** |
+| D90. The panel, piece C3c: a staged release (2026-12-20) | **While AutoTag's release is open, its name, "Clear staged documents" and "Open release" in the stage button's place**; **the rows and Filter and sort off, as while drafts wait**; **Clear confirmed, then the panel reads and plans again**; **the link built to Studio's route, unverified here** |
 
 ## Where things stand
 
@@ -4577,6 +4578,34 @@ no listener without documents; the note; and in the DOM, an edit dropping its dr
 and from Publish with no tab switch, and a prior draft listed, counted out of Publish and
 explained. The edit test was seen to fail without the watch. The Studio builds. **Not checked:**
 how fast the list follows an edit in a real Studio, and how the line looks: Andy's.
+
+### D90. The panel, piece C3c: a staged release (2026-12-20)
+
+**The sixth piece of the panel (D68), last part:** release mode, as D76 decided it: where
+releases are supported, no drafts list, and once staged, "Clear staged documents" and "Open
+release". Built as proposed with C3b (D88). Andy's weekly usage was at 90%, so the piece was kept
+small.
+
+**Built (#300):**
+
+- **`releaseHref`** (`core/autoTag/staged`): `{basePath}/releases/{name}`, Studio's route to a
+  release in its releases tool. **Unverified:** this repo's Studios stage to drafts, so the link
+  can't be followed here.
+- **`useAutoTagPanel`:** `stagedRelease`, the status's open release (D36); `clearStaged`, the run
+  holder's clear, then a plan made again (the status reads again on every clear); and
+  `stagingWaits`, drafts waiting or a release staged, which turns the rows and Filter and sort off
+  and keeps staging from starting.
+- **`ReleaseActions`,** in the stage button's place: "Documents are staged in “{title}”.", then
+  "Clear staged documents" (a critical bleed button with the reset icon, off for a release no
+  longer active) and "Open release" (a link at the panel's button size, with the launch icon).
+  Clear opens a Studio dialog first.
+- **The fake port** keeps the staged release it's written, beside the drafts record.
+
+**Checked:** the gate, 107 files and 1,603 tests: the link's route; and in the DOM, the release
+named and linked with the controls off, Clear confirmed and sent with staging back after, a batch
+staged and its release shown, and no axe violations. The release holding staging back was seen to
+fail with its behavior broken. The Studio builds. **Not checked:** release mode in a real Studio,
+the link above all, for want of a project with Content Releases; and how it looks.
 
 ## 4. A short plan of pieces after the first
 

@@ -105,6 +105,8 @@ The severities are first guesses, for Andy to settle.
 | Tagged drafts | Notice | Inline | In the panel |
 | Publish the drafts | Notice | Modal | In the panel |
 | Discard the drafts | Caution | Modal | In the panel |
+| A staged release | Notice | Inline | In the panel |
+| Clear the staged release | Caution | Modal | In the panel |
 | Drafts undone or published | Notice | Toast | In the panel |
 | Couldn't undo or publish | Error | Toast | In the panel |
 | Release can't be cleared here | Caution | Toast | In the panel |
@@ -784,6 +786,25 @@ leaves some: past Filter and sort's batch size, or past a round's 1,000 (D56, D8
 - **Buttons:** Cancel, "Publish {n} documents".
 - **Purpose:** D55, D76: publishing is confirmed.
 - **Status:** In the panel (#299). Drafted for D88, approved with the design.
+
+### A staged release · Notice · Inline
+
+- **Text:** Documents are staged in “{release title}”.
+- **The buttons:** "Clear staged documents", off for a release that's no longer active, and
+  "Open release", a link to the release in Studio's releases tool.
+- **Purpose:** D76, D90: where staging goes to a release, while the release AutoTag staged into is
+  open. No drafts list: the release lists its documents.
+- **Status:** In the panel (#300). The link's route is unverified: this repo's Studios stage to
+  drafts.
+
+### Clear the staged release · Caution · Modal
+
+- **Title:** Clear staged documents?
+- **Text:** This archives and deletes “{release title}”, with every document staged in it.
+  Published documents aren’t affected.
+- **Buttons:** Cancel, "Clear staged documents", in the critical tone.
+- **Purpose:** D36, D90: clearing is confirmed.
+- **Status:** In the panel (#300). Drafted for D90.
 
 ### Discard the drafts · Caution · Modal
 
