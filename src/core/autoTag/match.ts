@@ -36,7 +36,7 @@ export type MatchTiles = {calibration: MatchTile; concepts: MatchTile; documents
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 /** "Dec 7, 2026", as Figma writes a date. */
-const formatDate = (at: string) =>
+export const formatDate = (at: string) =>
   new Date(at).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'})
 
 /**

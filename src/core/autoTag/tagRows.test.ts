@@ -246,13 +246,14 @@ describe('typeNotes', () => {
     expect(typeNotes({...base, changes: {added: 0, edited: 0}})).toEqual([])
   })
 
-  // D54: a draft can't hold a change to a type that publishes on edit.
-  it('warns that staging to drafts skips a type that publishes on edit, and only then', () => {
+  // D54: a draft can't hold a change to a type that publishes on edit, so it can't be chosen
+  // where staging goes to drafts (D85).
+  it('says a type that publishes on edit can’t be tagged where staging goes to drafts, and only then', () => {
     expect(typeNotes({...base, liveEdit: true})).toEqual([
       {
-        level: 'warning',
+        level: 'blocked',
         title: 'Publishes on edit',
-        text: '“Article” publishes on edit, so its changes can’t be staged as drafts. Staging skips it.',
+        text: '“Article” publishes on edit, so its changes can’t be staged as drafts.',
       },
     ])
     expect(typeNotes({...base, liveEdit: true, staging: 'release'})).toEqual([])

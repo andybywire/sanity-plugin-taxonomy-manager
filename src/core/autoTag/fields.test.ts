@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest'
 
 import {withFilterOptions, type FilterOptions} from './fieldOptions'
-import {isTaggable, schemeFields, type SchemaTypeLike, type SchemeField} from './fields'
+import {canStage, isTaggable, schemeFields, type SchemaTypeLike, type SchemeField} from './fields'
 
 /** A filter as `schemeFilter()` or `branchFilter()` returns it, carrying its options. */
 const filter = (options: Partial<FilterOptions> = {}) =>
@@ -184,5 +184,35 @@ describe('isTaggable', () => {
   it('refuses a field with Auto Tag off, or one that is always read-only', () => {
     expect(isTaggable(field({autoTag: null}))).toBe(false)
     expect(isTaggable(field({readOnly: true}))).toBe(false)
+  })
+})
+
+// D85: a draft can't hold a change to a type that publishes on edit.
+describe('canStage', () => {
+  const field = (over: Partial<SchemeField>): SchemeField => ({
+    documentType: 'article',
+    documentTitle: 'Article',
+    field: 'themes',
+    fieldTitle: 'Themes',
+    kind: 'array',
+    schemeId: 's1',
+    branchId: null,
+    autoTag: {contentFields: ['body']},
+    limit: null,
+    readOnly: false,
+    ...over,
+  })
+
+  it('takes a field AutoTag can tag, wherever staging goes', () => {
+    expect(canStage(field({}), 'drafts')).toBe(true)
+    expect(canStage(field({}), 'release')).toBe(true)
+    expect(canStage(field({autoTag: null}), 'release')).toBe(false)
+  })
+
+  it('refuses a type that publishes on edit where staging goes to drafts, and only there', () => {
+    expect(canStage(field({liveEdit: true}), 'drafts')).toBe(false)
+    expect(canStage(field({liveEdit: true}), 'release')).toBe(true)
+    // While that's being read, it counts.
+    expect(canStage(field({liveEdit: true}), null)).toBe(true)
   })
 })

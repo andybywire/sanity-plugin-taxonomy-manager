@@ -1,15 +1,8 @@
 import {describe, expect, it} from 'vitest'
 
 import type {DocumentRow, Part} from './overview'
-import {
-  PREVIEW_ORDERS,
-  UNKNOWN_CONCEPT,
-  type PreviewOrder,
-  previewRows,
-  previewScale,
-  rowCounts,
-  rowParts,
-} from './preview'
+import {SORT_ORDERS, type SortOrder} from './batch'
+import {UNKNOWN_CONCEPT, previewRows, previewScale, rowCounts, rowParts} from './preview'
 
 const NONE: Record<Part, string[]> = {removed: [], kept: [], strong: [], good: [], nextBest: []}
 
@@ -41,7 +34,7 @@ const ROWS = [
 ]
 
 describe('previewRows', () => {
-  const changed = (rows: readonly DocumentRow[], order?: PreviewOrder) =>
+  const changed = (rows: readonly DocumentRow[], order?: SortOrder) =>
     previewRows(rows, order).changed.map((r) => r.document)
 
   it('lists the documents staging would give or take tags from, apart from the rest', () => {
@@ -63,7 +56,7 @@ describe('previewRows', () => {
       row('undated', {strong: ['x']}),
       row('p', {strong: ['x']}, {createdAt: '2026-12-02T00:00:00Z'}),
     ]
-    for (const order of PREVIEW_ORDERS) expect(changed(tied, order)).toEqual(['p', 'q', 'undated'])
+    for (const order of SORT_ORDERS) expect(changed(tied, order)).toEqual(['p', 'q', 'undated'])
   })
 
   // Andy's review (D83): to see what content gets no tags, and find out why.

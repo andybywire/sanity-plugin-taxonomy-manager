@@ -1245,7 +1245,7 @@ describe('applying a run (D7, D27, D30)', () => {
       const {state} = p.read()
       if (state.status !== 'done') throw new Error(state.status)
       expect(String(state.applied?.error)).toMatch(
-        /1 document from the last round is still waiting/,
+        /1 document from the last batch is still waiting/,
       )
       expect(state.applied?.remaining).toBe(tagChanges(selected(done)).length)
     })
@@ -1330,7 +1330,45 @@ describe('applying a run (D7, D27, D30)', () => {
     expect(staging.changes).toHaveLength(1000)
     expect(staging.changes[0].document).toBe('d0')
     expect(p.read().state).toMatchObject({applied: {remaining: 2}})
-    expect(await screen.findByText(/2 documents left for the next round/)).toBeInTheDocument()
+    expect(await screen.findByText(/2 documents left for the next batch/)).toBeInTheDocument()
+  })
+
+  // #298, D85: Filter and sort chooses the batch; the rest wait for the next.
+  it('stages the batch Filter and sort chose, in its order, saying how many wait', async () => {
+    // Created a day apart, d0 first: oldest first is id order, and newest first its reverse.
+    const many = Array.from({length: 30}, (_, i) => ({
+      ...doc(`d${String(i).padStart(2, '0')}`),
+      createdAt: `2026-11-${String(i + 1).padStart(2, '0')}T00:00:00Z`,
+    }))
+    const scores = (raw: number) => Object.fromEntries(many.map((d) => [d.id, raw]))
+    const fake = createFakeDataPort(
+      corpus({
+        runDocuments: many,
+        forwardScores: {
+          a: {self: 9, scores: scores(8)},
+          b: {self: 9, scores: scores(6)},
+          c: {self: 9, scores: scores(5.5)},
+        },
+      }),
+    )
+    const {p} = await finishedRun(fake)
+    await act(() =>
+      p.read().apply({
+        ...DEFAULTS,
+        batch: {order: 'newest', untaggedOnly: false, size: 25},
+        release: {title: 'AutoTag'},
+      }),
+    )
+
+    const [staging] = fake.stagings
+    expect(staging.changes.map((c) => c.document)).toEqual(
+      many
+        .map((d) => d.id)
+        .reverse()
+        .slice(0, 25),
+    )
+    expect(p.read().state).toMatchObject({applied: {remaining: 5}})
+    expect(await screen.findByText(/5 documents left for the next batch/)).toBeInTheDocument()
   })
 
   it('says when a round stopped on a repeated error, and how many are left', async () => {

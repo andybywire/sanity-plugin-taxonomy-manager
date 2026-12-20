@@ -7,8 +7,8 @@
  * - **The documents that change,** staging's, then **those left with no tags
  *   that staging won't change** (Andy's review, D83): to see what content gets
  *   no tags, and find out why. They're never staged.
- * - **Newest created first,** staging's default batch order (D76), in both.
- *   Filter and sort will choose the order once staging is built.
+ * - **Newest created first,** in both. Filter and sort's order decides only
+ *   what's staged, not this (Andy, 2026-12-20).
  * - **One scale for the Preview's rows:** the room left of 0 for the most any
  *   row removes, and 0 out to the field's cap.
  * - **Each segment names its concepts,** from the scheme's published concepts.
@@ -16,25 +16,10 @@
  * Pure.
  */
 
+import {byOrder, type SortOrder} from './batch'
 import type {DocumentRow, Part, PartCounts} from './overview'
 import {PARTS} from './overview'
 import type {BarScale} from './tagRows'
-
-/** The orders staging can batch documents in (D76): newest created, recently updated, oldest created. */
-export type PreviewOrder = 'newest' | 'updated' | 'oldest'
-
-export const PREVIEW_ORDERS: readonly PreviewOrder[] = Object.freeze([
-  'newest',
-  'updated',
-  'oldest',
-])
-
-/** What a row's date is compared by in each order, and which way. */
-const ORDER_BY: Record<PreviewOrder, {date: 'createdAt' | 'updatedAt'; latestFirst: boolean}> = {
-  newest: {date: 'createdAt', latestFirst: true},
-  updated: {date: 'updatedAt', latestFirst: true},
-  oldest: {date: 'createdAt', latestFirst: false},
-}
 
 /** A Preview's two groups of rows, each in the order asked for. */
 export type PreviewGroups = {
@@ -56,7 +41,7 @@ const isEmpty = (row: DocumentRow) => PARTS.every((part) => row.tags[part].lengt
  */
 export function previewRows(
   rows: readonly DocumentRow[],
-  order: PreviewOrder = 'newest',
+  order: SortOrder = 'newest',
 ): PreviewGroups {
   return {
     changed: ordered(
@@ -70,18 +55,14 @@ export function previewRows(
   }
 }
 
-function ordered(rows: DocumentRow[], order: PreviewOrder): DocumentRow[] {
-  const {date, latestFirst} = ORDER_BY[order]
-  return rows.sort((a, b) => {
-    const x = a[date]
-    const y = b[date]
-    if (x !== y) {
-      if (x === undefined) return 1
-      if (y === undefined) return -1
-      return (x < y ? -1 : 1) * (latestFirst ? -1 : 1)
-    }
-    return a.document < b.document ? -1 : a.document > b.document ? 1 : 0
-  })
+function ordered(rows: DocumentRow[], order: SortOrder): DocumentRow[] {
+  return rows.sort(
+    byOrder(
+      order,
+      (row) => row,
+      (row) => row.document,
+    ),
+  )
 }
 
 /** #### Row Counts: how many of a row's concepts fall in each part, for its bar. */

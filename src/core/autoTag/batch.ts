@@ -1,0 +1,200 @@
+/**
+ * #### Staging Batch
+ * What 3. Tag's Filter and sort stages (#298, D76, D85): of the documents the
+ * chosen fields and settings change, those eligible, in one order across every
+ * chosen type, and the first of them, as many as the batch size.
+ *
+ * - **Filter and sort decide only what's staged** (Andy, 2026-12-20): the bars
+ *   and the Staging Preview show the whole field.
+ * - **Eligible** is a document that changes, under "Untagged documents only" one
+ *   with no tags yet in any of the chosen fields (D76).
+ * - **The orders** (D76): newest created, most recently updated, oldest
+ *   created. Dates compare as Sanity writes them, ISO 8601 in UTC, so as text.
+ *   A tie goes by id, and a document read without its date comes last.
+ * - **Batch sizes** are only those below the total, and never more than a
+ *   round, 1,000 (D56): all of them only up to that.
+ *
+ * Pure.
+ */
+
+import {formatDate} from './match'
+import {ROUND_SIZE} from './rounds'
+import {
+  narrowOutcome,
+  type DocumentDates,
+  type FieldRef,
+  type RunFields,
+  type RunOutcome,
+} from './run'
+import type {AutoTagRules} from './selection'
+import {selectWithSettings, type SelectionSettings, type Thresholds} from './settings'
+import {tagChanges, type DocumentChange} from './stage'
+import type {StagingTarget} from './target'
+
+/** The orders staging can batch documents in (D76): newest created, recently updated, oldest created. */
+export type SortOrder = 'newest' | 'updated' | 'oldest'
+
+export const SORT_ORDERS: readonly SortOrder[] = Object.freeze(['newest', 'updated', 'oldest'])
+
+/** Each order as Filter and sort names it. */
+export const SORT_LABELS: Readonly<Record<SortOrder, string>> = {
+  newest: 'Newest first',
+  updated: 'Recently updated',
+  oldest: 'Oldest first',
+}
+
+/** What a date is compared by in each order, and which way. */
+const ORDER_BY: Record<SortOrder, {date: keyof DocumentDates; latestFirst: boolean}> = {
+  newest: {date: 'createdAt', latestFirst: true},
+  updated: {date: 'updatedAt', latestFirst: true},
+  oldest: {date: 'createdAt', latestFirst: false},
+}
+
+/**
+ * #### By Order
+ * A comparator for documents in one of the orders: by date, an undated one
+ * last, then by id.
+ */
+export function byOrder<T>(
+  order: SortOrder,
+  datesOf: (item: T) => DocumentDates | undefined,
+  idOf: (item: T) => string,
+): (a: T, b: T) => number {
+  const {date, latestFirst} = ORDER_BY[order]
+  return (a, b) => {
+    const x = datesOf(a)?.[date]
+    const y = datesOf(b)?.[date]
+    if (x !== y) {
+      if (x === undefined) return 1
+      if (y === undefined) return -1
+      return (x < y ? -1 : 1) * (latestFirst ? -1 : 1)
+    }
+    const p = idOf(a)
+    const q = idOf(b)
+    return p < q ? -1 : p > q ? 1 : 0
+  }
+}
+
+/** The fixed batch sizes (D76), each below a round. */
+export const BATCH_SIZES: readonly number[] = Object.freeze([25, 50, 100, 250, 500, 1000])
+
+/** A batch size: every eligible document, or a number of them. */
+export type BatchSize = number | 'all'
+
+/** What Filter and sort chooses. */
+export type BatchOptions = {order: SortOrder; untaggedOnly: boolean; size: BatchSize}
+
+/** Filter and sort as it opens: newest first, every document, all of them. Not kept between visits. */
+export const DEFAULT_BATCH: Readonly<BatchOptions> = Object.freeze({
+  order: 'newest',
+  untaggedOnly: false,
+  size: 'all',
+})
+
+/** #### Batch Sizes: those offered for a number of eligible documents, all of them first. */
+export function batchSizes(eligible: number): BatchSize[] {
+  return [
+    ...(eligible <= ROUND_SIZE ? (['all'] as const) : []),
+    ...BATCH_SIZES.filter((size) => size < eligible),
+  ]
+}
+
+/** #### Batch Size For: the size chosen while it's offered; otherwise all of them, or 1,000 past that. */
+export function batchSizeFor(chosen: BatchSize, eligible: number): BatchSize {
+  const offered = batchSizes(eligible)
+  if (offered.includes(chosen)) return chosen
+  return eligible <= ROUND_SIZE ? 'all' : ROUND_SIZE
+}
+
+/** #### Batch Count: how many documents a size stages, never more than a round. */
+export function batchCount(size: BatchSize, eligible: number): number {
+  return Math.min(size === 'all' ? eligible : size, eligible, ROUND_SIZE)
+}
+
+/** What staging would do: every eligible document, in order, and the batch staged. */
+export type StagingPlan = {eligible: DocumentChange[]; batch: DocumentChange[]}
+
+/**
+ * #### Batch From
+ * @param changes - the documents that change, in the order the run read them
+ * @param context.untagged - whether a document holds no tags yet in the chosen fields
+ */
+export function batchFrom(
+  changes: readonly DocumentChange[],
+  context: {dates: ReadonlyMap<string, DocumentDates>; untagged: (document: string) => boolean},
+  options: BatchOptions,
+): StagingPlan {
+  const eligible = changes
+    .filter((change) => !options.untaggedOnly || context.untagged(change.document))
+    .sort(
+      byOrder(
+        options.order,
+        (change) => context.dates.get(change.document),
+        (change) => change.document,
+      ),
+    )
+  const size = batchSizeFor(options.size, eligible.length)
+  return {eligible, batch: eligible.slice(0, batchCount(size, eligible.length))}
+}
+
+/** #### Untagged In: whether a document holds no tags in any field of these, as the run read them. */
+export function untaggedIn(fields: RunFields): (document: string) => boolean {
+  return (document) =>
+    [...(fields.get(document)?.values() ?? [])].every((input) => input.state.existing.length === 0)
+}
+
+/**
+ * #### Plan Staging
+ * The documents staging would change, and the batch it stages: the panel counts
+ * with it, and the run holder stages with it, so what's staged is what the
+ * button counted.
+ *
+ * @param input.fields - the fields chosen to stage; every field the run covered when omitted
+ * @param input.batch - Filter and sort; every document, in read order, when omitted
+ * @throws Error when the rules refuse the settings, as `selectWithSettings` does
+ */
+export function planStaging(input: {
+  outcome: RunOutcome
+  rules: Readonly<AutoTagRules>
+  thresholds: Thresholds
+  settings: Readonly<SelectionSettings>
+  fields?: readonly FieldRef[]
+  batch?: BatchOptions
+}): StagingPlan {
+  const {outcome, rules, thresholds, settings, fields, batch} = input
+  const narrowed = fields ? narrowOutcome(outcome, fields) : outcome
+  const changes = tagChanges(selectWithSettings(narrowed, rules, thresholds, settings))
+  if (!batch) return {eligible: changes, batch: changes}
+  return batchFrom(changes, {dates: outcome.dates, untagged: untaggedIn(narrowed.fields)}, batch)
+}
+
+const plural = (n: number, one: string, many: string) =>
+  `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
+
+/** #### Batch Size Label: "All 107 documents", "1,000 documents". */
+export function batchSizeLabel(size: BatchSize, eligible: number): string {
+  return size === 'all'
+    ? `All ${plural(eligible, 'document', 'documents')}`
+    : plural(size, 'document', 'documents')
+}
+
+/**
+ * #### Stage Label
+ * The button's text (D76): "Create {n} draft documents", or "Add {n} documents
+ * to a release" where releases are supported; while that's being read,
+ * neither.
+ */
+export function stageLabel(count: number, target: StagingTarget | null): string {
+  if (target === 'drafts') return `Create ${plural(count, 'draft document', 'draft documents')}`
+  if (target === 'release') return `Add ${plural(count, 'document', 'documents')} to a release`
+  return `Stage ${plural(count, 'document', 'documents')}`
+}
+
+/**
+ * #### Release Title
+ * A release's title until the New release dialog comes (D85): the scheme's
+ * title and the day, "AutoTag: Human Past, Dec 20, 2026".
+ */
+export function releaseTitle(schemeTitle: string | null | undefined, at: string): string {
+  return `AutoTag: ${schemeTitle || 'Untitled scheme'}, ${formatDate(at)}`
+}

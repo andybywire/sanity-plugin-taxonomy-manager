@@ -674,6 +674,123 @@ describe('3. Tag: the Staging Preview', () => {
     })
   })
 
+  // #298, D85: what Filter and sort chooses decides only what's staged.
+  describe('Filter and sort, and staging', () => {
+    const DRAFTS = {releaseSupport: {features: [], releasesEnabled: true}}
+    const stageButton = () => screen.getByRole('button', {name: /^(Add|Create|Stage) \d+/})
+    // Thirty articles created a day apart, d00 first.
+    const THIRTY = Array.from({length: 30}, (_, i) => ({
+      ...dated(`d${String(i).padStart(2, '0')}`, 'article', 1),
+      createdAt: `2026-11-${String(i + 1).padStart(2, '0')}T00:00:00Z`,
+    }))
+
+    it('sits beneath the rows: newest first, every document, all of them, counted on the button', async () => {
+      renderPanel(createFakeDataPort(scored(ARTICLES)), {article: SCHEMA.article})
+      expect(await screen.findByRole('heading', {name: 'Filter and sort'})).toBeInTheDocument()
+      expect(
+        screen.getByRole('button', {name: 'About Filter and sort'}),
+      ).toHaveAccessibleDescription(/^Stage smaller batches of documents/)
+      expect(screen.getByRole('combobox', {name: 'Sort order'})).toHaveValue('newest')
+      expect(screen.getByRole('checkbox', {name: 'Untagged documents only'})).not.toBeChecked()
+      const sizes = screen.getByRole('combobox', {name: 'Batch size'})
+      // Four documents change: no size below that to offer.
+      expect(
+        within(sizes)
+          .getAllByRole('option')
+          .map((o) => o.textContent),
+      ).toEqual(['All 4 documents'])
+      await waitFor(() => expect(stageButton()).toBeEnabled())
+      expect(stageButton()).toHaveAccessibleName('Add 4 documents to a release')
+    })
+
+    it('creates drafts where staging goes to drafts, and says so', async () => {
+      renderPanel(createFakeDataPort({...scored(ARTICLES), ...DRAFTS}), {article: SCHEMA.article})
+      await waitFor(() => expect(stageButton()).toHaveAccessibleName('Create 4 draft documents'))
+    })
+
+    it('stages the batch chosen, in the order chosen, into a release titled for the day', async () => {
+      const fake = createFakeDataPort(scored(THIRTY))
+      renderPanel(fake, {article: SCHEMA.article})
+      const sizes = await screen.findByRole('combobox', {name: 'Batch size'})
+      await waitFor(() =>
+        expect(
+          within(sizes)
+            .getAllByRole('option')
+            .map((o) => o.textContent),
+        ).toEqual(['All 30 documents', '25 documents']),
+      )
+      fireEvent.change(sizes, {target: {value: '25'}})
+      fireEvent.change(screen.getByRole('combobox', {name: 'Sort order'}), {
+        target: {value: 'oldest'},
+      })
+      await waitFor(() =>
+        expect(stageButton()).toHaveAccessibleName('Add 25 documents to a release'),
+      )
+      fireEvent.click(stageButton())
+
+      await waitFor(() => expect(fake.stagings).toHaveLength(1))
+      const [staging] = fake.stagings
+      expect(staging.changes.map((c) => c.document)).toEqual(THIRTY.slice(0, 25).map((d) => d.id))
+      expect(staging.create?.title).toMatch(
+        /^AutoTag: Untitled scheme, [A-Z][a-z]{2} \d{1,2}, \d{4}$/,
+      )
+      expect(await screen.findByText(/5 documents left for the next batch/)).toBeInTheDocument()
+    })
+
+    it('counts only documents with no tags yet under Untagged documents only', async () => {
+      const tagged = ARTICLES.map((d) => (d.id === 'd1' ? {...d, fields: [themes(['a'])]} : d))
+      renderPanel(createFakeDataPort(scored(tagged)), {article: SCHEMA.article})
+      await waitFor(() =>
+        expect(stageButton()).toHaveAccessibleName('Add 4 documents to a release'),
+      )
+      fireEvent.click(screen.getByRole('checkbox', {name: 'Untagged documents only'}))
+      expect(stageButton()).toHaveAccessibleName('Add 3 documents to a release')
+    })
+
+    it('is off while a refresh waits, and says why', async () => {
+      // Two documents the records have never scored: the plan waits to search them.
+      const docs = [...ARTICLES, dated('d5', 'article', 7), dated('d6', 'article', 8)]
+      const config = scored(ARTICLES)
+      renderPanel(
+        createFakeDataPort({...config, runDocuments: docs, documentCounts: {article: 6}}),
+        {article: SCHEMA.article},
+      )
+      expect(
+        await screen.findByText(
+          'Refresh matches before staging: documents changed since the last refresh aren’t matched yet.',
+        ),
+      ).toBeInTheDocument()
+      expect(stageButton()).toBeDisabled()
+    })
+
+    it('can’t choose a type that publishes on edit where staging goes to drafts', async () => {
+      const live = {article: {...SCHEMA.article, liveEdit: true}}
+      renderPanel(createFakeDataPort({...scored(ARTICLES), ...DRAFTS}), live)
+      await waitFor(() => expect(checkbox('Article').disabled).toBe(true))
+      expect(
+        screen.getByRole('button', {name: 'Article: can’t be tagged'}),
+      ).toHaveAccessibleDescription(
+        'Publishes on edit: “Article” publishes on edit, so its changes can’t be staged as drafts.',
+      )
+      // Nothing chosen, so nothing to stage.
+      await waitFor(() => expect(stageButton()).toHaveAccessibleName('Create 0 draft documents'))
+      expect(stageButton()).toBeDisabled()
+    })
+
+    it('can choose one where staging goes to a release', async () => {
+      const live = {article: {...SCHEMA.article, liveEdit: true}}
+      renderPanel(createFakeDataPort(scored(ARTICLES)), live)
+      await waitFor(() => expect(checkbox('Article').checked).toBe(true))
+      expect(checkbox('Article').disabled).toBe(false)
+    })
+
+    it('has nothing axe finds wrong', async () => {
+      renderPanel(createFakeDataPort(scored(ARTICLES)), {article: SCHEMA.article})
+      await screen.findByRole('heading', {name: 'Filter and sort'})
+      expect(await axeViolations(screen.getByTestId('stage-controls'))).toEqual([])
+    })
+  })
+
   it('has nothing axe finds wrong, open', async () => {
     renderPanel(createFakeDataPort(scored(ARTICLES)), {article: SCHEMA.article})
     fireEvent.click(await screen.findByRole('button', {name: 'Preview Article, Themes'}))

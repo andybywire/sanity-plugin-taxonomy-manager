@@ -1,0 +1,161 @@
+import {InfoOutlineIcon} from '@sanity/icons/InfoOutline'
+import {Button, Checkbox, Flex, Heading, Select, Stack, Text} from '@sanity/ui'
+import {useId} from 'react'
+
+import {
+  SORT_LABELS,
+  SORT_ORDERS,
+  batchSizeFor,
+  batchSizeLabel,
+  batchSizes,
+  stageLabel,
+  type SortOrder,
+} from '../../core/autoTag/batch'
+import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
+
+import {HelpTip} from './HelpTip'
+
+type Panel = ReturnType<typeof useAutoTagPanel>
+
+/** Filter and sort's tooltips, approved by Andy (`notices-and-alerts.md`). */
+export const FILTER_HELP = {
+  filterAndSort:
+    'Stage smaller batches of documents to keep each review manageable. Sort order sets which documents are added first. Batch size sets how many are staged per batch. The remaining documents stay ready for the next batch, once the current batch is published or discarded. A batch holds at most 1,000 documents.',
+  untaggedOnly:
+    'Stage only documents with no tags yet in any of the selected fields. Documents that already have tags wait for a later batch.',
+} as const
+
+/** Why the button is off while a refresh waits (D85), as `notices-and-alerts.md` words it. */
+export const REFRESH_FIRST =
+  'Refresh matches before staging: documents changed since the last refresh aren’t matched yet.'
+
+/** A help tip beside a label, a size smaller, as 2. Tune's (D79). */
+function Help({label, text}: {label: string; text: string}) {
+  return (
+    <HelpTip
+      icon={<InfoOutlineIcon />}
+      size={0}
+      label={`About ${label}`}
+      notes={[{title: null, text}]}
+    />
+  )
+}
+
+/**
+ * #### Stage Controls
+ * 3. Tag's Filter and sort, and the button that stages its batch (#298, D76,
+ * D85), from Andy's Figma ("Auto Tag — New Use, Happy Path 4", `655:18523`).
+ *
+ * - **Sort order, "Untagged documents only" and batch size** choose what's
+ *   staged, and nothing else: the bars and the Staging Preview show the whole
+ *   field (Andy, 2026-12-20). Batch sizes are only those below the eligible
+ *   total, never over 1,000.
+ * - **The button counts the batch:** "Create {n} draft documents", or "Add {n}
+ *   documents to a release" where releases are supported, in the default tone,
+ *   as Studio publishes (D76).
+ * - **It's off** with nothing to stage, while another scheme spends, while
+ *   where staging goes is read, and while a refresh waits, which it says.
+ *   While staging writes, its progress shows beside it.
+ */
+export function StageControls({panel}: {panel: Panel}) {
+  const {batch, setBatch, eligible, count, target, waitingForRefresh, progress, ready, stage} =
+    panel.staging
+  const sortId = useId()
+  const untaggedId = useId()
+  const sizeId = useId()
+  const size = batchSizeFor(batch.size, eligible)
+  const note = progress
+    ? `${target === 'drafts' ? 'Writing' : 'Staging'} ${progress.done} of ${progress.total}…`
+    : waitingForRefresh
+      ? REFRESH_FIRST
+      : null
+
+  return (
+    <Stack gap={5} paddingTop={4} data-testid="stage-controls">
+      <Stack gap={5}>
+        <Stack gap={4}>
+          <Flex align="center" gap={2}>
+            <Heading as="h3" size={0}>
+              Filter and sort
+            </Heading>
+            <Help label="Filter and sort" text={FILTER_HELP.filterAndSort} />
+          </Flex>
+          <Text size={1} muted>
+            Limit the number of documents staged to a single batch. Excluded documents remain
+            available for staging to subsequent batches.
+          </Text>
+        </Stack>
+        <Flex align="center" justify="space-between" wrap="wrap" gap={4}>
+          <Flex align="center" gap={3}>
+            <Text size={1} weight="medium">
+              <label htmlFor={sortId}>Sort order</label>
+            </Text>
+            <Select
+              id={sortId}
+              fontSize={1}
+              padding={2}
+              style={{width: 160}}
+              value={batch.order}
+              onChange={(event) => setBatch({order: event.currentTarget.value as SortOrder})}
+            >
+              {SORT_ORDERS.map((order) => (
+                <option key={order} value={order}>
+                  {SORT_LABELS[order]}
+                </option>
+              ))}
+            </Select>
+          </Flex>
+          <Flex align="center" gap={3}>
+            <Checkbox
+              id={untaggedId}
+              checked={batch.untaggedOnly}
+              onChange={(event) => setBatch({untaggedOnly: event.currentTarget.checked})}
+            />
+            <Flex align="center" gap={1}>
+              <Text size={1} weight="medium">
+                <label htmlFor={untaggedId}>Untagged documents only</label>
+              </Text>
+              <Help label="Untagged documents only" text={FILTER_HELP.untaggedOnly} />
+            </Flex>
+          </Flex>
+        </Flex>
+        <Flex align="center" gap={3}>
+          <Text size={1} weight="medium">
+            <label htmlFor={sizeId}>Batch size</label>
+          </Text>
+          <Select
+            id={sizeId}
+            fontSize={1}
+            padding={2}
+            style={{width: 160}}
+            value={String(size)}
+            onChange={(event) => {
+              const {value} = event.currentTarget
+              setBatch({size: value === 'all' ? 'all' : Number(value)})
+            }}
+          >
+            {batchSizes(eligible).map((option) => (
+              <option key={option} value={String(option)}>
+                {batchSizeLabel(option, eligible)}
+              </option>
+            ))}
+          </Select>
+        </Flex>
+      </Stack>
+      <Flex align="center" justify="flex-end" gap={4} wrap="wrap">
+        {note ? (
+          <Text size={1} muted>
+            {note}
+          </Text>
+        ) : null}
+        <Button
+          fontSize={2}
+          padding={3}
+          text={stageLabel(count, target)}
+          disabled={!ready}
+          onClick={stage}
+        />
+      </Flex>
+    </Stack>
+  )
+}

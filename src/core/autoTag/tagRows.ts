@@ -185,8 +185,8 @@ export function fieldNotes(field: FieldStatus): RowNote[] {
 
 /**
  * #### Type Notes
- * What's said of one document type: how it's embedded (D74); that staging to
- * drafts skips a type that publishes on edit (D54); and its documents added or
+ * What's said of one document type: how it's embedded (D74); that a type that
+ * publishes on edit can't be staged to drafts (D54, D85); and its documents added or
  * edited since the last refresh, left out until they're matched (D46, D71),
  * which replaces the "Changes since last matching run" box.
  */
@@ -224,11 +224,12 @@ export function typeNotes(input: {
       text: `There’s no ${type} document yet to test the projection against.`,
     })
   }
+  // Can't be chosen where staging goes to drafts (D85), which D77 left a warning.
   if (input.liveEdit && input.staging === 'drafts') {
     notes.push({
-      level: 'warning',
+      level: 'blocked',
       title: 'Publishes on edit',
-      text: `“${type}” publishes on edit, so its changes can’t be staged as drafts. Staging skips it.`,
+      text: `“${type}” publishes on edit, so its changes can’t be staged as drafts.`,
     })
   }
   const added = input.changes?.added ?? 0

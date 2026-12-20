@@ -25,6 +25,7 @@ import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 import {AutoTagMessage} from './AutoTagMessage'
 import {BAR_PARTS, FieldBar, useKeptGray} from './FieldBar'
 import {HelpTip} from './HelpTip'
+import {StageControls} from './StageControls'
 import {PreviewToggle, StagingPreview, useEscapeToClose} from './StagingPreview'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
@@ -71,7 +72,8 @@ const LEVELS: Record<RowLevel, {icon: ReactElement; color: string | undefined; w
  *   Preview under it (#297, D82): one at a time, closed when its field is
  *   unchecked, or by Escape from the panel's own pane (D84).
  *
- * Filter and sort and staging come with C3 (D76).
+ * - **Filter and sort, and the button that stages its batch,** beneath the
+ *   rows (#298, D85): what they choose decides only what's staged.
  */
 export function TagSection({panel}: {panel: Panel}) {
   const {status, groups, tune, isSelected} = panel
@@ -141,6 +143,7 @@ export function TagSection({panel}: {panel: Panel}) {
             </Stack>
           </Stack>
         ) : null}
+        {status && tune && !nothingToTag ? <StageControls panel={panel} /> : null}
       </Stack>
     </Card>
   )
@@ -257,7 +260,7 @@ function TypeRow({
   scale: BarScale
   previews: Previews
 }) {
-  const {status, changes, typeState, toggleType, isSelected, settings, run} = panel
+  const {status, changes, typeState, toggleType, isSelected, settings, run, canStage} = panel
   if (!status) return null
   const fields = group.fields
     .map((f) => status.fields.find((s) => s.documentType === f.documentType && s.field === f.field))
@@ -266,7 +269,8 @@ function TypeRow({
   if (!first) return null
   const single = fields.length === 1
   const state = typeState(group.documentType)
-  const taggable = fields.some(isTaggable)
+  // Can be chosen: not a type that publishes on edit where staging goes to drafts (D85).
+  const taggable = fields.some(canStage)
   const documents = first.documents
   const count = typeof documents === 'number' ? plural(documents, 'document', 'documents') : null
 
@@ -367,13 +371,13 @@ function FieldRow({
   scale: BarScale
   previews: Previews
 }) {
-  const {isSelected, toggleField, settings} = panel
+  const {isSelected, toggleField, settings, canStage} = panel
   const rowState = rowStatus(fieldNotes(field))
   return (
     <Flex gap={3} align="flex-start">
       <Checkbox
         checked={isSelected(field)}
-        disabled={!isTaggable(field)}
+        disabled={!canStage(field)}
         onChange={() => toggleField(field)}
         aria-label={`${field.documentTitle}: ${field.fieldTitle}`}
       />

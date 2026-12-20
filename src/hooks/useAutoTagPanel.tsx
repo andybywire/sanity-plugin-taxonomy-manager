@@ -1,6 +1,13 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 
-import {isTaggable, type SchemeField} from '../core/autoTag/fields'
+import {
+  DEFAULT_BATCH,
+  planStaging,
+  releaseTitle,
+  type BatchOptions,
+  type StagingPlan,
+} from '../core/autoTag/batch'
+import {canStage, isTaggable, type SchemeField} from '../core/autoTag/fields'
 import {setupChecklist} from '../core/autoTag/gettingStarted'
 import {overviewOf} from '../core/autoTag/overview'
 import type {RunOutcome} from '../core/autoTag/run'
@@ -95,17 +102,26 @@ function tunableOf(state: SchemeRunState): Tunable | null {
  *   finished run, or what's stored while a refresh waits; while a plan is
  *   being made or a run searches, the last one, so the counts don't blank.
  *
+ * - **Staging** (#298, D85): Filter and sort's choices, opening on D76's
+ *   defaults and not kept between visits; the plan they make of the chosen
+ *   fields under the settings, which the button counts and the run holder
+ *   stages; and whether staging can start. It can't while a refresh waits:
+ *   stored scores leave out what changed.
+ *
  * @param schemeId - the scheme's `schemeId` field, which the fields' filters name
+ * @param schemeTitle - the scheme's title, for a release's (D85)
  * @param debounceMs - how long to wait after a change; tests pass a short one
  */
 export function useAutoTagPanel({
   scheme,
   schemeId,
+  schemeTitle,
   perspective,
   debounceMs = PREPARE_DEBOUNCE_MS,
 }: {
   scheme: string
   schemeId: string
+  schemeTitle?: string
   perspective: TaxonomyPerspective
   debounceMs?: number
 }) {
@@ -121,9 +137,12 @@ export function useAutoTagPanel({
     if (selection === null && fields) setSelection(selectionOf(fields.filter(isTaggable)))
   }, [selection, fields])
 
+  // What can be chosen to stage: not a type that publishes on edit where staging goes to drafts (D85).
+  const target = run.staging
+  const can = useCallback((field: SchemeField) => canStage(field, target), [target])
   const selected = useMemo(
-    () => (selection && fields ? selectedFields(selection, fields) : []),
-    [selection, fields],
+    () => (selection && fields ? selectedFields(selection, fields, can) : []),
+    [selection, fields, can],
   )
   // Every field AutoTag can tag, whatever is selected (#253, D41).
   const specs = useMemo(() => (fields ? runSpecs(fields) : []), [fields])
@@ -163,18 +182,18 @@ export function useAutoTagPanel({
   const toggleType = useCallback(
     (type: string) => {
       if (!fields) return
-      setSelection((current) => (current ? toggleTypeOf(current, fields, type) : current))
+      setSelection((current) => (current ? toggleTypeOf(current, fields, type, can) : current))
     },
-    [fields],
+    [fields, can],
   )
   const typeState = useCallback(
     (type: string): TypeState =>
-      selection && fields ? typeStateOf(selection, fields, type) : 'none',
-    [selection, fields],
+      selection && fields ? typeStateOf(selection, fields, type, can) : 'none',
+    [selection, fields, can],
   )
   const isSelected = useCallback(
-    (field: SchemeField) => Boolean(selection?.has(fieldId(field)) && isTaggable(field)),
-    [selection],
+    (field: SchemeField) => Boolean(selection?.has(fieldId(field)) && can(field)),
+    [selection, can],
   )
 
   const current = status.status
@@ -236,6 +255,46 @@ export function useAutoTagPanel({
   }, [])
   const applyFresh = useCallback(() => setFresh(true), [])
 
+  // Staging (#298, D85): Filter and sort's choices, and the plan the button counts from.
+  const [batch, setBatchOptions] = useState<BatchOptions>({...DEFAULT_BATCH})
+  const setBatch = useCallback(
+    (change: Partial<BatchOptions>) => setBatchOptions((current) => ({...current, ...change})),
+    [],
+  )
+  const fieldRefs = useMemo(
+    () => selected.map(({documentType, field}) => ({documentType, field})),
+    [selected],
+  )
+  const plan: StagingPlan | null = useMemo(() => {
+    if (!tune) return null
+    try {
+      return planStaging({
+        outcome: tune.outcome,
+        rules: tune.rules,
+        thresholds: tune.thresholds,
+        settings,
+        fields: fieldRefs,
+        batch,
+      })
+    } catch {
+      // Settings the rules refuse stage nothing; the steppers keep them from it.
+      return null
+    }
+  }, [tune, settings, fieldRefs, batch])
+  const {state, busy, apply} = run
+  const waitingForRefresh = state.status === 'ready' || state.status === 'refused'
+  const count = plan?.batch.length ?? 0
+  const stage = useCallback(() => {
+    if (!tune) return
+    void apply({
+      settings,
+      thresholds: tune.thresholds,
+      fields: fieldRefs,
+      batch,
+      release: {title: releaseTitle(schemeTitle, new Date().toISOString())},
+    })
+  }, [apply, tune, settings, fieldRefs, batch, schemeTitle])
+
   return {
     status: status.status,
     /** The setup checklist, once the status is read (#285). */
@@ -277,5 +336,26 @@ export function useAutoTagPanel({
     toggleType,
     recalibrate,
     setRecalibrate,
+    /** Whether a field can be chosen to stage (D85). */
+    canStage: can,
+    /** Staging (#298, D85). */
+    staging: {
+      /** Filter and sort's choices. */
+      batch,
+      setBatch,
+      /** The documents eligible, by the fields, settings and filter chosen, in order. */
+      eligible: plan?.eligible.length ?? 0,
+      /** The documents the batch stages. */
+      count,
+      /** Where staging goes, or `null` while that's read. */
+      target,
+      /** A refresh waits: staging can't start until the matches are refreshed. */
+      waitingForRefresh,
+      /** Staging's progress, while it writes. */
+      progress: state.status === 'staging' ? state.progress : null,
+      /** Staging can start now. */
+      ready: state.status === 'done' && busy === null && target !== null && count > 0,
+      stage,
+    },
   }
 }

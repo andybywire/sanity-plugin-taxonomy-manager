@@ -12,6 +12,7 @@
  * Pure.
  */
 
+import type {StagingTarget} from './target'
 import {
   hierarchyFieldFilter,
   hierarchyFieldKind,
@@ -84,6 +85,17 @@ export type SchemeField = {
  */
 export function isTaggable(field: SchemeField): boolean {
   return field.autoTag !== null && field.readOnly !== true
+}
+
+/**
+ * #### Can Stage
+ * Whether a field can be chosen to stage (D85): AutoTag can tag it, and its
+ * type doesn't publish on edit where staging goes to drafts, since a draft
+ * can't hold its changes (D54). While where staging goes is being read, it
+ * counts.
+ */
+export function canStage(field: SchemeField, target: StagingTarget | null): boolean {
+  return isTaggable(field) && !(field.liveEdit && target === 'drafts')
 }
 
 /** The plugin's own types, whose fields hold the scheme's structure, not its tags. */

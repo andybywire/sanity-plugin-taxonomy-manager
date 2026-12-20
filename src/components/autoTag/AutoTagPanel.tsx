@@ -32,15 +32,18 @@ import {TuneSection} from './TuneSection'
 export function AutoTagPanel({
   scheme,
   schemeId,
+  schemeTitle,
   perspective,
   debounceMs,
 }: {
   scheme: string
   schemeId: string
+  /** The scheme's title, for a release's (D85). */
+  schemeTitle?: string
   perspective: TaxonomyPerspective
   debounceMs?: number
 }) {
-  const panel = useAutoTagPanel({scheme, schemeId, perspective, debounceMs})
+  const panel = useAutoTagPanel({scheme, schemeId, schemeTitle, perspective, debounceMs})
 
   return (
     <Stack gap={5}>

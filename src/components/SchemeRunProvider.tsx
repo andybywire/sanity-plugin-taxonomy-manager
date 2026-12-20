@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react'
 
+import {planStaging, type BatchOptions} from '../core/autoTag/batch'
 import {mergeRules, type AutoTagConfig} from '../core/autoTag/config'
 import {driveRun, type DriveProgress} from '../core/autoTag/drive'
 import {sameEmbeddingsSettings, type EmbeddingsSettings} from '../core/autoTag/readiness'
@@ -27,7 +28,6 @@ import {
 import {
   assembleRun,
   costsNothing,
-  narrowOutcome,
   planRun,
   roundsWrite,
   SAVE_EVERY_SEARCHES,
@@ -43,13 +43,12 @@ import {CONCEPTS_PERSPECTIVE} from '../core/autoTag/published'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
 import type {AutoTagRules, ExistingTags, Matches} from '../core/autoTag/selection'
 import {
-  selectWithSettings,
   thresholdsFor,
   type Precision,
   type SelectionSettings,
   type Thresholds,
 } from '../core/autoTag/settings'
-import {tagChanges, type StagingAction} from '../core/autoTag/stage'
+import type {DocumentChange, StagingAction} from '../core/autoTag/stage'
 import {stagedStatus, type OpenStaged} from '../core/autoTag/staged'
 import {stagingTarget, type StagingTarget} from '../core/autoTag/target'
 import type {StageResult, TaxonomyPerspective} from '../core/ports'
@@ -86,6 +85,12 @@ export type ApplyRequest = {
    * field the run covered is.
    */
   fields?: readonly FieldRef[]
+  /**
+   * Filter and sort (#298, D85): the order, "Untagged documents only", and the
+   * batch size. Omitted, every document the settings change, in the order the
+   * run read them, as many as a round takes.
+   */
+  batch?: BatchOptions
   release: {title: string}
 }
 
@@ -734,9 +739,10 @@ export function SchemeRunProvider({
     (applied: AppliedResult) => {
       if (!mounted.current) return
       const message = applied.error instanceof Error ? ` ${applied.error.message}` : ''
-      // A round takes at most 1,000 documents; the rest go in the next (#273).
+      // A batch takes at most 1,000 documents, and Filter and sort may take fewer; the rest go in the
+      // next (#273, #298).
       const later =
-        applied.remaining > 0 ? ` ${documents(applied.remaining)} left for the next round.` : ''
+        applied.remaining > 0 ? ` ${documents(applied.remaining)} left for the next batch.` : ''
       const verb = applied.target === 'drafts' ? 'written to drafts' : 'staged'
       if (applied.error) {
         toast.push({
@@ -832,7 +838,6 @@ export function SchemeRunProvider({
         !fields ||
         fields.some((f) => f.documentType === spec.documentType && f.field === spec.field)
       const specs = ranSpecs.filter(chosen)
-      const outcome = fields ? narrowOutcome(finished.outcome, fields) : finished.outcome
       const target = staging
       const finish = (
         applied: Omit<AppliedResult, 'settings' | 'thresholds' | 'target' | 'remaining'> & {
@@ -850,9 +855,22 @@ export function SchemeRunProvider({
         announceApplied(result)
       }
       const nothing = {staged: [], failed: [], skipped: []}
-      let changes: ReturnType<typeof tagChanges>
+      // The batch Filter and sort chose (#298, D85), from the documents the settings change: the
+      // panel counts with the same plan, so what's staged is what its button counted. Those left
+      // out of the batch wait for the next.
+      let changes: DocumentChange[]
+      let leftOut: number
       try {
-        changes = tagChanges(selectWithSettings(outcome, finished.rules, thresholds, settings))
+        const plan = planStaging({
+          outcome: finished.outcome,
+          rules: finished.rules,
+          thresholds,
+          settings,
+          fields,
+          batch: request.batch,
+        })
+        changes = plan.batch
+        leftOut = plan.eligible.length - plan.batch.length
       } catch (error) {
         // Settings the rules refuse, such as a min above the max: nothing is staged.
         finish({release: null, ...nothing, error})
@@ -890,10 +908,10 @@ export function SchemeRunProvider({
             finish({
               release: null,
               ...nothing,
-              remaining: changes.length,
+              remaining: changes.length + leftOut,
               error: new Error(
-                `${documents(waiting.length)} from the last round ${waiting.length === 1 ? 'is' : 'are'} ` +
-                  'still waiting to be published or undone. Publish or undo them, then stage the next round.',
+                `${documents(waiting.length)} from the last batch ${waiting.length === 1 ? 'is' : 'are'} ` +
+                  'still waiting to be published or undone. Publish or undo them, then stage the next batch.',
               ),
             })
             return
@@ -937,7 +955,7 @@ export function SchemeRunProvider({
           finish({
             release: null,
             ...result,
-            remaining: remaining + (result.stopped?.untried.length ?? 0),
+            remaining: remaining + leftOut + (result.stopped?.untried.length ?? 0),
             error: null,
             ...(recordError ? {recordError} : {}),
           })
@@ -956,7 +974,7 @@ export function SchemeRunProvider({
             `Documents are already staged in “${open.title ?? open.release}”. Clear them, or ` +
               'publish or archive that release, then stage again.',
           )
-          finish({release: null, ...nothing, remaining: changes.length, error})
+          finish({release: null, ...nothing, remaining: changes.length + leftOut, error})
           return
         }
         // A release holds at most 1,000 document versions: one round's worth (#273).
@@ -992,7 +1010,7 @@ export function SchemeRunProvider({
           finish({
             release,
             ...result,
-            remaining: remaining + (result.stopped?.untried.length ?? 0),
+            remaining: remaining + leftOut + (result.stopped?.untried.length ?? 0),
             error: null,
           })
         } catch (error) {
