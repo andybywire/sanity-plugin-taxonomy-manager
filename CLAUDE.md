@@ -90,7 +90,9 @@ input components' field writes (the form's own `inputProps.onChange`, never the 
 - **`@sanity/ui`'s `Tooltip` renders its content ahead of time, hidden, in a React `<Activity>`.** Tooltip
   text is in the DOM before any hover, so a test must assert it is *visible*, not present; and a clock read
   while rendering tooltip content is stale, so read it in a mount effect, which runs each time the tooltip
-  opens. [ADR 0007](docs/development/decisions/0007-hierarchy-input-selection.md) has the detail.
+  opens. [ADR 0007](docs/development/decisions/0007-hierarchy-input-selection.md) has the detail. But it
+  isn't there reliably for a trigger drawn later, and it never ties itself to its trigger: an icon with a
+  tooltip is AutoTag's `HelpTip`, a focusable button with a hidden description of its own (D77).
 - **GROQ claims get measured.** `explain=true` is readable: `Aggregate`/`Fetch` with the predicate in
   `Filter:` is pushed down, `Pipeline { Fetch → FilterStep }` is a scan. `^` inside a *top-level*
   filter has no scope to bind to and returns plausible, wrong numbers. System documents carry `_.**`

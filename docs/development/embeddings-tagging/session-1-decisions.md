@@ -87,6 +87,8 @@ own section has been updated to match.*
 | D73. Published concepts only (2026-12-18) | **The published scheme's members, with their published text, whatever the panel's view**; **in a release's view too: its changes count once it's published**; **documents read as before**; **what's left out counted, in the Concepts tile and a confirmation before every run that leaves some, one dialog with a recalibration's** |
 | D74. The projection must name the tagged types and the concepts (2026-12-18) | **Measured on `dev`, 3 searches: its articles, left out of the projection, score 0 in both perspectives; the concepts score; the panel's `drafts` isn't the cause**; **a tagged type or the concepts left out stop a run, D19 superseded**; **a required setup line**; **the failure names the projection**; **the run holder keeps the last failure** |
 | D75. The setup re-check (2026-12-18) | **The settings and the coverage read with the rest of the status**: on open, after each run, on refresh; **again when the tab regains focus, while something the settings decide stops a run**; **one-shot port reads**; **the run holder keeps what it holds unless the answer differs**; **a changed projection plans again**; **no "Check again" link**; **this batch ends here** |
+| D76. Staging in batches, and the drafts list (2026-12-19) | **Filter and sort in 3. Tag: a sort order, "Untagged documents only" and a batch size**; **counts are of documents that change**; **newest is newest created**; **sizes below the total, never over 1,000**; **the field bars show the whole field**; **a "Tagged drafts" list in Studio's array style, opening each draft to the right, no `•••` menu**; **controls disabled while drafts wait**; **confirmations for Publish and Discard**; **no drafts list where releases are supported**; **the default button tone for Create and Publish**; **C1 rows and bars, C2 the Preview and the query, C3 staging** |
+| D77. The panel, piece C1: 3. Tag's rows, bars and status icons (2026-12-19) | **3. Tag replaces "1. Select Documents"**; **removed left of 0, one zero and one width per tag for every bar**; **every whole-number tick**; **a blue ramp for strength, validated**; **the summary on one line, wrapping**; **"documents", never the type's name**; **one status icon a row, its tooltip every reason**; **a help tip the keyboard reaches, retrofitted to 1. Match and 2. Tune**; **axe in the DOM tests** |
 
 ## Where things stand
 
@@ -3963,6 +3965,121 @@ out, and not once nothing the settings decide stops a run; the last status kept 
 read waits; a changed projection planned again through it, and an unchanged re-read not. The run
 holder's tests now wait for its first settings read, which a one-shot read can't answer in the
 same tick. **Not checked:** the CLI round trip in a real Studio, Andy's to eyeball.
+
+### D76. Staging in batches, and the drafts list (2026-12-19)
+
+**Andy, starting C1:** a user with 300 documents to tag may want to stage only the 50 most recent,
+so each review stays small. Staging already went in rounds of at most 1,000 (D56), but a round
+took the first 1,000 changed documents by `_id`, an arbitrary order, and its size was fixed.
+Andy drew the answer in Figma: "Auto Tag — New Use, Happy Path 3" (`555:10797`) adds a Filter
+and sort block to 3. Tag, and `655:18523` the list of drafts once staged.
+
+**Decided (Andy, 2026-12-19):**
+
+1. **Filter and sort, under 3. Tag's rows:** a sort order, "Untagged documents only", and a batch
+   size, with an info tooltip on the heading. The button reads "Create {n} draft documents".
+2. **Every count is of documents that change,** in the batch size and the button: only those get
+   drafts. A document with several chosen fields counts once.
+3. **The sort orders:** Newest first (most recently created, `_createdAt`), Recently updated
+   (`_updatedAt`), Oldest first. One order runs across every chosen type.
+4. **"Untagged documents only"** keeps its short label, with a tooltip: a document with no tags in
+   any of the chosen fields. It combines with the sort.
+5. **Batch sizes:** All {n}, 25, 50, 100, 250, 500 and 1,000, only those below the total, never
+   more than 1,000 (D56's round).
+6. **The field bars show the whole field;** the batch decides only what's staged, as 3. Tag's
+   choices never narrow 2. Tune (D47).
+7. **While drafts wait, the rows and Filter and sort are disabled,** since a drafts round can't
+   start until the last is settled (D56).
+8. **"Tagged drafts":** the staged drafts in Studio's array-list style, four rows, then "Show all
+   {n} items" / "Show fewer items" between two rules. Each row opens its draft in the pane to the
+   right, and the open one is highlighted. In the batch's order. No status marks and no `•••`
+   menu: removing, replacing or duplicating a staged document is out of scope.
+9. **"Discard draft documents" and "Publish {n} documents"** (D55's undo and publish), each with a
+   confirmation.
+10. **Where releases are supported, no drafts list:** the release itself lists its documents. The
+    button reads "Add {n} documents to a release"; once staged, "Clear staged documents" and "Open
+    release".
+11. **The default button tone** for Create and Publish, as Studio publishes documents.
+12. **The pieces:** C1, 3. Tag's rows, bars, legend and status icons; C2, the per-field Staging
+    Preview and the run-documents query's titles and dates (D48); C3, Filter and sort, staging,
+    the drafts list, Publish and Discard.
+
+**Found for the build:**
+
+- **Studio's "Show all {n} items" toggle is internal** (`ArrayItemsToggle`, not exported): a rule,
+  a bleed button with a chevron, a rule. Rebuilt with `@sanity/ui`, with Studio's wording
+  (`inputs.array.action.show-all-items`, `show-fewer-items`).
+- **The rows and the click-through exist already:** the concept usage view draws each tagged
+  document with `ConceptUseRow` (the type's icon and its own preview, from Studio's preview store,
+  since Studio 7 stopped publishing `Preview`) and opens it with `handleEditReference`.
+- **The engine:** `nextRound` takes a size; an ordering of the changes, pure, in the core; the run
+  holder's apply request takes the batch. The dates come with C2's query change. No searches.
+
+This amends D56 (rounds in read order) and loosens D27 ("no which-documents filter in v1").
+
+### D77. The panel, piece C1: 3. Tag's rows, bars and status icons (2026-12-19)
+
+**The fourth piece of the panel (D68):** 3. Tag, from "Auto Tag — New Use, Happy Path 3"
+(`555:10797`), replacing the old "1. Select Documents" rows (`SelectDocuments`). Figma's bar and
+legend were a pasted image, so the bar is ours, to the dataviz skill.
+
+**Decided (Andy, 2026-12-19):**
+
+1. **Removed tags left of 0,** on the same scale as the tags added, as the Staging Preview's mock
+   draws them, rather than beneath the bar: losses and additions on one line, and removed not
+   dwarfed. Every bar in the section shares one zero and one width per tag, so zero doesn't
+   move from row to row; one tag's room left of 0, more only if a field removes more than one a
+   document on average.
+2. **Every whole-number tick,** from left of 0 to the field's max, in light and dark.
+3. **The summary on one line,** its halves divided by a short rule, wrapping in a narrow panel.
+4. **"38 of 73 documents change",** not the type's name, which doesn't pluralize reliably.
+5. **No dashed line on the bar:** an artifact of an earlier design.
+6. **Accessibility folded in:** a help tip the keyboard reaches, for the new status icons and,
+   retrofitted, 2. Tune's info icons and 1. Match's tile icons, which keyboard and screen-reader
+   users couldn't reach; and axe checks in the panel's DOM tests.
+
+**Proposed and built, as Andy approved:**
+
+- **The colors:** Kept the theme's neutral gray, as 2. Tune's Unchanged; Removed `#fa6412`, as its
+  Loses. New strong, good and next best a blue ramp, `#1b64be`, `#338ced` and `#84b9f3`: steps
+  550, 400 and 250 of the dataviz skill's sequential blue, an ordinal ramp for strength. Its
+  validator passes all four ordinal checks on white and on Studio's dark `#13141b` (one hue,
+  monotone lightness, the light end 2.06:1 on white, the dark end 3.16:1 on dark). The light end
+  is under WCAG's 3:1 for graphics; the numbers are in text, the summary and the table, which the
+  skill requires of it.
+- **One status icon a row,** its most serious reason, its tooltip listing every one, most serious
+  first, as 1. Match's tiles do (D69): can't be tagged (AutoTag off, always read-only, not
+  embedded); a warning (documents added or edited since the last refresh, D60's field warnings,
+  embedded whole, publishes on edit where staging goes to drafts); or info, the row's summary.
+  The "Changes since last matching run" box folds into the warning. A field row has an icon only
+  when it has something to say.
+- **"Publishes on edit" warns rather than blocks** for now: staging to drafts already skips such
+  a type and says so (D54). Whether its checkbox goes off is C3's, with staging.
+- **The field label** reads "max {n} tags" under the panel's max (`fieldCap`), "1 tag" for a
+  single reference, and no max for a field AutoTag is off for.
+
+**Built (#295):**
+
+- **`core/autoTag/tagRows`:** `removedSlots`, `barSegments`, `barTicks`, `summaryLines` (the
+  average to tenths, half up: `toFixed` alone takes 2.65 to 2.6), `fieldLabel`, `fieldNotes`,
+  `typeNotes` and `rowStatus`.
+- **`TagSection`, `FieldBar`:** the rows, the legend, and the bar: pieces placed by the tag, a 2px
+  surface gap between them, the outer ends rounded, a tooltip on each part, and the numbers in a
+  visually hidden table named for the field.
+- **`HelpTip`:** a bleed button that takes focus, opens its tooltip on focus as on hover, and
+  names a hidden description of its own with `aria-describedby`. `@sanity/ui`'s Tooltip doesn't
+  tie its content to its trigger, and its hidden content wasn't in the DOM for icons drawn after
+  the panel's reads arrived, so pointing at it failed. The test setup ignores `[hidden]` in text
+  queries, since the description repeats the tooltip's text.
+- **`axe-core`,** a dev dependency, and `test/axeViolations`, with contrast and landmarks off,
+  which jsdom can't answer.
+
+**Checked:** the gate, 105 files and 1,512 tests; the Studio builds. DOM tests: the rows, labels
+and counts; the mixed checkbox; AutoTag off, not embedded, embedded whole and changed since the
+refresh, each through the icon's accessible description; a chosen field's bar with every tick,
+its summary and its table, gone when unchosen; the help tips focusable and described; no axe
+violations in 1. Match, 2. Tune or 3. Tag. **Not checked:** how it looks, the bar above all, and
+a keyboard and VoiceOver pass: Andy's.
 
 ## 4. A short plan of pieces after the first
 

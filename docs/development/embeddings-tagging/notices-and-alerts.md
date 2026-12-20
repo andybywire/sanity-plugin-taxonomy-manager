@@ -53,16 +53,18 @@ The severities are first guesses, for Andy to settle.
 | `no-projection` | Caution | Inline | In the panel, as a setup tooltip |
 | `concepts-not-projected` | Error | Inline | In the panel, Concepts tile |
 | `concepts-coverage-unknown` | Caution | Inline | In the panel, Concepts tile |
-| `unprojected` (a type) | Caution | Inline, then tooltip | In the panel |
-| `unknown` (a type's coverage) | Notice | Tooltip | Engine only |
-| `tags-embedded` | Warning | Tooltip | Engine only |
-| `branch-missing` | Warning | Tooltip | Engine only |
-| `branch-empty` | Warning | Tooltip | Engine only |
-| AutoTag disabled | Notice | Inline | In the panel |
+| `unprojected` (a type) | Caution | Tooltip | In the panel, 3. Tag's status icon |
+| `unknown` (a type's coverage) | Notice | Tooltip | In the panel, 3. Tag's status icon |
+| `tags-embedded` | Warning | Tooltip | In the panel, 3. Tag's status icon |
+| `branch-missing` | Warning | Tooltip | In the panel, 3. Tag's status icon |
+| `branch-empty` | Warning | Tooltip | In the panel, 3. Tag's status icon |
+| AutoTag disabled | Notice | Tooltip | In the panel, 3. Tag's status icon |
+| Read-only field | Notice | Tooltip | In the panel, 3. Tag's status icon |
+| Publishes on edit | Caution | Tooltip | In the panel, 3. Tag's status icon |
 | `no-definition`, `no-example`, `too-long` | Caution | Tooltip | Counted in the setup and Concepts tooltips |
 | Setup checklist | Notice | Tooltip | In the panel |
-| Changes since last matching run | Notice | Inline | In the panel |
-| Edited since the last refresh | Caution | Tooltip | Planned |
+| Changes since last matching run | Notice | Inline | Replaced by Changed since the last refresh |
+| Changed since the last refresh | Caution | Tooltip | In the panel, 3. Tag's status icon |
 | First run's cost | Notice | Card | In the panel |
 | Refresh advised, with its cost | Notice | Card | In the panel |
 | Refresh when not advised | Notice | Modal | In the panel |
@@ -151,8 +153,8 @@ clears once the user fixes its cause with the CLI and comes back, with no Studio
   calibrate from. It stops a run, where D19 had it only warn. With no projection, nothing is
   left out: every document is embedded whole.
 - **Status:** In the panel, with a caution's look; the same text in the setup checklist's
-  required line, "Include the tagged types and concepts in the embeddings projection". The
-  field rows say "Not embedded" under the type.
+  required line, "Include the tagged types and concepts in the embeddings projection". 3. Tag's
+  status icon on the type says "Not embedded" (#295).
 
 ### `no-fields` · Caution · Inline
 
@@ -160,7 +162,7 @@ clears once the user fixes its cause with the CLI and comes back, with no Studio
 - **Text:** No field bound to this scheme has AutoTag on, so there’s nothing to tag. Add autoTag to
   a field’s filter.
 - **Purpose:** A scheme with no field AutoTag can write has nothing to run for.
-- **Status:** In the panel (`SelectDocuments`, and Getting Started before the first run, where
+- **Status:** In the panel (3. Tag, and Getting Started before the first run, where
   the checklist's field line carries it too).
 
 ## Readiness: what costs results
@@ -213,14 +215,15 @@ Raised by `readinessReport` as `warnings`. A run goes on.
   “{type}” is embedded whole. Expect weaker matches.
 - **Purpose:** D19 found a left-out type embedded whole on `autotag`, and only warned; D74 measured
   on `dev` that it isn't embedded, as Sanity's docs say.
-- **Status:** In the panel (`SelectDocuments`). D46 moves it to a tooltip on the type.
+- **Status:** In the panel: 3. Tag's status icon on the type, can't be tagged with a
+  projection, a warning with none (#295).
 
 ### `unknown` (a type's coverage) · Notice · Tooltip
 
 - **Title:** Couldn't tell how {type} is embedded
 - **Text:** There's no {type} document yet to test the projection against.
 - **Purpose:** Says the coverage check couldn't be made for this type.
-- **Status:** Engine only.
+- **Status:** In the panel: 3. Tag's status icon (#295).
 
 ## A field's warnings
 
@@ -235,7 +238,7 @@ Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag
   its matches. Take {field} out of the projection for {type}.
 - **Purpose:** D41: tagging should never change what's matched. Found by name among the fields
   the projection outputs, so a renamed or folded-in field isn't caught.
-- **Status:** Engine only.
+- **Status:** In the panel: 3. Tag's status icon (#295).
 
 ### `branch-missing` · Warning · Tooltip
 
@@ -245,7 +248,7 @@ Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag
   filter.
 - **Purpose:** D44: a branch field takes only its branch's terms. The branch concept may have
   been deleted, moved to another scheme, or named wrongly.
-- **Status:** Engine only.
+- **Status:** In the panel: 3. Tag's status icon (#295).
 
 ### `branch-empty` · Warning · Tooltip
 
@@ -253,14 +256,49 @@ Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag
 - **Text:** {field} is filtered to a branch with no concepts beneath it, so there's nothing to
   propose for it. Add narrower concepts to the branch, or filter the field to another branch.
 - **Purpose:** D44, as above.
-- **Status:** Engine only.
+- **Status:** In the panel: 3. Tag's status icon (#295).
 
-### AutoTag disabled · Notice · Inline
+### AutoTag disabled · Notice · Tooltip
 
 - **Title:** AutoTag disabled
 - **Text:** AutoTag is off for this field. Turn it on with autoTag in the field’s filter.
 - **Purpose:** A field bound to the scheme that AutoTag won't write.
-- **Status:** In the panel (`SelectDocuments`).
+- **Status:** In the panel: 3. Tag's status icon, can't be tagged, its checkbox off (#295).
+
+### Read-only field · Notice · Tooltip
+
+- **Title:** Read-only
+- **Text:** {field} is always read-only, so AutoTag can’t write to it.
+- **Purpose:** D35: a field whose `readOnly`, or its type's, is `true` can't be staged.
+- **Status:** In the panel: 3. Tag's status icon, can't be tagged, its checkbox off (#295).
+
+### Publishes on edit · Caution · Tooltip
+
+- **Title:** Publishes on edit
+- **Text:** “{type}” publishes on edit, so its changes can’t be staged as drafts. Staging skips it.
+- **Purpose:** D54: a draft can't hold a change to a `liveEdit` type. Only where staging goes to
+  drafts.
+- **Status:** In the panel: 3. Tag's status icon, a warning (#295). C3 may stop its checkbox.
+
+### None of a type's fields can be tagged · Notice · Tooltip
+
+- **Title:** none
+- **Text:** None of {type}’s fields can be tagged.
+- **Purpose:** A type with several fields, all off or read-only: each field's own icon says why.
+- **Status:** In the panel: 3. Tag's status icon on the type (#295).
+
+### 3. Tag's status icons · Tooltip
+
+- **One icon a row,** the most serious reason (`rowStatus`): can't be tagged (filled, the text
+  color), a warning (outline, the caution icon color), or info (outline, muted).
+- **Its tooltip lists every reason,** most serious first, each a title and its text, the notices
+  above. A row with nothing wrong shows its summary: "{average} average · {n} new · {n} removed"
+  and "{changed} of {documents} documents change · {empty} with no tags", or "{n} documents"
+  before there's an outcome.
+- **The button's name** is the row and its level: "Article: can’t be tagged", "Article: warning",
+  "Article: details", "Post Topics: can’t be tagged". A field row has an icon only when it has
+  something to say.
+- **Status:** In the panel (#295).
 
 ## A concept's text
 
@@ -316,15 +354,16 @@ None stops a run.
 - **Text:** a list, one line each: {n} {type} documents have been edited · {n} {type} documents
   have been added.
 - **Purpose:** D30, D34: what a refresh would cover.
-- **Status:** In the panel (`SelectDocuments`).
+- **Status:** Replaced by Changed since the last refresh, in 3. Tag's status icon (#295).
 
-### Edited since the last refresh · Caution · Tooltip
+### Changed since the last refresh · Caution · Tooltip
 
-- **Title:** Edited since the last refresh
-- **Text:** {n} {type} documents changed since their matches were found. They can't be tagged
-  until the matches are refreshed.
-- **Purpose:** D46.
-- **Status:** Planned.
+- **Title:** Changed since the last refresh
+- **Text:** {n} added and {n} edited since their matches were found. They can’t be tagged until the
+  matches are refreshed. (One: "1 edited since its matches were found. It can’t…")
+- **Purpose:** D46, D71: 2. Tune works from stored scores while a refresh waits, leaving these
+  documents out. Replaces the "Changes since last matching run" box.
+- **Status:** In the panel: 3. Tag's status icon on the type, a warning (#295).
 
 ### Refresh advised, with its cost · Notice · Card
 
@@ -466,6 +505,18 @@ None stops a run.
   own limit if lower.
 - **Purpose:** #288: Figma has the info icons and no copy; Andy approved these drafts.
 - **Status:** In the panel, on 2. Tune's info icons (`TUNE_HELP`).
+
+
+### Filter and sort's help · Notice · Tooltip
+
+- **Filter and sort:** Stage smaller batches of documents to keep each review manageable. Sort
+  order sets which documents are added first. Batch size sets how many are staged per batch. The
+  remaining documents stay ready for the next batch, once the current batch is published or
+  discarded. A batch holds at most 1,000 documents.
+- **Untagged documents only:** Stage only documents with no tags yet in any of the selected
+  fields. Documents that already have tags wait for a later batch.
+- **Purpose:** D76: Figma has the info icons and no copy.
+- **Status:** Approved (Andy, 2026-12-19). Built with C3.
 
 ### Tags not weighed · Notice · Tooltip
 
