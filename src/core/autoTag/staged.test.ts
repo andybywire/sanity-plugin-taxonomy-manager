@@ -8,6 +8,7 @@ import {
   RELEASE_STATE_QUERY,
   stagedStatus,
   type ReleaseState,
+  releaseHref,
 } from './staged'
 
 const release = (state: string): ReleaseState => ({
@@ -80,5 +81,14 @@ describe('clearing a release', () => {
       actionType: 'sanity.action.release.delete',
       releaseId: 'rTag12345',
     })
+  })
+})
+
+// #300, D90: "Open release" links to the release in Studio's releases tool.
+describe('releaseHref', () => {
+  it('puts the release under the workspace’s releases tool', () => {
+    expect(releaseHref('/studio', 'rAbc')).toBe('/studio/releases/rAbc')
+    expect(releaseHref('/', 'rAbc')).toBe('/releases/rAbc')
+    expect(releaseHref('/autotag/', 'r A')).toBe('/autotag/releases/r%20A')
   })
 })

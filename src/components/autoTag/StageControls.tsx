@@ -14,6 +14,7 @@ import {
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
 import {HelpTip} from './HelpTip'
+import {ReleaseActions} from './ReleaseActions'
 import {DraftActions, TaggedDrafts} from './TaggedDrafts'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
@@ -77,7 +78,8 @@ function Help({label, text}: {label: string; text: string}) {
  *   where staging goes is read, and while a refresh waits, which it says.
  *   While staging writes, its progress shows beside it.
  * - **While AutoTag's drafts wait,** Filter and sort is off, and Tagged drafts,
- *   with Discard and Publish, takes the button's place (#299, D88).
+ *   with Discard and Publish, takes the button's place (#299, D88). **While
+ *   its release is staged,** Clear and Open release do (#300, D90).
  */
 export function StageControls({panel}: {panel: Panel}) {
   const {batch, setBatch, eligible, count, target, waitingForRefresh, progress, ready, stage} =
@@ -88,7 +90,8 @@ export function StageControls({panel}: {panel: Panel}) {
   const size = batchSizeFor(batch.size, eligible)
   // While AutoTag's drafts wait, Filter and sort is off, and they take the button's place (D76, D88).
   const drafts = panel.taggedDrafts
-  const waiting = drafts !== null
+  const release = panel.stagedRelease
+  const waiting = panel.stagingWaits
   const note = progress
     ? `${target === 'drafts' ? 'Writing' : 'Staging'} ${progress.done} of ${progress.total}…`
     : waitingForRefresh
@@ -175,6 +178,8 @@ export function StageControls({panel}: {panel: Panel}) {
           <TaggedDrafts panel={panel} drafts={drafts} />
           <DraftActions panel={panel} drafts={drafts} />
         </>
+      ) : release ? (
+        <ReleaseActions panel={panel} release={release} />
       ) : (
         <Flex align="center" justify="flex-end" gap={4} wrap="wrap">
           {note ? (

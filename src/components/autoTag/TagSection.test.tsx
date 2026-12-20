@@ -47,6 +47,7 @@ vi.mock('sanity', () => ({
   usePerspective: () => PERSPECTIVE,
   useDocumentPreviewStore: () => PREVIEW_STORE,
   stringToPath: (path: string) => path.split('.'),
+  useWorkspace: () => ({basePath: '/studio'}),
 }))
 vi.mock('sanity/structure', () => ({
   usePaneRouter: () => ({
@@ -955,6 +956,73 @@ describe('3. Tag: the Staging Preview', () => {
     it('has nothing axe finds wrong', async () => {
       renderPanel(createFakeDataPort(waiting()), {article: SCHEMA.article})
       await screen.findByRole('heading', {name: 'Tagged drafts'})
+      expect(await axeViolations(screen.getByTestId('stage-controls'))).toEqual([])
+    })
+  })
+
+  // #300, D90: where staging goes to a release, the release AutoTag staged into, while it's open.
+  describe('a staged release', () => {
+    const RELEASE = {
+      name: 'rStaged',
+      state: 'active',
+      title: 'AutoTag: Human Past, Dec 20, 2026',
+      releaseType: 'undecided',
+    }
+    const staged = () => {
+      const config = scored(ARTICLES)
+      const [scheme] = config.records?.schemes ?? []
+      return {
+        ...config,
+        records: {...config.records, schemes: [{...scheme, staged: {release: 'rStaged', at: 't'}}]},
+        releaseStates: {rStaged: RELEASE},
+      }
+    }
+
+    it('names the release, links to it, and turns the rows and Filter and sort off', async () => {
+      renderPanel(createFakeDataPort(staged()), {article: SCHEMA.article})
+      expect(
+        await screen.findByText('Documents are staged in “AutoTag: Human Past, Dec 20, 2026”.'),
+      ).toBeInTheDocument()
+      expect(screen.getByRole('link', {name: 'Open release'})).toHaveAttribute(
+        'href',
+        '/studio/releases/rStaged',
+      )
+      expect(screen.getByRole('button', {name: 'Clear staged documents'})).toBeEnabled()
+      expect(screen.queryByRole('button', {name: /^Add \d+ documents? to a release$/})).toBeNull()
+      expect(checkbox('Article').disabled).toBe(true)
+      expect(screen.getByRole('combobox', {name: 'Sort order'})).toBeDisabled()
+    })
+
+    it('clears it once confirmed, and staging is back', async () => {
+      const fake = createFakeDataPort(staged())
+      renderPanel(fake, {article: SCHEMA.article})
+      fireEvent.click(await screen.findByRole('button', {name: 'Clear staged documents'}))
+      const dialog = within(await screen.findByRole('dialog'))
+      expect(dialog.getByText('Clear staged documents?')).toBeInTheDocument()
+      expect(fake.clears).toEqual([])
+      fireEvent.click(dialog.getByRole('button', {name: 'Clear staged documents'}))
+      await waitFor(() => expect(fake.clears).toEqual(['rStaged']))
+      await waitFor(() => expect(screen.queryByTestId('release-actions')).toBeNull())
+      expect(
+        await screen.findByRole('button', {name: /^Add \d+ documents? to a release$/}),
+      ).toBeInTheDocument()
+    })
+
+    it('shows the release a batch was staged into', async () => {
+      renderPanel(createFakeDataPort(scored(ARTICLES)), {article: SCHEMA.article})
+      await waitFor(() =>
+        expect(screen.getByRole('button', {name: 'Add 4 documents to a release'})).toBeEnabled(),
+      )
+      fireEvent.click(screen.getByRole('button', {name: 'Add 4 documents to a release'}))
+      expect(await screen.findByTestId('release-actions')).toBeInTheDocument()
+      expect(
+        screen.getByText(/^Documents are staged in “AutoTag: Untitled scheme, /),
+      ).toBeInTheDocument()
+    })
+
+    it('has nothing axe finds wrong', async () => {
+      renderPanel(createFakeDataPort(staged()), {article: SCHEMA.article})
+      await screen.findByTestId('release-actions')
       expect(await axeViolations(screen.getByTestId('stage-controls'))).toEqual([])
     })
   })

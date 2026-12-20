@@ -291,7 +291,7 @@ export function useAutoTagPanel({
       return null
     }
   }, [tune, settings, fieldRefs, batch])
-  const {state, busy, apply, publish, undo} = run
+  const {state, busy, apply, publish, undo, clear} = run
   const {refresh} = status
   // Publish or Discard the tagged drafts (#299, D88): then read them again, and plan again.
   const settleDrafts = useCallback(
@@ -306,6 +306,15 @@ export function useAutoTagPanel({
   const publishDrafts = useCallback(() => settleDrafts('publish'), [settleDrafts])
   const discardDrafts = useCallback(() => settleDrafts('discard'), [settleDrafts])
   const taggedDrafts = current?.taggedDrafts ?? null
+  // The release AutoTag staged into, while it's open (D36, #300): Clear empties it, then the
+  // status reads again (the holder counts each clear) and the panel plans again.
+  const stagedRelease = current?.staged ?? null
+  const clearStaged = useCallback(async () => {
+    await clear()
+    setSettles((n) => n + 1)
+  }, [clear])
+  // Drafts waiting, or a release staged: either holds the next batch back (D76, D90).
+  const stagingWaits = taggedDrafts !== null || stagedRelease !== null
   const waitingForRefresh = state.status === 'ready' || state.status === 'refused'
   const count = plan?.batch.length ?? 0
   const stage = useCallback(() => {
@@ -379,11 +388,7 @@ export function useAutoTagPanel({
       progress: state.status === 'staging' ? state.progress : null,
       /** Staging can start now: not while AutoTag's drafts wait (D76). */
       ready:
-        state.status === 'done' &&
-        busy === null &&
-        target !== null &&
-        count > 0 &&
-        taggedDrafts === null,
+        state.status === 'done' && busy === null && target !== null && count > 0 && !stagingWaits,
       stage,
     },
     /**
@@ -393,5 +398,10 @@ export function useAutoTagPanel({
     taggedDrafts,
     publishDrafts,
     discardDrafts,
+    /** The release AutoTag staged into, while it's open (#300, D90), or `null`. */
+    stagedRelease,
+    clearStaged,
+    /** Drafts wait, or a release is staged: the rows and Filter and sort are off (D76). */
+    stagingWaits,
   }
 }

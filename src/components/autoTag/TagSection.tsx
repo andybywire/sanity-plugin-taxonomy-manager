@@ -303,8 +303,8 @@ function TypeRow({
         <Checkbox
           checked={state === 'all'}
           indeterminate={state === 'some'}
-          // Off while AutoTag's drafts wait (D76, D88).
-          disabled={!taggable || panel.taggedDrafts !== null}
+          // Off while AutoTag's drafts wait or its release is staged (D76, D88, D90).
+          disabled={!taggable || panel.stagingWaits}
           onChange={() => toggleType(group.documentType)}
           aria-label={group.documentTitle}
         />
@@ -378,7 +378,7 @@ function FieldRow({
     <Flex gap={3} align="flex-start">
       <Checkbox
         checked={isSelected(field)}
-        disabled={!canStage(field) || panel.taggedDrafts !== null}
+        disabled={!canStage(field) || panel.stagingWaits}
         onChange={() => toggleField(field)}
         aria-label={`${field.documentTitle}: ${field.fieldTitle}`}
       />
