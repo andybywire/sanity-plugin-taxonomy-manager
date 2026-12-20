@@ -303,6 +303,9 @@ describe('3. Tag: a field’s bar', () => {
         .getAllByText(/^-?\d+$/)
         .map((tick) => tick.textContent),
     ).toEqual(['-1', '0', '1', '2', '3', '4'])
+    // Ten tags to a full row (D79): a max of 4 ends halfway, one tag left of 0 and four past it.
+    const ticks = Array.from(screen.getByTestId('ticks-article-themes').children) as HTMLElement[]
+    expect(ticks.map((tick) => tick.style.left)).toEqual(['0%', '10%', '20%', '30%', '40%', '50%'])
     expect(bar().getByText(/^\d\.\d average · \d+ new · \d+ removed$/)).toBeInTheDocument()
     expect(bar().getByText(/^\d of 4 documents change · \d with no tags$/)).toBeInTheDocument()
   })

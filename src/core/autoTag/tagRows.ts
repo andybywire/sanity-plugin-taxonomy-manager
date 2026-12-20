@@ -20,6 +20,7 @@ import type {FieldSummary, Part, PartCounts} from './overview'
 import {PARTS} from './overview'
 import type {Coverage, FieldWarning} from './readiness'
 import {fieldCap} from './selection'
+import {MAX_TAG_COUNT} from './settings'
 import type {FieldStatus} from './status'
 import type {StagingTarget} from './target'
 
@@ -47,6 +48,35 @@ const EPSILON = 1e-9
  */
 export function removedSlots(summaries: readonly Pick<FieldSummary, 'averages'>[]): number {
   return Math.max(1, ...summaries.map((s) => Math.ceil(s.averages.removed - EPSILON)))
+}
+
+/**
+ * A full row's span in tags (Andy's review, D79): one left of 0, 0 to the
+ * panel's largest max, and one past it. The max counts a field's existing tags,
+ * so a field ends at its cap, except under Keep existing tags, where a
+ * document already holding more than the max keeps them all: the room past
+ * the max is for that.
+ */
+export const BAR_SPAN = MAX_TAG_COUNT + 2
+
+/** The scale every bar in 3. Tag shares: the tags left of 0, and the tags a full row spans. */
+export type BarScale = {slots: number; span: number}
+
+/**
+ * #### Bar Scale
+ * Every bar's scale (D77, D79): {@link removedSlots} left of 0, and
+ * {@link BAR_SPAN} tags to a full row, so a field with a max of 1 draws a short
+ * bar. A field that needs more room, removing more than one tag a document on
+ * average or keeping more than {@link BAR_SPAN} allows, widens the span, and
+ * every bar scales down with it to fit.
+ */
+export function barScale(summaries: readonly Pick<FieldSummary, 'averages' | 'cap'>[]): BarScale {
+  const slots = removedSlots(summaries)
+  const reach = summaries.map((s) => {
+    const {kept, strong, good, nextBest} = s.averages
+    return Math.max(s.cap, Math.ceil(kept + strong + good + nextBest - EPSILON))
+  })
+  return {slots, span: Math.max(BAR_SPAN, ...reach.map((r) => slots + r))}
 }
 
 /** #### Bar Segments: a field's parts, per document, in the order {@link PARTS} draws them. */

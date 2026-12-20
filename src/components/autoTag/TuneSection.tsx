@@ -238,7 +238,8 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /**
  * A control's heading, 13px bold, with its info icon and tooltip: a help tip,
  * so the keyboard reaches it and a screen reader reads the help (#295). Not in
- * a `Text`, whose cap-height trim lifted it above the heading's line (D78).
+ * a `Text`, whose cap-height trim lifted it above the heading's line (D78); at
+ * size 0, a step below the tiles' and rows' icons, as Figma draws it (D79).
  */
 function Label({help, children}: {help: string; children: ReactNode}) {
   return (
@@ -248,6 +249,7 @@ function Label({help, children}: {help: string; children: ReactNode}) {
       </Heading>
       <HelpTip
         icon={<InfoOutlineIcon />}
+        size={0}
         label={`About ${String(children)}`}
         notes={[{title: null, text: help}]}
       />

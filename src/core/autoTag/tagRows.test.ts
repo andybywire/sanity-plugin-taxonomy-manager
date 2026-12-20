@@ -3,6 +3,8 @@ import {describe, expect, it} from 'vitest'
 import type {FieldSummary, PartCounts} from './overview'
 import type {FieldStatus} from './status'
 import {
+  BAR_SPAN,
+  barScale,
   barSegments,
   barTicks,
   fieldLabel,
@@ -64,6 +66,33 @@ describe('removedSlots', () => {
   it('makes room for the most removed on average, rounded up, so every bar shares its zero', () => {
     expect(removedSlots([summary(), summary({averages: parts({removed: 1.4})})])).toBe(2)
     expect(removedSlots([summary({averages: parts({removed: 1})})])).toBe(1)
+  })
+})
+
+// Andy's review (D79): ten tags span a full row, the axis of the most a field can take, and
+// every bar is drawn to that scale, so a field with a max of 1 draws a short bar.
+describe('barScale', () => {
+  it('spans ten tags: one left of 0, the max of 8, and one past it', () => {
+    expect(BAR_SPAN).toBe(10)
+    expect(barScale([])).toEqual({slots: 1, span: 10})
+    expect(barScale([summary({cap: 1}), summary({cap: 4})])).toEqual({slots: 1, span: 10})
+  })
+
+  it('takes the room past the max for a field that keeps more tags than its max', () => {
+    // Keep existing tags: a document already holding more than the max keeps them all.
+    const keptPast = summary({cap: 8, averages: parts({kept: 8.6})})
+    expect(barScale([keptPast])).toEqual({slots: 1, span: 10})
+  })
+
+  it('scales down to fit a field that needs more room, every bar with it', () => {
+    expect(barScale([summary({cap: 8, averages: parts({removed: 2.5, kept: 6})})])).toEqual({
+      slots: 3,
+      span: 11,
+    })
+    expect(barScale([summary({cap: 4}), summary({cap: 8, averages: parts({kept: 9.5})})])).toEqual({
+      slots: 1,
+      span: 11,
+    })
   })
 })
 

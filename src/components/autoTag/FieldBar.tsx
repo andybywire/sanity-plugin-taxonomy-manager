@@ -4,7 +4,7 @@ import type {CSSProperties} from 'react'
 
 import type {FieldSummary, Part} from '../../core/autoTag/overview'
 import {PARTS} from '../../core/autoTag/overview'
-import {barSegments, barTicks, summaryLines} from '../../core/autoTag/tagRows'
+import {barSegments, barTicks, summaryLines, type BarScale} from '../../core/autoTag/tagRows'
 
 import {VISUALLY_HIDDEN} from './TagsPerDocumentChart'
 
@@ -25,14 +25,6 @@ export const BAR_PARTS: Readonly<Record<Part, {label: string; color: string | nu
   nextBest: {label: 'New next best', color: '#84b9f3'},
 }
 
-/**
- * The scale every bar in 3. Tag shares (D77, D78): the tags it keeps left of 0,
- * and its span in tags, from there to the largest cap among them. Each bar
- * places its pieces as a share of the row's width, so the widest fills the row
- * and the others end short of it, on the same zero and the same width per tag.
- */
-export type BarScale = {slots: number; span: number}
-
 const HEIGHT = 14
 /** Half of the dataviz skill's 2px surface gap, taken from each side of a piece. */
 const HALF_GAP = 1
@@ -51,8 +43,10 @@ const decimals = (n: number) => (Math.round(n * 100) / 100).toString()
  * A chosen field's tags after staging, per document, on one line (#295, Andy,
  * 2026-12-19): removed left of 0, then kept, new strong, good and next best,
  * an empty track out to the field's cap, and every whole-number tick. Every
- * bar in the section takes the same {@link BarScale}, so their zeros line up,
- * and the widest fills its row (Andy's review, D78).
+ * bar in the section takes the same `BarScale`: ten tags to a full row, so a
+ * field with a max of 1 draws a short bar, and each bar is placed as a share
+ * of its own row, a nested field's narrower by its indent (Andy's review,
+ * D79). The zeros of rows nested alike line up.
  *
  * To the dataviz skill's marks: a 2px surface gap between pieces, the bar's
  * outer ends rounded, a tooltip on each part, and the numbers in a table for

@@ -24,18 +24,23 @@ export type HelpNote = {title?: string | null; text: string}
  *   Precision" or "Article: can't be tagged"
  * @param color - the icon's color, when it says something: the caution yellow
  *   of a warning. Muted otherwise.
+ * @param size - the theme's font size the icon is drawn at: 1, 17px, as 1. Match's
+ *   tiles and 3. Tag's rows; 0 beside a 12px heading, as 2. Tune's, where Figma
+ *   draws it smaller, so it weighs less beside its heading (Andy’s review, D79).
  */
 export function HelpTip({
   icon,
   label,
   notes,
   color,
+  size = 1,
   'data-testid': testId,
 }: {
   icon: ReactNode
   label: string
   notes: readonly HelpNote[]
   color?: string
+  size?: 0 | 1
   'data-testid'?: string
 }) {
   const id = useId()
@@ -64,6 +69,7 @@ export function HelpTip({
       >
         <Button
           mode="bleed"
+          fontSize={size}
           padding={1}
           style={{margin: -4}}
           aria-label={label}

@@ -12,17 +12,18 @@ import type {FieldStatus} from '../../core/autoTag/status'
 import {
   fieldLabel,
   fieldNotes,
-  removedSlots,
+  barScale,
   rowStatus,
   typeNotes,
   type RowLevel,
   type RowNote,
+  type BarScale,
   type RowStatus,
 } from '../../core/autoTag/tagRows'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
 import {AutoTagMessage} from './AutoTagMessage'
-import {BAR_PARTS, FieldBar, useKeptGray, type BarScale} from './FieldBar'
+import {BAR_PARTS, FieldBar, useKeptGray} from './FieldBar'
 import {HelpTip} from './HelpTip'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
@@ -77,10 +78,8 @@ export function TagSection({panel}: {panel: Panel}) {
       (f) => f.documentType === summary.documentType && f.field === summary.field && isSelected(f),
     ),
   )
-  // Every bar shares one zero and one width per tag (Andy, 2026-12-19), and the widest fills
-  // the row (D78).
-  const slots = removedSlots(shown)
-  const scale = {slots, span: slots + Math.max(1, ...shown.map((summary) => summary.cap))}
+  // One scale for every bar: ten tags to a full row (Andy's review, D79).
+  const scale = barScale(shown)
 
   return (
     <Card border radius={2} paddingTop={4} paddingX={4} paddingBottom={5} data-testid="tag">
