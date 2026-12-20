@@ -89,6 +89,7 @@ own section has been updated to match.*
 | D75. The setup re-check (2026-12-18) | **The settings and the coverage read with the rest of the status**: on open, after each run, on refresh; **again when the tab regains focus, while something the settings decide stops a run**; **one-shot port reads**; **the run holder keeps what it holds unless the answer differs**; **a changed projection plans again**; **no "Check again" link**; **this batch ends here** |
 | D76. Staging in batches, and the drafts list (2026-12-19) | **Filter and sort in 3. Tag: a sort order, "Untagged documents only" and a batch size**; **counts are of documents that change**; **newest is newest created**; **sizes below the total, never over 1,000**; **the field bars show the whole field**; **a "Tagged drafts" list in Studio's array style, opening each draft to the right, no `•••` menu**; **controls disabled while drafts wait**; **confirmations for Publish and Discard**; **no drafts list where releases are supported**; **the default button tone for Create and Publish**; **C1 rows and bars, C2 the Preview and the query, C3 staging** |
 | D77. The panel, piece C1: 3. Tag's rows, bars and status icons (2026-12-19) | **3. Tag replaces "1. Select Documents"**; **removed left of 0, one zero and one width per tag for every bar**; **every whole-number tick**; **a blue ramp for strength, validated**; **the summary on one line, wrapping**; **"documents", never the type's name**; **one status icon a row, its tooltip every reason**; **a help tip the keyboard reaches, retrofitted to 1. Match and 2. Tune**; **axe in the DOM tests** |
+| D78. Andy's review of C1 (2026-12-19) | **The widest bar fills its row**, the others on the same zero and width per tag; **icons on their text's line**; **no icon for a row with nothing to say**: the summary isn't repeated in a tooltip |
 
 ## Where things stand
 
@@ -4080,6 +4081,28 @@ refresh, each through the icon's accessible description; a chosen field's bar wi
 its summary and its table, gone when unchosen; the help tips focusable and described; no axe
 violations in 1. Match, 2. Tune or 3. Tag. **Not checked:** how it looks, the bar above all, and
 a keyboard and VoiceOver pass: Andy's.
+
+### D78. Andy's review of C1 (2026-12-19)
+
+**Andy, eyeballing C1 on `dev`:**
+
+- **The bar was too narrow:** each tag was a fixed 36px, so a field with a max of 4 drew a bar of
+  180px, and a single reference 72px, in a row several times as wide. Now the bars share a scale
+  of their own (`BarScale`): the tags left of 0 and the span out to the largest cap among them,
+  each piece placed as a share of the row. The widest bar fills its row; the others end short of
+  it, on the same zero and the same width per tag. **A limit:** the field rows of a type with
+  several fields are indented, so their bars are narrower by the indent, and their zero sits a
+  little right of the other rows'.
+- **The info icons floated above their headings,** in 2. Tune and 1. Match: the help tip sat in a
+  `Text`, whose cap-height trim lifted it. Each now sits in its row, centered on the text's line,
+  as Figma draws it, at Figma's 17px.
+- **The info tooltip repeated the summary** beneath the bar. A row now has an icon only when it
+  has something of its own to say, as field rows already did: can't be tagged, a warning, or an
+  info note such as a type whose embedding couldn't be told (`rowStatus` answers `null`
+  otherwise). The info level's button ends "note".
+
+**Checked:** the gate, 105 files and 1,512 tests; the Studio builds. **Not checked:** how it
+looks, Andy's.
 
 ## 4. A short plan of pieces after the first
 

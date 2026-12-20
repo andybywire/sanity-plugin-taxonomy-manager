@@ -290,14 +290,14 @@ Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag
 ### 3. Tag's status icons · Tooltip
 
 - **One icon a row,** the most serious reason (`rowStatus`): can't be tagged (filled, the text
-  color), a warning (outline, the caution icon color), or info (outline, muted).
+  color), a warning (outline, the caution icon color), or an info note (outline, muted).
 - **Its tooltip lists every reason,** most serious first, each a title and its text, the notices
-  above. A row with nothing wrong shows its summary: "{average} average · {n} new · {n} removed"
-  and "{changed} of {documents} documents change · {empty} with no tags", or "{n} documents"
-  before there's an outcome.
+  above.
+- **A row with nothing to say has no icon** (D78): its summary is in plain text beneath its bar,
+  "{average} average · {n} new · {n} removed" and "{changed} of {documents} documents change ·
+  {empty} with no tags".
 - **The button's name** is the row and its level: "Article: can’t be tagged", "Article: warning",
-  "Article: details", "Post Topics: can’t be tagged". A field row has an icon only when it has
-  something to say.
+  "Article: note", "Post Topics: can’t be tagged".
 - **Status:** In the panel (#295).
 
 ## A concept's text
