@@ -717,7 +717,7 @@ describe('3. Tag: the Staging Preview', () => {
           within(sizes)
             .getAllByRole('option')
             .map((o) => o.textContent),
-        ).toEqual(['All 30 documents', '25 documents']),
+        ).toEqual(['All 30 documents', '25 documents', '10 documents']),
       )
       fireEvent.change(sizes, {target: {value: '25'}})
       fireEvent.change(screen.getByRole('combobox', {name: 'Sort order'}), {

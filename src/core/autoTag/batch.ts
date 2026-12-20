@@ -11,8 +11,9 @@
  * - **The orders** (D76): newest created, most recently updated, oldest
  *   created. Dates compare as Sanity writes them, ISO 8601 in UTC, so as text.
  *   A tie goes by id, and a document read without its date comes last.
- * - **Batch sizes** are only those below the total, and never more than a
- *   round, 1,000 (D56): all of them only up to that.
+ * - **Batch sizes** are only those below the total, from 10, and never more
+ *   than a round, 1,000 (D56): all of them only up to that. The largest comes
+ *   first, the default (D86).
  *
  * Pure.
  */
@@ -75,8 +76,8 @@ export function byOrder<T>(
   }
 }
 
-/** The fixed batch sizes (D76), each below a round. */
-export const BATCH_SIZES: readonly number[] = Object.freeze([25, 50, 100, 250, 500, 1000])
+/** The fixed batch sizes (D76, D86), smallest first, none past a round. */
+export const BATCH_SIZES: readonly number[] = Object.freeze([10, 25, 50, 100, 250, 500, 1000])
 
 /** A batch size: every eligible document, or a number of them. */
 export type BatchSize = number | 'all'
@@ -91,11 +92,16 @@ export const DEFAULT_BATCH: Readonly<BatchOptions> = Object.freeze({
   size: 'all',
 })
 
-/** #### Batch Sizes: those offered for a number of eligible documents, all of them first. */
+/**
+ * #### Batch Sizes
+ * Those offered for a number of eligible documents: all of them first, the
+ * default, then each fixed size below the total, largest first (Andy's
+ * review, D86).
+ */
 export function batchSizes(eligible: number): BatchSize[] {
   return [
     ...(eligible <= ROUND_SIZE ? (['all'] as const) : []),
-    ...BATCH_SIZES.filter((size) => size < eligible),
+    ...BATCH_SIZES.filter((size) => size < eligible).reverse(),
   ]
 }
 

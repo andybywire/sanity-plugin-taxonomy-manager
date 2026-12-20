@@ -124,14 +124,17 @@ describe('untaggedIn', () => {
 })
 
 describe('batchSizes', () => {
-  it('offers all of them, and each size below the total', () => {
-    expect(batchSizes(107)).toEqual(['all', 25, 50, 100])
-    expect(batchSizes(25)).toEqual(['all'])
-    expect(batchSizes(1000)).toEqual(['all', 25, 50, 100, 250, 500])
+  // Andy's review (D86): from 10, and from the default down.
+  it('offers all of them first, then each size below the total, largest first', () => {
+    expect(batchSizes(78)).toEqual(['all', 50, 25, 10])
+    expect(batchSizes(107)).toEqual(['all', 100, 50, 25, 10])
+    expect(batchSizes(10)).toEqual(['all'])
+    expect(batchSizes(1000)).toEqual(['all', 500, 250, 100, 50, 25, 10])
   })
 
   it('never offers more than 1,000, a round, so all of them only up to that', () => {
-    expect(batchSizes(1500)).toEqual([...BATCH_SIZES])
+    expect(batchSizes(1500)).toEqual([...BATCH_SIZES].reverse())
+    expect(BATCH_SIZES[0]).toBe(10)
   })
 })
 

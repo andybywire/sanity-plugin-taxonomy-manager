@@ -1,5 +1,5 @@
 import {InfoOutlineIcon} from '@sanity/icons/InfoOutline'
-import {Button, Checkbox, Flex, Heading, Select, Stack, Text} from '@sanity/ui'
+import {Box, Button, Checkbox, Flex, Heading, Select, Stack, Text} from '@sanity/ui'
 import {useId} from 'react'
 
 import {
@@ -28,6 +28,25 @@ export const FILTER_HELP = {
 /** Why the button is off while a refresh waits (D85), as `notices-and-alerts.md` words it. */
 export const REFRESH_FIRST =
   'Refresh matches before staging: documents changed since the last refresh aren’t matched yet.'
+
+/**
+ * Figma's select width. `@sanity/ui`'s Select is sized by a box around it, as
+ * 2. Tune's is: a width on the Select itself reaches only its inner `<select>`,
+ * and its caret, drawn by the component's own wrapper, sat at the row's far
+ * end (Andy's review, D86).
+ */
+const SELECT_WIDTH = 160
+
+/** A control's label, 13px medium, on one line whatever room the row leaves (D86). */
+function FieldLabel({htmlFor, children}: {htmlFor: string; children: string}) {
+  return (
+    <Box flex="none">
+      <Text size={1} weight="medium" style={{whiteSpace: 'nowrap'}}>
+        <label htmlFor={htmlFor}>{children}</label>
+      </Text>
+    </Box>
+  )
+}
 
 /** A help tip beside a label, a size smaller, as 2. Tune's (D79). */
 function Help({label, text}: {label: string; text: string}) {
@@ -87,23 +106,22 @@ export function StageControls({panel}: {panel: Panel}) {
         </Stack>
         <Flex align="center" justify="space-between" wrap="wrap" gap={4}>
           <Flex align="center" gap={3}>
-            <Text size={1} weight="medium">
-              <label htmlFor={sortId}>Sort order</label>
-            </Text>
-            <Select
-              id={sortId}
-              fontSize={1}
-              padding={2}
-              style={{width: 160}}
-              value={batch.order}
-              onChange={(event) => setBatch({order: event.currentTarget.value as SortOrder})}
-            >
-              {SORT_ORDERS.map((order) => (
-                <option key={order} value={order}>
-                  {SORT_LABELS[order]}
-                </option>
-              ))}
-            </Select>
+            <FieldLabel htmlFor={sortId}>Sort order</FieldLabel>
+            <Box style={{width: SELECT_WIDTH}}>
+              <Select
+                id={sortId}
+                fontSize={1}
+                padding={2}
+                value={batch.order}
+                onChange={(event) => setBatch({order: event.currentTarget.value as SortOrder})}
+              >
+                {SORT_ORDERS.map((order) => (
+                  <option key={order} value={order}>
+                    {SORT_LABELS[order]}
+                  </option>
+                ))}
+              </Select>
+            </Box>
           </Flex>
           <Flex align="center" gap={3}>
             <Checkbox
@@ -111,35 +129,32 @@ export function StageControls({panel}: {panel: Panel}) {
               checked={batch.untaggedOnly}
               onChange={(event) => setBatch({untaggedOnly: event.currentTarget.checked})}
             />
-            <Flex align="center" gap={1}>
-              <Text size={1} weight="medium">
-                <label htmlFor={untaggedId}>Untagged documents only</label>
-              </Text>
+            <Flex align="center" gap={2}>
+              <FieldLabel htmlFor={untaggedId}>Untagged documents only</FieldLabel>
               <Help label="Untagged documents only" text={FILTER_HELP.untaggedOnly} />
             </Flex>
           </Flex>
         </Flex>
         <Flex align="center" gap={3}>
-          <Text size={1} weight="medium">
-            <label htmlFor={sizeId}>Batch size</label>
-          </Text>
-          <Select
-            id={sizeId}
-            fontSize={1}
-            padding={2}
-            style={{width: 160}}
-            value={String(size)}
-            onChange={(event) => {
-              const {value} = event.currentTarget
-              setBatch({size: value === 'all' ? 'all' : Number(value)})
-            }}
-          >
-            {batchSizes(eligible).map((option) => (
-              <option key={option} value={String(option)}>
-                {batchSizeLabel(option, eligible)}
-              </option>
-            ))}
-          </Select>
+          <FieldLabel htmlFor={sizeId}>Batch size</FieldLabel>
+          <Box style={{width: SELECT_WIDTH}}>
+            <Select
+              id={sizeId}
+              fontSize={1}
+              padding={2}
+              value={String(size)}
+              onChange={(event) => {
+                const {value} = event.currentTarget
+                setBatch({size: value === 'all' ? 'all' : Number(value)})
+              }}
+            >
+              {batchSizes(eligible).map((option) => (
+                <option key={option} value={String(option)}>
+                  {batchSizeLabel(option, eligible)}
+                </option>
+              ))}
+            </Select>
+          </Box>
         </Flex>
       </Stack>
       <Flex align="center" justify="flex-end" gap={4} wrap="wrap">
