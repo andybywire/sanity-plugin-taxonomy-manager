@@ -25,7 +25,7 @@ import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 import {AutoTagMessage} from './AutoTagMessage'
 import {BAR_PARTS, FieldBar, useKeptGray} from './FieldBar'
 import {HelpTip} from './HelpTip'
-import {PreviewToggle, StagingPreview} from './StagingPreview'
+import {PreviewToggle, StagingPreview, useEscapeToClose} from './StagingPreview'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
 
@@ -69,7 +69,7 @@ const LEVELS: Record<RowLevel, {icon: ReactElement; color: string | undefined; w
  *
  * - **A Preview button beside each chosen field's bar** opens its Staging
  *   Preview under it (#297, D82): one at a time, closed when its field is
- *   unchecked.
+ *   unchecked, or by Escape from the panel's own pane (D84).
  *
  * Filter and sort and staging come with C3 (D76).
  */
@@ -94,9 +94,11 @@ export function TagSection({panel}: {panel: Panel}) {
     (key: string) => setOpenPreview((current) => (current === key ? null : key)),
     [],
   )
+  const close = useCallback(() => setOpenPreview(null), [])
   const previews: Previews = {
     openId,
     toggle,
+    close,
     names: status?.conceptNames ?? NO_NAMES,
   }
 
@@ -190,6 +192,7 @@ const NO_NAMES: ReadonlyMap<string, string> = new Map()
 type Previews = {
   openId: string | null
   toggle: (key: string) => void
+  close: () => void
   names: ReadonlyMap<string, string>
 }
 
@@ -208,9 +211,11 @@ function ChosenFieldBar({
   previews: Previews
 }) {
   const id = useId()
+  const toggleId = useId()
   const key = previewKey(summary)
   const open = previews.openId === key
   const label = `${documentTitle}, ${fieldTitle}`
+  useEscapeToClose(open, toggleId, id, previews.close)
   return (
     <FieldBar
       summary={summary}
@@ -219,6 +224,7 @@ function ChosenFieldBar({
       scale={scale}
       action={
         <PreviewToggle
+          id={toggleId}
           open={open}
           // Off with nothing to list, no document changing or left with no tags; never while
           // open, so it can always close.

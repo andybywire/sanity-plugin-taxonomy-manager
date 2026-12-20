@@ -122,13 +122,33 @@ const config = (over: FakeDataPortConfig = {}): FakeDataPortConfig => ({
   ...over,
 })
 
-function renderPanel(port: TaxonomyDataPort, types: Record<string, unknown> = SCHEMA) {
+/**
+ * @param panes - draw the panel in a Studio pane, beside another pane with a button in it, as
+ *   Studio marks its panes (`data-ui="Pane"`)
+ */
+function renderPanel(
+  port: TaxonomyDataPort,
+  types: Record<string, unknown> = SCHEMA,
+  panes = false,
+) {
   mocks.types = types
+  const panel = (
+    <AutoTagPanel scheme="scheme" schemeId="sch1" perspective={undefined} debounceMs={0} />
+  )
   return render(
     <UiProviders>
       <TaxonomyPortProvider port={port}>
         <SchemeRunProvider autoTag={AUTO_TAG}>
-          <AutoTagPanel scheme="scheme" schemeId="sch1" perspective={undefined} debounceMs={0} />
+          {panes ? (
+            <>
+              <div data-ui="Pane">{panel}</div>
+              <div data-ui="Pane">
+                <button type="button">In another pane</button>
+              </div>
+            </>
+          ) : (
+            panel
+          )}
         </SchemeRunProvider>
       </TaxonomyPortProvider>
     </UiProviders>,
@@ -551,7 +571,7 @@ describe('3. Tag: the Staging Preview', () => {
       target: {value: 'strong-and-good'},
     })
     fireEvent.click(screen.getByRole('button', {name: 'Preview Article, Themes'}))
-    const untagged = within(list('Left with no tags'))
+    const untagged = within(list('Documents left with no tags'))
       .getAllByRole('button')
       .map((row) => row.textContent)
     expect(untagged.slice(0, 2)).toEqual([
@@ -565,7 +585,7 @@ describe('3. Tag: the Staging Preview', () => {
     // Both lists in the one field, the documents that change first.
     const region = preview(ARTICLE_PREVIEW) as HTMLElement
     expect(within(region).getAllByRole('list')).toHaveLength(2)
-    const [row] = within(list('Left with no tags')).getAllByRole('button')
+    const [row] = within(list('Documents left with no tags')).getAllByRole('button')
     expect(row).toHaveAccessibleDescription('No tags.')
   })
 
@@ -594,6 +614,64 @@ describe('3. Tag: the Staging Preview', () => {
     fireEvent.pointerDown(second)
     fireEvent.focus(second)
     expect(tips()).toHaveLength(0)
+  })
+
+  // Andy's review (D84): Escape closes it, from its own pane or with nothing focused.
+  describe('Escape', () => {
+    const escape = (target: Element) => fireEvent.keyDown(target, {key: 'Escape'})
+    const openPreview = async (panes = false) => {
+      renderPanel(createFakeDataPort(scored(ARTICLES)), {article: SCHEMA.article}, panes)
+      const button = await screen.findByRole('button', {name: 'Preview Article, Themes'})
+      fireEvent.click(button)
+      expect(preview(ARTICLE_PREVIEW)).toBeInTheDocument()
+      return button
+    }
+
+    it('closes the Preview from its button, which keeps the focus', async () => {
+      const button = await openPreview(true)
+      button.focus()
+      escape(button)
+      expect(preview(ARTICLE_PREVIEW)).toBeNull()
+      expect(button).toHaveFocus()
+    })
+
+    it('closes it with nothing focused', async () => {
+      await openPreview(true)
+      ;(document.activeElement as HTMLElement | null)?.blur()
+      escape(document.body)
+      expect(preview(ARTICLE_PREVIEW)).toBeNull()
+    })
+
+    it('closes a row’s concepts first, then the Preview, returning focus to its button', async () => {
+      const button = await openPreview(true)
+      const [row] = within(list('Documents that change')).getAllByRole('button')
+      row.focus()
+      fireEvent.focus(row)
+      await waitFor(() => expect(screen.queryAllByTestId('row-concepts')).toHaveLength(1))
+      escape(row)
+      expect(screen.queryAllByTestId('row-concepts')).toHaveLength(0)
+      expect(preview(ARTICLE_PREVIEW)).toBeInTheDocument()
+      escape(row)
+      expect(preview(ARTICLE_PREVIEW)).toBeNull()
+      expect(button).toHaveFocus()
+    })
+
+    it('leaves it open while another pane has the focus', async () => {
+      await openPreview(true)
+      const elsewhere = screen.getByRole('button', {name: 'In another pane'})
+      elsewhere.focus()
+      escape(elsewhere)
+      expect(preview(ARTICLE_PREVIEW)).toBeInTheDocument()
+    })
+
+    it('does nothing with no Preview open', async () => {
+      renderPanel(createFakeDataPort(scored(ARTICLES)), {article: SCHEMA.article}, true)
+      const button = await screen.findByRole('button', {name: 'Preview Article, Themes'})
+      button.focus()
+      escape(button)
+      expect(preview(ARTICLE_PREVIEW)).toBeNull()
+      expect(button).toHaveAccessibleName('Preview Article, Themes')
+    })
   })
 
   it('has nothing axe finds wrong, open', async () => {

@@ -2,7 +2,7 @@ import {CloseIcon} from '@sanity/icons/Close'
 import {Box, Button, Card, Flex, Stack, Text} from '@sanity/ui'
 import {Popover} from '@sanity/ui/popover'
 import {Tooltip} from '@sanity/ui/tooltip'
-import {useCallback, useId, useMemo, useRef, useState, type CSSProperties} from 'react'
+import {useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties} from 'react'
 import {stringToPath, useSchema} from 'sanity'
 import {usePaneRouter} from 'sanity/structure'
 
@@ -66,14 +66,18 @@ export const PREVIEW_HELP =
  *   to its trigger.
  * - **Off when there's nothing to list,** never while open, so it can always
  *   close.
+ * - **Escape closes the open Preview too** ({@link useEscapeToClose}).
  */
 export function PreviewToggle({
+  id,
   open,
   disabled,
   label,
   controls,
   onToggle,
 }: {
+  /** The button's id: where Escape returns the focus to. */
+  id: string
   open: boolean
   disabled: boolean
   /** The field, as "Article, Themes": the button's name says what it previews. */
@@ -102,6 +106,7 @@ export function PreviewToggle({
         portal
       >
         <Button
+          id={id}
           mode={open ? 'bleed' : 'ghost'}
           fontSize={1}
           padding={2}
@@ -121,6 +126,47 @@ export function PreviewToggle({
       </span>
     </Box>
   )
+}
+
+/** How Studio marks each of its panes. */
+const PANE = '[data-ui="Pane"]'
+
+/**
+ * #### Use Escape To Close
+ * Escape closes the open Preview (Andy's review, D84) while the keyboard's
+ * focus is in the panel's own pane, or nowhere. Never while it's in another
+ * pane, or in a dialog or menu, which Studio draws outside every pane and which
+ * close on Escape themselves. An Escape something has already handled, such as
+ * a row's concepts, is left alone. Closing removes whatever had focus inside
+ * the Preview, so the focus goes back to its button. Outside Studio's panes,
+ * as in tests, anywhere counts as the panel's own.
+ *
+ * @param toggleId - the Preview button's id
+ * @param previewId - the open Preview's id
+ */
+export function useEscapeToClose(
+  open: boolean,
+  toggleId: string,
+  previewId: string,
+  onClose: () => void,
+) {
+  useEffect(() => {
+    if (!open) return undefined
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      const toggle = document.getElementById(toggleId)
+      if (!toggle) return
+      const pane = toggle.closest(PANE) ?? document.body
+      const focused = document.activeElement
+      if (focused && focused !== document.body && !pane.contains(focused)) return
+      const inside = Boolean(focused && document.getElementById(previewId)?.contains(focused))
+      event.preventDefault()
+      onClose()
+      if (inside) toggle.focus()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [open, toggleId, previewId, onClose])
 }
 
 /**
@@ -221,7 +267,7 @@ export function StagingPreview({
         <>
           <Box paddingX={2} paddingTop={4} paddingBottom={2}>
             <Text id={untaggedLabel} size={1} weight="medium" muted>
-              Left with no tags
+              Documents left with no tags
             </Text>
           </Box>
           <Stack as="ul" gap={1} style={LIST_RESET} aria-labelledby={untaggedLabel}>
@@ -328,7 +374,8 @@ function PreviewRow({
 /**
  * Whether a row has the keyboard's focus (Andy's review, D83): shown on a
  * focus that no pointer press began, so hovering or clicking a row never opens
- * its concepts, and hidden again on blur or Escape.
+ * its concepts, and hidden again on blur or Escape. An Escape that hides them
+ * is marked handled, so it doesn't close the Preview as well (D84).
  */
 function useKeyboardFocus() {
   const [shown, setShown] = useState(false)
@@ -344,8 +391,10 @@ function useKeyboardFocus() {
         pressed.current = false
       },
       onBlur: () => setShown(false),
-      onKeyDown: (event: {key: string}) => {
-        if (event.key === 'Escape') setShown(false)
+      onKeyDown: (event: {key: string; preventDefault: () => void}) => {
+        if (event.key !== 'Escape' || !shown) return
+        event.preventDefault()
+        setShown(false)
       },
     },
   }
