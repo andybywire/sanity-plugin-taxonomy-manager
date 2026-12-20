@@ -90,7 +90,8 @@ export function StageControls({panel}: {panel: Panel}) {
       : null
 
   return (
-    <Stack gap={5} paddingTop={4} data-testid="stage-controls">
+    // 52px above the button, as Figma draws it (Andy, D87).
+    <Stack gap={6} paddingTop={4} data-testid="stage-controls">
       <Stack gap={5}>
         <Stack gap={4}>
           <Flex align="center" gap={2}>
@@ -104,58 +105,61 @@ export function StageControls({panel}: {panel: Panel}) {
             available for staging to subsequent batches.
           </Text>
         </Stack>
-        <Flex align="center" justify="space-between" wrap="wrap" gap={4}>
+        {/* The two rows 20px apart, as Figma draws them (Andy, D87). */}
+        <Stack gap={4}>
+          <Flex align="center" justify="space-between" wrap="wrap" gap={4}>
+            <Flex align="center" gap={3}>
+              <FieldLabel htmlFor={sortId}>Sort order</FieldLabel>
+              <Box style={{width: SELECT_WIDTH}}>
+                <Select
+                  id={sortId}
+                  fontSize={1}
+                  padding={2}
+                  value={batch.order}
+                  onChange={(event) => setBatch({order: event.currentTarget.value as SortOrder})}
+                >
+                  {SORT_ORDERS.map((order) => (
+                    <option key={order} value={order}>
+                      {SORT_LABELS[order]}
+                    </option>
+                  ))}
+                </Select>
+              </Box>
+            </Flex>
+            <Flex align="center" gap={3}>
+              <Checkbox
+                id={untaggedId}
+                checked={batch.untaggedOnly}
+                onChange={(event) => setBatch({untaggedOnly: event.currentTarget.checked})}
+              />
+              <Flex align="center" gap={2}>
+                <FieldLabel htmlFor={untaggedId}>Untagged documents only</FieldLabel>
+                <Help label="Untagged documents only" text={FILTER_HELP.untaggedOnly} />
+              </Flex>
+            </Flex>
+          </Flex>
           <Flex align="center" gap={3}>
-            <FieldLabel htmlFor={sortId}>Sort order</FieldLabel>
+            <FieldLabel htmlFor={sizeId}>Batch size</FieldLabel>
             <Box style={{width: SELECT_WIDTH}}>
               <Select
-                id={sortId}
+                id={sizeId}
                 fontSize={1}
                 padding={2}
-                value={batch.order}
-                onChange={(event) => setBatch({order: event.currentTarget.value as SortOrder})}
+                value={String(size)}
+                onChange={(event) => {
+                  const {value} = event.currentTarget
+                  setBatch({size: value === 'all' ? 'all' : Number(value)})
+                }}
               >
-                {SORT_ORDERS.map((order) => (
-                  <option key={order} value={order}>
-                    {SORT_LABELS[order]}
+                {batchSizes(eligible).map((option) => (
+                  <option key={option} value={String(option)}>
+                    {batchSizeLabel(option, eligible)}
                   </option>
                 ))}
               </Select>
             </Box>
           </Flex>
-          <Flex align="center" gap={3}>
-            <Checkbox
-              id={untaggedId}
-              checked={batch.untaggedOnly}
-              onChange={(event) => setBatch({untaggedOnly: event.currentTarget.checked})}
-            />
-            <Flex align="center" gap={2}>
-              <FieldLabel htmlFor={untaggedId}>Untagged documents only</FieldLabel>
-              <Help label="Untagged documents only" text={FILTER_HELP.untaggedOnly} />
-            </Flex>
-          </Flex>
-        </Flex>
-        <Flex align="center" gap={3}>
-          <FieldLabel htmlFor={sizeId}>Batch size</FieldLabel>
-          <Box style={{width: SELECT_WIDTH}}>
-            <Select
-              id={sizeId}
-              fontSize={1}
-              padding={2}
-              value={String(size)}
-              onChange={(event) => {
-                const {value} = event.currentTarget
-                setBatch({size: value === 'all' ? 'all' : Number(value)})
-              }}
-            >
-              {batchSizes(eligible).map((option) => (
-                <option key={option} value={String(option)}>
-                  {batchSizeLabel(option, eligible)}
-                </option>
-              ))}
-            </Select>
-          </Box>
-        </Flex>
+        </Stack>
       </Stack>
       <Flex align="center" justify="flex-end" gap={4} wrap="wrap">
         {note ? (
