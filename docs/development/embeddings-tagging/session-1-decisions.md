@@ -97,6 +97,7 @@ own section has been updated to match.*
 | D83. Andy's review of C2 (2026-12-20) | **The close icon hugs its icon at the right edge, the bar still**; **documents left with no tags listed after those that change, under a label, in the same scrolling field, never staged**; **a row's concepts shown on keyboard focus, never on hover**; **the Preview button's tooltip, Andy's wording** |
 | D84. Andy's second review of C2 (2026-12-20) | **Escape closes the open Preview while the focus is in the panel's own pane, or nowhere**; **a row's concepts close first**; **focus inside the Preview returns to its button**; **"Documents left with no tags"** |
 | D85. The panel, piece C3a: Filter and sort, and staging a batch (2026-12-20) | **C3 in two: C3a Filter and sort and the stage button, C3b the Tagged drafts list, Publish and Discard**; **Filter and sort decides only what's staged: the Preview stays as it was**; **one plan for the button's count and the run holder's staging**; **no staging while a refresh waits**; **a type that publishes on edit can't be chosen under drafts**; **an automatic release title**; **defaults not kept**; **"{n} of {n} eligible documents" under Tagged drafts, with C3b** |
+| D86. Andy's review of C3a (2026-12-20) | **Labels on one line**; **the help tip spaced as the others**; **each select sized by a box around it, its caret inside**; **batch sizes from 10, the default first, then largest to smallest** |
 
 ## Where things stand
 
@@ -4442,6 +4443,33 @@ publishes on edit refused under drafts and allowed under a release, and no axe v
 of the gate, the batch passed to staging and the publish-on-edit rule was seen to fail with its
 behavior broken. The Studio builds. **Not checked:** how it looks, and staging on `autotag`:
 Andy's. Writing drafts there is a dataset write, his to make.
+
+### D86. Andy's review of C3a (2026-12-20)
+
+**Andy, eyeballing D85 on `autotag`:** "Great", with four notes.
+
+**Decided (Andy, 2026-12-20):**
+
+1. **"Sort order" and "Batch size" on one line,** not wrapping.
+2. **"Untagged documents only"'s help tip spaced from its text,** as the other help tips are.
+3. **Each select's caret inside its box.** They sat at the row's far end, and Andy asked whether
+   they'd been rebuilt from scratch: they're `@sanity/ui`'s Select, as they should be, given
+   Figma's 160px on the component itself. A width there reaches only its inner `<select>`; the
+   caret is drawn by the component's own wrapper, which filled the row. 2. Tune sizes its Select
+   with a box around it, which is the fix.
+4. **A batch of 10, and the sizes from the default down:** "All 78 documents", then 50, 25 and 10.
+
+**Built (#298):**
+
+- **`FieldLabel`** in `StageControls`: a label that doesn't shrink or wrap, 13px medium.
+- **The help tip** 8px from its label (`gap={2}`), as `TuneSection`'s `Label` sets it.
+- **Each Select in a `Box` 160px wide** (`SELECT_WIDTH`), as 2. Tune's matches select is.
+- **`BATCH_SIZES` from 10,** and `batchSizes` lists all of them first, then each fixed size below
+  the total, largest first. Past 1,000 documents, 1,000 comes first and stays the default.
+
+**Checked:** the gate, 107 files and 1,574 tests: the sizes for 78, 107, 10, 1,000 and 1,500
+documents, and the DOM's options for 30. The Studio builds. **Not checked:** how it looks, the
+labels and carets above all: Andy's.
 
 ## 4. A short plan of pieces after the first
 

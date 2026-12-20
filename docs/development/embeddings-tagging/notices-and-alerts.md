@@ -553,8 +553,8 @@ None stops a run.
 
 - **Filter and sort's description,** from Figma: Limit the number of documents staged to a single
   batch. Excluded documents remain available for staging to subsequent batches.
-- **The batch sizes:** "All {n} documents", then "25 documents" and up, only those below {n},
-  never over 1,000.
+- **The batch sizes:** "All {n} documents" first, the default, then "1,000 documents" down to
+  "10 documents", only those below {n}; past 1,000 documents, "1,000 documents" first (D86).
 - **The button:** "Create {n} draft documents", or "Add {n} documents to a release" where
   releases are supported; "Stage {n} documents" while that's being read. {n} is the batch: the
   documents that change, each once.
