@@ -770,7 +770,10 @@ leaves some: past Filter and sort's batch size, or past a round's 1,000 (D56, D8
 - **The toggle,** Studio's wording: "Show all {n} items", "Show fewer items".
 - **The buttons:** "Discard draft documents" and "Publish {n} documents", {n} the drafts AutoTag
   made that nobody has edited since.
-- **Purpose:** D76, D85, D88: AutoTag's drafts waiting to be published or discarded.
+- **When Publish counts fewer than the list,** beneath the buttons: "1 draft was there before
+  AutoTag. Publish leaves it to its editor." / "{n} drafts were there before AutoTag. Publish
+  leaves them to their editors." (D89)
+- **Purpose:** D76, D85, D88, D89: AutoTag's drafts waiting to be published or discarded.
 - **Status:** In the panel (#299).
 
 ### Publish the drafts · Notice · Modal

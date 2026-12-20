@@ -100,6 +100,7 @@ own section has been updated to match.*
 | D86. Andy's review of C3a (2026-12-20) | **Labels on one line**; **the help tip spaced as the others**; **each select sized by a box around it, its caret inside**; **batch sizes from 10, the default first, then largest to smallest** |
 | D87. Andy's second review of C3a (2026-12-20) | **Sort order and Batch size 20px apart**; **52px above the stage button**, both Figma's |
 | D88. The panel, piece C3b: the Tagged drafts list, Publish and Discard (2026-12-20) | **Tagged drafts while AutoTag's drafts wait, "{n} of {n} eligible documents" beneath it**; **the drafts still as AutoTag left them**; **the status reads their revisions**; **the eligible count recorded with the drafts**; **the panel plans again after staging, publishing and discarding**; **each confirmed**; **release mode as C3c** |
+| D89. Andy's review of C3b (2026-12-20) | **A draft that was there before stays listed, and a line beneath the buttons says why Publish counts fewer**; **the drafts watched live, so an edit in the next pane shows at once** |
 
 ## Where things stand
 
@@ -4537,6 +4538,45 @@ sending nothing, the list gone and staging back after, a plan made again, a batc
 listed with its count, and no axe violations. Each of the controls going off, the status read
 again and the plan made again was seen to fail with its behavior broken. The Studio builds. **Not
 checked:** how it looks, and publishing or discarding on `autotag`: Andy's to do.
+
+### D89. Andy's review of C3b (2026-12-20)
+
+**Andy, staging 10 drafts on `autotag` and editing them in the next pane:** the Publish count
+seemed to change at once while the list lagged, catching up later; and once caught up, Publish
+counted one fewer than "{n} of {n} eligible documents".
+
+**Found, from `autotag`'s record (a read):** of 10 drafts recorded, two had been edited since
+staging and drop out, leaving 8 listed. One of those, "Tracing a Looted Temple Statue", had a
+draft before AutoTag wrote to it: Discard puts that draft back, so it's listed, but Publish leaves
+it to its editor so as not to publish someone's unfinished edits (D55). Hence 8 and 7. The list
+and the count are worked out together, so the lag was the status alone: it read the drafts again
+only on tab focus, and editing in the next pane isn't one.
+
+**Decided (Andy, 2026-12-20), as recommended:**
+
+1. **Keep the prior draft, and explain the gap:** staging and Publish stay as they are; when
+   Publish counts fewer than the list, a muted line beneath the buttons says why. Not staging
+   into such a document was the alternative.
+2. **Watch the drafts live,** through a new data-port watch, as the Tree View watches concepts.
+   Polling was the alternative.
+
+**Built (#299):**
+
+- **`draftRevisionsBuilder`** (`core/queries`): each draft's revision by id, and a listener on
+  the same drafts.
+- **A port member, `useWatchDraftRevisions`:** the adapter's chunked listening query under `raw`,
+  the revisions by published id; a draft published or discarded drops out. The fake answers from
+  its drafts and can `editDraft` one, as someone in the next pane would.
+- **`useAutoTagStatus`** works out Tagged drafts from the watched revisions once they answer,
+  keeping its one-shot read until then, so staging never opens up while drafts wait. The
+  tab-focus read for drafts is gone: they're watched.
+- **`priorDraftsNote`** (`core/autoTag/rounds`), and `DraftActions` shows it beneath the buttons.
+
+**Checked:** the gate, 107 files and 1,598 tests: the builder; the watch's listener, answers and
+no listener without documents; the note; and in the DOM, an edit dropping its draft from the list
+and from Publish with no tab switch, and a prior draft listed, counted out of Publish and
+explained. The edit test was seen to fail without the watch. The Studio builds. **Not checked:**
+how fast the list follows an edit in a real Studio, and how the line looks: Andy's.
 
 ## 4. A short plan of pieces after the first
 
