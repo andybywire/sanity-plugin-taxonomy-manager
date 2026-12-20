@@ -237,7 +237,8 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 /**
  * A control's heading, 13px bold, with its info icon and tooltip: a help tip,
- * so the keyboard reaches it and a screen reader reads the help (#295).
+ * so the keyboard reaches it and a screen reader reads the help (#295). Not in
+ * a `Text`, whose cap-height trim lifted it above the heading's line (D78).
  */
 function Label({help, children}: {help: string; children: ReactNode}) {
   return (
@@ -245,13 +246,11 @@ function Label({help, children}: {help: string; children: ReactNode}) {
       <Heading as="h3" size={0}>
         {children}
       </Heading>
-      <Text size={0} muted>
-        <HelpTip
-          icon={<InfoOutlineIcon />}
-          label={`About ${String(children)}`}
-          notes={[{title: null, text: help}]}
-        />
-      </Text>
+      <HelpTip
+        icon={<InfoOutlineIcon />}
+        label={`About ${String(children)}`}
+        notes={[{title: null, text: help}]}
+      />
     </Flex>
   )
 }

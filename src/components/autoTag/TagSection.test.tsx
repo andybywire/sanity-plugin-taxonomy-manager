@@ -150,9 +150,9 @@ describe('3. Tag', () => {
       /^AutoTag disabled: AutoTag is off for this field/,
     )
     expect(status('Post Topics: can’t be tagged')).toHaveAccessibleDescription(/^AutoTag disabled:/)
-    // A field with nothing to say has no icon; its type's says what it is.
+    // A row with nothing to say has no icon (D78): its summary is beneath its bar.
     expect(screen.queryByRole('button', {name: /^Post Subject:/})).toBeNull()
-    expect(status('Article: details')).toHaveAccessibleDescription('73 documents')
+    expect(screen.queryByRole('button', {name: /^Article:/})).toBeNull()
   })
 
   // #290: with a projection, a type it leaves out isn't embedded at all.

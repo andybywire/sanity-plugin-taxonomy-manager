@@ -236,21 +236,14 @@ describe('rowStatus', () => {
   const unknown = {level: 'info' as const, title: 'Couldn’t tell', text: 'No document.'}
 
   it('shows the most serious reason, listing every one, most serious first', () => {
-    expect(rowStatus([warning, blocked], ['73 documents'])).toEqual({
-      level: 'blocked',
-      notes: [blocked, warning],
-    })
-    expect(rowStatus([unknown, warning], ['73 documents']).level).toBe('warning')
+    expect(rowStatus([warning, blocked])).toEqual({level: 'blocked', notes: [blocked, warning]})
+    expect(rowStatus([unknown, warning])?.level).toBe('warning')
+    expect(rowStatus([unknown])).toEqual({level: 'info', notes: [unknown]})
   })
 
-  it('gives a row with nothing wrong its summary, as info', () => {
-    expect(rowStatus([], ['38 of 73 documents change'])).toEqual({
-      level: 'info',
-      notes: [{level: 'info', title: null, text: '38 of 73 documents change'}],
-    })
-    expect(rowStatus([unknown], ['73 documents']).notes).toEqual([
-      {level: 'info', title: null, text: '73 documents'},
-      unknown,
-    ])
+  // Andy's review (D78): the summary is in plain text beneath the bar, so a tooltip repeating it
+  // was duplicative. A row with nothing of its own to say has no icon.
+  it('gives a row with nothing to say no icon', () => {
+    expect(rowStatus([])).toBeNull()
   })
 })

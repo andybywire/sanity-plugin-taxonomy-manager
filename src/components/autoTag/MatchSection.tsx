@@ -219,14 +219,12 @@ function Tile({tile}: {tile: MatchTile}) {
           <Text size={1} muted>
             {tile.label}
           </Text>
-          <Text size={0}>
-            <HelpTip
-              icon={icon}
-              color={color}
-              label={`${tile.label}: ${label}`}
-              notes={tile.tooltip}
-            />
-          </Text>
+          <HelpTip
+            icon={icon}
+            color={color}
+            label={`${tile.label}: ${label}`}
+            notes={tile.tooltip}
+          />
         </Flex>
         <Text size={2} weight="semibold">
           {tile.value}

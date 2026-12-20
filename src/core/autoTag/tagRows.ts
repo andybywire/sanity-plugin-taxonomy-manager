@@ -9,9 +9,9 @@
  * width per tag: {@link removedSlots} leaves the same room left of 0 for each.
  *
  * **A row's status icon** shows its most serious reason, as 1. Match's tiles
- * do (D69): it can't be tagged, then a warning, then info, its summary. The
- * tooltip lists every reason, most serious first. Message wording follows
- * `notices-and-alerts.md`.
+ * do (D69): it can't be tagged, then a warning, then info. The tooltip lists
+ * every reason, most serious first. A row with nothing to say has no icon
+ * (D78). Message wording follows `notices-and-alerts.md`.
  *
  * Pure.
  */
@@ -221,17 +221,12 @@ export function typeNotes(input: {
 /**
  * #### Row Status
  * A row's icon, from its most serious note, and its tooltip's notes, most
- * serious first. A row with nothing blocked or warned of shows info: its
- * summary, ahead of any note of its own.
- *
- * @param summary - the row's summary lines, for its info
+ * serious first; `null` for a row with nothing of its own to say, which has
+ * no icon. The summary isn't among the notes: it's in plain text beneath the
+ * bar, and a tooltip repeating it was duplicative (Andy's review, D78).
  */
-export function rowStatus(notes: readonly RowNote[], summary: readonly string[]): RowStatus {
+export function rowStatus(notes: readonly RowNote[]): RowStatus | null {
+  if (notes.length === 0) return null
   const sorted = [...notes].sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level))
-  const level = sorted[0]?.level ?? 'info'
-  if (level !== 'info') return {level, notes: sorted}
-  return {
-    level,
-    notes: [...summary.map((text) => ({level: 'info' as const, title: null, text})), ...sorted],
-  }
+  return {level: sorted[0].level, notes: sorted}
 }

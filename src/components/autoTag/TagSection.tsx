@@ -14,7 +14,6 @@ import {
   fieldNotes,
   removedSlots,
   rowStatus,
-  summaryLines,
   typeNotes,
   type RowLevel,
   type RowNote,
@@ -23,7 +22,7 @@ import {
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
 import {AutoTagMessage} from './AutoTagMessage'
-import {BAR_PARTS, FieldBar, useKeptGray} from './FieldBar'
+import {BAR_PARTS, FieldBar, useKeptGray, type BarScale} from './FieldBar'
 import {HelpTip} from './HelpTip'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
@@ -42,7 +41,7 @@ const LEVELS: Record<RowLevel, {icon: ReactElement; color: string | undefined; w
     color: 'var(--card-badge-caution-icon-color)',
     word: 'warning',
   },
-  info: {icon: <InfoOutlineIcon />, color: undefined, word: 'details'},
+  info: {icon: <InfoOutlineIcon />, color: undefined, word: 'note'},
 }
 
 /**
@@ -63,7 +62,8 @@ const LEVELS: Record<RowLevel, {icon: ReactElement; color: string | undefined; w
  * - **One status icon a row** says the most serious reason first, and its
  *   tooltip lists every one (`core/autoTag/tagRows`). The messages that sat
  *   under the rows, the changes since the last run among them, live there now.
- *   A field row has an icon only when it has something to say.
+ *   A row has an icon only when it has something to say: the summary is in
+ *   plain text beneath the bar (D78).
  *
  * The Preview buttons come with C2, and Filter and sort and staging with C3
  * (D76).
@@ -77,8 +77,10 @@ export function TagSection({panel}: {panel: Panel}) {
       (f) => f.documentType === summary.documentType && f.field === summary.field && isSelected(f),
     ),
   )
-  // Every bar shares one zero (Andy, 2026-12-19).
+  // Every bar shares one zero and one width per tag (Andy, 2026-12-19), and the widest fills
+  // the row (D78).
   const slots = removedSlots(shown)
+  const scale = {slots, span: slots + Math.max(1, ...shown.map((summary) => summary.cap))}
 
   return (
     <Card border radius={2} paddingTop={4} paddingX={4} paddingBottom={5} data-testid="tag">
@@ -112,7 +114,7 @@ export function TagSection({panel}: {panel: Panel}) {
                   group={group}
                   panel={panel}
                   summaries={summaries}
-                  slots={slots}
+                  scale={scale}
                 />
               ))}
             </Stack>
@@ -164,12 +166,12 @@ function TypeRow({
   group,
   panel,
   summaries,
-  slots,
+  scale,
 }: {
   group: TypeGroup
   panel: Panel
   summaries: readonly FieldSummary[]
-  slots: number
+  scale: BarScale
 }) {
   const {status, changes, typeState, toggleType, isSelected, settings, run} = panel
   if (!status) return null
@@ -205,9 +207,7 @@ function TypeRow({
       : []),
   ]
   const summary = single ? summaryOf(summaries, first) : null
-  const lines = summary ? summaryLines(summary) : null
-  const info = lines ? [lines.tags, lines.documents] : count ? [count] : []
-  const rowState = rowStatus(typeLevel, info)
+  const rowState = rowStatus(typeLevel)
 
   return (
     <Stack gap={4}>
@@ -235,7 +235,7 @@ function TypeRow({
                   {count}
                 </Text>
               ) : null}
-              <StatusIcon label={group.documentTitle} status={rowState} />
+              {rowState ? <StatusIcon label={group.documentTitle} status={rowState} /> : null}
             </Flex>
           </Flex>
           {single && summary && isSelected(first) ? (
@@ -243,7 +243,7 @@ function TypeRow({
               summary={summary}
               documentTitle={group.documentTitle}
               fieldTitle={first.fieldTitle}
-              slots={slots}
+              scale={scale}
             />
           ) : null}
         </Stack>
@@ -257,7 +257,7 @@ function TypeRow({
                 field={field}
                 panel={panel}
                 summary={summaryOf(summaries, field)}
-                slots={slots}
+                scale={scale}
               />
             ))}
           </Stack>
@@ -272,15 +272,15 @@ function FieldRow({
   field,
   panel,
   summary,
-  slots,
+  scale,
 }: {
   field: FieldStatus
   panel: Panel
   summary: FieldSummary | null
-  slots: number
+  scale: BarScale
 }) {
   const {isSelected, toggleField, settings} = panel
-  const notes = fieldNotes(field)
+  const rowState = rowStatus(fieldNotes(field))
   return (
     <Flex gap={3} align="flex-start">
       <Checkbox
@@ -294,11 +294,8 @@ function FieldRow({
           <Text size={1} muted>
             {fieldLabel(field, settings.max)}
           </Text>
-          {notes.length > 0 ? (
-            <StatusIcon
-              label={`${field.documentTitle} ${field.fieldTitle}`}
-              status={rowStatus(notes, [])}
-            />
+          {rowState ? (
+            <StatusIcon label={`${field.documentTitle} ${field.fieldTitle}`} status={rowState} />
           ) : null}
         </Flex>
         {summary && isSelected(field) ? (
@@ -306,7 +303,7 @@ function FieldRow({
             summary={summary}
             documentTitle={field.documentTitle}
             fieldTitle={field.fieldTitle}
-            slots={slots}
+            scale={scale}
           />
         ) : null}
       </Stack>

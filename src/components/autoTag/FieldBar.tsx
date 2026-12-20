@@ -25,8 +25,14 @@ export const BAR_PARTS: Readonly<Record<Part, {label: string; color: string | nu
   nextBest: {label: 'New next best', color: '#84b9f3'},
 }
 
-/** One tag's width, the same in every bar, so every bar in 3. Tag shares its zero. */
-export const TAG_WIDTH = 36
+/**
+ * The scale every bar in 3. Tag shares (D77, D78): the tags it keeps left of 0,
+ * and its span in tags, from there to the largest cap among them. Each bar
+ * places its pieces as a share of the row's width, so the widest fills the row
+ * and the others end short of it, on the same zero and the same width per tag.
+ */
+export type BarScale = {slots: number; span: number}
+
 const HEIGHT = 14
 /** Half of the dataviz skill's 2px surface gap, taken from each side of a piece. */
 const HALF_GAP = 1
@@ -45,8 +51,8 @@ const decimals = (n: number) => (Math.round(n * 100) / 100).toString()
  * A chosen field's tags after staging, per document, on one line (#295, Andy,
  * 2026-12-19): removed left of 0, then kept, new strong, good and next best,
  * an empty track out to the field's cap, and every whole-number tick. Every
- * bar in the section takes the same `slots` left of 0 and the same width per
- * tag, so their zeros line up.
+ * bar in the section takes the same {@link BarScale}, so their zeros line up,
+ * and the widest fills its row (Andy's review, D78).
  *
  * To the dataviz skill's marks: a 2px surface gap between pieces, the bar's
  * outer ends rounded, a tooltip on each part, and the numbers in a table for
@@ -57,18 +63,19 @@ export function FieldBar({
   summary,
   documentTitle,
   fieldTitle,
-  slots,
+  scale,
 }: {
   summary: FieldSummary
   documentTitle: string
   fieldTitle: string
-  slots: number
+  scale: BarScale
 }) {
   const gray = useKeptGray()
   const colorOf = (part: Part) => BAR_PARTS[part].color ?? gray
   const {cap, averages, totals} = summary
-  const x = (tags: number) => (tags + slots) * TAG_WIDTH
-  const width = x(cap)
+  const {slots, span} = scale
+  // Where a number of tags falls, as a percentage of the row.
+  const x = (tags: number) => ((tags + slots) / span) * 100
   const segments = barSegments(averages)
   const end = segments.length > 0 ? Math.max(0, ...segments.map((s) => s.to)) : 0
   const removed = averages.removed
@@ -92,12 +99,12 @@ export function FieldBar({
 
   return (
     <Stack gap={2} data-testid={`bar-${summary.documentType}-${summary.field}`}>
-      <Box style={{position: 'relative', width, height: HEIGHT}} aria-hidden>
+      <Box style={{position: 'relative', height: HEIGHT}} aria-hidden>
         {pieces.map((piece, i) => {
           const style: CSSProperties = {
             position: 'absolute',
-            left: x(piece.from) + HALF_GAP,
-            width: Math.max(1, x(piece.to) - x(piece.from) - 2 * HALF_GAP),
+            left: `calc(${x(piece.from)}% + ${HALF_GAP}px)`,
+            width: `max(1px, calc(${x(piece.to) - x(piece.from)}% - ${2 * HALF_GAP}px))`,
             top: 0,
             height: HEIGHT,
             background: piece.color,
@@ -127,14 +134,14 @@ export function FieldBar({
         })}
       </Box>
       <Box
-        style={{position: 'relative', width, height: 13}}
+        style={{position: 'relative', height: 13}}
         aria-hidden
         data-testid={`ticks-${summary.documentType}-${summary.field}`}
       >
         {barTicks(slots, cap).map((tick) => (
           <Box
             key={tick}
-            style={{position: 'absolute', left: x(tick), transform: 'translateX(-50%)'}}
+            style={{position: 'absolute', left: `${x(tick)}%`, transform: 'translateX(-50%)'}}
           >
             <Text size={0} muted>
               {tick}
