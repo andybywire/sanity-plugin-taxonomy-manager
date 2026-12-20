@@ -90,6 +90,7 @@ own section has been updated to match.*
 | D76. Staging in batches, and the drafts list (2026-12-19) | **Filter and sort in 3. Tag: a sort order, "Untagged documents only" and a batch size**; **counts are of documents that change**; **newest is newest created**; **sizes below the total, never over 1,000**; **the field bars show the whole field**; **a "Tagged drafts" list in Studio's array style, opening each draft to the right, no `•••` menu**; **controls disabled while drafts wait**; **confirmations for Publish and Discard**; **no drafts list where releases are supported**; **the default button tone for Create and Publish**; **C1 rows and bars, C2 the Preview and the query, C3 staging** |
 | D77. The panel, piece C1: 3. Tag's rows, bars and status icons (2026-12-19) | **3. Tag replaces "1. Select Documents"**; **removed left of 0, one zero and one width per tag for every bar**; **every whole-number tick**; **a blue ramp for strength, validated**; **the summary on one line, wrapping**; **"documents", never the type's name**; **one status icon a row, its tooltip every reason**; **a help tip the keyboard reaches, retrofitted to 1. Match and 2. Tune**; **axe in the DOM tests** |
 | D78. Andy's review of C1 (2026-12-19) | **The widest bar fills its row**, the others on the same zero and width per tag; **icons on their text's line**; **no icon for a row with nothing to say**: the summary isn't repeated in a tooltip |
+| D79. Andy's second review of C1 (2026-12-19) | **Ten tags to a full row, every bar to that scale**; **wider only to fit a field that needs more room**; **each bar a share of its own row, nested ones narrower**; **2. Tune's info icons a size smaller** |
 
 ## Where things stand
 
@@ -4103,6 +4104,33 @@ a keyboard and VoiceOver pass: Andy's.
 
 **Checked:** the gate, 105 files and 1,512 tests; the Studio builds. **Not checked:** how it
 looks, Andy's.
+
+### D79. Andy's second review of C1 (2026-12-19)
+
+**Andy, eyeballing D78:** a field with a max of 1 now filled its row with three increments, -1,
+0 and 1, which made a small field look as large as any. And 2. Tune's info icons, at Figma's
+17px beside a 12px heading, carried more weight than Figma gives them; 1. Match's are right.
+
+**Decided (Andy, 2026-12-19):**
+
+1. **Ten tags span a full row:** one left of 0, 0 to the panel's largest max of 8, and one past
+   it (`BAR_SPAN`). Every bar is drawn to that scale, so a max of 4 ends halfway and a max of 1 a
+   fifth of the way. The max counts a field's existing tags, so a field ends at its cap, except
+   under Keep existing tags, where a document already holding more than the max keeps them all:
+   the tag past the max is room for that.
+2. **A field that needs more room widens the span,** removing more than one tag a document on
+   average or keeping more than the room allows, and every bar scales down with it to fit.
+   Expected to be rare.
+3. **Each bar is a share of its own row:** a nested field's full width is narrower by its
+   indent, and its zero needn't line up with the other rows'.
+4. **2. Tune's info icons a size smaller** (`HelpTip`'s `size` 0), so they weigh less beside
+   their headings. 1. Match's tiles and 3. Tag's rows keep size 1.
+
+**Built (#295):** `BAR_SPAN` and `barScale` in `core/autoTag/tagRows`, replacing D78's span to
+the largest cap; a `size` for `HelpTip`.
+
+**Checked:** the gate, 105 files and 1,515 tests, three new for the scale and one placing a max
+of 4's ticks at 0% to 50%; the Studio builds. **Not checked:** how it looks, Andy's.
 
 ## 4. A short plan of pieces after the first
 
