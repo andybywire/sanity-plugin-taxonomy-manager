@@ -102,6 +102,9 @@ The severities are first guesses, for Andy to settle.
 | Written to drafts, no undo | Warning | Toast | In the panel |
 | Written to drafts | Notice | Toast | In the panel |
 | Staged | Notice | Toast | In the panel |
+| Tagged drafts | Notice | Inline | In the panel |
+| Publish the drafts | Notice | Modal | In the panel |
+| Discard the drafts | Caution | Modal | In the panel |
 | Drafts undone or published | Notice | Toast | In the panel |
 | Couldn't undo or publish | Error | Toast | In the panel |
 | Release can't be cleared here | Caution | Toast | In the panel |
@@ -758,6 +761,35 @@ leaves some: past Filter and sort's batch size, or past a round's 1,000 (D56, D8
 - **Text:** {n} documents staged.{later}
 
 ## Undo, publish and clear
+
+### Tagged drafts · Notice · Inline
+
+- **Beneath the heading:** "{n} of {eligible} eligible documents": the drafts listed, of the
+  documents eligible when the batch was staged. "{n} drafts" in a record from before the eligible
+  count was kept.
+- **The toggle,** Studio's wording: "Show all {n} items", "Show fewer items".
+- **The buttons:** "Discard draft documents" and "Publish {n} documents", {n} the drafts AutoTag
+  made that nobody has edited since.
+- **Purpose:** D76, D85, D88: AutoTag's drafts waiting to be published or discarded.
+- **Status:** In the panel (#299).
+
+### Publish the drafts · Notice · Modal
+
+- **Title:** Publish {n} documents?
+- **Text:** This publishes the {n} draft documents AutoTag created, with their new tags. Drafts
+  someone has edited since are left to their editors.
+- **Buttons:** Cancel, "Publish {n} documents".
+- **Purpose:** D55, D76: publishing is confirmed.
+- **Status:** In the panel (#299). Drafted for D88, approved with the design.
+
+### Discard the drafts · Caution · Modal
+
+- **Title:** Discard draft documents?
+- **Text:** This discards the drafts AutoTag created, and puts back any draft it changed, unless
+  someone has edited it since. Published documents aren’t affected.
+- **Buttons:** Cancel, "Discard draft documents", in the critical tone.
+- **Purpose:** D55, D76: discarding is confirmed.
+- **Status:** In the panel (#299). Drafted for D88, approved with the design.
 
 All in the panel (`SchemeRunProvider`), as toasts.
 

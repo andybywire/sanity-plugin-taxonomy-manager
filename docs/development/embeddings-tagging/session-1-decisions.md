@@ -99,6 +99,7 @@ own section has been updated to match.*
 | D85. The panel, piece C3a: Filter and sort, and staging a batch (2026-12-20) | **C3 in two: C3a Filter and sort and the stage button, C3b the Tagged drafts list, Publish and Discard**; **Filter and sort decides only what's staged: the Preview stays as it was**; **one plan for the button's count and the run holder's staging**; **no staging while a refresh waits**; **a type that publishes on edit can't be chosen under drafts**; **an automatic release title**; **defaults not kept**; **"{n} of {n} eligible documents" under Tagged drafts, with C3b** |
 | D86. Andy's review of C3a (2026-12-20) | **Labels on one line**; **the help tip spaced as the others**; **each select sized by a box around it, its caret inside**; **batch sizes from 10, the default first, then largest to smallest** |
 | D87. Andy's second review of C3a (2026-12-20) | **Sort order and Batch size 20px apart**; **52px above the stage button**, both Figma's |
+| D88. The panel, piece C3b: the Tagged drafts list, Publish and Discard (2026-12-20) | **Tagged drafts while AutoTag's drafts wait, "{n} of {n} eligible documents" beneath it**; **the drafts still as AutoTag left them**; **the status reads their revisions**; **the eligible count recorded with the drafts**; **the panel plans again after staging, publishing and discarding**; **each confirmed**; **release mode as C3c** |
 
 ## Where things stand
 
@@ -4443,7 +4444,7 @@ both button wordings, a batch of 25 oldest first staged into a release titled fo
 publishes on edit refused under drafts and allowed under a release, and no axe violations. Each
 of the gate, the batch passed to staging and the publish-on-edit rule was seen to fail with its
 behavior broken. The Studio builds. **Not checked:** how it looks, and staging on `autotag`:
-Andy's. Writing drafts there is a dataset write, his to make.
+Andy's. Writing drafts there is a dataset write, Andy's to make.
 
 ### D86. Andy's review of C3a (2026-12-20)
 
@@ -4486,6 +4487,56 @@ little more space above the Create button.
 
 **Checked:** the gate, 107 files and 1,574 tests; the Studio builds. **Not checked:** how it looks:
 Andy's.
+
+### D88. The panel, piece C3b: the Tagged drafts list, Publish and Discard (2026-12-20)
+
+**The sixth piece of the panel (D68), second half:** "Tagged drafts", with "Discard draft
+documents" and "Publish {n} documents", from "Auto Tag — New Use, Happy Path 4" (`655:18523`),
+where staging goes to drafts.
+
+**Decided (Andy, 2026-12-20), as proposed:**
+
+1. **The drafts listed are those still as AutoTag left them,** which Discard can reach. One edited
+   since is its editor's, and drops out. "Publish {n}" counts the drafts AutoTag made that nobody
+   has edited; a draft that was there before AutoTag is listed, but Publish leaves it (D55).
+2. **The status reads them:** the drafts record, and each draft's revision now, on open, after
+   staging, publishing or discarding, and on tab focus while drafts wait.
+3. **The eligible count is recorded with the drafts** when a batch is staged (a record field,
+   `DraftedRecord.eligible`): once drafted, those documents read as tagged, so it can't be worked
+   out again. A record from before reads "{n} drafts".
+4. **The panel plans again after staging, publishing and discarding,** for free, so its bars and
+   counts follow the dataset: drafted documents' new tags read as kept.
+5. **Each action confirmed,** in the drafted wording (`notices-and-alerts.md`).
+6. **Release mode as its own piece, C3c:** "Clear staged documents" and "Open release".
+
+**Built (#299):**
+
+- **`core/autoTag/rounds`:** `taggedDrafts`, the drafts to list, Publish's count and the recorded
+  eligible count, `null` with none to list; `taggedDraftsLine`. **`draftedWrite`** takes the
+  eligible count, and the run holder records it with a batch's drafts and keeps it when a settle
+  leaves some recorded.
+- **`AutoTagStatus.taggedDrafts`,** from the record and the revisions `useAutoTagStatus` now reads
+  with it; the tab-focus read runs while drafts wait, as it does while setup stops a run.
+- **`useAutoTagPanel`:** `taggedDrafts`, `publishDrafts` and `discardDrafts`, which read the status
+  again and plan again; staging also plans again once it has written. Staging can't start while
+  drafts wait.
+- **`TaggedDrafts` and `DraftActions`:** the heading and its line; the drafts in a bordered list,
+  each row the Preview's (`ConceptUseRow` in a bleed button, opening the draft to the right, the
+  open one filled and marked current), through `useOpenDocument` and `useRowFill`, shared with the
+  Staging Preview now; four rows, then Studio's toggle between two rules, rebuilt. Discard a
+  critical bleed button with the reset icon, Publish in the default tone, each opening a Studio
+  dialog. While drafts wait they replace the stage button, and the type rows and Filter and sort
+  are off.
+- **The fake port** keeps the drafts record it's written and counts document reads, so the DOM
+  tests stage, publish and discard end to end.
+
+**Checked:** the gate, 107 files and 1,590 tests: the list, Publish's count and the line; the record
+keeping the count; and in the DOM, the list with its line and toggle, a draft opened to the right,
+the controls off and the buttons in place, Publish and Discard each confirmed and sent, Cancel
+sending nothing, the list gone and staging back after, a plan made again, a batch staged and
+listed with its count, and no axe violations. Each of the controls going off, the status read
+again and the plan made again was seen to fail with its behavior broken. The Studio builds. **Not
+checked:** how it looks, and publishing or discarding on `autotag`: Andy's to do.
 
 ## 4. A short plan of pieces after the first
 
