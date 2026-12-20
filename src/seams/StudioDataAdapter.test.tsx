@@ -470,3 +470,36 @@ describe('StudioDataAdapter — the tree cache', () => {
     expect(lastInitialValue()).toBeNull()
   })
 })
+
+// #299, D89: Tagged drafts follows edits made in the next pane as they happen.
+describe('useWatchDraftRevisions', () => {
+  it('listens to each document’s draft, under raw', () => {
+    renderHook(() => studioDataAdapter.useWatchDraftRevisions(['a', 'b']))
+    expect(listens[0].params).toEqual({ids: ['drafts.a', 'drafts.b']})
+    expect(listens[0].options).toEqual({perspective: 'raw'})
+    expect(listens[0].query).toEqual({fetch: '*[_id in $ids]{_id, _rev}', listen: '*[_id in $ids]'})
+  })
+
+  it('answers each draft’s revision by published id, and again as the drafts change', () => {
+    const {result} = renderHook(() => studioDataAdapter.useWatchDraftRevisions(['a', 'b']))
+    expect(result.current.data).toBeNull()
+    answer(0, [
+      {_id: 'drafts.a', _rev: 'r1'},
+      {_id: 'drafts.b', _rev: 'r2'},
+    ])
+    expect(result.current.data).toEqual(
+      new Map([
+        ['a', 'r1'],
+        ['b', 'r2'],
+      ]),
+    )
+    // b published or discarded: its draft is gone.
+    answer(0, [{_id: 'drafts.a', _rev: 'r3'}])
+    expect(result.current.data).toEqual(new Map([['a', 'r3']]))
+  })
+
+  it('opens no listener with no documents', () => {
+    renderHook(() => studioDataAdapter.useWatchDraftRevisions([]))
+    expect(listens).toHaveLength(0)
+  })
+})

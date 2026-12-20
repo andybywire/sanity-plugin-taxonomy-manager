@@ -191,6 +191,16 @@ export function useAutoTagStatus({
     readTypeCoverage,
   ])
 
+  // The drafts AutoTag made, watched live while any are recorded (#299, D89): an edit in the
+  // next pane shows at once. Until the watch answers, the one-shot read stands in, so staging
+  // never opens up while drafts wait.
+  const recorded = useMemo(
+    () => recordedDrafts(reads?.schemeRecord ?? null).map((entry) => entry.document),
+    [reads],
+  )
+  const watched = port.useWatchDraftRevisions(recorded)
+  const draftRevisions = watched.data ?? reads?.draftRevisions ?? null
+
   const loading = reads === null
   const status = useMemo<AutoTagStatus | null>(() => {
     if (!reads) return null
@@ -206,20 +216,19 @@ export function useAutoTagStatus({
       release: reads.release,
       rules: mergeRules(projectRules, reads.schemeRecord?.rules),
       drafts: reads.drafts,
-      draftRevisions: reads.draftRevisions,
+      draftRevisions: draftRevisions ?? reads.draftRevisions,
     })
-  }, [autoTag, fields, reads])
+  }, [autoTag, fields, reads, draftRevisions])
 
   // Settings changed outside Studio show when the user comes back to the tab (#291), but only
-  // while they're what stops a run: otherwise focus costs nothing. So do drafts published or
-  // discarded elsewhere, while AutoTag's wait (#299).
+  // while they're what stops a run: otherwise focus costs nothing. Drafts need no such read:
+  // they're watched (#299, D89).
   const awaitingSetup = status !== null && awaitsEmbeddingsSetup(status.readiness)
-  const draftsWait = status?.taggedDrafts != null
   useEffect(() => {
-    if (!awaitingSetup && !draftsWait) return undefined
+    if (!awaitingSetup) return undefined
     window.addEventListener('focus', refresh)
     return () => window.removeEventListener('focus', refresh)
-  }, [awaitingSetup, draftsWait, refresh])
+  }, [awaitingSetup, refresh])
 
   return {loading, status, error, refresh}
 }

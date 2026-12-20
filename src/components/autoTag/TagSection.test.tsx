@@ -1,4 +1,4 @@
-import {fireEvent, render, screen, waitFor, within} from '@testing-library/react'
+import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 
 import type {AutoTagConfig} from '../../core/autoTag/config'
@@ -913,6 +913,43 @@ describe('3. Tag: the Staging Preview', () => {
       fireEvent.click(screen.getByRole('button', {name: 'Create 4 draft documents'}))
       expect(await screen.findByText('4 of 4 eligible documents')).toBeInTheDocument()
       expect(rows()).toHaveLength(4)
+    })
+
+    // Andy's review (D89): an edit in the next pane shows at once, with no tab switch.
+    it('drops a draft edited since from the list and from Publish, as it happens', async () => {
+      const fake = createFakeDataPort(waiting())
+      renderPanel(fake, {article: SCHEMA.article})
+      expect(await screen.findByRole('button', {name: 'Publish 5 documents'})).toBeInTheDocument()
+      act(() => fake.editDraft('d2', 'someone-else'))
+      expect(await screen.findByRole('button', {name: 'Publish 4 documents'})).toBeInTheDocument()
+      expect(drafts().getByText('4 of 12 eligible documents')).toBeInTheDocument()
+      expect(rows().map((row) => row.textContent)).toEqual(
+        ['d1', 'd3', 'd4', 'd5'].map((d) => expect.stringMatching(new RegExp(`^Title ${d}`))),
+      )
+    })
+
+    // Andy's review (D89): a draft that was there before is listed, for Discard, but not published.
+    it('says why Publish counts fewer than the list, for a draft that was there before', async () => {
+      const config = waiting()
+      const [scheme] = config.records.schemes
+      const documents = (scheme.drafted?.documents ?? []).map((entry) =>
+        entry.document === 'd5' ? {...entry, hadDraft: true} : entry,
+      )
+      renderPanel(
+        createFakeDataPort({
+          ...config,
+          records: {
+            ...config.records,
+            schemes: [{...scheme, drafted: {at: 't', documents, eligible: 12}}],
+          },
+        }),
+        {article: SCHEMA.article},
+      )
+      expect(await screen.findByRole('button', {name: 'Publish 4 documents'})).toBeInTheDocument()
+      expect(drafts().getByText('5 of 12 eligible documents')).toBeInTheDocument()
+      expect(
+        screen.getByText('1 draft was there before AutoTag. Publish leaves it to its editor.'),
+      ).toBeInTheDocument()
     })
 
     it('has nothing axe finds wrong', async () => {

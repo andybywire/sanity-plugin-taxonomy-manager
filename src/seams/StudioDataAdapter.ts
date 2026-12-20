@@ -110,6 +110,7 @@ import {
   conceptSearchBuilder,
   conceptUsageBuilder,
   conceptVersionsBuilder,
+  draftRevisionsBuilder,
   inputBuilder,
   releasesBuilder,
   trunkBuilder,
@@ -144,6 +145,7 @@ const CONCEPT_SEARCH_QUERY = conceptSearchBuilder()
 const CONCEPT_USAGE_QUERY = conceptUsageBuilder()
 const CONCEPT_VERSIONS_QUERY = conceptVersionsBuilder()
 const RELEASES_QUERY = releasesBuilder()
+const DRAFT_REVISIONS_QUERY = draftRevisionsBuilder()
 
 // Constant for the same reason, though the chunked watch keys options by JSON.
 const RAW: ListenQueryOptions = {perspective: 'raw'}
@@ -926,6 +928,26 @@ function useStageToDrafts(): (params: StageToDraftsParams) => Promise<StageToDra
 }
 
 /** Each document's draft revision, under `raw` (#272); a document with no draft is left out. */
+function useWatchDraftRevisions(
+  documents: readonly string[],
+): WatchResult<ReadonlyMap<string, string>> {
+  // The chunked watch keys its ids by JSON, so a fresh array each render costs nothing.
+  const ids = documents.map((document) => getDraftId(DocumentId(document)))
+  const result = useChunkedListeningQuery<{_id: string; _rev: string}>(
+    DRAFT_REVISIONS_QUERY,
+    ids,
+    RAW,
+  )
+  const data = useMemo(
+    () =>
+      result.data
+        ? new Map(result.data.map((row) => [getPublishedId(DocumentId(row._id)), row._rev]))
+        : null,
+    [result.data],
+  )
+  return {data, loading: result.loading, error: result.error}
+}
+
 function useReadDraftRevisions(): (documents: readonly string[]) => Promise<Map<string, string>> {
   const client = useClient({apiVersion: MUTATION_API_VERSION})
   return useCallback(
@@ -1045,6 +1067,7 @@ export const studioDataAdapter: TaxonomyDataPort = {
   useStageToRelease,
   useStageToDrafts,
   useReadDraftRevisions,
+  useWatchDraftRevisions,
   useSendDraftActions,
   useReadRelease,
   useClearRelease,

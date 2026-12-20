@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {useMemo, useState, useSyncExternalStore} from 'react'
 
 import {NO_DRAFTS, type ConceptDrafts} from '../core/autoTag/published'
 import type {Coverage, EmbeddingsSettings} from '../core/autoTag/readiness'
@@ -147,6 +147,11 @@ export interface FakeDataPort extends TaxonomyDataPort {
   runDocumentsReads: number
   /** Every undo or publish request sent (#272), in order. */
   readonly draftActionsSent: DraftRequest[]
+  /**
+   * Edit a draft, as someone in the next pane would (#299): its revision changes, and the
+   * live watch of draft revisions answers again.
+   */
+  editDraft: (document: string, rev: string) => void
   /** Every release cleared, in call order. */
   readonly clears: string[]
   /** Params from the most recent `useCountDocuments` call. */
@@ -270,6 +275,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
       before: Object.fromEntries(c.fields.map((f) => [f.field, null])),
     }))
     for (const d of drafted) config.draftRevisions = {...config.draftRevisions, [d.document]: d.rev}
+    draftsChanged()
     return Promise.resolve({
       staged: params.changes.map((c) => c.document),
       failed: [],
@@ -295,7 +301,36 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
         config.draftRevisions = rest
       }
     }
+    draftsChanged()
     return Promise.resolve({done: requests.map((r) => r.document), failed: []})
+  }
+  // The live watch of draft revisions (#299): it answers again whenever the drafts change.
+  const draftListeners = new Set<() => void>()
+  let draftsVersion = 0
+  const draftsChanged = () => {
+    draftsVersion += 1
+    draftListeners.forEach((listener) => listener())
+  }
+  const subscribeDrafts = (listener: () => void) => {
+    draftListeners.add(listener)
+    return () => draftListeners.delete(listener)
+  }
+  const useWatchDraftRevisions = (documents: readonly string[]) => {
+    const version = useSyncExternalStore(subscribeDrafts, () => draftsVersion)
+    const key = JSON.stringify(documents)
+    const data = useMemo(
+      () =>
+        new Map(
+          (JSON.parse(key) as string[]).flatMap((document): [string, string][] => {
+            const rev = config.draftRevisions?.[document]
+            return rev ? [[document, rev]] : []
+          }),
+        ),
+      // `version` stands for the drafts the config holds, which change in place.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      [key, version],
+    )
+    return {data, loading: false, error: null}
   }
   const readRelease = (name: string): Promise<ReleaseState | null> =>
     Promise.resolve(config.releaseStates?.[name] ?? null)
@@ -356,6 +391,10 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     stagings: [],
     draftStagings: [],
     runDocumentsReads: 0,
+    editDraft: (document, rev) => {
+      config.draftRevisions = {...config.draftRevisions, [document]: rev}
+      draftsChanged()
+    },
     draftActionsSent: [],
     clears: [],
     lastCountParams: null,
@@ -370,6 +409,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
       fake.lastVersionsParams = params
       return versionsResult
     },
+    useWatchDraftRevisions,
     useWatchReleases: () => {
       fake.releasesWatched += 1
       return releasesResult

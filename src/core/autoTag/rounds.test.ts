@@ -2,6 +2,7 @@ import {describe, expect, it} from 'vitest'
 
 import {draftedEntries} from './drafted'
 import {
+  priorDraftsNote,
   taggedDrafts,
   taggedDraftsLine,
   draftsWaiting,
@@ -141,5 +142,21 @@ describe('taggedDraftsLine', () => {
       '2 drafts',
     )
     expect(taggedDraftsLine({documents: ['d1'], publishable: 1, eligible: null})).toBe('1 draft')
+  })
+})
+
+// Andy's review (D89): the list counts a draft that was there before AutoTag; Publish doesn't.
+describe('priorDraftsNote', () => {
+  it('says why Publish counts fewer than the list, when it does', () => {
+    expect(priorDraftsNote({documents: ['a', 'b', 'c'], publishable: 2, eligible: 9})).toBe(
+      '1 draft was there before AutoTag. Publish leaves it to its editor.',
+    )
+    expect(priorDraftsNote({documents: ['a', 'b', 'c'], publishable: 1, eligible: 9})).toBe(
+      '2 drafts were there before AutoTag. Publish leaves them to their editors.',
+    )
+  })
+
+  it('says nothing when they agree', () => {
+    expect(priorDraftsNote({documents: ['a', 'b'], publishable: 2, eligible: 9})).toBeNull()
   })
 })

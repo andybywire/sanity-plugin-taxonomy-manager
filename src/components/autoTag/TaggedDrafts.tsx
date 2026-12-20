@@ -6,7 +6,11 @@ import {useId, useState, type CSSProperties} from 'react'
 import {useSchema} from 'sanity'
 
 import {isActiveConcept} from '../../core/activeConcept'
-import {taggedDraftsLine, type TaggedDrafts as Drafts} from '../../core/autoTag/rounds'
+import {
+  priorDraftsNote,
+  taggedDraftsLine,
+  type TaggedDrafts as Drafts,
+} from '../../core/autoTag/rounds'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 import type {SchemaType} from '../../types'
 import {ConceptUseRow} from '../../views/ConceptUseRow'
@@ -170,6 +174,8 @@ function ItemsToggle({
  * "Discard draft documents" and "Publish {n} documents" (#299, D55, D76), in
  * place of the stage button while drafts wait, each confirmed first. Publish
  * in the default tone, as Studio publishes; Discard a critical bleed button.
+ * When Publish counts fewer than the list, a muted line beneath says why: a
+ * draft that was there before AutoTag (Andy's review, D89).
  */
 export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
   const [asking, setAsking] = useState<'publish' | 'discard' | null>(null)
@@ -186,8 +192,10 @@ export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
   const wording =
     asking === 'publish' ? DRAFTS_CONFIRM.publish(drafts.publishable) : DRAFTS_CONFIRM.discard
 
+  const note = priorDraftsNote(drafts)
+
   return (
-    <>
+    <Stack gap={3}>
       <Flex align="center" justify="space-between" gap={4} wrap="wrap">
         <Button
           mode="bleed"
@@ -207,6 +215,11 @@ export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
           onClick={() => setAsking('publish')}
         />
       </Flex>
+      {note ? (
+        <Text size={1} muted align="right">
+          {note}
+        </Text>
+      ) : null}
       {asking ? (
         <Dialog
           id="autotag-drafts-confirm"
@@ -230,6 +243,6 @@ export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
           </Box>
         </Dialog>
       ) : null}
-    </>
+    </Stack>
   )
 }

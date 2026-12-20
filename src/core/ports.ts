@@ -135,6 +135,12 @@ export interface TaxonomyDataPort {
    */
   useReadDraftRevisions(): (documents: readonly string[]) => Promise<Map<string, string>>
   /**
+   * Each document's draft revision, live, read under `raw` (#299, D89): Tagged
+   * drafts follows an edit made in the next pane as it happens. A document with
+   * no draft is left out; `data` is `null` until the first answer.
+   */
+  useWatchDraftRevisions(documents: readonly string[]): WatchResult<ReadonlyMap<string, string>>
+  /**
    * Undo's or publish's actions (`core/autoTag/drafted`), one request per
    * document, going on past one that fails (#272).
    */

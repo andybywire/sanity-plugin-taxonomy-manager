@@ -148,3 +148,17 @@ export function taggedDraftsLine(drafts: TaggedDrafts): string {
   if (drafts.eligible === null) return `${n} ${n === 1 ? 'draft' : 'drafts'}`
   return `${n} of ${drafts.eligible} eligible ${drafts.eligible === 1 ? 'document' : 'documents'}`
 }
+
+/**
+ * #### Prior Drafts Note
+ * Why Publish counts fewer than the list, when it does (Andy's review, D89):
+ * a listed draft that was there before AutoTag, which Discard puts back but
+ * Publish leaves to its editor (D55). `null` when they agree.
+ */
+export function priorDraftsNote(drafts: TaggedDrafts): string | null {
+  const prior = drafts.documents.length - drafts.publishable
+  if (prior <= 0) return null
+  return prior === 1
+    ? '1 draft was there before AutoTag. Publish leaves it to its editor.'
+    : `${prior} drafts were there before AutoTag. Publish leaves them to their editors.`
+}
