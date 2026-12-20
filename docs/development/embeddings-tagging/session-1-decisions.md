@@ -92,6 +92,7 @@ own section has been updated to match.*
 | D78. Andy's review of C1 (2026-12-19) | **The widest bar fills its row**, the others on the same zero and width per tag; **icons on their text's line**; **no icon for a row with nothing to say**: the summary isn't repeated in a tooltip |
 | D79. Andy's second review of C1 (2026-12-19) | **Ten tags to a full row, every bar to that scale**; **wider only to fit a field that needs more room**; **each bar a share of its own row, nested ones narrower**; **2. Tune's info icons a size smaller** |
 | D80. Posts and pages in the corpus (2026-12-19) | **A `post` with three fields AutoTag tags and a `page` with AutoTag off, in `autotag`'s workspace**; **five posts and three pages, to the corpus's rules**; **the projection names them before they're imported**; **imported with `--missing`, never `--replace`** |
+| D81. Changes after a run, and the chart's axes (2026-12-19) | **A finished run leaves nothing changed**: 1. Match's tiles and 3. Tag's rows no longer read its plan's changes as still to come; **the tags-per-document chart's axes titled "Documents" and "Tags after staging"** |
 
 ## Where things stand
 
@@ -4159,6 +4160,37 @@ handful of documents each that can match Human Past's terms.
 `pages/` beside `articles/`; `build.mjs` reading all three folders, `corpus.ndjson` 124
 documents, the 116 before unchanged; the README's "The posts and pages" and "Adding the posts
 and pages". **Checked:** the Studio typechecks and builds; `node build.mjs --check`.
+
+### D81. Changes after a run, and the chart's axes (2026-12-19)
+
+**Andy, on `autotag` with the posts and pages (D80):** after Refresh matches had scored the five
+new posts, 3. Tag still warned "Changed since the last refresh: 5 added". Leaving the panel and
+coming back cleared it.
+
+**Found:** a finished run holds the plan it ran (D69), and the panel read that plan's changes as
+still to come, in 3. Tag's rows (from `useAutoTagPanel`'s `changes`) and in 1. Match's tiles (from
+the run state directly): the Documents tile kept its refresh icon and "5 new or edited" too. Coming
+back planned again, and the new plan, free, found nothing changed. The same reading drove the old
+"Changes since last matching run" box, so the fault predates C1; C1's status icon made it plain.
+
+**Fixed (#295):**
+
+- **A finished run leaves nothing changed:** it has just matched what its plan found. A plan
+  waiting, or one stopped partway, says what it found; while the next plan is made, the last one
+  waiting holds its place (D72). One answer, `useAutoTagPanel`'s `changes`, now serves 1. Match's
+  tiles and 3. Tag's rows alike.
+- **A test fixture leaned on the fault:** 3. Tag's "documents added" test had no concepts, so its
+  new documents had nothing to search, the plan finished free, and the warning showed only from the
+  stale changes. It now uses scored records with two new documents, a plan that waits to search.
+
+**Andy also asked for the chart's axes to be titled (#288):** "Documents", set vertically beside
+the y-axis's ticks, and "Tags after staging", centered under the columns: a column counts
+documents, at the tags a document holds after staging, summed across its fields (D48). Both in the
+axes' muted ink, hidden from screen readers with the axes, as the table names its columns.
+
+**Checked:** the gate, 105 files and 1,517 tests: a refresh that runs leaves the Documents tile
+"0 new or edited" with its check, and no warning on 3. Tag's row; the axes' titles. The Studio
+builds. **Not checked:** how the titles look, Andy's.
 
 ## 4. A short plan of pieces after the first
 
