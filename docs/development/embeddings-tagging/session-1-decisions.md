@@ -98,6 +98,7 @@ own section has been updated to match.*
 | D84. Andy's second review of C2 (2026-12-20) | **Escape closes the open Preview while the focus is in the panel's own pane, or nowhere**; **a row's concepts close first**; **focus inside the Preview returns to its button**; **"Documents left with no tags"** |
 | D85. The panel, piece C3a: Filter and sort, and staging a batch (2026-12-20) | **C3 in two: C3a Filter and sort and the stage button, C3b the Tagged drafts list, Publish and Discard**; **Filter and sort decides only what's staged: the Preview stays as it was**; **one plan for the button's count and the run holder's staging**; **no staging while a refresh waits**; **a type that publishes on edit can't be chosen under drafts**; **an automatic release title**; **defaults not kept**; **"{n} of {n} eligible documents" under Tagged drafts, with C3b** |
 | D86. Andy's review of C3a (2026-12-20) | **Labels on one line**; **the help tip spaced as the others**; **each select sized by a box around it, its caret inside**; **batch sizes from 10, the default first, then largest to smallest** |
+| D87. Andy's second review of C3a (2026-12-20) | **Sort order and Batch size 20px apart**; **52px above the stage button**, both Figma's |
 
 ## Where things stand
 
@@ -4470,6 +4471,21 @@ Andy's. Writing drafts there is a dataset write, his to make.
 **Checked:** the gate, 107 files and 1,574 tests: the sizes for 78, 107, 10, 1,000 and 1,500
 documents, and the DOM's options for 30. The Studio builds. **Not checked:** how it looks, the
 labels and carets above all: Andy's.
+
+### D87. Andy's second review of C3a (2026-12-20)
+
+**Andy, eyeballing D86:** "Great"; tighten the gap between Sort order and Batch size, and add a
+little more space above the Create button.
+
+**Built (#298), to Figma's measurements** ("Auto Tag — New Use, Happy Path 4", `655:18523`):
+
+- **Sort order's row and Batch size's, 20px apart** (`gap={4}`), from 32. Figma draws them 20
+  apart. The description stays 32 above them.
+- **52px above the stage button** (`gap={6}`), from 32: Figma's Filter and sort ends 52 above its
+  button.
+
+**Checked:** the gate, 107 files and 1,574 tests; the Studio builds. **Not checked:** how it looks:
+Andy's.
 
 ## 4. A short plan of pieces after the first
 
