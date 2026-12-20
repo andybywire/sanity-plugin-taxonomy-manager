@@ -60,7 +60,7 @@ The severities are first guesses, for Andy to settle.
 | `branch-empty` | Warning | Tooltip | In the panel, 3. Tag's status icon |
 | AutoTag disabled | Notice | Tooltip | In the panel, 3. Tag's status icon |
 | Read-only field | Notice | Tooltip | In the panel, 3. Tag's status icon |
-| Publishes on edit | Caution | Tooltip | In the panel, 3. Tag's status icon |
+| Publishes on edit | Notice | Tooltip | In the panel, 3. Tag's status icon, can't be tagged under drafts |
 | `no-definition`, `no-example`, `too-long` | Caution | Tooltip | Counted in the setup and Concepts tooltips |
 | Setup checklist | Notice | Tooltip | In the panel |
 | Staging Preview | Notice | Inline | In the panel |
@@ -273,13 +273,14 @@ Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag
 - **Purpose:** D35: a field whose `readOnly`, or its type's, is `true` can't be staged.
 - **Status:** In the panel: 3. Tag's status icon, can't be tagged, its checkbox off (#295).
 
-### Publishes on edit · Caution · Tooltip
+### Publishes on edit · Notice · Tooltip
 
 - **Title:** Publishes on edit
-- **Text:** “{type}” publishes on edit, so its changes can’t be staged as drafts. Staging skips it.
-- **Purpose:** D54: a draft can't hold a change to a `liveEdit` type. Only where staging goes to
-  drafts.
-- **Status:** In the panel: 3. Tag's status icon, a warning (#295). C3 may stop its checkbox.
+- **Text:** “{type}” publishes on edit, so its changes can’t be staged as drafts.
+- **Purpose:** D54, D85: a draft can't hold a change to a `liveEdit` type, so where staging goes
+  to drafts the type can't be chosen. Only there.
+- **Status:** In the panel: 3. Tag's status icon, can't be tagged, its checkbox off (#298). A
+  warning until D85 (#295).
 
 ### None of a type's fields can be tagged · Notice · Tooltip
 
@@ -546,7 +547,24 @@ None stops a run.
 - **Untagged documents only:** Stage only documents with no tags yet in any of the selected
   fields. Documents that already have tags wait for a later batch.
 - **Purpose:** D76: Figma has the info icons and no copy.
-- **Status:** Approved (Andy, 2026-12-19). Built with C3.
+- **Status:** In the panel, on Filter and sort's info icons (`FILTER_HELP`, #298).
+
+### Filter and sort, and staging · Notice · Inline
+
+- **Filter and sort's description,** from Figma: Limit the number of documents staged to a single
+  batch. Excluded documents remain available for staging to subsequent batches.
+- **The batch sizes:** "All {n} documents", then "25 documents" and up, only those below {n},
+  never over 1,000.
+- **The button:** "Create {n} draft documents", or "Add {n} documents to a release" where
+  releases are supported; "Stage {n} documents" while that's being read. {n} is the batch: the
+  documents that change, each once.
+- **While a refresh waits,** beside the button, which is off: Refresh matches before staging:
+  documents changed since the last refresh aren’t matched yet.
+- **While staging writes,** beside the button: "Writing {done} of {total}…" for drafts, "Staging
+  {done} of {total}…" for a release.
+- **A release's title,** until the New release dialog: "AutoTag: {scheme}, {Mon D, YYYY}".
+- **Purpose:** D76, D85: staging in batches, from 3. Tag.
+- **Status:** In the panel (#298).
 
 ### Tags not weighed · Notice · Tooltip
 
@@ -671,8 +689,8 @@ about a minute and 936 about four. What users need to know, before and during:
 ## Staging
 
 All in the panel (`SchemeRunProvider`), as toasts. `{verb}` is "staged" for a release and "written
-to drafts" for drafts. `{later}` adds "{n} documents left for the next round." when a round
-leaves some (D56).
+to drafts" for drafts. `{later}` adds "{n} documents left for the next batch." when a batch
+leaves some: past Filter and sort's batch size, or past a round's 1,000 (D56, D85).
 
 ### Still checking for Content Releases · Notice · Toast
 
@@ -684,8 +702,8 @@ leaves some (D56).
 ### Last round waiting · Caution · Toast
 
 - **Title:** Couldn’t stage the matches
-- **Text:** Nothing was staged. {n} documents from the last round are still waiting to be
-  published or undone. Publish or undo them, then stage the next round.
+- **Text:** Nothing was staged. {n} documents from the last batch are still waiting to be
+  published or undone. Publish or undo them, then stage the next batch.
 - **Purpose:** D56: a drafts round waits until the last is settled.
 
 ### Already staged · Caution · Toast

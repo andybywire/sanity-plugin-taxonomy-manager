@@ -96,6 +96,7 @@ own section has been updated to match.*
 | D82. The panel, piece C2: the Staging Preview (2026-12-20) | **Inline under the field's bar, opened by a smaller Preview button that becomes a close icon in place, the summary below**; **one at a time**; **changed documents only, newest created first, in a field five rows tall**; **titles from Studio's preview store, dates from the run's query: `RunDocument.createdAt` and `updatedAt`**, refining D76; **concept names from the status**; **the open row's fill on its title alone** |
 | D83. Andy's review of C2 (2026-12-20) | **The close icon hugs its icon at the right edge, the bar still**; **documents left with no tags listed after those that change, under a label, in the same scrolling field, never staged**; **a row's concepts shown on keyboard focus, never on hover**; **the Preview button's tooltip, Andy's wording** |
 | D84. Andy's second review of C2 (2026-12-20) | **Escape closes the open Preview while the focus is in the panel's own pane, or nowhere**; **a row's concepts close first**; **focus inside the Preview returns to its button**; **"Documents left with no tags"** |
+| D85. The panel, piece C3a: Filter and sort, and staging a batch (2026-12-20) | **C3 in two: C3a Filter and sort and the stage button, C3b the Tagged drafts list, Publish and Discard**; **Filter and sort decides only what's staged: the Preview stays as it was**; **one plan for the button's count and the run holder's staging**; **no staging while a refresh waits**; **a type that publishes on edit can't be chosen under drafts**; **an automatic release title**; **defaults not kept**; **"{n} of {n} eligible documents" under Tagged drafts, with C3b** |
 
 ## Where things stand
 
@@ -4378,6 +4379,69 @@ button; from the other pane, nothing; with no Preview open, nothing. Three of th
 fail with their behavior broken: the pane check, the row's handled Escape, and the focus's return.
 The Studio builds. **Not checked:** Escape in a real Studio, with a document open to the right;
 Andy's.
+
+### D85. The panel, piece C3a: Filter and sort, and staging a batch (2026-12-20)
+
+**The sixth piece of the panel (D68), first half:** D76's Filter and sort, and the button that
+stages its batch, from "Auto Tag — New Use, Happy Path 4" (`655:18523`). The run holder could
+already stage to a release or to drafts (D53 to D56), but nothing in the panel called it since
+the old field rows went (D68).
+
+**Decided (Andy, 2026-12-20), as proposed except where noted:**
+
+1. **C3 in two pieces:** C3a, Filter and sort and the stage button; C3b, the Tagged drafts list,
+   "Discard draft documents" and "Publish {n} documents", the controls off while drafts wait, and
+   in release mode "Clear staged documents" and "Open release".
+2. **Filter and sort decides only what's staged** (Andy, changing the proposal): the Staging
+   Preview doesn't follow the sort or mark where a batch ends, since it comes before Filter and
+   sort. The bars and the Preview show the whole field.
+3. **"{n} of {n} eligible documents" under the Tagged drafts heading** (Andy, added): the drafts
+   made of the documents eligible, eligibility decided by everything above it. With C3b.
+4. **No staging while a refresh waits** (the open question from D71): 2. Tune scores from stored
+   scores then, which leave out what changed, so the button stays off and says why. A plan that
+   costs nothing finishes as it's made (D33), so this follows edits.
+5. **A type that publishes on edit can't be chosen where staging goes to drafts** (the open
+   question from D77): staging to drafts skips it (D54), so counting it would promise drafts that
+   aren't made. Its row says can't be tagged; where staging goes to a release, nothing changes.
+6. **An automatic release title,** until the New release dialog: "AutoTag: {scheme}, {date}".
+7. **Filter and sort opens on Newest first, every document, all of them,** and isn't kept between
+   visits.
+
+**Built (#298):**
+
+- **`core/autoTag/batch`, pure:** the three orders and `byOrder`, which the Preview's newest first
+  now shares; `batchSizes`, all of them up to 1,000 and each fixed size below the total;
+  `batchSizeFor`, the size chosen while it's offered, else all of them, or 1,000 past that;
+  `batchCount`; `batchFrom` and `untaggedIn`, eligible being a document that changes, under
+  "Untagged documents only" one with no tags yet in any chosen field, ordered across every chosen
+  type; and `planStaging`, the chosen fields narrowed, selected under the settings, and batched.
+  The labels: `batchSizeLabel`, `stageLabel`, `releaseTitle`.
+- **The run holder's `apply` takes Filter and sort** (`ApplyRequest.batch`) and stages the batch
+  `planStaging` makes, the panel counting with the same plan, so what's staged is what the button
+  counted. Without one, as before: every change, in read order. The documents left out of the
+  batch count toward `remaining`, and the toasts say "left for the next batch", not round.
+- **`canStage`** (`core/autoTag/fields`): AutoTag can tag the field, and its type doesn't publish
+  on edit where staging goes to drafts. The panel's selection takes it in place of `isTaggable`,
+  which still decides what a run covers; `panelSelection`'s type state, toggles and selected
+  fields take the rule as a parameter. "Publishes on edit" is a can't-be-tagged note now, not a
+  warning.
+- **`useAutoTagPanel`'s `staging`:** Filter and sort's choices, the eligible count and the batch's,
+  where staging goes, whether a refresh waits, staging's progress, and whether it can start: a
+  finished run, no other scheme spending, where staging goes known, and something in the batch.
+- **`StageControls`,** under the rows: the heading and its help tip, Figma's description, the sort
+  order and batch size selects at 160px, "Untagged documents only" with its help tip, and the
+  button at the panel's size (`fontSize={2}`, `padding={3}`), in the default tone. Beside it, the
+  refresh note or staging's progress. The scheme's title reaches the panel from `AutoTagView`.
+
+**Checked:** the gate, 107 files and 1,574 tests: the orders, the filter, the sizes and their
+fallback, the labels and the title; the holder staging a batch in its order with the rest
+counted; and in the DOM, Filter and sort's defaults and help, the batch sizes below the total,
+both button wordings, a batch of 25 oldest first staged into a release titled for the day,
+"Untagged documents only" counting fewer, the button off with the refresh note, a type that
+publishes on edit refused under drafts and allowed under a release, and no axe violations. Each
+of the gate, the batch passed to staging and the publish-on-edit rule was seen to fail with its
+behavior broken. The Studio builds. **Not checked:** how it looks, and staging on `autotag`:
+Andy's. Writing drafts there is a dataset write, his to make.
 
 ## 4. A short plan of pieces after the first
 

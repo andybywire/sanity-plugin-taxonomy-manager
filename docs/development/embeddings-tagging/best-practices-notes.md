@@ -223,8 +223,13 @@ AutoTag's results than any setting.
   the workspace's `releases: {enabled: false}`, AutoTag writes drafts instead. Creating releases
   through the API on a plan without Content Releases is a bug, by Sanity's account, and not to
   be relied on.
-- **Staging goes in rounds of at most 1,000 documents** (D56), and a drafts round waits until the
+- **Staging goes in batches of at most 1,000 documents** (D56), and a drafts batch waits until the
   last is published or undone.
+  - *Filter and sort* (D85) chooses a smaller batch: newest created, recently updated or oldest
+    first, optionally only documents with no tags yet in the chosen fields. Smaller batches keep
+    each review manageable; the rest wait for the next.
+  - *A type that publishes on edit* (`liveEdit`) can't be staged to drafts at all, since a draft
+    can't hold its changes: where staging goes to drafts, it can't be chosen.
 - **Leave room under the plan's document limit.** **Documented:** drafts and release versions
   count toward documents per dataset (Free 10,000; Growth 25,000, or 50,000 with the add-on). A
   round adds up to 1,000.
