@@ -1,6 +1,6 @@
 # Auto Tag dev corpus
 
-A concept scheme and 73 articles, written for the dev Studio so that Auto Tag's calibration can be
+A concept scheme, 73 articles, and five posts and three pages (#296), written for the dev Studio so that Auto Tag's calibration can be
 checked on a second corpus, independent of the one the research used. Decision D1 in
 [`session-1-decisions.md`](../../../docs/development/embeddings-tagging/session-1-decisions.md)
 chose to write one rather than copy the consulting site's pieces into dev, which is a **public**
@@ -8,16 +8,17 @@ dataset. Everything here was written for it. The domain is the one dev already c
 archaeology and anthropology. Issue:
 [#195](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/195).
 
-**Nothing here has been imported.** The corpus's own dataset, `autotag`, and its embeddings
-projection are in place (#200). The import waits for an explicit go-ahead (see
-[Importing into `autotag`](#importing-into-autotag)).
+**The scheme and the articles are imported** into the corpus's own dataset, `autotag`, with its
+embeddings projection (#200). **The posts and pages wait for an explicit go-ahead,** and the
+projection must name them first (see [Adding the posts and pages](#adding-the-posts-and-pages)).
 
 | File | Holds |
 |---|---|
 | `vocabulary.json` | The scheme, "Human Past", and its 42 concepts |
 | `articles/<slug>.md` | The 73 articles, one per file |
+| `posts/<slug>.md`, `pages/<slug>.md` | Five posts and three pages (#296), in the articles' format |
 | `build.mjs` | Builds `corpus.ndjson` from the two, and checks it is current |
-| `corpus.ndjson` | **Generated.** What an import loads: 116 documents. Don't edit it by hand |
+| `corpus.ndjson` | **Generated.** What an import loads: 124 documents. Don't edit it by hand |
 
 ## The vocabulary
 
@@ -113,6 +114,26 @@ and it is a plan rather than ground truth: a good tagger may disagree with it.
 - **The topics of dev's five existing articles are avoided:** the pyramids, the Silk Road, the
   Classic Maya collapse, Polynesian navigation and coming-of-age rituals.
 
+## The posts and pages
+
+**Why they're here (#296):** with only articles, the AutoTag panel's 3. Tag showed one type with
+one field. Andy's Figma draws more, and these let the panel's rows, bars and status icons be
+checked against real scores.
+
+- **A post** (`post`, "Post") has three fields AutoTag tags: `themes`, the whole scheme, capped
+  at 3; `subject`, a single reference; and `methods`, the Research Methods branch only (D44),
+  with no cap of its own. The five posts are about research methods, so each has something for
+  `methods` to take: sieving and flotation, tooth enamel isotopes, an oral history of a wedding,
+  fieldwalking, and radiocarbon's old wood problem.
+- **A page** (`page`, "Page") has one field, `subjects`, bound to the scheme with AutoTag off: the
+  configuration error Figma draws on Page, a type the panel can't tag. The three pages are a
+  collection's own pages: about the collection, visiting its reading room, and contributing a
+  family's stories.
+- **They're shorter than the articles:** post bodies run 1,162 to 1,308 characters, pages 791 to
+  875, measured as the build measures the articles. They keep the articles' rules: American
+  spelling, and no six-word run shared with the vocabulary, the articles or each other.
+- **`intent`** is kept for each, as for the articles, and not imported.
+
 ## Building
 
 From this folder, with no dependencies beyond Node:
@@ -160,6 +181,29 @@ pnpm --filter studio exec sanity datasets import fixtures/auto-tag-corpus/corpus
 - **The embeddings follow on their own.** The projection embeds concepts and articles, and leaves
   out `themes`, so tagging an article changes neither its embedding nor its fingerprint. Check
   `sanity datasets embeddings status autotag` reads `ready` before the first search.
+
+## Adding the posts and pages
+
+> **Each step waits for Andy's go-ahead.**
+
+1. **Name them in the projection,** before anything is imported. AutoTag stops a run on a tagged
+   type the projection leaves out (D74), so without this every run on Human Past would stop at
+   `post`. Re-embedding is free, and the articles' and concepts' branches are unchanged:
+
+   ```bash
+   pnpm --filter studio exec sanity datasets embeddings enable autotag --projection '{ _type == "skosConcept" => { prefLabel, definition, scopeNote, example }, _type == "article" => { title, shortDescription, body }, _type == "post" => { title, shortDescription, body }, _type == "page" => { title, shortDescription, body } }' --wait
+   ```
+
+2. **Import with `--missing`,** which skips documents that already exist, so the articles keep any
+   tags staged or published on them. `--replace` would overwrite them, tags and all:
+
+   ```bash
+   pnpm --filter studio exec sanity datasets import fixtures/auto-tag-corpus/corpus.ndjson --dataset autotag --missing
+   ```
+
+3. **Refresh matches in the panel** to score the new documents: the panel shows the cost first,
+   about one search per candidate concept. `pass.ts --check` reads articles only, so it still reads
+   73 of 73.
 
 ## Removing it
 
