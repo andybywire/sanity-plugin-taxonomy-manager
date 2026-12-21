@@ -103,7 +103,7 @@ The severities are first guesses, for Andy to settle.
 | Written to drafts | Notice | Toast | In the panel |
 | Staged | Notice | Toast | In the panel |
 | Tagged drafts | Notice | Inline | In the panel |
-| Publish the drafts | Notice | Modal | In the panel |
+| Drafts with unpublished edits | Notice | Inline | In the panel |
 | Discard the drafts | Caution | Modal | In the panel |
 | A staged release | Notice | Inline | In the panel |
 | Clear the staged release | Caution | Modal | In the panel |
@@ -521,7 +521,7 @@ None stops a run.
 
 - **Title:** This level would now give different thresholds
 - **Text:** Applying {level} again would change {tags} tags on {documents} documents. Then a
-  text button: Apply {level} again, which takes the level's fresh thresholds until the level
+  ghost button (D91): Apply {level} again, which takes the level's fresh thresholds until the level
   changes; the held ones are replaced only when staged.
 - **Purpose:** D51: held thresholds don't move as content changes; say when re-applying would
   change something.
@@ -771,21 +771,24 @@ leaves some: past Filter and sort's batch size, or past a round's 1,000 (D56, D8
   count was kept.
 - **The toggle,** Studio's wording: "Show all {n} items", "Show fewer items".
 - **The buttons:** "Discard draft documents" and "Publish {n} documents", {n} the drafts AutoTag
-  made that nobody has edited since.
-- **When Publish counts fewer than the list,** beneath the buttons: "1 draft was there before
-  AutoTag. Publish leaves it to its editor." / "{n} drafts were there before AutoTag. Publish
-  leaves them to their editors." (D89)
-- **Purpose:** D76, D85, D88, D89: AutoTag's drafts waiting to be published or discarded.
+  made that nobody has edited since. With none of those left, the stage button takes Publish's
+  place (D91).
+- **A pill on a row,** in the caution tone: "unpublished edits", for a draft that was there before
+  AutoTag or was edited since (D91).
+- **Purpose:** D76, D85, D88, D89, D91: AutoTag's drafts waiting to be published or discarded.
 - **Status:** In the panel (#299).
 
-### Publish the drafts · Notice · Modal
+### Drafts with unpublished edits · Notice · Inline
 
-- **Title:** Publish {n} documents?
-- **Text:** This publishes the {n} draft documents AutoTag created, with their new tags. Drafts
-  someone has edited since are left to their editors.
-- **Buttons:** Cancel, "Publish {n} documents".
-- **Purpose:** D55, D76: publishing is confirmed.
-- **Status:** In the panel (#299). Drafted for D88, approved with the design.
+- **Text:** AutoTag updated {n} documents with unpublished edits. These documents will not be
+  published as part of this batch. Select them above to publish now, or publish them later from
+  the standard Studio document list.
+- **For one:** AutoTag updated 1 document with unpublished edits. This document will not be
+  published as part of this batch. Select it above to publish now, or publish it later from the
+  standard Studio document list.
+- **Purpose:** D91: above Discard and Publish, when Publish leaves some of the list. It takes the
+  place of Publish's confirmation.
+- **Status:** In the panel (#299). Andy's wording.
 
 ### A staged release · Notice · Inline
 
@@ -809,19 +812,22 @@ leaves some: past Filter and sort's batch size, or past a round's 1,000 (D56, D8
 ### Discard the drafts · Caution · Modal
 
 - **Title:** Discard draft documents?
-- **Text:** This discards the drafts AutoTag created, and puts back any draft it changed, unless
-  someone has edited it since. Published documents aren’t affected.
+- **Text:** Changes AutoTag made to documents will be discarded. Published documents and
+  unpublished edits made outside of AutoTag are not affected.
 - **Buttons:** Cancel, "Discard draft documents", in the critical tone.
 - **Purpose:** D55, D76: discarding is confirmed.
-- **Status:** In the panel (#299). Drafted for D88, approved with the design.
+- **Status:** In the panel (#299). Andy's wording (D91).
 
 All in the panel (`SchemeRunProvider`), as toasts.
 
 ### Drafts undone or published · Notice · Toast
 
 - **Title:** Drafts undone · Drafts published
-- **Text:** {n} documents undone (or published), {n} failed, {n} left to their editors.
-- **Purpose:** D55. A warning when any failed.
+- **Undone:** {n} documents undone, {n} failed, {n} left to their editors.
+- **Published** (Andy, D91): {n} documents published. {n} documents with unpublished changes
+  outside of AutoTag remain in the draft state. The second sentence only when there are some;
+  ", {n} failed" ends the first when any did.
+- **Purpose:** D55, D91. A warning when any failed.
 
 ### Couldn't undo or publish · Error · Toast
 

@@ -224,7 +224,8 @@ AutoTag's results than any setting.
   through the API on a plan without Content Releases is a bug, by Sanity's account, and not to
   be relied on.
 - **Staging goes in batches of at most 1,000 documents** (D56), and a drafts batch waits until the
-  last is published or undone.
+  last is published or undone. Drafts with unpublished edits of someone's own don't hold it up:
+  Publish leaves them to be published by hand, and Discard takes out only AutoTag's tags (D91).
   - *Filter and sort* (D85) chooses a smaller batch: newest created, recently updated or oldest
     first, optionally only documents with no tags yet in the chosen fields. Smaller batches keep
     each review manageable; the rest wait for the next.

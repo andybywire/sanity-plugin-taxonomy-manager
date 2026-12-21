@@ -102,6 +102,7 @@ own section has been updated to match.*
 | D88. The panel, piece C3b: the Tagged drafts list, Publish and Discard (2026-12-20) | **Tagged drafts while AutoTag's drafts wait, "{n} of {n} eligible documents" beneath it**; **the drafts still as AutoTag left them**; **the status reads their revisions**; **the eligible count recorded with the drafts**; **the panel plans again after staging, publishing and discarding**; **each confirmed**; **release mode as C3c** |
 | D89. Andy's review of C3b (2026-12-20) | **A draft that was there before stays listed, and a line beneath the buttons says why Publish counts fewer**; **the drafts watched live, so an edit in the next pane shows at once** |
 | D90. The panel, piece C3c: a staged release (2026-12-20) | **While AutoTag's release is open, its name, "Clear staged documents" and "Open release" in the stage button's place**; **the rows and Filter and sort off, as while drafts wait**; **Clear confirmed, then the panel reads and plans again**; **the link built to Studio's route, unverified here** |
+| D91. Andy's review of C3c, and drafts with unpublished edits (2026-12-21) | **A draft someone has edited, before AutoTag or since, stays in Tagged drafts with an "unpublished edits" pill**; **a notice above Publish in place of its confirmation**; **Discard takes only AutoTag's tags out of an edited draft**; **Publish ends the batch: the list clears and staging reopens** |
 
 ## Where things stand
 
@@ -4606,6 +4607,57 @@ named and linked with the controls off, Clear confirmed and sent with staging ba
 staged and its release shown, and no axe violations. The release holding staging back was seen to
 fail with its behavior broken. The Studio builds. **Not checked:** release mode in a real Studio,
 the link above all, for want of a project with Content Releases; and how it looks.
+
+### D91. Andy's review of C3c, and drafts with unpublished edits (2026-12-21)
+
+**Andy's notes** came with two screenshots, of 2. Tune's "different thresholds" message and of
+Tagged drafts. None were on release mode itself (D90), which these Studios can't show.
+
+**Decided (Andy, 2026-12-21):**
+
+1. **"Apply {level} again" is a ghost button:** with no outline it looked indented at rest.
+2. **One treatment for every draft with unpublished edits outside AutoTag,** whether they were
+   there before it or made since: the draft stays in Tagged drafts with an "unpublished edits"
+   pill in the caution tone. Before, one edited since dropped out (D88), and one there before was
+   listed unmarked (D89).
+3. **A notice above Discard and Publish** says Publish leaves them, replacing D89's muted line.
+4. **Publish isn't confirmed:** the notice has said it. Its toast says what stays in draft.
+5. **Discard is still confirmed,** in Andy's wording.
+6. **Discard takes only AutoTag's tags out of a draft edited since** (asked, as recommended), which
+   makes that wording true. Before, it left such a draft whole, AutoTag's tags included. A tag
+   field its editor changed is left alone.
+7. **Publish ends the batch** (asked; Claude recommended keeping the list): the list clears and
+   staging reopens. The drafts left are in Studio's document list, and AutoTag can no longer take
+   its tags out of them.
+
+**Followed from 7, not asked:** when every draft left has unpublished edits, Publish has nothing
+to publish, so it could never end the batch. Staging reopens then too: the rows and Filter and
+sort are on, and the stage button takes Publish's place, with the list and Discard still there.
+
+**Built (#299):**
+
+- **The record says what AutoTag wrote** (a record field, `DraftedDocument.after`): each changed
+  field's concepts, as ids in JSON text, never as references (D55). Drafts staged before this don't
+  have it, so Discard leaves those alone once edited.
+- **`undoSteps`** compares that with the draft's tag fields now, and puts back a field only where
+  they match. Where the published document holds the same tags, they've been published since, and
+  stay.
+- **A port member, `useReadTaggedVersions`:** the draft and published tag fields of the documents
+  edited since, read once, only by Discard.
+- **`taggedDrafts`** lists every draft still there, with `edited`, those Publish leaves.
+- **Each batch's record replaces the last one's.** `mergeDrafted` and `stillDrafted` are gone.
+- **`unpublishedEditsNote` and `publishedLine`** (`core/autoTag/rounds`) hold the wording, with a
+  singular of each.
+
+**Expected, and unchanged:** discarding a draft's changes in Studio deletes the draft, AutoTag's
+tags with it, so the document leaves the list. Nothing of the batch is left on it.
+
+**Known gap:** a listed draft published by hand and then edited again is a new draft, but reads as
+one edited since, so it's listed until the batch ends. Discard leaves its published tags alone.
+
+**Checked:** the gate, 107 files and 1,611 tests, the new ones seen to fail first; the Studio
+typechecks and builds. **Not checked:** how the pill, the notice and the ghost button look, and
+Discard on an edited draft in a real Studio: Andy's.
 
 ## 4. A short plan of pieces after the first
 
