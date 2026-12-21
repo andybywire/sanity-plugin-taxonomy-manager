@@ -313,8 +313,9 @@ export function useAutoTagPanel({
     await clear()
     setSettles((n) => n + 1)
   }, [clear])
-  // Drafts waiting, or a release staged: either holds the next batch back (D76, D90).
-  const stagingWaits = taggedDrafts !== null || stagedRelease !== null
+  // Drafts Publish can publish, or a release staged: either holds the next batch back (D76, D90).
+  // Drafts with unpublished edits alone don't (#299, D91).
+  const stagingWaits = (taggedDrafts?.publishable ?? 0) > 0 || stagedRelease !== null
   const waitingForRefresh = state.status === 'ready' || state.status === 'refused'
   const count = plan?.batch.length ?? 0
   const stage = useCallback(() => {

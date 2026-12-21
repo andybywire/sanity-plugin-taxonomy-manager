@@ -856,14 +856,12 @@ describe('3. Tag: the Staging Preview', () => {
       expect(screen.getByRole('button', {name: 'Discard draft documents'})).toBeEnabled()
     })
 
-    it('publishes them once confirmed, then lists none, and staging is back', async () => {
+    // Andy (D91): the notice says what Publish leaves, so it isn't confirmed.
+    it('publishes them with no confirmation, then lists none, and staging is back', async () => {
       const fake = createFakeDataPort(waiting())
       renderPanel(fake, {article: SCHEMA.article})
       fireEvent.click(await screen.findByRole('button', {name: 'Publish 5 documents'}))
-      const dialog = within(await screen.findByRole('dialog'))
-      expect(dialog.getByText('Publish 5 documents?')).toBeInTheDocument()
-      expect(fake.draftActionsSent).toEqual([])
-      fireEvent.click(dialog.getByRole('button', {name: 'Publish 5 documents'}))
+      expect(screen.queryByRole('dialog')).toBeNull()
 
       await waitFor(() => expect(fake.draftActionsSent.map((r) => r.document)).toEqual(FIVE))
       await waitFor(() => expect(screen.queryByTestId('tagged-drafts')).toBeNull())
@@ -874,13 +872,9 @@ describe('3. Tag: the Staging Preview', () => {
     it('plans again once they’re published', async () => {
       const fake = createFakeDataPort(waiting())
       renderPanel(fake, {article: SCHEMA.article})
-      fireEvent.click(await screen.findByRole('button', {name: 'Publish 5 documents'}))
+      const publish = await screen.findByRole('button', {name: 'Publish 5 documents'})
       const reads = fake.runDocumentsReads
-      fireEvent.click(
-        within(await screen.findByRole('dialog')).getByRole('button', {
-          name: 'Publish 5 documents',
-        }),
-      )
+      fireEvent.click(publish)
       await waitFor(() => expect(fake.runDocumentsReads).toBe(reads + 1))
     })
 
@@ -897,6 +891,11 @@ describe('3. Tag: the Staging Preview', () => {
       fireEvent.click(screen.getByRole('button', {name: 'Discard draft documents'}))
       const dialog = within(await screen.findByRole('dialog'))
       expect(dialog.getByText('Discard draft documents?')).toBeInTheDocument()
+      expect(
+        dialog.getByText(
+          'Changes AutoTag made to documents will be discarded. Published documents and unpublished edits made outside of AutoTag are not affected.',
+        ),
+      ).toBeInTheDocument()
       fireEvent.click(dialog.getByRole('button', {name: 'Discard draft documents'}))
       await waitFor(() =>
         expect(fake.draftActionsSent.flatMap((r) => r.actions.map((a) => a.actionType))).toEqual(
@@ -916,25 +915,31 @@ describe('3. Tag: the Staging Preview', () => {
       expect(rows()).toHaveLength(4)
     })
 
-    // Andy's review (D89): an edit in the next pane shows at once, with no tab switch.
-    it('drops a draft edited since from the list and from Publish, as it happens', async () => {
+    // Andy (D91): an edited draft stays listed, marked, whether edited before AutoTag or since.
+    const PILL = 'unpublished edits'
+    const pills = () => rows().map((row) => within(row).queryByText(PILL) !== null)
+
+    it('marks a draft edited since, as it happens, and leaves it out of Publish', async () => {
       const fake = createFakeDataPort(waiting())
       renderPanel(fake, {article: SCHEMA.article})
       expect(await screen.findByRole('button', {name: 'Publish 5 documents'})).toBeInTheDocument()
+      expect(pills()).toEqual([false, false, false, false])
+      expect(screen.queryByText(/with unpublished edits\./)).toBeNull()
+
       act(() => fake.editDraft('d2', 'someone-else'))
       expect(await screen.findByRole('button', {name: 'Publish 4 documents'})).toBeInTheDocument()
-      expect(drafts().getByText('4 of 12 eligible documents')).toBeInTheDocument()
-      expect(rows().map((row) => row.textContent)).toEqual(
-        ['d1', 'd3', 'd4', 'd5'].map((d) => expect.stringMatching(new RegExp(`^Title ${d}`))),
-      )
+      expect(drafts().getByText('5 of 12 eligible documents')).toBeInTheDocument()
+      expect(pills()).toEqual([false, true, false, false])
+      expect(
+        screen.getByText(/^AutoTag updated 1 document with unpublished edits\./),
+      ).toBeInTheDocument()
     })
 
-    // Andy's review (D89): a draft that was there before is listed, for Discard, but not published.
-    it('says why Publish counts fewer than the list, for a draft that was there before', async () => {
+    it('marks a draft that was there before AutoTag the same way', async () => {
       const config = waiting()
       const [scheme] = config.records.schemes
       const documents = (scheme.drafted?.documents ?? []).map((entry) =>
-        entry.document === 'd5' ? {...entry, hadDraft: true} : entry,
+        entry.document === 'd1' ? {...entry, hadDraft: true} : entry,
       )
       renderPanel(
         createFakeDataPort({
@@ -947,10 +952,23 @@ describe('3. Tag: the Staging Preview', () => {
         {article: SCHEMA.article},
       )
       expect(await screen.findByRole('button', {name: 'Publish 4 documents'})).toBeInTheDocument()
-      expect(drafts().getByText('5 of 12 eligible documents')).toBeInTheDocument()
-      expect(
-        screen.getByText('1 draft was there before AutoTag. Publish leaves it to its editor.'),
-      ).toBeInTheDocument()
+      expect(pills()).toEqual([true, false, false, false])
+    })
+
+    // With nothing for Publish to publish, the drafts left don't hold the next batch back.
+    it('brings staging back when every draft left has unpublished edits', async () => {
+      const fake = createFakeDataPort(waiting())
+      renderPanel(fake, {article: SCHEMA.article})
+      await screen.findByRole('button', {name: 'Publish 5 documents'})
+      act(() => FIVE.forEach((d) => fake.editDraft(d, 'someone-else')))
+
+      expect(await screen.findByRole('button', {name: /^Create \d+ draft/})).toBeInTheDocument()
+      expect(screen.queryByRole('button', {name: /^Publish/})).toBeNull()
+      expect(screen.getByRole('button', {name: 'Discard draft documents'})).toBeEnabled()
+      expect(rows()).toHaveLength(4)
+      expect(checkbox('Article').disabled).toBe(false)
+      expect(screen.getByRole('combobox', {name: 'Sort order'})).toBeEnabled()
+      expect(await axeViolations(screen.getByTestId('stage-controls'))).toEqual([])
     })
 
     it('has nothing axe finds wrong', async () => {

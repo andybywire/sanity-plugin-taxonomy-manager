@@ -2,15 +2,15 @@ import {describe, expect, it} from 'vitest'
 
 import {draftedEntries} from './drafted'
 import {
-  priorDraftsNote,
+  publishedLine,
   taggedDrafts,
   taggedDraftsLine,
+  unpublishedEditsNote,
   draftsWaiting,
   failureStreak,
   nextRound,
   REPEATED_FAILURES,
   ROUND_SIZE,
-  stillDrafted,
 } from './rounds'
 
 const change = (document: string) => ({
@@ -81,10 +81,6 @@ describe('the drafts a round waits for', () => {
   it("doesn't wait for drafts left to their editors, nor for ones gone", () => {
     expect(draftsWaiting(recorded, drafts({existed: 't2', edited: 'x'}))).toEqual([])
   })
-
-  it('keeps in the record only drafts still as AutoTag left them, dropping edited and gone ones', () => {
-    expect(stillDrafted(recorded, now).map((e) => e.document)).toEqual(['created', 'existed'])
-  })
 })
 
 // #299, D88: the Tagged drafts list, Publish's count, and the eligible count recorded with them.
@@ -108,16 +104,19 @@ describe('taggedDrafts', () => {
     ['d3', 'edited'],
   ])
 
-  it('lists the drafts still as AutoTag left them, in the order staged, and counts what Publish covers', () => {
+  // #299, D91: a draft someone has edited stays, marked, whether before AutoTag or since.
+  it('lists every draft still there, in the order staged, and which hold unpublished edits', () => {
     expect(taggedDrafts(record, revisions)).toEqual({
-      documents: ['d1', 'd2'],
+      documents: ['d1', 'd2', 'd3'],
+      edited: ['d2', 'd3'],
       publishable: 1,
       eligible: 78,
     })
   })
 
-  it('has nothing to list once none is as AutoTag left it, or with no record', () => {
-    expect(taggedDrafts(record, new Map([['d1', 'x']]))).toBeNull()
+  it('drops a draft published or discarded, and has nothing to list once all are, or with no record', () => {
+    expect(taggedDrafts(record, new Map([['d3', 'x']]))?.documents).toEqual(['d3'])
+    expect(taggedDrafts(record, new Map())).toBeNull()
     expect(taggedDrafts(null, revisions)).toBeNull()
   })
 
@@ -129,34 +128,54 @@ describe('taggedDrafts', () => {
 
 describe('taggedDraftsLine', () => {
   it('says how many of the eligible documents were drafted', () => {
-    expect(taggedDraftsLine({documents: ['d1', 'd2'], publishable: 2, eligible: 78})).toBe(
-      '2 of 78 eligible documents',
-    )
-    expect(taggedDraftsLine({documents: ['d1'], publishable: 1, eligible: 1})).toBe(
+    expect(
+      taggedDraftsLine({documents: ['d1', 'd2'], edited: [], publishable: 2, eligible: 78}),
+    ).toBe('2 of 78 eligible documents')
+    expect(taggedDraftsLine({documents: ['d1'], edited: [], publishable: 1, eligible: 1})).toBe(
       '1 of 1 eligible document',
     )
   })
 
   it('counts the drafts alone where the eligible count was never recorded', () => {
-    expect(taggedDraftsLine({documents: ['d1', 'd2'], publishable: 2, eligible: null})).toBe(
-      '2 drafts',
+    expect(
+      taggedDraftsLine({documents: ['d1', 'd2'], edited: [], publishable: 2, eligible: null}),
+    ).toBe('2 drafts')
+    expect(taggedDraftsLine({documents: ['d1'], edited: [], publishable: 1, eligible: null})).toBe(
+      '1 draft',
     )
-    expect(taggedDraftsLine({documents: ['d1'], publishable: 1, eligible: null})).toBe('1 draft')
   })
 })
 
-// Andy's review (D89): the list counts a draft that was there before AutoTag; Publish doesn't.
-describe('priorDraftsNote', () => {
-  it('says why Publish counts fewer than the list, when it does', () => {
-    expect(priorDraftsNote({documents: ['a', 'b', 'c'], publishable: 2, eligible: 9})).toBe(
-      '1 draft was there before AutoTag. Publish leaves it to its editor.',
+// #299, D91: Andy's wording, for drafts Publish leaves.
+describe('unpublishedEditsNote', () => {
+  it('says which drafts Publish leaves, and how to publish them', () => {
+    expect(unpublishedEditsNote(2)).toBe(
+      'AutoTag updated 2 documents with unpublished edits. These documents will not be published as part of this batch. Select them above to publish now, or publish them later from the standard Studio document list.',
     )
-    expect(priorDraftsNote({documents: ['a', 'b', 'c'], publishable: 1, eligible: 9})).toBe(
-      '2 drafts were there before AutoTag. Publish leaves them to their editors.',
+    expect(unpublishedEditsNote(1)).toBe(
+      'AutoTag updated 1 document with unpublished edits. This document will not be published as part of this batch. Select it above to publish now, or publish it later from the standard Studio document list.',
     )
   })
 
-  it('says nothing when they agree', () => {
-    expect(priorDraftsNote({documents: ['a', 'b'], publishable: 2, eligible: 9})).toBeNull()
+  it('says nothing when there are none', () => {
+    expect(unpublishedEditsNote(0)).toBeNull()
+  })
+})
+
+describe('publishedLine', () => {
+  it('says what was published, and what stays in draft', () => {
+    expect(publishedLine({published: 7, failed: 0, left: 3})).toBe(
+      '7 documents published. 3 documents with unpublished changes outside of AutoTag remain in the draft state.',
+    )
+    expect(publishedLine({published: 1, failed: 0, left: 1})).toBe(
+      '1 document published. 1 document with unpublished changes outside of AutoTag remains in the draft state.',
+    )
+  })
+
+  it('leaves out what did not happen, and says when some failed', () => {
+    expect(publishedLine({published: 7, failed: 0, left: 0})).toBe('7 documents published.')
+    expect(publishedLine({published: 5, failed: 2, left: 0})).toBe(
+      '5 documents published, 2 failed.',
+    )
   })
 })

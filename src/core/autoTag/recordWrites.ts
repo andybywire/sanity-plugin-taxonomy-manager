@@ -320,9 +320,9 @@ export function stagedWrite(
 
 /**
  * #### Drafted Write
- * What staging to drafts changed, set whole (#272): after a staging, merged
- * with what was there (`mergeDrafted`); after undo or publish, what's left.
- * Cleared when nothing is.
+ * What staging to drafts changed, set whole (#272): after a staging, in place
+ * of the last batch's (#299, D91); after undo or publish, the documents whose
+ * request failed. Cleared when there are none.
  */
 export function draftedWrite(
   scheme: string,

@@ -92,6 +92,8 @@ import {
   stagingActions,
   stagingSeedsQuery,
   type DocumentChange,
+  taggedConcepts,
+  taggedVersionsQuery,
   type SeedDocument,
   type StagingAction,
 } from '../core/autoTag/stage'
@@ -889,15 +891,15 @@ function useStageToDrafts(): (params: StageToDraftsParams) => Promise<StageToDra
           const {writable} = split
           if (writable) {
             try {
-              const answer = (await post(
-                draftActions({
-                  seed: seed.seed,
-                  change: writable,
-                  kindOf,
-                  published,
-                  newKey: () => nanoid(12),
-                }),
-              )) as {transactionId?: unknown} | null
+              const actions = draftActions({
+                seed: seed.seed,
+                change: writable,
+                kindOf,
+                published,
+                newKey: () => nanoid(12),
+              })
+              const {set} = actions[0].patch as {set?: Record<string, unknown>}
+              const answer = (await post(actions)) as {transactionId?: unknown} | null
               staged.push(change.document)
               // The draft's revision after the edit is the request's transaction (#272).
               const rev = typeof answer?.transactionId === 'string' ? answer.transactionId : null
@@ -907,6 +909,9 @@ function useStageToDrafts(): (params: StageToDraftsParams) => Promise<StageToDra
                 rev,
                 before: Object.fromEntries(
                   writable.fields.map((f) => [f.field, seed.seed[f.field] ?? null]),
+                ),
+                after: Object.fromEntries(
+                  writable.fields.map((f) => [f.field, taggedConcepts(set?.[f.field])]),
                 ),
               })
               streak.succeed()
@@ -958,6 +963,25 @@ function useReadDraftRevisions(): (documents: readonly string[]) => Promise<Map<
         {perspective: 'raw'},
       )
       return new Map(rows.map((row) => [getPublishedId(DocumentId(row._id)), row._rev]))
+    },
+    [client],
+  )
+}
+
+/** Each document's draft and published tag fields, by id, under `raw` (#299, D91). */
+function useReadTaggedVersions(): (
+  documents: readonly string[],
+  fields: readonly string[],
+) => Promise<Map<string, SeedDocument>> {
+  const client = useClient({apiVersion: MUTATION_API_VERSION})
+  return useCallback(
+    async (documents: readonly string[], fields: readonly string[]) => {
+      const rows = await client.fetch<SeedDocument[]>(
+        taggedVersionsQuery(fields),
+        {ids: documents.flatMap((d) => [d, getDraftId(DocumentId(d))])},
+        {perspective: 'raw'},
+      )
+      return new Map(rows.map((row) => [row._id, row]))
     },
     [client],
   )
@@ -1067,6 +1091,7 @@ export const studioDataAdapter: TaxonomyDataPort = {
   useStageToRelease,
   useStageToDrafts,
   useReadDraftRevisions,
+  useReadTaggedVersions,
   useWatchDraftRevisions,
   useSendDraftActions,
   useReadRelease,

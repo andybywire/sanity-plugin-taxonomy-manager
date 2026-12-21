@@ -1,6 +1,7 @@
 import {useMemo, useState, useSyncExternalStore} from 'react'
 
 import {NO_DRAFTS, type ConceptDrafts} from '../core/autoTag/published'
+import type {SeedDocument} from '../core/autoTag/stage'
 import type {Coverage, EmbeddingsSettings} from '../core/autoTag/readiness'
 import type {RecordMutation} from '../core/autoTag/recordWrites'
 import {recordId, type ConceptRecord, type SchemeRecord} from '../core/autoTag/records'
@@ -80,6 +81,8 @@ export interface FakeDataPortConfig {
    * sets its documents'; a discard or publish takes one away.
    */
   draftRevisions?: Record<string, string>
+  /** The draft and published tag fields undo reads (#299), none by default. */
+  taggedVersions?: SeedDocument[]
   /** Each type's coverage, read as it stands at each read (#291). None known by default. */
   coverage?: Record<string, Coverage>
   /** The fields the projection outputs, by type (#277). None by default. */
@@ -292,6 +295,14 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
         }),
       ),
     )
+  const readTaggedVersions = (documents: readonly string[]): Promise<Map<string, SeedDocument>> =>
+    Promise.resolve(
+      new Map(
+        (config.taggedVersions ?? [])
+          .filter((version) => documents.includes(version._id.replace(/^drafts\./, '')))
+          .map((version) => [version._id, version]),
+      ),
+    )
   // Every request goes through, and a discard or publish takes the draft away.
   const sendDraftActions = (requests: readonly DraftRequest[]): Promise<DraftRequestsResult> => {
     fake.draftActionsSent.push(...requests)
@@ -440,6 +451,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     useStageToRelease: () => stage,
     useStageToDrafts: () => stageToDrafts,
     useReadDraftRevisions: () => readDraftRevisions,
+    useReadTaggedVersions: () => readTaggedVersions,
     useSendDraftActions: () => sendDraftActions,
     useReadRelease: () => readRelease,
     useClearRelease: () => clearRelease,

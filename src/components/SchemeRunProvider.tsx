@@ -14,8 +14,14 @@ import {planStaging, type BatchOptions} from '../core/autoTag/batch'
 import {mergeRules, type AutoTagConfig} from '../core/autoTag/config'
 import {driveRun, type DriveProgress} from '../core/autoTag/drive'
 import {sameEmbeddingsSettings, type EmbeddingsSettings} from '../core/autoTag/readiness'
-import {draftedEntries, mergeDrafted, publishSteps, undoSteps} from '../core/autoTag/drafted'
-import {draftsWaiting, nextRound, stillDrafted} from '../core/autoTag/rounds'
+import {
+  draftedEntries,
+  editedSince,
+  publishSteps,
+  undoSteps,
+  type DraftedDocument,
+} from '../core/autoTag/drafted'
+import {draftsWaiting, nextRound, publishedLine} from '../core/autoTag/rounds'
 import {heldFloors, heldMatching, heldModelShift, recordedDrafts} from '../core/autoTag/records'
 import {
   draftedWrite,
@@ -251,15 +257,16 @@ export type SchemeRunHolder = {
   /**
    * Undo what staging to drafts changed (#272): a draft AutoTag created is
    * discarded, and one that existed has its tag fields put back, where nobody
-   * has edited it since. A draft edited since is left to its editor. The
-   * record keeps only documents whose request failed. `null` while another
-   * scheme is spending.
+   * has edited it since. A draft edited since keeps its edits, and loses only
+   * the tags still as AutoTag wrote them (#299, D91). The record keeps only
+   * documents whose request failed. `null` while another scheme is spending.
    */
   undoDrafts: (scheme: string) => Promise<DraftsSettled | null>
   /**
    * Publish the drafts AutoTag created that nobody has edited since (#272).
-   * Drafts that existed before, or were edited since, stay in the record,
-   * left to their editors.
+   * Drafts that existed before, or were edited since, are left to their
+   * editors, and the batch ends: the record keeps only documents whose request
+   * failed (#299, D91).
    */
   publishDrafts: (scheme: string) => Promise<DraftsSettled | null>
   /** How many times each scheme's staged release has been cleared: the status reads again on each. */
@@ -401,6 +408,7 @@ export function SchemeRunProvider({
   const readRelease = port.useReadRelease()
   const clearRelease = port.useClearRelease()
   const readDraftRevisions = port.useReadDraftRevisions()
+  const readTaggedVersions = port.useReadTaggedVersions()
   const sendDraftActions = port.useSendDraftActions()
 
   const [runs, setRuns] = useState<ReadonlyMap<string, HeldRun>>(() => new Map())
@@ -916,7 +924,6 @@ export function SchemeRunProvider({
             })
             return
           }
-          const kept = stillDrafted(recorded, revisions)
           const {round, remaining} = nextRound(changes)
           const matching = {settings, thresholds}
           await writeRecords(matchingWrite(scheme, matching, new Date().toISOString()))
@@ -941,15 +948,15 @@ export function SchemeRunProvider({
             specs,
             onProgress: (done) => drafting(done),
           })
-          // What it changed, merged with what's still as AutoTag left it, for undo and publish
-          // (#272). Drafts edited since, or gone, drop out of the record (#273).
+          // What it changed, for undo and publish (#272), in place of the last batch's: whatever
+          // that left is its editors' (#299, D91).
           let recordError: unknown = null
-          if (drafted.length > 0 || kept.length < recorded.length) {
+          if (drafted.length > 0) {
             try {
-              const merged = mergeDrafted(kept, draftedEntries(drafted))
+              const entries = draftedEntries(drafted)
               // With how many were eligible, for Tagged drafts' line (#299, D88).
               await writeRecords(
-                draftedWrite(scheme, merged, new Date().toISOString(), changes.length + leftOut),
+                draftedWrite(scheme, entries, new Date().toISOString(), changes.length + leftOut),
               )
             } catch (error) {
               recordError = error
@@ -1043,6 +1050,17 @@ export function SchemeRunProvider({
     ],
   )
 
+  // The tag fields of the drafts edited since, for undo to compare with what AutoTag wrote (D91).
+  const readVersions = useCallback(
+    (edited: readonly DraftedDocument[]) =>
+      edited.length === 0
+        ? Promise.resolve(undefined)
+        : readTaggedVersions(
+            edited.map((e) => e.document),
+            [...new Set(edited.flatMap((e) => e.before.map((b) => b.field)))],
+          ),
+    [readTaggedVersions],
+  )
   // Undo or publish what staging to drafts recorded (#272): one scheme spends at a time.
   const settleDrafts = useCallback(
     async (scheme: string, mode: 'undo' | 'publish'): Promise<DraftsSettled | null> => {
@@ -1057,7 +1075,9 @@ export function SchemeRunProvider({
         const entries = recordedDrafts(record)
         const revisions = await readDraftRevisions(entries.map((e) => e.document))
         const steps: {document: string; outcome: string; actions?: StagingAction[]}[] =
-          mode === 'undo' ? undoSteps(entries, revisions) : publishSteps(entries, revisions)
+          mode === 'undo'
+            ? undoSteps(entries, revisions, await readVersions(editedSince(entries, revisions)))
+            : publishSteps(entries, revisions)
         const sent = await sendDraftActions(
           steps.flatMap((s) => (s.actions ? [{document: s.document, actions: s.actions}] : [])),
         )
@@ -1066,25 +1086,29 @@ export function SchemeRunProvider({
           .filter((s) => s.outcome === 'edited' || s.outcome === 'had-draft')
           .map((s) => s.document)
         const gone = steps.filter((s) => s.outcome === 'gone').map((s) => s.document)
-        // Undo ends the record, but for requests that failed; publish keeps what it left too.
-        const keep = new Set(mode === 'undo' ? failed : [...failed, ...left])
+        // Either ends the batch, but for requests that failed (#299, D91).
         await writeRecords(
           draftedWrite(
             scheme,
-            entries.filter((e) => keep.has(e.document)),
+            entries.filter((e) => failed.has(e.document)),
             new Date().toISOString(),
             record?.drafted?.eligible,
           ),
         )
         const settled: DraftsSettled = {mode, done: sent.done, failed: sent.failed, left, gone}
-        const verb = mode === 'undo' ? 'undone' : 'published'
-        const parts = [`${documents(settled.done.length)} ${verb}`]
+        const parts = [`${documents(settled.done.length)} undone`]
         if (settled.failed.length > 0) parts.push(`${settled.failed.length} failed`)
         if (left.length > 0) parts.push(`${left.length} left to their editors`)
         say(
           settled.failed.length > 0 ? 'warning' : 'success',
           mode === 'undo' ? 'Drafts undone' : 'Drafts published',
-          `${parts.join(', ')}.`,
+          mode === 'undo'
+            ? `${parts.join(', ')}.`
+            : publishedLine({
+                published: sent.done.length,
+                failed: sent.failed.length,
+                left: left.length,
+              }),
         )
         return settled
       } catch (error) {
@@ -1099,7 +1123,7 @@ export function SchemeRunProvider({
         spending.current = null
       }
     },
-    [readDraftRevisions, readRecords, sendDraftActions, toast, writeRecords],
+    [readDraftRevisions, readRecords, readVersions, sendDraftActions, toast, writeRecords],
   )
   const undoDrafts = useCallback((scheme: string) => settleDrafts(scheme, 'undo'), [settleDrafts])
   const publishDrafts = useCallback(

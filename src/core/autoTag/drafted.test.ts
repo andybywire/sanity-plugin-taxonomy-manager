@@ -1,12 +1,6 @@
 import {describe, expect, it} from 'vitest'
 
-import {
-  draftedEntries,
-  mergeDrafted,
-  publishSteps,
-  undoSteps,
-  type DraftedDocument,
-} from './drafted'
+import {draftedEntries, publishSteps, undoSteps, type DraftedDocument} from './drafted'
 
 const ref = (id: string, key: string) => ({_type: 'reference', _ref: id, _key: key})
 
@@ -42,28 +36,19 @@ describe('draftedEntries', () => {
     expect(JSON.stringify(entry)).not.toMatch(/"_ref":/)
   })
 
+  // #299, D91: what AutoTag wrote, so Discard can tell its tags from an editor's.
+  it('records the concepts AutoTag left in each field, as JSON text', () => {
+    const [entry] = draftedEntries([{...edit('d1'), after: {themes: ['c1', 'c2'], primary: []}}])
+    expect(entry.after).toEqual([
+      {_key: 'themes', field: 'themes', value: '["c1","c2"]'},
+      {_key: 'primary', field: 'primary', value: '[]'},
+    ])
+  })
+
   it('keys each entry by its document, so a merge can find it', () => {
     const [a, b] = draftedEntries([edit('d1'), edit('d2')])
     expect(a._key).not.toBe(b._key)
     expect(draftedEntries([edit('d1')])[0]._key).toBe(a._key)
-  })
-})
-
-describe('mergeDrafted', () => {
-  it("keeps a document's first state before AutoTag, with its latest revision, and adds the rest", () => {
-    const first = draftedEntries([edit('d1', {hadDraft: false, before: {themes: []}})])
-    const second = draftedEntries([
-      edit('d1', {hadDraft: true, rev: 't2', before: {themes: [ref('c9', 'k9')], mood: []}}),
-      edit('d2'),
-    ])
-    const [d1, d2] = mergeDrafted(first, second)
-    expect(d1).toMatchObject({document: 'd1', hadDraft: false, rev: 't2'})
-    // themes as it was before the first staging; mood, first staged now, as it was before this one.
-    expect(d1.before.map((b) => [b.field, b.value])).toEqual([
-      ['themes', '[]'],
-      ['mood', '[]'],
-    ])
-    expect(d2.document).toBe('d2')
   })
 })
 
@@ -113,6 +98,54 @@ describe('undoSteps', () => {
   it("treats a draft whose revision wasn't recorded as edited, never discarding it blind", () => {
     const [unknown] = undoSteps(draftedEntries([edit('d1', {rev: null})]), drafts({d1: 'r'}))
     expect(unknown.outcome).toBe('edited')
+  })
+})
+
+// #299, D91: Discard takes AutoTag's tags out of a draft edited since, and nothing else.
+describe('undoSteps, for a draft edited since', () => {
+  const before = {themes: [ref('c1', 'k1')], primary: null}
+  const [entry] = draftedEntries([
+    {...edit('d1', {before}), after: {themes: ['c1', 'c2'], primary: ['c3']}},
+  ])
+  const now = drafts({d1: 'someone-else'})
+  const version = (_id: string, fields: Record<string, unknown>) =>
+    [_id, {_id, _rev: 'r', _type: 'article', ...fields}] as const
+  const written = {themes: [ref('c1', 'k1'), ref('c2', 'k2')], primary: ref('c3', 'k3')}
+  const steps = (...found: ReturnType<typeof version>[]) => undoSteps([entry], now, new Map(found))
+
+  it('puts back the tag fields still holding what AutoTag wrote, never discarding the draft', () => {
+    expect(steps(version('drafts.d1', written))).toEqual([
+      {
+        document: 'd1',
+        outcome: 'restore',
+        actions: [
+          {
+            actionType: 'sanity.action.document.edit',
+            draftId: 'drafts.d1',
+            publishedId: 'd1',
+            patch: {set: {themes: before.themes}, unset: ['primary']},
+          },
+        ],
+      },
+    ])
+  })
+
+  it('leaves a tag field its editor changed', () => {
+    const [step] = steps(version('drafts.d1', {...written, themes: [ref('c2', 'k2')]}))
+    expect(step).toMatchObject({outcome: 'restore', actions: [{patch: {unset: ['primary']}}]})
+    expect(JSON.stringify(step)).not.toContain('themes')
+  })
+
+  it('leaves the draft alone when its editor changed every tag field', () => {
+    expect(steps(version('drafts.d1', {themes: [], primary: ref('c9', 'k9')}))).toEqual([
+      {document: 'd1', outcome: 'edited'},
+    ])
+  })
+
+  it('leaves tags published since: they are the published document’s now', () => {
+    expect(steps(version('drafts.d1', written), version('d1', written))).toEqual([
+      {document: 'd1', outcome: 'edited'},
+    ])
   })
 })
 

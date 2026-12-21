@@ -78,8 +78,10 @@ function Help({label, text}: {label: string; text: string}) {
  *   where staging goes is read, and while a refresh waits, which it says.
  *   While staging writes, its progress shows beside it.
  * - **While AutoTag's drafts wait,** Filter and sort is off, and Tagged drafts,
- *   with Discard and Publish, takes the button's place (#299, D88). **While
- *   its release is staged,** Clear and Open release do (#300, D90).
+ *   with Discard and Publish, takes the button's place (#299, D88). Once every
+ *   draft left has unpublished edits, the button takes Publish's (D91).
+ * - **While its release is staged,** Clear and Open release take the button's
+ *   place (#300, D90).
  */
 export function StageControls({panel}: {panel: Panel}) {
   const {batch, setBatch, eligible, count, target, waitingForRefresh, progress, ready, stage} =
@@ -97,6 +99,22 @@ export function StageControls({panel}: {panel: Panel}) {
     : waitingForRefresh
       ? REFRESH_FIRST
       : null
+  const stageButton = (
+    <Flex align="center" justify="flex-end" gap={4} wrap="wrap">
+      {note ? (
+        <Text size={1} muted>
+          {note}
+        </Text>
+      ) : null}
+      <Button
+        fontSize={2}
+        padding={3}
+        text={stageLabel(count, target)}
+        disabled={!ready}
+        onClick={stage}
+      />
+    </Flex>
+  )
 
   return (
     // 52px above the button, as Figma draws it (Andy, D87).
@@ -176,25 +194,12 @@ export function StageControls({panel}: {panel: Panel}) {
       {drafts ? (
         <>
           <TaggedDrafts panel={panel} drafts={drafts} />
-          <DraftActions panel={panel} drafts={drafts} />
+          <DraftActions panel={panel} drafts={drafts} stageButton={stageButton} />
         </>
       ) : release ? (
         <ReleaseActions panel={panel} release={release} />
       ) : (
-        <Flex align="center" justify="flex-end" gap={4} wrap="wrap">
-          {note ? (
-            <Text size={1} muted>
-              {note}
-            </Text>
-          ) : null}
-          <Button
-            fontSize={2}
-            padding={3}
-            text={stageLabel(count, target)}
-            disabled={!ready}
-            onClick={stage}
-          />
-        </Flex>
+        stageButton
       )}
     </Stack>
   )

@@ -510,8 +510,20 @@ describe('StudioDataAdapter — staging to drafts', () => {
       failed: [],
       skipped: [],
       drafted: [
-        {document: 'd1', hadDraft: true, rev: 'tx1', before: {themes: seeds[0].themes}},
-        {document: 'd2', hadDraft: false, rev: 'tx2', before: {themes: []}},
+        {
+          document: 'd1',
+          hadDraft: true,
+          rev: 'tx1',
+          before: {themes: seeds[0].themes},
+          after: {themes: ['c3']},
+        },
+        {
+          document: 'd2',
+          hadDraft: false,
+          rev: 'tx2',
+          before: {themes: []},
+          after: {themes: ['c3']},
+        },
       ],
     })
     expect(progress).toEqual([
@@ -616,6 +628,21 @@ describe('StudioDataAdapter — recorded drafts', () => {
     expect(mocks.client.fetch.mock.calls[0][1]).toEqual({ids: ['drafts.d1', 'drafts.d2']})
     expect(mocks.client.fetch.mock.calls[0][2]).toEqual({perspective: 'raw'})
     expect(revisions).toEqual(new Map([['d1', 'r1']]))
+  })
+
+  // #299, D91: what Discard compares with what AutoTag wrote.
+  it("reads the tag fields of each document's draft and published version under raw", async () => {
+    const row = {_id: 'drafts.d1', _rev: 'r1', _type: 'article', themes: []}
+    mocks.client.fetch.mockResolvedValueOnce([row])
+    const {result} = renderHook(() => studioDataAdapter.useReadTaggedVersions())
+    const versions = await result.current(['d1'], ['themes'])
+
+    expect(mocks.client.fetch.mock.calls[0]).toEqual([
+      '*[_id in $ids]{_id, _rev, _type, "themes": themes}',
+      {ids: ['d1', 'drafts.d1']},
+      {perspective: 'raw'},
+    ])
+    expect(versions).toEqual(new Map([['drafts.d1', row]]))
   })
 
   it('sends each document its own request, going on past one that fails', async () => {

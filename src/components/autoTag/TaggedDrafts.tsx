@@ -1,20 +1,21 @@
 import {ChevronDownIcon} from '@sanity/icons/ChevronDown'
 import {ChevronUpIcon} from '@sanity/icons/ChevronUp'
 import {ResetIcon} from '@sanity/icons/Reset'
-import {Box, Button, Card, Dialog, Flex, Heading, Stack, Text} from '@sanity/ui'
-import {useId, useState, type CSSProperties} from 'react'
+import {Badge, Box, Button, Card, Dialog, Flex, Heading, Stack, Text} from '@sanity/ui'
+import {useId, useState, type CSSProperties, type ReactNode} from 'react'
 import {useSchema} from 'sanity'
 
 import {isActiveConcept} from '../../core/activeConcept'
 import {
-  priorDraftsNote,
   taggedDraftsLine,
+  unpublishedEditsNote,
   type TaggedDrafts as Drafts,
 } from '../../core/autoTag/rounds'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 import type {SchemaType} from '../../types'
 import {ConceptUseRow} from '../../views/ConceptUseRow'
 
+import {AutoTagMessage} from './AutoTagMessage'
 import {useOpenDocument, useRowFill} from './StagingPreview'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
@@ -26,19 +27,12 @@ const LIST_RESET: CSSProperties = {listStyle: 'none', margin: 0, padding: 0}
 
 const documents = (n: number) => `${n} ${n === 1 ? 'document' : 'documents'}`
 
-/** The confirmations' wording (#299, D88), as `notices-and-alerts.md` has it. */
-export const DRAFTS_CONFIRM = {
-  publish: (n: number) => ({
-    title: `Publish ${documents(n)}?`,
-    text: `This publishes the ${n} draft ${n === 1 ? 'document' : 'documents'} AutoTag created, with their new tags. Drafts someone has edited since are left to their editors.`,
-    confirm: `Publish ${documents(n)}`,
-  }),
-  discard: {
-    title: 'Discard draft documents?',
-    text: 'This discards the drafts AutoTag created, and puts back any draft it changed, unless someone has edited it since. Published documents aren’t affected.',
-    confirm: 'Discard draft documents',
-  },
-} as const
+/** Discard's confirmation (#299, D88; Andy's wording, D91), as `notices-and-alerts.md` has it. */
+const DISCARD_CONFIRM = {
+  title: 'Discard draft documents?',
+  text: 'Changes AutoTag made to documents will be discarded. Published documents and unpublished edits made outside of AutoTag are not affected.',
+  confirm: 'Discard draft documents',
+}
 
 /**
  * #### Tagged Drafts
@@ -47,7 +41,8 @@ export const DRAFTS_CONFIRM = {
  * heading, "{n} of {n} eligible documents" (Andy, D85); the drafts in the
  * order staged, in Studio's array-list style, four rows and then "Show all
  * {n} items"; each opening its draft in the pane to the right, the open one
- * highlighted. No status marks, and no `•••` menu.
+ * highlighted. A draft with unpublished edits outside AutoTag, there before it
+ * or made since, carries a pill (Andy, D91). No `•••` menu.
  */
 export function TaggedDrafts({panel, drafts}: {panel: Panel; drafts: Drafts}) {
   const [expanded, setExpanded] = useState(false)
@@ -80,6 +75,7 @@ export function TaggedDrafts({panel, drafts}: {panel: Panel; drafts: Drafts}) {
                   document={document}
                   type={type ?? ''}
                   schemaType={schemaType}
+                  edited={drafts.edited.includes(document)}
                   active={isActiveConcept(document, active)}
                   onOpen={() => type && open(document, type)}
                 />
@@ -104,17 +100,31 @@ function DraftRow({
   document,
   type,
   schemaType,
+  edited,
   active,
   onOpen,
 }: {
   document: string
   type: string
   schemaType: SchemaType | undefined
+  edited: boolean
   active: boolean
   onOpen: () => void
 }) {
   const fill = useRowFill(active)
   const row = {_id: document, _type: type}
+  const content = (
+    <Flex align="center" gap={3}>
+      <Box flex={1} style={{minWidth: 0}}>
+        <ConceptUseRow document={row} schemaType={schemaType} />
+      </Box>
+      {edited ? (
+        <Badge tone="caution" fontSize={0} style={{flexShrink: 0}}>
+          unpublished edits
+        </Badge>
+      ) : null}
+    </Flex>
+  )
   return (
     <Box as="li">
       {schemaType ? (
@@ -127,12 +137,10 @@ function DraftRow({
           aria-current={active ? 'true' : undefined}
           style={{minWidth: 0, ...fill}}
         >
-          <ConceptUseRow document={row} schemaType={schemaType} />
+          {content}
         </Button>
       ) : (
-        <Box padding={2}>
-          <ConceptUseRow document={row} />
-        </Box>
+        <Box padding={2}>{content}</Box>
       )}
     </Box>
   )
@@ -172,30 +180,38 @@ function ItemsToggle({
 /**
  * #### Draft Actions
  * "Discard draft documents" and "Publish {n} documents" (#299, D55, D76), in
- * place of the stage button while drafts wait, each confirmed first. Publish
- * in the default tone, as Studio publishes; Discard a critical bleed button.
- * When Publish counts fewer than the list, a muted line beneath says why: a
- * draft that was there before AutoTag (Andy's review, D89).
+ * place of the stage button while drafts wait. Publish in the default tone, as
+ * Studio publishes; Discard a critical bleed button, confirmed first.
+ *
+ * Where Publish leaves drafts with unpublished edits, a message above says so,
+ * which is why Publish isn't confirmed (Andy, D91). With nothing left for it to
+ * publish, the stage button takes its place.
  */
-export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
-  const [asking, setAsking] = useState<'publish' | 'discard' | null>(null)
+export function DraftActions({
+  panel,
+  drafts,
+  stageButton,
+}: {
+  panel: Panel
+  drafts: Drafts
+  stageButton: ReactNode
+}) {
+  const [asking, setAsking] = useState(false)
   const [settling, setSettling] = useState(false)
-  const settle = async (mode: 'publish' | 'discard') => {
-    setAsking(null)
+  const settle = async (send: () => Promise<unknown>) => {
+    setAsking(false)
     setSettling(true)
     try {
-      await (mode === 'publish' ? panel.publishDrafts() : panel.discardDrafts())
+      await send()
     } finally {
       setSettling(false)
     }
   }
-  const wording =
-    asking === 'publish' ? DRAFTS_CONFIRM.publish(drafts.publishable) : DRAFTS_CONFIRM.discard
-
-  const note = priorDraftsNote(drafts)
+  const note = unpublishedEditsNote(drafts.edited.length)
 
   return (
-    <Stack gap={3}>
+    <Stack gap={4}>
+      {note ? <AutoTagMessage kind="info">{note}</AutoTagMessage> : null}
       <Flex align="center" justify="space-between" gap={4} wrap="wrap">
         <Button
           mode="bleed"
@@ -205,41 +221,40 @@ export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
           icon={ResetIcon}
           text="Discard draft documents"
           disabled={settling}
-          onClick={() => setAsking('discard')}
+          onClick={() => setAsking(true)}
         />
-        <Button
-          fontSize={2}
-          padding={3}
-          text={`Publish ${documents(drafts.publishable)}`}
-          disabled={settling || drafts.publishable === 0}
-          onClick={() => setAsking('publish')}
-        />
+        {drafts.publishable > 0 ? (
+          <Button
+            fontSize={2}
+            padding={3}
+            text={`Publish ${documents(drafts.publishable)}`}
+            disabled={settling}
+            onClick={() => void settle(panel.publishDrafts)}
+          />
+        ) : (
+          stageButton
+        )}
       </Flex>
-      {note ? (
-        <Text size={1} muted align="right">
-          {note}
-        </Text>
-      ) : null}
       {asking ? (
         <Dialog
           id="autotag-drafts-confirm"
-          header={wording.title}
-          onClose={() => setAsking(null)}
+          header={DISCARD_CONFIRM.title}
+          onClose={() => setAsking(false)}
           width={1}
           zOffset={900}
           footer={
             <Flex justify="flex-end" gap={2} padding={3}>
-              <Button mode="ghost" text="Cancel" onClick={() => setAsking(null)} />
+              <Button mode="ghost" text="Cancel" onClick={() => setAsking(false)} />
               <Button
-                tone={asking === 'discard' ? 'critical' : 'default'}
-                text={wording.confirm}
-                onClick={() => void settle(asking)}
+                tone="critical"
+                text={DISCARD_CONFIRM.confirm}
+                onClick={() => void settle(panel.discardDrafts)}
               />
             </Flex>
           }
         >
           <Box padding={4}>
-            <Text size={1}>{wording.text}</Text>
+            <Text size={1}>{DISCARD_CONFIRM.text}</Text>
           </Box>
         </Dialog>
       ) : null}

@@ -1211,7 +1211,7 @@ describe('applying a run (D7, D27, D30)', () => {
     const sentFor = (fake: ReturnType<typeof createFakeDataPort>) =>
       fake.draftActionsSent.map((r) => [r.document, r.actions.map((a) => a.actionType)])
 
-    it('records what a drafts staging changed, keeping only what AutoTag can still undo', async () => {
+    it('records what a drafts staging changed, in place of the last batch', async () => {
       // The last round is settled: only an editor's draft, one edited since, and one gone remain.
       const settled = recorded.filter((r) => r.document !== 'created')
       const fake = createFakeDataPort(
@@ -1234,14 +1234,14 @@ describe('applying a run (D7, D27, D30)', () => {
         documents: {document: string}[]
         eligible: number
       }
-      // #273: the draft edited since, and the one gone, are their editors' now.
-      expect(documents.map((d) => d.document)).toEqual(['existed', ...staged])
+      // #299, D91: the last batch's drafts are their editors' now.
+      expect(documents.map((d) => d.document)).toEqual(staged)
       // #299: how many were eligible, for Tagged drafts' line.
       expect(eligible).toBe(staged.length)
     })
 
-    // #299: publishing part of a batch keeps the count Tagged drafts' line reads.
-    it('keeps the eligible count when what it leaves stays recorded', async () => {
+    // #299: a publish that fails keeps the count Tagged drafts' line reads.
+    it('keeps the eligible count when what failed stays recorded', async () => {
       const fake = createFakeDataPort(
         withRecord({
           records: {
@@ -1255,11 +1255,19 @@ describe('applying a run (D7, D27, D30)', () => {
           },
         }),
       )
-      const {p} = await finishedRun(fake)
+      const port: TaxonomyDataPort = {
+        ...fake,
+        useSendDraftActions: () => (requests) =>
+          Promise.resolve({
+            done: [],
+            failed: requests.map((r) => ({document: r.document, error: new Error('409')})),
+          }),
+      }
+      const {p} = await finishedRun(port)
       await act(() => p.read().publish())
-      const kept = recorded.filter((r) => r.document === 'existed' || r.document === 'edited')
+      const failed = recorded.filter((r) => r.document === 'created')
       expect(fake.recordWrites.at(-1)).toEqual(
-        draftedWrite('scheme', kept, expect.any(String) as string, 9),
+        draftedWrite('scheme', failed, expect.any(String) as string, 9),
       )
     })
 
@@ -1303,17 +1311,65 @@ describe('applying a run (D7, D27, D30)', () => {
       expect(await screen.findByText('Drafts undone')).toBeInTheDocument()
     })
 
-    it('publishes only the drafts AutoTag made that nobody has edited, keeping the rest recorded', async () => {
+    it('publishes only the drafts AutoTag made that nobody has edited, and ends the batch', async () => {
       const fake = createFakeDataPort(withRecord())
       const {p} = await finishedRun(fake)
       await act(() => p.read().publish())
 
       expect(sentFor(fake)).toEqual([['created', ['sanity.action.document.publish']]])
-      const kept = recorded.filter((r) => r.document === 'existed' || r.document === 'edited')
       expect(fake.recordWrites.at(-1)).toEqual(
-        draftedWrite('scheme', kept, expect.any(String) as string),
+        draftedWrite('scheme', [], expect.any(String) as string),
       )
       expect(await screen.findByText('Drafts published')).toBeInTheDocument()
+      expect(
+        screen.getByText(
+          '1 document published. 2 documents with unpublished changes outside of AutoTag remain in the draft state.',
+        ),
+      ).toBeInTheDocument()
+    })
+
+    // #299, D91: Discard takes AutoTag's tags out of a draft edited since, and keeps its edits.
+    it('takes only its own tags out of a draft edited since', async () => {
+      const [edited] = draftedEntries([
+        {
+          document: 'edited',
+          hadDraft: false,
+          rev: 't-edited',
+          before: {topics: null},
+          after: {topics: ['a']},
+        },
+      ])
+      const fake = createFakeDataPort(
+        withRecord({
+          records: {
+            ...current(),
+            schemes: [{...emptySchemeRecord('scheme'), drafted: {at: 't', documents: [edited]}}],
+          },
+          taggedVersions: [
+            {
+              _id: 'drafts.edited',
+              _rev: 'someone-else',
+              _type: 'article',
+              topics: [{_type: 'reference', _ref: 'a', _key: 'k'}],
+            },
+          ],
+        }),
+      )
+      const {p} = await finishedRun(fake)
+      await act(() => p.read().undo())
+      expect(fake.draftActionsSent).toEqual([
+        {
+          document: 'edited',
+          actions: [
+            {
+              actionType: 'sanity.action.document.edit',
+              draftId: 'drafts.edited',
+              publishedId: 'edited',
+              patch: {unset: ['topics']},
+            },
+          ],
+        },
+      ])
     })
 
     it('keeps a document whose request failed in the record, to try again', async () => {

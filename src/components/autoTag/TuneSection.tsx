@@ -107,7 +107,7 @@ export function TuneSection({panel}: {panel: Panel}) {
                   </Text>
                   <Box>
                     <Button
-                      mode="bleed"
+                      mode="ghost"
                       tone="primary"
                       text={`Apply ${PRECISION_LABELS[settings.precision]} again`}
                       fontSize={1}

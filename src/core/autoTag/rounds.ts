@@ -14,7 +14,7 @@
  * - **A drafts round waits until the last one is settled:** until no draft
  *   AutoTag created is still unpublished and untouched. Drafts left to their
  *   editors, one that existed before or was edited since, don't block it, and
- *   drop out of the record, which keeps it small.
+ *   the next round's record replaces theirs (#299, D91), which keeps it small.
  * - **A round stops cleanly when the same error repeats** for
  *   {@link REPEATED_FAILURES} documents in a row: a dataset at its document
  *   limit, a release past its size, a rate limit, a permission problem. The
@@ -25,7 +25,6 @@
 
 import {
   publishSteps,
-  undoSteps,
   type DraftedDocument,
   type DraftedRecord,
   type DraftRevisions,
@@ -89,28 +88,12 @@ export function draftsWaiting(
     .map((step) => step.document)
 }
 
-/**
- * #### Still Drafted
- * The record's entries still as AutoTag left them, which undo can still
- * reach: the rest, edited since or gone, are their editors' now, and drop
- * out.
- */
-export function stillDrafted(
-  entries: readonly DraftedDocument[],
-  drafts: DraftRevisions,
-): DraftedDocument[] {
-  const reachable = new Set(
-    undoSteps(entries, drafts)
-      .filter((step) => step.outcome === 'discard' || step.outcome === 'restore')
-      .map((step) => step.document),
-  )
-  return entries.filter((entry) => reachable.has(entry.document))
-}
-
 /** What 3. Tag's Tagged drafts shows (#299, D88). */
 export type TaggedDrafts = {
-  /** The drafts still as AutoTag left them, which Discard can reach, in the order staged. */
+  /** The batch's drafts still there, in the order staged. */
   documents: string[]
+  /** Those holding unpublished edits, from before AutoTag or since, which Publish leaves (D91). */
+  edited: string[]
   /** The drafts AutoTag made, unpublished and untouched: what Publish publishes. */
   publishable: number
   /** The documents eligible when the batch was staged, or `null` in a record from before. */
@@ -119,21 +102,21 @@ export type TaggedDrafts = {
 
 /**
  * #### Tagged Drafts
- * The drafts a record holds as AutoTag left them, `null` when there are none:
- * a draft edited since is its editor's, and drops out. A draft that was there
- * before AutoTag is listed, since Discard puts it back, but Publish leaves it
- * to its editor (D55), so `publishable` can count fewer.
+ * The drafts a record holds, `null` once each is published or discarded. One
+ * with unpublished edits outside AutoTag, there before it or made since, stays
+ * listed and is marked, since Publish leaves it (#299, D91).
  */
 export function taggedDrafts(
   record: DraftedRecord | null | undefined,
   revisions: DraftRevisions,
 ): TaggedDrafts | null {
-  const entries = record?.documents ?? []
-  const listed = stillDrafted(entries, revisions)
-  if (listed.length === 0) return null
+  const steps = publishSteps(record?.documents ?? [], revisions).filter((s) => s.outcome !== 'gone')
+  if (steps.length === 0) return null
+  const edited = steps.filter((s) => s.outcome !== 'publish').map((s) => s.document)
   return {
-    documents: listed.map((entry) => entry.document),
-    publishable: draftsWaiting(entries, revisions).length,
+    documents: steps.map((s) => s.document),
+    edited,
+    publishable: steps.length - edited.length,
     eligible: record?.eligible ?? null,
   }
 }
@@ -150,15 +133,28 @@ export function taggedDraftsLine(drafts: TaggedDrafts): string {
 }
 
 /**
- * #### Prior Drafts Note
- * Why Publish counts fewer than the list, when it does (Andy's review, D89):
- * a listed draft that was there before AutoTag, which Discard puts back but
- * Publish leaves to its editor (D55). `null` when they agree.
+ * #### Unpublished Edits Note
+ * Above Publish, when it leaves some of the list (Andy, D91): `null` when it
+ * leaves none.
+ *
+ * @param n - the listed drafts with unpublished edits
  */
-export function priorDraftsNote(drafts: TaggedDrafts): string | null {
-  const prior = drafts.documents.length - drafts.publishable
-  if (prior <= 0) return null
-  return prior === 1
-    ? '1 draft was there before AutoTag. Publish leaves it to its editor.'
-    : `${prior} drafts were there before AutoTag. Publish leaves them to their editors.`
+export function unpublishedEditsNote(n: number): string | null {
+  if (n === 0) return null
+  return n === 1
+    ? 'AutoTag updated 1 document with unpublished edits. This document will not be published as part of this batch. Select it above to publish now, or publish it later from the standard Studio document list.'
+    : `AutoTag updated ${n} documents with unpublished edits. These documents will not be published as part of this batch. Select them above to publish now, or publish them later from the standard Studio document list.`
+}
+
+/**
+ * #### Published Line
+ * The toast after Publish (Andy, D91): what was published, and what stays in
+ * draft, left to its editors.
+ */
+export function publishedLine(counts: {published: number; failed: number; left: number}): string {
+  const documents = (n: number) => `${n} ${n === 1 ? 'document' : 'documents'}`
+  const {published, failed, left} = counts
+  const done = `${documents(published)} published${failed > 0 ? `, ${failed} failed` : ''}.`
+  if (left === 0) return done
+  return `${done} ${documents(left)} with unpublished changes outside of AutoTag ${left === 1 ? 'remains' : 'remain'} in the draft state.`
 }

@@ -102,7 +102,7 @@ const input = (over: Partial<Parameters<typeof autoTagStatus>[0]> = {}) =>
 
 describe('autoTagStatus', () => {
   // #299, D88: what 3. Tag's Tagged drafts lists, from the record and the drafts as they stand.
-  it('carries the drafts still as AutoTag left them, none without their revisions', () => {
+  it('carries the drafts still there from the batch, none without their revisions', () => {
     const drafted = {
       at: 't',
       documents: [{_key: 'd1', document: 'd1', hadDraft: false, rev: 'r1', before: []}],
@@ -111,6 +111,7 @@ describe('autoTagStatus', () => {
     const schemeRecord = {...emptySchemeRecord('scheme'), drafted}
     expect(input({schemeRecord, draftRevisions: new Map([['d1', 'r1']])}).taggedDrafts).toEqual({
       documents: ['d1'],
+      edited: [],
       publishable: 1,
       eligible: 12,
     })
