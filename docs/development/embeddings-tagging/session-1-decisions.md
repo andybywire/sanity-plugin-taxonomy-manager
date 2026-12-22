@@ -4792,7 +4792,8 @@ that concept over the documents.
 
 **Checked:** the gate, 107 files and 1,635 tests; the new tests seen to fail first, and staging from a waiting plan and
 keeping that plan each seen to fail when broken. On `autotag`'s records, read once with no searches.
-**Not checked:** how the messages look, and staging with a refresh waiting in a real Studio: Andy's.
+**Andy's review (2026-12-22):** the checks on `autotag` look good. Whether the document types still
+uncheck themselves between batches is Andy's to watch.
 
 ## 4. A short plan of pieces after the first
 
