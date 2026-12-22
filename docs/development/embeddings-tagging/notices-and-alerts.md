@@ -78,7 +78,6 @@ The severities are first guesses, for Andy to settle.
 | The last run failed | Caution | Inline | In the panel |
 | `thin` | Caution | Tooltip | In the panel, Calibration tile |
 | `model` | Warning | Tooltip | In the panel, Calibration tile |
-| Level would give different thresholds | Notice | Inline | In the panel |
 | Tune's help | Notice | Tooltip | In the panel |
 | Tags not weighed | Notice | Tooltip | Engine only |
 | Concepts skipped | Caution | Tooltip | In the panel, Concepts tile |
@@ -107,7 +106,8 @@ The severities are first guesses, for Andy to settle.
 | Discard the drafts | Caution | Modal | In the panel |
 | A staged release | Notice | Inline | In the panel |
 | Clear the staged release | Caution | Modal | In the panel |
-| Drafts undone or published | Notice | Toast | In the panel |
+| Drafts undone, published or cleared | Notice | Toast | In the panel |
+| AutoTag's tags restored | Notice | Toast | In the panel |
 | Couldn't undo or publish | Error | Toast | In the panel |
 | Release can't be cleared here | Caution | Toast | In the panel |
 | Staged documents cleared | Notice | Toast | In the panel |
@@ -517,16 +517,6 @@ None stops a run.
   The scheme's status carries the change held on its record (#286), so it shows without a run.
 - **Status:** In the panel, in the Calibration tile's tooltip (#286), with its warning icon.
 
-### Level would give different thresholds · Notice · Inline
-
-- **Title:** This level would now give different thresholds
-- **Text:** Applying {level} again would change {tags} tags on {documents} documents. Then a
-  ghost button (D91): Apply {level} again, which takes the level's fresh thresholds until the level
-  changes; the held ones are replaced only when staged.
-- **Purpose:** D51: held thresholds don't move as content changes; say when re-applying would
-  change something.
-- **Status:** In the panel, under Precision in 2. Tune (#288).
-
 ### Tune's help · Notice · Tooltip
 
 - **Precision:** How closely a concept must match to count as strong. Each level sets the share
@@ -563,7 +553,7 @@ None stops a run.
 - **The button:** "Create {n} draft documents", or "Add {n} documents to a release" where
   releases are supported; "Stage {n} documents" while that's being read. {n} is the batch: the
   documents that change, each once.
-- **While a refresh waits,** beside the button, which is off: Refresh matches before staging:
+- **While a refresh waits,** in an info box above the button, which is off (D92): Refresh matches before staging:
   documents changed since the last refresh aren’t matched yet.
 - **While staging writes,** beside the button: "Writing {done} of {total}…" for drafts, "Staging
   {done} of {total}…" for a release.
@@ -771,8 +761,8 @@ leaves some: past Filter and sort's batch size, or past a round's 1,000 (D56, D8
   count was kept.
 - **The toggle,** Studio's wording: "Show all {n} items", "Show fewer items".
 - **The buttons:** "Discard draft documents" and "Publish {n} documents", {n} the drafts AutoTag
-  made that nobody has edited since. With none of those left, the stage button takes Publish's
-  place (D91).
+  made that nobody has edited since. Once every draft left has unpublished edits, "Clear draft
+  documents" takes Publish's place (D92).
 - **A pill on a row,** in the caution tone: "unpublished edits", for a draft that was there before
   AutoTag or was edited since (D91).
 - **Purpose:** D76, D85, D88, D89, D91: AutoTag's drafts waiting to be published or discarded.
@@ -780,14 +770,12 @@ leaves some: past Filter and sort's batch size, or past a round's 1,000 (D56, D8
 
 ### Drafts with unpublished edits · Notice · Inline
 
-- **Text:** AutoTag updated {n} documents with unpublished edits. These documents will not be
-  published as part of this batch. Select them above to publish now, or publish them later from
-  the standard Studio document list.
-- **For one:** AutoTag updated 1 document with unpublished edits. This document will not be
-  published as part of this batch. Select it above to publish now, or publish it later from the
-  standard Studio document list.
-- **Purpose:** D91: above Discard and Publish, when Publish leaves some of the list. It takes the
-  place of Publish's confirmation.
+- **While Publish has others to publish:** Documents with unpublished edits made outside of
+  AutoTag will not be published as part of this batch. You can publish them individually here, or
+  clear them in the next step and publish them later from the standard Studio document list.
+- **Once only they are left:** Publish or clear drafts with unpublished edits to continue applying
+  tags.
+- **Purpose:** D91, D92: above the buttons, in place of Publish's confirmation.
 - **Status:** In the panel (#299). Andy's wording.
 
 ### A staged release · Notice · Inline
@@ -820,18 +808,30 @@ leaves some: past Filter and sort's batch size, or past a round's 1,000 (D56, D8
 
 All in the panel (`SchemeRunProvider`), as toasts.
 
-### Drafts undone or published · Notice · Toast
+### AutoTag's tags restored · Notice · Toast
 
-- **Title:** Drafts undone · Drafts published
+- **Title:** AutoTag’s tags restored
+- **Text:** A draft’s changes were discarded, so AutoTag put its tags back in a new draft. / {n}
+  drafts’ changes were discarded, so AutoTag put its tags back in new drafts.
+- **When it fails,** an error: Couldn’t restore AutoTag’s tags. The changes to {n} documents were
+  discarded, and AutoTag’s tags couldn’t be put back.
+- **Purpose:** D92: the panel writes a draft nobody clicked for, so it says so.
+- **Status:** In the panel (#299). Drafted for D92.
+
+### Drafts undone, published or cleared · Notice · Toast
+
+- **Title:** Drafts undone · Drafts published · Tagged drafts cleared
 - **Undone:** {n} documents undone, {n} failed, {n} left to their editors.
 - **Published** (Andy, D91): {n} documents published. {n} documents with unpublished changes
   outside of AutoTag remain in the draft state. The second sentence only when there are some;
   ", {n} failed" ends the first when any did.
+- **Cleared** (drafted for D92): {n} documents with unpublished changes remain in the draft state.
 - **Purpose:** D55, D91. A warning when any failed.
 
 ### Couldn't undo or publish · Error · Toast
 
-- **Title:** Couldn’t undo the drafts · Couldn’t publish the drafts
+- **Title:** Couldn’t undo the drafts · Couldn’t publish the drafts · Couldn’t clear the
+  drafts
 - **Text:** Nothing was changed. {error}
 
 ### Release can't be cleared here · Caution · Toast

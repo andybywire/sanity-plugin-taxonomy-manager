@@ -103,6 +103,7 @@ own section has been updated to match.*
 | D89. Andy's review of C3b (2026-12-20) | **A draft that was there before stays listed, and a line beneath the buttons says why Publish counts fewer**; **the drafts watched live, so an edit in the next pane shows at once** |
 | D90. The panel, piece C3c: a staged release (2026-12-20) | **While AutoTag's release is open, its name, "Clear staged documents" and "Open release" in the stage button's place**; **the rows and Filter and sort off, as while drafts wait**; **Clear confirmed, then the panel reads and plans again**; **the link built to Studio's route, unverified here** |
 | D91. Andy's review of C3c, and drafts with unpublished edits (2026-12-21) | **A draft someone has edited, before AutoTag or since, stays in Tagged drafts with an "unpublished edits" pill**; **a notice above Publish in place of its confirmation**; **Discard takes only AutoTag's tags out of an edited draft**; **Publish ends the batch: the list clears and staging reopens** |
+| D92. Andy's second review of drafts with unpublished edits (2026-12-21) | **Thresholds always follow the matches, reversing D51: nothing to apply again after a refresh**; **"Clear draft documents" ends a batch with only edited drafts left, and the next batch waits for it, reversing part of D91**; **a draft discarded in Studio is written again with AutoTag's tags** |
 
 ## Where things stand
 
@@ -4658,6 +4659,56 @@ one edited since, so it's listed until the batch ends. Discard leaves its publis
 **Checked:** the gate, 107 files and 1,611 tests, the new ones seen to fail first; the Studio
 typechecks and builds. **Not checked:** how the pill, the notice and the ghost button look, and
 Discard on an edited draft in a real Studio: Andy's.
+
+### D92. Andy's second review of drafts with unpublished edits (2026-12-21)
+
+**Andy, eyeballing D91 on `autotag`,** with four screenshots.
+
+**Decided (Andy, 2026-12-21):**
+
+1. **"Refresh matches before staging" is an info box,** as the panel's other notices are.
+2. **Refreshing settles the thresholds,** and "Apply {level} again" is gone. This reverses D51,
+   which held the thresholds last staged under and asked. The settings are still held; the
+   thresholds are worked out from the matches every time, so tags near a threshold can change when
+   content does.
+3. **"Clear draft documents" takes Publish's place once every draft left has unpublished edits,**
+   with "Publish or clear drafts with unpublished edits to continue applying tags." above. This
+   reverses D91's item 7 and what followed from it: Publish keeps the drafts it leaves listed, and
+   the next batch waits until they're published or cleared. Clear ends the batch and leaves the
+   drafts as they are; Discard is still beside it.
+4. **The notice above Publish** has Andy's new wording, without a count.
+5. **A draft discarded in Studio comes back, ready to publish.** Studio's "Discard changes" deletes
+   the whole draft, AutoTag's tags with it, so AutoTag writes a new one with only its tags (asked,
+   as recommended; the other way was to write them on Publish). So discarding can't reject
+   AutoTag's tags on one document: its editor takes them off in the draft instead.
+
+**Built (#299):**
+
+- **`discardedSince`** (`core/autoTag/drafted`) sorts recorded documents with no draft into those
+  to stage again and those done with. The record holds the published document's revision at staging
+  (a record field, `publishedRev`): a discard leaves it, a publish moves it. What to stage again is
+  worked out from the fields before and after, against the published document, so a prior draft's
+  own tag edits aren't brought back.
+- **The run holder's `restoreDrafts`** reads everything again before it writes, the draft and the
+  published document in one read, so one just published is never staged again. It stages through
+  `useStageToDrafts`, as a batch does, and says so in a toast. Documents published by hand leave
+  the record then too.
+- **The panel** calls it when a recorded draft goes, live while it's open, and on opening. The row
+  stays listed for that moment. A failure isn't retried until something changes.
+- **`DraftedRecord.discarding`,** written before AutoTag's own Discard takes any draft, so a panel
+  open in another Studio doesn't put them back.
+- **`clearDrafts`;** `onlyEditsLeft`; `thresholdsFor` always fresh; `levelDrift` and
+  `freshThresholds` gone.
+
+**Known gaps:**
+
+- Drafts staged before this have no `publishedRev`, so one discarded just leaves the list.
+- Two panels open on one scheme can both put a draft back. The tags are right, but the draft may
+  read as having unpublished edits.
+
+**Checked:** the gate; the new tests seen to fail first, and the two guards, a published document
+and a Discard under way, seen to fail with each taken out. The Studio typechecks and builds. **Not
+checked:** a real discard in Studio, and how it looks: Andy's.
 
 ## 4. A short plan of pieces after the first
 
