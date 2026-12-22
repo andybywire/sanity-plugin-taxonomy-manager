@@ -770,11 +770,12 @@ leaves some: past Filter and sort's batch size, or past a round's 1,000 (D56, D8
 
 ### Drafts with unpublished edits · Notice · Inline
 
+- **Title,** on both: Pre-existing unpublished edits
 - **While Publish has others to publish:** Documents with unpublished edits made outside of
   AutoTag will not be published as part of this batch. You can publish them individually here, or
   clear them in the next step and publish them later from the standard Studio document list.
-- **Once only they are left:** Publish or clear drafts with unpublished edits to continue applying
-  tags.
+- **Once only they are left:** Publish drafts with unpublished edits individually or clear them
+  from this list to continue applying tags.
 - **Purpose:** D91, D92: above the buttons, in place of Publish's confirmation.
 - **Status:** In the panel (#299). Andy's wording.
 

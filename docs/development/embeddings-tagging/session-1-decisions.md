@@ -4682,6 +4682,10 @@ Discard on an edited draft in a real Studio: Andy's.
    as recommended; the other way was to write them on Publish). So discarding can't reject
    AutoTag's tags on one document: its editor takes them off in the draft instead.
 
+**Added on review (Andy, 2026-12-22, "This looks good"):** both messages take the title
+"Pre-existing unpublished edits", and Clear's reads "Publish drafts with unpublished edits
+individually or clear them from this list to continue applying tags."
+
 **Built (#299):**
 
 - **`discardedSince`** (`core/autoTag/drafted`) sorts recorded documents with no draft into those
