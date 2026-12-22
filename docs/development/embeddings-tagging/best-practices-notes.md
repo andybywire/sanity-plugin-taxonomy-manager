@@ -236,6 +236,11 @@ AutoTag's results than any setting.
   round adds up to 1,000.
 - **One release at a time per scheme** (D36): clear, publish or archive it before staging again.
 
+- **Edits don't have to mean a refresh.** AutoTag goes on tagging an edited document or concept from
+  its last scores, and 1. Match counts them. A new title or a copy edit seldom changes what matches;
+  a rewrite, or a new definition for a concept used widely, can. New documents and concepts always
+  need a refresh, which scores the edits too (D94).
+
 ## Scale
 
 - **Records take about 2 KB per document per scheme** (D39), more with branch fields (D58).

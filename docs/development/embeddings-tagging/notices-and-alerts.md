@@ -64,8 +64,10 @@ The severities are first guesses, for Andy to settle.
 | `no-definition`, `no-example`, `too-long` | Caution | Tooltip | Counted in the setup and Concepts tooltips |
 | Setup checklist | Notice | Tooltip | In the panel |
 | Staging Preview | Notice | Inline | In the panel |
-| Changes since last matching run | Notice | Inline | Replaced by Changed since the last refresh |
-| Changed since the last refresh | Caution | Tooltip | In the panel, 3. Tag's status icon |
+| Changes since last matching run | Notice | Inline | Replaced by New since, and Edited since, the last refresh |
+| Matches are stale | Caution | Inline | In the panel, 1. Match |
+| New since the last refresh | Caution | Tooltip | In the panel, 3. Tag's status icon |
+| Edited since the last refresh | Notice | Tooltip | In the panel, 3. Tag's status icon |
 | First run's cost | Notice | Card | In the panel |
 | Refresh advised, with its cost | Notice | Card | In the panel |
 | Refresh when not advised | Notice | Modal | In the panel |
@@ -390,16 +392,34 @@ None stops a run.
 - **Text:** a list, one line each: {n} {type} documents have been edited · {n} {type} documents
   have been added.
 - **Purpose:** D30, D34: what a refresh would cover.
-- **Status:** Replaced by Changed since the last refresh, in 3. Tag's status icon (#295).
+- **Status:** Replaced by New since, and Edited since, the last refresh, in 3. Tag's status icon (#295, D94).
 
-### Changed since the last refresh · Caution · Tooltip
+### Matches are stale · Caution · Inline
 
-- **Title:** Changed since the last refresh
-- **Text:** {n} added and {n} edited since their matches were found. They can’t be tagged until the
-  matches are refreshed. (One: "1 edited since its matches were found. It can’t…")
-- **Purpose:** D46, D71: 2. Tune works from stored scores while a refresh waits, leaving these
-  documents out. Replaces the "Changes since last matching run" box.
-- **Status:** In the panel: 3. Tag's status icon on the type, a warning (#295).
+- **Title:** Matches are stale
+- **Text:** a list, each line only when it applies, naming documents, concepts or both:
+  - {n} documents and {n} concepts were edited since the last refresh. Their last scores are still
+    used.
+  - {n} documents and {n} concepts are new since the last refresh. They have no scores yet, so
+    they’re left out until you refresh.
+  - With edits: Small edits, such as a new title, may not need a refresh. Larger ones may change
+    which tags match.
+- **Purpose:** D94: advises a refresh and never blocks; whether to run one is the user's to decide.
+- **Status:** In the panel, in 1. Match above the refresh's cost (#298). Wording is a draft.
+
+### New since the last refresh · Caution · Tooltip
+
+- **Title:** New since the last refresh
+- **Text:** {n} new documents have no matches yet. They’re left out until the matches are refreshed.
+- **Purpose:** D94: a new document has no scores to be tagged from.
+- **Status:** In the panel: 3. Tag's status icon on the type, a warning. Wording is a draft.
+
+### Edited since the last refresh · Notice · Tooltip
+
+- **Title:** Edited since the last refresh
+- **Text:** {n} documents edited since the last refresh are tagged from their last matches.
+- **Purpose:** D94: an edited document keeps its last scores.
+- **Status:** In the panel: 3. Tag's status icon on the type, info. Wording is a draft.
 
 ### Refresh advised, with its cost · Notice · Card
 
@@ -553,8 +573,9 @@ None stops a run.
 - **The button:** "Create {n} draft documents", or "Add {n} documents to a release" where
   releases are supported; "Stage {n} documents" while that's being read. {n} is the batch: the
   documents that change, each once.
-- **While a refresh waits,** in an info box above the button, which is off (D92): Refresh matches before staging:
-  documents changed since the last refresh aren’t matched yet.
+- **With new documents of the chosen types,** in an info box above the button, which stays on (D94):
+  {n} new documents are left out of staging: they have no matches yet. Refresh matches to include
+  them. Replaces "Refresh matches before staging" (D85, D92). Wording is a draft.
 - **While staging writes,** beside the button: "Writing {done} of {total}…" for drafts, "Staging
   {done} of {total}…" for a release.
 - **A release's title,** until the New release dialog: "AutoTag: {scheme}, {Mon D, YYYY}".

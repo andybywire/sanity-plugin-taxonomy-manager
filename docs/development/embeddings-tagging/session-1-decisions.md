@@ -105,6 +105,7 @@ own section has been updated to match.*
 | D91. Andy's review of C3c, and drafts with unpublished edits (2026-12-21) | **A draft someone has edited, before AutoTag or since, stays in Tagged drafts with an "unpublished edits" pill**; **a notice above Publish in place of its confirmation**; **Discard takes only AutoTag's tags out of an edited draft**; **Publish ends the batch: the list clears and staging reopens** |
 | D92. Andy's second review of drafts with unpublished edits (2026-12-21) | **Thresholds always follow the matches, reversing D51: nothing to apply again after a refresh**; **"Clear draft documents" ends a batch with only edited drafts left, and the next batch waits for it, reversing part of D91**; **a draft discarded in Studio is written again with AutoTag's tags** |
 | D93. Edited drafts lost their titles on coming back to AutoTag (2026-12-22) | **A bug, fixed: the results drawn from stored scores while a refresh waits keep every document's type**, those left out for having changed too |
+| D94. A refresh never holds staging back (2026-12-22) | **Stale matches are said, counted and left to the user, reversing D85's item 4**; **edited documents and concepts keep their last scores**; **new ones are left out until a refresh**; **a bug, fixed: the document types could open unchecked** |
 
 ## Where things stand
 
@@ -4732,6 +4733,66 @@ still left out until a refresh.
 
 **Checked:** the gate, 107 files and 1,621 tests, with a core test and a DOM test of the panel
 opened again on an edited draft, both seen to fail first. **Not checked:** in a real Studio: Andy's.
+
+### D94. A refresh never holds staging back (2026-12-22)
+
+**Andy, on `autotag`:** after staging a batch, editing some of its drafts, publishing and clearing,
+3. Tag said "Refresh matches before staging" and showed "All 0 documents". Edits made from this pane
+can't force a refresh.
+
+**Found: two things, not one.**
+
+- **The refresh** was D85's item 4 working as decided: any changed document held all staging back.
+  Four waited on `autotag` (Jōmon, Kinship terms, the Wedding and Charcoal posts), and scoring them
+  costs a full pass, 36 searches.
+- **The 0** was every document type unchecked, as Andy's screenshot shows, with 67 documents
+  eligible. Studio draws a view before its document has loaded, handing it only `{_id, _type}`. With
+  no `schemeId` yet, the panel found no fields and kept that as the choice. **Reproduced in a test;
+  not seen happening in a real Studio,** so Andy is watching for it between batches.
+
+**Decided (Andy, 2026-12-22):**
+
+1. **Edited documents keep their last scores** and are staged with the rest. A new title or a copy
+   edit is far likelier than a rewrite, so whether to refresh is the user's to decide.
+2. **New documents are left out** until a refresh, with a message saying so: they have no scores.
+3. **Concepts the same way:** edited ones keep their last scores, and new ones are left out.
+4. **1. Match says the matches are stale,** counting what was edited and what's new.
+
+**Built (#298):**
+
+- **`storedOutcome` takes last scores** (`withLastScores`, `core/autoTag/run`), reading the records
+  as though nothing had been edited. Nothing new is stored: a record already keeps an entry under
+  the text it was scored on. `planRun` is unchanged, so a refresh still covers every edit.
+- **A document's scores all come from one text.** The shortlist path rescores it against some
+  concepts, so the others can still hold an older text's.
+- **The run holder stages from a waiting plan** as from a finished run, and the plan goes on waiting.
+- **`staleMatches`** (`core/autoTag/match`) words the box; 3. Tag says how many new documents of the
+  chosen types are left out; and a type's status icon tells new from edited.
+- **The document types** are first chosen only once there's a field to choose.
+
+**Followed, not asked:** checking Recalibrate, or a plan over the search cap, held staging back the
+same way. Neither does now.
+
+**Known gaps:**
+
+- A concept shared with another scheme, edited and then scored by that scheme's run, reads as new to
+  this one, since a record answers one query (#251). It's left out until a refresh.
+- A tag that's a new concept, put on by hand, is kept as it is: nothing has scored it.
+
+**For later (Andy's plans, not built): scoring from a document, and from a concept.** A document's
+input would score just that document as it's created; a concept's own AutoTag pane would score just
+that concept over the documents.
+
+- **Scores are kept raw** and anchored to the calibration when read, so a new calibration doesn't make
+  one stale: a changed text or embedding model does. What needs recording is when, and from where.
+- **A document scored on its own** already reads as current, by its text's fingerprint. `scoredAt` is
+  one date for the whole concept record, though, so one for each document would be new.
+- **A concept scored on its own** leaves the calibration behind the scheme. The calibration doesn't
+  hold which concepts it measured, only how many, so saying so needs that recorded too.
+
+**Checked:** the gate, 107 files and 1,635 tests; the new tests seen to fail first, and staging from a waiting plan and
+keeping that plan each seen to fail when broken. On `autotag`'s records, read once with no searches.
+**Not checked:** how the messages look, and staging with a refresh waiting in a real Studio: Andy's.
 
 ## 4. A short plan of pieces after the first
 
