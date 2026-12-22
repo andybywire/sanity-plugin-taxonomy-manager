@@ -205,7 +205,11 @@ export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
 
   return (
     <Stack gap={4}>
-      {note ? <AutoTagMessage kind="info">{note}</AutoTagMessage> : null}
+      {note ? (
+        <AutoTagMessage kind="info" title="Pre-existing unpublished edits">
+          {note}
+        </AutoTagMessage>
+      ) : null}
       <Flex align="center" justify="space-between" gap={4} wrap="wrap">
         <Button
           mode="bleed"

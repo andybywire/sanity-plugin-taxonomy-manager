@@ -933,6 +933,7 @@ describe('3. Tag: the Staging Preview', () => {
       expect(await screen.findByRole('button', {name: 'Publish 4 documents'})).toBeInTheDocument()
       expect(drafts().getByText('5 of 12 eligible documents')).toBeInTheDocument()
       expect(pills()).toEqual([false, true, false, false])
+      expect(screen.getByText('Pre-existing unpublished edits')).toBeInTheDocument()
       expect(
         screen.getByText(/^Documents with unpublished edits made outside of AutoTag/),
       ).toBeInTheDocument()
@@ -966,9 +967,10 @@ describe('3. Tag: the Staging Preview', () => {
       act(() => FIVE.forEach((d) => fake.editDraft(d, 'someone-else')))
 
       const clear = await screen.findByRole('button', {name: 'Clear draft documents'})
+      expect(screen.getByText('Pre-existing unpublished edits')).toBeInTheDocument()
       expect(
         screen.getByText(
-          'Publish or clear drafts with unpublished edits to continue applying tags.',
+          'Publish drafts with unpublished edits individually or clear them from this list to continue applying tags.',
         ),
       ).toBeInTheDocument()
       expect(screen.queryByRole('button', {name: /^(Publish|Create)/})).toBeNull()

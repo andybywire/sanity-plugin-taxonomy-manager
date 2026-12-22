@@ -176,7 +176,7 @@ describe('unpublishedEditsNote', () => {
 
   it('says how to go on once only they are left', () => {
     expect(unpublishedEditsNote({...drafts, edited: ['a', 'b']})).toBe(
-      'Publish or clear drafts with unpublished edits to continue applying tags.',
+      'Publish drafts with unpublished edits individually or clear them from this list to continue applying tags.',
     )
   })
 

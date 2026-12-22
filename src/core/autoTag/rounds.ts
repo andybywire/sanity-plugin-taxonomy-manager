@@ -151,7 +151,7 @@ export function taggedDraftsLine(drafts: TaggedDrafts): string {
 export function unpublishedEditsNote(drafts: TaggedDrafts): string | null {
   if (drafts.edited.length === 0) return null
   return onlyEditsLeft(drafts)
-    ? 'Publish or clear drafts with unpublished edits to continue applying tags.'
+    ? 'Publish drafts with unpublished edits individually or clear them from this list to continue applying tags.'
     : 'Documents with unpublished edits made outside of AutoTag will not be published as part of this batch. You can publish them individually here, or clear them in the next step and publish them later from the standard Studio document list.'
 }
 
