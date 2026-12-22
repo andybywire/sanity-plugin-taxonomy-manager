@@ -842,6 +842,16 @@ describe('storedOutcome', () => {
     expect(outcome?.unscored).toEqual([])
   })
 
+  // Tagged drafts draws each row from its type, an edited draft's too (#299, D93).
+  it('still knows the type of a document it leaves out', () => {
+    const outcome = stored({
+      calibration: HELD,
+      records: currentRecords(),
+      documents: [doc('d1'), doc('d2', {fingerprint: 'edited'}), doc('d3')],
+    })
+    expect([...(outcome?.types.keys() ?? [])]).toEqual(['d1', 'd2', 'd3'])
+  })
+
   it('leaves out a concept whose text changed, without listing it as skipped', () => {
     const outcome = stored({
       calibration: HELD,

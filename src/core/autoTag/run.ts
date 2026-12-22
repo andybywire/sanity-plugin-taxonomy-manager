@@ -437,7 +437,7 @@ function staleness(
  * pending. What a refresh would score is left out: concepts with no record
  * current for the scheme, which aren't listed as skipped, since nothing says
  * they aren't embedded; and documents no current record keeps, which can't be
- * tagged until they're scored (D46). It writes nothing.
+ * tagged until they're scored (D46). Their types stay. It writes nothing.
  *
  * @returns `null` before a first run, with no calibration to anchor on
  */
@@ -462,7 +462,12 @@ export function storedOutcome(input: RunInput & {now: string}): RunOutcome | nul
   }
   const outcome = assembleRun(current, plan, {forward: new Map()})
   const waiting = new Set(staleConcepts)
-  return {...outcome, skipped: outcome.skipped.filter((c) => !waiting.has(c))}
+  return {
+    ...outcome,
+    // Every document's, those left out too: Tagged drafts draws an edited draft from its type (D93).
+    types: new Map(input.documents.map((d) => [d.id, d.type])),
+    skipped: outcome.skipped.filter((c) => !waiting.has(c)),
+  }
 }
 
 /** What changed since the records were written: see {@link RunChanges}. */

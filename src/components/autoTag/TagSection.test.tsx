@@ -984,6 +984,23 @@ describe('3. Tag: the Staging Preview', () => {
       expect(fake.draftActionsSent).toEqual([])
     })
 
+    // Andy (D93): leaving the pane and coming back lost the titles of the drafts edited since.
+    it('keeps an edited draft’s title when the panel opens again and a refresh waits', async () => {
+      const config = waiting()
+      renderPanel(
+        createFakeDataPort({
+          ...config,
+          runDocuments: docs.map((d) => (d.id === 'd2' ? {...d, fingerprint: 'edited'} : d)),
+          draftRevisions: {...config.draftRevisions, d2: 'someone-else'},
+        }),
+        {article: SCHEMA.article},
+      )
+      await screen.findByRole('button', {name: 'Publish 4 documents'})
+      expect(rows()[1]).toHaveTextContent(/^Title d2/)
+      expect(pills()).toEqual([false, true, false, false])
+      expect(screen.queryByText(/isn't in this Studio's schema/)).toBeNull()
+    })
+
     it('keeps the drafts Publish leaves, to clear', async () => {
       const fake = createFakeDataPort(waiting())
       renderPanel(fake, {article: SCHEMA.article})
