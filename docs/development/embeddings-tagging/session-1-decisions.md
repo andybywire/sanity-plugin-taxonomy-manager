@@ -104,6 +104,7 @@ own section has been updated to match.*
 | D90. The panel, piece C3c: a staged release (2026-12-20) | **While AutoTag's release is open, its name, "Clear staged documents" and "Open release" in the stage button's place**; **the rows and Filter and sort off, as while drafts wait**; **Clear confirmed, then the panel reads and plans again**; **the link built to Studio's route, unverified here** |
 | D91. Andy's review of C3c, and drafts with unpublished edits (2026-12-21) | **A draft someone has edited, before AutoTag or since, stays in Tagged drafts with an "unpublished edits" pill**; **a notice above Publish in place of its confirmation**; **Discard takes only AutoTag's tags out of an edited draft**; **Publish ends the batch: the list clears and staging reopens** |
 | D92. Andy's second review of drafts with unpublished edits (2026-12-21) | **Thresholds always follow the matches, reversing D51: nothing to apply again after a refresh**; **"Clear draft documents" ends a batch with only edited drafts left, and the next batch waits for it, reversing part of D91**; **a draft discarded in Studio is written again with AutoTag's tags** |
+| D93. Edited drafts lost their titles on coming back to AutoTag (2026-12-22) | **A bug, fixed: the results drawn from stored scores while a refresh waits keep every document's type**, those left out for having changed too |
 
 ## Where things stand
 
@@ -4713,6 +4714,24 @@ individually or clear them from this list to continue applying tags."
 **Checked:** the gate; the new tests seen to fail first, and the two guards, a published document
 and a Discard under way, seen to fail with each taken out. The Studio typechecks and builds. **Not
 checked:** a real discard in Studio, and how it looks: Andy's.
+
+### D93. Edited drafts lost their titles on coming back to AutoTag (2026-12-22)
+
+**Andy, on `autotag`:** after leaving the AutoTag pane and coming back, with no code change, edited
+drafts in Tagged drafts read "Untitled", "Type "" isn't in this Studio's schema".
+
+**Found, a bug in the display only:** the drafts were whole, titles and types both, by a read of the
+dataset. A row is drawn from its document's type, which came from the results 2. Tune shows. While
+the panel stays open those are the last run's. On coming back with documents edited since, they're
+drawn from stored scores (`storedOutcome`, #288), which leave out changed documents, and their types
+went with them. Of the ten rows, those whose draft had been edited since staging were the ones lost.
+It dates from D88, but showed only once edited drafts stayed listed (D91).
+
+**Fixed (#299):** `storedOutcome` keeps every document's type. What a changed document scores is
+still left out until a refresh.
+
+**Checked:** the gate, 107 files and 1,621 tests, with a core test and a DOM test of the panel
+opened again on an edited draft, both seen to fail first. **Not checked:** in a real Studio: Andy's.
 
 ## 4. A short plan of pieces after the first
 
