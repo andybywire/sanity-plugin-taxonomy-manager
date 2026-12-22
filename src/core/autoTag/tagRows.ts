@@ -186,9 +186,9 @@ export function fieldNotes(field: FieldStatus): RowNote[] {
 /**
  * #### Type Notes
  * What's said of one document type: how it's embedded (D74); that a type that
- * publishes on edit can't be staged to drafts (D54, D85); and its documents added or
- * edited since the last refresh, left out until they're matched (D46, D71),
- * which replaces the "Changes since last matching run" box.
+ * publishes on edit can't be staged to drafts (D54, D85); its documents new
+ * since the last refresh, left out until they're matched; and those edited
+ * since, tagged from their last scores (D94).
  */
 export function typeNotes(input: {
   documentTitle: string
@@ -234,16 +234,18 @@ export function typeNotes(input: {
   }
   const added = input.changes?.added ?? 0
   const edited = input.changes?.edited ?? 0
-  if (added + edited > 0) {
-    const one = added + edited === 1
-    const parts = [
-      ...(added > 0 ? [`${added} added`] : []),
-      ...(edited > 0 ? [`${edited} edited`] : []),
-    ]
+  if (added > 0) {
     notes.push({
       level: 'warning',
-      title: 'Changed since the last refresh',
-      text: `${parts.join(' and ')} since ${one ? 'its' : 'their'} matches were found. ${one ? 'It' : 'They'} can’t be tagged until the matches are refreshed.`,
+      title: 'New since the last refresh',
+      text: `${plural(added, 'new document has', 'new documents have')} no matches yet. ${added === 1 ? 'It’s' : 'They’re'} left out until the matches are refreshed.`,
+    })
+  }
+  if (edited > 0) {
+    notes.push({
+      level: 'info',
+      title: 'Edited since the last refresh',
+      text: `${plural(edited, 'document', 'documents')} edited since the last refresh ${edited === 1 ? 'is tagged from its' : 'are tagged from their'} last matches.`,
     })
   }
   return notes

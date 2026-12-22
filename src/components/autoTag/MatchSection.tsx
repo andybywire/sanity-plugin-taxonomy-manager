@@ -9,6 +9,8 @@ import {
   matchTiles,
   RECALIBRATE,
   refreshAdvised,
+  STALE_TITLE,
+  staleMatches,
   UP_TO_DATE,
   type MatchTile,
   type TileIcon,
@@ -16,6 +18,7 @@ import {
 import {UNEVALUATED_CONFIRM_TITLE, unevaluatedText} from '../../core/autoTag/published'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
+import {AutoTagMessage, MessageList} from './AutoTagMessage'
 import {ConfirmRun} from './ConfirmRun'
 import {HelpTip} from './HelpTip'
 import {CostNote, OverCap, RunMessages, RunProgress} from './RunControls'
@@ -46,6 +49,8 @@ const ICONS: Record<TileIcon, {icon: ReactElement; color: string; label: string}
  * - **A refresh advised** (`refreshAdvised`): the plan's cost in a pale blue
  *   card, and a filled Refresh matches that runs it; the card is the
  *   confirmation.
+ * - **Stale matches** (`staleMatches`): how many documents and concepts were
+ *   edited or added since, above the cost. Refreshing is the user's choice.
  * - **Nothing changed:** a text-style Refresh matches, disabled, its tooltip
  *   saying the matches are up to date. With Recalibrate checked it opens a
  *   confirmation with the full pass's cost.
@@ -75,6 +80,8 @@ export function MatchSection({panel}: {panel: Panel}) {
   // Only published concepts are evaluated (#289): a run that leaves some confirms first.
   const unevaluated = status ? unevaluatedText(status.drafts) : null
   const running = state.status === 'running'
+  // Edits and additions since the last refresh: advice, never a block (D94).
+  const stale = running ? null : staleMatches(changes)
   const canRun = state.status === 'ready' && problems.length === 0 && busy === null
   const upToDate = !advised && !pending?.calibrate
 
@@ -127,6 +134,11 @@ export function MatchSection({panel}: {panel: Panel}) {
           state={state}
           failure={panel.lastFailure}
         />
+        {stale ? (
+          <AutoTagMessage kind="caution" title={STALE_TITLE}>
+            <MessageList items={stale} />
+          </AutoTagMessage>
+        ) : null}
         {advised && pending ? (
           <CostNote plan={pending} advised updating={panel.replanning} />
         ) : null}

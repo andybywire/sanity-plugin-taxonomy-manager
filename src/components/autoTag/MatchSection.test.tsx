@@ -175,6 +175,8 @@ describe('1. Match (#286)', () => {
     renderPanel(port)
     await waitFor(() => expect(tile('documents')).toHaveAttribute('data-icon', 'refresh'))
     expect(within(tile('documents')).getByText('1 new or edited')).toBeInTheDocument()
+    expect(match().getByText('Matches are stale')).toBeInTheDocument()
+    expect(match().getByText(/^1 document is new since the last refresh/)).toBeInTheDocument()
     const cost = match().getByTestId('cost-note')
     expect(
       within(cost).getByText(/Finding matching tags will use (up to )?\d+ Semantic Search/),
@@ -184,6 +186,7 @@ describe('1. Match (#286)', () => {
     await waitFor(() => expect(port.forwardSearches.length).toBeGreaterThan(0))
     // Run and saved, the matches are up to date again.
     await waitFor(() => expect(refresh()).toBeDisabled())
+    expect(match().queryByText('Matches are stale')).toBeNull()
   })
 
   // Andy, 2026-12-19 (D81): a finished run held the plan it ran, and the panel read that plan's

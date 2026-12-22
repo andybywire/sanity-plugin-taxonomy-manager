@@ -103,9 +103,16 @@ export function useAutoTagStatus({
     const previous = seen.current
     seen.current = finished
     const searched = finished.spent > 0 && finished.outcome !== previous?.outcome
-    const staged = finished.applied !== null && finished.applied !== previous?.applied
-    if (searched || staged) setRefreshes((n) => n + 1)
+    if (searched) setRefreshes((n) => n + 1)
   }, [finished])
+  // Staging, from a finished run or, with a refresh waiting, from stored scores (D94).
+  const applied = held && 'applied' in held ? held.applied : null
+  const seenApplied = useRef(applied)
+  useEffect(() => {
+    if (!applied || applied === seenApplied.current) return
+    seenApplied.current = applied
+    setRefreshes((n) => n + 1)
+  }, [applied])
   // A run that stopped but saved what it finished changed the records too (#284, #285): a
   // first run's calibration among them.
   const stopped =

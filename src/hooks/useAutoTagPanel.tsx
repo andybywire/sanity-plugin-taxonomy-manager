@@ -59,7 +59,7 @@ function changesOf(
   state: SchemeRunState,
   pending: {plan: {changes: RunChanges}} | null,
 ): RunChanges | null {
-  if (state.status === 'done') return NO_CHANGES
+  if (state.status === 'done' || (state.status === 'staging' && !state.waiting)) return NO_CHANGES
   if ('plan' in state) return state.plan.changes
   return pending?.plan.changes ?? null
 }
@@ -103,8 +103,8 @@ function tunableOf(state: SchemeRunState): Tunable | null {
  * - **Staging** (#298, D85): Filter and sort's choices, opening on D76's
  *   defaults and not kept between visits; the plan they make of the chosen
  *   fields under the settings, which the button counts and the run holder
- *   stages; and whether staging can start. It can't while a refresh waits:
- *   stored scores leave out what changed.
+ *   stages; and whether staging can start. It can while a refresh waits
+ *   (D94): stored scores leave out only what's new.
  *
  * @param schemeId - the scheme's `schemeId` field, which the fields' filters name
  * @param schemeTitle - the scheme's title, for a release's (D85)
@@ -131,8 +131,12 @@ export function useAutoTagPanel({
   const [selection, setSelection] = useState<PanelSelection | null>(null)
   const [recalibrate, setRecalibrate] = useState(false)
 
+  // Not before there's a field to choose: Studio draws the view while the scheme document loads,
+  // with no schemeId yet and so no fields, and an empty choice made then would stay (D94).
   useEffect(() => {
-    if (selection === null && fields) setSelection(selectionOf(fields.filter(isTaggable)))
+    if (selection === null && fields?.some(isTaggable)) {
+      setSelection(selectionOf(fields.filter(isTaggable)))
+    }
   }, [selection, fields])
 
   // What can be chosen to stage: not a type that publishes on edit where staging goes to drafts (D85).
@@ -159,7 +163,7 @@ export function useAutoTagPanel({
   // Staging, publishing or discarding drafts changes the documents a plan read (#299, D88): plan
   // again, so the counts follow the dataset. It costs nothing: tag fields aren't fingerprinted.
   const [settles, setSettles] = useState(0)
-  const applied = run.state.status === 'done' ? run.state.applied : null
+  const applied = 'applied' in run.state ? run.state.applied : null
   const seenApplied = useRef(applied)
   useEffect(() => {
     if (!applied || applied === seenApplied.current) return
@@ -218,7 +222,11 @@ export function useAutoTagPanel({
   // The plan waiting to search, kept while the next is made (#288): its cost card holds its
   // place, dimmed, until the new cost replaces it, rather than leaving and coming back.
   const pendingNow =
-    run.state.status === 'ready' || run.state.status === 'refused' ? run.state : null
+    run.state.status === 'ready' || run.state.status === 'refused'
+      ? run.state
+      : run.state.status === 'staging'
+        ? run.state.waiting
+        : null
   const preparing = run.state.status === 'preparing'
   const [lastPending, setLastPending] = useState(pendingNow)
   useEffect(() => {
@@ -321,7 +329,14 @@ export function useAutoTagPanel({
   }, [clear])
   // Drafts waiting, or a release staged: either holds the next batch back (D76, D90).
   const stagingWaits = taggedDrafts !== null || stagedRelease !== null
-  const waitingForRefresh = state.status === 'ready' || state.status === 'refused'
+  // A refresh waiting doesn't hold staging back (D94): it goes from what's stored, where edited
+  // documents keep their last scores. New ones have none, so the panel says how many it leaves out.
+  const stageable =
+    state.status === 'done' ||
+    ((state.status === 'ready' || state.status === 'refused') && state.stored !== null)
+  const changes = changesOf(state, pending)
+  const chosenTypes = new Set(fieldRefs.map((f) => f.documentType))
+  const newDocuments = changes?.documents.added.filter((d) => chosenTypes.has(d.type)).length ?? 0
   const count = plan?.batch.length ?? 0
   const stage = useCallback(() => {
     if (!tune) return
@@ -362,7 +377,7 @@ export function useAutoTagPanel({
     run,
     groups: useMemo(() => (fields ? typeGroups(fields) : []), [fields]),
     /** What's new or edited since the last run: none once a run has finished (D81). */
-    changes: changesOf(run.state, pending),
+    changes,
     /** The fields to stage: every one that can be tagged, to start (D41). */
     selected,
     selectedCount: selected.length,
@@ -385,13 +400,12 @@ export function useAutoTagPanel({
       count,
       /** Where staging goes, or `null` while that's read. */
       target,
-      /** A refresh waits: staging can't start until the matches are refreshed. */
-      waitingForRefresh,
+      /** Documents of the chosen types staging leaves out: new, with no scores yet (D94). */
+      newDocuments,
       /** Staging's progress, while it writes. */
       progress: state.status === 'staging' ? state.progress : null,
       /** Staging can start now: not while AutoTag's drafts wait (D76). */
-      ready:
-        state.status === 'done' && busy === null && target !== null && count > 0 && !stagingWaits,
+      ready: stageable && busy === null && target !== null && count > 0 && !stagingWaits,
       stage,
     },
     /**

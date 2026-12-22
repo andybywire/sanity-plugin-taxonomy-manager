@@ -364,7 +364,7 @@ describe('3. Tag: a field’s bar', () => {
     )
     await waitFor(() =>
       expect(status('Article: warning')).toHaveAccessibleDescription(
-        'Changed since the last refresh: 2 added since their matches were found. They can’t be tagged until the matches are refreshed.',
+        'New since the last refresh: 2 new documents have no matches yet. They’re left out until the matches are refreshed.',
       ),
     )
     expect(screen.queryByText('Changes since last matching run')).toBeNull()
@@ -748,20 +748,90 @@ describe('3. Tag: the Staging Preview', () => {
       expect(stageButton()).toHaveAccessibleName('Add 3 documents to a release')
     })
 
-    it('is off while a refresh waits, and says why', async () => {
-      // Two documents the records have never scored: the plan waits to search them.
-      const docs = [...ARTICLES, dated('d5', 'article', 7), dated('d6', 'article', 8)]
-      const config = scored(ARTICLES)
-      renderPanel(
-        createFakeDataPort({...config, runDocuments: docs, documentCounts: {article: 6}}),
-        {article: SCHEMA.article},
-      )
-      expect(
-        await screen.findByText(
-          'Refresh matches before staging: documents changed since the last refresh aren’t matched yet.',
-        ),
-      ).toBeInTheDocument()
-      expect(stageButton()).toBeDisabled()
+    // Andy (D94): a refresh is the user's to decide, so it never holds staging back.
+    describe('while a refresh waits', () => {
+      const edited = ARTICLES.map((d) => (d.id === 'd2' ? {...d, fingerprint: 'edited'} : d))
+      const NEW = [dated('d5', 'article', 7), dated('d6', 'article', 8)]
+      const stale = (runDocuments: RunDocument[]) => ({
+        ...scored(ARTICLES),
+        ...DRAFTS,
+        runDocuments,
+        documentCounts: {article: runDocuments.length},
+      })
+      const LEFT_OUT = /left out of staging/
+
+      it('stages an edited document with the rest, from its last scores', async () => {
+        const fake = createFakeDataPort(stale(edited))
+        renderPanel(fake, {article: SCHEMA.article})
+        await waitFor(() => expect(stageButton()).toHaveAccessibleName('Create 4 draft documents'))
+        await waitFor(() => expect(stageButton()).toBeEnabled())
+        expect(screen.queryByText(LEFT_OUT)).toBeNull()
+        fireEvent.click(stageButton())
+        await waitFor(() => expect(fake.draftStagings).toHaveLength(1))
+        expect(fake.draftStagings[0].changes.map((c) => c.document)).toContain('d2')
+        expect(fake.forwardSearches).toEqual([])
+        // Its drafts are listed, and the refresh is still there to run.
+        expect(await screen.findByText('4 of 4 eligible documents')).toBeInTheDocument()
+        await waitFor(() =>
+          expect(screen.getByRole('button', {name: 'Refresh matches'})).toBeEnabled(),
+        )
+      })
+
+      it('leaves new documents out, and says how many', async () => {
+        const fake = createFakeDataPort(stale([...ARTICLES, ...NEW]))
+        renderPanel(fake, {article: SCHEMA.article})
+        await waitFor(() => expect(stageButton()).toBeEnabled())
+        expect(stageButton()).toHaveAccessibleName('Create 4 draft documents')
+        expect(
+          screen.getByText(
+            '2 new documents are left out of staging: they have no matches yet. Refresh matches to include them.',
+          ),
+        ).toBeInTheDocument()
+        fireEvent.click(stageButton())
+        await waitFor(() => expect(fake.draftStagings).toHaveLength(1))
+        expect(fake.draftStagings[0].changes.map((c) => c.document)).not.toContain('d5')
+      })
+
+      it('still has the refresh to run after a staging that failed', async () => {
+        const fake = createFakeDataPort(stale(edited))
+        const failing = () => Promise.reject(new Error('Refused.'))
+        renderPanel({...fake, useStageToDrafts: () => failing}, {article: SCHEMA.article})
+        await waitFor(() => expect(stageButton()).toBeEnabled())
+        fireEvent.click(stageButton())
+        expect(await screen.findByText(/Refused\./)).toBeInTheDocument()
+        expect(screen.getByRole('button', {name: 'Refresh matches'})).toBeEnabled()
+        expect(screen.getByText('Matches are stale')).toBeInTheDocument()
+        expect(stageButton()).toBeEnabled()
+      })
+
+      it('counts new documents only of the types chosen', async () => {
+        renderPanel(createFakeDataPort(stale([...ARTICLES, ...NEW])), {article: SCHEMA.article})
+        await screen.findByText(LEFT_OUT)
+        fireEvent.click(checkbox('Article'))
+        await waitFor(() => expect(screen.queryByText(LEFT_OUT)).toBeNull())
+      })
+
+      it('stages into a release too', async () => {
+        const fake = createFakeDataPort({...stale(edited), releaseSupport: undefined})
+        renderPanel(fake, {article: SCHEMA.article})
+        await waitFor(() => expect(stageButton()).toBeEnabled())
+        fireEvent.click(stageButton())
+        await waitFor(() => expect(fake.stagings).toHaveLength(1))
+        expect(fake.stagings[0].changes).toHaveLength(4)
+        expect(await screen.findByRole('button', {name: 'Clear staged documents'})).toBeEnabled()
+      })
+
+      it('stages with Recalibrate checked, which only a refresh acts on', async () => {
+        const fake = createFakeDataPort(stale(ARTICLES))
+        renderPanel(fake, {article: SCHEMA.article})
+        await waitFor(() => expect(stageButton()).toBeEnabled())
+        fireEvent.click(checkbox('Recalibrate scheme'))
+        // Planned again, a full pass waiting: nothing is new or edited.
+        await waitFor(() => expect(fake.runDocumentsReads).toBe(2))
+        expect(await screen.findByRole('button', {name: 'Refresh matches'})).toBeEnabled()
+        await waitFor(() => expect(stageButton()).toBeEnabled())
+        expect(screen.queryByText('Matches are stale')).toBeNull()
+      })
     })
 
     it('can’t choose a type that publishes on edit where staging goes to drafts', async () => {
@@ -996,7 +1066,8 @@ describe('3. Tag: the Staging Preview', () => {
         {article: SCHEMA.article},
       )
       await screen.findByRole('button', {name: 'Publish 4 documents'})
-      expect(rows()[1]).toHaveTextContent(/^Title d2/)
+      // The drafts are listed with the status; their types come with the plan, a moment later.
+      await waitFor(() => expect(rows()[1]).toHaveTextContent(/^Title d2/))
       expect(pills()).toEqual([false, true, false, false])
       expect(screen.queryByText(/isn't in this Studio's schema/)).toBeNull()
     })

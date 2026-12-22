@@ -28,9 +28,11 @@ export const FILTER_HELP = {
     'Stage only documents with no tags yet in any of the selected fields. Documents that already have tags wait for a later batch.',
 } as const
 
-/** Why the button is off while a refresh waits (D85), as `notices-and-alerts.md` words it. */
-export const REFRESH_FIRST =
-  'Refresh matches before staging: documents changed since the last refresh aren’t matched yet.'
+/** The documents staging leaves out for having no matches yet (D94), as `notices-and-alerts.md` words it. */
+export const newDocumentsNote = (n: number): string =>
+  n === 1
+    ? '1 new document is left out of staging: it has no matches yet. Refresh matches to include it.'
+    : `${n.toLocaleString('en-US')} new documents are left out of staging: they have no matches yet. Refresh matches to include them.`
 
 /**
  * Figma's select width. `@sanity/ui`'s Select is sized by a box around it, as
@@ -75,9 +77,10 @@ function Help({label, text}: {label: string; text: string}) {
  * - **The button counts the batch:** "Create {n} draft documents", or "Add {n}
  *   documents to a release" where releases are supported, in the default tone,
  *   as Studio publishes (D76).
- * - **It's off** with nothing to stage, while another scheme spends, while
- *   where staging goes is read, and while a refresh waits, which a message
- *   above it says (D92).
+ * - **It's off** with nothing to stage, while another scheme spends, and while
+ *   where staging goes is read. A refresh waiting doesn't stop it (D94): edited
+ *   documents are staged from their last scores, and a message above it says
+ *   how many new ones are left out.
  *   While staging writes, its progress shows beside it.
  * - **While AutoTag's drafts wait,** Filter and sort is off, and Tagged drafts,
  *   with Discard and Publish, or Clear, takes the button's place (#299, D88, D92).
@@ -85,7 +88,7 @@ function Help({label, text}: {label: string; text: string}) {
  *   place (#300, D90).
  */
 export function StageControls({panel}: {panel: Panel}) {
-  const {batch, setBatch, eligible, count, target, waitingForRefresh, progress, ready, stage} =
+  const {batch, setBatch, eligible, count, target, newDocuments, progress, ready, stage} =
     panel.staging
   const sortId = useId()
   const untaggedId = useId()
@@ -183,8 +186,8 @@ export function StageControls({panel}: {panel: Panel}) {
         <ReleaseActions panel={panel} release={release} />
       ) : (
         <Stack gap={4}>
-          {waitingForRefresh && !progress ? (
-            <AutoTagMessage kind="info">{REFRESH_FIRST}</AutoTagMessage>
+          {newDocuments > 0 && !progress ? (
+            <AutoTagMessage kind="info">{newDocumentsNote(newDocuments)}</AutoTagMessage>
           ) : null}
           <Flex align="center" justify="flex-end" gap={4} wrap="wrap">
             {note ? (

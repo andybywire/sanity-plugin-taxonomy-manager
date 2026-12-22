@@ -230,19 +230,24 @@ describe('typeNotes', () => {
     ])
   })
 
-  // D46, D71: what changed since the last refresh is left out until it's matched; this replaces
-  // the "Changes since last matching run" box.
-  it('warns of documents added or edited since the last refresh', () => {
+  // Andy (D94): a new document waits for a refresh; an edited one is tagged from its last scores.
+  it('tells documents new since the last refresh from edited ones', () => {
     expect(typeNotes({...base, changes: {added: 3, edited: 2}})).toEqual([
       {
         level: 'warning',
-        title: 'Changed since the last refresh',
-        text: '3 added and 2 edited since their matches were found. They can’t be tagged until the matches are refreshed.',
+        title: 'New since the last refresh',
+        text: '3 new documents have no matches yet. They’re left out until the matches are refreshed.',
+      },
+      {
+        level: 'info',
+        title: 'Edited since the last refresh',
+        text: '2 documents edited since the last refresh are tagged from their last matches.',
       },
     ])
-    expect(typeNotes({...base, changes: {added: 0, edited: 1}})[0].text).toBe(
-      '1 edited since its matches were found. It can’t be tagged until the matches are refreshed.',
-    )
+    expect(typeNotes({...base, changes: {added: 1, edited: 1}}).map((n) => n.text)).toEqual([
+      '1 new document has no matches yet. It’s left out until the matches are refreshed.',
+      '1 document edited since the last refresh is tagged from its last matches.',
+    ])
     expect(typeNotes({...base, changes: {added: 0, edited: 0}})).toEqual([])
   })
 

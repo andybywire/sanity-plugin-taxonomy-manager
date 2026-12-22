@@ -75,10 +75,12 @@ function counting(fake: ReturnType<typeof createFakeDataPort>) {
   return {port, prepared}
 }
 
-function render(port: TaxonomyDataPort, debounceMs = 0) {
+function render(port: TaxonomyDataPort, debounceMs = 0, initialSchemeId = 'sch1') {
   return renderHook(
-    () => useAutoTagPanel({scheme: 'scheme', schemeId: 'sch1', perspective: undefined, debounceMs}),
+    ({schemeId}: {schemeId: string}) =>
+      useAutoTagPanel({scheme: 'scheme', schemeId, perspective: undefined, debounceMs}),
     {
+      initialProps: {schemeId: initialSchemeId},
       wrapper: ({children}: {children: ReactNode}) => (
         <UiProviders>
           <TaxonomyPortProvider port={port}>
@@ -103,6 +105,31 @@ describe('useAutoTagPanel', () => {
   })
 
   // #253, D41: a run covers every field it can tag; the selection only narrows staging.
+  // Studio draws the view before the scheme document loads, so its schemeId is empty at first. The
+  // types read then, none, were taken as the choice, and every row stayed unchecked.
+  it('selects every field once the scheme document has loaded, when the panel opens first', async () => {
+    const {result, rerender} = render(createFakeDataPort(config()), 0, '')
+    await waitFor(() => expect(result.current.status).not.toBeNull())
+    expect(result.current.selectedCount).toBe(0)
+    rerender({schemeId: 'sch1'})
+    await waitFor(() => expect(result.current.groups).toHaveLength(3))
+    await waitFor(() => expect(result.current.selectedCount).toBe(2))
+  })
+
+  it('keeps every field unchecked once the user unchecks them', async () => {
+    const {result, rerender} = render(createFakeDataPort(config()))
+    await waitFor(() => expect(result.current.selectedCount).toBe(2))
+    act(() => {
+      result.current.toggleType('article')
+      result.current.toggleType('post')
+    })
+    rerender({schemeId: 'sch1'})
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    })
+    expect(result.current.selectedCount).toBe(0)
+  })
+
   it('prepares every field that can be tagged, whatever the last run covered', async () => {
     const lastRun = {
       at: 't',

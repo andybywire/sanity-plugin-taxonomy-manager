@@ -832,39 +832,80 @@ describe('storedOutcome', () => {
     ).toEqual(['a', 'b', 'c'])
   })
 
-  it('leaves out a document a refresh would score, rather than counting it unscored', () => {
+  const conceptsOf = (outcome: RunOutcome | null, document: string) =>
+    outcome?.fields
+      .get(document)
+      ?.get('topics')
+      ?.candidates.map((c) => c.concept)
+
+  // Andy (D94): most edits are small, so an edited document is tagged from its last scores, and
+  // whether to refresh is the user's to decide. A new one has none.
+  it('takes an edited document’s last scores, and leaves out a new one', () => {
+    const documents = [doc('d1'), doc('d2', {fingerprint: 'edited'}), doc('d3')]
+    const outcome = stored({calibration: HELD, records: currentRecords(), documents})
+    expect([...(outcome?.fields.keys() ?? [])]).toEqual(['d1', 'd2'])
+    const unedited = stored({calibration: HELD, records: currentRecords()})
+    expect(outcome?.fields.get('d2')).toEqual(unedited?.fields.get('d2'))
+    expect(outcome?.unscored).toEqual([])
+    expect(outcome?.mutations).toEqual([])
+  })
+
+  it('takes an edited concept’s last scores, and leaves out a new one', () => {
     const outcome = stored({
       calibration: HELD,
       records: currentRecords(),
-      documents: [doc('d1'), doc('d2', {fingerprint: 'edited'}), doc('d3')],
+      concepts: [A, {...B, definition: 'B, defined anew.'}, C, concept('n')],
     })
-    expect([...(outcome?.fields.keys() ?? [])]).toEqual(['d1'])
-    expect(outcome?.unscored).toEqual([])
+    expect(conceptsOf(outcome, 'd1')).toEqual(['a', 'b', 'c'])
+    expect(outcome?.skipped).toEqual([])
   })
 
-  // Tagged drafts draws each row from its type, an edited draft's too (#299, D93).
+  it('leaves out a concept only another scheme has scored', () => {
+    const [a, b, c] = currentRecords()
+    const other = {
+      ...b,
+      scoredFor: ['other'],
+      scores: b.scores.map((e) => ({...e, keptBy: ['other']})),
+    }
+    const outcome = stored({calibration: HELD, records: [a, other, c]})
+    expect(conceptsOf(outcome, 'd1')).toEqual(['a', 'c'])
+  })
+
+  // A run on the shortlist path scores a document against some concepts: the others keep the
+  // entries of the text before.
+  it('never mixes the scores of two texts of one document', () => {
+    const [a, b, c] = currentRecords()
+    const rescored = (record: ConceptRecord, docFingerprint: string, at: string) => ({
+      ...record,
+      scoredAt: at,
+      scores: record.scores.map((e) => (e.doc === 'd1' ? {...e, docFingerprint} : e)),
+    })
+    const records = [rescored(a, 'second', 't1'), b, c]
+    const at = (fingerprint: string) =>
+      stored({calibration: HELD, records, documents: [doc('d1', {fingerprint}), doc('d2')]})
+    // Its text now is the one last scored, and then it's edited again.
+    expect(conceptsOf(at('second'), 'd1')).toEqual(['a'])
+    expect(conceptsOf(at('third'), 'd1')).toEqual(['a'])
+  })
+
+  it('leaves what a refresh would search as it was', () => {
+    const documents = [doc('d1'), doc('d2', {fingerprint: 'edited'}), doc('d3')]
+    expect(planRun(input({calibration: HELD, records: currentRecords(), documents}))).toMatchObject(
+      {
+        staleDocuments: ['d2', 'd3'],
+        changes: {documents: {added: [{id: 'd3'}], edited: [{id: 'd2'}]}},
+      },
+    )
+  })
+
+  // Tagged drafts draws each row from its type, a new document's too (#299, D93).
   it('still knows the type of a document it leaves out', () => {
     const outcome = stored({
       calibration: HELD,
       records: currentRecords(),
-      documents: [doc('d1'), doc('d2', {fingerprint: 'edited'}), doc('d3')],
+      documents: [doc('d1'), doc('d2'), doc('d3')],
     })
     expect([...(outcome?.types.keys() ?? [])]).toEqual(['d1', 'd2', 'd3'])
-  })
-
-  it('leaves out a concept whose text changed, without listing it as skipped', () => {
-    const outcome = stored({
-      calibration: HELD,
-      records: currentRecords(),
-      concepts: [A, {...B, definition: 'B, defined anew.'}, C],
-    })
-    expect(
-      outcome?.fields
-        .get('d1')
-        ?.get('topics')
-        ?.candidates.map((c) => c.concept),
-    ).toEqual(['a', 'c'])
-    expect(outcome?.skipped).toEqual([])
   })
 })
 

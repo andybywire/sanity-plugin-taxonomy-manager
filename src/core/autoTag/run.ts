@@ -431,13 +431,81 @@ function staleness(
 }
 
 /**
+ * #### With Last Scores
+ * The run's records read as though nothing had been edited since they were
+ * written (D94): each document keeps the scores of the text it was last scored
+ * under, and each concept those of its last query. In memory only: the
+ * records themselves still say what's stale, which is what `planRun` reads.
+ *
+ * - **A document's scores all come from one text.** Its text now, where any
+ *   concept scored it; otherwise the one scored most recently, by its
+ *   concepts' records, and by more of them on a tie. A run on the shortlist
+ *   path scores a document against some concepts, so the others can still hold
+ *   an older text's.
+ * - **A concept the scheme has never searched** has none to keep, whatever
+ *   another scheme scored (#251).
+ */
+function withLastScores(input: RunInput, candidates: readonly RunConcept[]): ConceptRecord[] {
+  const usable = candidates.flatMap((concept) => {
+    const record = input.records.find((r) => r.concept === concept.id)
+    return record && record.self !== null && record.scoredFor.includes(input.scheme)
+      ? [{concept, record}]
+      : []
+  })
+
+  // Each document's scored texts: when each was last scored, and by how many concepts.
+  const texts = new Map<string, Map<string, {at: string; count: number}>>()
+  for (const {record} of usable) {
+    for (const entry of record.scores) {
+      if (!entry.keptBy.includes(input.scheme) || !isScored(entry.raw)) continue
+      const of = texts.get(entry.doc) ?? new Map<string, {at: string; count: number}>()
+      const seen = of.get(entry.docFingerprint)
+      const at = record.scoredAt ?? ''
+      of.set(entry.docFingerprint, {
+        at: seen && seen.at > at ? seen.at : at,
+        count: (seen?.count ?? 0) + 1,
+      })
+      texts.set(entry.doc, of)
+    }
+  }
+  const now = new Map(input.documents.map((d) => [d.id, d.fingerprint]))
+  const lastText = new Map<string, string>()
+  for (const [doc, of] of texts) {
+    const current = now.get(doc)
+    if (current === undefined) continue
+    const [latest] = [...of].sort(([, a], [, b]) =>
+      a.at === b.at ? b.count - a.count : a.at < b.at ? 1 : -1,
+    )
+    lastText.set(doc, of.has(current) ? current : latest[0])
+  }
+
+  const standing = new Map(
+    usable.map(({concept, record}) => [
+      record.concept,
+      {
+        ...record,
+        queryFingerprint: conceptFingerprint(concept),
+        scores: record.scores.flatMap((entry) =>
+          lastText.get(entry.doc) === entry.docFingerprint
+            ? [{...entry, docFingerprint: now.get(entry.doc) as string}]
+            : [],
+        ),
+      },
+    ]),
+  )
+  return input.records.map((record) => standing.get(record.concept) ?? record)
+}
+
+/**
  * #### Stored Outcome
- * What's stored, as it stands, to select from with no search (#288): the
+ * What's stored, to select and stage from with no search (#288, D94): the
  * outcome a rebuild from the records alone assembles, while a refresh is
- * pending. What a refresh would score is left out: concepts with no record
- * current for the scheme, which aren't listed as skipped, since nothing says
- * they aren't embedded; and documents no current record keeps, which can't be
- * tagged until they're scored (D46). Their types stay. It writes nothing.
+ * pending. **An edited document or concept keeps its last scores**
+ * ({@link withLastScores}): most edits are small, and whether they warrant a
+ * refresh is the user's to decide. **A new one has none, so it's left out**
+ * until a refresh scores it. A new concept isn't listed as skipped, since
+ * nothing says it isn't embedded; a new document's type stays. It writes
+ * nothing.
  *
  * @returns `null` before a first run, with no calibration to anchor on
  */
@@ -445,10 +513,11 @@ export function storedOutcome(input: RunInput & {now: string}): RunOutcome | nul
   if (!input.calibration) return null
   const candidates = candidatesOf(input)
   const fingerprints = new Map(input.documents.map((d) => [d.id, d.fingerprint]))
-  const known = knownRecords(input, candidates)
-  const {staleConcepts, staleDocuments} = staleness(input, known, fingerprints)
-  const stale = new Set(staleDocuments.map((d) => d.id))
-  const current = {...input, documents: input.documents.filter((d) => !stale.has(d.id))}
+  const last = {...input, records: withLastScores(input, candidates)}
+  const known = knownRecords(last, candidates)
+  const {staleConcepts, staleDocuments} = staleness(last, known, fingerprints)
+  const unscored = new Set(staleDocuments.map((d) => d.id))
+  const current = {...last, documents: input.documents.filter((d) => !unscored.has(d.id))}
   const plan: RunPlan = {
     mode: 'incremental',
     calibrate: false,
@@ -464,7 +533,7 @@ export function storedOutcome(input: RunInput & {now: string}): RunOutcome | nul
   const waiting = new Set(staleConcepts)
   return {
     ...outcome,
-    // Every document's, those left out too: Tagged drafts draws an edited draft from its type (D93).
+    // Every document's, those left out too: Tagged drafts draws a draft from its type (D93).
     types: new Map(input.documents.map((d) => [d.id, d.type])),
     skipped: outcome.skipped.filter((c) => !waiting.has(c)),
   }

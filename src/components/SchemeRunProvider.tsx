@@ -173,10 +173,19 @@ type Finished = {
 
 /**
  * What a plan waiting to search holds besides itself (#288): what's stored,
- * assembled for free, so the panel can tune from it while a refresh is
- * pending. `null` before a first run.
+ * assembled for free, so the panel can tune from it, and stage from it
+ * (D94), while a refresh is pending. `null` before a first run. `applied` is
+ * the last time it was applied, or `null`.
  */
-type Pending = {stored: {outcome: RunOutcome; rules: AutoTagRules} | null}
+type Pending = {
+  stored: {outcome: RunOutcome; rules: AutoTagRules} | null
+  applied: AppliedResult | null
+}
+
+/** A plan waiting to search: within the cap, or over it, which won't start (D22). */
+type Waiting =
+  | ({status: 'ready'; plan: RunPlan} & Pending)
+  | ({status: 'refused'; plan: RunPlan; cap: number} & Pending)
 
 /**
  * Where a scheme run stands. `spent` counts every search sent, a failed one
@@ -185,10 +194,8 @@ type Pending = {stored: {outcome: RunOutcome; rules: AutoTagRules} | null}
 export type SchemeRunState =
   | {status: 'idle'}
   | {status: 'preparing'}
-  /** Planned, within the cap: the estimate is the most it can spend. */
-  | ({status: 'ready'; plan: RunPlan} & Pending)
-  /** Planned, over the cap: it won't start (D22). */
-  | ({status: 'refused'; plan: RunPlan; cap: number} & Pending)
+  /** Planned, not yet run: the estimate is the most it can spend. */
+  | Waiting
   | {status: 'running'; plan: RunPlan; progress: DriveProgress}
   /**
    * Finished. `applied` is the last time it was applied, or `null`; it can be
@@ -198,6 +205,8 @@ export type SchemeRunState =
   /** Applying: documents staged so far, out of the total. */
   | ({
       status: 'staging'
+      /** The plan still waiting to search, when what's staged is from stored scores (D94). */
+      waiting: Waiting | null
       settings: SelectionSettings
       thresholds: Thresholds
       target: StagingTarget
@@ -347,6 +356,8 @@ export const newReleaseId = (): string => `r${releaseSuffix()}`
  * - **Leaving the page asks first,** with the browser's own dialog, while a run
  *   is searching or staging. Studio's own navigation can't be stopped, which is why the
  *   run is held here (D25).
+ * - **A plan waiting to search can be applied too** (D94), from the scores
+ *   already stored, and goes on waiting afterward.
  * - **A finished run can be applied** under any of the panel's settings, into
  *   a new release (D7, D27, D46). The outcome stays, so it can be applied
  *   again. Settings that change nothing create no release.
@@ -555,8 +566,8 @@ export function SchemeRunProvider({
           scheme,
           perspective,
           state: plan.overCap
-            ? {status: 'refused', plan, cap: config.searchCap, stored}
-            : {status: 'ready', plan, stored},
+            ? {status: 'refused', plan, cap: config.searchCap, stored, applied: null}
+            : {status: 'ready', plan, stored, applied: null},
         })
       } catch (error) {
         if (newest()) {
@@ -842,12 +853,23 @@ export function SchemeRunProvider({
   const apply = useCallback(
     async (scheme: string, request: ApplyRequest): Promise<void> => {
       const held = current.current.get(scheme)
-      if (!held || held.state.status !== 'done' || spending.current) return
-      const ranSpecs = finishedSpecs.current.get(scheme)
+      if (!held || spending.current) return
+      const {perspective, state} = held
+      // A finished run's outcome, or, with a refresh waiting, what's stored (D94): the plan goes
+      // on waiting, for the user to run or not.
+      let waiting: Waiting | null = null
+      let finished: Finished
+      let ranSpecs: readonly RunFieldSpec[] | undefined
+      if (state.status === 'done') {
+        const {applied: _previous, status: _status, ...ran} = state
+        finished = ran
+        ranSpecs = finishedSpecs.current.get(scheme)
+      } else if ((state.status === 'ready' || state.status === 'refused') && state.stored) {
+        waiting = state
+        finished = {plan: state.plan, spent: 0, saved: 0, recordsError: null, ...state.stored}
+        ranSpecs = prepared.current.get(scheme)?.specs
+      } else return
       if (!ranSpecs) return
-      const {perspective} = held
-      const {applied: _previous, status: _status, ...ran} = held.state
-      let finished = ran
       const {settings, fields} = request
       const thresholds = request.thresholds ?? thresholdsFor(finished.outcome, settings.precision)
       // Only the chosen fields are staged, and only they are read (#253, D41).
@@ -868,7 +890,14 @@ export function SchemeRunProvider({
           ...applied,
           remaining: applied.remaining ?? 0,
         }
-        update({scheme, perspective, state: {status: 'done', ...finished, applied: result}})
+        const {outcome, rules} = finished
+        update({
+          scheme,
+          perspective,
+          state: waiting
+            ? {...waiting, stored: {outcome, rules}, applied: result}
+            : {status: 'done', ...finished, applied: result},
+        })
         announceApplied(result)
       }
       const nothing = {staged: [], failed: [], skipped: []}
@@ -920,14 +949,14 @@ export function SchemeRunProvider({
             recorded.length > 0
               ? await readDraftRevisions(recorded.map((e) => e.document))
               : new Map<string, string>()
-          const waiting = draftsWaiting(recorded, revisions)
-          if (waiting.length > 0) {
+          const unsettled = draftsWaiting(recorded, revisions)
+          if (unsettled.length > 0) {
             finish({
               release: null,
               ...nothing,
               remaining: changes.length + leftOut,
               error: new Error(
-                `${documents(waiting.length)} from the last batch ${waiting.length === 1 ? 'is' : 'are'} ` +
+                `${documents(unsettled.length)} from the last batch ${unsettled.length === 1 ? 'is' : 'are'} ` +
                   'still waiting to be published or undone. Publish or undo them, then stage the next batch.',
               ),
             })
@@ -943,6 +972,7 @@ export function SchemeRunProvider({
               perspective,
               state: {
                 status: 'staging',
+                waiting,
                 ...finished,
                 settings,
                 thresholds,
@@ -1009,6 +1039,7 @@ export function SchemeRunProvider({
             perspective,
             state: {
               status: 'staging',
+              waiting,
               ...finished,
               settings,
               thresholds,
