@@ -9,6 +9,9 @@
  *   would keep the concept it names from being deleted.
  *   It also holds the concepts AutoTag left in each field (#299, D91), as ids
  *   in JSON text, so undo can tell AutoTag's tags from an editor's.
+ * - **A draft discarded in Studio** goes with AutoTag's tags on it, so they're
+ *   staged again (D92). The published document's revision at staging tells a
+ *   draft discarded, which leaves it, from one published, which moves it.
  * - **Each batch's record replaces the last one's** (#299, D91).
  * - **"Nobody has edited it since"** means the draft's revision is still the
  *   one AutoTag's edit left.
@@ -24,7 +27,7 @@
 import {DocumentId, getDraftId} from '@sanity/id-utils'
 
 import {hashText} from './fingerprint'
-import {taggedConcepts, type SeedDocument, type StagingAction} from './stage'
+import {taggedConcepts, type DocumentChange, type SeedDocument, type StagingAction} from './stage'
 
 /** One document as the drafts writer reports it (`useStageToDrafts`). */
 export type DraftedEdit = {
@@ -34,6 +37,8 @@ export type DraftedEdit = {
   hadDraft: boolean
   /** The draft's revision after AutoTag's edit: the request's transaction; `null` if unknown. */
   rev: string | null
+  /** The published document's revision at staging, `null` with none (#299, D92). */
+  publishedRev?: string | null
   /** Each field AutoTag changed, as it was before: `null` for a field that was empty. */
   before: Record<string, unknown>
   /** The concepts AutoTag left in each field it changed, in order (#299, D91). */
@@ -49,6 +54,8 @@ export type DraftedDocument = {
   document: string
   hadDraft: boolean
   rev: string | null
+  /** The published document's revision at staging. Absent in records from before it (D92). */
+  publishedRev?: string | null
   /** Each changed field's value before AutoTag, as JSON text. */
   before: FieldText[]
   /** The concepts AutoTag left in each, as JSON text. Absent in records from before it (#299). */
@@ -59,9 +66,15 @@ export type DraftedDocument = {
  * A drafts staging as the scheme record keeps it, and when it was last added
  * to. `eligible`, the documents eligible when the batch was staged (#299,
  * D88): once drafted, those documents read as tagged, so it can't be worked
- * out again. Absent in records from before it.
+ * out again. Absent in records from before it. `discarding` while AutoTag's own
+ * Discard takes the drafts away, so no other Studio puts them back (D92).
  */
-export type DraftedRecord = {at: string; documents: DraftedDocument[]; eligible?: number}
+export type DraftedRecord = {
+  at: string
+  documents: DraftedDocument[]
+  eligible?: number
+  discarding?: true
+}
 
 /** #### Drafted Entries: the writer's report, in the record's form. */
 export function draftedEntries(edits: readonly DraftedEdit[]): DraftedDocument[] {
@@ -70,6 +83,7 @@ export function draftedEntries(edits: readonly DraftedEdit[]): DraftedDocument[]
     document: edit.document,
     hadDraft: edit.hadDraft,
     rev: edit.rev,
+    ...(edit.publishedRev === undefined ? {} : {publishedRev: edit.publishedRev}),
     before: fieldTexts(edit.before),
     ...(edit.after ? {after: fieldTexts(edit.after)} : {}),
   }))
@@ -189,6 +203,44 @@ export function undoSteps(
       actions: [{actionType: 'sanity.action.document.discard', draftId}],
     }
   })
+}
+
+/**
+ * #### Discarded Since
+ * The recorded documents with no draft now (#299, D92). `restage`: their draft
+ * was discarded in Studio, the published document unmoved since staging, with
+ * what AutoTag changed, to stage again. `gone`: published since, deleted, or
+ * recorded without enough to tell.
+ *
+ * @param versions - the documents' draft and published versions, by id
+ */
+export function discardedSince(
+  entries: readonly DraftedDocument[],
+  versions: ReadonlyMap<string, SeedDocument>,
+): {restage: DocumentChange[]; gone: string[]} {
+  const restage: DocumentChange[] = []
+  const gone: string[] = []
+  for (const {document, publishedRev, before, after} of entries) {
+    if (versions.has(getDraftId(DocumentId(document)))) continue
+    const published = versions.get(document)
+    const written = new Map(
+      after?.map(({field, value}) => [field, JSON.parse(value) as string[]] as const),
+    )
+    const fields =
+      published && published._rev === publishedRev
+        ? before.flatMap(({field, value}) => {
+            const now = written.get(field)
+            if (!now) return []
+            const was = taggedConcepts(JSON.parse(value))
+            const add = now.filter((concept) => !was.includes(concept))
+            const remove = was.filter((concept) => !now.includes(concept))
+            return add.length + remove.length > 0 ? [{field, add, remove}] : []
+          })
+        : []
+    if (fields.length > 0) restage.push({document, fields})
+    else gone.push(document)
+  }
+  return {restage, gone}
 }
 
 /**

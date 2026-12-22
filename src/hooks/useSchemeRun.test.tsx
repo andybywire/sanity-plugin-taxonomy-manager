@@ -289,8 +289,9 @@ describe('useSchemeRun', () => {
     expect(await at(null)).toBeNull()
   })
 
-  // #267, D12, D46: the panel opens on the settings last staged under; their thresholds are held.
-  it('reads the settings last staged under, and holds their thresholds at their level', async () => {
+  // #267, D12, D46: the panel opens on the settings last staged under; D92: their thresholds
+  // aren't held, but follow the matches.
+  it('reads the settings last staged under, and stages at the level’s fresh thresholds', async () => {
     const held = current()
     const [scheme] = held.schemes ?? []
     const matching = {
@@ -307,12 +308,12 @@ describe('useSchemeRun', () => {
       settings: matching.settings,
       thresholds: matching.thresholds,
     })
-    // Strict fresh would give 0.75; held, it stays at 0.7, and staging takes it.
+    // Staged at 0.7 before, Strict now gives 0.75.
     await act(() =>
       result.current.apply({settings: matching.settings, release: {title: 'AutoTag'}}),
     )
     expect(result.current.state).toMatchObject({
-      applied: {thresholds: {strong: 0.7, good: 0.6}},
+      applied: {thresholds: {strong: 0.75, good: 0.75 * 0.85}},
     })
   })
 
@@ -1265,7 +1266,7 @@ describe('applying a run (D7, D27, D30)', () => {
       }
       const {p} = await finishedRun(port)
       await act(() => p.read().publish())
-      const failed = recorded.filter((r) => r.document === 'created')
+      const failed = recorded.filter((r) => r.document !== 'gone')
       expect(fake.recordWrites.at(-1)).toEqual(
         draftedWrite('scheme', failed, expect.any(String) as string, 9),
       )
@@ -1311,14 +1312,15 @@ describe('applying a run (D7, D27, D30)', () => {
       expect(await screen.findByText('Drafts undone')).toBeInTheDocument()
     })
 
-    it('publishes only the drafts AutoTag made that nobody has edited, and ends the batch', async () => {
+    it('publishes only the drafts AutoTag made that nobody has edited, keeping the rest to clear', async () => {
       const fake = createFakeDataPort(withRecord())
       const {p} = await finishedRun(fake)
       await act(() => p.read().publish())
 
       expect(sentFor(fake)).toEqual([['created', ['sanity.action.document.publish']]])
+      const kept = recorded.filter((r) => r.document === 'existed' || r.document === 'edited')
       expect(fake.recordWrites.at(-1)).toEqual(
-        draftedWrite('scheme', [], expect.any(String) as string),
+        draftedWrite('scheme', kept, expect.any(String) as string),
       )
       expect(await screen.findByText('Drafts published')).toBeInTheDocument()
       expect(
@@ -1326,6 +1328,94 @@ describe('applying a run (D7, D27, D30)', () => {
           '1 document published. 2 documents with unpublished changes outside of AutoTag remain in the draft state.',
         ),
       ).toBeInTheDocument()
+    })
+
+    it('clears the batch, leaving its drafts as they are', async () => {
+      const fake = createFakeDataPort(withRecord())
+      const {p} = await finishedRun(fake)
+      await act(() => p.read().clearDrafts())
+      expect(fake.draftActionsSent).toEqual([])
+      expect(fake.recordWrites.at(-1)).toEqual(
+        draftedWrite('scheme', [], expect.any(String) as string),
+      )
+    })
+
+    // #299, D92: Studio's "Discard changes" took AutoTag's tags with the draft.
+    describe('putting back a draft discarded in Studio', () => {
+      const [entry] = draftedEntries([
+        {
+          document: 'gone',
+          hadDraft: true,
+          rev: 't0',
+          publishedRev: 'p1',
+          before: {topics: null},
+          after: {topics: ['a']},
+        },
+      ])
+      const discarded = (over: {_rev?: string; discarding?: true} = {}) =>
+        createFakeDataPort(
+          withRecord({
+            records: {
+              ...current(),
+              schemes: [
+                {
+                  ...emptySchemeRecord('scheme'),
+                  drafted: {
+                    at: 't',
+                    documents: [entry],
+                    eligible: 3,
+                    ...(over.discarding ? {discarding: true} : {}),
+                  },
+                },
+              ],
+            },
+            taggedVersions: [{_id: 'gone', _rev: over._rev ?? 'p1', _type: 'article'}],
+          }),
+        )
+
+      it('stages its tags again, from the published document, as AutoTag’s own draft', async () => {
+        const fake = discarded()
+        const {p} = await finishedRun(fake)
+        await act(() => p.read().restoreDrafts(specs))
+        expect(fake.draftStagings.map((s) => s.changes)).toEqual([
+          [{document: 'gone', fields: [{field: 'topics', add: ['a'], remove: []}]}],
+        ])
+        const set = fake.recordWrites.at(-1)?.flatMap((m) => ('patch' in m ? [m.patch.set] : []))[0]
+        expect(set?.drafted).toMatchObject({
+          eligible: 3,
+          documents: [{document: 'gone', hadDraft: false, rev: 't-gone'}],
+        })
+      })
+
+      it('only drops one that was published', async () => {
+        const fake = discarded({_rev: 'p2'})
+        const {p} = await finishedRun(fake)
+        await act(() => p.read().restoreDrafts(specs))
+        expect(fake.draftStagings).toEqual([])
+        expect(fake.recordWrites.at(-1)).toEqual(
+          draftedWrite('scheme', [], expect.any(String) as string),
+        )
+      })
+
+      // Another Studio's Discard takes the drafts away before it ends the record.
+      it('writes nothing while AutoTag itself is discarding them', async () => {
+        const fake = discarded({discarding: true})
+        const {p} = await finishedRun(fake)
+        const writes = fake.recordWrites.length
+        await act(() => p.read().restoreDrafts(specs))
+        expect(fake.draftStagings).toEqual([])
+        expect(fake.recordWrites).toHaveLength(writes)
+      })
+
+      it('says a Discard is under way before it takes any draft', async () => {
+        const fake = createFakeDataPort(withRecord())
+        const {p} = await finishedRun(fake)
+        await act(() => p.read().undo())
+        const [flagged] = fake.recordWrites
+          .at(-2)!
+          .flatMap((m) => ('patch' in m ? [m.patch.set?.drafted] : []))
+        expect(flagged).toMatchObject({discarding: true})
+      })
     })
 
     // #299, D91: Discard takes AutoTag's tags out of a draft edited since, and keeps its edits.

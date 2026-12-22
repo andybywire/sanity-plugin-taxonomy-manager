@@ -2,11 +2,12 @@ import {ChevronDownIcon} from '@sanity/icons/ChevronDown'
 import {ChevronUpIcon} from '@sanity/icons/ChevronUp'
 import {ResetIcon} from '@sanity/icons/Reset'
 import {Badge, Box, Button, Card, Dialog, Flex, Heading, Stack, Text} from '@sanity/ui'
-import {useId, useState, type CSSProperties, type ReactNode} from 'react'
+import {useId, useState, type CSSProperties} from 'react'
 import {useSchema} from 'sanity'
 
 import {isActiveConcept} from '../../core/activeConcept'
 import {
+  onlyEditsLeft,
   taggedDraftsLine,
   unpublishedEditsNote,
   type TaggedDrafts as Drafts,
@@ -184,18 +185,11 @@ function ItemsToggle({
  * Studio publishes; Discard a critical bleed button, confirmed first.
  *
  * Where Publish leaves drafts with unpublished edits, a message above says so,
- * which is why Publish isn't confirmed (Andy, D91). With nothing left for it to
- * publish, the stage button takes its place.
+ * which is why Publish isn't confirmed (Andy, D91). Once only those are left,
+ * "Clear draft documents" takes its place: it ends the batch and leaves the
+ * drafts as they are, to publish from Studio's document list (Andy, D92).
  */
-export function DraftActions({
-  panel,
-  drafts,
-  stageButton,
-}: {
-  panel: Panel
-  drafts: Drafts
-  stageButton: ReactNode
-}) {
+export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
   const [asking, setAsking] = useState(false)
   const [settling, setSettling] = useState(false)
   const settle = async (send: () => Promise<unknown>) => {
@@ -207,7 +201,7 @@ export function DraftActions({
       setSettling(false)
     }
   }
-  const note = unpublishedEditsNote(drafts.edited.length)
+  const note = unpublishedEditsNote(drafts)
 
   return (
     <Stack gap={4}>
@@ -223,16 +217,22 @@ export function DraftActions({
           disabled={settling}
           onClick={() => setAsking(true)}
         />
-        {drafts.publishable > 0 ? (
+        {onlyEditsLeft(drafts) ? (
+          <Button
+            fontSize={2}
+            padding={3}
+            text="Clear draft documents"
+            disabled={settling}
+            onClick={() => void settle(panel.clearDrafts)}
+          />
+        ) : (
           <Button
             fontSize={2}
             padding={3}
             text={`Publish ${documents(drafts.publishable)}`}
-            disabled={settling}
+            disabled={settling || drafts.publishable === 0}
             onClick={() => void settle(panel.publishDrafts)}
           />
-        ) : (
-          stageButton
         )}
       </Flex>
       {asking ? (

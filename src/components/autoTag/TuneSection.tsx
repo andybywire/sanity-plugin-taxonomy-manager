@@ -8,7 +8,6 @@ import type {Matches} from '../../core/autoTag/selection'
 import {MAX_TAG_COUNT, PRECISIONS, type Precision} from '../../core/autoTag/settings'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
-import {AutoTagMessage} from './AutoTagMessage'
 import {HelpTip} from './HelpTip'
 import {TagsPerDocumentChart} from './TagsPerDocumentChart'
 
@@ -51,18 +50,17 @@ export const TUNE_HELP = {
  *   chosen (D46).
  * - **The Tag overview:** the matches option, new and existing tags and
  *   documents, and tags per document (`TagsPerDocumentChart`).
- * - **"This level would now give different thresholds"** (D51), with
- *   "Apply {level} again", which takes the level's fresh thresholds.
+ * - **Thresholds follow the matches:** refreshing them settles the level's
+ *   thresholds, with nothing to apply again (Andy, D92).
  * - **Reset to default** restores D46's defaults.
  *
  * Shown once there's an outcome to tune from: a finished run's, or what's
  * stored while a refresh waits.
  */
 export function TuneSection({panel}: {panel: Panel}) {
-  const {tune, settings, setSettings, resetSettings, applyFresh} = panel
+  const {tune, settings, setSettings, resetSettings} = panel
   if (!tune) return null
   const {overview} = tune.overview
-  const {drift} = tune
   const minOff = settings.matches !== 'every-field'
 
   return (
@@ -99,25 +97,6 @@ export function TuneSection({panel}: {panel: Panel}) {
                 />
               ))}
             </Flex>
-            {drift ? (
-              <AutoTagMessage kind="info" title="This level would now give different thresholds">
-                <Stack gap={3}>
-                  <Text size={1} muted>
-                    {`Applying ${PRECISION_LABELS[settings.precision]} again would change ${plural(drift.tags, 'tag', 'tags')} on ${plural(drift.documents, 'document', 'documents')}.`}
-                  </Text>
-                  <Box>
-                    <Button
-                      mode="ghost"
-                      tone="primary"
-                      text={`Apply ${PRECISION_LABELS[settings.precision]} again`}
-                      fontSize={1}
-                      padding={2}
-                      onClick={applyFresh}
-                    />
-                  </Box>
-                </Stack>
-              </AutoTagMessage>
-            ) : null}
           </Stack>
 
           <Flex gap={5} wrap="wrap">
@@ -232,8 +211,6 @@ export function TuneSection({panel}: {panel: Panel}) {
     </Card>
   )
 }
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 /**
  * A control's heading, 13px bold, with its info icon and tooltip: a help tip,

@@ -7,6 +7,7 @@ import {
   type SchemeRunChoices,
   type SchemeRunState,
 } from '../components/SchemeRunProvider'
+import type {RunFieldSpec} from '../core/autoTag/runQueries'
 import type {TaxonomyPerspective} from '../core/ports'
 
 export type {
@@ -83,6 +84,8 @@ export function useSchemeRun({
     clear: clearRun,
     undoDrafts,
     publishDrafts,
+    clearDrafts: clearDraftsOf,
+    restoreDrafts: restoreDraftsOf,
     failures,
     settings,
   } = holder
@@ -103,6 +106,11 @@ export function useSchemeRun({
   const clear = useCallback(() => clearRun(scheme), [clearRun, scheme])
   const undo = useCallback(() => undoDrafts(scheme), [undoDrafts, scheme])
   const publish = useCallback(() => publishDrafts(scheme), [publishDrafts, scheme])
+  const clearDrafts = useCallback(() => clearDraftsOf(scheme), [clearDraftsOf, scheme])
+  const restoreDrafts = useCallback(
+    (specs: readonly RunFieldSpec[]) => restoreDraftsOf(scheme, specs),
+    [restoreDraftsOf, scheme],
+  )
 
   return {
     state: held?.state ?? IDLE,
@@ -123,5 +131,7 @@ export function useSchemeRun({
     clear,
     undo,
     publish,
+    clearDrafts,
+    restoreDrafts,
   }
 }

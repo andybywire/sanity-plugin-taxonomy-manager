@@ -907,6 +907,7 @@ function useStageToDrafts(): (params: StageToDraftsParams) => Promise<StageToDra
                 document: change.document,
                 hadDraft: seed.hasDraft,
                 rev,
+                publishedRev: found.get(change.document)?._rev ?? null,
                 before: Object.fromEntries(
                   writable.fields.map((f) => [f.field, seed.seed[f.field] ?? null]),
                 ),

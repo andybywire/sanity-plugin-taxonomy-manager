@@ -248,8 +248,8 @@ export function modelShift(pairs: readonly {fresh: number; held: number}[]): Mod
  *   in scope.
  *
  * D37's drift, strong matches running off a target share, is gone with the
- * targets (#268): "this level would now give different thresholds" takes its
- * place (`levelDrift` in `./settings`, D51).
+ * targets (#268): each level's thresholds follow the matches (`thresholdsFor`
+ * in `./settings`, D92).
  */
 export type RecalibrationAdvice =
   ({reason: 'model'} & ModelShift & {at: string}) | {reason: 'thin'; documents: number}

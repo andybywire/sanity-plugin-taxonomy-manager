@@ -13,6 +13,7 @@ import {
 } from '../../core/autoTag/batch'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
+import {AutoTagMessage} from './AutoTagMessage'
 import {HelpTip} from './HelpTip'
 import {ReleaseActions} from './ReleaseActions'
 import {DraftActions, TaggedDrafts} from './TaggedDrafts'
@@ -75,11 +76,11 @@ function Help({label, text}: {label: string; text: string}) {
  *   documents to a release" where releases are supported, in the default tone,
  *   as Studio publishes (D76).
  * - **It's off** with nothing to stage, while another scheme spends, while
- *   where staging goes is read, and while a refresh waits, which it says.
+ *   where staging goes is read, and while a refresh waits, which a message
+ *   above it says (D92).
  *   While staging writes, its progress shows beside it.
  * - **While AutoTag's drafts wait,** Filter and sort is off, and Tagged drafts,
- *   with Discard and Publish, takes the button's place (#299, D88). Once every
- *   draft left has unpublished edits, the button takes Publish's (D91).
+ *   with Discard and Publish, or Clear, takes the button's place (#299, D88, D92).
  * - **While its release is staged,** Clear and Open release take the button's
  *   place (#300, D90).
  */
@@ -96,25 +97,7 @@ export function StageControls({panel}: {panel: Panel}) {
   const waiting = panel.stagingWaits
   const note = progress
     ? `${target === 'drafts' ? 'Writing' : 'Staging'} ${progress.done} of ${progress.total}…`
-    : waitingForRefresh
-      ? REFRESH_FIRST
-      : null
-  const stageButton = (
-    <Flex align="center" justify="flex-end" gap={4} wrap="wrap">
-      {note ? (
-        <Text size={1} muted>
-          {note}
-        </Text>
-      ) : null}
-      <Button
-        fontSize={2}
-        padding={3}
-        text={stageLabel(count, target)}
-        disabled={!ready}
-        onClick={stage}
-      />
-    </Flex>
-  )
+    : null
 
   return (
     // 52px above the button, as Figma draws it (Andy, D87).
@@ -194,12 +177,30 @@ export function StageControls({panel}: {panel: Panel}) {
       {drafts ? (
         <>
           <TaggedDrafts panel={panel} drafts={drafts} />
-          <DraftActions panel={panel} drafts={drafts} stageButton={stageButton} />
+          <DraftActions panel={panel} drafts={drafts} />
         </>
       ) : release ? (
         <ReleaseActions panel={panel} release={release} />
       ) : (
-        stageButton
+        <Stack gap={4}>
+          {waitingForRefresh && !progress ? (
+            <AutoTagMessage kind="info">{REFRESH_FIRST}</AutoTagMessage>
+          ) : null}
+          <Flex align="center" justify="flex-end" gap={4} wrap="wrap">
+            {note ? (
+              <Text size={1} muted>
+                {note}
+              </Text>
+            ) : null}
+            <Button
+              fontSize={2}
+              padding={3}
+              text={stageLabel(count, target)}
+              disabled={!ready}
+              onClick={stage}
+            />
+          </Flex>
+        </Stack>
       )}
     </Stack>
   )

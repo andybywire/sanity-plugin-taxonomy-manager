@@ -14,8 +14,6 @@ import type {RunOutcome} from '../core/autoTag/run'
 import type {AutoTagRules} from '../core/autoTag/selection'
 import {
   DEFAULT_SELECTION_SETTINGS,
-  freshThresholds,
-  levelDrift,
   panelSettings,
   selectWithSettings,
   thresholdsFor,
@@ -97,8 +95,8 @@ function tunableOf(state: SchemeRunState): Tunable | null {
  *   this is the scheme's first run (no calibration held), and whether the user
  *   has dismissed it.
  * - **Tuning** (#288): the settings, opening on those last staged under or
- *   D46's defaults, and what they select: one selection, its overview, and
- *   whether the held level would now give different thresholds (D51). From a
+ *   D46's defaults, and what they select: one selection and its overview, at
+ *   the thresholds the matches give the level (D92). From a
  *   finished run, or what's stored while a refresh waits; while a plan is
  *   being made or a run searches, the last one, so the counts don't blank.
  *
@@ -229,8 +227,6 @@ export function useAutoTagPanel({
   }, [pendingNow, preparing])
   const pending = pendingNow ?? (preparing ? lastPending : null)
   const [chosen, setChosen] = useState<SelectionSettings | null>(null)
-  // "Apply {level} again" (D51): the level's fresh thresholds, until the level changes.
-  const [fresh, setFresh] = useState(false)
   const held = tunable?.outcome.held?.settings ?? null
   const settings = useMemo(
     () => panelSettings(chosen ?? held ?? DEFAULT_SELECTION_SETTINGS),
@@ -239,9 +235,7 @@ export function useAutoTagPanel({
   const tune = useMemo(() => {
     if (!tunable) return null
     const {outcome, rules} = tunable
-    const thresholds = fresh
-      ? freshThresholds(outcome, settings.precision)
-      : thresholdsFor(outcome, settings.precision)
+    const thresholds = thresholdsFor(outcome, settings.precision)
     const selection = selectWithSettings(outcome, rules, thresholds, settings)
     return {
       outcome,
@@ -249,21 +243,17 @@ export function useAutoTagPanel({
       thresholds,
       selection,
       overview: overviewOf(outcome, selection, thresholds, settings.max),
-      drift: fresh ? null : levelDrift(outcome, rules, settings),
     }
-  }, [tunable, fresh, settings])
+  }, [tunable, settings])
   const setSettings = useCallback(
     (change: Partial<SelectionSettings>) => {
-      if (change.precision !== undefined && change.precision !== settings.precision) setFresh(false)
       setChosen(panelSettings({...settings, ...change}))
     },
     [settings],
   )
   const resetSettings = useCallback(() => {
-    setFresh(false)
     setChosen({...DEFAULT_SELECTION_SETTINGS})
   }, [])
-  const applyFresh = useCallback(() => setFresh(true), [])
 
   // Staging (#298, D85): Filter and sort's choices, and the plan the button counts from.
   const [batch, setBatchOptions] = useState<BatchOptions>({...DEFAULT_BATCH})
@@ -291,21 +281,37 @@ export function useAutoTagPanel({
       return null
     }
   }, [tune, settings, fieldRefs, batch])
-  const {state, busy, apply, publish, undo, clear} = run
+  const {state, busy, apply, publish, undo, clear, clearDrafts: endBatch, restoreDrafts} = run
   const {refresh} = status
-  // Publish or Discard the tagged drafts (#299, D88): then read them again, and plan again.
+  // Publish, Discard or Clear the tagged drafts (#299, D88, D92): then read them again, and plan again.
   const settleDrafts = useCallback(
-    async (mode: 'publish' | 'discard') => {
-      const settled = await (mode === 'publish' ? publish() : undo())
+    async (send: () => Promise<unknown>) => {
+      const settled = await send()
       refresh()
       setSettles((n) => n + 1)
       return settled
     },
-    [publish, undo, refresh],
+    [refresh],
   )
-  const publishDrafts = useCallback(() => settleDrafts('publish'), [settleDrafts])
-  const discardDrafts = useCallback(() => settleDrafts('discard'), [settleDrafts])
+  const publishDrafts = useCallback(() => settleDrafts(publish), [settleDrafts, publish])
+  const discardDrafts = useCallback(() => settleDrafts(undo), [settleDrafts, undo])
+  const clearDrafts = useCallback(() => settleDrafts(endBatch), [settleDrafts, endBatch])
   const taggedDrafts = current?.taggedDrafts ?? null
+  // A draft gone is looked into once (#299, D92): discarded in Studio, AutoTag's tags are staged
+  // again; published, it leaves the record. Asked again only once the drafts gone change, so a
+  // failure isn't retried over and over; or when the holder was busy and answered nothing.
+  const goneKey = JSON.stringify(taggedDrafts?.gone ?? [])
+  const lookedInto = useRef('[]')
+  useEffect(() => {
+    if (goneKey === lookedInto.current) return
+    lookedInto.current = goneKey
+    if (goneKey === '[]' || specs.length === 0) return
+    void restoreDrafts(specs).then((changed) => {
+      if (changed === null) lookedInto.current = '[]'
+      else if (changed) refresh()
+    })
+    // `current` stands for each reading of the status, which a busy holder waits for.
+  }, [goneKey, current, specs, restoreDrafts, refresh])
   // The release AutoTag staged into, while it's open (D36, #300): Clear empties it, then the
   // status reads again (the holder counts each clear) and the panel plans again.
   const stagedRelease = current?.staged ?? null
@@ -313,9 +319,8 @@ export function useAutoTagPanel({
     await clear()
     setSettles((n) => n + 1)
   }, [clear])
-  // Drafts Publish can publish, or a release staged: either holds the next batch back (D76, D90).
-  // Drafts with unpublished edits alone don't (#299, D91).
-  const stagingWaits = (taggedDrafts?.publishable ?? 0) > 0 || stagedRelease !== null
+  // Drafts waiting, or a release staged: either holds the next batch back (D76, D90).
+  const stagingWaits = taggedDrafts !== null || stagedRelease !== null
   const waitingForRefresh = state.status === 'ready' || state.status === 'refused'
   const count = plan?.batch.length ?? 0
   const stage = useCallback(() => {
@@ -345,9 +350,6 @@ export function useAutoTagPanel({
     resetSettings,
     /** What the settings select, or `null` with no outcome to tune from (#288). */
     tune,
-    /** Whether the level's fresh thresholds were chosen over the held ones (D51). */
-    freshThresholds: fresh,
-    applyFresh,
     /**
      * The plan waiting to search, ready or refused, or the last one while the
      * next is made (#288), so its cost card holds its place.
@@ -399,6 +401,8 @@ export function useAutoTagPanel({
     taggedDrafts,
     publishDrafts,
     discardDrafts,
+    /** End the batch, leaving its drafts to be published from Studio's document list (D92). */
+    clearDrafts,
     /** The release AutoTag staged into, while it's open (#300, D90), or `null`. */
     stagedRelease,
     clearStaged,

@@ -102,7 +102,7 @@ const input = (over: Partial<Parameters<typeof autoTagStatus>[0]> = {}) =>
 
 describe('autoTagStatus', () => {
   // #299, D88: what 3. Tag's Tagged drafts lists, from the record and the drafts as they stand.
-  it('carries the drafts still there from the batch, none without their revisions', () => {
+  it('carries the batch’s drafts, and which are gone', () => {
     const drafted = {
       at: 't',
       documents: [{_key: 'd1', document: 'd1', hadDraft: false, rev: 'r1', before: []}],
@@ -112,10 +112,12 @@ describe('autoTagStatus', () => {
     expect(input({schemeRecord, draftRevisions: new Map([['d1', 'r1']])}).taggedDrafts).toEqual({
       documents: ['d1'],
       edited: [],
+      gone: [],
       publishable: 1,
       eligible: 12,
     })
-    expect(input({schemeRecord}).taggedDrafts).toBeNull()
+    expect(input({schemeRecord}).taggedDrafts).toMatchObject({gone: ['d1'], publishable: 0})
+    expect(input({}).taggedDrafts).toBeNull()
   })
 
   // #297: the Staging Preview names each segment's concepts on hover.

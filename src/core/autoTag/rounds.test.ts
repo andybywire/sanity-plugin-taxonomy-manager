@@ -109,14 +109,21 @@ describe('taggedDrafts', () => {
     expect(taggedDrafts(record, revisions)).toEqual({
       documents: ['d1', 'd2', 'd3'],
       edited: ['d2', 'd3'],
+      gone: [],
       publishable: 1,
       eligible: 78,
     })
   })
 
-  it('drops a draft published or discarded, and has nothing to list once all are, or with no record', () => {
-    expect(taggedDrafts(record, new Map([['d3', 'x']]))?.documents).toEqual(['d3'])
-    expect(taggedDrafts(record, new Map())).toBeNull()
+  // #299, D92: a draft gone is checked, then written again or dropped from the record.
+  it('keeps a draft that’s gone listed until it’s checked, and lists nothing with no record', () => {
+    expect(taggedDrafts(record, new Map([['d1', 'r1']]))).toMatchObject({
+      documents: ['d1', 'd2', 'd3'],
+      edited: [],
+      gone: ['d2', 'd3'],
+      publishable: 1,
+    })
+    expect(taggedDrafts({...record, documents: []}, revisions)).toBeNull()
     expect(taggedDrafts(null, revisions)).toBeNull()
   })
 
@@ -129,36 +136,52 @@ describe('taggedDrafts', () => {
 describe('taggedDraftsLine', () => {
   it('says how many of the eligible documents were drafted', () => {
     expect(
-      taggedDraftsLine({documents: ['d1', 'd2'], edited: [], publishable: 2, eligible: 78}),
+      taggedDraftsLine({
+        documents: ['d1', 'd2'],
+        edited: [],
+        gone: [],
+        publishable: 2,
+        eligible: 78,
+      }),
     ).toBe('2 of 78 eligible documents')
-    expect(taggedDraftsLine({documents: ['d1'], edited: [], publishable: 1, eligible: 1})).toBe(
-      '1 of 1 eligible document',
-    )
+    expect(
+      taggedDraftsLine({documents: ['d1'], edited: [], gone: [], publishable: 1, eligible: 1}),
+    ).toBe('1 of 1 eligible document')
   })
 
   it('counts the drafts alone where the eligible count was never recorded', () => {
     expect(
-      taggedDraftsLine({documents: ['d1', 'd2'], edited: [], publishable: 2, eligible: null}),
+      taggedDraftsLine({
+        documents: ['d1', 'd2'],
+        edited: [],
+        gone: [],
+        publishable: 2,
+        eligible: null,
+      }),
     ).toBe('2 drafts')
-    expect(taggedDraftsLine({documents: ['d1'], edited: [], publishable: 1, eligible: null})).toBe(
-      '1 draft',
-    )
+    expect(
+      taggedDraftsLine({documents: ['d1'], edited: [], gone: [], publishable: 1, eligible: null}),
+    ).toBe('1 draft')
   })
 })
 
-// #299, D91: Andy's wording, for drafts Publish leaves.
+// #299, D92: Andy's wording, for drafts Publish leaves.
 describe('unpublishedEditsNote', () => {
-  it('says which drafts Publish leaves, and how to publish them', () => {
-    expect(unpublishedEditsNote(2)).toBe(
-      'AutoTag updated 2 documents with unpublished edits. These documents will not be published as part of this batch. Select them above to publish now, or publish them later from the standard Studio document list.',
+  const drafts = {documents: ['a', 'b'], gone: [], publishable: 0, eligible: 9}
+  it('says Publish leaves them, while it has others to publish', () => {
+    expect(unpublishedEditsNote({...drafts, edited: ['a'], publishable: 1})).toBe(
+      'Documents with unpublished edits made outside of AutoTag will not be published as part of this batch. You can publish them individually here, or clear them in the next step and publish them later from the standard Studio document list.',
     )
-    expect(unpublishedEditsNote(1)).toBe(
-      'AutoTag updated 1 document with unpublished edits. This document will not be published as part of this batch. Select it above to publish now, or publish it later from the standard Studio document list.',
+  })
+
+  it('says how to go on once only they are left', () => {
+    expect(unpublishedEditsNote({...drafts, edited: ['a', 'b']})).toBe(
+      'Publish or clear drafts with unpublished edits to continue applying tags.',
     )
   })
 
   it('says nothing when there are none', () => {
-    expect(unpublishedEditsNote(0)).toBeNull()
+    expect(unpublishedEditsNote({...drafts, edited: [], publishable: 2})).toBeNull()
   })
 })
 

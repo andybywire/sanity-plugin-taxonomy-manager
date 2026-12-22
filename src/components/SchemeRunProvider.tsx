@@ -15,6 +15,7 @@ import {mergeRules, type AutoTagConfig} from '../core/autoTag/config'
 import {driveRun, type DriveProgress} from '../core/autoTag/drive'
 import {sameEmbeddingsSettings, type EmbeddingsSettings} from '../core/autoTag/readiness'
 import {
+  discardedSince,
   draftedEntries,
   editedSince,
   publishSteps,
@@ -140,7 +141,7 @@ export type AppliedResult = {
  * ones whose draft was gone.
  */
 export type DraftsSettled = {
-  mode: 'undo' | 'publish'
+  mode: 'undo' | 'publish' | 'clear'
   done: string[]
   failed: {document: string; error: unknown}[]
   left: string[]
@@ -265,10 +266,18 @@ export type SchemeRunHolder = {
   /**
    * Publish the drafts AutoTag created that nobody has edited since (#272).
    * Drafts that existed before, or were edited since, are left to their
-   * editors, and the batch ends: the record keeps only documents whose request
-   * failed (#299, D91).
+   * editors, and stay in the record until they're published or cleared (D92).
    */
   publishDrafts: (scheme: string) => Promise<DraftsSettled | null>
+  /** End the batch (#299, D92): the record goes, and its drafts stay as they are. */
+  clearDrafts: (scheme: string) => Promise<DraftsSettled | null>
+  /**
+   * Look into recorded drafts that are gone (#299, D92). One discarded in Studio
+   * took AutoTag's tags with it, so they're staged again from the published
+   * document; one published drops out of the record. Whether the record
+   * changed, or `null` while something is spending.
+   */
+  restoreDrafts: (scheme: string, specs: readonly RunFieldSpec[]) => Promise<boolean | null>
   /** How many times each scheme's staged release has been cleared: the status reads again on each. */
   cleared: ReadonlyMap<string, number>
   /**
@@ -1063,7 +1072,7 @@ export function SchemeRunProvider({
   )
   // Undo or publish what staging to drafts recorded (#272): one scheme spends at a time.
   const settleDrafts = useCallback(
-    async (scheme: string, mode: 'undo' | 'publish'): Promise<DraftsSettled | null> => {
+    async (scheme: string, mode: DraftsSettled['mode']): Promise<DraftsSettled | null> => {
       if (spending.current) return null
       spending.current = {scheme, controller: null}
       const say = (status: 'success' | 'warning' | 'error', title: string, description: string) => {
@@ -1078,24 +1087,51 @@ export function SchemeRunProvider({
           mode === 'undo'
             ? undoSteps(entries, revisions, await readVersions(editedSince(entries, revisions)))
             : publishSteps(entries, revisions)
-        const sent = await sendDraftActions(
-          steps.flatMap((s) => (s.actions ? [{document: s.document, actions: s.actions}] : [])),
-        )
+        // Said first, so a panel open in another Studio doesn't put these drafts back (D92).
+        if (mode === 'undo' && entries.length > 0) {
+          await writeRecords(
+            draftedWrite(
+              scheme,
+              entries,
+              record?.drafted?.at ?? new Date().toISOString(),
+              record?.drafted?.eligible,
+              true,
+            ),
+          )
+        }
+        const sent =
+          mode === 'clear'
+            ? {done: [], failed: []}
+            : await sendDraftActions(
+                steps.flatMap((s) =>
+                  s.actions ? [{document: s.document, actions: s.actions}] : [],
+                ),
+              )
         const failed = new Set(sent.failed.map((f) => f.document))
         const left = steps
           .filter((s) => s.outcome === 'edited' || s.outcome === 'had-draft')
           .map((s) => s.document)
         const gone = steps.filter((s) => s.outcome === 'gone').map((s) => s.document)
-        // Either ends the batch, but for requests that failed (#299, D91).
+        // Undo and Clear end the batch, but for requests that failed. Publish keeps the drafts it
+        // left too, to publish by hand or clear (#299, D92).
+        const keep = new Set(mode === 'publish' ? [...failed, ...left] : failed)
         await writeRecords(
           draftedWrite(
             scheme,
-            entries.filter((e) => failed.has(e.document)),
+            entries.filter((e) => keep.has(e.document)),
             new Date().toISOString(),
             record?.drafted?.eligible,
           ),
         )
         const settled: DraftsSettled = {mode, done: sent.done, failed: sent.failed, left, gone}
+        if (mode === 'clear') {
+          say(
+            'success',
+            'Tagged drafts cleared',
+            `${documents(left.length)} with unpublished changes ${left.length === 1 ? 'remains' : 'remain'} in the draft state.`,
+          )
+          return settled
+        }
         const parts = [`${documents(settled.done.length)} undone`]
         if (settled.failed.length > 0) parts.push(`${settled.failed.length} failed`)
         if (left.length > 0) parts.push(`${left.length} left to their editors`)
@@ -1115,7 +1151,11 @@ export function SchemeRunProvider({
         const message = error instanceof Error ? ` ${error.message}` : ''
         say(
           'error',
-          mode === 'undo' ? 'Couldn’t undo the drafts' : 'Couldn’t publish the drafts',
+          {
+            undo: 'Couldn’t undo the drafts',
+            publish: 'Couldn’t publish the drafts',
+            clear: 'Couldn’t clear the drafts',
+          }[mode],
           `Nothing was changed.${message}`,
         )
         return null
@@ -1129,6 +1169,77 @@ export function SchemeRunProvider({
   const publishDrafts = useCallback(
     (scheme: string) => settleDrafts(scheme, 'publish'),
     [settleDrafts],
+  )
+
+  const clearDrafts = useCallback((scheme: string) => settleDrafts(scheme, 'clear'), [settleDrafts])
+
+  const restoreDrafts = useCallback(
+    async (scheme: string, specs: readonly RunFieldSpec[]): Promise<boolean | null> => {
+      if (spending.current) return null
+      spending.current = {scheme, controller: null}
+      const say = (status: 'info' | 'error', title: string, description: string) => {
+        if (mounted.current) toast.push({status, title, description, closable: true})
+      }
+      try {
+        // Everything is read now, whatever the panel saw: the record, and in one read each
+        // document's draft and published version, so one just published is never staged again.
+        const records = await readRecords({schemes: [scheme]})
+        const drafted = records.schemes.find((r) => r.scheme === scheme)?.drafted
+        if (!drafted || drafted.discarding || drafted.documents.length === 0) return false
+        const versions = await readTaggedVersions(
+          drafted.documents.map((e) => e.document),
+          [...new Set(drafted.documents.flatMap((e) => e.before.map((b) => b.field)))],
+        )
+        const {restage, gone} = discardedSince(drafted.documents, versions)
+        if (restage.length + gone.length === 0) return false
+        const result = restage.length > 0 ? await stageToDrafts({changes: restage, specs}) : null
+        const restored = new Map(
+          draftedEntries(result?.drafted ?? []).map((entry) => [entry.document, entry]),
+        )
+        const failed = new Set(result?.failed.map((f) => f.document))
+        const dropped = new Set([...gone, ...restage.map((c) => c.document)])
+        await writeRecords(
+          draftedWrite(
+            scheme,
+            drafted.documents.flatMap((entry) => {
+              const again = restored.get(entry.document)
+              if (again) return [again]
+              return dropped.has(entry.document) && !failed.has(entry.document) ? [] : [entry]
+            }),
+            drafted.at,
+            drafted.eligible,
+          ),
+        )
+        if (restored.size > 0) {
+          say(
+            'info',
+            'AutoTag’s tags restored',
+            restored.size === 1
+              ? 'A draft’s changes were discarded, so AutoTag put its tags back in a new draft.'
+              : `${restored.size} drafts’ changes were discarded, so AutoTag put its tags back in new drafts.`,
+          )
+        }
+        if (failed.size > 0) {
+          say(
+            'error',
+            'Couldn’t restore AutoTag’s tags',
+            `The changes to ${documents(failed.size)} were discarded, and AutoTag’s tags couldn’t be put back.`,
+          )
+        }
+        return true
+      } catch (error) {
+        const message = error instanceof Error ? ` ${error.message}` : ''
+        say(
+          'error',
+          'Couldn’t restore AutoTag’s tags',
+          `A draft was discarded, and AutoTag’s tags couldn’t be put back.${message}`,
+        )
+        return false
+      } finally {
+        spending.current = null
+      }
+    },
+    [readRecords, readTaggedVersions, stageToDrafts, toast, writeRecords],
   )
 
   const clear = useCallback(
@@ -1206,6 +1317,8 @@ export function SchemeRunProvider({
       failures,
       undoDrafts,
       publishDrafts,
+      clearDrafts,
+      restoreDrafts,
     }),
     [
       runs,
@@ -1225,6 +1338,8 @@ export function SchemeRunProvider({
       failures,
       undoDrafts,
       publishDrafts,
+      clearDrafts,
+      restoreDrafts,
     ],
   )
   return <SchemeRunContext.Provider value={holder}>{children}</SchemeRunContext.Provider>

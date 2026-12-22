@@ -199,28 +199,15 @@ export function settingsRules(
 
 /**
  * #### Thresholds For
- * A run's thresholds at a precision level: at the level last staged under,
- * the thresholds it staged at, held so tags don't shift under people as
- * content changes (#267, D12, D41); at any other level, worked out fresh
- * ({@link freshThresholds}). The panel and staging both work them out through
- * it.
+ * A run's thresholds at a precision level, worked out from its best matches
+ * (#264): {@link levelThresholds}, floored by the run's floors (#266), or by the
+ * held calibration's minimums where none have been measured. The panel and
+ * staging both work them out through it.
+ *
+ * Always fresh, so refreshing the matches settles them (Andy, D92). D51 held
+ * those last staged under, and asked for the level to be applied again.
  */
 export function thresholdsFor(
-  outcome: Pick<RunOutcome, 'best' | 'calibration' | 'floors' | 'held'>,
-  precision: Precision,
-): Thresholds {
-  const {held} = outcome
-  if (held && held.settings.precision === precision) return held.thresholds
-  return freshThresholds(outcome, precision)
-}
-
-/**
- * #### Fresh Thresholds
- * A level's thresholds worked out again from the run's best matches, held or
- * not (#264): {@link levelThresholds}, floored by the run's floors (#266), or
- * by the held calibration's minimums where none have been measured.
- */
-export function freshThresholds(
   outcome: Pick<RunOutcome, 'best' | 'calibration' | 'floors'>,
   precision: Precision,
 ): Thresholds {
@@ -246,62 +233,4 @@ export function selectWithSettings(
 ): RunSelection {
   const {rules, options} = settingsRules(base, thresholds, settings)
   return selectRun(outcome, rules, options)
-}
-
-/**
- * What re-applying the held level would change (#267, D41): the level's fresh
- * thresholds, and how many tags and documents would change under them.
- */
-export type LevelDrift = {
-  thresholds: Thresholds
-  /** Documents with a field whose tags would differ. */
-  documents: number
-  /** Tags that would be added or taken off, against the held thresholds' selection. */
-  tags: number
-}
-
-/**
- * #### Level Drift
- * Whether the held level would now give different thresholds (#267, D41),
- * the free note that replaces D37's drift advice: only when re-applying it
- * would change at least one tag. Selection under the held thresholds and under
- * fresh ones, both from the run's whole outcome, are compared field by field.
- *
- * @param settings - the panel's settings: a note only while their level is
- *   the one held, since any other level's thresholds are fresh already
- * @returns `null` when nothing is held, another level is set, or re-applying
- *   the level would change no tag
- */
-export function levelDrift(
-  outcome: Pick<RunOutcome, 'fields' | 'context' | 'best' | 'calibration' | 'floors' | 'held'>,
-  base: Readonly<AutoTagRules>,
-  settings: Readonly<SelectionSettings>,
-): LevelDrift | null {
-  const {held} = outcome
-  if (!held || held.settings.precision !== settings.precision) return null
-  const fresh = freshThresholds(outcome, settings.precision)
-  if (fresh.strong === held.thresholds.strong && fresh.good === held.thresholds.good) return null
-  const before = selectWithSettings(outcome, base, held.thresholds, settings)
-  const after = selectWithSettings(outcome, base, fresh, settings)
-  let documents = 0
-  let tags = 0
-  for (const [document, plans] of after) {
-    let changed = 0
-    for (const [field, plan] of plans) {
-      const was = new Set(
-        before
-          .get(document)
-          ?.get(field)
-          ?.tags.map((t) => t.concept),
-      )
-      const now = new Set(plan.tags.map((t) => t.concept))
-      for (const concept of now) if (!was.has(concept)) changed += 1
-      for (const concept of was) if (!now.has(concept)) changed += 1
-    }
-    if (changed > 0) {
-      documents += 1
-      tags += changed
-    }
-  }
-  return tags > 0 ? {thresholds: fresh, documents, tags} : null
 }

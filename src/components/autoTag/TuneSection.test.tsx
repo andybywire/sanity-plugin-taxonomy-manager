@@ -254,23 +254,25 @@ describe('2. Tune (#288)', () => {
     expect(counted).toBe(4)
   })
 
-  it('says when the held level would now give different thresholds, and applies it again', async () => {
-    // Held thresholds far stricter than the level's fresh ones: re-applying would add tags.
+  // Andy (D92): matching settles the thresholds, with nothing to apply again.
+  it('selects at the level’s fresh thresholds, whatever was staged under before', async () => {
     const matching: SchemeRecord['matching'] = {
       settings: {...DEFAULT_SELECTION_SETTINGS, matches: 'strong-and-good'},
       thresholds: {strong: 0.99, good: 0.98},
       at: 't0',
     }
-    renderPanel(createFakeDataPort(config({records: records(matching)})))
-    expect(
-      await screen.findByText('This level would now give different thresholds'),
-    ).toBeInTheDocument()
-    fireEvent.click(tune().getByRole('button', {name: 'Apply Strict again'}))
-    await waitFor(() =>
-      expect(
-        screen.queryByText('This level would now give different thresholds'),
-      ).not.toBeInTheDocument(),
-    )
+    const text = async (held?: SchemeRecord['matching']) => {
+      const {unmount} = renderPanel(
+        createFakeDataPort(
+          config({records: records(held ?? {...matching, thresholds: {strong: 0.1, good: 0.05}})}),
+        ),
+      )
+      const rows = (await screen.findByTestId('tags-per-document')).textContent
+      expect(screen.queryByRole('button', {name: /^Apply/})).toBeNull()
+      unmount()
+      return rows
+    }
+    expect(await text(matching)).toBe(await text())
   })
 })
 

@@ -155,6 +155,8 @@ export interface FakeDataPort extends TaxonomyDataPort {
    * live watch of draft revisions answers again.
    */
   editDraft: (document: string, rev: string) => void
+  /** Take a draft away, as Studio's "Discard changes" or Publish would (#299, D92). */
+  discardDraft: (document: string) => void
   /** Every release cleared, in call order. */
   readonly clears: string[]
   /** Params from the most recent `useCountDocuments` call. */
@@ -295,14 +297,20 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
         }),
       ),
     )
-  const readTaggedVersions = (documents: readonly string[]): Promise<Map<string, SeedDocument>> =>
-    Promise.resolve(
-      new Map(
-        (config.taggedVersions ?? [])
-          .filter((version) => documents.includes(version._id.replace(/^drafts\./, '')))
-          .map((version) => [version._id, version]),
-      ),
-    )
+  // The versions given, and a bare one for each draft that stands, which the real read finds too.
+  const readTaggedVersions = (documents: readonly string[]): Promise<Map<string, SeedDocument>> => {
+    const versions = new Map<string, SeedDocument>()
+    for (const document of documents) {
+      const rev = config.draftRevisions?.[document]
+      const _id = `drafts.${document}`
+      if (rev) versions.set(_id, {_id, _rev: rev, _type: ''})
+    }
+    for (const version of config.taggedVersions ?? []) {
+      if (documents.includes(version._id.replace(/^drafts\./, '')))
+        versions.set(version._id, version)
+    }
+    return Promise.resolve(versions)
+  }
   // Every request goes through, and a discard or publish takes the draft away.
   const sendDraftActions = (requests: readonly DraftRequest[]): Promise<DraftRequestsResult> => {
     fake.draftActionsSent.push(...requests)
@@ -404,6 +412,11 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     runDocumentsReads: 0,
     editDraft: (document, rev) => {
       config.draftRevisions = {...config.draftRevisions, [document]: rev}
+      draftsChanged()
+    },
+    discardDraft: (document) => {
+      const {[document]: _gone, ...rest} = config.draftRevisions ?? {}
+      config.draftRevisions = rest
       draftsChanged()
     },
     draftActionsSent: [],

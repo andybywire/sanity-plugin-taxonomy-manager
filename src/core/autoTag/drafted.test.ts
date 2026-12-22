@@ -1,6 +1,12 @@
 import {describe, expect, it} from 'vitest'
 
-import {draftedEntries, publishSteps, undoSteps, type DraftedDocument} from './drafted'
+import {
+  discardedSince,
+  draftedEntries,
+  publishSteps,
+  undoSteps,
+  type DraftedDocument,
+} from './drafted'
 
 const ref = (id: string, key: string) => ({_type: 'reference', _ref: id, _key: key})
 
@@ -146,6 +152,46 @@ describe('undoSteps, for a draft edited since', () => {
     expect(steps(version('drafts.d1', written), version('d1', written))).toEqual([
       {document: 'd1', outcome: 'edited'},
     ])
+  })
+})
+
+// #299, D92: Studio's "Discard changes" takes AutoTag's tags with the draft, so they're put back.
+describe('discardedSince', () => {
+  const [entry] = draftedEntries([
+    {
+      ...edit('d1', {before: {themes: [ref('c1', 'k1')], primary: null}}),
+      publishedRev: 'p1',
+      after: {themes: ['c2'], primary: ['c3']},
+    },
+  ])
+  const published = (_rev: string) => new Map([['d1', {_id: 'd1', _rev, _type: 'article'}]])
+
+  it('answers what AutoTag changed, to make again, where the published document hasn’t moved', () => {
+    expect(discardedSince([entry], published('p1'))).toEqual({
+      restage: [
+        {
+          document: 'd1',
+          fields: [
+            {field: 'themes', add: ['c2'], remove: ['c1']},
+            {field: 'primary', add: ['c3'], remove: []},
+          ],
+        },
+      ],
+      gone: [],
+    })
+  })
+
+  it('takes a document published since, deleted, or never published as done with', () => {
+    expect(discardedSince([entry], published('p2'))).toEqual({restage: [], gone: ['d1']})
+    expect(discardedSince([entry], new Map())).toEqual({restage: [], gone: ['d1']})
+    const {publishedRev: _rev, ...older} = entry
+    expect(discardedSince([older], published('p1'))).toEqual({restage: [], gone: ['d1']})
+  })
+
+  it('leaves a document that still has a draft alone', () => {
+    const draft = {_id: 'drafts.d1', _rev: 'x', _type: 'article'}
+    const versions = new Map([...published('p1'), ['drafts.d1', draft] as const])
+    expect(discardedSince([entry], versions)).toEqual({restage: [], gone: []})
   })
 })
 
