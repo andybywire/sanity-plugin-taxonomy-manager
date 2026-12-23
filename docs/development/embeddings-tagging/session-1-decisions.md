@@ -5079,13 +5079,14 @@ an icon, which opens its details on a click.**
 
 **Tune and Tag:**
 
-- **New intros,** in Figma. Tag's names "Create draft documents", which is only right for drafts:
-  where staging goes to a release, it needs the release button's words.
+- **New intros (Andy).** Tune: "Refine matching behavior here to tune your taxonomy to your data
+  set." Tag: "Select document types to tag and stage as drafts.", wherever staging goes.
 - **"Strong matches", "Strong and good matches", "All matches";** and "Last edited" for "Recently
   updated".
 - **Reset to default** is off at the defaults. **"Untagged documents only"** is off with none.
-- **The Staging Preview stays inline** (D82 to D84). The tagged-drafts state's annotation still says
-  modal: a leftover.
+- **The Staging Preview stays inline** (D82 to D84).
+- **Tag's rows all end at the body's right edge:** the document count or its icon, and Preview, in
+  line with the controls below, 32px in from the panel's edge.
 - **The charts and bars stay as the code has them:** Figma's are approximations.
 
 **Links to AutoTag's docs stay out** until the pages exist: write them before AutoTag ships (#309).

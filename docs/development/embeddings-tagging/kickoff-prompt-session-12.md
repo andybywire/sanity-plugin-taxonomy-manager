@@ -55,7 +55,8 @@ doesn't collect them. `node.screenshot()` returns at most five images a call.
 
 **Measured from Figma:** panels 32px apart; a panel's header 20px above and 8px left, its chevron
 21px, its title 16px bold; its body 12px above, 32px at the sides, 20px below, its blocks 52px apart.
-A card: 12px padding, 12px between lines, a 17px icon, 13px medium title. The blue card's title, text
+A card: 12px padding, 12px between lines, a 17px icon, 13px medium title. Andy fixed some stray frame
+widths on 2026-12-23, so read Figma again rather than an earlier render. The blue card's title, text
 and link are `#192357`, `#5b5bbf` and `#4043e7` on `#e5edff`; the yellow's title and text `#3b2212` and
 `#8b6946` on `#fefae1`. **Check first whether those are `Card`'s own primary and caution tones:**
 `usePrimaryOutline` exists to avoid the purple text the new design asks for. The details box is
