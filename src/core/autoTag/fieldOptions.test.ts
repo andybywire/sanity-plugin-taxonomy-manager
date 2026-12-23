@@ -13,10 +13,11 @@ describe('resolveAutoTagField', () => {
     expect(resolveAutoTagField(false)).toBeNull()
   })
 
-  it("reads the field's content from body by default", () => {
-    expect(DEFAULT_CONTENT_FIELDS).toEqual(['body'])
-    expect(resolveAutoTagField(true)).toEqual({contentFields: ['body']})
-    expect(resolveAutoTagField({})).toEqual({contentFields: ['body']})
+  // D96 (Andy): the title says what a document is about, and costs almost no searches to read.
+  it('reads the title and body by default', () => {
+    expect(DEFAULT_CONTENT_FIELDS).toEqual(['title', 'body'])
+    expect(resolveAutoTagField(true)).toEqual({contentFields: ['title', 'body']})
+    expect(resolveAutoTagField({})).toEqual({contentFields: ['title', 'body']})
   })
 
   it('takes the content fields given, in order', () => {
