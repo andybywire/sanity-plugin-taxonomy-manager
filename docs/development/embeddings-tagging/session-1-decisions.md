@@ -4956,9 +4956,7 @@ scheme run's shortlist path over one document.
 - **Strong and Good go by score, not by what selection picks** (as D6 had the chips), so they can
   outnumber a field's room. Applying them will go through selection.
 
-**Not built:** telling an edited document's old embedding from its new one by the text Sanity says
-matched. Until then, a refine soon after an edit relies on the minute's wait. The format is measured
-below.
+**Not built at first:** telling an edited document's old embedding from its new one. It is now, below.
 
 **Measured on `autotag` (Andy's go-ahead, 2026-12-23): 62 searches,** after he recalibrated it (floor
 4.8, 78 documents; the model change cleared, as D95 meant it to). `match-probe.ts`; the evidence is
@@ -4979,14 +4977,18 @@ below.
   the sample it's judged by. It's a small sample: resampled, 1.5's intended share runs from 44% to
   67%. The best match is intended on 17 of 19, and the closest 15 hold 91% of the intended concepts.
 - **One concept matches too much from this side:** Dendrochronology is in the top five of 13 of the
-  19 articles, and was meant for one.
+  19 articles, and was meant for one. It has only a label, as Migration, Museums and Warfare do.
+  **Left as it is (Andy):** it shows what a term with no definition does to results. Give it one once
+  the feature is built, and measure again: `match-probe.json` is the before.
 - **Drafts are embedded on their own text,** and the drafts view scores the draft: Jōmon's draft, its
   title one word longer, scored 6.534 in `drafts` and in `raw`; the published one 6.551 in
   `published` and in `raw`. That settles D73's open question for drafts, not for release versions.
 - **Sanity returns the text it embedded.** `_embeddings` lists each field's text as `fragments`,
   Portable Text blocks joined by a space: Jōmon's whole body, and its changed title. So Refine
-  matches' first search can tell whether an edit has been embedded. Unmeasured: a document long
-  enough to be embedded in several parts, and Portable Text with custom blocks.
+  matches' first search can tell whether an edit has been embedded. One more search,
+  over the five longest articles (`evidence/embedded-text.json`), found every field returned whole, in
+  one part or two, with an apostrophe written `&#39;`. Unmeasured: one field long enough to be split
+  (these run to 5,900 characters), and Portable Text with custom blocks.
 
 **Built, the connection to the input (#304),** with nothing drawn: the button waits for Figma.
 
@@ -5009,6 +5011,18 @@ below.
 
 **Limit:** a scheme run finishing at the same moment writes its records whole, and can drop a
 document's new scores. The next refresh scores it again.
+
+**Built, the embedded-text check (#304):** `core/autoTag/embeddedText`. Refine matches' first search
+asks for the text Sanity embedded and compares it with the document's, field by field, spacing and
+escapes aside. If they differ, it stops after that one search and counts down again.
+
+- **It stops a refine once for the same text.** The next goes on, and its scores aren't saved: a
+  projection that renames fields could make the two never match.
+- **It says nothing where it can't compare:** custom blocks, nested fields, names the projection made
+  up. There, the minute's wait stands alone.
+- **Limit:** text added to a field that was empty isn't noticed.
+- **Checked on the real answers:** six articles read as current; Jōmon's published embedding reads as
+  stale against its draft's title, and against a paragraph added at its end.
 
 **Pieces:** the core (the threshold, the one-document plan, the smaller record write); the run behind
 the input; the button, countdown and pills, from Andy's Figma; "Needs review"; Pin and Block.

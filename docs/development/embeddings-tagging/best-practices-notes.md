@@ -111,6 +111,9 @@ AutoTag's results than any setting.
   - *Why:* the research found that genus–differentia definitions ("a kind of X that Y") and
     short, typical examples improved matches more than any ranking rule. A concept with only a
     label still tags, more weakly (`no-definition`, `no-example`).
+  - ***Measured* on `autotag` (D96):** searched from the document's side, a concept with only a label
+    tends to match everything a little. Dendrochronology, label only, came in the top five for 13 of
+    19 articles and was meant for one. To be measured again once it has a definition and example.
 - **Keep each concept's label, definition, scope note and example under about 2,500 characters
   together.**
   - *Why:* a semantic query is read to about that length (the research); the rest is ignored

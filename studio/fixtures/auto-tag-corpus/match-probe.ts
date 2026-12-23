@@ -76,6 +76,42 @@ console.log(
   'jomon, published only:',
   publishedText.filter((l) => !draftText.includes(l)),
 )
+
+// What a longer document comes back as (D96): one search over the longest five and any with blocks
+// that aren't text, each with its embedded text. `--long` reads which; `--long --run` spends it.
+if (process.argv.includes('--long')) {
+  const every = await client.fetch<Doc[]>(
+    '*[_type in ["article", "post", "page"]] {_id, _updatedAt, title, body}',
+    {},
+    {perspective: 'published'},
+  )
+  const size = (d: Doc) => chunkContent([d.body], 1e9).join('').length
+  const custom = every.filter(
+    (d) => Array.isArray(d.body) && d.body.some((b: {_type: string}) => b._type !== 'block'),
+  )
+  const longest = [...every].sort((a, b) => size(b) - size(a)).slice(0, 5)
+  const sample = [...new Set([...longest, ...custom.slice(0, 3)])]
+  console.log(`${custom.length} with custom blocks`)
+  for (const d of sample) console.log(d._id, size(d))
+  if (!process.argv.includes('--run')) process.exit(0)
+  const [first] = candidates
+  const rows = await client.fetch<Record<string, unknown>[]>(
+    '*[_id == $self || _id in $ids] | score(text::semanticSimilarity($searchQuery)) {_id, _score, _embeddings}',
+    {self: first.id, ids: sample.map((d) => d._id), searchQuery: conceptQueryText(first)},
+    {perspective: 'published'},
+  )
+  const file = fileURLToPath(
+    new URL(
+      '../../../docs/development/embeddings-tagging/evidence/embedded-text.json',
+      import.meta.url,
+    ),
+  )
+  writeFileSync(
+    file,
+    `${JSON.stringify({dataset: 'autotag', takenAt: new Date().toISOString(), spent: 1, concept: first.id, rows}, null, 1)}\n`,
+  )
+  process.exit(0)
+}
 if (!process.argv.includes('--run')) process.exit(0)
 
 // Every fourth article, and three searches of one article with a draft: 62 in all.
