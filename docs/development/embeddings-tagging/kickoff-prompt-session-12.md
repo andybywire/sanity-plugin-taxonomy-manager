@@ -70,7 +70,7 @@ for. The details box is 280px wide.
 ## 4. Next: the document search UI (#304, D96)
 
 A block at the bottom of the tree's dialog that doesn't scroll: Find matches with its cost, the
-countdown, Refine matches; the pills Match, Strong, Good. Andy's Figma for it is still to come. Then
+countdown, Refine matches; the pills Match, Strong, Good. Andy's Figma came at the session's end: D98, and session 13's kickoff. Then
 "Needs review" (#305), and Pin and Block (#306).
 
 ## 5. Later

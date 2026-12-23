@@ -109,6 +109,7 @@ own section has been updated to match.*
 | D95. Recalibrating with a full pass (2026-12-23) | **A refresh that costs as much as a full pass recalibrates too, reversing D41's "it keeps the zero point"**; **Recalibrate starts checked while it's advised**; **checked, disabled and explained when a refresh includes it** |
 | D96. Scoring one document from its input (2026-12-23, design) | **Two steps: Find matches searches from the document's text, Refine matches scores the best of them once Sanity has embedded it**; **a "Match" pill, then Strong and Good**; **a countdown between, no searches spent waiting**; **"Needs review" (#305) and Pin and Block (#306) to follow**; **a document unedited for a minute gets both steps at once**; **content fields default to `title` and `body`**; **the match threshold measured, and kept at 1.5** |
 | D97. The panel's December 23 revision (2026-12-23, design) | **Four collapsible, unnumbered panels, open on load by the scheme's state**; **Getting Started becomes Configuration, and the first run moves into Match**; **a tile opens its details beside it, its icon the most severe**; **purely informational tips are labels underlined with dots**; **the Staging Preview stays inline**; **a configuration prompt to copy**; **docs links wait for the pages (#309)** |
+| D98. The document search UI (2026-12-23, design) | **A footer in the tree's dialog that doesn't scroll: a line, and Find matches or Refine matches**; **chips "match", "good match", "strong match" and "needs review" at the row's right**; **none until a search**; **branches holding a match open**; **a tag already applied shows its chip**; **"AutoTag configuration is not available" only when setup stops matching** |
 
 ## Where things stand
 
@@ -5184,6 +5185,48 @@ target was 17px, not the 25px it said. `DetailsIcon` sets the variable and is 25
 tones. Figma's blue card had the badge's darker background and the default tone's link; it now takes
 its background, border, link and link icon from the primary tone's tokens (Andy). So `tone="primary"`
 and `tone="caution"` draw both, with no styles of our own, as the cost card now does.
+
+### D98. The document search UI (2026-12-23, design)
+
+**Not built (#304).** Andy's Figma for D96's UI: "AutoTag — Document" (`742:16112`). A first direction:
+Andy expects to iterate on the chips' colors, dark mode's above all, and on the error messages.
+
+**The footer** sits below the tree in its dialog and doesn't scroll. It has a line at the left, with an
+icon, and the button at the right.
+
+| State | The line | The button |
+|---|---|---|
+| Find matches | Finding matches will use {n} embeddings search queries | Find matches (Search) |
+| Searching | "Finding matches", "{n} of {n} searches" and a bar, with Cancel below | Find matches, off |
+| Waiting for the embedding | Refine matches using your calibrated schema. Uses {n} embeddings search queries | Refine matches in {seconds} (Clock), off |
+| Ready to refine | the same | Refine matches (Filter) |
+| Refined, nothing changed | Tag recommendations are up to date (check) | None: a shorter footer |
+| Scheme not calibrated | Concept scheme is not yet calibrated. AutoTag recommendations may not be accurate. (warning) | Find matches |
+| Setup stops matching | AutoTag configuration is not available. (warning) | None: a shorter footer |
+
+**The chips** (`742:15207`), at the right end of the concept's button: "strong match", "good match",
+"match" and "needs review". This wording replaces D96's Match, Strong and Good.
+
+**Decided (Andy):**
+
+- **No chips until a search.** The one in the first screen is a leftover. So every chip is about the
+  document's text as it is now, and stored scores aren't shown.
+- **When matches arrive, every branch holding one opens,** as branches holding the field's own terms do
+  on load. Nothing closes, and a branch closed afterward stays closed.
+- **A tag already applied shows its chip,** so applying a match keeps it. It needs colors that read on
+  the selected row's blue.
+- **"AutoTag configuration is not available"** is for setup that stops matching: embeddings off, the
+  document's type or the concepts left out of the projection, or a scheme that couldn't be read. A
+  document with no text and a scheme with no concepts get messages of their own.
+
+**Assumed, for Andy to confirm in review:**
+
+- **The cost shows on an uncalibrated scheme too,** beside the warning. The screen has only the warning,
+  but a search is always costed first (D46).
+- **After Find matches on an uncalibrated scheme** the warning stays, with no button until the text
+  changes. There's nothing to refine with, and no screen for it.
+- **"Your calibrated scheme",** not "schema".
+- **"Up to {n}"** where the cost is a ceiling, as in the scheme's panel.
 
 ## 4. A short plan of pieces after the first
 
