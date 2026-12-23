@@ -4,7 +4,12 @@ import {Box, Button, Card, Flex, Heading, Radio, Select, Stack, Text} from '@san
 import {useId} from 'react'
 
 import type {Matches} from '../../core/autoTag/selection'
-import {MAX_TAG_COUNT, PRECISIONS, type Precision} from '../../core/autoTag/settings'
+import {
+  isDefaultSettings,
+  MAX_TAG_COUNT,
+  PRECISIONS,
+  type Precision,
+} from '../../core/autoTag/settings'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
 import {CollapsiblePanel} from './CollapsiblePanel'
@@ -21,11 +26,11 @@ const PRECISION_LABELS: Record<Precision, string> = {
   permissive: 'Permissive',
 }
 
-/** D46's matches options, as the dropdown names them. */
+/** D46's matches options, as the dropdown names and orders them (D97). */
 const MATCHES_OPTIONS: readonly {value: Matches; label: string}[] = [
+  {value: 'strong', label: 'Strong matches'},
+  {value: 'strong-and-good', label: 'Strong and good matches'},
   {value: 'every-field', label: 'All matches'},
-  {value: 'strong-and-good', label: 'Best and good matches'},
-  {value: 'strong', label: 'Best matches'},
 ]
 
 /** The info tooltips' copy (#288), approved by Andy where Figma has none. */
@@ -36,7 +41,7 @@ export const TUNE_HELP = {
     'Re-evaluate replaces an existing tag with a better-scoring match, never a pinned one. Keep leaves every existing tag in place, counting toward the max.',
   min: 'Under All matches, a field with fewer tags than this takes its next-best matches up to it.',
   minOff:
-    'The minimum applies only under All matches: Best matches and Best and good matches stage only matches that clear their thresholds.',
+    'The minimum applies only under All matches: Strong matches and Strong and good matches stage only matches that clear their thresholds.',
   max: 'The most tags a field holds in all, existing tags included, or the field’s own limit if lower.',
 }
 
@@ -53,7 +58,7 @@ export const TUNE_HELP = {
  *   documents, and tags per document (`TagsPerDocumentChart`).
  * - **Thresholds follow the matches:** refreshing them settles the level's
  *   thresholds, with nothing to apply again (Andy, D92).
- * - **Reset to default** restores D46's defaults.
+ * - **Reset to default** restores D46's defaults, and is off at them (D97).
  *
  * **The controls** show once there's an outcome to tune from: a finished run's,
  * or what's stored while a refresh waits. Before the scheme's first run, a card
@@ -229,6 +234,7 @@ function TuneControls({panel, tune}: {panel: Panel; tune: NonNullable<Panel['tun
           text="Reset to default"
           fontSize={2}
           padding={3}
+          disabled={isDefaultSettings(settings)}
           onClick={resetSettings}
         />
       </Flex>

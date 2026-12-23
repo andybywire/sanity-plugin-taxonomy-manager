@@ -1,6 +1,13 @@
 import {describe, expect, it} from 'vitest'
 
-import {costText, longRunText, minutesFor, problemMessage, progressText} from './runText'
+import {
+  costText,
+  longRunText,
+  minutesFor,
+  overLimitText,
+  problemMessage,
+  progressText,
+} from './runText'
 describe('problemMessage', () => {
   it('words each problem that stops a run as notices-and-alerts.md drafts it', () => {
     expect(problemMessage('embeddings-off')).toEqual({
@@ -35,6 +42,13 @@ describe('the cost and how long it takes', () => {
     expect(costText({estimate: 1, documentPath: 'forward'})).toBe(
       'Finding matching tags will use 1 Semantic Search Embedding Query.',
     )
+  })
+
+  it('says what a run over the cap is over, and how to raise it', () => {
+    expect(overLimitText(1000)).toBe(
+      'AutoTag’s limit is 1,000 searches a run. To run this, raise autoTag.searchCap in the plugin’s options.',
+    )
+    expect(overLimitText(1)).toMatch(/^AutoTag’s limit is 1 search a run\./)
   })
 
   it('counts minutes at 0.3 seconds a search, rounded up (D64)', () => {

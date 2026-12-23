@@ -8,8 +8,7 @@
  *   and the Staging Preview show the whole field.
  * - **Eligible** is a document that changes, under "Untagged documents only" one
  *   with no tags yet in any of the chosen fields (D76).
- * - **The orders** (D76): newest created, most recently updated, oldest
- *   created. Dates compare as Sanity writes them, ISO 8601 in UTC, so as text.
+ * - **The orders** (D76): newest created, oldest created, last edited. Dates compare as Sanity writes them, ISO 8601 in UTC, so as text.
  *   A tie goes by id, and a document read without its date comes last.
  * - **Batch sizes** are only those below the total, from 10, and never more
  *   than a round, 1,000 (D56): all of them only up to that. The largest comes
@@ -32,16 +31,16 @@ import {selectWithSettings, type SelectionSettings, type Thresholds} from './set
 import {tagChanges, type DocumentChange} from './stage'
 import type {StagingTarget} from './target'
 
-/** The orders staging can batch documents in (D76): newest created, recently updated, oldest created. */
-export type SortOrder = 'newest' | 'updated' | 'oldest'
+/** The orders staging can batch documents in (D76, D97): newest created, oldest created, last edited. */
+export type SortOrder = 'newest' | 'oldest' | 'updated'
 
-export const SORT_ORDERS: readonly SortOrder[] = Object.freeze(['newest', 'updated', 'oldest'])
+export const SORT_ORDERS: readonly SortOrder[] = Object.freeze(['newest', 'oldest', 'updated'])
 
 /** Each order as Filter and sort names it. */
 export const SORT_LABELS: Readonly<Record<SortOrder, string>> = {
   newest: 'Newest first',
-  updated: 'Recently updated',
   oldest: 'Oldest first',
+  updated: 'Last edited',
 }
 
 /** What a date is compared by in each order, and which way. */
@@ -117,8 +116,16 @@ export function batchCount(size: BatchSize, eligible: number): number {
   return Math.min(size === 'all' ? eligible : size, eligible, ROUND_SIZE)
 }
 
-/** What staging would do: every eligible document, in order, and the batch staged. */
-export type StagingPlan = {eligible: DocumentChange[]; batch: DocumentChange[]}
+/**
+ * What staging would do: every eligible document, in order; the batch staged;
+ * and how many of the documents that change hold no tags yet, whether or not
+ * only they're kept, for "Untagged documents only" to be off with none.
+ */
+export type StagingPlan = {
+  eligible: DocumentChange[]
+  batch: DocumentChange[]
+  untagged: number
+}
 
 /**
  * #### Batch From
@@ -130,17 +137,20 @@ export function batchFrom(
   context: {dates: ReadonlyMap<string, DocumentDates>; untagged: (document: string) => boolean},
   options: BatchOptions,
 ): StagingPlan {
-  const eligible = changes
-    .filter((change) => !options.untaggedOnly || context.untagged(change.document))
-    .sort(
-      byOrder(
-        options.order,
-        (change) => context.dates.get(change.document),
-        (change) => change.document,
-      ),
-    )
+  const untagged = changes.filter((change) => context.untagged(change.document))
+  const eligible = [...(options.untaggedOnly ? untagged : changes)].sort(
+    byOrder(
+      options.order,
+      (change) => context.dates.get(change.document),
+      (change) => change.document,
+    ),
+  )
   const size = batchSizeFor(options.size, eligible.length)
-  return {eligible, batch: eligible.slice(0, batchCount(size, eligible.length))}
+  return {
+    eligible,
+    batch: eligible.slice(0, batchCount(size, eligible.length)),
+    untagged: untagged.length,
+  }
 }
 
 /** #### Untagged In: whether a document holds no tags in any field of these, as the run read them. */
@@ -170,8 +180,15 @@ export function planStaging(input: {
   const {outcome, rules, thresholds, settings, fields, batch} = input
   const narrowed = fields ? narrowOutcome(outcome, fields) : outcome
   const changes = tagChanges(selectWithSettings(narrowed, rules, thresholds, settings))
-  if (!batch) return {eligible: changes, batch: changes}
-  return batchFrom(changes, {dates: outcome.dates, untagged: untaggedIn(narrowed.fields)}, batch)
+  const untagged = untaggedIn(narrowed.fields)
+  if (!batch) {
+    return {
+      eligible: changes,
+      batch: changes,
+      untagged: changes.filter((change) => untagged(change.document)).length,
+    }
+  }
+  return batchFrom(changes, {dates: outcome.dates, untagged}, batch)
 }
 
 const plural = (n: number, one: string, many: string) =>

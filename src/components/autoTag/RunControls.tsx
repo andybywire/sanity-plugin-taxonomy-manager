@@ -1,9 +1,17 @@
 import {InfoOutlineIcon} from '@sanity/icons/InfoOutline'
 import {LaunchIcon} from '@sanity/icons/Launch'
+import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
 import {Box, Button, Card, Flex, Stack, Text} from '@sanity/ui'
 import type {ReactNode} from 'react'
 
-import {costText, longRunText, problemMessage, progressText} from '../../core/autoTag/runText'
+import {OVER_LIMIT_TITLE} from '../../core/autoTag/match'
+import {
+  costText,
+  longRunText,
+  overLimitText,
+  problemMessage,
+  progressText,
+} from '../../core/autoTag/runText'
 import type {ReadinessProblem} from '../../core/autoTag/readiness'
 import type {RunPlan} from '../../core/autoTag/run'
 import type {SchemeRunState} from '../../hooks/useSchemeRun'
@@ -15,29 +23,37 @@ export const PLAN_QUERIES_URL = 'https://www.sanity.io/pricing'
 
 /**
  * #### State Card
- * Figma's blue "Card" (#308, D97): the primary tone, a title beside an info
- * icon, and what it says below, set in 4px. With no title, as in a
+ * Figma's "Card" (#308, D97): a title beside its icon, and what it says below,
+ * set in 4px. Blue, the primary tone, for information; yellow, the caution
+ * tone, for `attention`. With no title, as in a
  * confirmation whose own title says it, only the body.
  */
 export function StateCard({
   title,
+  attention = false,
   children,
   busy,
   'data-testid': testId,
 }: {
   title?: string
+  attention?: boolean
   children: ReactNode
   busy?: boolean
   'data-testid'?: string
 }) {
   return (
-    <Card border radius={2} padding={3} tone="primary" data-testid={testId} aria-busy={busy}>
+    <Card
+      border
+      radius={2}
+      padding={3}
+      tone={attention ? 'caution' : 'primary'}
+      data-testid={testId}
+      aria-busy={busy}
+    >
       <Stack gap={3}>
         {title ? (
           <Flex align="center" gap={2} paddingLeft={1}>
-            <Text size={0}>
-              <InfoOutlineIcon />
-            </Text>
+            <Text size={0}>{attention ? <WarningOutlineIcon /> : <InfoOutlineIcon />}</Text>
             <Text size={1} weight="medium">
               {title}
             </Text>
@@ -55,28 +71,42 @@ export function StateCard({
  * #### Cost Note
  * What a run will cost, from Figma's "Card" (#308, D97): a card in the primary
  * tone, whose title says what's advised, then the cost, how long a long run may
- * take, and the link to the plans' included searches.
+ * take, and the link to the plans' included searches. Over the plugin's cap
+ * (D22), it's yellow, and says so in place of what's advised.
  */
 export function CostNote({
   title,
   plan,
+  cap = null,
   updating = false,
 }: {
   /** What's advised. None in a confirmation, whose own title says it. */
   title?: string
   /** `null` while the first plan is made: the card holds its place, saying so. */
   plan: RunPlan | null
+  /** The cap the plan is over, or `null` within it (`overCap`). */
+  cap?: number | null
   /** A new plan is being made: the last cost shows, dimmed, until it's replaced (#288). */
   updating?: boolean
 }) {
   const long = plan ? longRunText(plan.estimate) : null
   return (
-    <StateCard title={title} busy={updating || plan === null} data-testid="cost-note">
+    <StateCard
+      title={cap === null ? title : OVER_LIMIT_TITLE}
+      attention={cap !== null}
+      busy={updating || plan === null}
+      data-testid="cost-note"
+    >
       <Stack gap={3} style={{opacity: updating ? 0.5 : 1, transition: 'opacity 150ms'}}>
         <Text size={1} muted>
           {plan ? costText(plan) : 'Working out what finding matches will cost…'}
         </Text>
-        {long ? (
+        {cap === null ? null : (
+          <Text size={1} muted>
+            {overLimitText(cap)}
+          </Text>
+        )}
+        {long && cap === null ? (
           <Text size={1} muted>
             {long}
           </Text>
@@ -205,14 +235,5 @@ export function RunMessages({
         </AutoTagMessage>
       ) : null}
     </>
-  )
-}
-
-/** #### Over Cap: a plan refused for spending more than the cap (D22). */
-export function OverCap({estimate, cap}: {estimate: number; cap: number}) {
-  return (
-    <AutoTagMessage kind="caution" title="This run needs more searches than its cap">
-      {`It would spend up to ${estimate} searches, and the cap is ${cap}. Raise autoTag.searchCap in the plugin’s options to run it.`}
-    </AutoTagMessage>
   )
 }

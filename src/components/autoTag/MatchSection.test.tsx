@@ -128,12 +128,12 @@ const config = (over: FakeDataPortConfig = {}): FakeDataPortConfig => ({
   ...over,
 })
 
-function renderPanel(port: TaxonomyDataPort) {
+function renderPanel(port: TaxonomyDataPort, autoTag = AUTO_TAG) {
   mocks.types = SCHEMA
   return render(
     <UiProviders>
       <TaxonomyPortProvider port={port}>
-        <SchemeRunProvider autoTag={AUTO_TAG}>
+        <SchemeRunProvider autoTag={autoTag}>
           <AutoTagPanel scheme="scheme" schemeId="sch1" perspective={undefined} debounceMs={0} />
         </SchemeRunProvider>
       </TaxonomyPortProvider>
@@ -202,6 +202,19 @@ describe('Match (#286)', () => {
     // Run and saved, the matches are up to date again.
     await waitFor(() => expect(refresh()).toBeDisabled())
     expect(match().queryByText('Refresh recommended')).toBeNull()
+  })
+
+  // #308, D97: one card for the state, yellow over the plugin's own cap.
+  it('says a refresh over the search cap is over the limit, in place of advising it', async () => {
+    renderPanel(createFakeDataPort(config({runDocuments: [doc('d1'), doc('d2'), doc('d3')]})), {
+      ...AUTO_TAG,
+      searchCap: 1,
+    })
+    await screen.findByTestId('tile-documents')
+    expect(await match().findByText('Query limit exceeded')).toBeInTheDocument()
+    expect(match().getAllByTestId('cost-note')).toHaveLength(1)
+    expect(match().queryByText('Refresh recommended')).toBeNull()
+    expect(refresh()).toBeDisabled()
   })
 
   // Andy, 2026-12-19 (D81): a finished run held the plan it ran, and the panel read that plan's

@@ -58,6 +58,7 @@ vi.mock('sanity/structure', () => ({
 }))
 
 import {AutoTagPanel} from './AutoTagPanel'
+import {FILTER_HELP} from './StageControls'
 
 const filter = (autoTag: boolean) =>
   withFilterOptions((props: unknown) => props, {
@@ -774,6 +775,19 @@ describe('Tag: the Staging Preview', () => {
         /^AutoTag: Untitled scheme, [A-Z][a-z]{2} \d{1,2}, \d{4}$/,
       )
       expect(await screen.findByText(/5 documents left for the next batch/)).toBeInTheDocument()
+    })
+
+    // #308, D97.
+    it('turns Untagged documents only off when every document to stage has tags', async () => {
+      const tagged = ARTICLES.map((d) => ({
+        ...d,
+        fields: d.fields.map((f) => ({...f, existing: ['zz']})),
+      }))
+      renderPanel(createFakeDataPort(scored(tagged)), {article: SCHEMA.article})
+      const only = await screen.findByRole('checkbox', {name: 'Untagged documents only'})
+      await waitFor(() => expect(stageButton()).toBeEnabled())
+      expect(only).toBeDisabled()
+      expect(only).toHaveAccessibleDescription(FILTER_HELP.noneUntagged)
     })
 
     it('counts only documents with no tags yet under Untagged documents only', async () => {

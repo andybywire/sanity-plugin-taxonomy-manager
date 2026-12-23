@@ -15,7 +15,8 @@ import {TuneSection} from './TuneSection'
  * #### AutoTag Panel
  * The scheme panel's body (D30, D38), to Andy's Figma frames "Auto Tag — New
  * Use, Happy Path 1–5" (D46) and "AutoTag — Scheme" (D97): the Description
- * Block, then its panels, 20px apart (Andy's review, 2026-12-23).
+ * Block, 20px above its panels, which are 12px apart (Andy's review,
+ * 2026-12-23).
  *
  * - **Configuration** (#308), AutoTag's setup; **Match** (#286), its first run
  *   and refreshing its matches; **Tune** (#288); and **Tag** (#295).
@@ -44,7 +45,7 @@ export function AutoTagPanel({
   const panel = useAutoTagPanel({scheme, schemeId, schemeTitle, perspective, debounceMs})
 
   return (
-    <Stack gap={5}>
+    <Stack gap={4}>
       <DescriptionBlock
         title="AutoTag"
         body="Tag concepts in this scheme to selected documents using calibrated semantic matching based on dataset embeddings."
@@ -56,7 +57,7 @@ export function AutoTagPanel({
       ) : panel.loading ? (
         <LoadingBlock label="Reading this scheme’s fields…" />
       ) : (
-        <Stack gap={4}>
+        <Stack gap={3}>
           <ConfigurationSection panel={panel} schemeId={schemeId} schemeTitle={schemeTitle} />
           <MatchSection panel={panel} />
           <TuneSection panel={panel} />

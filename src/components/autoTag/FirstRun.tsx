@@ -7,7 +7,7 @@ import {UNEVALUATED_CONFIRM_TITLE, unevaluatedText} from '../../core/autoTag/pub
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
 import {ConfirmRun} from './ConfirmRun'
-import {CostNote, OverCap, RunMessages, RunProgress} from './RunControls'
+import {CostNote, RunMessages, RunProgress} from './RunControls'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
 
@@ -66,11 +66,9 @@ export function FirstRun({panel}: {panel: Panel}) {
           <CostNote
             title={FIRST_RUN_TITLE}
             plan={plan ?? panel.pending?.plan ?? null}
+            cap={panel.overCap}
             updating={panel.replanning}
           />
-        ) : null}
-        {state.status === 'refused' ? (
-          <OverCap estimate={state.plan.estimate} cap={state.cap} />
         ) : null}
         {running ? (
           <RunProgress

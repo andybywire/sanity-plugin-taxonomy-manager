@@ -165,8 +165,9 @@ export function DetailsIcon({
           mode="bleed"
           fontSize={1}
           padding={2}
-          // A 25px target that takes no more room than the icon's own trimmed box.
-          style={{...iconColor(color), margin: -8}}
+          // A 25px target that takes no more height than the icon's own trimmed box. At its right it
+          // keeps the 21px icon's edge, so an icon ends a row where the text above it does (D97).
+          style={{...iconColor(color), margin: '-8px -2px -8px -8px'}}
           icon={icon}
           aria-label={name}
         />

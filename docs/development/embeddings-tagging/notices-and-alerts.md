@@ -79,7 +79,7 @@ The severities are first guesses, for Andy to settle.
 | Recalibrate scheme's help | Notice | Tooltip | In the panel |
 | Match tiles | Notice | Details | In the panel |
 | Only published concepts are evaluated | Caution | Details, then Modal | In the panel |
-| Over the search cap | Error | Inline | In the panel |
+| Over the search cap | Error | Card | In the panel, Match |
 | Another scheme is finding matches | Notice | Inline | In the panel |
 | Couldn't work out this run | Caution | Inline | In the panel |
 | The last run failed | Caution | Inline | In the panel |
@@ -555,13 +555,15 @@ None stops a run.
 - **Purpose:** #286: each tile's icon says why it shows. The whole tile opens them, below it (#308).
 - **Status:** In the panel.
 
-### Over the search cap · Error · Inline
+### Over the search cap · Error · Card
 
-- **Title:** This run needs more searches than its cap
-- **Text:** It would spend up to {estimate} searches, and the cap is {cap}. Raise
-  autoTag.searchCap in the plugin’s options to run it.
-- **Purpose:** D22: a run over the cap is refused, with the reason shown.
-- **Status:** In the panel, for a first run (#285) and a refresh (#286), with a caution's look.
+- **Title:** Query limit exceeded
+- **Text:** the run's cost, as when it's within the cap. Then: AutoTag’s limit is {cap} searches a run.
+  To run this, raise autoTag.searchCap in the plugin’s options. Then "Included plan queries".
+- **Purpose:** D22: a run over the cap is refused, with the reason shown. D97: it's the one card for the
+  state, yellow, in place of the blue one, not a message beneath it.
+- **Status:** In the panel, for a first run (#285) and a refresh (#286), as one card (#308). The title is
+  D97's; the text is a draft.
 
 ### Another scheme is finding matches · Notice · Inline
 
@@ -621,8 +623,8 @@ None stops a run.
 - **Existing tags:** Re-evaluate replaces an existing tag with a better-scoring match, never a
   pinned one. Keep leaves every existing tag in place, counting toward the max.
 - **Min tag count:** Under All matches, a field with fewer tags than this takes its next-best
-  matches up to it. Off otherwise: The minimum applies only under All matches: Best matches and
-  Best and good matches stage only matches that clear their thresholds.
+  matches up to it. Off otherwise: The minimum applies only under All matches: Strong matches
+  and Strong and good matches stage only matches that clear their thresholds.
 - **Max tag count:** The most tags a field holds in all, existing tags included, or the field’s
   own limit if lower.
 - **Purpose:** #288: Figma has the info icons and no copy; Andy approved these drafts.
@@ -636,7 +638,8 @@ None stops a run.
   remaining documents stay ready for the next batch, once the current batch is published or
   discarded. A batch holds at most 1,000 documents.
 - **Untagged documents only:** Stage only documents with no tags yet in any of the selected
-  fields. Documents that already have tags wait for a later batch.
+  fields. Documents that already have tags wait for a later batch. Off, with none (#308, a draft):
+  Every document to stage already has tags in the selected fields.
 - **Purpose:** D76: Figma has the info icons and no copy.
 - **Status:** In the panel, on their labels, underlined with dots (`FILTER_HELP`, #298, #308).
 
@@ -644,6 +647,7 @@ None stops a run.
 
 - **Filter and sort's description,** from Figma: Limit the number of documents staged to a single
   batch. Excluded documents remain available for staging to subsequent batches.
+- **The orders** (D97): Newest first, the default, Oldest first, Last edited.
 - **The batch sizes:** "All {n} documents" first, the default, then "1,000 documents" down to
   "10 documents", only those below {n}; past 1,000 documents, "1,000 documents" first (D86).
 - **The button:** "Create {n} draft documents", or "Add {n} documents to a release" where

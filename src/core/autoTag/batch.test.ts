@@ -2,6 +2,7 @@ import {describe, expect, it} from 'vitest'
 
 import {
   BATCH_SIZES,
+  SORT_LABELS,
   SORT_ORDERS,
   batchCount,
   batchFrom,
@@ -66,6 +67,13 @@ describe('batchFrom', () => {
       'd3',
       'd1',
     ])
+  })
+
+  // #308, D97: Untagged documents only is off with none.
+  it('counts the untagged ones, whether or not only they’re kept', () => {
+    expect(batchFrom(CHANGES, CONTEXT, options()).untagged).toBe(3)
+    expect(batchFrom(CHANGES, CONTEXT, options({untaggedOnly: true})).untagged).toBe(3)
+    expect(batchFrom(CHANGES, {...CONTEXT, untagged: () => false}, options()).untagged).toBe(0)
   })
 
   it('stages the first of them, as many as the batch size', () => {
@@ -159,6 +167,14 @@ describe('batchCount', () => {
 })
 
 describe('labels', () => {
+  it('names the orders, in the order Figma lists them', () => {
+    expect(SORT_ORDERS.map((order) => SORT_LABELS[order])).toEqual([
+      'Newest first',
+      'Oldest first',
+      'Last edited',
+    ])
+  })
+
   it('names each batch size in documents', () => {
     expect(batchSizeLabel('all', 107)).toBe('All 107 documents')
     expect(batchSizeLabel('all', 1)).toBe('All 1 document')

@@ -205,14 +205,30 @@ describe('Tune (#288)', () => {
     expect(more('Min tag count')).toBeDisabled()
   })
 
+  it('names what’s staged by its strength', async () => {
+    renderPanel(createFakeDataPort(config()))
+    await screen.findByLabelText('Permissive')
+    const options = within(tune().getByLabelText('Matches to stage')).getAllByRole('option')
+    expect(options.map((option) => option.textContent)).toEqual([
+      'Strong matches',
+      'Strong and good matches',
+      'All matches',
+    ])
+  })
+
   it('resets to D46’s defaults', async () => {
     renderPanel(createFakeDataPort(config()))
     await screen.findByLabelText('Permissive')
+    const reset = tune().getByRole('button', {name: 'Reset to default'})
+    // Off at the defaults (#308, D97).
+    expect(reset).toBeDisabled()
     fireEvent.click(radio('Permissive'))
+    expect(reset).toBeEnabled()
     fireEvent.click(radio('Keep existing tags'))
     fireEvent.click(more('Max tag count'))
     expect(radio('Permissive').checked).toBe(true)
-    fireEvent.click(tune().getByRole('button', {name: 'Reset to default'}))
+    fireEvent.click(reset)
+    expect(reset).toBeDisabled()
     expect(radio('Strict').checked).toBe(true)
     expect(radio('Re-evaluate existing tags').checked).toBe(true)
     expect(stepperValue('Max tag count')).toBe(String(DEFAULT_SELECTION_SETTINGS.max))

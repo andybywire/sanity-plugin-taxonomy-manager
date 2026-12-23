@@ -95,6 +95,10 @@ export function costText(plan: Pick<RunPlan, 'estimate' | 'documentPath'>): stri
   return `Finding matching tags will use ${upTo}${queries(plan.estimate)}.`
 }
 
+/** #### Over Limit Text: a plan refused for spending more than the plugin's cap (D22), after its cost. */
+export const overLimitText = (cap: number): string =>
+  `AutoTag’s limit is ${cap.toLocaleString('en-US')} ${cap === 1 ? 'search' : 'searches'} a run. To run this, raise autoTag.searchCap in the plugin’s options.`
+
 /**
  * #### Long Run Text
  * For a run past about a minute (D64, Andy): how long it may take, that the

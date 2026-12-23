@@ -26,6 +26,7 @@ export const FILTER_HELP = {
     'Stage smaller batches of documents to keep each review manageable. Sort order sets which documents are added first. Batch size sets how many are staged per batch. The remaining documents stay ready for the next batch, once the current batch is published or discarded. A batch holds at most 1,000 documents.',
   untaggedOnly:
     'Stage only documents with no tags yet in any of the selected fields. Documents that already have tags wait for a later batch.',
+  noneUntagged: 'Every document to stage already has tags in the selected fields.',
 } as const
 
 /** The documents staging leaves out for having no matches yet (D94), as `notices-and-alerts.md` words it. */
@@ -46,18 +47,20 @@ const SELECT_WIDTH = 160
 function FieldLabel({
   htmlFor,
   help,
+  helpId,
   children,
 }: {
   htmlFor: string
   /** Its tooltip, underlining it with dots (#308, D97). */
   help?: string
+  helpId?: string
   children: string
 }) {
   return (
     <Box flex="none">
       <Text size={1} weight="medium" style={{whiteSpace: 'nowrap'}}>
         {help ? (
-          <InfoLabel htmlFor={htmlFor} help={help}>
+          <InfoLabel htmlFor={htmlFor} help={help} helpId={helpId}>
             {children}
           </InfoLabel>
         ) : (
@@ -91,16 +94,19 @@ function FieldLabel({
  *   place (#300, D90).
  */
 export function StageControls({panel}: {panel: Panel}) {
-  const {batch, setBatch, eligible, count, target, newDocuments, progress, ready, stage} =
+  const {batch, setBatch, eligible, untagged, count, target, newDocuments, progress, ready, stage} =
     panel.staging
   const sortId = useId()
   const untaggedId = useId()
+  const untaggedHelpId = useId()
   const sizeId = useId()
   const size = batchSizeFor(batch.size, eligible)
   // While AutoTag's drafts wait, Filter and sort is off, and they take the button's place (D76, D88).
   const drafts = panel.taggedDrafts
   const release = panel.stagedRelease
   const waiting = panel.stagingWaits
+  // Off with none untagged (D97), but never while it's checked, so it can always be cleared.
+  const noneUntagged = untagged === 0 && !batch.untaggedOnly
   const note = progress
     ? `${target === 'drafts' ? 'Writing' : 'Staging'} ${progress.done} of ${progress.total}…`
     : null
@@ -143,11 +149,16 @@ export function StageControls({panel}: {panel: Panel}) {
             <Flex align="center" gap={3}>
               <Checkbox
                 id={untaggedId}
-                disabled={waiting}
+                disabled={waiting || noneUntagged}
+                aria-describedby={untaggedHelpId}
                 checked={batch.untaggedOnly}
                 onChange={(event) => setBatch({untaggedOnly: event.currentTarget.checked})}
               />
-              <FieldLabel htmlFor={untaggedId} help={FILTER_HELP.untaggedOnly}>
+              <FieldLabel
+                htmlFor={untaggedId}
+                helpId={untaggedHelpId}
+                help={noneUntagged ? FILTER_HELP.noneUntagged : FILTER_HELP.untaggedOnly}
+              >
                 Untagged documents only
               </FieldLabel>
             </Flex>

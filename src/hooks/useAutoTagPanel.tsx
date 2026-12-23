@@ -392,6 +392,8 @@ export function useAutoTagPanel({
      * next is made (#288), so its cost card holds its place.
      */
     pending,
+    /** The cap the waiting plan is over (D22), so it won't start, or `null` within it. */
+    overCap: pending?.status === 'refused' ? pending.cap : null,
     /** A new plan is being made while the last one's cost still shows. */
     replanning: preparing && pending !== null,
     loading: status.loading,
@@ -420,6 +422,8 @@ export function useAutoTagPanel({
       setBatch,
       /** The documents eligible, by the fields, settings and filter chosen, in order. */
       eligible: plan?.eligible.length ?? 0,
+      /** The documents that change and hold no tags yet in the chosen fields (#308). */
+      untagged: plan?.untagged ?? 0,
       /** The documents the batch stages. */
       count,
       /** Where staging goes, or `null` while that's read. */

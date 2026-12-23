@@ -5030,7 +5030,7 @@ the input; the button, countdown and pills, from Andy's Figma; "Needs review"; P
 
 ### D97. The panel's December 23 revision (2026-12-23, design)
 
-**Pieces 1 and 2 of five built (#308), below.** Andy's revision of the scheme's panel, to build before the
+**All five pieces built (#308), below.** Andy's revision of the scheme's panel, to build before the
 document search UI (D96), so new pieces start from the new patterns. Figma: "AutoTag — Scheme"
 (`726:12464`), with annotations throughout. Where this differs from D68 to D94, this wins.
 
@@ -5122,9 +5122,9 @@ target was 17px, not the 25px it said. `DetailsIcon` sets the variable and is 25
 
 **Andy's review of piece 1 (2026-12-23),** which took in most of piece 3 and part of piece 5:
 
-- **Panels are 20px apart, and a closed one is 47px.** Its header button sits 4px in from the card on
-  every side, where it was 4 at the sides and 16 above and below, so its hover reads as the header's
-  own, as Sanity's setup checklist does. Figma's 63px and 32px give way.
+- **Panels are 20px apart (12 since, below), and a closed one is 47px.** Its header button sits 4px in
+  from the card on every side, where it was 4 at the sides and 16 above and below, so its hover reads
+  as the header's own, as Sanity's setup checklist does. Figma's 63px and 32px give way.
 - **The whole tile opens its details,** not only its icon. **They open below the tile,** as Vision's do
   below their button: beside it, they covered the next tile. Tag's icons still open theirs beside.
 - **The tiles' details are Figma's Match Messages:** each message a title with its icon, then text, then
@@ -5166,9 +5166,19 @@ target was 17px, not the 25px it said. `DetailsIcon` sets the variable and is 25
   Documents on Create (and on Add to a release), Publish on Publish, Copy on the prompt. The
   text-style buttons have none.
 
-**Left of piece 3:** one card for a run over the search cap, yellow, in place of the cost card and its
-message. **Left of piece 4:** the matches options' names, and Reset to default off at the defaults.
-**Left of piece 5:** "Last edited", Untagged documents only off with none, and the rows' right edge.
+**The rest of pieces 3, 4 and 5, built (2026-12-23),** which completes the revision:
+
+- **Sections are 12px apart, and 20px below the intro (Andy),** in Figma too. That replaces the 20px
+  between them from the review of piece 1.
+- **One card for Match's state.** Over the plugin's own cap it's yellow, "Query limit exceeded", with the
+  run's cost, the limit and how to raise it, in place of the blue card and a message under it.
+- **Tune's matches options** are Strong matches, Strong and good matches, and All matches, in Figma's
+  order; All matches is still the default. **Reset to default** is off at the defaults.
+- **Tag's orders** are Newest first, Oldest first and Last edited. **Untagged documents only** is off
+  when every document to stage has tags, its tip saying so, but never while it's checked, so it can
+  always be cleared.
+- **Tag's rows end at one edge:** a row's icon, the document count, Preview and the button that stages
+  all end 32px in from the panel's.
 
 **The cards' colors, for piece 3:** the blue and the yellow are `Card`'s own primary and caution
 tones. Figma's blue card had the badge's darker background and the default tone's link; it now takes

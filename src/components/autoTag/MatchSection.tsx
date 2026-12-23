@@ -25,7 +25,7 @@ import {ConfirmRun} from './ConfirmRun'
 import {DetailsPopover} from './DetailsPopover'
 import {FirstRun} from './FirstRun'
 import {InfoLabel} from './InfoLabel'
-import {CostNote, OverCap, RunMessages, RunProgress} from './RunControls'
+import {CostNote, RunMessages, RunProgress} from './RunControls'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
 
@@ -167,17 +167,15 @@ function Matches({panel}: {panel: Panel}) {
             state={state}
             failure={panel.lastFailure}
           />
-          {advised && pending ? (
+          {pending && (advised || panel.overCap !== null) ? (
             <CostNote
               title={
                 panel.recalibrationAdvised && pending.calibrate ? RECALIBRATE_TITLE : REFRESH_TITLE
               }
               plan={pending}
+              cap={panel.overCap}
               updating={panel.replanning}
             />
-          ) : null}
-          {state.status === 'refused' ? (
-            <OverCap estimate={state.plan.estimate} cap={state.cap} />
           ) : null}
           {running ? (
             <RunProgress

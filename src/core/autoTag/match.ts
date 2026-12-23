@@ -79,6 +79,9 @@ export const REFRESH_TITLE = 'Refresh recommended'
 /** The title over a recalibration that's advised, on its tile and on the card that costs it. */
 export const RECALIBRATE_TITLE = 'Recalibration recommended'
 
+/** The title over a run that would spend more than the plugin's cap (D22, D97). */
+export const OVER_LIMIT_TITLE = 'Query limit exceeded'
+
 /** The title over a scheme's first run's cost. */
 export const FIRST_RUN_TITLE = 'First matching run'
 

@@ -26,16 +26,10 @@ Andy's preferences; this one says what changed and what's next.
   UI is `hooks/useDocumentMatches`; `DocumentMatchProvider` holds the results; `DocumentWatch` sits
   in each AutoTag field. D96 has the measurements.
 
-## 3. Next: the panel revision (#308, D97)
+## 3. Built: the panel revision (#308, D97)
 
-**Read D97 first,** then the Figma. In order, each piece reviewed by Andy before the next:
-
-1. **Shared parts, built and reviewed once:** `CollapsiblePanel`; `core/autoTag/panels` and
-   `useOpenPanels`; `InfoLabel`, underlined with dots; `DetailsPopover`. D97 has the detail.
-2. **Configuration, and the first run in Match, built,** waiting for Andy's review.
-3. **Match.** Left: the yellow card for a run over the cap.
-4. **Tune.** Left: the matches options' names, and Reset to default off at the defaults.
-5. **Tag.** Left: "Last edited", Untagged documents only off with none, the rows' right edge.
+**Built,** all five pieces, and waiting for Andy's last review: D97 has what each came to. Next is the
+document search UI (section 4). What follows is how the revision was read from Figma.
 
 **Figma:** file `oj9UKChycjNovpdObXgB0J`. Load the skills the Figma notes in memory name.
 
@@ -52,7 +46,7 @@ Andy's preferences; this one says what changed and what's next.
 Read annotations with a read-only `use_figma` script over `node.annotations`; `get_design_context`
 doesn't collect them. `node.screenshot()` returns at most five images a call.
 
-**Measured from Figma:** panels 32px apart, now 20 (Andy); a panel's header 20px above, now 12, and
+**Measured from Figma:** panels 32px apart, now 12 (Andy); a panel's header 20px above, now 12, and
 8px left, its chevron 21px, its title 16px bold; its body 12px above, 32px at the sides, 20px below,
 its blocks 52px apart. A card: 12px padding, 12px between lines, a 17px icon, 13px medium title. Andy fixed some stray frame
 widths on 2026-12-23, so read Figma again rather than an earlier render. **The cards
@@ -73,7 +67,7 @@ for. The details box is 280px wide.
   Andy's newer wording: move them there as each piece lands.
 - **`concepts` on `autotag`** will show a caution once severity flips: four have only a label.
 
-## 4. Then: the document search UI (#304, D96)
+## 4. Next: the document search UI (#304, D96)
 
 A block at the bottom of the tree's dialog that doesn't scroll: Find matches with its cost, the
 countdown, Refine matches; the pills Match, Strong, Good. Andy's Figma for it is still to come. Then

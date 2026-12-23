@@ -184,7 +184,12 @@ describe('The first run', () => {
 
   it('refuses a first run over the search cap, and says so', async () => {
     renderPanel(createFakeDataPort(config()), {...AUTO_TAG, searchCap: 2})
-    expect(await screen.findByText('This run needs more searches than its cap')).toBeInTheDocument()
+    // One yellow card: the cost, over the limit, and what to do (#308, D97).
+    expect(await screen.findByText('Query limit exceeded')).toBeInTheDocument()
+    const card = within(match().getByTestId('cost-note'))
+    expect(card.getByText(/will use 3 Semantic Search Embedding Queries\./)).toBeInTheDocument()
+    expect(card.getByText(/AutoTag’s limit is 2 searches a run/)).toBeInTheDocument()
+    expect(screen.queryByText('First matching run')).toBeNull()
     expect(findMatches()).toBeDisabled()
   })
 
