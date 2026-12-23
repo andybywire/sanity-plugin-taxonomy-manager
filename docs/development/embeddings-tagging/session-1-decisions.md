@@ -108,6 +108,7 @@ own section has been updated to match.*
 | D94. A refresh never holds staging back (2026-12-22) | **Stale matches are said, counted and left to the user, reversing D85's item 4**; **edited documents and concepts keep their last scores**; **new ones are left out until a refresh**; **a bug, fixed: the document types could open unchecked** |
 | D95. Recalibrating with a full pass (2026-12-23) | **A refresh that costs as much as a full pass recalibrates too, reversing D41's "it keeps the zero point"**; **Recalibrate starts checked while it's advised**; **checked, disabled and explained when a refresh includes it** |
 | D96. Scoring one document from its input (2026-12-23, design) | **Two steps: Find matches searches from the document's text, Refine matches scores the best of them once Sanity has embedded it**; **a "Match" pill, then Strong and Good**; **a countdown between, no searches spent waiting**; **"Needs review" (#305) and Pin and Block (#306) to follow**; **a document unedited for a minute gets both steps at once**; **content fields default to `title` and `body`**; **the match threshold measured, and kept at 1.5** |
+| D97. The panel's December 23 revision (2026-12-23, design) | **Four collapsible, unnumbered panels, open on load by the scheme's state**; **Getting Started becomes Configuration, and the first run moves into Match**; **a tile opens its details beside it, its icon the most severe**; **purely informational tips are dashed labels**; **the Staging Preview stays inline**; **a configuration prompt to copy**; **docs links wait for the pages (#309)** |
 
 ## Where things stand
 
@@ -5026,6 +5027,72 @@ escapes aside. If they differ, it stops after that one search and counts down ag
 
 **Pieces:** the core (the threshold, the one-document plan, the smaller record write); the run behind
 the input; the button, countdown and pills, from Andy's Figma; "Needs review"; Pin and Block.
+
+### D97. The panel's December 23 revision (2026-12-23, design)
+
+**Not built (#308).** Andy's revision of the scheme's panel, to build before the document search UI
+(D96), so new pieces start from the new patterns. Figma: "AutoTag — Scheme" (`726:12464`), with
+annotations throughout. Where this differs from D68 to D94, this wins.
+
+**The panels (Andy):** Configuration, Match, Tune and Tag, each collapsible, none numbered.
+
+| On load | Open |
+|---|---|
+| Required configuration missing, calibrated or not | Configuration alone. Others can be opened, their actions disabled |
+| Configured, never run | Configuration and Match |
+| Configured and calibrated | Match, Tune and Tag |
+
+- **When the first run finishes,** Tune and Tag open by themselves; Configuration stays as it is.
+- **Closed, Configuration shows its items' status icons** in its header; open, it doesn't.
+- **Before a first run, Tune and Tag each hold a blue card** saying what will appear there.
+
+**Configuration** replaces Getting Started, its guide and Dismiss. Its items: check, half or empty;
+a missing required one has `ErrorOutline`.
+
+- **"Narrow embeddings projections to focus on meaning-rich fields":** empty with no projection,
+  half when the projection embeds a tag field, done otherwise. Its tip says that completing it takes
+  projections for both the documents and the tags (the concepts).
+- **Definitions and examples:** half when some concepts have one.
+- **"Copy AutoTag configuration prompt" works now,** filled in from the scheme's state, and is
+  fleshed out later (#310).
+
+**Match:**
+
+- **The first run lives here:** what it does, its cost card, Find matches and its progress.
+- **Each tile opens its details beside it,** never in a dialog or a tooltip, as Sanity's Vision does
+  for Perspectives: a title, muted text, a link. Good states say what's measured. **The icon is the
+  most severe:** error, then caution, then refresh, then good. That reverses D69, where refresh
+  came first.
+- **"Matches are stale" goes** (D94's box); its lines move into the tiles' details.
+- **One card for the state,** blue with a title: "First matching run", "Refresh recommended" or
+  "Recalibration recommended". Yellow when a run exceeds the plugin's own search cap, which is
+  what Figma's "Query limit exceeded" means.
+- **Refresh matches** is filled when advised; otherwise off, its tip "Refresh not needed: there have
+  been no updates since your last match."
+- **When a refresh includes the recalibration (D95),** the box is checked and disabled, and the
+  reason is in its tip rather than a line beneath it.
+
+**Informational labels:** a tip with nothing to act on is a label with a dashed underline and a
+"?" cursor, its tooltip on hover: Precision, Existing tags, Min and Max tag count, Recalibrate scheme,
+Filter and sort, Untagged documents only, and a type's document count. **A warning or error keeps
+an icon, which opens its details on a click.**
+
+**Tune and Tag:**
+
+- **New intros,** in Figma. Tag's names "Create draft documents", which is only right for drafts:
+  where staging goes to a release, it needs the release button's words.
+- **"Strong matches", "Strong and good matches", "All matches";** and "Last edited" for "Recently
+  updated".
+- **Reset to default** is off at the defaults. **"Untagged documents only"** is off with none.
+- **The Staging Preview stays inline** (D82 to D84). The tagged-drafts state's annotation still says
+  modal: a leftover.
+- **The charts and bars stay as the code has them:** Figma's are approximations.
+
+**Links to AutoTag's docs stay out** until the pages exist: write them before AutoTag ships (#309).
+**"Copy as prompt" on messages** is later (#310).
+
+**Pieces, each with Andy's review:** the shared parts and the opening rules; Configuration, and the
+first run in Match; Match's tiles, details and cards; Tune; Tag.
 
 ## 4. A short plan of pieces after the first
 
