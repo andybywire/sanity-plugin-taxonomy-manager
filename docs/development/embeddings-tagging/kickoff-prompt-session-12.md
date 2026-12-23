@@ -30,13 +30,13 @@ Andy's preferences; this one says what changed and what's next.
 
 **Read D97 first,** then the Figma. In order, each piece reviewed by Andy before the next:
 
-1. **Shared parts, built, waiting for Andy's review:** `CollapsiblePanel`; `core/autoTag/panels` and
+1. **Shared parts, built and reviewed once:** `CollapsiblePanel`; `core/autoTag/panels` and
    `useOpenPanels`; `InfoLabel`, underlined with dots; `DetailsPopover`. D97 has the detail.
 2. **Configuration,** and the first run moved into Match. Dismiss goes, and with it the port's
    `useGettingStarted`, its adapter and its fake.
-3. **Match:** tile details, severity, the state cards, the tips.
+3. **Match:** mostly built with piece 1's review. Left: the yellow card for a run over the cap.
 4. **Tune.**
-5. **Tag.**
+5. **Tag:** its labels and icons were built with piece 1's review. D97 says what's left.
 
 **Figma:** file `oj9UKChycjNovpdObXgB0J`. Load the skills the Figma notes in memory name.
 
@@ -53,23 +53,23 @@ Andy's preferences; this one says what changed and what's next.
 Read annotations with a read-only `use_figma` script over `node.annotations`; `get_design_context`
 doesn't collect them. `node.screenshot()` returns at most five images a call.
 
-**Measured from Figma:** panels 32px apart; a panel's header 20px above and 8px left, its chevron
-21px, its title 16px bold; its body 12px above, 32px at the sides, 20px below, its blocks 52px apart.
-A card: 12px padding, 12px between lines, a 17px icon, 13px medium title. Andy fixed some stray frame
+**Measured from Figma:** panels 32px apart, now 20 (Andy); a panel's header 20px above, now 12, and
+8px left, its chevron 21px, its title 16px bold; its body 12px above, 32px at the sides, 20px below,
+its blocks 52px apart. A card: 12px padding, 12px between lines, a 17px icon, 13px medium title. Andy fixed some stray frame
 widths on 2026-12-23, so read Figma again rather than an earlier render. **The cards
 are `Card`'s own primary and caution tones,** with no styles of our own; Figma's blue card now takes
 the primary tone's tokens. `usePrimaryOutline` exists to avoid the purple text the new design asks
 for. The details box is 280px wide.
 
 **The code it changes:** `components/autoTag/` (`AutoTagPanel`, `GettingStarted`, `FirstRun`,
-`MatchSection`, `RunControls`, `TuneSection`, `TagSection`, `StageControls`, `HelpTip`), and
+`MatchSection`, `RunControls`, `TuneSection`, `TagSection`, `StageControls`), and
 `core/autoTag/` (`gettingStarted`, `match`, `tagRows`, `batch`'s labels).
 
 **Watch for:**
 
 - **`@sanity/ui`'s Popover hides itself in jsdom:** draw its content only while open.
 - **A label with a tip has to take the keyboard's focus,** and be described to screen readers, as
-  `HelpTip`'s button is (D77).
+  `InfoLabel`'s button is (D77).
 - **Messages keep their wording's home in `notices-and-alerts.md`.** Figma's Match Messages are
   Andy's newer wording: move them there as each piece lands.
 - **`concepts` on `autotag`** will show a caution once severity flips: four have only a label.

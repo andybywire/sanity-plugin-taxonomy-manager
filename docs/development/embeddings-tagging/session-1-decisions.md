@@ -5111,26 +5111,49 @@ than build it ahead of its use.
   projection. Deciding on either would leave the wrong panels open for the visit.
 - **`InfoLabel`,** on Tune's four labels: a button, or the label of a control with `htmlFor`, where a
   click still reaches the control.
-- **`DetailsPopover`,** on Match's tiles, with their old wording and icon order until piece 3. It
-  follows Vision's help for Perspectives: the box takes the focus, Escape gives it back, a click
-  outside closes it. A Tab past either end closes it too, since it's portaled to the page's end.
+- **`DetailsPopover`,** on Match's tiles. It follows Vision's help for Perspectives: the box takes the
+  focus, Escape gives it back, a click outside closes it. A Tab past either end closes it too, since
+  it's portaled to the page's end.
 - **Until piece 2, Getting Started stands in for Configuration:** before the first run it's still
   the whole panel, and with required configuration missing it shows though it was dismissed, and
   can't be dismissed, since every other panel is closed.
 - **Known gap until piece 4:** Tune isn't drawn until there's something to tune from, so a scheme
   with no field to tag shows no Tune panel.
 
-**Measured in a browser:** a closed panel is 63px, as Figma's; its chevron, title and body sit where
-Figma has them; the box is 280px and opens to the right of its icon, or the left where the window
-has no room. **`HelpTip` never drew its color:** `@sanity/ui`'s `Text` draws an icon in
-`--card-icon-color`, whatever the color around it, so the tiles' green and yellow showed gray, and
-its target is 17px, not the 25px it says. `DetailsPopover` sets the variable and is 25px. Tag's rows
-keep `HelpTip`, and both faults, until piece 5.
+**Measured in a browser:** the box is 280px, and flips to its icon's other side where the window has no
+room. **The old `HelpTip` never drew its color:** `@sanity/ui`'s `Text` draws an icon in
+`--card-icon-color`, whatever the color around it, so the tiles' green and yellow showed gray, and its
+target was 17px, not the 25px it said. `DetailsIcon` sets the variable and is 25px; `HelpTip` is gone.
+
+**Andy's review of piece 1 (2026-12-23),** which took in most of piece 3 and part of piece 5:
+
+- **Panels are 20px apart, and a closed one is 47px.** Its header button sits 4px in from the card on
+  every side, where it was 4 at the sides and 16 above and below, so its hover reads as the header's
+  own, as Sanity's setup checklist does. Figma's 63px and 32px give way.
+- **The whole tile opens its details,** not only its icon. **They open below the tile,** as Vision's do
+  below their button: beside it, they covered the next tile. Tag's icons still open theirs beside.
+- **The tiles' details are Figma's Match Messages:** each message a title with its icon, then text, then
+  a bulleted list (`TileMessage`). A tile takes its most serious message's icon: error, warning,
+  refresh, check. The refresh icon is the warnings' yellow.
+- **Nothing says "Matches are stale" up front.** What changed is on the Documents and Concepts tiles.
+- **The cost card has a title** and `Card`'s primary tone: "Refresh recommended", "Recalibration
+  recommended", or "First matching run".
+- **Recalibrate scheme and Refresh matches** say why in tooltips, as designed above.
+- **Tag's hover notes are the document count's tooltip,** underlined with dots, with no icon; so are
+  Filter and sort's and Untagged documents only's. **A warning, or why a row can't be tagged, opens
+  on a click,** since it will link to the docs (#309). A count with nothing to say isn't underlined,
+  though Figma underlines every one: there'd be nothing for its tooltip to say.
+- **A `Card` drawn as a button** takes the selectable palette, whose border is invisible, so a tile's
+  border is a `Card` around it.
+
+**Left of piece 3:** one card for a run over the search cap, yellow, in place of the cost card and its
+message. **Left of piece 5:** Tag's intro, "Last edited", Untagged documents only off with none, and
+the rows' right edge.
 
 **The cards' colors, for piece 3:** the blue and the yellow are `Card`'s own primary and caution
 tones. Figma's blue card had the badge's darker background and the default tone's link; it now takes
 its background, border, link and link icon from the primary tone's tokens (Andy). So `tone="primary"`
-and `tone="caution"` draw both, with no styles of our own.
+and `tone="caution"` draw both, with no styles of our own, as the cost card now does.
 
 ## 4. A short plan of pieces after the first
 
