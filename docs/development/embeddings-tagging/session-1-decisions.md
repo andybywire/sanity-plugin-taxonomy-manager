@@ -4933,6 +4933,30 @@ Refine matches needs both.
 **Limit:** a projection that renames a field names its output, so that field is watched only if it's
 a content field too.
 
+**Built, the core of Refine matches (#304),** nothing using it yet either: `core/autoTag/refine`, a
+scheme run's shortlist path over one document.
+
+- **`planRefine`** scores the best 15 found, each branch's own 15 and the existing tags, the closest
+  first. A concept new or edited since the scheme's last refresh is left out and listed: scoring it
+  here would mark it scored, and no refresh would search it over the other documents.
+- **`driveRefine`** stops after one search when the document comes back with no score: Sanity hasn't
+  embedded it.
+- **`assembleRefine`** gives each field its Strong and Good matches by score, and every score, for
+  "Needs review" to compare.
+- **`scoreWrite`** saves only the document's own entry in each record, dated `at`, so two authors
+  refining at once keep both. When the self-matches show a model change, that's saved and no scores.
+
+**Followed, not asked:**
+
+- **The thresholds are the panel's,** worked out from the scheme's stored scores at its precision
+  level (D92), not those last staged under: a recalibration since would have moved the scale (D95).
+- **Strong and Good go by score, not by what selection picks** (as D6 had the chips), so they can
+  outnumber a field's room. Applying them will go through selection.
+
+**Not built:** telling an edited document's old embedding from its new one by the text Sanity says
+matched. The format of `_embeddings` fragments isn't on record; one search would show it. Until
+then, a refine soon after an edit relies on the minute's wait.
+
 **Pieces:** the core (the threshold, the one-document plan, the smaller record write); the run behind
 the input; the button, countdown and pills, from Andy's Figma; "Needs review"; Pin and Block.
 
