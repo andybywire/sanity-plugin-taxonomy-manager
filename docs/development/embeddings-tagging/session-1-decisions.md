@@ -5188,7 +5188,7 @@ and `tone="caution"` draw both, with no styles of our own, as the cost card now 
 
 ### D98. The document search UI (2026-12-23, design)
 
-**Not built (#304).** Andy's Figma for D96's UI: "AutoTag — Document" (`742:16112`). A first direction:
+**In progress (#304): the footer is built.** Andy's Figma for D96's UI: "AutoTag — Document" (`742:16112`). A first direction:
 Andy expects to iterate on the chips' colors, dark mode's above all, and on the error messages.
 
 **The footer** sits below the tree in its dialog and doesn't scroll. It has a line at the left, with an
@@ -5198,10 +5198,10 @@ icon, and the button at the right.
 |---|---|---|
 | Find matches | Finding matches will use {n} embeddings search queries | Find matches (Search) |
 | Searching | "Finding matches", "{n} of {n} searches" and a bar, with Cancel below | Find matches, off |
-| Waiting for the embedding | Refine matches using your calibrated schema. Uses {n} embeddings search queries | Refine matches in {seconds} (Clock), off |
+| Waiting for the embedding | Refine matches using your calibrated scheme. Uses {n} embeddings search queries | Refine matches in {seconds} (Clock), off |
 | Ready to refine | the same | Refine matches (Filter) |
 | Refined, nothing changed | Tag recommendations are up to date (check) | None: a shorter footer |
-| Scheme not calibrated | Concept scheme is not yet calibrated. AutoTag recommendations may not be accurate. (warning) | Find matches |
+| Scheme not calibrated | Concept scheme is not yet calibrated. AutoTag recommendations may not be accurate. Uses {n} embeddings search queries (warning) | Find matches |
 | Setup stops matching | AutoTag configuration is not available. (warning) | None: a shorter footer |
 
 **The chips** (`742:15207`), at the right end of the concept's button: "strong match", "good match",
@@ -5219,7 +5219,7 @@ icon, and the button at the right.
   document's type or the concepts left out of the projection, or a scheme that couldn't be read. A
   document with no text and a scheme with no concepts get messages of their own.
 
-**Assumed, for Andy to confirm in review:**
+**Assumed, and confirmed (Andy, 2026-12-23):**
 
 - **The cost shows on an uncalibrated scheme too,** beside the warning. The screen has only the warning,
   but a search is always costed first (D46).
@@ -5227,6 +5227,36 @@ icon, and the button at the right.
   changes. There's nothing to refine with, and no screen for it.
 - **"Your calibrated scheme",** not "schema".
 - **"Up to {n}"** where the cost is a ceiling, as in the scheme's panel.
+
+**Piece 1, built: the footer.** `core/autoTag/documentFooter` words every state;
+`components/autoTag/DocumentSearchFooter` draws it, as the `footer` of the dialog
+`HierarchyInput` opens. It's there only where the field has AutoTag. No chips yet: a search
+changes the footer and nothing in the tree.
+
+- **`@sanity/ui`'s `Dialog` draws its footer outside the part that scrolls,** with no padding or
+  border of its own. Checked under a 40-row tree.
+- **`SearchBar`** is the title, count and bar out of `RunProgress`, which the scheme's panel still
+  uses with its Cancel and note.
+- **The hook now returns `calibrated` and `readError`.** A scheme that couldn't be read is "not
+  available"; a search that failed isn't, so the two are no longer one `error`. A search in progress
+  also says whether its estimate is a ceiling (`busy.upTo`).
+- **Measured in a browser, on fake data:** a line alone is 42px, as in Figma. With a button it's 76
+  to Figma's 78, and searching 151 to 153, since our 16px button is 35px tall to Figma's 37.
+
+**Followed, not asked:**
+
+- **While the scheme is read,** the footer holds its place: the button off, and no line.
+- **Refining has its own progress,** "Refining matches", with Refine matches off beside Cancel. One
+  press that does both steps changes from one to the other partway.
+- **Wrapped lines are balanced** (`text-wrap: balance`), which keeps close to a sentence a line, as
+  Figma has them.
+- **A screen reader hears** a search start, "Refine matches is ready", and a line that has no button.
+  The countdown is silent, and the button's name stays "Refine matches" through it.
+
+**Left for piece 3,** with its wording: a document with no text and a scheme with no concepts have the
+button off and no reason; a search that failed offers itself again and says nothing; scores that
+couldn't be saved say nothing; and only a scheme that couldn't be read is "not available", not yet
+embeddings that are off or a projection that leaves out the type or the concepts.
 
 ## 4. A short plan of pieces after the first
 

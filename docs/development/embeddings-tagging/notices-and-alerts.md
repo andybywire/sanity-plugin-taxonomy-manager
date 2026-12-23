@@ -121,6 +121,11 @@ The severities are first guesses, for Andy to settle.
 | Staged documents cleared | Notice | Toast | In the panel |
 | Release archived, not deleted | Warning | Toast | In the panel |
 | Couldn't clear | Error | Toast | In the panel |
+| A document's search cost | Notice | Inline | In the dialog |
+| A document's search, uncalibrated | Caution | Inline | In the dialog |
+| A document's search in progress | Notice | Inline | In the dialog |
+| A document's matches up to date | Notice | Inline | In the dialog |
+| A document's search not available | Error | Inline | In the dialog |
 
 ## Readiness: what stops a run
 
@@ -969,3 +974,52 @@ All in the panel (`SchemeRunProvider`), as toasts.
 
 - **Title:** Couldn’t clear the staged documents
 - **Text:** Nothing was changed. {error}
+
+## A document's search
+
+The footer of the dialog a field's "Browse taxonomy tree" opens (#304, D98), worded in
+`core/autoTag/documentFooter`. Each is one line beside its icon, with no title. *In the dialog* means
+the copy is in the code, quoted exactly. {queries} is "{n} embeddings search queries", or "1
+embeddings search query", with "up to" before it where the cost is a ceiling.
+
+**To come, for Andy to word first:** a document with no text, a scheme with no concepts, a search
+that failed, and scores that couldn't be saved.
+
+### A document's search cost · Notice · Inline
+
+- **Text:** Finding matches will use {queries}
+- **Once found:** Refine matches using your calibrated scheme. Uses {queries}
+- **Purpose:** A search is always costed before it's run (D46). Beside Find matches, or Refine
+  matches, which counts down, "Refine matches in {seconds}", until Sanity should have embedded the
+  last edit (D96).
+- **Status:** In the dialog.
+
+### A document's search, uncalibrated · Caution · Inline
+
+- **Text:** Concept scheme is not yet calibrated. AutoTag recommendations may not be accurate. Uses
+  {queries}
+- **Once found:** the same without the cost, and no button until the text changes: there's nothing to
+  refine with.
+- **Purpose:** Find matches needs no calibration, but Strong and Good do (D96).
+- **Status:** In the dialog.
+
+### A document's search in progress · Notice · Inline
+
+- **Title:** Finding matches, then Refining matches.
+- **Beside it:** {spent} of {n} searches, or "of up to {n}". Then a bar, and Cancel.
+- **Purpose:** Closing the dialog doesn't stop it, and it shows its progress when the dialog opens
+  again.
+- **Status:** In the dialog.
+
+### A document's matches up to date · Notice · Inline
+
+- **Text:** Tag recommendations are up to date
+- **Purpose:** The matches are refined and nothing has changed since, so there's no button.
+- **Status:** In the dialog.
+
+### A document's search not available · Error · Inline
+
+- **Text:** AutoTag configuration is not available.
+- **Purpose:** The setup stops matching, which an author can't fix from here, so there's no button.
+- **Status:** In the dialog when the scheme can't be read. Embeddings off, or a projection that leaves
+  out the document's type or the concepts, are to come.

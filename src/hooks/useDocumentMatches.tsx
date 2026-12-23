@@ -206,6 +206,7 @@ export function useDocumentMatches({
           ? {find: true, refine: action.refines}
           : {find: action.findsAgain, refine: true},
       estimate: action.searches,
+      upTo: action.upTo,
       content: document,
       chunks: source.chunks,
       candidates: source.candidates,
@@ -236,8 +237,12 @@ export function useDocumentMatches({
     scores: held.refined?.result.scores ?? null,
     /** Close matches refining couldn't score: new or edited since the scheme's refresh (#305). */
     leftOut: held.refined?.leftOut ?? [],
-    /** What went wrong: the last search, or reading the scheme. */
-    error: held.error ?? readError,
+    /** The scheme holds a calibration. `false` until it's read. */
+    calibrated,
+    /** Why the last search stopped, until the next starts. */
+    error: held.error,
+    /** Why the scheme couldn't be read: there's no `action` without it. */
+    readError,
     saveError: held.saveError,
   }
 }

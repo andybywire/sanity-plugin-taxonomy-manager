@@ -17,6 +17,7 @@ import {
 import {inputTreePerspective, perspectiveOption} from '../../core/perspective'
 import {HierarchyIcon} from '../../static/HierarchyIcon'
 import type {ConceptSchemeDocument, PickedConcept, Reference} from '../../types'
+import {DocumentSearchFooter} from '../autoTag/DocumentSearchFooter'
 import {DocumentWatch} from '../autoTag/DocumentWatch'
 import {useDocumentMatchHolder} from '../DocumentMatchProvider'
 import {LoadingBlock} from '../LoadingBlock'
@@ -291,6 +292,17 @@ export function HierarchyInput({
           onClickOutside={handleClose}
           zOffset={900}
           width={1}
+          // Outside the part of the dialog that scrolls, so it stays in view under a long tree.
+          footer={
+            autoTagged && scheme.displayed && schemeId ? (
+              <DocumentSearchFooter
+                scheme={scheme.displayed._id}
+                schemeId={schemeId}
+                field={props.name}
+                perspective={selectedPerspectiveName}
+              />
+            ) : undefined
+          }
         >
           {/* No padding here: `Dialog` pads its header and not its content,
               and the input tree supplies the same 20px the header has, which

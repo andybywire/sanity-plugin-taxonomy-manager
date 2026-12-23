@@ -1,4 +1,4 @@
-import {render, screen} from '@testing-library/react'
+import {fireEvent, render, screen} from '@testing-library/react'
 import {describe, expect, it, vi} from 'vitest'
 
 import {withFilterOptions} from '../../core/autoTag/fieldOptions'
@@ -19,6 +19,11 @@ vi.mock('sanity', () => {
 vi.mock('../autoTag/DocumentWatch', () => ({
   DocumentWatch: (props: {scheme: string; schemeId: string}) => (
     <div data-testid="watch">{`${props.scheme} ${props.schemeId}`}</div>
+  ),
+}))
+vi.mock('../autoTag/DocumentSearchFooter', () => ({
+  DocumentSearchFooter: (props: {scheme: string; schemeId: string; field: string}) => (
+    <div data-testid="footer">{`${props.scheme} ${props.schemeId} ${props.field}`}</div>
   ),
 }))
 
@@ -57,5 +62,22 @@ describe('HierarchyInput with AutoTag', () => {
   it('watches nothing in a Studio without AutoTag', async () => {
     await renderField({on: true, plugin: false})
     expect(screen.queryByTestId('watch')).toBeNull()
+  })
+
+  // D98: it reads the scheme as it mounts, so it's in the open dialog, not the field.
+  it('puts the search at the foot of the open dialog, outside the part that scrolls', async () => {
+    const browse = await renderField({on: true, plugin: true})
+    expect(screen.queryByTestId('footer')).toBeNull()
+    fireEvent.click(browse)
+    const footer = screen.getByTestId('footer')
+    expect(footer).toHaveTextContent('scheme-x sch1 topics')
+    expect(footer.closest('[data-ui="DialogFooter"]')).not.toBeNull()
+    expect(footer.closest('[data-ui="DialogContent"]')).toBeNull()
+  })
+
+  it('leaves the dialog without a footer where AutoTag is off', async () => {
+    fireEvent.click(await renderField({on: false, plugin: true}))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(document.querySelector('[data-ui="DialogFooter"]')).toBeNull()
   })
 })

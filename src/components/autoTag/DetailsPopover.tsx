@@ -45,7 +45,7 @@ export type DetailsTrigger = {
 }
 
 /** `@sanity/ui`'s Text draws an icon in `--card-icon-color`, whatever the color around it. */
-const iconColor = (
+export const iconColor = (
   color = 'var(--card-muted-fg-color)',
 ): CSSProperties & Record<'--card-icon-color', string> => ({'--card-icon-color': color})
 

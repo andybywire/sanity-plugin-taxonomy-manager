@@ -51,8 +51,8 @@ export type HeldDocument = {
    * still held an earlier one: the next refine of the same text goes on.
    */
   stoppedFor: string | null
-  /** What it's searching for now, and how far it's got. */
-  busy: {step: 'find' | 'refine'; progress: DriveProgress} | null
+  /** What it's searching for now, and how far it's got. `upTo` when its estimate is a ceiling. */
+  busy: {step: 'find' | 'refine'; progress: DriveProgress; upTo: boolean} | null
   /** Why the last search stopped, until the next starts. */
   error: {error: unknown} | null
   /** The refined scores couldn't be saved: they still stand here. */
@@ -77,6 +77,8 @@ export type DocumentRequest = DocumentKey & {
   steps: {find: boolean; refine: boolean}
   /** The most it can spend, as the button said. */
   estimate: number
+  /** The estimate is a ceiling, not the exact cost. */
+  upTo: boolean
   /** The document as the form holds it: what Sanity should have embedded. */
   content: Readonly<Record<string, unknown>>
   /** The document's text, for Find matches. */
@@ -177,9 +179,9 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
       const {signal} = controller
       searching.current.set(id, controller)
       let spent = 0
-      let estimate = request.estimate
+      let {estimate, upTo} = request
       const searchingFor = (step: 'find' | 'refine') =>
-        update(id, {busy: {step, progress: {spent, estimate}}})
+        update(id, {busy: {step, progress: {spent, estimate}, upTo}})
       const at = Date.now()
       try {
         update(id, {error: null, saveError: null})
@@ -232,6 +234,7 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
         const plan = planRefine(input, found.chunks)
         const before = spent
         estimate = before + plan.requests.length
+        upTo = false
         const driven = await driveRefine(
           document,
           plan.requests,

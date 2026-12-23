@@ -125,7 +125,7 @@ export function progressText(
   const left = Math.max(0, progress.estimate - progress.spent)
   const time = takesMinutes(left) ? `About ${minutesFor(left)} minutes left. ` : ''
   return {
-    count: `${progress.spent} of ${exact ? '' : 'up to '}${progress.estimate} searches`,
+    count: `${progress.spent} of ${exact ? '' : 'up to '}${progress.estimate} ${progress.estimate === 1 ? 'search' : 'searches'}`,
     note: `${time}You can leave this pane and keep working in Studio. Keep this browser tab open until it finishes: closing it keeps what the run finished up to the last minute or so.`,
   }
 }
