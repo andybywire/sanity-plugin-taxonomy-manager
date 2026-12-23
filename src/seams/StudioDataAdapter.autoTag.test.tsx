@@ -3,7 +3,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest'
 
 /**
  * Auto Tag's readiness reads, against a stand-in client. Kept apart from
- * `StudioDataAdapter.test.tsx`, whose client is an empty object: these members
+ * `StudioDataAdapter.test.tsx`, whose client answers no reads: these members
  * make one-shot requests rather than open listeners.
  */
 const mocks = vi.hoisted(() => {

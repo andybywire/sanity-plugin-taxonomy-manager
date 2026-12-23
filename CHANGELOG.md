@@ -5,6 +5,16 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.5.2](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.5.1...v6.5.2) (2026-12-19)
+
+### Bug Fixes
+
+* send concept-plan actions under url, not the deprecated uri ([60514e9](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/60514e9b0018ca5ba72f02e7a43691d3fab2ee1a)), closes [#293](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/293)
+
+### Documentation
+
+* update docs and readme to include v7 compatibility ([07135f8](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/07135f8e36a6a6e2791c18076584610c7d27919e))
+
 ## [6.5.1](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.5.0...v6.5.1) (2026-12-09)
 
 ### Bug Fixes

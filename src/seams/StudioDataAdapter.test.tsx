@@ -19,14 +19,19 @@ const listens: FakeListen[] = []
 
 // The tree and release watches are thin wrappers over `useListeningQuery`; the
 // id-scoped watches open Studio's `listenQuery` themselves, one per chunk of
-// ids. Both are stubbed so the arguments can be asserted without a Studio.
+// ids. Both are stubbed so the arguments can be asserted without a Studio. The
+// client carries only what the concept-plan request reads.
 const mocks = vi.hoisted(() => ({
   useListeningQuery: vi.fn(),
   documentStore: {listenQuery: vi.fn()},
+  client: {config: () => ({dataset: 'taxonomy'}), request: vi.fn()},
 }))
 
 vi.mock('sanity-plugin-utils', () => ({useListeningQuery: mocks.useListeningQuery}))
-vi.mock('sanity', () => ({useClient: () => ({}), useDocumentStore: () => mocks.documentStore}))
+vi.mock('sanity', () => ({
+  useClient: () => mocks.client,
+  useDocumentStore: () => mocks.documentStore,
+}))
 
 import {studioDataAdapter} from './StudioDataAdapter'
 
@@ -501,5 +506,38 @@ describe('useWatchDraftRevisions', () => {
   it('opens no listener with no documents', () => {
     renderHook(() => studioDataAdapter.useWatchDraftRevisions([]))
     expect(listens).toHaveLength(0)
+  })
+})
+
+describe('StudioDataAdapter — concept plans', () => {
+  // #293: `@sanity/client` 8 renamed the request option `uri` to `url` and warns
+  // on every request that still sets `uri`. Every Studio in the peer range reads
+  // `url`: the 6.9.2 floor's client 7 does too.
+  it('posts the plan’s actions to the dataset’s Actions API under `url`', async () => {
+    const {result} = renderHook(() => studioDataAdapter.useApplyConceptPlan())
+
+    await result.current({
+      kind: 'remove',
+      scheme: {publishedId: 'scheme-1', targetId: 'drafts.scheme-1'},
+      unsetPaths: ['topConcepts[_ref=="concept-1"]'],
+    })
+
+    expect(mocks.client.request).toHaveBeenCalledTimes(1)
+    const [request] = mocks.client.request.mock.calls[0]
+    expect(request).toEqual({
+      url: '/data/actions/taxonomy',
+      method: 'POST',
+      body: {
+        actions: [
+          {
+            actionType: 'sanity.action.document.edit',
+            publishedId: 'scheme-1',
+            draftId: 'drafts.scheme-1',
+            patch: {unset: ['topConcepts[_ref=="concept-1"]']},
+          },
+        ],
+      },
+    })
+    expect(request).not.toHaveProperty('uri')
   })
 })
