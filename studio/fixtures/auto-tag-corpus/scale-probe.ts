@@ -72,7 +72,7 @@ function random(seed: number): () => number {
 const countProbes = () => client.fetch<number>(`count(*[_type == $type])`, {type: TYPE}, published)
 
 async function status() {
-  const settings = await client.request({uri: `/datasets/${DATASET}/settings/embeddings`})
+  const settings = await client.request({url: `/datasets/${DATASET}/settings/embeddings`})
   console.log(`Embeddings: ${settings?.status}. Probes: ${await countProbes()}.`)
 }
 
@@ -162,7 +162,7 @@ async function measure() {
     {type: TYPE},
     published,
   )
-  const settings = await client.request({uri: `/datasets/${DATASET}/settings/embeddings`})
+  const settings = await client.request({url: `/datasets/${DATASET}/settings/embeddings`})
   console.log(`${ids.length} probes; embeddings ${settings?.status}. Spending 3 searches.`)
 
   // 1. Scoped by type.

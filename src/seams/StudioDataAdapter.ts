@@ -466,7 +466,7 @@ function useReadEmbeddingsSettings(): () => Promise<EmbeddingsSettings | null> {
   const client = useClient({apiVersion: MUTATION_API_VERSION})
   return useCallback(
     () =>
-      client.request({uri: `/datasets/${client.config().dataset}/settings/embeddings`}).then(
+      client.request({url: `/datasets/${client.config().dataset}/settings/embeddings`}).then(
         (raw: unknown) => parseEmbeddingsSettings(raw),
         () => null,
       ),
@@ -526,7 +526,7 @@ function useReleaseSupport(): ReleaseSupportResult {
   useEffect(() => {
     let cancelled = false
     client
-      .request({uri: '/features', tag: 'features'})
+      .request({url: '/features', tag: 'features'})
       .then((raw: unknown) => {
         if (!cancelled) setAnswer({projectId, features: parseFeatures(raw)})
       })
@@ -748,7 +748,7 @@ const actionsPoster =
   (client: StudioClient) =>
   (actions: readonly StagingAction[]): Promise<unknown> =>
     client.request({
-      uri: `/data/actions/${client.config().dataset}`,
+      url: `/data/actions/${client.config().dataset}`,
       method: 'POST',
       body: {actions},
     })
@@ -1033,7 +1033,7 @@ function useClearRelease(): (name: string) => Promise<ClearReleaseResult> {
     async (name: string): Promise<ClearReleaseResult> => {
       const post = (action: StagingAction) =>
         client.request({
-          uri: `/data/actions/${client.config().dataset}`,
+          url: `/data/actions/${client.config().dataset}`,
           method: 'POST',
           body: {actions: [action]},
         })

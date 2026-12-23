@@ -54,7 +54,7 @@ const RELEASE = 'rAutoTagCheck'
 const client = getCliClient({apiVersion: '2025-02-19'}).withConfig({dataset: DATASET})
 
 const post = (actions: readonly StagingAction[]) =>
-  client.request({uri: `/data/actions/${DATASET}`, method: 'POST', body: {actions}})
+  client.request({url: `/data/actions/${DATASET}`, method: 'POST', body: {actions}})
 
 const refs = (value: unknown): string[] =>
   Array.isArray(value)
@@ -84,7 +84,7 @@ if (!scheme) {
   process.exit(1)
 }
 const settings = parseEmbeddingsSettings(
-  await client.request({uri: `/datasets/${DATASET}/settings/embeddings`}),
+  await client.request({url: `/datasets/${DATASET}/settings/embeddings`}),
 )
 const projection = settings?.projection ?? null
 const concepts = runConceptsFrom(

@@ -313,7 +313,7 @@ console.log(`Records written: ${candidates.length} concepts and the scheme, in o
  */
 async function checkAgainstEvidence() {
   const settings = parseEmbeddingsSettings(
-    await client.request({uri: `/datasets/${DATASET}/settings/embeddings`}),
+    await client.request({url: `/datasets/${DATASET}/settings/embeddings`}),
   )
   const projection = settings?.projection ?? null
   const concepts = runConceptsFrom(

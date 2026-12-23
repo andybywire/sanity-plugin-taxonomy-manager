@@ -44,7 +44,7 @@ describe('StudioDataAdapter — embeddings settings', () => {
 
     await expect(read()).resolves.toEqual({enabled: true, projection: PROJECTION, status: 'ready'})
     expect(mocks.client.request).toHaveBeenCalledWith({
-      uri: '/datasets/autotag/settings/embeddings',
+      url: '/datasets/autotag/settings/embeddings',
     })
 
     mocks.client.request.mockResolvedValue({enabled: true, projection: null, status: 'updating'})
@@ -76,7 +76,7 @@ describe('StudioDataAdapter — release support', () => {
 
     expect(result.current.loading).toBe(true)
     await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(mocks.client.request).toHaveBeenCalledWith({uri: '/features', tag: 'features'})
+    expect(mocks.client.request).toHaveBeenCalledWith({url: '/features', tag: 'features'})
     expect(result.current).toEqual({
       features: ['contentReleases', 'sanityTasks'],
       releasesEnabled: true,
@@ -364,7 +364,7 @@ describe('StudioDataAdapter — staging to a release (D7, D27)', () => {
     })
     expect(mocks.client.fetch.mock.calls[0][2]).toEqual({perspective: 'raw'})
     expect(mocks.client.request.mock.calls[0][0]).toMatchObject({
-      uri: '/data/actions/autotag',
+      url: '/data/actions/autotag',
       method: 'POST',
     })
     expect(sent().map((actions) => actions.map((a) => [a.actionType, a.baseId]))).toEqual([
@@ -660,7 +660,7 @@ describe('StudioDataAdapter — recorded drafts', () => {
 
     expect(mocks.client.request).toHaveBeenCalledTimes(2)
     expect(mocks.client.request.mock.calls[1][0]).toMatchObject({
-      uri: '/data/actions/autotag',
+      url: '/data/actions/autotag',
       method: 'POST',
       body: {actions: [publish]},
     })
@@ -686,14 +686,14 @@ describe('StudioDataAdapter — the staged release (D36)', () => {
 
     expect(await result.current('rTag')).toEqual({archived: true, deleted: true, error: null})
     const actions = mocks.client.request.mock.calls.map(
-      ([req]) => (req as {uri: string; body: {actions: unknown[]}}).body.actions,
+      ([req]) => (req as {url: string; body: {actions: unknown[]}}).body.actions,
     )
     expect(actions).toEqual([
       [{actionType: 'sanity.action.release.archive', releaseId: 'rTag'}],
       [{actionType: 'sanity.action.release.delete', releaseId: 'rTag'}],
     ])
     expect(mocks.client.request.mock.calls[0][0]).toMatchObject({
-      uri: '/data/actions/autotag',
+      url: '/data/actions/autotag',
       method: 'POST',
     })
   })
