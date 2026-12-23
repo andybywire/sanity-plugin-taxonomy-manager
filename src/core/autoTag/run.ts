@@ -204,6 +204,11 @@ export type RunInput = {
 export type RunPlan = {
   mode: 'full' | 'incremental' | 'none'
   calibrate: boolean
+  /**
+   * Set when the run calibrates though nobody asked it to: a refresh whose
+   * searches are a full pass's, so the calibration comes with them (#303, D95).
+   */
+  calibrationIncluded?: boolean
   /** Candidate concepts, in the scheme's order (D11). */
   candidates: string[]
   /** Concepts searched over every document. */
@@ -370,12 +375,14 @@ export function planRun(input: RunInput): RunPlan {
   }
 
   const estimate = staleCost + documentCost
-  // D41: costing as much as a full pass, it is one, widened to every document. It holds the
-  // calibration; only a recalibration measures a new one.
+  // D41: costing as much as a full pass, it is one, widened to every document. Those are the searches
+  // a recalibration needs, so it recalibrates too (D95): holding the old one would leave the user to
+  // pay for the same searches again. The stale documents stay first, for a run that stops partway.
   if (ids.length > 0 && estimate >= fullCost) {
     return {
       mode: 'full',
-      calibrate: false,
+      calibrate: true,
+      calibrationIncluded: true,
       candidates: ids,
       staleConcepts: ids,
       staleDocuments: staleDocuments.map((d) => d.id),

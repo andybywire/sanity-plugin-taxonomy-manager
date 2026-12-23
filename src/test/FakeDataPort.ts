@@ -363,12 +363,13 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
   const writeRecords = (mutations: readonly RecordMutation[]): Promise<void> => {
     fake.recordWrites.push(mutations)
     // A scheme record's drafts record and staged release are kept (#299, #300), so the status
-    // reads back what staging, publishing, discarding and clearing left. Nothing else written is.
+    // reads back what staging, publishing, discarding and clearing left; and its model change, so
+    // it reads one answered (#303). Nothing else written is.
     for (const mutation of mutations) {
       if (!('patch' in mutation) || !mutation.patch.set) continue
       const {id, set} = mutation.patch
       const kept = Object.fromEntries(
-        Object.entries(set).filter(([key]) => key === 'drafted' || key === 'staged'),
+        Object.entries(set).filter(([key]) => ['drafted', 'staged', 'modelShift'].includes(key)),
       ) as Partial<SchemeRecord>
       if (Object.keys(kept).length === 0) continue
       const schemes = config.records?.schemes ?? []

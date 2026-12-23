@@ -10,6 +10,7 @@ import {
 import {canStage, isTaggable, type SchemeField} from '../core/autoTag/fields'
 import {setupChecklist} from '../core/autoTag/gettingStarted'
 import {overviewOf} from '../core/autoTag/overview'
+import {calibrationAdvised} from '../core/autoTag/match'
 import type {RunOutcome} from '../core/autoTag/run'
 import type {AutoTagRules} from '../core/autoTag/selection'
 import {
@@ -86,6 +87,9 @@ function tunableOf(state: SchemeRunState): Tunable | null {
  *   selected. It's prepared on open, and again when Recalibrate changes,
  *   debounced. What's already prepared isn't prepared again, so a run that
  *   ends doesn't set off another read.
+ * - **Recalibrate starts checked while it's advised** (#303, D95), so the
+ *   refresh that answers the advice is ready to run. A run that recalibrates
+ *   clears it.
  * - **The selection decides only what's staged and counted.** It starts, once
  *   the status arrives, with every field that can be tagged, and changing it
  *   reads nothing.
@@ -129,7 +133,10 @@ export function useAutoTagPanel({
   const fields = status.status?.fields ?? null
 
   const [selection, setSelection] = useState<PanelSelection | null>(null)
-  const [recalibrate, setRecalibrate] = useState(false)
+  // Checked while recalibrating is advised, until the user says otherwise (#303, D95).
+  const recalibrationAdvised = status.status !== null && calibrationAdvised(status.status) !== null
+  const [recalibrateChoice, setRecalibrate] = useState<boolean | null>(null)
+  const recalibrate = recalibrateChoice ?? recalibrationAdvised
 
   // Not before there's a field to choose: Studio draws the view while the scheme document loads,
   // with no schemeId yet and so no fields, and an empty choice made then would stay (D94).
@@ -170,6 +177,14 @@ export function useAutoTagPanel({
     seenApplied.current = applied
     if (applied.staged.length > 0) setSettles((n) => n + 1)
   }, [applied])
+  // A run that recalibrated has answered the choice: the box goes back to following the advice.
+  const calibratedRun =
+    run.state.status === 'done' && run.state.spent > 0 && run.state.plan.calibrate
+      ? run.state.outcome
+      : null
+  useEffect(() => {
+    if (calibratedRun) setRecalibrate(null)
+  }, [calibratedRun])
   // A changed projection plans again (#291): the plan read its documents through the old one.
   const key = JSON.stringify([specs.map(fieldId), recalibrate, stops, run.projection, settles])
   // The last run that failed after searching, in view until the next starts (#287): the run
@@ -385,8 +400,10 @@ export function useAutoTagPanel({
     typeState,
     toggleField,
     toggleType,
+    /** Recalibrate's box: the user's choice, or whether it's advised (#303, D95). */
     recalibrate,
     setRecalibrate,
+    recalibrationAdvised,
     /** Whether a field can be chosen to stage (D85). */
     canStage: can,
     /** Staging (#298, D85). */

@@ -139,6 +139,8 @@ describe('planRun', () => {
   it('makes a recalibration a full pass too, whatever is current', () => {
     const plan = planRun(input({calibration: HELD, records: currentRecords(), recalibrate: true}))
     expect(plan).toMatchObject({mode: 'full', calibrate: true, estimate: 3})
+    // Asked for, not included in a refresh.
+    expect(plan.calibrationIncluded).toBeUndefined()
   })
 
   it('spends nothing when nothing changed', () => {
@@ -164,14 +166,16 @@ describe('planRun', () => {
     })
   })
 
-  // D41: one search per candidate, narrowed to the edited documents, costs a full pass anyway.
-  it('makes an update that would cost as much as a full pass into one, holding the calibration', () => {
+  // D41: one search per candidate, narrowed to the edited documents, costs a full pass anyway. D95:
+  // those are the searches a recalibration needs, so it recalibrates too.
+  it('makes an update that would cost as much as a full pass into one, recalibrating (#303)', () => {
     const documents = [doc('d1', {fingerprint: 'fp-d1-edited'}), doc('d2')]
     const plan = planRun(input({calibration: HELD, records: currentRecords(), documents}))
     // Shortlisting would cost a chunk search plus up to every candidate: no cheaper than 3.
     expect(plan).toMatchObject({
       mode: 'full',
-      calibrate: false,
+      calibrate: true,
+      calibrationIncluded: true,
       staleConcepts: ['a', 'b', 'c'],
       staleDocuments: ['d1'],
       documentPath: null,
@@ -446,7 +450,8 @@ describe('assembleRun', () => {
     expect(d1?.tags[0]).toMatchObject({concept: 'a', status: 'added'})
   })
 
-  it('holds the calibration on a full pass that does not recalibrate, and rewrites every record', () => {
+  // D95: it held the old calibration, so a scheme could spend full passes and still need another.
+  it('recalibrates on a refresh that costs a full pass, and rewrites every record (#303)', () => {
     const run = input({
       calibration: HELD,
       records: currentRecords(),
@@ -457,16 +462,18 @@ describe('assembleRun', () => {
       b: [9, {d1: 5.5, d2: 8}],
       c: [9, {d1: 8, d2: 5.5}],
     })
-    expect(outcome.calibration).toBe(HELD)
-    expect(outcome.drift).toBeNull()
+    expect(outcome.calibration).toMatchObject({floor: 5.5, documents: 2, concepts: 3})
+    expect(outcome.drift).not.toBeNull()
     const created = outcome.mutations.flatMap((m) =>
       'createIfNotExists' in m ? [m.createIfNotExists._id] : [],
     )
     expect(created).toEqual(['autoTag.a', 'autoTag.b', 'autoTag.c', 'autoTag.scheme'])
-    // #266: it measures the floors on the held zero of 5, and writes them alone, not the calibration.
-    // Its pairs score 0.75, 0.75, 0.25 and three 0.125s: the top 8% and 20% are both 0.75.
-    expect(outcome.floors).toEqual({strong: 0.75, good: 0.75})
-    expect(schemePatch(outcome)).toEqual({floors: {strong: 0.75, good: 0.75, at: 't1'}})
+    // #266: the floors are measured on the new zero, 5.5, and written with it.
+    expect(schemePatch(outcome)).toMatchObject({
+      calibration: {floor: 5.5, at: 't1'},
+      floors: {...outcome.floors, at: 't1'},
+      modelShift: null,
+    })
   })
 
   it("writes every searched concept's kept scores, and the new calibration with its floors", () => {
@@ -537,9 +544,7 @@ describe('assembleRun', () => {
     const scoresOfA = patched.find((p) => p.id === 'autoTag.a')?.set?.scores as {doc: string}[]
     // d1 replaced with its fresh score; d2 kept as it was.
     expect(scoresOfA.map((s) => s.doc)).toEqual(['d1', 'd2'])
-    // A full pass that holds the calibration: it writes its floors (#266), never the calibration.
-    expect(planRun(run)).toMatchObject({mode: 'full', calibrate: false})
-    expect(Object.keys(schemePatch(outcome) ?? {})).toEqual(['floors'])
+    expect(planRun(run)).toMatchObject({mode: 'full', calibrate: true})
   })
 
   // D30, #260: the staging choices are made after the run, each selection on demand from its scores.
@@ -702,27 +707,38 @@ describe('the embedding-model check', () => {
         'patch' in m && m.patch.id === 'autoTag.scheme' ? [m.patch.set] : [],
       ),
     ) as Record<string, unknown>
-  // d1 edited: an update that costs a full pass, so every candidate is searched, its text as before.
+  // d1 edited, among more than 199 documents: every candidate is searched, its text as before, but
+  // over d1 alone. That's half a full pass, so the run doesn't recalibrate (#303).
+  const others = Array.from({length: 200}, (_, i) => `other${i}`)
+  const scored = (d1: number, rest: number) => ({
+    d1,
+    ...Object.fromEntries(others.map((id) => [id, rest])),
+  })
   const update = (over: Partial<RunInput> = {}) =>
     input({
       calibration: HELD,
-      records: [...currentRecords(), recorded(D, 9, {d1: 5.5, d2: 5.5})],
+      records: [
+        recorded(A, 9, scored(8, 6)),
+        recorded(B, 9, scored(6, 8)),
+        recorded(C, 9, scored(5.5, 5.5)),
+        recorded(D, 9, scored(5.5, 5.5)),
+      ],
       concepts: [A, B, C, D, GROUP],
-      documents: [doc('d1', {fingerprint: 'fp-d1-edited'}), doc('d2')],
+      documents: [doc('d1', {fingerprint: 'fp-d1-edited'}), ...others.map((id) => doc(id))],
       ...over,
     })
   /** The searches' answers, with each concept's self-match; every record holds 9. */
   const answering = (self: (concept: string) => number): Answers => ({
-    a: [self('a'), {d1: 8, d2: 6}],
-    b: [self('b'), {d1: 6, d2: 8}],
-    c: [self('c'), {d1: 5.5, d2: 5.5}],
-    d: [self('d'), {d1: 5.5, d2: 5.5}],
+    a: [self('a'), {d1: 8}],
+    b: [self('b'), {d1: 6}],
+    c: [self('c'), {d1: 5.5}],
+    d: [self('d'), {d1: 5.5}],
   })
   const HELD_SHIFT = {compared: 15, moved: 14, median: 0.4, at: 't0'}
 
   it('sees a model change when the concepts it searched come back with other self-matches', () => {
     const run = update()
-    expect(planRun(run)).toMatchObject({mode: 'full', calibrate: false})
+    expect(planRun(run)).toMatchObject({mode: 'incremental', calibrate: false, estimate: 4})
     const outcome = assemble(
       run,
       answering(() => 9.3),
@@ -768,6 +784,23 @@ describe('the embedding-model check', () => {
     )
     expect(searched.modelShift).toBe(HELD_SHIFT)
     expect(schemeSets(searched)).not.toHaveProperty('modelShift')
+  })
+
+  // #303: a full pass that held the calibration left the advice standing, so it was paid for twice.
+  it('is cleared by a refresh that searches everything', () => {
+    const run = input({
+      calibration: HELD,
+      records: currentRecords(),
+      documents: [doc('d1', {fingerprint: 'fp-d1-edited'}), doc('d2')],
+      modelShift: HELD_SHIFT,
+    })
+    const outcome = assemble(run, {
+      a: [9.3, {d1: 8, d2: 6}],
+      b: [9.3, {d1: 6, d2: 8}],
+      c: [9.3, {d1: 5.5, d2: 5.5}],
+    })
+    expect(outcome.modelShift).toBeNull()
+    expect(schemeSets(outcome).modelShift).toBeNull()
   })
 
   it('is cleared by a recalibration, which never sets it, though it sees the same shift', () => {

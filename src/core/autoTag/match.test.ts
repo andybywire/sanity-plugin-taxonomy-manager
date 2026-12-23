@@ -221,6 +221,11 @@ describe('refreshAdvised', () => {
   it('doesn’t count a recalibration as advised: its cost is the full pass whatever changed', () => {
     expect(refreshAdvised({changes: NO_CHANGES, calibrate: true, estimate: 36})).toBe(false)
   })
+
+  it('advises a refresh whose searches recalibrate anyway (#303)', () => {
+    const plan = {changes: NO_CHANGES, calibrate: true, calibrationIncluded: true, estimate: 36}
+    expect(refreshAdvised(plan)).toBe(true)
+  })
 })
 
 describe('RECALIBRATE', () => {
