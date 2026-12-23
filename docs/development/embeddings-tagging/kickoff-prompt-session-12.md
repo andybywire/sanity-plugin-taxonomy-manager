@@ -30,8 +30,8 @@ Andy's preferences; this one says what changed and what's next.
 
 **Read D97 first,** then the Figma. In order, each piece reviewed by Andy before the next:
 
-1. **Shared parts:** a collapsible panel; which open on load, as a pure function in the core; a
-   dashed label with its tooltip; a details popover.
+1. **Shared parts, built, waiting for Andy's review:** `CollapsiblePanel`; `core/autoTag/panels` and
+   `useOpenPanels`; `InfoLabel`, underlined with dots; `DetailsPopover`. D97 has the detail.
 2. **Configuration,** and the first run moved into Match. Dismiss goes, and with it the port's
    `useGettingStarted`, its adapter and its fake.
 3. **Match:** tile details, severity, the state cards, the tips.
@@ -56,11 +56,10 @@ doesn't collect them. `node.screenshot()` returns at most five images a call.
 **Measured from Figma:** panels 32px apart; a panel's header 20px above and 8px left, its chevron
 21px, its title 16px bold; its body 12px above, 32px at the sides, 20px below, its blocks 52px apart.
 A card: 12px padding, 12px between lines, a 17px icon, 13px medium title. Andy fixed some stray frame
-widths on 2026-12-23, so read Figma again rather than an earlier render. The blue card's title, text
-and link are `#192357`, `#5b5bbf` and `#4043e7` on `#e5edff`; the yellow's title and text `#3b2212` and
-`#8b6946` on `#fefae1`. **Check first whether those are `Card`'s own primary and caution tones:**
-`usePrimaryOutline` exists to avoid the purple text the new design asks for. The details box is
-280px wide.
+widths on 2026-12-23, so read Figma again rather than an earlier render. **The cards
+are `Card`'s own primary and caution tones,** with no styles of our own; Figma's blue card now takes
+the primary tone's tokens. `usePrimaryOutline` exists to avoid the purple text the new design asks
+for. The details box is 280px wide.
 
 **The code it changes:** `components/autoTag/` (`AutoTagPanel`, `GettingStarted`, `FirstRun`,
 `MatchSection`, `RunControls`, `TuneSection`, `TagSection`, `StageControls`, `HelpTip`), and
@@ -69,7 +68,7 @@ and link are `#192357`, `#5b5bbf` and `#4043e7` on `#e5edff`; the yellow's title
 **Watch for:**
 
 - **`@sanity/ui`'s Popover hides itself in jsdom:** draw its content only while open.
-- **A dashed label has to take the keyboard's focus,** and be described to screen readers, as
+- **A label with a tip has to take the keyboard's focus,** and be described to screen readers, as
   `HelpTip`'s button is (D77).
 - **Messages keep their wording's home in `notices-and-alerts.md`.** Figma's Match Messages are
   Andy's newer wording: move them there as each piece lands.

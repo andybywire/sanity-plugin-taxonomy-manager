@@ -108,7 +108,7 @@ own section has been updated to match.*
 | D94. A refresh never holds staging back (2026-12-22) | **Stale matches are said, counted and left to the user, reversing D85's item 4**; **edited documents and concepts keep their last scores**; **new ones are left out until a refresh**; **a bug, fixed: the document types could open unchecked** |
 | D95. Recalibrating with a full pass (2026-12-23) | **A refresh that costs as much as a full pass recalibrates too, reversing D41's "it keeps the zero point"**; **Recalibrate starts checked while it's advised**; **checked, disabled and explained when a refresh includes it** |
 | D96. Scoring one document from its input (2026-12-23, design) | **Two steps: Find matches searches from the document's text, Refine matches scores the best of them once Sanity has embedded it**; **a "Match" pill, then Strong and Good**; **a countdown between, no searches spent waiting**; **"Needs review" (#305) and Pin and Block (#306) to follow**; **a document unedited for a minute gets both steps at once**; **content fields default to `title` and `body`**; **the match threshold measured, and kept at 1.5** |
-| D97. The panel's December 23 revision (2026-12-23, design) | **Four collapsible, unnumbered panels, open on load by the scheme's state**; **Getting Started becomes Configuration, and the first run moves into Match**; **a tile opens its details beside it, its icon the most severe**; **purely informational tips are dashed labels**; **the Staging Preview stays inline**; **a configuration prompt to copy**; **docs links wait for the pages (#309)** |
+| D97. The panel's December 23 revision (2026-12-23, design) | **Four collapsible, unnumbered panels, open on load by the scheme's state**; **Getting Started becomes Configuration, and the first run moves into Match**; **a tile opens its details beside it, its icon the most severe**; **purely informational tips are labels underlined with dots**; **the Staging Preview stays inline**; **a configuration prompt to copy**; **docs links wait for the pages (#309)** |
 
 ## Where things stand
 
@@ -5030,9 +5030,9 @@ the input; the button, countdown and pills, from Andy's Figma; "Needs review"; P
 
 ### D97. The panel's December 23 revision (2026-12-23, design)
 
-**Not built (#308).** Andy's revision of the scheme's panel, to build before the document search UI
-(D96), so new pieces start from the new patterns. Figma: "AutoTag — Scheme" (`726:12464`), with
-annotations throughout. Where this differs from D68 to D94, this wins.
+**Piece 1 of five built (#308), below.** Andy's revision of the scheme's panel, to build before the
+document search UI (D96), so new pieces start from the new patterns. Figma: "AutoTag — Scheme"
+(`726:12464`), with annotations throughout. Where this differs from D68 to D94, this wins.
 
 **The panels (Andy):** Configuration, Match, Tune and Tag, each collapsible, none numbered.
 
@@ -5072,10 +5072,10 @@ a missing required one has `ErrorOutline`.
 - **When a refresh includes the recalibration (D95),** the box is checked and disabled, and the
   reason is in its tip rather than a line beneath it.
 
-**Informational labels:** a tip with nothing to act on is a label with a dashed underline and a
-"?" cursor, its tooltip on hover: Precision, Existing tags, Min and Max tag count, Recalibrate scheme,
-Filter and sort, Untagged documents only, and a type's document count. **A warning or error keeps
-an icon, which opens its details on a click.**
+**Informational labels:** a tip with nothing to act on is a label with a dotted underline, as Vision
+draws its own (Andy, 2026-12-23), and a "?" cursor, its tooltip on hover: Precision, Existing tags,
+Min and Max tag count, Recalibrate scheme, Filter and sort, Untagged documents only, and a type's
+document count. **A warning or error keeps an icon, which opens its details on a click.**
 
 **Tune and Tag:**
 
@@ -5094,6 +5094,43 @@ an icon, which opens its details on a click.**
 
 **Pieces, each with Andy's review:** the shared parts and the opening rules; Configuration, and the
 first run in Match; Match's tiles, details and cards; Tune; Tag.
+
+**Piece 1, built (2026-12-23): the shared parts.** Andy chose to see each in a real place rather
+than build it ahead of its use.
+
+- **`CollapsiblePanel`,** in Match, Tune and Tag, now unnumbered. Its content isn't drawn while it's
+  closed, so what has to last (the settings, an open Staging Preview) is held above it.
+- **What's open on load:** `panelsOnLoad` in `core/autoTag/panels`, kept by `useOpenPanels`. After
+  the load, only the first run finishing opens any by itself. Nothing is kept between visits.
+- **An item that couldn't be read isn't missing (Andy):** with the embeddings settings unreadable,
+  the panels open as if configured, since AutoTag can still run (D2). Embeddings that are updating
+  or in error count as configured too, so Match is open to say so.
+- **It decides only on a settled reading** (`useAutoTagStatus`'s `settled`). Studio draws the view
+  before the scheme document loads, with no fields, which reads as missing (D94's trap); then, for
+  a moment, the fields are known and their coverage isn't, which hides a type left out of the
+  projection. Deciding on either would leave the wrong panels open for the visit.
+- **`InfoLabel`,** on Tune's four labels: a button, or the label of a control with `htmlFor`, where a
+  click still reaches the control.
+- **`DetailsPopover`,** on Match's tiles, with their old wording and icon order until piece 3. It
+  follows Vision's help for Perspectives: the box takes the focus, Escape gives it back, a click
+  outside closes it. A Tab past either end closes it too, since it's portaled to the page's end.
+- **Until piece 2, Getting Started stands in for Configuration:** before the first run it's still
+  the whole panel, and with required configuration missing it shows though it was dismissed, and
+  can't be dismissed, since every other panel is closed.
+- **Known gap until piece 4:** Tune isn't drawn until there's something to tune from, so a scheme
+  with no field to tag shows no Tune panel.
+
+**Measured in a browser:** a closed panel is 63px, as Figma's; its chevron, title and body sit where
+Figma has them; the box is 280px and opens to the right of its icon, or the left where the window
+has no room. **`HelpTip` never drew its color:** `@sanity/ui`'s `Text` draws an icon in
+`--card-icon-color`, whatever the color around it, so the tiles' green and yellow showed gray, and
+its target is 17px, not the 25px it says. `DetailsPopover` sets the variable and is 25px. Tag's rows
+keep `HelpTip`, and both faults, until piece 5.
+
+**The cards' colors, for piece 3:** the blue and the yellow are `Card`'s own primary and caution
+tones. Figma's blue card had the badge's darker background and the default tone's link; it now takes
+its background, border, link and link icon from the primary tone's tokens (Andy). So `tone="primary"`
+and `tone="caution"` draw both, with no styles of our own.
 
 ## 4. A short plan of pieces after the first
 

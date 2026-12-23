@@ -36,6 +36,8 @@ The severities are first guesses, for Andy to settle.
 - **Inline:** an `AutoTagMessage` box in the panel, below what it's about.
 - **Tooltip:** a status icon beside what it's about, with the message on hover. D46 moves status
   and error messages into tooltips, which can stack.
+- **Details:** a status icon that opens a box beside it on a click (#308, D97), titled with what it's
+  about.
 - **Toast:** Studio's toast, after an action.
 - **Card:** a box with an action, such as the refresh cost card (D46).
 - **Modal:** a dialog that asks before acting.
@@ -51,39 +53,39 @@ The severities are first guesses, for Andy to settle.
 | `types-not-projected` | Error | Inline | In the panel |
 | `settings-unknown` | Caution | Inline | In the panel, as a setup tooltip |
 | `no-projection` | Caution | Inline | In the panel, as a setup tooltip |
-| `concepts-not-projected` | Error | Inline | In the panel, Concepts tile |
-| `concepts-coverage-unknown` | Caution | Inline | In the panel, Concepts tile |
-| `unprojected` (a type) | Caution | Tooltip | In the panel, 3. Tag's status icon |
-| `unknown` (a type's coverage) | Notice | Tooltip | In the panel, 3. Tag's status icon |
-| `tags-embedded` | Warning | Tooltip | In the panel, 3. Tag's status icon |
-| `branch-missing` | Warning | Tooltip | In the panel, 3. Tag's status icon |
-| `branch-empty` | Warning | Tooltip | In the panel, 3. Tag's status icon |
-| AutoTag disabled | Notice | Tooltip | In the panel, 3. Tag's status icon |
-| Read-only field | Notice | Tooltip | In the panel, 3. Tag's status icon |
-| Publishes on edit | Notice | Tooltip | In the panel, 3. Tag's status icon, can't be tagged under drafts |
+| `concepts-not-projected` | Error | Details | In the panel, Concepts tile |
+| `concepts-coverage-unknown` | Caution | Details | In the panel, Concepts tile |
+| `unprojected` (a type) | Caution | Tooltip | In the panel, Tag's status icon |
+| `unknown` (a type's coverage) | Notice | Tooltip | In the panel, Tag's status icon |
+| `tags-embedded` | Warning | Tooltip | In the panel, Tag's status icon |
+| `branch-missing` | Warning | Tooltip | In the panel, Tag's status icon |
+| `branch-empty` | Warning | Tooltip | In the panel, Tag's status icon |
+| AutoTag disabled | Notice | Tooltip | In the panel, Tag's status icon |
+| Read-only field | Notice | Tooltip | In the panel, Tag's status icon |
+| Publishes on edit | Notice | Tooltip | In the panel, Tag's status icon, can't be tagged under drafts |
 | `no-definition`, `no-example`, `too-long` | Caution | Tooltip | Counted in the setup and Concepts tooltips |
 | Setup checklist | Notice | Tooltip | In the panel |
 | Staging Preview | Notice | Inline | In the panel |
 | Changes since last matching run | Notice | Inline | Replaced by New since, and Edited since, the last refresh |
-| Matches are stale | Caution | Inline | In the panel, 1. Match |
-| New since the last refresh | Caution | Tooltip | In the panel, 3. Tag's status icon |
-| Edited since the last refresh | Notice | Tooltip | In the panel, 3. Tag's status icon |
+| Matches are stale | Caution | Inline | In the panel, Match |
+| New since the last refresh | Caution | Tooltip | In the panel, Tag's status icon |
+| Edited since the last refresh | Notice | Tooltip | In the panel, Tag's status icon |
 | First run's cost | Notice | Card | In the panel |
 | Refresh advised, with its cost | Notice | Card | In the panel |
 | Refresh when not advised | Notice | Modal | In the panel |
 | Matches up to date | Notice | Tooltip | In the panel |
-| Match tiles | Notice | Tooltip | In the panel |
+| Match tiles | Notice | Details | In the panel |
 | Only published concepts are evaluated | Caution | Tooltip, then Modal | In the panel |
 | Over the search cap | Error | Inline | In the panel |
 | Another scheme is finding matches | Notice | Inline | In the panel |
 | Couldn't work out this run | Caution | Inline | In the panel |
 | The last run failed | Caution | Inline | In the panel |
-| `thin` | Caution | Tooltip | In the panel, Calibration tile |
-| `model` | Warning | Tooltip | In the panel, Calibration tile |
+| `thin` | Caution | Details | In the panel, Calibration tile |
+| `model` | Warning | Details | In the panel, Calibration tile |
 | Tune's help | Notice | Tooltip | In the panel |
 | Tags not weighed | Notice | Tooltip | Engine only |
-| Concepts skipped | Caution | Tooltip | In the panel, Concepts tile |
-| Documents not scored | Caution | Tooltip | In the panel, Documents tile |
+| Concepts skipped | Caution | Details | In the panel, Concepts tile |
+| Documents not scored | Caution | Details | In the panel, Documents tile |
 | A long refresh ahead | Notice | Card | In the panel |
 | Refresh in progress | Notice | Inline | In the panel |
 | Leaving mid-refresh | Warning | Browser dialog | In the panel |
@@ -161,7 +163,7 @@ clears once the user fixes its cause with the CLI and comes back, with no Studio
   calibrate from. It stops a run, where D19 had it only warn. With no projection, nothing is
   left out: every document is embedded whole.
 - **Status:** In the panel, with a caution's look; the same text in the setup checklist's
-  required line, "Include the tagged types and concepts in the embeddings projection". 3. Tag's
+  required line, "Include the tagged types and concepts in the embeddings projection". Tag's
   status icon on the type says "Not embedded" (#295).
 
 ### `no-fields` · Caution · Inline
@@ -170,7 +172,7 @@ clears once the user fixes its cause with the CLI and comes back, with no Studio
 - **Text:** No field bound to this scheme has AutoTag on, so there’s nothing to tag. Add autoTag to
   a field’s filter.
 - **Purpose:** A scheme with no field AutoTag can write has nothing to run for.
-- **Status:** In the panel (3. Tag, and Getting Started before the first run, where
+- **Status:** In the panel (Tag, and Getting Started before the first run, where
   the checklist's field line carries it too).
 
 ## Readiness: what costs results
@@ -197,7 +199,7 @@ Raised by `readinessReport` as `warnings`. A run goes on.
 - **Status:** In the panel as the setup checklist's tooltip on "Add embeddings projections"
   (#285). Not inline yet.
 
-### `concepts-not-projected` · Error · Inline
+### `concepts-not-projected` · Error · Details
 
 - **Title:** Concepts aren’t embedded
 - **Text:** The dataset’s embeddings projection leaves out concepts, so they aren’t embedded and
@@ -205,14 +207,14 @@ Raised by `readinessReport` as `warnings`. A run goes on.
   prefLabel, definition, scopeNote and example.
 - **Purpose:** A concept's own document anchors every score (`./scale`). Left out of the
   projection it isn't embedded (D74), so it stops a run, where D19 had it only warn.
-- **Status:** In the panel, in the Concepts tile's tooltip (#286), with its warning icon.
+- **Status:** In the panel, in the Concepts tile's details (#286), with its warning icon.
 
-### `concepts-coverage-unknown` · Caution · Inline
+### `concepts-coverage-unknown` · Caution · Details
 
 - **Title:** Couldn't tell how concepts are embedded
 - **Text:** There was no concept to test the projection against, or the test failed.
 - **Purpose:** Says the check above couldn't be made.
-- **Status:** In the panel, in the Concepts tile's tooltip (#286), with its warning icon.
+- **Status:** In the panel, in the Concepts tile's details (#286), with its warning icon.
 
 ### `unprojected` (a type) · Caution · Inline, then tooltip
 
@@ -223,7 +225,7 @@ Raised by `readinessReport` as `warnings`. A run goes on.
   “{type}” is embedded whole. Expect weaker matches.
 - **Purpose:** D19 found a left-out type embedded whole on `autotag`, and only warned; D74 measured
   on `dev` that it isn't embedded, as Sanity's docs say.
-- **Status:** In the panel: 3. Tag's status icon on the type, can't be tagged with a
+- **Status:** In the panel: Tag's status icon on the type, can't be tagged with a
   projection, a warning with none (#295).
 
 ### `unknown` (a type's coverage) · Notice · Tooltip
@@ -231,7 +233,7 @@ Raised by `readinessReport` as `warnings`. A run goes on.
 - **Title:** Couldn't tell how {type} is embedded
 - **Text:** There's no {type} document yet to test the projection against.
 - **Purpose:** Says the coverage check couldn't be made for this type.
-- **Status:** In the panel: 3. Tag's status icon (#295).
+- **Status:** In the panel: Tag's status icon (#295).
 
 ## A field's warnings
 
@@ -246,7 +248,7 @@ Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag
   its matches. Take {field} out of the projection for {type}.
 - **Purpose:** D41: tagging should never change what's matched. Found by name among the fields
   the projection outputs, so a renamed or folded-in field isn't caught.
-- **Status:** In the panel: 3. Tag's status icon (#295).
+- **Status:** In the panel: Tag's status icon (#295).
 
 ### `branch-missing` · Warning · Tooltip
 
@@ -256,7 +258,7 @@ Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag
   filter.
 - **Purpose:** D44: a branch field takes only its branch's terms. The branch concept may have
   been deleted, moved to another scheme, or named wrongly.
-- **Status:** In the panel: 3. Tag's status icon (#295).
+- **Status:** In the panel: Tag's status icon (#295).
 
 ### `branch-empty` · Warning · Tooltip
 
@@ -264,21 +266,21 @@ Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag
 - **Text:** {field} is filtered to a branch with no concepts beneath it, so there's nothing to
   propose for it. Add narrower concepts to the branch, or filter the field to another branch.
 - **Purpose:** D44, as above.
-- **Status:** In the panel: 3. Tag's status icon (#295).
+- **Status:** In the panel: Tag's status icon (#295).
 
 ### AutoTag disabled · Notice · Tooltip
 
 - **Title:** AutoTag disabled
 - **Text:** AutoTag is off for this field. Turn it on with autoTag in the field’s filter.
 - **Purpose:** A field bound to the scheme that AutoTag won't write.
-- **Status:** In the panel: 3. Tag's status icon, can't be tagged, its checkbox off (#295).
+- **Status:** In the panel: Tag's status icon, can't be tagged, its checkbox off (#295).
 
 ### Read-only field · Notice · Tooltip
 
 - **Title:** Read-only
 - **Text:** {field} is always read-only, so AutoTag can’t write to it.
 - **Purpose:** D35: a field whose `readOnly`, or its type's, is `true` can't be staged.
-- **Status:** In the panel: 3. Tag's status icon, can't be tagged, its checkbox off (#295).
+- **Status:** In the panel: Tag's status icon, can't be tagged, its checkbox off (#295).
 
 ### Publishes on edit · Notice · Tooltip
 
@@ -286,7 +288,7 @@ Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag
 - **Text:** “{type}” publishes on edit, so its changes can’t be staged as drafts.
 - **Purpose:** D54, D85: a draft can't hold a change to a `liveEdit` type, so where staging goes
   to drafts the type can't be chosen. Only there.
-- **Status:** In the panel: 3. Tag's status icon, can't be tagged, its checkbox off (#298). A
+- **Status:** In the panel: Tag's status icon, can't be tagged, its checkbox off (#298). A
   warning until D85 (#295).
 
 ### None of a type's fields can be tagged · Notice · Tooltip
@@ -294,9 +296,9 @@ Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag
 - **Title:** none
 - **Text:** None of {type}’s fields can be tagged.
 - **Purpose:** A type with several fields, all off or read-only: each field's own icon says why.
-- **Status:** In the panel: 3. Tag's status icon on the type (#295).
+- **Status:** In the panel: Tag's status icon on the type (#295).
 
-### 3. Tag's status icons · Tooltip
+### Tag's status icons · Tooltip
 
 - **One icon a row,** the most serious reason (`rowStatus`): can't be tagged (filled, the text
   color), a warning (outline, the caution icon color), or an info note (outline, muted).
@@ -343,7 +345,7 @@ Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag
 Raised by `conceptTextNotes` (`core/autoTag/query`), listed by readiness for the candidates.
 None stops a run.
 
-### `no-definition`, `no-example`, `too-long` · Caution · Tooltip
+### `no-definition`, `no-example`, `too-long` · Caution · Details
 
 - **Titles:** No definition · No example · Text too long to be read whole
 - **Texts:**
@@ -354,7 +356,7 @@ None stops a run.
     the rest isn't read. Shorten them.
 - **Purpose:** The research found definitions and examples moved results more than any ranking
   rule.
-- **Status:** Counted in the setup checklist (#285), below, and in the Concepts tile's tooltip
+- **Status:** Counted in the setup checklist (#285), below, and in the Concepts tile's details
   (#286), with "{n} of {canTag} concepts run past about 2,500 characters of label, definition,
   scope note and example, and the rest isn’t read." for `too-long`. Not shown per concept yet.
 
@@ -382,7 +384,7 @@ None stops a run.
   to sanity.io/pricing.
 - **Purpose:** A run spends searches, which can be billed; say how many first (D46). Figma's
   copy; "up to" only where the count isn't exact (#285).
-- **Status:** In the panel, in Getting Started before the first run. A2 brings it to 1. Match.
+- **Status:** In the panel, in Getting Started before the first run. A2 brings it to Match.
 
 ## Before a run
 
@@ -392,7 +394,8 @@ None stops a run.
 - **Text:** a list, one line each: {n} {type} documents have been edited · {n} {type} documents
   have been added.
 - **Purpose:** D30, D34: what a refresh would cover.
-- **Status:** Replaced by New since, and Edited since, the last refresh, in 3. Tag's status icon (#295, D94).
+- **Status:** Replaced by New since, and Edited since, the last refresh, in Tag's status icon (#295,
+  D94).
 
 ### Matches are stale · Caution · Inline
 
@@ -405,21 +408,21 @@ None stops a run.
   - With edits: Small edits, such as a new title, may not need a refresh. Larger ones may change
     which tags match.
 - **Purpose:** D94: advises a refresh and never blocks; whether to run one is the user's to decide.
-- **Status:** In the panel, in 1. Match above the refresh's cost (#298). Wording is a draft.
+- **Status:** In the panel, in Match above the refresh's cost (#298). Wording is a draft.
 
 ### New since the last refresh · Caution · Tooltip
 
 - **Title:** New since the last refresh
 - **Text:** {n} new documents have no matches yet. They’re left out until the matches are refreshed.
 - **Purpose:** D94: a new document has no scores to be tagged from.
-- **Status:** In the panel: 3. Tag's status icon on the type, a warning. Wording is a draft.
+- **Status:** In the panel: Tag's status icon on the type, a warning. Wording is a draft.
 
 ### Edited since the last refresh · Notice · Tooltip
 
 - **Title:** Edited since the last refresh
 - **Text:** {n} documents edited since the last refresh are tagged from their last matches.
 - **Purpose:** D94: an edited document keeps its last scores.
-- **Status:** In the panel: 3. Tag's status icon on the type, info. Wording is a draft.
+- **Status:** In the panel: Tag's status icon on the type, info. Wording is a draft.
 
 ### Refresh advised, with its cost · Notice · Card
 
@@ -431,14 +434,14 @@ None stops a run.
   when the plan has something new or edited, or anything else to search (`refreshAdvised`), and
   when recalibrating is advised, which checks Recalibrate (D95). With Recalibrate checked, the cost
   is the full pass's.
-- **Status:** In the panel, in 1. Match (#286).
+- **Status:** In the panel, in Match (#286).
 
 ### Recalibration included · Notice · Inline
 
 - **Text:** Included: this refresh already needs every search a recalibration does.
 - **Purpose:** D95: under Recalibrate scheme, checked and disabled, when a refresh costs a full
   pass and so recalibrates whatever the box says.
-- **Status:** In the panel, in 1. Match (#303). Wording is a draft.
+- **Status:** In the panel, in Match (#303). Wording is a draft.
 
 ### Refresh when not advised · Notice · Modal
 
@@ -458,9 +461,9 @@ None stops a run.
   checked.
 - **Status:** In the panel, on Refresh matches.
 
-### Only published concepts are evaluated · Caution · Tooltip, then Modal
+### Only published concepts are evaluated · Caution · Details, then Modal
 
-- **Title:** Only published concepts are evaluated, in the Concepts tile's tooltip; Only
+- **Title:** Only published concepts are evaluated, in the Concepts tile's details; Only
   published concepts will be evaluated, as the confirmation before a run.
 - **Text,** each part only when it applies (`unevaluatedText`): {n} concepts have unpublished
   changes: their published versions are evaluated. {n} concepts aren’t published yet, so
@@ -472,9 +475,9 @@ None stops a run.
   only published concepts. Every time a run would leave some, since a run is deliberate and
   spends searches.
 - **Status:** In the panel: the Concepts tile, with its warning icon; the confirmation before
-  Find matches (Getting Started) and Refresh matches (1. Match).
+  Find matches (Getting Started) and Refresh matches (Match).
 
-### Match tiles · Notice · Tooltip
+### Match tiles · Notice · Details
 
 - **Calibration, with nothing advised:** Calibrated on {date} from {n} documents. Recalibrating
   searches every concept over every document again, {cost} searches, and can change a few
@@ -515,7 +518,7 @@ None stops a run.
 - **Purpose:** #287: a run that failed after searching said only "AutoTag run failed" in a toast,
   and the panel planned again at once, losing the reason. It stays in view until the next run
   starts, beside the toast: since D74 the run holder keeps it, so it survives leaving the panel.
-- **Status:** In the panel, in Getting Started and 1. Match.
+- **Status:** In the panel, in Getting Started and Match.
 
 ### Couldn't work out this run · Caution · Inline
 
@@ -525,7 +528,7 @@ None stops a run.
   leaves nothing to run.
 - **Status:** In the panel, for a first run (#285) and a refresh (#286).
 
-### `thin` · Caution · Tooltip
+### `thin` · Caution · Details
 
 - **Title:** Recalibrate when you can
 - **Text:** The matching was calibrated on {calibrated} documents, too few to be reliable. With
@@ -533,9 +536,9 @@ None stops a run.
 - **Purpose:** D14, D37: a calibration on fewer than 20 documents is thin. The cost is a full
   pass's, one search per concept for every 199 documents (D64), where the draft said one per
   concept.
-- **Status:** In the panel, in the Calibration tile's tooltip (#286), with its warning icon.
+- **Status:** In the panel, in the Calibration tile's details (#286), with its warning icon.
 
-### `model` · Warning · Tooltip
+### `model` · Warning · Details
 
 - **Title:** Sanity's embedding model seems to have changed
 - **Text:** {moved} of {compared} concepts matched their own text differently on
@@ -543,7 +546,7 @@ None stops a run.
   measure them again: {cost} searches.
 - **Purpose:** D3, D59: a concept's self-match moving past run-to-run noise means a new model.
   The scheme's status carries the change held on its record (#286), so it shows without a run.
-- **Status:** In the panel, in the Calibration tile's tooltip (#286), with its warning icon.
+- **Status:** In the panel, in the Calibration tile's details (#286), with its warning icon.
 
 ### Tune's help · Notice · Tooltip
 
@@ -558,7 +561,7 @@ None stops a run.
 - **Max tag count:** The most tags a field holds in all, existing tags included, or the field’s
   own limit if lower.
 - **Purpose:** #288: Figma has the info icons and no copy; Andy approved these drafts.
-- **Status:** In the panel, on 2. Tune's info icons (`TUNE_HELP`).
+- **Status:** In the panel, on Tune's labels, underlined with dots (`TUNE_HELP`, #308).
 
 
 ### Filter and sort's help · Notice · Tooltip
@@ -587,7 +590,7 @@ None stops a run.
 - **While staging writes,** beside the button: "Writing {done} of {total}…" for drafts, "Staging
   {done} of {total}…" for a release.
 - **A release's title,** until the New release dialog: "AutoTag: {scheme}, {Mon D, YYYY}".
-- **Purpose:** D76, D85: staging in batches, from 3. Tag.
+- **Purpose:** D76, D85: staging in batches, from Tag.
 - **Status:** In the panel (#298).
 
 ### Tags not weighed · Notice · Tooltip
@@ -598,22 +601,22 @@ None stops a run.
 - **Purpose:** D43: an existing tag with no stored score is kept, and said.
 - **Status:** Engine only (`RunOutcome.unweighed`).
 
-### Concepts skipped · Caution · Tooltip
+### Concepts skipped · Caution · Details
 
 - **Title:** {n} concepts weren't matched
 - **Text:** Their own documents aren't in the embeddings index yet, which happens just after a
   concept is created or edited. Refresh once embeddings are ready.
 - **Purpose:** A concept with no self-match, or one below the floor, can't be anchored.
-- **Status:** In the panel, in the Concepts tile's tooltip (#286), after a run or a rebuild.
+- **Status:** In the panel, in the Concepts tile's details (#286), after a run or a rebuild.
 
-### Documents not scored · Caution · Tooltip
+### Documents not scored · Caution · Details
 
 - **Title:** {n} documents weren't matched
 - **Text:** AutoTag has no score for them yet, so they get no tags this time. They may not be
   embedded yet; the next refresh tries them again.
 - **Purpose:** D63: a score of 0 is no score. Since searches go in groups of 199 (D64), a
   document comes back at 0 when it isn't embedded yet, as just after it's created or edited.
-- **Status:** In the panel, in the Documents tile's tooltip (#286), after a run or a rebuild.
+- **Status:** In the panel, in the Documents tile's details (#286), after a run or a rebuild.
 
 ## A run
 
@@ -654,7 +657,7 @@ about a minute and 936 about four. What users need to know, before and during:
   keeps what the run finished up to the last minute or so.
 - **Purpose:** D25: a run keeps going while the user moves around Studio, and shows its progress
   when they come back. Figma's line, "Closing the Studio stops it.", predates D64 and D67.
-- **Status:** In the panel, in Getting Started (#285) and 1. Match (#286).
+- **Status:** In the panel, in Getting Started (#285) and Match (#286).
 
 ### Leaving mid-refresh · Warning · Browser dialog
 
