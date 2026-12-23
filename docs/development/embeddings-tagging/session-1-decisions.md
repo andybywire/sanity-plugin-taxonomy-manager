@@ -107,6 +107,7 @@ own section has been updated to match.*
 | D93. Edited drafts lost their titles on coming back to AutoTag (2026-12-22) | **A bug, fixed: the results drawn from stored scores while a refresh waits keep every document's type**, those left out for having changed too |
 | D94. A refresh never holds staging back (2026-12-22) | **Stale matches are said, counted and left to the user, reversing D85's item 4**; **edited documents and concepts keep their last scores**; **new ones are left out until a refresh**; **a bug, fixed: the document types could open unchecked** |
 | D95. Recalibrating with a full pass (2026-12-23) | **A refresh that costs as much as a full pass recalibrates too, reversing D41's "it keeps the zero point"**; **Recalibrate starts checked while it's advised**; **checked, disabled and explained when a refresh includes it** |
+| D96. Scoring one document from its input (2026-12-23, design) | **Two steps: Find matches searches from the document's text, Refine matches scores the best of them once Sanity has embedded it**; **a "Match" pill, then Strong and Good**; **a countdown between, no searches spent waiting**; **"Needs review" (#305) and Pin and Block (#306) to follow**; the match threshold, the wait after an edit and the watched fields are open |
 
 ## Where things stand
 
@@ -4838,6 +4839,79 @@ content did (D41). A small scheme now does that on most refreshes; a large one, 
 
 **Checked:** the gate, 107 files and 1,642 tests, the new ones seen to fail first; the Studio builds.
 **Not checked:** how it looks.
+
+### D96. Scoring one document from its input (2026-12-23, design)
+
+**Not built (#304).** Andy's design, with what checking it found. The open questions are his.
+
+**Decided (Andy, 2026-12-23):**
+
+1. **Watch the fields the embeddings read.** With no projection, the whole document.
+2. **Find matches,** with its cost, when they've changed. It searches from the document's chunks to
+   the field's concepts, so an edit needs no wait. Matches get a green "Match" pill in the tree: at
+   least one, and up to about 6 while the others pass a threshold.
+3. **Then Refine matches, disabled, counting down** to when Sanity should have embedded the edit,
+   sooner if that can be told without a search. Tooltip: "Once Sanity has embedded your recent
+   document changes, AutoTag can provide more accurate tag recommendations."
+4. **Refine matches, enabled, with its cost,** scores against the scheme's calibration.
+
+**This settles two earlier questions.** Find matches needs neither a calibration nor a wait; only
+Refine matches needs both.
+
+**Measured, no searches:**
+
+- **Find matches costs 1 to 5 searches** on `autotag`'s 78 articles and posts, a median of 3: one a
+  chunk. Reading the title too adds 6 over all 78.
+- **A threshold, from the first pass's stored scores** (72 articles, 36 concepts, against each
+  article's intended concepts). A stand-in: these are concept-to-document scores, and Find matches
+  scores the other way.
+
+  | Shown: the best, and up to 5 more that are | Average shown | Intended | Of the intended, found |
+  |---|---|---|---|
+  | anything | 6.0 | 28% | 74% |
+  | 1 standard deviation above the document's median | 5.1 | 31% | 71% |
+  | **1.5 above** | 3.0 | 48% | 63% |
+  | 2 above | 1.6 | 72% | 52% |
+
+  The best match is intended on 94% of articles, the second on 33%, the third on 15%.
+
+**Recommended:**
+
+- **The threshold is relative to the document's own scores,** 1.5 standard deviations above its
+  median over the whole scheme. Raw scores don't compare between searches, so a fixed number
+  wouldn't hold. A scheme of a few concepts has no spread to measure and needs a rule of its own.
+- **Refine matches scores the best 15 found, not only the pills,** since a shortlist of 15 held 90% of
+  the intended concepts and 6 held 74%. So it can add tags as well as drop them.
+- **Its first search checks the embedding.** Sanity returns the text fragments that matched
+  (`_embeddings`). No score, or fragments no longer in the document, means it isn't ready: stop
+  after that one search and count down again. An edit outside those fragments isn't caught.
+- **A free check to measure:** whether the settings' `status` reads `updating` while one document
+  is embedded. It needs an edit to a document, and no searches.
+
+**Found, to settle:**
+
+- **The text searched and the text embedded are set in two places.** Find matches reads the field's
+  `contentFields`, which default to `body` without the title; Refine matches reads the projection.
+- **The tag fields are never watched,** or applying a match would ask for another search. A
+  projection that embeds a tag field re-embeds the document on every tag (`tags-embedded`).
+- **Fields on one scheme share a search,** so one press fills them all, and they show one state.
+- **An unchanged document has nothing to wait for:** Refine matches is enabled as soon as Find
+  matches is done.
+- **Editing after Find matches:** open. By the rule above it asks for Find matches again;
+  recommended, it keeps the matches and restarts the countdown, so a typo doesn't cost a step.
+
+**To follow, planned with this phase:**
+
+- **"Needs review" (#305, Andy):** a concept first or second in Find matches, past the threshold,
+  that Refine matches scores below Good keeps a yellow pill. Tooltip: "This concept returned mixed
+  results across matching algorithms and requires review to determine proper fit." Compared by score,
+  not selection: a concept left out for a full field, or for a narrower one, isn't mixed.
+- **Pin and Block (#306, Andy):** left out of evaluation. The records and selection have both marks
+  (D13, D40); nothing in Studio sets them. They're per field and a search serves every field, so a
+  concept is left out of a search only when no field needs it.
+
+**Pieces:** the core (the threshold, the one-document plan, the smaller record write); the run behind
+the input; the button, countdown and pills, from Andy's Figma; "Needs review"; Pin and Block.
 
 ## 4. A short plan of pieces after the first
 
