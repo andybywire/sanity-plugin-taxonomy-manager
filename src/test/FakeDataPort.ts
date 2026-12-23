@@ -246,7 +246,10 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
   const readRunDocuments = (params: ReadRunDocumentsParams): Promise<RunDocument[]> => {
     fake.lastRunDocumentsParams = params
     fake.runDocumentsReads += 1
-    return Promise.resolve(config.runDocuments ?? [])
+    const {ids} = params
+    return Promise.resolve(
+      (config.runDocuments ?? []).filter((document) => !ids || ids.includes(document.id)),
+    )
   }
   const countDocuments = (params: CountDocumentsParams): Promise<ReadonlyMap<string, number>> => {
     fake.lastCountParams = params

@@ -359,6 +359,8 @@ export type ReadRunDocumentsParams = {
   projection: string | null
   /** Which version of each document is read: the one the run plans against. */
   perspective: TaxonomyPerspective
+  /** Only these documents, by published id: one scored from its input (D96). Omitted, every one. */
+  ids?: readonly string[]
 }
 
 /** What to stage, and where. */

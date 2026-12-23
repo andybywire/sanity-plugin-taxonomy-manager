@@ -92,6 +92,12 @@ describe('runDocumentsQuery', () => {
     })
   })
 
+  it('reads only the documents named, when it’s one scored from its input (D96)', () => {
+    const {query, params} = runDocumentsQuery(specs, PROJECTION, ['a1'])
+    expect(query).toContain('*[_type in $types && _id in $ids] | order(_id)')
+    expect(params).toEqual({types: ['article', 'note'], ids: ['a1']})
+  })
+
   it('reads the whole document when there is no projection, as the index then embeds it', () => {
     expect(runDocumentsQuery(specs, null).query).toContain('"embedded": @}')
   })

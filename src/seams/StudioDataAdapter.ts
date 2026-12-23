@@ -711,7 +711,11 @@ function useReadRunDocuments(): (params: ReadRunDocumentsParams) => Promise<RunD
   return useCallback(
     async (params: ReadRunDocumentsParams) => {
       if (params.specs.length === 0) return []
-      const {query, params: queryParams} = runDocumentsQuery(params.specs, params.projection)
+      const {query, params: queryParams} = runDocumentsQuery(
+        params.specs,
+        params.projection,
+        params.ids,
+      )
       const options = {perspective: perspectiveOption(params.perspective)}
       const rows = (await client.fetch<RunDocumentRow[]>(query, queryParams, options)) ?? []
       // Documents the projection leaves out are embedded whole (D19), so read them again whole

@@ -127,6 +127,8 @@ export function checkedField(name: string): string {
  * rows, and staging's batches. Titles aren't read here: each type's preview
  * decides its own, so the panel takes them from Studio's preview store.
  *
+ * @param ids - only these documents, by published id: one scored from its
+ *   input (D96)
  * @throws Error for a field name that isn't a plain top-level name, or a
  *   projection that isn't one object projection, rather than write either
  *   into the query
@@ -134,7 +136,8 @@ export function checkedField(name: string): string {
 export function runDocumentsQuery(
   specs: readonly RunFieldSpec[],
   projection: string | null,
-): {query: string; params: {types: string[]}} {
+  ids?: readonly string[],
+): {query: string; params: {types: string[]; ids?: string[]}} {
   const fields = unique(specs.map((s) => checkedField(s.field)))
   const content = unique(specs.flatMap((s) => s.contentFields.map(checkedField)))
   if (projection !== null && !isObjectProjection(projection)) {
@@ -144,9 +147,9 @@ export function runDocumentsQuery(
   const embedded = projection === null ? '@' : `@${projection.trim()}`
   return {
     query:
-      `*[_type in $types] | order(_id) {_id, _type, _createdAt, _updatedAt, ` +
+      `*[_type in $types${ids ? ' && _id in $ids' : ''}] | order(_id) {_id, _type, _createdAt, _updatedAt, ` +
       `"fields": ${object(fields)}, "content": ${object(content)}, "embedded": ${embedded}}`,
-    params: {types: unique(specs.map((s) => s.documentType))},
+    params: {types: unique(specs.map((s) => s.documentType)), ...(ids ? {ids: [...ids]} : {})},
   }
 }
 
@@ -189,7 +192,7 @@ export function leftOutByProjection(
 export const WHOLE_DOCUMENTS_QUERY = '*[_id in $ids]'
 
 /** A field's terms, by published id: one reference, or an array of them. */
-function termIds(value: unknown): string[] {
+export function termIds(value: unknown): string[] {
   const refs = Array.isArray(value) ? value : value ? [value] : []
   return refs.flatMap((item) => {
     const ref = (item as {_ref?: unknown} | null)?._ref
