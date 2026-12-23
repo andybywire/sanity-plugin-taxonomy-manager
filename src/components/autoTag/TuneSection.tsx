@@ -1,14 +1,14 @@
 import {AddCircleIcon} from '@sanity/icons/AddCircle'
-import {InfoOutlineIcon} from '@sanity/icons/InfoOutline'
 import {RemoveCircleIcon} from '@sanity/icons/RemoveCircle'
 import {Box, Button, Card, Flex, Heading, Radio, Select, Stack, Text} from '@sanity/ui'
-import {useId, type ReactNode} from 'react'
+import {useId} from 'react'
 
 import type {Matches} from '../../core/autoTag/selection'
 import {MAX_TAG_COUNT, PRECISIONS, type Precision} from '../../core/autoTag/settings'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
-import {HelpTip} from './HelpTip'
+import {CollapsiblePanel} from './CollapsiblePanel'
+import {InfoLabel} from './InfoLabel'
 import {TagsPerDocumentChart} from './TagsPerDocumentChart'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
@@ -41,7 +41,7 @@ export const TUNE_HELP = {
 
 /**
  * #### Tune Section
- * 2. Tune (#288), from Figma's "Auto Tag — New Use, Happy Path 3" to "5": the
+ * Tune (#288), from Figma's "Auto Tag — New Use, Happy Path 3" to "5": the
  * matching settings, and what they select, from one selection (D48). Nothing
  * here searches.
  *
@@ -64,20 +64,20 @@ export function TuneSection({panel}: {panel: Panel}) {
   const minOff = settings.matches !== 'every-field'
 
   return (
-    <Card border radius={2} padding={4} data-testid="tune">
+    <CollapsiblePanel
+      title="Tune"
+      open={panel.panels.open.tune}
+      onToggle={() => panel.panels.toggle('tune')}
+      data-testid="tune"
+    >
       <Stack gap={6}>
         {/* The intro and the controls sit closer, so the chart stays in view as they change (Andy). */}
         <Stack gap={5}>
-          <Stack gap={4}>
-            <Heading as="h2" size={1}>
-              2. Tune
-            </Heading>
-            <Text size={1} muted>
-              Fine-tune how AutoTag picks tags from the matches: how close a strong match must be,
-              what happens to tags already there, and how many each field gets. Changes here spend
-              no searches.
-            </Text>
-          </Stack>
+          <Text size={1} muted>
+            Fine-tune how AutoTag picks tags from the matches: how close a strong match must be,
+            what happens to tags already there, and how many each field gets. Changes here spend no
+            searches.
+          </Text>
 
           <Stack gap={4}>
             <Stack gap={3}>
@@ -208,29 +208,16 @@ export function TuneSection({panel}: {panel: Panel}) {
           />
         </Flex>
       </Stack>
-    </Card>
+    </CollapsiblePanel>
   )
 }
 
-/**
- * A control's heading, 13px bold, with its info icon and tooltip: a help tip,
- * so the keyboard reaches it and a screen reader reads the help (#295). Not in
- * a `Text`, whose cap-height trim lifted it above the heading's line (D78); at
- * size 0, a step below the tiles' and rows' icons, as Figma draws it (D79).
- */
-function Label({help, children}: {help: string; children: ReactNode}) {
+/** A control's heading, 13px bold, underlined with dots: its help is its own tooltip (#308, D97). */
+function Label({help, children}: {help: string; children: string}) {
   return (
-    <Flex align="center" gap={2}>
-      <Heading as="h3" size={0}>
-        {children}
-      </Heading>
-      <HelpTip
-        icon={<InfoOutlineIcon />}
-        size={0}
-        label={`About ${String(children)}`}
-        notes={[{title: null, text: help}]}
-      />
-    </Flex>
+    <Heading as="h3" size={0}>
+      <InfoLabel help={help}>{children}</InfoLabel>
+    </Heading>
   )
 }
 

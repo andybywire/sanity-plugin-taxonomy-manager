@@ -1,7 +1,7 @@
 import {CheckmarkCircleIcon} from '@sanity/icons/CheckmarkCircle'
 import {RefreshIcon} from '@sanity/icons/Refresh'
 import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
-import {Box, Button, Card, Checkbox, Flex, Heading, Stack, Text} from '@sanity/ui'
+import {Box, Button, Card, Checkbox, Flex, Stack, Text} from '@sanity/ui'
 import {Tooltip} from '@sanity/ui/tooltip'
 import {useId, useMemo, useState, type ReactElement} from 'react'
 
@@ -20,8 +20,9 @@ import {UNEVALUATED_CONFIRM_TITLE, unevaluatedText} from '../../core/autoTag/pub
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
 import {AutoTagMessage, MessageList} from './AutoTagMessage'
+import {CollapsiblePanel} from './CollapsiblePanel'
 import {ConfirmRun} from './ConfirmRun'
-import {HelpTip} from './HelpTip'
+import {DetailsPopover} from './DetailsPopover'
 import {CostNote, OverCap, RunMessages, RunProgress} from './RunControls'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
@@ -43,7 +44,7 @@ const ICONS: Record<TileIcon, {icon: ReactElement; color: string; label: string}
 
 /**
  * #### Match Section
- * 1. Match (#286), from Figma's "Auto Tag — New Use, Happy Path 3" to "5":
+ * Match (#286), from Figma's "Auto Tag — New Use, Happy Path 3" to "5":
  * three status tiles, the cost of a refresh it advises, Recalibrate, and
  * Refresh matches.
  *
@@ -76,7 +77,7 @@ export function MatchSection({panel}: {panel: Panel}) {
     [status, changes, outcome],
   )
   const problems = status?.readiness.problems ?? []
-  // The field rows, and 3. Tag after them, say there's nothing to tag: once is enough.
+  // The field rows, and Tag after them, say there's nothing to tag: once is enough.
   const shown = problems.filter((problem) => problem !== 'no-fields')
   // A plan made and not yet run, or the last one while the next is made (#288): a finished run's
   // plan is the one it ran.
@@ -119,19 +120,18 @@ export function MatchSection({panel}: {panel: Panel}) {
   )
 
   return (
-    <Card border radius={2} padding={4} data-testid="match">
+    <CollapsiblePanel
+      title="Match"
+      open={panel.panels.open.match}
+      onToggle={() => panel.panels.toggle('match')}
+      data-testid="match"
+    >
       <Stack gap={6}>
-        <Stack gap={4}>
-          <Heading as="h2" size={1}>
-            1. Match
-          </Heading>
-          <Text size={1} muted>
-            AutoTag will score concepts from this scheme to find matching tags for eligible
-            documents and fields. AutoTag’s first run will also calibrate its matching algorithm
-            based on your document embeddings and concept examples, titles, descriptions, and scope
-            notes.
-          </Text>
-        </Stack>
+        <Text size={1} muted>
+          AutoTag will score concepts from this scheme to find matching tags for eligible documents
+          and fields. AutoTag’s first run will also calibrate its matching algorithm based on your
+          document embeddings and concept examples, titles, descriptions, and scope notes.
+        </Text>
         <Flex gap={3}>
           <Tile tile={tiles.calibration} />
           <Tile tile={tiles.concepts} />
@@ -223,14 +223,14 @@ export function MatchSection({panel}: {panel: Panel}) {
           }}
         />
       ) : null}
-    </Card>
+    </CollapsiblePanel>
   )
 }
 
 /**
  * One status tile, as Figma draws it: its label and icon, its value in
- * semibold, and its note, in a bordered card padded 3. The icon's tooltip says
- * why it shows.
+ * semibold, and its note, in a bordered card padded 3. The icon opens the
+ * tile's details beside it, which say why it shows (#308, D97).
  */
 function Tile({tile}: {tile: MatchTile}) {
   const {icon, color, label} = ICONS[tile.icon]
@@ -248,10 +248,11 @@ function Tile({tile}: {tile: MatchTile}) {
           <Text size={1} muted>
             {tile.label}
           </Text>
-          <HelpTip
+          <DetailsPopover
             icon={icon}
             color={color}
             label={`${tile.label}: ${label}`}
+            title={tile.label}
             notes={tile.tooltip}
           />
         </Flex>

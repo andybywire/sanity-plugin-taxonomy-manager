@@ -1,7 +1,7 @@
 import {ErrorFilledIcon} from '@sanity/icons/ErrorFilled'
 import {InfoOutlineIcon} from '@sanity/icons/InfoOutline'
 import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
-import {Box, Card, Checkbox, Flex, Heading, Stack, Text} from '@sanity/ui'
+import {Box, Checkbox, Flex, Heading, Stack, Text} from '@sanity/ui'
 import {useCallback, useEffect, useId, useState, type ReactElement} from 'react'
 
 import {isTaggable} from '../../core/autoTag/fields'
@@ -23,6 +23,7 @@ import {
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
 import {AutoTagMessage} from './AutoTagMessage'
+import {CollapsiblePanel} from './CollapsiblePanel'
 import {BAR_PARTS, FieldBar, useKeptGray} from './FieldBar'
 import {HelpTip} from './HelpTip'
 import {StageControls} from './StageControls'
@@ -35,7 +36,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /**
  * Each level's icon, color and the word its button's name ends with. Can't be
  * tagged is Figma's filled icon in the text color; a warning the caution
- * badge's icon color, as 1. Match's tiles; info muted.
+ * badge's icon color, as Match's tiles; info muted.
  */
 const LEVELS: Record<RowLevel, {icon: ReactElement; color: string | undefined; word: string}> = {
   blocked: {icon: <ErrorFilledIcon />, color: 'var(--card-fg-color)', word: 'can’t be tagged'},
@@ -49,7 +50,7 @@ const LEVELS: Record<RowLevel, {icon: ReactElement; color: string | undefined; w
 
 /**
  * #### Tag Section
- * 3. Tag (#295, D77), from Andy's Figma ("Auto Tag — New Use, Happy Path 3"):
+ * Tag (#295, D77), from Andy's Figma ("Auto Tag — New Use, Happy Path 3"):
  * a row for each document type bound to the scheme, with its checkbox, its
  * field and the most tags it takes, its document count and a status icon, and
  * under each chosen field its bar. It replaces "1. Select Documents".
@@ -60,7 +61,7 @@ const LEVELS: Record<RowLevel, {icon: ReactElement; color: string | undefined; w
  * - **A field AutoTag can't write** can't be chosen: AutoTag off for it, or
  *   always read-only.
  * - **What's chosen decides only what's staged:** a run covers every field it
- *   can tag, and 2. Tune's overview never narrows to the checked ones (D41,
+ *   can tag, and Tune's overview never narrows to the checked ones (D41,
  *   D47). The bars come from the same overview.
  * - **One status icon a row** says the most serious reason first, and its
  *   tooltip lists every one (`core/autoTag/tagRows`). The messages that sat
@@ -105,18 +106,17 @@ export function TagSection({panel}: {panel: Panel}) {
   }
 
   return (
-    <Card border radius={2} paddingTop={4} paddingX={4} paddingBottom={5} data-testid="tag">
+    <CollapsiblePanel
+      title="Tag"
+      open={panel.panels.open.tag}
+      onToggle={() => panel.panels.toggle('tag')}
+      data-testid="tag"
+    >
       <Stack gap={5}>
-        <Stack gap={4} paddingY={2}>
-          <Heading as="h2" size={1}>
-            3. Tag
-          </Heading>
-          <Text size={1} muted>
-            Staging tag matches will add them to the documents selected above in a staging release.
-            You will be able to review each staged document before any change is made to your
-            content.
-          </Text>
-        </Stack>
+        <Text size={1} muted>
+          Staging tag matches will add them to the documents selected above in a staging release.
+          You will be able to review each staged document before any change is made to your content.
+        </Text>
         {nothingToTag ? (
           <AutoTagMessage kind="caution">
             No field bound to this scheme has AutoTag on, so there’s nothing to tag. Add autoTag to
@@ -145,7 +145,7 @@ export function TagSection({panel}: {panel: Panel}) {
         ) : null}
         {status && tune && !nothingToTag ? <StageControls panel={panel} /> : null}
       </Stack>
-    </Card>
+    </CollapsiblePanel>
   )
 }
 

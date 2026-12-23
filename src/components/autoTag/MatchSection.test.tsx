@@ -146,7 +146,7 @@ const match = () => within(screen.getByTestId('match'))
 const refresh = () => match().getByRole('button', {name: 'Refresh matches'})
 const tile = (name: string) => screen.getByTestId(`tile-${name}`)
 
-describe('1. Match (#286)', () => {
+describe('Match (#286)', () => {
   it('draws the tiles, and with nothing changed keeps Refresh matches off', async () => {
     renderPanel(createFakeDataPort(config()))
     await waitFor(() => expect(match().getByText('Dec 7, 2026')).toBeInTheDocument())
@@ -161,14 +161,19 @@ describe('1. Match (#286)', () => {
     expect(match().queryByTestId('cost-note')).not.toBeInTheDocument()
   })
 
-  // #295: the tiles' icons were bare icons, out of reach of the keyboard and screen readers.
-  it('makes each tile’s icon a button the keyboard reaches, described by why it shows', async () => {
+  // #308, D97: a tile's icon opens its details beside it, on a click and never on a hover.
+  it('opens each tile’s details from its icon, saying why it shows', async () => {
     renderPanel(createFakeDataPort(config()))
     await waitFor(() => expect(tile('documents')).toHaveAttribute('data-icon', 'ok'))
     const icon = within(tile('documents')).getByRole('button', {name: 'Documents: Up to date'})
-    expect(icon.getAttribute('aria-describedby')).toBeTruthy()
-    expect(icon).toHaveAccessibleDescription(/\S/)
     expect(await axeViolations(screen.getByTestId('match'))).toEqual([])
+    expect(screen.queryByText('Every document in scope has its matches.')).toBeNull()
+    fireEvent.click(icon)
+    // jsdom has no layout, so the popover hides itself: read by presence (D83).
+    const details = screen.getByRole('dialog', {name: 'Documents', hidden: true})
+    expect(
+      within(details).getByText('Every document in scope has its matches.'),
+    ).toBeInTheDocument()
   })
 
   it('advises a refresh when a document is new: its cost, and a Refresh matches that runs it', async () => {
@@ -191,8 +196,8 @@ describe('1. Match (#286)', () => {
   })
 
   // Andy, 2026-12-19 (D81): a finished run held the plan it ran, and the panel read that plan's
-  // changes as still to come, so 3. Tag warned of new documents the refresh had just matched.
-  it('says nothing has changed once a refresh has run, in the tiles and in 3. Tag', async () => {
+  // changes as still to come, so Tag warned of new documents the refresh had just matched.
+  it('says nothing has changed once a refresh has run, in the tiles and in Tag', async () => {
     const lastRun = {
       at: 't0',
       spent: 3,

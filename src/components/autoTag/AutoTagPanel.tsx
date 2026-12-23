@@ -15,14 +15,16 @@ import {TuneSection} from './TuneSection'
 /**
  * #### AutoTag Panel
  * The scheme panel's body (D30, D38), to Andy's Figma frames "Auto Tag — New
- * Use, Happy Path 1–5" (D46): the Description Block, then its sections, 52px
- * apart.
+ * Use, Happy Path 1–5" (D46) and "AutoTag — Scheme" (D97): the Description
+ * Block, then its panels, 32px apart.
  *
  * - **Before the scheme's first run,** Getting Started is the whole panel, and
  *   holds the run's cost, Find matches and its progress (#285).
  * - **After it,** Getting Started stays above the rest until dismissed, then
- *   1. Match (#286), 2. Tune (#288), then the field rows, which 3. Tag
- *   replaces in its own piece.
+ *   Match (#286), Tune (#288) and Tag (#295). Each opens and closes, open on
+ *   load by the scheme's state (#308, D97, `useOpenPanels`).
+ * - **Required configuration missing** closes all three, so Getting Started
+ *   shows though it was dismissed, until Configuration replaces it (#308).
  *
  * @param scheme - the scheme document's published id
  * @param schemeId - the scheme's `schemeId` field, which the fields' filters name
@@ -58,17 +60,18 @@ export function AutoTagPanel({
       ) : panel.loading ? (
         <LoadingBlock label="Reading this scheme’s fields…" />
       ) : (
-        <Stack gap={6}>
+        <Stack gap={5}>
           {panel.checklist && panel.firstRun ? (
             <GettingStarted checklist={panel.checklist}>
               <FirstRun panel={panel} />
             </GettingStarted>
           ) : (
             <>
-              {panel.checklist && !panel.gettingStarted.dismissed ? (
+              {panel.checklist &&
+              (panel.configurationMissing || !panel.gettingStarted.dismissed) ? (
                 <GettingStarted
                   checklist={panel.checklist}
-                  onDismiss={panel.gettingStarted.dismiss}
+                  onDismiss={panel.configurationMissing ? undefined : panel.gettingStarted.dismiss}
                 />
               ) : null}
               <MatchSection panel={panel} />

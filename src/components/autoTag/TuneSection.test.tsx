@@ -140,7 +140,7 @@ const stepperValue = (label: string) =>
 const more = (label: string) => tune().getByRole('button', {name: `More: ${label}`})
 const fewer = (label: string) => tune().getByRole('button', {name: `Fewer: ${label}`})
 
-describe('2. Tune (#288)', () => {
+describe('Tune (#288)', () => {
   it('opens on D46’s defaults, and counts what they select', async () => {
     renderPanel(createFakeDataPort(config()))
     await waitFor(() => expect(screen.getByTestId('tune')).toBeInTheDocument())
@@ -176,14 +176,18 @@ describe('2. Tune (#288)', () => {
     expect([tickWidth(5), tickWidth(30), tickWidth(500), tickWidth(1000)]).toEqual([20, 20, 20, 28])
   })
 
-  // #295: the info icons were bare icons, out of reach of the keyboard and screen readers.
-  it('makes each info icon a button the keyboard reaches, described by its help', async () => {
+  // #308, D97: a tip with nothing to act on is its label, underlined with dots. The keyboard and
+  // screen readers reach it, as they did its icon (#295).
+  it('makes each control’s heading its own help, with no icon beside it', async () => {
     renderPanel(createFakeDataPort(config()))
-    const precision = await screen.findByRole('button', {name: 'About Precision'})
-    expect(precision).toHaveAccessibleDescription(TUNE_HELP.precision)
-    expect(screen.getByRole('button', {name: 'About Existing tags'})).toHaveAccessibleDescription(
-      TUNE_HELP.existingTags,
-    )
+    await screen.findByTestId('tune')
+    const label = (name: string) =>
+      within(tune().getByRole('heading', {level: 3, name})).getByRole('button', {name})
+    expect(label('Precision')).toHaveAccessibleDescription(TUNE_HELP.precision)
+    expect(label('Existing tags')).toHaveAccessibleDescription(TUNE_HELP.existingTags)
+    expect(label('Min tag count')).toHaveAccessibleDescription(TUNE_HELP.min)
+    expect(label('Max tag count')).toHaveAccessibleDescription(TUNE_HELP.max)
+    expect(tune().queryByRole('button', {name: /^About /})).toBeNull()
     expect(await axeViolations(screen.getByTestId('tune'))).toEqual([])
   })
 

@@ -56,7 +56,7 @@ const field = (over: Partial<FieldStatus> = {}): FieldStatus => ({
 })
 
 // Andy, 2026-12-19: removed tags left of 0, on the same scale as the tags added, with one zero
-// and one width per tag for every bar in 3. Tag.
+// and one width per tag for every bar in Tag.
 describe('removedSlots', () => {
   it('keeps one tag left of 0 for every bar', () => {
     expect(removedSlots([])).toBe(1)

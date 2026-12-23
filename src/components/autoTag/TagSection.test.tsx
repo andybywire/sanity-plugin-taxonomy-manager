@@ -161,10 +161,10 @@ const tag = () => within(screen.getByTestId('tag'))
 /** A row's status icon: a button named for the row and what it says (#295). */
 const status = (name: string) => screen.getByRole('button', {name})
 
-describe('3. Tag', () => {
+describe('Tag', () => {
   it('lists each type with its field, its max, and its document count', async () => {
     renderPanel(createFakeDataPort(config()))
-    expect(await screen.findByText('3. Tag')).toBeInTheDocument()
+    expect(await screen.findByTestId('tag')).toBeInTheDocument()
     expect(tag().getByText('Document types')).toBeInTheDocument()
     expect(tag().getByText('Article')).toBeInTheDocument()
     // Article's field, and Post's first: both Themes, with no limit of their own, under the
@@ -179,7 +179,7 @@ describe('3. Tag', () => {
 
   it('selects every field a type can tag, and shows mixed when only some are', async () => {
     renderPanel(createFakeDataPort(config()))
-    await screen.findByText('3. Tag')
+    await screen.findByTestId('tag')
     // Before any run, every field that can be tagged is selected.
     await waitFor(() => expect(checkbox('Post').checked).toBe(true))
     fireEvent.click(checkbox('Post: Subject'))
@@ -192,7 +192,7 @@ describe('3. Tag', () => {
 
   it("can't select a field with AutoTag off, and its status icon says why", async () => {
     renderPanel(createFakeDataPort(config()))
-    await screen.findByText('3. Tag')
+    await screen.findByTestId('tag')
     expect(checkbox('Page').disabled).toBe(true)
     expect(checkbox('Post: Topics').disabled).toBe(true)
     expect(status('Page: can’t be tagged')).toHaveAccessibleDescription(
@@ -223,7 +223,8 @@ describe('3. Tag', () => {
         }),
       ),
     )
-    await screen.findByText('3. Tag')
+    // Configuration is missing, so the panel starts closed (#308, D97).
+    fireEvent.click(within(await screen.findByTestId('tag')).getByRole('button', {name: 'Tag'}))
     await waitFor(() =>
       expect(status('Article: can’t be tagged')).toHaveAccessibleDescription(
         /^Not embedded: “Article” isn’t in the embeddings projection/,
@@ -244,7 +245,7 @@ describe('3. Tag', () => {
         config({embeddingsSettings: {enabled: true, projection: null, status: 'ready'}}),
       ),
     )
-    await screen.findByText('3. Tag')
+    await screen.findByTestId('tag')
     await waitFor(() =>
       expect(status('Article: warning')).toHaveAccessibleDescription(
         'Document embedded whole: With no embeddings projection, “Article” is embedded whole. Expect weaker matches.',
@@ -260,7 +261,7 @@ describe('3. Tag', () => {
 })
 
 /** Article alone, past its first run, with every document scored: a bar to draw. */
-describe('3. Tag: a field’s bar', () => {
+describe('Tag: a field’s bar', () => {
   const ARTICLE = {article: SCHEMA.article}
   const concept = (id: string): RunConcept => ({
     id,
@@ -385,7 +386,7 @@ const PREVIEW_HELP =
  * The Staging Preview (#297, D82): Article and Post, every document scored and dated, none
  * tagged yet, so under D46's defaults (min 1, All matches) every document gains a tag.
  */
-describe('3. Tag: the Staging Preview', () => {
+describe('Tag: the Staging Preview', () => {
   const TYPES = {article: SCHEMA.article, post: SCHEMA.post}
   const concept = (id: string): RunConcept => ({
     id,

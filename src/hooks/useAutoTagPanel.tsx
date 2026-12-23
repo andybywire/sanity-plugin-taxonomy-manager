@@ -9,6 +9,7 @@ import {
 } from '../core/autoTag/batch'
 import {canStage, isTaggable, type SchemeField} from '../core/autoTag/fields'
 import {setupChecklist} from '../core/autoTag/gettingStarted'
+import {configurationMissing} from '../core/autoTag/panels'
 import {overviewOf} from '../core/autoTag/overview'
 import {calibrationAdvised} from '../core/autoTag/match'
 import type {RunOutcome} from '../core/autoTag/run'
@@ -38,6 +39,7 @@ import type {TaxonomyPerspective} from '../core/ports'
 import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
 
 import {useAutoTagStatus} from './useAutoTagStatus'
+import {useOpenPanels} from './useOpenPanels'
 import {useSchemeRun, type SchemeRunState} from './useSchemeRun'
 
 /** How long the panel waits after a change before preparing (D33). */
@@ -50,7 +52,7 @@ const NO_CHANGES: RunChanges = Object.freeze({
 })
 
 /**
- * What's new or edited since the last run (D34), as 1. Match's tiles and 3. Tag's rows say it.
+ * What's new or edited since the last run (D34), as Match's tiles and Tag's rows say it.
  * A finished run holds the plan it ran, whose changes it has just matched: nothing is left
  * changed (D81). Read as still to come, they warned of documents a refresh had just scored,
  * until the panel planned again. A plan waiting, or one stopped partway, says what it found;
@@ -225,6 +227,12 @@ export function useAutoTagPanel({
 
   const current = status.status
   const checklist = useMemo(() => (current ? setupChecklist(current) : null), [current])
+  const missing = checklist !== null && configurationMissing(checklist.required)
+  const panels = useOpenPanels({
+    settled: status.settled,
+    missing,
+    calibrated: current ? current.calibration !== null : null,
+  })
 
   // Tuning (#288): the last outcome to tune from stays while a plan is made or a run searches.
   const live = useMemo(() => tunableOf(run.state), [run.state])
@@ -370,6 +378,10 @@ export function useAutoTagPanel({
     checklist,
     /** No calibration is held: the scheme's first run is still to come (#285). */
     firstRun: current !== null && current.calibration === null,
+    /** Required configuration is missing (#308, D97). */
+    configurationMissing: missing,
+    /** Which panels are open, and how to open or close one (#308, D97). */
+    panels,
     /** Whether the user dismissed Getting Started, and how to (#285). */
     gettingStarted,
     /** The last run that failed after searching, until the next starts (#287). */

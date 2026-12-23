@@ -72,7 +72,7 @@ export type AutoTagStatus = {
   conceptNames: ReadonlyMap<string, string>
   /**
    * AutoTag's drafts still as it left them, waiting to be published or
-   * discarded (#299, D88), or `null` with none: 3. Tag's Tagged drafts.
+   * discarded (#299, D88), or `null` with none: Tag's Tagged drafts.
    */
   taggedDrafts: TaggedDrafts | null
 }

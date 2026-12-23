@@ -1,6 +1,6 @@
 /**
  * #### Match
- * What the panel's 1. Match section shows (#286, Figma "Auto Tag — New Use,
+ * What the panel's Match section shows (#286, Figma "Auto Tag — New Use,
  * Happy Path 3" to "5"): three status tiles, whether a refresh is advised, and
  * what recalibrating does. The wording of every message is drafted in
  * `notices-and-alerts.md`, which is where it's tuned.
@@ -219,7 +219,7 @@ export const STALE_TITLE = 'Matches are stale'
 
 /**
  * #### Stale Matches
- * What 1. Match says of changes since the last refresh (D94), a line each:
+ * What Match says of changes since the last refresh (D94), a line each:
  * what was edited, whose last scores are still used; what's new, left out
  * until a refresh; and, with edits, when one may be worth it. It advises and
  * never blocks: whether to refresh is the user's to decide. `null` with

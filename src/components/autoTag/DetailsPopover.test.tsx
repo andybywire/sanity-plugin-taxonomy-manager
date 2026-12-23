@@ -1,0 +1,114 @@
+import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
+import {fireEvent, screen, within} from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import {describe, expect, it} from 'vitest'
+
+import {axeViolations} from '../../test/axe'
+import {renderWithUi} from '../../test/renderWithUi'
+
+import {DetailsPopover} from './DetailsPopover'
+
+const NOTES = [
+  {title: 'Not embedded', text: 'Add it to the projection.'},
+  {title: null, text: '4 of 36 concepts have no example.'},
+]
+
+const details = (link = false) => (
+  <>
+    <DetailsPopover
+      icon={<WarningOutlineIcon />}
+      label="Concepts: Needs attention"
+      title="Concepts"
+      notes={NOTES}
+      link={link ? {href: 'https://example.com/docs', text: 'AutoTag docs'} : undefined}
+    />
+    <button type="button">Elsewhere</button>
+  </>
+)
+const trigger = () => screen.getByRole('button', {name: 'Concepts: Needs attention'})
+// jsdom has no layout, so the popover hides itself as if its trigger were off screen (D83):
+// read by presence, never by visibility.
+const box = () => screen.queryByRole('dialog', {name: 'Concepts', hidden: true})
+
+// #308, D97: a tile's details open beside its icon, as Vision's help for Perspectives does.
+describe('DetailsPopover', () => {
+  it('opens on a click, never on hover or focus, with its title and every note', async () => {
+    renderWithUi(details())
+    await userEvent.hover(trigger())
+    await userEvent.tab()
+    expect(trigger()).toHaveFocus()
+    expect(box()).toBeNull()
+    expect(trigger()).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false')
+
+    await userEvent.click(trigger())
+    expect(trigger()).toHaveAttribute('aria-expanded', 'true')
+    const open = within(box() as HTMLElement)
+    expect(open.getByText('Not embedded')).toBeInTheDocument()
+    expect(open.getByText('Add it to the projection.')).toBeInTheDocument()
+    expect(open.getByText('4 of 36 concepts have no example.')).toBeInTheDocument()
+    expect(trigger()).toHaveAttribute('aria-controls', box()?.id)
+  })
+
+  it('closes on a second click, and on a click outside, but not on one inside', async () => {
+    renderWithUi(details())
+    await userEvent.click(trigger())
+    await userEvent.click(screen.getByText('Add it to the projection.'))
+    expect(box()).toBeInTheDocument()
+    await userEvent.click(trigger())
+    expect(box()).toBeNull()
+    await userEvent.click(trigger())
+    await userEvent.click(screen.getByRole('button', {name: 'Elsewhere'}))
+    expect(box()).toBeNull()
+  })
+
+  it('takes the focus when it opens, and gives it back on Escape', async () => {
+    renderWithUi(details())
+    trigger().focus()
+    await userEvent.keyboard('{Enter}')
+    expect(box()).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(box()).toBeNull()
+    expect(trigger()).toHaveFocus()
+  })
+
+  it('marks the Escape it answers handled, so nothing behind it closes too', async () => {
+    let handled: boolean | null = null
+    const listen = (event: KeyboardEvent) => {
+      handled = event.defaultPrevented
+    }
+    document.addEventListener('keydown', listen)
+    renderWithUi(details())
+    await userEvent.click(trigger())
+    await userEvent.keyboard('{Escape}')
+    document.removeEventListener('keydown', listen)
+    expect(handled).toBe(true)
+  })
+
+  // Portaled to the page's end, Tab past it would leave the page. jsdom gives a hidden link no
+  // focus, so these send the key alone: an unhandled one is the browser's, on to the next stop.
+  it('closes on a Tab past either end, back at its icon, and lets Tab reach its link', async () => {
+    renderWithUi(details(true))
+    const tab = (from: Element | null, shiftKey = false) =>
+      fireEvent.keyDown(from as Element, {key: 'Tab', shiftKey})
+    await userEvent.click(trigger())
+    expect(box()).toHaveFocus()
+    expect(tab(box())).toBe(true)
+    expect(box()).toBeInTheDocument()
+    expect(tab(screen.getByRole('link', {name: 'AutoTag docs', hidden: true}))).toBe(false)
+    expect(box()).toBeNull()
+    expect(trigger()).toHaveFocus()
+
+    await userEvent.click(trigger())
+    expect(tab(box(), true)).toBe(false)
+    expect(box()).toBeNull()
+    expect(trigger()).toHaveFocus()
+  })
+
+  it('has nothing axe finds wrong, closed or open', async () => {
+    renderWithUi(details(true))
+    expect(await axeViolations(document.body)).toEqual([])
+    await userEvent.click(trigger())
+    expect(await axeViolations(document.body)).toEqual([])
+  })
+})

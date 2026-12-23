@@ -36,7 +36,7 @@ export const newDocumentsNote = (n: number): string =>
 
 /**
  * Figma's select width. `@sanity/ui`'s Select is sized by a box around it, as
- * 2. Tune's is: a width on the Select itself reaches only its inner `<select>`,
+ * Tune's is: a width on the Select itself reaches only its inner `<select>`,
  * and its caret, drawn by the component's own wrapper, sat at the row's far
  * end (Andy's review, D86).
  */
@@ -53,7 +53,7 @@ function FieldLabel({htmlFor, children}: {htmlFor: string; children: string}) {
   )
 }
 
-/** A help tip beside a label, a size smaller, as 2. Tune's (D79). */
+/** A help tip beside a label, a size smaller, as Tune's (D79). */
 function Help({label, text}: {label: string; text: string}) {
   return (
     <HelpTip
@@ -67,7 +67,7 @@ function Help({label, text}: {label: string; text: string}) {
 
 /**
  * #### Stage Controls
- * 3. Tag's Filter and sort, and the button that stages its batch (#298, D76,
+ * Tag's Filter and sort, and the button that stages its batch (#298, D76,
  * D85), from Andy's Figma ("Auto Tag — New Use, Happy Path 4", `655:18523`).
  *
  * - **Sort order, "Untagged documents only" and batch size** choose what's

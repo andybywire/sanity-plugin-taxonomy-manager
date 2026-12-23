@@ -1,6 +1,6 @@
 /**
  * #### Staging Batch
- * What 3. Tag's Filter and sort stages (#298, D76, D85): of the documents the
+ * What Tag's Filter and sort stages (#298, D76, D85): of the documents the
  * chosen fields and settings change, those eligible, in one order across every
  * chosen type, and the first of them, as many as the batch size.
  *

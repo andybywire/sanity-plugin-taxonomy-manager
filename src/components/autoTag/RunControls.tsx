@@ -39,7 +39,7 @@ export function usePrimaryOutline(): {background: CSSProperties; border: CSSProp
  * What a run will cost, from Figma's Getting Started card (#285): a white card
  * with the primary tone's border, the cost in medium weight, how long a long
  * run may take, and the link to the plans' included searches. `advised`, as
- * 1. Match draws a refresh it advises (#286), fills it with the primary
+ * Match draws a refresh it advises (#286), fills it with the primary
  * badge's pale blue.
  */
 export function CostNote({

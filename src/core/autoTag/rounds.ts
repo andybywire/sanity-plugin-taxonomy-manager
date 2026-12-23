@@ -88,7 +88,7 @@ export function draftsWaiting(
     .map((step) => step.document)
 }
 
-/** What 3. Tag's Tagged drafts shows (#299, D88). */
+/** What Tag's Tagged drafts shows (#299, D88). */
 export type TaggedDrafts = {
   /** The batch's documents, in the order staged. */
   documents: string[]

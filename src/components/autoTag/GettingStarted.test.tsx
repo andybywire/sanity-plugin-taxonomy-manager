@@ -153,7 +153,7 @@ describe('Getting Started (#285)', () => {
       'href',
       'https://www.sanity.io/pricing',
     )
-    expect(screen.queryByText('3. Tag')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('tag')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', {name: /Dismiss/})).not.toBeInTheDocument()
   })
 
@@ -186,7 +186,12 @@ describe('Getting Started (#285)', () => {
     expect(findMatches()).toBeDisabled()
     await release(3)
     // Calibrated, the panel moves past the first run.
-    expect(await screen.findByText('3. Tag')).toBeInTheDocument()
+    expect(await screen.findByTestId('tag')).toBeInTheDocument()
+    // Tune and Tag open by themselves (#308, D97).
+    for (const id of ['tag', 'tune']) {
+      const panel = await screen.findByTestId(id)
+      expect(panel.querySelector('h2 > button')).toHaveAttribute('aria-expanded', 'true')
+    }
     const card = screen.getByTestId('getting-started')
     expect(within(card).queryByRole('button', {name: 'Find matches'})).not.toBeInTheDocument()
     fireEvent.click(within(card).getByRole('button', {name: 'Dismiss “Getting Started”'}))
@@ -210,7 +215,7 @@ describe('Getting Started (#285)', () => {
     renderPanel(
       createFakeDataPort(config({records: {schemes: [calibrated]}, gettingStartedDismissed: true})),
     )
-    expect(await screen.findByText('3. Tag')).toBeInTheDocument()
+    expect(await screen.findByTestId('tag')).toBeInTheDocument()
     expect(screen.queryByTestId('getting-started')).not.toBeInTheDocument()
   })
 

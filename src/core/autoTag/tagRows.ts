@@ -1,6 +1,6 @@
 /**
  * #### Tag Rows
- * What 3. Tag shows of each document type and field (#295, D77), from Andy's
+ * What Tag shows of each document type and field (#295, D77), from Andy's
  * Figma ("Auto Tag — New Use, Happy Path 3"): the field's label, its bar, the
  * summary beneath it, and the row's status icon with what its tooltip lists.
  *
@@ -8,7 +8,7 @@
  * (Andy, 2026-12-19), and every bar in the section shares one zero and one
  * width per tag: {@link removedSlots} leaves the same room left of 0 for each.
  *
- * **A row's status icon** shows its most serious reason, as 1. Match's tiles
+ * **A row's status icon** shows its most serious reason, as Match's tiles
  * do (D69): it can't be tagged, then a warning, then info. The tooltip lists
  * every reason, most serious first. A row with nothing to say has no icon
  * (D78). Message wording follows `notices-and-alerts.md`.
@@ -59,7 +59,7 @@ export function removedSlots(summaries: readonly Pick<FieldSummary, 'averages'>[
  */
 export const BAR_SPAN = MAX_TAG_COUNT + 2
 
-/** The scale every bar in 3. Tag shares: the tags left of 0, and the tags a full row spans. */
+/** The scale every bar in Tag shares: the tags left of 0, and the tags a full row spans. */
 export type BarScale = {slots: number; span: number}
 
 /**
