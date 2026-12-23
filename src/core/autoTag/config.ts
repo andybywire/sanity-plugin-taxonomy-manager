@@ -40,9 +40,16 @@ export const DEFAULT_SEARCH_CAP = 1000
 
 /** What `taxonomyManager({autoTag})` accepts besides `true`. */
 export type AutoTagOptions = {
-  /** Project-wide rules, over the defaults. A scheme can override them. */
+  /**
+   * Rules for which concepts can tag a document, for every scheme in the
+   * project: `specificity`, `topConcepts` and `shortlistSize`. Each one left
+   * out keeps its default.
+   */
   rules?: Partial<AutoTagRules>
-  /** The most searches one run may spend. Defaults to {@link DEFAULT_SEARCH_CAP}. */
+  /**
+   * The most semantic searches one run may use (default: 1000). A run that
+   * needs more doesn't start, and the AutoTag view says so.
+   */
   searchCap?: number
 }
 

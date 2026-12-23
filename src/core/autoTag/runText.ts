@@ -97,7 +97,7 @@ export function costText(plan: Pick<RunPlan, 'estimate' | 'documentPath'>): stri
 
 /** #### Over Limit Text: a plan refused for spending more than the plugin's cap (D22), after its cost. */
 export const overLimitText = (cap: number): string =>
-  `AutoTag’s limit is ${cap.toLocaleString('en-US')} ${cap === 1 ? 'search' : 'searches'} a run. To run this, raise autoTag.searchCap in the plugin’s options.`
+  `AutoTag is currently limited to ${cap.toLocaleString('en-US')} ${cap === 1 ? 'search' : 'searches'} per run. To find matches for this scheme, raise autoTag.searchCap in the Taxonomy Manager plugin options.`
 
 /**
  * #### Long Run Text

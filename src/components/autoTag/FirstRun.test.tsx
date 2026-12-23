@@ -188,7 +188,7 @@ describe('The first run', () => {
     expect(await screen.findByText('Query limit exceeded')).toBeInTheDocument()
     const card = within(match().getByTestId('cost-note'))
     expect(card.getByText(/will use 3 Semantic Search Embedding Queries\./)).toBeInTheDocument()
-    expect(card.getByText(/AutoTag’s limit is 2 searches a run/)).toBeInTheDocument()
+    expect(card.getByText(/AutoTag is currently limited to 2 searches per run/)).toBeInTheDocument()
     expect(screen.queryByText('First matching run')).toBeNull()
     expect(findMatches()).toBeDisabled()
   })

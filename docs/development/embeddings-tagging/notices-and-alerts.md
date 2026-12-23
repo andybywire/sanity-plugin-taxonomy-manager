@@ -558,12 +558,13 @@ None stops a run.
 ### Over the search cap · Error · Card
 
 - **Title:** Query limit exceeded
-- **Text:** the run's cost, as when it's within the cap. Then: AutoTag’s limit is {cap} searches a run.
-  To run this, raise autoTag.searchCap in the plugin’s options. Then "Included plan queries".
+- **Text:** the run's cost, as when it's within the cap. Then: AutoTag is currently limited to {cap}
+  searches per run. To find matches for this scheme, raise autoTag.searchCap in the Taxonomy Manager
+  plugin options. Then "Included plan queries".
 - **Purpose:** D22: a run over the cap is refused, with the reason shown. D97: it's the one card for the
   state, yellow, in place of the blue one, not a message beneath it.
 - **Status:** In the panel, for a first run (#285) and a refresh (#286), as one card (#308). The title is
-  D97's; the text is a draft.
+  D97's, and the text Andy's (2026-12-23).
 
 ### Another scheme is finding matches · Notice · Inline
 

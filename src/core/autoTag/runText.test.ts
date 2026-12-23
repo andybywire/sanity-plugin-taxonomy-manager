@@ -46,9 +46,9 @@ describe('the cost and how long it takes', () => {
 
   it('says what a run over the cap is over, and how to raise it', () => {
     expect(overLimitText(1000)).toBe(
-      'AutoTag’s limit is 1,000 searches a run. To run this, raise autoTag.searchCap in the plugin’s options.',
+      'AutoTag is currently limited to 1,000 searches per run. To find matches for this scheme, raise autoTag.searchCap in the Taxonomy Manager plugin options.',
     )
-    expect(overLimitText(1)).toMatch(/^AutoTag’s limit is 1 search a run\./)
+    expect(overLimitText(1)).toMatch(/^AutoTag is currently limited to 1 search per run\./)
   })
 
   it('counts minutes at 0.3 seconds a search, rounded up (D64)', () => {
