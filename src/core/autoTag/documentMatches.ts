@@ -16,8 +16,9 @@ export const MATCH_MAX = 6
 
 /**
  * How far above the document's median score a concept has to be to match, in
- * standard deviations of its scores. A stand-in, from the first pass's
- * concept-to-document scores (D96): measured on these searches, it may move.
+ * standard deviations of its scores. Measured on 19 of the dev corpus's articles
+ * (D96): it shows 2.8 on average, 56% of them intended, and finds 70% of what
+ * was. At 1.25 it shows 3.9 and finds 81%, but only 47% are intended.
  */
 export const MATCH_SPREAD = 1.5
 

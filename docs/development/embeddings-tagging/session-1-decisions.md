@@ -107,7 +107,7 @@ own section has been updated to match.*
 | D93. Edited drafts lost their titles on coming back to AutoTag (2026-12-22) | **A bug, fixed: the results drawn from stored scores while a refresh waits keep every document's type**, those left out for having changed too |
 | D94. A refresh never holds staging back (2026-12-22) | **Stale matches are said, counted and left to the user, reversing D85's item 4**; **edited documents and concepts keep their last scores**; **new ones are left out until a refresh**; **a bug, fixed: the document types could open unchecked** |
 | D95. Recalibrating with a full pass (2026-12-23) | **A refresh that costs as much as a full pass recalibrates too, reversing D41's "it keeps the zero point"**; **Recalibrate starts checked while it's advised**; **checked, disabled and explained when a refresh includes it** |
-| D96. Scoring one document from its input (2026-12-23, design) | **Two steps: Find matches searches from the document's text, Refine matches scores the best of them once Sanity has embedded it**; **a "Match" pill, then Strong and Good**; **a countdown between, no searches spent waiting**; **"Needs review" (#305) and Pin and Block (#306) to follow**; **a document unedited for a minute gets both steps at once**; **content fields default to `title` and `body`**; the match threshold is a stand-in until measured |
+| D96. Scoring one document from its input (2026-12-23, design) | **Two steps: Find matches searches from the document's text, Refine matches scores the best of them once Sanity has embedded it**; **a "Match" pill, then Strong and Good**; **a countdown between, no searches spent waiting**; **"Needs review" (#305) and Pin and Block (#306) to follow**; **a document unedited for a minute gets both steps at once**; **content fields default to `title` and `body`**; **the match threshold measured, and kept at 1.5** |
 
 ## Where things stand
 
@@ -4957,8 +4957,36 @@ scheme run's shortlist path over one document.
   outnumber a field's room. Applying them will go through selection.
 
 **Not built:** telling an edited document's old embedding from its new one by the text Sanity says
-matched. The format of `_embeddings` fragments isn't on record; one search would show it. Until
-then, a refine soon after an edit relies on the minute's wait.
+matched. Until then, a refine soon after an edit relies on the minute's wait. The format is measured
+below.
+
+**Measured on `autotag` (Andy's go-ahead, 2026-12-23): 62 searches,** after he recalibrated it (floor
+4.8, 78 documents; the model change cleared, as D95 meant it to). `match-probe.ts`; the evidence is
+`evidence/match-probe.json`.
+
+- **The threshold, on Find matches' own searches:** every fourth article, 19 in all, 59 searches,
+  against the 43 concepts they were written about. The most shown is six.
+
+  | Above the median by | Average shown | Intended | Of the intended, found |
+  |---|---|---|---|
+  | nothing: always six | 6.0 | 31% | 81% |
+  | 1.25 | 3.9 | 47% | 81% |
+  | **1.5, kept** | 2.8 | 56% | 70% |
+  | 1.75 | 2.2 | 64% | 63% |
+  | 2 | 1.5 | 79% | 53% |
+
+  1.5 was set beforehand, from other scores, so this is a fair test of it; 1.25 would be chosen on
+  the sample it's judged by. It's a small sample: resampled, 1.5's intended share runs from 44% to
+  67%. The best match is intended on 17 of 19, and the closest 15 hold 91% of the intended concepts.
+- **One concept matches too much from this side:** Dendrochronology is in the top five of 13 of the
+  19 articles, and was meant for one.
+- **Drafts are embedded on their own text,** and the drafts view scores the draft: Jōmon's draft, its
+  title one word longer, scored 6.534 in `drafts` and in `raw`; the published one 6.551 in
+  `published` and in `raw`. That settles D73's open question for drafts, not for release versions.
+- **Sanity returns the text it embedded.** `_embeddings` lists each field's text as `fragments`,
+  Portable Text blocks joined by a space: Jōmon's whole body, and its changed title. So Refine
+  matches' first search can tell whether an edit has been embedded. Unmeasured: a document long
+  enough to be embedded in several parts, and Portable Text with custom blocks.
 
 **Built, the connection to the input (#304),** with nothing drawn: the button waits for Figma.
 
