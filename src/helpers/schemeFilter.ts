@@ -25,7 +25,7 @@ type SchemeOptions = {
  *   input and display only the "Browse Taxonomy Tree" button for selecting terms.
  * @param {boolean | {contentFields?: string[]}} [autoTag] - Turns on Auto Tag for the
  *   field, when the plugin's `autoTag` option is on too. `true` reads the document's
- *   `body` for its text; `{contentFields}` names the fields to read instead, in order.
+ *   `title` and `body` for its text; `{contentFields}` names the fields to read instead, in order.
  * @returns A reference type filter for Concepts and Top Concepts in
  *   the selected Concept Scheme test
  * @example

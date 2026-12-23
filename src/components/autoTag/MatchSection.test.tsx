@@ -10,6 +10,7 @@ import {
   fieldKey,
   withScores,
 } from '../../core/autoTag/records'
+import {RECALIBRATION_INCLUDED} from '../../core/autoTag/match'
 import type {RunConcept, RunDocument} from '../../core/autoTag/run'
 import type {ForwardScores} from '../../core/autoTag/search'
 import {DEFAULT_SELECTION_RULES} from '../../core/autoTag/selection'
@@ -217,7 +218,9 @@ describe('1. Match (#286)', () => {
 
   // Andy, 2026-12-18: the card left and came back as the plan was remade, shifting the layout.
   it('holds the cost card in place, dimmed, while Recalibrate remakes the plan', async () => {
-    const fake = createFakeDataPort(config({runDocuments: [doc('d1'), doc('d2'), doc('d3')]}))
+    // One edited concept: a refresh of one search, so Recalibrate is still a choice.
+    const edited = [concept('a', {definition: 'a, redefined.'}), concept('b'), concept('c')]
+    const fake = createFakeDataPort(config({schemeConcepts: edited}))
     const read = fake.useReadRunDocuments()
     const held: (() => void)[] = []
     let gate = false
@@ -272,6 +275,76 @@ describe('1. Match (#286)', () => {
       within(await screen.findByRole('dialog')).getByRole('button', {name: 'Refresh matches'}),
     )
     await waitFor(() => expect(port.forwardSearches).toHaveLength(3))
+  })
+
+  // #303, D95 (Andy): it advised recalibrating with the box off, and Refresh matches disabled.
+  describe('with recalibrating advised', () => {
+    const shifted = () => ({
+      ...records(),
+      schemes: [
+        {
+          ...records().schemes[0],
+          modelShift: {compared: 3, moved: 3, median: 0.05, at: '2026-12-19T15:00:00Z'},
+        },
+      ],
+    })
+    const recalibrate = () => match().getByLabelText('Recalibrate scheme')
+
+    it('starts checked, its cost showing, and Refresh matches runs it', async () => {
+      const port = createFakeDataPort(config({records: shifted()}))
+      renderPanel(port)
+      await waitFor(() => expect(refresh()).toBeEnabled())
+      expect(recalibrate()).toBeChecked()
+      expect(match().getByTestId('cost-note')).toHaveTextContent('will use 3 Semantic Search')
+      // Advised, the card is the confirmation.
+      fireEvent.click(refresh())
+      await waitFor(() => expect(port.forwardSearches).toHaveLength(3))
+      // It answers the advice: the box clears, and nothing is left to run.
+      await waitFor(() => expect(tile('calibration')).toHaveAttribute('data-icon', 'ok'))
+      await waitFor(() => expect(recalibrate()).not.toBeChecked())
+      await waitFor(() => expect(refresh()).toBeDisabled())
+      expect(port.forwardSearches).toHaveLength(3)
+    })
+
+    it('stays off once unchecked', async () => {
+      renderPanel(createFakeDataPort(config({records: shifted()})))
+      await waitFor(() => expect(refresh()).toBeEnabled())
+      fireEvent.click(recalibrate())
+      await waitFor(() => expect(refresh()).toBeDisabled())
+      expect(recalibrate()).not.toBeChecked()
+      expect(tile('calibration')).toHaveAttribute('data-icon', 'warning')
+    })
+  })
+
+  // #303, D95: these are a recalibration's searches, so there's nothing to choose.
+  it('checks Recalibrate, and says why, when a refresh searches everything anyway', async () => {
+    const port = createFakeDataPort(config({runDocuments: [doc('d1'), doc('d2'), doc('d3')]}))
+    renderPanel(port)
+    await waitFor(() => expect(refresh()).toBeEnabled())
+    const box = match().getByLabelText('Recalibrate scheme')
+    expect(box).toBeChecked()
+    expect(box).toBeDisabled()
+    expect(match().getByText(RECALIBRATION_INCLUDED)).toBeInTheDocument()
+    fireEvent.click(refresh())
+    await waitFor(() => expect(refresh()).toBeDisabled())
+    await waitFor(() => expect(box).not.toBeChecked())
+    expect(match().queryByText(RECALIBRATION_INCLUDED)).toBeNull()
+    expect(port.forwardSearches).toHaveLength(3)
+  })
+
+  it('clears a Recalibrate checked by hand once it has run', async () => {
+    const port = createFakeDataPort(config())
+    renderPanel(port)
+    await waitFor(() => expect(refresh()).toBeDisabled())
+    const box = match().getByLabelText('Recalibrate scheme')
+    fireEvent.click(box)
+    await waitFor(() => expect(refresh()).toBeEnabled())
+    fireEvent.click(refresh())
+    fireEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {name: 'Refresh matches'}),
+    )
+    await waitFor(() => expect(port.forwardSearches).toHaveLength(3))
+    await waitFor(() => expect(box).not.toBeChecked())
   })
 
   // #289: only published concepts are evaluated; a run that leaves some confirms first.

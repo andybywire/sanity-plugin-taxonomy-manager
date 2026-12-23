@@ -16,15 +16,41 @@
 /** One concept's raw score from one chunk's query. */
 export type ChunkScore = {concept: string; score: number}
 
+/** A concept with the score a document's chunks give it. */
+export type RankedConcept = {concept: string; score: number}
+
 /**
- * #### Shortlist Concepts
- * The `size` concepts with the highest mean of their best two chunk scores, in
- * that order. A concept with one chunk score uses it alone. Ties keep the
+ * #### Rank Concepts
+ * Every concept the chunks scored, by the mean of its best two chunk scores,
+ * best first. A concept with one chunk score uses it alone. Ties keep the
  * order the concepts were first seen in.
  *
  * Mean of the best two, rather than the best chunk or the mean of all: in the
  * research it placed v5's deepest tag highest, and reproduced v5 on 72 of 73
  * documents at 20, against 69 for either alternative.
+ *
+ * @param chunks - each chunk query's raw scores
+ */
+export function rankConcepts(chunks: readonly (readonly ChunkScore[])[]): RankedConcept[] {
+  const scores = new Map<string, number[]>()
+  for (const results of chunks) {
+    for (const {concept, score} of results) {
+      const list = scores.get(concept)
+      if (list) list.push(score)
+      else scores.set(concept, [score])
+    }
+  }
+  const ranked = [...scores].map(([concept, list]) => {
+    const best = [...list].sort((a, b) => b - a).slice(0, 2)
+    return {concept, score: best.reduce((sum, score) => sum + score, 0) / best.length}
+  })
+  // A stable sort, so ties keep the order first seen.
+  return ranked.sort((a, b) => b.score - a.score)
+}
+
+/**
+ * #### Shortlist Concepts
+ * The `size` best of them ({@link rankConcepts}), in order.
  *
  * @param chunks - each chunk query's raw scores
  * @param among - only these concepts, ranked as before: a branch's own
@@ -35,22 +61,10 @@ export function shortlistConcepts(
   size: number,
   among?: ReadonlySet<string>,
 ): string[] {
-  const scores = new Map<string, number[]>()
-  for (const results of chunks) {
-    for (const {concept, score} of results) {
-      if (among && !among.has(concept)) continue
-      const list = scores.get(concept)
-      if (list) list.push(score)
-      else scores.set(concept, [score])
-    }
-  }
-  const ranked = [...scores].map(([concept, list]) => {
-    const best = [...list].sort((a, b) => b - a).slice(0, 2)
-    return {concept, rank: best.reduce((sum, score) => sum + score, 0) / best.length}
-  })
-  // A stable sort, so ties keep the order first seen.
-  ranked.sort((a, b) => b.rank - a.rank)
-  return ranked.slice(0, size).map((entry) => entry.concept)
+  return rankConcepts(chunks)
+    .filter(({concept}) => !among || among.has(concept))
+    .slice(0, size)
+    .map(({concept}) => concept)
 }
 
 /**

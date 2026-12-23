@@ -6,6 +6,7 @@ import type {ArrayFieldProps, ObjectFieldProps} from 'sanity'
 import {insert, set, setIfMissing, unset, useClient, usePerspective} from 'sanity'
 
 import {ReleaseContext, SchemeContext} from '../../context'
+import {readFilterOptions} from '../../core/autoTag/fieldOptions'
 import {planTermToggle, selectedConceptIds, type TermToggle} from '../../core/fieldValue'
 import {
   hierarchyFieldFilter,
@@ -16,6 +17,8 @@ import {
 import {inputTreePerspective, perspectiveOption} from '../../core/perspective'
 import {HierarchyIcon} from '../../static/HierarchyIcon'
 import type {ConceptSchemeDocument, PickedConcept, Reference} from '../../types'
+import {DocumentWatch} from '../autoTag/DocumentWatch'
+import {useDocumentMatchHolder} from '../DocumentMatchProvider'
 import {LoadingBlock} from '../LoadingBlock'
 
 import {InputHierarchy} from './InputHierarchy'
@@ -74,6 +77,9 @@ export function HierarchyInput({
   const filter = hierarchyFieldFilter<HierarchyFilter>(schemaType)
 
   const {selectedPerspectiveName} = usePerspective()
+  // AutoTag is on in the plugin's options, which mount its holder, and for this field.
+  const autoTagged =
+    useDocumentMatchHolder() !== null && Boolean(readFilterOptions(filter)?.autoTag)
   const toast = useToast()
 
   const [filterValues, setFilterValues] = useState<HierarchyFilterResult | undefined>()
@@ -251,6 +257,14 @@ export function HierarchyInput({
             children: <EmptyField elementProps={props.inputProps.elementProps} />,
           })
         : props.renderDefault(props)}
+
+      {autoTagged && scheme?.displayed && schemeId ? (
+        <DocumentWatch
+          scheme={scheme.displayed._id}
+          schemeId={schemeId}
+          perspective={selectedPerspectiveName}
+        />
+      ) : null}
 
       {/* No scheme, no tree: the notice says why rather than offering a
           button that would open onto nothing. */}

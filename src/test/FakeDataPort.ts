@@ -3,6 +3,7 @@ import {useMemo, useState, useSyncExternalStore} from 'react'
 import {NO_DRAFTS, type ConceptDrafts} from '../core/autoTag/published'
 import type {SeedDocument} from '../core/autoTag/stage'
 import type {Coverage, EmbeddingsSettings} from '../core/autoTag/readiness'
+import type {EmbeddedText} from '../core/autoTag/embeddedText'
 import type {RecordMutation} from '../core/autoTag/recordWrites'
 import {recordId, type ConceptRecord, type SchemeRecord} from '../core/autoTag/records'
 import type {RunConcept, RunDocument} from '../core/autoTag/run'
@@ -92,7 +93,15 @@ export interface FakeDataPortConfig {
    * and documents' raw scores. A concept missing answers no self-match and no
    * scores, as one not yet embedded would.
    */
-  forwardScores?: Record<string, {self: number | null; scores: Record<string, number>}>
+  forwardScores?: Record<
+    string,
+    {
+      self: number | null
+      scores: Record<string, number>
+      /** The text each document was embedded with, answered only when asked for (D96). */
+      embedded?: Record<string, EmbeddedText[]>
+    }
+  >
   /** What every chunk search answers. */
   chunkScores?: ChunkScore[]
   /** The records a read finds. */
@@ -220,7 +229,12 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     const scores = new Map(
       Object.entries(answer?.scores ?? {}).filter(([doc]) => !scope || scope.has(doc)),
     )
-    return Promise.resolve({self: answer?.self ?? null, scores})
+    const embedded = params.embeddedText && answer?.embedded
+    return Promise.resolve({
+      self: answer?.self ?? null,
+      scores,
+      ...(embedded ? {embedded: new Map(Object.entries(embedded))} : {}),
+    })
   }
   const chunk = (params: ChunkSearchParams): Promise<ChunkScore[]> => {
     fake.chunkSearches.push(params)
@@ -246,7 +260,10 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
   const readRunDocuments = (params: ReadRunDocumentsParams): Promise<RunDocument[]> => {
     fake.lastRunDocumentsParams = params
     fake.runDocumentsReads += 1
-    return Promise.resolve(config.runDocuments ?? [])
+    const {ids} = params
+    return Promise.resolve(
+      (config.runDocuments ?? []).filter((document) => !ids || ids.includes(document.id)),
+    )
   }
   const countDocuments = (params: CountDocumentsParams): Promise<ReadonlyMap<string, number>> => {
     fake.lastCountParams = params
@@ -363,12 +380,13 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
   const writeRecords = (mutations: readonly RecordMutation[]): Promise<void> => {
     fake.recordWrites.push(mutations)
     // A scheme record's drafts record and staged release are kept (#299, #300), so the status
-    // reads back what staging, publishing, discarding and clearing left. Nothing else written is.
+    // reads back what staging, publishing, discarding and clearing left; and its model change, so
+    // it reads one answered (#303). Nothing else written is.
     for (const mutation of mutations) {
       if (!('patch' in mutation) || !mutation.patch.set) continue
       const {id, set} = mutation.patch
       const kept = Object.fromEntries(
-        Object.entries(set).filter(([key]) => key === 'drafted' || key === 'staged'),
+        Object.entries(set).filter(([key]) => ['drafted', 'staged', 'modelShift'].includes(key)),
       ) as Partial<SchemeRecord>
       if (Object.keys(kept).length === 0) continue
       const schemes = config.records?.schemes ?? []

@@ -8,6 +8,7 @@ import {useId, useMemo, useState, type ReactElement} from 'react'
 import {
   matchTiles,
   RECALIBRATE,
+  RECALIBRATION_INCLUDED,
   refreshAdvised,
   STALE_TITLE,
   staleMatches,
@@ -51,6 +52,9 @@ const ICONS: Record<TileIcon, {icon: ReactElement; color: string; label: string}
  *   confirmation.
  * - **Stale matches** (`staleMatches`): how many documents and concepts were
  *   edited or added since, above the cost. Refreshing is the user's choice.
+ * - **Recalibrating advised** (#303, D95): Recalibrate starts checked, so the
+ *   cost shows and Refresh matches runs it. **Included** when a refresh needs
+ *   every search a recalibration does: checked, disabled, and saying why.
  * - **Nothing changed:** a text-style Refresh matches, disabled, its tooltip
  *   saying the matches are up to date. With Recalibrate checked it opens a
  *   confirmation with the full pass's cost.
@@ -64,6 +68,7 @@ export function MatchSection({panel}: {panel: Panel}) {
   const {state, busy} = run
   const [confirming, setConfirming] = useState(false)
   const recalibrateId = useId()
+  const includedId = useId()
 
   const outcome = 'outcome' in state ? state.outcome : null
   const tiles = useMemo(
@@ -76,10 +81,15 @@ export function MatchSection({panel}: {panel: Panel}) {
   // A plan made and not yet run, or the last one while the next is made (#288): a finished run's
   // plan is the one it ran.
   const pending = panel.pending?.plan ?? null
-  const advised = pending !== null && refreshAdvised(pending)
+  // A recalibration that's advised is part of it (#303): its card is the confirmation too.
+  const advised =
+    pending !== null &&
+    (refreshAdvised(pending) || (panel.recalibrationAdvised && pending.calibrate))
   // Only published concepts are evaluated (#289): a run that leaves some confirms first.
   const unevaluated = status ? unevaluatedText(status.drafts) : null
   const running = state.status === 'running'
+  // The refresh's searches are a recalibration's, so it recalibrates whatever the box says (#303).
+  const included = Boolean((running ? state.plan : pending)?.calibrationIncluded)
   // Edits and additions since the last refresh: advice, never a block (D94).
   const stale = running ? null : staleMatches(changes)
   const canRun = state.status === 'ready' && problems.length === 0 && busy === null
@@ -150,13 +160,21 @@ export function MatchSection({panel}: {panel: Panel}) {
             <Flex align="center" gap={3}>
               <Checkbox
                 id={recalibrateId}
-                checked={recalibrate}
-                disabled={running}
+                checked={recalibrate || included}
+                disabled={running || included}
+                aria-describedby={included ? includedId : undefined}
                 onChange={(event) => setRecalibrate(event.currentTarget.checked)}
               />
-              <Text size={2}>
-                <label htmlFor={recalibrateId}>Recalibrate scheme</label>
-              </Text>
+              <Stack gap={2}>
+                <Text size={2}>
+                  <label htmlFor={recalibrateId}>Recalibrate scheme</label>
+                </Text>
+                {included ? (
+                  <Text size={1} muted id={includedId}>
+                    {RECALIBRATION_INCLUDED}
+                  </Text>
+                ) : null}
+              </Stack>
             </Flex>
             {upToDate && !running ? (
               <Tooltip

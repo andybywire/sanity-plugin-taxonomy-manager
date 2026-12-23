@@ -14,8 +14,11 @@
  * Pure.
  */
 
-/** The text a field's document is chunked from, when no content fields are given. */
-export const DEFAULT_CONTENT_FIELDS: readonly string[] = Object.freeze(['body'])
+/**
+ * The text a field's document is chunked from, when no content fields are given.
+ * One a type doesn't have is skipped.
+ */
+export const DEFAULT_CONTENT_FIELDS: readonly string[] = Object.freeze(['title', 'body'])
 
 /** What a filter helper's `autoTag` option accepts. */
 export type AutoTagFieldOption = boolean | {contentFields?: readonly string[]}

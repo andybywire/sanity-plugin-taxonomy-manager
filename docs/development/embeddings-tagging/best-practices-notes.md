@@ -111,6 +111,9 @@ AutoTag's results than any setting.
   - *Why:* the research found that genus–differentia definitions ("a kind of X that Y") and
     short, typical examples improved matches more than any ranking rule. A concept with only a
     label still tags, more weakly (`no-definition`, `no-example`).
+  - ***Measured* on `autotag` (D96):** searched from the document's side, a concept with only a label
+    tends to match everything a little. Dendrochronology, label only, came in the top five for 13 of
+    19 articles and was meant for one. To be measured again once it has a definition and example.
 - **Keep each concept's label, definition, scope note and example under about 2,500 characters
   together.**
   - *Why:* a semantic query is read to about that length (the research); the rest is ignored
@@ -205,7 +208,7 @@ AutoTag's results than any setting.
     2026-12-18), 100 before.
   - *Why:* a run over the cap is refused (D22). The panel shows a run's cost before it spends.
 - **An update that would cost as much as a full pass becomes one** (D41): the same searches,
-  widened to every document.
+  widened to every document. It recalibrates too (D95).
 
 ## Calibration
 
@@ -214,7 +217,8 @@ AutoTag's results than any setting.
 - **Otherwise, recalibrate only when advised.** More content of the same kind barely moves a
   calibration (D37), and recalibrating nudges every score, so a few borderline tags can change
   though no content did (D41). AutoTag also advises it when Sanity's embedding model seems to
-  have changed (D59).
+  have changed (D59), and checks Recalibrate for you. A refresh that needs every search anyway
+  recalibrates with them (D95), which in a small scheme is most refreshes.
 
 ## Staging
 

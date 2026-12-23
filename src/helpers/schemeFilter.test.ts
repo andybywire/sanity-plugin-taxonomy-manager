@@ -61,7 +61,7 @@ describe('schemeFilter', () => {
     expect(readFilterOptions(schemeFilter({schemeId: 'abc123', autoTag: true}))).toEqual({
       schemeId: 'abc123',
       branchId: null,
-      autoTag: {contentFields: ['body']},
+      autoTag: {contentFields: ['title', 'body']},
     })
     expect(schemeFilter({schemeId: 'abc123', autoTag: true})).toHaveLength(1)
   })

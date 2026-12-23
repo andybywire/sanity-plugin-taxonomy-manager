@@ -8,7 +8,7 @@
  * Pure.
  */
 
-import {recalibrationAdvice} from './calibration'
+import {recalibrationAdvice, type RecalibrationAdvice} from './calibration'
 import {UNEVALUATED_TITLE, unevaluatedText} from './published'
 import {isTaggable} from './fields'
 import {lacking} from './gettingStarted'
@@ -103,7 +103,7 @@ export function matchTiles(input: {
   const cost = fullPassCost(counts.canTag, inScope)
   const date = formatDate(calibration.at)
 
-  const advice = recalibrationAdvice(calibration, {documents: inScope}, status.modelShift)
+  const advice = calibrationAdvised(status)
   const calibrationTile: MatchTile = {
     label: 'Calibration',
     value: date,
@@ -254,13 +254,29 @@ export function staleMatches(changes: RunChanges | null): string[] | null {
  * #### Refresh Advised
  * Whether the plan has anything to refresh: something new or edited, or
  * anything else to search, such as documents a stopped run left (#284). A
- * recalibration isn't advised, since it costs a full pass whatever changed;
- * the panel confirms it first.
+ * recalibration the user asked for isn't a refresh advised, since it costs a
+ * full pass whatever changed; one a refresh includes (#303) is.
  */
-export function refreshAdvised(plan: Pick<RunPlan, 'changes' | 'calibrate' | 'estimate'>): boolean {
+export function refreshAdvised(
+  plan: Pick<RunPlan, 'changes' | 'calibrate' | 'calibrationIncluded' | 'estimate'>,
+): boolean {
   const changed = total(plan.changes.concepts) + total(plan.changes.documents) > 0
-  return changed || (!plan.calibrate && plan.estimate > 0)
+  const asked = plan.calibrate && !plan.calibrationIncluded
+  return changed || (!asked && plan.estimate > 0)
 }
+
+/** #### Calibration Advised: why recalibrating is advised for a scheme (D59), or `null`. */
+export function calibrationAdvised(
+  status: Pick<AutoTagStatus, 'calibration' | 'fields' | 'modelShift'>,
+): RecalibrationAdvice | null {
+  if (!status.calibration) return null
+  const documents = documentsInScope(status.fields)
+  return recalibrationAdvice(status.calibration, {documents}, status.modelShift)
+}
+
+/** Beside Recalibrate scheme, checked and disabled: the refresh recalibrates anyway (#303, D95). */
+export const RECALIBRATION_INCLUDED =
+  'Included: this refresh already needs every search a recalibration does.'
 
 /** Refresh matches, disabled, when nothing has changed. */
 export const UP_TO_DATE = 'Matches are up to date: nothing has changed since the last run.'

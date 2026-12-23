@@ -22,6 +22,7 @@
  * Pure.
  */
 
+import {embeddedTextFrom, type EmbeddedText} from './embeddedText'
 import type {ChunkScore} from './shortlist'
 
 /** Which documents a forward search scores besides the concept's own. */
@@ -42,23 +43,27 @@ function requireText(text: string): string {
  * One concept's forward search: its text against the scope and its own
  * document.
  *
+ * @param params.embeddedText - also return the text each document was embedded
+ *   with (`./embeddedText`), at no more searches
  * @throws Error for a concept with no text, which can't be a query
  */
 export function forwardSearch(params: {
   concept: string
   text: string
   scope: ForwardScope
+  embeddedText?: boolean
 }): SearchRequest {
   const {concept, scope} = params
+  const row = params.embeddedText ? '{_id, _score, _embeddings}' : '{_id, _score}'
   const text = requireText(params.text)
   if ('ids' in scope) {
     return {
-      query: `*[_id == $self || _id in $ids] | ${SCORE} {_id, _score}`,
+      query: `*[_id == $self || _id in $ids] | ${SCORE} ${row}`,
       params: {self: concept, searchQuery: text, ids: [...scope.ids]},
     }
   }
   return {
-    query: `*[_id == $self || _type in $types] | ${SCORE} {_id, _score}`,
+    query: `*[_id == $self || _type in $types] | ${SCORE} ${row}`,
     params: {self: concept, searchQuery: text, types: [...scope.types]},
   }
 }
@@ -115,6 +120,8 @@ export type ForwardScores = {
   self: number | null
   /** Every other document's raw score, by id. */
   scores: Map<string, number>
+  /** The text each was embedded with, by id, when the search asked for it. */
+  embedded?: Map<string, EmbeddedText[]>
 }
 
 /**
@@ -133,17 +140,21 @@ export function mergeForward(first: ForwardScores, next: ForwardScores): Forward
  * isn't scored ({@link isScored}) is left out, the concept's own included.
  */
 export function forwardScoresFrom(
-  rows: readonly {_id: string; _score: number}[],
+  rows: readonly {_id: string; _score: number; _embeddings?: unknown}[],
   concept: string,
 ): ForwardScores {
   let self: number | null = null
   const scores = new Map<string, number>()
+  const embedded = new Map<string, EmbeddedText[]>()
   for (const row of rows) {
     if (!isScored(row._score)) continue
     if (row._id === concept) self = row._score
-    else scores.set(row._id, row._score)
+    else {
+      scores.set(row._id, row._score)
+      if (row._embeddings) embedded.set(row._id, embeddedTextFrom(row._embeddings))
+    }
   }
-  return {self, scores}
+  return {self, scores, ...(embedded.size > 0 ? {embedded} : {})}
 }
 
 /**

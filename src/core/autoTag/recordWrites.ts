@@ -14,6 +14,8 @@
  *   round's entries instead, and sets them whole when it completes. Optionally conditional on the revision read, so a
  *   run that merged against stale scores fails rather than overwrite newer
  *   ones.
+ * - **A document scored from its input** replaces its own entry, and nothing
+ *   else (D96).
  * - **A mark** is replaced by its key, one per document and field (D13):
  *   whatever mark was there is unset, then the new one appended.
  * - **A scheme's calibration** is set whole (D12), and clears a model change
@@ -183,6 +185,26 @@ export function scoresAppend(
         ...(unset.length > 0 ? {unset} : {}),
       },
     },
+    ...(items.length > 0 ? [{patch: {id: record._id, insert: {after: 'scores[-1]', items}}}] : []),
+  ]
+}
+
+/**
+ * #### Score Write
+ * One document's score for one concept, saved from the document's input (D96):
+ * its entry in the record replaced by key, or only removed when no scheme
+ * keeps it. Nothing else in the record is touched, so authors saving different
+ * documents at once don't overwrite each other, or a mark. The record exists:
+ * only a concept the scheme has scored is scored from an input.
+ *
+ * @param record - the record as the scoring would leave it (`withScores`)
+ * @param at - when it was scored, kept on the entry
+ */
+export function scoreWrite(record: ConceptRecord, doc: string, at: string): RecordMutation[] {
+  const items = record.scores.filter((e) => e.doc === doc).map((entry) => ({...entry, at}))
+  const unset = [`scores[_key=="${scoreKey(doc)}"]`]
+  return [
+    {patch: {id: record._id, setIfMissing: {scores: []}, unset}},
     ...(items.length > 0 ? [{patch: {id: record._id, insert: {after: 'scores[-1]', items}}}] : []),
   ]
 }

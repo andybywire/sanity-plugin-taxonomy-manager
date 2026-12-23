@@ -92,6 +92,11 @@ export type ScoreEntry = {
   raw: number
   docFingerprint: string
   keptBy: string[]
+  /**
+   * When it was scored, for one scored from its document's input (D96).
+   * Absent from a run's, which the record's `scoredAt` dates.
+   */
+  at?: string
 }
 
 /** An author's mark on the record's concept, for one document's field (D13). */
