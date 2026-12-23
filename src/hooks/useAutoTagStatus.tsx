@@ -15,6 +15,8 @@ import type {TaxonomyPerspective, TypeCoverage} from '../core/ports'
 import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
 
 type Reads = {
+  /** The document types these answered for (`typesKey`): the scheme's, once its document loads. */
+  types: string
   /** Read again with the rest (#291): they're changed outside Studio. */
   settings: EmbeddingsSettings | null
   /** Read through the settings' projection, with them. */
@@ -162,6 +164,7 @@ export function useAutoTagStatus({
         if (cancelled) return
         setError(null)
         setReads({
+          types: typesKey,
           settings,
           coverage,
           concepts,
@@ -237,5 +240,12 @@ export function useAutoTagStatus({
     return () => window.removeEventListener('focus', refresh)
   }, [awaitingSetup, refresh])
 
-  return {loading, status, error, refresh}
+  /**
+   * The status is the scheme's own (#308): its document has loaded, with the `schemeId` its fields
+   * name, and the reads answer for those fields' types. Before then it can say configuration is
+   * missing, or miss that it is.
+   */
+  const settled = schemeId !== '' && reads?.types === typesKey
+
+  return {loading, status, settled, error, refresh}
 }

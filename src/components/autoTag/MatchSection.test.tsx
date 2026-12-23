@@ -125,16 +125,15 @@ const config = (over: FakeDataPortConfig = {}): FakeDataPortConfig => ({
     Object.entries(SCORES).map(([c, scores]) => [c, {self: 9, scores}]),
   ),
   records: records(),
-  gettingStartedDismissed: true,
   ...over,
 })
 
-function renderPanel(port: TaxonomyDataPort) {
+function renderPanel(port: TaxonomyDataPort, autoTag = AUTO_TAG) {
   mocks.types = SCHEMA
   return render(
     <UiProviders>
       <TaxonomyPortProvider port={port}>
-        <SchemeRunProvider autoTag={AUTO_TAG}>
+        <SchemeRunProvider autoTag={autoTag}>
           <AutoTagPanel scheme="scheme" schemeId="sch1" perspective={undefined} debounceMs={0} />
         </SchemeRunProvider>
       </TaxonomyPortProvider>
@@ -146,7 +145,7 @@ const match = () => within(screen.getByTestId('match'))
 const refresh = () => match().getByRole('button', {name: 'Refresh matches'})
 const tile = (name: string) => screen.getByTestId(`tile-${name}`)
 
-describe('1. Match (#286)', () => {
+describe('Match (#286)', () => {
   it('draws the tiles, and with nothing changed keeps Refresh matches off', async () => {
     renderPanel(createFakeDataPort(config()))
     await waitFor(() => expect(match().getByText('Dec 7, 2026')).toBeInTheDocument())
@@ -161,14 +160,23 @@ describe('1. Match (#286)', () => {
     expect(match().queryByTestId('cost-note')).not.toBeInTheDocument()
   })
 
-  // #295: the tiles' icons were bare icons, out of reach of the keyboard and screen readers.
-  it('makes each tile’s icon a button the keyboard reaches, described by why it shows', async () => {
+  // #308, D97 (Andy): the whole tile opens its details beside it, on a click.
+  it('opens a tile’s details from anywhere on it, saying why its icon shows', async () => {
     renderPanel(createFakeDataPort(config()))
     await waitFor(() => expect(tile('documents')).toHaveAttribute('data-icon', 'ok'))
-    const icon = within(tile('documents')).getByRole('button', {name: 'Documents: Up to date'})
-    expect(icon.getAttribute('aria-describedby')).toBeTruthy()
-    expect(icon).toHaveAccessibleDescription(/\S/)
+    await waitFor(() =>
+      expect(tile('documents')).toHaveAccessibleName(
+        'Documents: 2 in scope, 0 new or edited. Up to date',
+      ),
+    )
     expect(await axeViolations(screen.getByTestId('match'))).toEqual([])
+    expect(screen.queryByText('Every document in scope has its matches.')).toBeNull()
+    fireEvent.click(within(tile('documents')).getByText('2 in scope'))
+    // jsdom has no layout, so the popover hides itself: read by presence (D83).
+    const details = screen.getByRole('dialog', {name: 'Documents', hidden: true})
+    expect(
+      within(details).getByText('Every document in scope has its matches.'),
+    ).toBeInTheDocument()
   })
 
   it('advises a refresh when a document is new: its cost, and a Refresh matches that runs it', async () => {
@@ -176,9 +184,15 @@ describe('1. Match (#286)', () => {
     renderPanel(port)
     await waitFor(() => expect(tile('documents')).toHaveAttribute('data-icon', 'refresh'))
     expect(within(tile('documents')).getByText('1 new or edited')).toBeInTheDocument()
-    expect(match().getByText('Matches are stale')).toBeInTheDocument()
-    expect(match().getByText(/^1 document is new since the last refresh/)).toBeInTheDocument()
+    // What changed is in the tile's details, not up front (Andy, 2026-12-23).
+    expect(screen.queryByText(/new since the last refresh/)).toBeNull()
+    fireEvent.click(tile('documents'))
+    const details = within(screen.getByRole('dialog', {name: 'Documents', hidden: true}))
+    expect(details.getByText('Refresh recommended')).toBeInTheDocument()
+    expect(details.getByText(/^1 document is new since the last refresh/)).toBeInTheDocument()
+    fireEvent.click(tile('documents'))
     const cost = match().getByTestId('cost-note')
+    expect(within(cost).getByText('Refresh recommended')).toBeInTheDocument()
     expect(
       within(cost).getByText(/Finding matching tags will use (up to )?\d+ Semantic Search/),
     ).toBeInTheDocument()
@@ -187,12 +201,25 @@ describe('1. Match (#286)', () => {
     await waitFor(() => expect(port.forwardSearches.length).toBeGreaterThan(0))
     // Run and saved, the matches are up to date again.
     await waitFor(() => expect(refresh()).toBeDisabled())
-    expect(match().queryByText('Matches are stale')).toBeNull()
+    expect(match().queryByText('Refresh recommended')).toBeNull()
+  })
+
+  // #308, D97: one card for the state, yellow over the plugin's own cap.
+  it('says a refresh over the search cap is over the limit, in place of advising it', async () => {
+    renderPanel(createFakeDataPort(config({runDocuments: [doc('d1'), doc('d2'), doc('d3')]})), {
+      ...AUTO_TAG,
+      searchCap: 1,
+    })
+    await screen.findByTestId('tile-documents')
+    expect(await match().findByText('Query limit exceeded')).toBeInTheDocument()
+    expect(match().getAllByTestId('cost-note')).toHaveLength(1)
+    expect(match().queryByText('Refresh recommended')).toBeNull()
+    expect(refresh()).toBeDisabled()
   })
 
   // Andy, 2026-12-19 (D81): a finished run held the plan it ran, and the panel read that plan's
-  // changes as still to come, so 3. Tag warned of new documents the refresh had just matched.
-  it('says nothing has changed once a refresh has run, in the tiles and in 3. Tag', async () => {
+  // changes as still to come, so Tag warned of new documents the refresh had just matched.
+  it('says nothing has changed once a refresh has run, in the tiles and in Tag', async () => {
     const lastRun = {
       at: 't0',
       spent: 3,
@@ -324,11 +351,11 @@ describe('1. Match (#286)', () => {
     const box = match().getByLabelText('Recalibrate scheme')
     expect(box).toBeChecked()
     expect(box).toBeDisabled()
-    expect(match().getByText(RECALIBRATION_INCLUDED)).toBeInTheDocument()
+    expect(box).toHaveAccessibleDescription(RECALIBRATION_INCLUDED)
     fireEvent.click(refresh())
     await waitFor(() => expect(refresh()).toBeDisabled())
     await waitFor(() => expect(box).not.toBeChecked())
-    expect(match().queryByText(RECALIBRATION_INCLUDED)).toBeNull()
+    expect(box).not.toHaveAccessibleDescription(RECALIBRATION_INCLUDED)
     expect(port.forwardSearches).toHaveLength(3)
   })
 

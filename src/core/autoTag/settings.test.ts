@@ -11,6 +11,7 @@ import {
 import {
   calibratedThresholds,
   DEFAULT_SELECTION_SETTINGS,
+  isDefaultSettings,
   GOOD_OF_STRONG,
   levelThresholds,
   PRECISION_SHARES,
@@ -40,6 +41,22 @@ describe('DEFAULT_SELECTION_SETTINGS', () => {
 })
 
 // #264, D41, D46: a precision level sets the share of documents that land a strong match.
+describe('isDefaultSettings', () => {
+  it('is true only when every setting is D46’s default', () => {
+    expect(isDefaultSettings({...DEFAULT_SELECTION_SETTINGS})).toBe(true)
+    const changed = [
+      {precision: 'rigorous' as const},
+      {existingTags: 'keep' as const},
+      {matches: 'strong' as const},
+      {min: 0},
+      {max: 5},
+    ]
+    for (const change of changed) {
+      expect(isDefaultSettings({...DEFAULT_SELECTION_SETTINGS, ...change})).toBe(false)
+    }
+  })
+})
+
 describe('precision levels', () => {
   it("lists them in the panel's order, each with its share of documents", () => {
     expect(PRECISIONS).toEqual(['rigorous', 'strict', 'acceptable', 'permissive'])

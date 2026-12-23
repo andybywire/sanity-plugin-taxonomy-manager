@@ -101,7 +101,7 @@ const input = (over: Partial<Parameters<typeof autoTagStatus>[0]> = {}) =>
   })
 
 describe('autoTagStatus', () => {
-  // #299, D88: what 3. Tag's Tagged drafts lists, from the record and the drafts as they stand.
+  // #299, D88: what Tag's Tagged drafts lists, from the record and the drafts as they stand.
   it('carries the batch’s drafts, and which are gone', () => {
     const drafted = {
       at: 't',
@@ -198,7 +198,7 @@ describe('autoTagStatus', () => {
     expect(input({schemeRecord: older}).lastRun).toBeNull()
   })
 
-  // #286: 1. Match advises recalibrating after a model change without a run in the session.
+  // #286: Match advises recalibrating after a model change without a run in the session.
   it("carries the embedding-model change the scheme's record holds, or none", () => {
     const modelShift = {compared: 36, moved: 30, median: 0.04, at: 't1'}
     expect(input({schemeRecord: {...emptySchemeRecord('scheme'), modelShift}}).modelShift).toEqual(

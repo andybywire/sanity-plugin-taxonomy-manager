@@ -98,12 +98,21 @@ export type TopConcepts = 'leaves' | 'never' | 'always'
  * and the floors took over the bands, minimum and max (#268, D46, D50).
  */
 export type AutoTagRules = {
+  /**
+   * Whether a field can hold a concept beside its own broader concept:
+   * `'narrower-wins'` keeps only the narrower one, `'off'` allows both
+   * (default: `'narrower-wins'`).
+   */
   specificity: Specificity
+  /**
+   * Which top concepts can be tags: `'leaves'` only those with no narrower
+   * concepts, `'never'` none, `'always'` all of them (default: `'leaves'`).
+   */
   topConcepts: TopConcepts
   /**
    * How many concepts a document's chunks shortlist for forward scoring, when
-   * it is scored on its own (`./shortlist`). Not a selection rule, but set
-   * with them, per scheme.
+   * it is scored on its own (`./shortlist`), as a new or edited one is
+   * (default: 15). Not a selection rule, but set with them, per scheme.
    */
   shortlistSize: number
 }

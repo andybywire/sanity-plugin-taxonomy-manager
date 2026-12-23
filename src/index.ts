@@ -26,12 +26,13 @@ import type {Options} from './types'
  * @param ident.length - The length of the generated identifier (default: 6).
  * @param ident.prefix - A prefix to prepend to generated identifiers, for example to use Wikidata style IDs like "Q27521" (default: '').
  * @param ident.regenUi - Whether to display the "Create Unique Identifier" button in the UI by default.
- * #### Auto Tag
- * @param autoTag - Turns on Auto Tag, tagging with the dataset's embeddings: `true` for the default
- *   rules, or `{rules}` to set project-wide rules over them. Off when absent. It registers no
- *   schema type: its records are kept out of the Studio's structure, search and create menus.
- *   Rules with problems throw when the Studio starts. On, it wraps the Studio's layout to hold a
- *   scheme run, so moving around Studio doesn't cancel one.
+ * #### AutoTag Configuration
+ * @param autoTag - Turns on AutoTag, which tags documents by matching them to a scheme's concepts with the dataset's embeddings: `true` for the defaults, or an object with any of the options below. Off when absent. Each field to tag also turns it on, in its filter: `schemeFilter({schemeId, autoTag: true})`. An option that isn't valid throws when the Studio starts.
+ * @param autoTag.searchCap - The most semantic searches one run may use (default: 1000). A run that needs more doesn't start, and the AutoTag view says so. Searches count toward your Sanity plan's quota.
+ * @param autoTag.rules - Rules for which concepts can tag a document, for every scheme in the project.
+ * @param autoTag.rules.specificity - Whether a field can hold a concept beside its own broader concept: `'narrower-wins'` keeps only the narrower one, `'off'` allows both (default: 'narrower-wins').
+ * @param autoTag.rules.topConcepts - Which top concepts can be tags: `'leaves'` only those with no narrower concepts, `'never'` none, `'always'` all of them (default: 'leaves').
+ * @param autoTag.rules.shortlistSize - How many concepts a new or edited document's own text shortlists, to be scored against it (default: 15). More may find more matches, and uses more searches.
  * @returns A Sanity plugin object.
  */
 const taxonomyManager = definePlugin((options?: Options) => {

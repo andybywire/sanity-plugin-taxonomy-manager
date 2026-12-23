@@ -1,4 +1,4 @@
-import {InfoOutlineIcon} from '@sanity/icons/InfoOutline'
+import {DocumentsIcon} from '@sanity/icons/Documents'
 import {Box, Button, Checkbox, Flex, Heading, Select, Stack, Text} from '@sanity/ui'
 import {useId} from 'react'
 
@@ -14,7 +14,7 @@ import {
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
 import {AutoTagMessage} from './AutoTagMessage'
-import {HelpTip} from './HelpTip'
+import {InfoLabel} from './InfoLabel'
 import {ReleaseActions} from './ReleaseActions'
 import {DraftActions, TaggedDrafts} from './TaggedDrafts'
 
@@ -26,6 +26,7 @@ export const FILTER_HELP = {
     'Stage smaller batches of documents to keep each review manageable. Sort order sets which documents are added first. Batch size sets how many are staged per batch. The remaining documents stay ready for the next batch, once the current batch is published or discarded. A batch holds at most 1,000 documents.',
   untaggedOnly:
     'Stage only documents with no tags yet in any of the selected fields. Documents that already have tags wait for a later batch.',
+  noneUntagged: 'Every document to stage already has tags in the selected fields.',
 } as const
 
 /** The documents staging leaves out for having no matches yet (D94), as `notices-and-alerts.md` words it. */
@@ -36,38 +37,43 @@ export const newDocumentsNote = (n: number): string =>
 
 /**
  * Figma's select width. `@sanity/ui`'s Select is sized by a box around it, as
- * 2. Tune's is: a width on the Select itself reaches only its inner `<select>`,
+ * Tune's is: a width on the Select itself reaches only its inner `<select>`,
  * and its caret, drawn by the component's own wrapper, sat at the row's far
  * end (Andy's review, D86).
  */
 const SELECT_WIDTH = 160
 
 /** A control's label, 13px medium, on one line whatever room the row leaves (D86). */
-function FieldLabel({htmlFor, children}: {htmlFor: string; children: string}) {
+function FieldLabel({
+  htmlFor,
+  help,
+  helpId,
+  children,
+}: {
+  htmlFor: string
+  /** Its tooltip, underlining it with dots (#308, D97). */
+  help?: string
+  helpId?: string
+  children: string
+}) {
   return (
     <Box flex="none">
       <Text size={1} weight="medium" style={{whiteSpace: 'nowrap'}}>
-        <label htmlFor={htmlFor}>{children}</label>
+        {help ? (
+          <InfoLabel htmlFor={htmlFor} help={help} helpId={helpId}>
+            {children}
+          </InfoLabel>
+        ) : (
+          <label htmlFor={htmlFor}>{children}</label>
+        )}
       </Text>
     </Box>
   )
 }
 
-/** A help tip beside a label, a size smaller, as 2. Tune's (D79). */
-function Help({label, text}: {label: string; text: string}) {
-  return (
-    <HelpTip
-      icon={<InfoOutlineIcon />}
-      size={0}
-      label={`About ${label}`}
-      notes={[{title: null, text}]}
-    />
-  )
-}
-
 /**
  * #### Stage Controls
- * 3. Tag's Filter and sort, and the button that stages its batch (#298, D76,
+ * Tag's Filter and sort, and the button that stages its batch (#298, D76,
  * D85), from Andy's Figma ("Auto Tag — New Use, Happy Path 4", `655:18523`).
  *
  * - **Sort order, "Untagged documents only" and batch size** choose what's
@@ -88,16 +94,19 @@ function Help({label, text}: {label: string; text: string}) {
  *   place (#300, D90).
  */
 export function StageControls({panel}: {panel: Panel}) {
-  const {batch, setBatch, eligible, count, target, newDocuments, progress, ready, stage} =
+  const {batch, setBatch, eligible, untagged, count, target, newDocuments, progress, ready, stage} =
     panel.staging
   const sortId = useId()
   const untaggedId = useId()
+  const untaggedHelpId = useId()
   const sizeId = useId()
   const size = batchSizeFor(batch.size, eligible)
   // While AutoTag's drafts wait, Filter and sort is off, and they take the button's place (D76, D88).
   const drafts = panel.taggedDrafts
   const release = panel.stagedRelease
   const waiting = panel.stagingWaits
+  // Off with none untagged (D97), but never while it's checked, so it can always be cleared.
+  const noneUntagged = untagged === 0 && !batch.untaggedOnly
   const note = progress
     ? `${target === 'drafts' ? 'Writing' : 'Staging'} ${progress.done} of ${progress.total}…`
     : null
@@ -107,12 +116,9 @@ export function StageControls({panel}: {panel: Panel}) {
     <Stack gap={6} paddingTop={4} data-testid="stage-controls">
       <Stack gap={5}>
         <Stack gap={4}>
-          <Flex align="center" gap={2}>
-            <Heading as="h3" size={0}>
-              Filter and sort
-            </Heading>
-            <Help label="Filter and sort" text={FILTER_HELP.filterAndSort} />
-          </Flex>
+          <Heading as="h3" size={0}>
+            <InfoLabel help={FILTER_HELP.filterAndSort}>Filter and sort</InfoLabel>
+          </Heading>
           <Text size={1} muted>
             Limit the number of documents staged to a single batch. Excluded documents remain
             available for staging to subsequent batches.
@@ -143,14 +149,18 @@ export function StageControls({panel}: {panel: Panel}) {
             <Flex align="center" gap={3}>
               <Checkbox
                 id={untaggedId}
-                disabled={waiting}
+                disabled={waiting || noneUntagged}
+                aria-describedby={untaggedHelpId}
                 checked={batch.untaggedOnly}
                 onChange={(event) => setBatch({untaggedOnly: event.currentTarget.checked})}
               />
-              <Flex align="center" gap={2}>
-                <FieldLabel htmlFor={untaggedId}>Untagged documents only</FieldLabel>
-                <Help label="Untagged documents only" text={FILTER_HELP.untaggedOnly} />
-              </Flex>
+              <FieldLabel
+                htmlFor={untaggedId}
+                helpId={untaggedHelpId}
+                help={noneUntagged ? FILTER_HELP.noneUntagged : FILTER_HELP.untaggedOnly}
+              >
+                Untagged documents only
+              </FieldLabel>
             </Flex>
           </Flex>
           <Flex align="center" gap={3}>
@@ -196,6 +206,7 @@ export function StageControls({panel}: {panel: Panel}) {
               </Text>
             ) : null}
             <Button
+              icon={DocumentsIcon}
               fontSize={2}
               padding={3}
               text={stageLabel(count, target)}

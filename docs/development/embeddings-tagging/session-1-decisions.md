@@ -108,6 +108,7 @@ own section has been updated to match.*
 | D94. A refresh never holds staging back (2026-12-22) | **Stale matches are said, counted and left to the user, reversing D85's item 4**; **edited documents and concepts keep their last scores**; **new ones are left out until a refresh**; **a bug, fixed: the document types could open unchecked** |
 | D95. Recalibrating with a full pass (2026-12-23) | **A refresh that costs as much as a full pass recalibrates too, reversing D41's "it keeps the zero point"**; **Recalibrate starts checked while it's advised**; **checked, disabled and explained when a refresh includes it** |
 | D96. Scoring one document from its input (2026-12-23, design) | **Two steps: Find matches searches from the document's text, Refine matches scores the best of them once Sanity has embedded it**; **a "Match" pill, then Strong and Good**; **a countdown between, no searches spent waiting**; **"Needs review" (#305) and Pin and Block (#306) to follow**; **a document unedited for a minute gets both steps at once**; **content fields default to `title` and `body`**; **the match threshold measured, and kept at 1.5** |
+| D97. The panel's December 23 revision (2026-12-23, design) | **Four collapsible, unnumbered panels, open on load by the scheme's state**; **Getting Started becomes Configuration, and the first run moves into Match**; **a tile opens its details beside it, its icon the most severe**; **purely informational tips are labels underlined with dots**; **the Staging Preview stays inline**; **a configuration prompt to copy**; **docs links wait for the pages (#309)** |
 
 ## Where things stand
 
@@ -5026,6 +5027,163 @@ escapes aside. If they differ, it stops after that one search and counts down ag
 
 **Pieces:** the core (the threshold, the one-document plan, the smaller record write); the run behind
 the input; the button, countdown and pills, from Andy's Figma; "Needs review"; Pin and Block.
+
+### D97. The panel's December 23 revision (2026-12-23, design)
+
+**All five pieces built (#308), below.** Andy's revision of the scheme's panel, to build before the
+document search UI (D96), so new pieces start from the new patterns. Figma: "AutoTag — Scheme"
+(`726:12464`), with annotations throughout. Where this differs from D68 to D94, this wins.
+
+**The panels (Andy):** Configuration, Match, Tune and Tag, each collapsible, none numbered.
+
+| On load | Open |
+|---|---|
+| Required configuration missing, calibrated or not | Configuration alone. Others can be opened, their actions disabled |
+| Configured, never run | Configuration and Match |
+| Configured and calibrated | Match, Tune and Tag |
+
+- **When the first run finishes,** Tune and Tag open by themselves; Configuration stays as it is.
+- **Closed, Configuration shows its items' status icons** in its header; open, it doesn't.
+- **Before a first run, Tune and Tag each hold a blue card** saying what will appear there.
+
+**Configuration** replaces Getting Started, its guide and Dismiss. Its items: check, half or empty;
+a missing required one has `ErrorOutline`.
+
+- **"Narrow embeddings projections to focus on meaning-rich fields":** empty with no projection,
+  half when the projection embeds a tag field, done otherwise. Its tip says that completing it takes
+  projections for both the documents and the tags (the concepts).
+- **Definitions and examples:** half when some concepts have one.
+- **"Copy AutoTag configuration prompt" works now,** filled in from the scheme's state, and is
+  fleshed out later (#310).
+
+**Match:**
+
+- **The first run lives here:** what it does, its cost card, Find matches and its progress.
+- **Each tile opens its details beside it,** never in a dialog or a tooltip, as Sanity's Vision does
+  for Perspectives: a title, muted text, a link. Good states say what's measured. **The icon is the
+  most severe:** error, then caution, then refresh, then good. That reverses D69, where refresh
+  came first.
+- **"Matches are stale" goes** (D94's box); its lines move into the tiles' details.
+- **One card for the state,** blue with a title: "First matching run", "Refresh recommended" or
+  "Recalibration recommended". Yellow when a run exceeds the plugin's own search cap, which is
+  what Figma's "Query limit exceeded" means.
+- **Refresh matches** is filled when advised; otherwise off, its tip "Refresh not needed: there have
+  been no updates since your last match."
+- **When a refresh includes the recalibration (D95),** the box is checked and disabled, and the
+  reason is in its tip rather than a line beneath it.
+
+**Informational labels:** a tip with nothing to act on is a label with a dotted underline, as Vision
+draws its own (Andy, 2026-12-23), and a "?" cursor, its tooltip on hover: Precision, Existing tags,
+Min and Max tag count, Recalibrate scheme, Filter and sort, Untagged documents only, and a type's
+document count. **A warning or error keeps an icon, which opens its details on a click.**
+
+**Tune and Tag:**
+
+- **New intros (Andy).** Tune: "Refine matching behavior here to tune your taxonomy to your data
+  set." Tag: "Select document types to tag and stage as drafts.", wherever staging goes.
+- **"Strong matches", "Strong and good matches", "All matches";** and "Last edited" for "Recently
+  updated".
+- **Reset to default** is off at the defaults. **"Untagged documents only"** is off with none.
+- **The Staging Preview stays inline** (D82 to D84).
+- **Tag's rows all end at the body's right edge:** the document count or its icon, and Preview, in
+  line with the controls below, 32px in from the panel's edge.
+- **The charts and bars stay as the code has them:** Figma's are approximations.
+
+**Links to AutoTag's docs stay out** until the pages exist: write them before AutoTag ships (#309).
+**"Copy as prompt" on messages** is later (#310).
+
+**Pieces, each with Andy's review:** the shared parts and the opening rules; Configuration, and the
+first run in Match; Match's tiles, details and cards; Tune; Tag.
+
+**Piece 1, built (2026-12-23): the shared parts.** Andy chose to see each in a real place rather
+than build it ahead of its use.
+
+- **`CollapsiblePanel`,** in Match, Tune and Tag, now unnumbered. Its content isn't drawn while it's
+  closed, so what has to last (the settings, an open Staging Preview) is held above it.
+- **What's open on load:** `panelsOnLoad` in `core/autoTag/panels`, kept by `useOpenPanels`. After
+  the load, only the first run finishing opens any by itself. Nothing is kept between visits.
+- **An item that couldn't be read isn't missing (Andy):** with the embeddings settings unreadable,
+  the panels open as if configured, since AutoTag can still run (D2). Embeddings that are updating
+  or in error count as configured too, so Match is open to say so.
+- **It decides only on a settled reading** (`useAutoTagStatus`'s `settled`). Studio draws the view
+  before the scheme document loads, with no fields, which reads as missing (D94's trap); then, for
+  a moment, the fields are known and their coverage isn't, which hides a type left out of the
+  projection. Deciding on either would leave the wrong panels open for the visit.
+- **`InfoLabel`,** on Tune's four labels: a button, or the label of a control with `htmlFor`, where a
+  click still reaches the control.
+- **`DetailsPopover`,** on Match's tiles. It follows Vision's help for Perspectives: the box takes the
+  focus, Escape gives it back, a click outside closes it. A Tab past either end closes it too, since
+  it's portaled to the page's end.
+
+**Measured in a browser:** the box is 280px, and flips to its icon's other side where the window has no
+room. **The old `HelpTip` never drew its color:** `@sanity/ui`'s `Text` draws an icon in
+`--card-icon-color`, whatever the color around it, so the tiles' green and yellow showed gray, and its
+target was 17px, not the 25px it said. `DetailsIcon` sets the variable and is 25px; `HelpTip` is gone.
+
+**Andy's review of piece 1 (2026-12-23),** which took in most of piece 3 and part of piece 5:
+
+- **Panels are 20px apart (12 since, below), and a closed one is 47px.** Its header button sits 4px in
+  from the card on every side, where it was 4 at the sides and 16 above and below, so its hover reads
+  as the header's own, as Sanity's setup checklist does. Figma's 63px and 32px give way.
+- **The whole tile opens its details,** not only its icon. **They open below the tile,** as Vision's do
+  below their button: beside it, they covered the next tile. Tag's icons still open theirs beside.
+- **The tiles' details are Figma's Match Messages:** each message a title with its icon, then text, then
+  a bulleted list (`TileMessage`). A tile takes its most serious message's icon: error, warning,
+  refresh, check. The refresh icon is the warnings' yellow.
+- **Nothing says "Matches are stale" up front.** What changed is on the Documents and Concepts tiles.
+- **The cost card has a title** and `Card`'s primary tone: "Refresh recommended", "Recalibration
+  recommended", or "First matching run".
+- **Recalibrate scheme and Refresh matches** say why in tooltips, as designed above.
+- **Tag's hover notes are the document count's tooltip,** underlined with dots, with no icon; so are
+  Filter and sort's and Untagged documents only's. **A warning, or why a row can't be tagged, opens
+  on a click,** since it will link to the docs (#309). A count with nothing to say isn't underlined,
+  though Figma underlines every one: there'd be nothing for its tooltip to say.
+- **A `Card` drawn as a button** takes the selectable palette, whose border is invisible, so a tile's
+  border is a `Card` around it.
+
+**Piece 2, built (2026-12-23): Configuration, and the first run in Match.**
+
+- **`ConfigurationSection`** replaces Getting Started, its guide and Dismiss; the port's
+  `useGettingStarted`, its adapter and its fake are gone. `core/autoTag/configuration` holds the
+  checklist and the prompt; what a run says moved from `gettingStarted` to `runText`.
+- **Every item has a tip, done or not,** since its label is underlined either way: done, it says what's
+  measured. Two items link to Sanity's page on dataset embeddings, which exists; AutoTag's own docs
+  links stay out (#309).
+- **What couldn't be read says so** at the line's end, with why in its tooltip: an empty circle alone
+  reads as still to do. Not in Figma.
+- **"Meaning-rich fields" is half** with a tag field embedded (D97), and also with a tagged type or the
+  concepts left out, since its tip says completing it takes both. **With embeddings off,** the
+  projection's two items aren't done: they were ticked.
+- **The prompt** says each item's state and gives a step for each one left, with a projection built from
+  the scheme's own fields, in the CLI's own command. It asks before anything that changes the dataset,
+  runs no searches, and has settings the Studio couldn't read checked before they're replaced.
+- **The first run is Match's** before a calibration: what it does, its cost, its progress, Find matches.
+  Progress sits above the controls in both of Match's states, as Figma draws it. Its note keeps D67's
+  wording, which says more than Figma's.
+- **Tune and Tag say what will be there** before the first run, and have their new intros. Tune is
+  always drawn now: calibrated with nothing to tune from, it says why in a line.
+- **Icons on the filled action buttons (Andy):** Search on Find matches, Refresh on Refresh matches,
+  Documents on Create (and on Add to a release), Publish on Publish, Copy on the prompt. The
+  text-style buttons have none.
+
+**The rest of pieces 3, 4 and 5, built (2026-12-23),** which completes the revision:
+
+- **Sections are 12px apart, and 20px below the intro (Andy),** in Figma too. That replaces the 20px
+  between them from the review of piece 1.
+- **One card for Match's state.** Over the plugin's own cap it's yellow, "Query limit exceeded", with the
+  run's cost, the limit and how to raise it, in place of the blue card and a message under it.
+- **Tune's matches options** are Strong matches, Strong and good matches, and All matches, in Figma's
+  order; All matches is still the default. **Reset to default** is off at the defaults.
+- **Tag's orders** are Newest first, Oldest first and Last edited. **Untagged documents only** is off
+  when every document to stage has tags, its tip saying so, but never while it's checked, so it can
+  always be cleared.
+- **Tag's rows end at one edge:** a row's icon, the document count, Preview and the button that stages
+  all end 32px in from the panel's.
+
+**The cards' colors, for piece 3:** the blue and the yellow are `Card`'s own primary and caution
+tones. Figma's blue card had the badge's darker background and the default tone's link; it now takes
+its background, border, link and link icon from the primary tone's tokens (Andy). So `tone="primary"`
+and `tone="caution"` draw both, with no styles of our own, as the cost card now does.
 
 ## 4. A short plan of pieces after the first
 

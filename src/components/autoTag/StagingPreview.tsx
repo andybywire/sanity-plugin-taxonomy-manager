@@ -62,7 +62,7 @@ export const PREVIEW_HELP =
  *   it doesn't move as it toggles. A hidden copy of the label holds the slot
  *   open.
  * - **The tooltip only on "Preview",** and a hidden description of its own, as
- *   `HelpTip` gives its button: `@sanity/ui`'s Tooltip doesn't tie its content
+ *   `InfoLabel` gives its button: `@sanity/ui`'s Tooltip doesn't tie its content
  *   to its trigger.
  * - **Off when there's nothing to list,** never while open, so it can always
  *   close.
@@ -222,7 +222,7 @@ export function useEscapeToClose(
  *   Studio's preview store (`ConceptUseRow`, as the concept usage view draws
  *   it), opening the document in the pane to the right; the open one is
  *   highlighted, and marked current. The selected fill stays on the title, so
- *   3. Tag's blues keep the panel's surface behind them.
+ *   Tag's blues keep the panel's surface behind them.
  * - **Beside it, the document's bar,** on one scale for the Preview's rows,
  *   with every tick; each segment's tooltip names its concepts.
  * - **For screen readers,** each row's button is described by what changes,

@@ -37,7 +37,10 @@ export interface Options {
     prefix?: string
     regenUi?: boolean
   }
-  /** Turns Auto Tag on: `true` for the default rules, or an object with project-wide rules. */
+  /**
+   * Turns AutoTag on: `true` for the defaults, or `{rules, searchCap}` to set
+   * them for the project. Each field to tag also turns it on, in its filter.
+   */
   autoTag?: boolean | AutoTagOptions
 }
 

@@ -77,7 +77,7 @@ export const GOOD_OF_STRONG = 0.85
 export type SelectionSettings = {
   precision: Precision
   existingTags: ExistingTags
-  /** `strong`, `strong-and-good` or `every-field`: the panel's Best, Best and good, and All matches. */
+  /** `strong`, `strong-and-good` or `every-field`: the panel's Strong, Strong and good, and All matches. */
   matches: Matches
   /** How many tags a field gets at least, under `every-field` alone. */
   min: number
@@ -114,6 +114,18 @@ export const DEFAULT_SELECTION_SETTINGS: Readonly<SelectionSettings> = Object.fr
   min: 1,
   max: 4,
 })
+
+/** Whether every setting is the default: Reset to default has nothing to do (#308, D97). */
+export function isDefaultSettings(settings: Readonly<SelectionSettings>): boolean {
+  const {precision, existingTags, matches, min, max} = DEFAULT_SELECTION_SETTINGS
+  return (
+    settings.precision === precision &&
+    settings.existingTags === existingTags &&
+    settings.matches === matches &&
+    settings.min === min &&
+    settings.max === max
+  )
+}
 
 /**
  * #### Level Thresholds

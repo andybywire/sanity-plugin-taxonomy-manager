@@ -30,7 +30,7 @@ const HEIGHT = 14
 const HALF_GAP = 1
 const RADIUS = 4
 
-/** The theme's neutral gray, for Kept, as 2. Tune's chart takes it. */
+/** The theme's neutral gray, for Kept, as Tune's chart takes it. */
 export function useKeptGray(): string {
   const {theme, scheme} = useRootTheme()
   return theme.v2?.color[scheme].default.avatar.gray.bg ?? '#727892'

@@ -8,7 +8,8 @@ import {
   type StagingPlan,
 } from '../core/autoTag/batch'
 import {canStage, isTaggable, type SchemeField} from '../core/autoTag/fields'
-import {setupChecklist} from '../core/autoTag/gettingStarted'
+import {setupChecklist} from '../core/autoTag/configuration'
+import {configurationMissing} from '../core/autoTag/panels'
 import {overviewOf} from '../core/autoTag/overview'
 import {calibrationAdvised} from '../core/autoTag/match'
 import type {RunOutcome} from '../core/autoTag/run'
@@ -35,9 +36,9 @@ import {
 import type {RunChanges} from '../core/autoTag/run'
 import {runSpecs} from '../core/autoTag/status'
 import type {TaxonomyPerspective} from '../core/ports'
-import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
 
 import {useAutoTagStatus} from './useAutoTagStatus'
+import {useOpenPanels} from './useOpenPanels'
 import {useSchemeRun, type SchemeRunState} from './useSchemeRun'
 
 /** How long the panel waits after a change before preparing (D33). */
@@ -50,7 +51,7 @@ const NO_CHANGES: RunChanges = Object.freeze({
 })
 
 /**
- * What's new or edited since the last run (D34), as 1. Match's tiles and 3. Tag's rows say it.
+ * What's new or edited since the last run (D34), as Match's tiles and Tag's rows say it.
  * A finished run holds the plan it ran, whose changes it has just matched: nothing is left
  * changed (D81). Read as still to come, they warned of documents a refresh had just scored,
  * until the panel planned again. A plan waiting, or one stopped partway, says what it found;
@@ -95,9 +96,8 @@ function tunableOf(state: SchemeRunState): Tunable | null {
  *   reads nothing.
  * - **A run that stopped after searching is planned again** (#285): it may
  *   have saved what it finished (#284), and the next plan picks up the rest.
- * - **Getting Started** (#285): the setup checklist from the status, whether
- *   this is the scheme's first run (no calibration held), and whether the user
- *   has dismissed it.
+ * - **Configuration** (#308): the setup checklist from the status, whether this
+ *   is the scheme's first run (no calibration held), and which panels are open.
  * - **Tuning** (#288): the settings, opening on those last staged under or
  *   D46's defaults, and what they select: one selection and its overview, at
  *   the thresholds the matches give the level (D92). From a
@@ -129,7 +129,6 @@ export function useAutoTagPanel({
 }) {
   const status = useAutoTagStatus({scheme, schemeId, perspective})
   const run = useSchemeRun({scheme, perspective})
-  const gettingStarted = useTaxonomyDataPort().useGettingStarted()
   const fields = status.status?.fields ?? null
 
   const [selection, setSelection] = useState<PanelSelection | null>(null)
@@ -225,6 +224,12 @@ export function useAutoTagPanel({
 
   const current = status.status
   const checklist = useMemo(() => (current ? setupChecklist(current) : null), [current])
+  const missing = checklist !== null && configurationMissing(checklist.required)
+  const panels = useOpenPanels({
+    settled: status.settled,
+    missing,
+    calibrated: current ? current.calibration !== null : null,
+  })
 
   // Tuning (#288): the last outcome to tune from stays while a plan is made or a run searches.
   const live = useMemo(() => tunableOf(run.state), [run.state])
@@ -370,8 +375,10 @@ export function useAutoTagPanel({
     checklist,
     /** No calibration is held: the scheme's first run is still to come (#285). */
     firstRun: current !== null && current.calibration === null,
-    /** Whether the user dismissed Getting Started, and how to (#285). */
-    gettingStarted,
+    /** No field bound to the scheme can be tagged. */
+    nothingToTag: fields !== null && !fields.some(isTaggable),
+    /** Which panels are open, and how to open or close one (#308, D97). */
+    panels,
     /** The last run that failed after searching, until the next starts (#287). */
     lastFailure,
     /** The matching settings (#288), within the panel's bounds. */
@@ -385,6 +392,8 @@ export function useAutoTagPanel({
      * next is made (#288), so its cost card holds its place.
      */
     pending,
+    /** The cap the waiting plan is over (D22), so it won't start, or `null` within it. */
+    overCap: pending?.status === 'refused' ? pending.cap : null,
     /** A new plan is being made while the last one's cost still shows. */
     replanning: preparing && pending !== null,
     loading: status.loading,
@@ -413,6 +422,8 @@ export function useAutoTagPanel({
       setBatch,
       /** The documents eligible, by the fields, settings and filter chosen, in order. */
       eligible: plan?.eligible.length ?? 0,
+      /** The documents that change and hold no tags yet in the chosen fields (#308). */
+      untagged: plan?.untagged ?? 0,
       /** The documents the batch stages. */
       count,
       /** Where staging goes, or `null` while that's read. */

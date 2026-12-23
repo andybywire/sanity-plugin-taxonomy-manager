@@ -1,5 +1,6 @@
 import {ChevronDownIcon} from '@sanity/icons/ChevronDown'
 import {ChevronUpIcon} from '@sanity/icons/ChevronUp'
+import {PublishIcon} from '@sanity/icons/Publish'
 import {ResetIcon} from '@sanity/icons/Reset'
 import {Badge, Box, Button, Card, Dialog, Flex, Heading, Stack, Text} from '@sanity/ui'
 import {useId, useState, type CSSProperties} from 'react'
@@ -231,6 +232,7 @@ export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
           />
         ) : (
           <Button
+            icon={PublishIcon}
             fontSize={2}
             padding={3}
             text={`Publish ${documents(drafts.publishable)}`}

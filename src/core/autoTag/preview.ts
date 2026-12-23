@@ -1,6 +1,6 @@
 /**
  * #### Staging Preview
- * What 3. Tag's Staging Preview shows of one field (#297, D82): the documents
+ * What Tag's Staging Preview shows of one field (#297, D82): the documents
  * staging would give or take tags from, each with its own bar, opened under
  * the field's bar.
  *

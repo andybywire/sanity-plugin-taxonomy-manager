@@ -6,8 +6,7 @@ import {DescriptionBlock} from '../DescriptionBlock'
 import {LoadingBlock} from '../LoadingBlock'
 
 import {AutoTagMessage} from './AutoTagMessage'
-import {FirstRun} from './FirstRun'
-import {GettingStarted} from './GettingStarted'
+import {ConfigurationSection} from './ConfigurationSection'
 import {MatchSection} from './MatchSection'
 import {TagSection} from './TagSection'
 import {TuneSection} from './TuneSection'
@@ -15,14 +14,14 @@ import {TuneSection} from './TuneSection'
 /**
  * #### AutoTag Panel
  * The scheme panel's body (D30, D38), to Andy's Figma frames "Auto Tag — New
- * Use, Happy Path 1–5" (D46): the Description Block, then its sections, 52px
- * apart.
+ * Use, Happy Path 1–5" (D46) and "AutoTag — Scheme" (D97): the Description
+ * Block, 20px above its panels, which are 12px apart (Andy's review,
+ * 2026-12-23).
  *
- * - **Before the scheme's first run,** Getting Started is the whole panel, and
- *   holds the run's cost, Find matches and its progress (#285).
- * - **After it,** Getting Started stays above the rest until dismissed, then
- *   1. Match (#286), 2. Tune (#288), then the field rows, which 3. Tag
- *   replaces in its own piece.
+ * - **Configuration** (#308), AutoTag's setup; **Match** (#286), its first run
+ *   and refreshing its matches; **Tune** (#288); and **Tag** (#295).
+ * - **Each opens and closes,** open on load by the scheme's state (D97,
+ *   `useOpenPanels`): Configuration alone while something required is missing.
  *
  * @param scheme - the scheme document's published id
  * @param schemeId - the scheme's `schemeId` field, which the fields' filters name
@@ -46,7 +45,7 @@ export function AutoTagPanel({
   const panel = useAutoTagPanel({scheme, schemeId, schemeTitle, perspective, debounceMs})
 
   return (
-    <Stack gap={5}>
+    <Stack gap={4}>
       <DescriptionBlock
         title="AutoTag"
         body="Tag concepts in this scheme to selected documents using calibrated semantic matching based on dataset embeddings."
@@ -58,24 +57,11 @@ export function AutoTagPanel({
       ) : panel.loading ? (
         <LoadingBlock label="Reading this scheme’s fields…" />
       ) : (
-        <Stack gap={6}>
-          {panel.checklist && panel.firstRun ? (
-            <GettingStarted checklist={panel.checklist}>
-              <FirstRun panel={panel} />
-            </GettingStarted>
-          ) : (
-            <>
-              {panel.checklist && !panel.gettingStarted.dismissed ? (
-                <GettingStarted
-                  checklist={panel.checklist}
-                  onDismiss={panel.gettingStarted.dismiss}
-                />
-              ) : null}
-              <MatchSection panel={panel} />
-              <TuneSection panel={panel} />
-              <TagSection panel={panel} />
-            </>
-          )}
+        <Stack gap={3}>
+          <ConfigurationSection panel={panel} schemeId={schemeId} schemeTitle={schemeTitle} />
+          <MatchSection panel={panel} />
+          <TuneSection panel={panel} />
+          <TagSection panel={panel} />
         </Stack>
       )}
     </Stack>

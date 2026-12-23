@@ -1,10 +1,9 @@
 import {ErrorFilledIcon} from '@sanity/icons/ErrorFilled'
 import {InfoOutlineIcon} from '@sanity/icons/InfoOutline'
 import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
-import {Box, Card, Checkbox, Flex, Heading, Stack, Text} from '@sanity/ui'
+import {Box, Checkbox, Flex, Heading, Stack, Text} from '@sanity/ui'
 import {useCallback, useEffect, useId, useState, type ReactElement} from 'react'
 
-import {isTaggable} from '../../core/autoTag/fields'
 import type {FieldSummary} from '../../core/autoTag/overview'
 import {PARTS} from '../../core/autoTag/overview'
 import {changesOfType, type TypeGroup} from '../../core/autoTag/panelSelection'
@@ -23,8 +22,11 @@ import {
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
 import {AutoTagMessage} from './AutoTagMessage'
+import {CollapsiblePanel} from './CollapsiblePanel'
 import {BAR_PARTS, FieldBar, useKeptGray} from './FieldBar'
-import {HelpTip} from './HelpTip'
+import {DetailsIcon} from './DetailsPopover'
+import {InfoLabel} from './InfoLabel'
+import {StateCard} from './RunControls'
 import {StageControls} from './StageControls'
 import {PreviewToggle, StagingPreview, useEscapeToClose} from './StagingPreview'
 
@@ -35,7 +37,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /**
  * Each level's icon, color and the word its button's name ends with. Can't be
  * tagged is Figma's filled icon in the text color; a warning the caution
- * badge's icon color, as 1. Match's tiles; info muted.
+ * badge's icon color, as Match's tiles; info muted.
  */
 const LEVELS: Record<RowLevel, {icon: ReactElement; color: string | undefined; word: string}> = {
   blocked: {icon: <ErrorFilledIcon />, color: 'var(--card-fg-color)', word: 'can’t be tagged'},
@@ -49,7 +51,7 @@ const LEVELS: Record<RowLevel, {icon: ReactElement; color: string | undefined; w
 
 /**
  * #### Tag Section
- * 3. Tag (#295, D77), from Andy's Figma ("Auto Tag — New Use, Happy Path 3"):
+ * Tag (#295, D77), from Andy's Figma ("Auto Tag — New Use, Happy Path 3"):
  * a row for each document type bound to the scheme, with its checkbox, its
  * field and the most tags it takes, its document count and a status icon, and
  * under each chosen field its bar. It replaces "1. Select Documents".
@@ -60,24 +62,26 @@ const LEVELS: Record<RowLevel, {icon: ReactElement; color: string | undefined; w
  * - **A field AutoTag can't write** can't be chosen: AutoTag off for it, or
  *   always read-only.
  * - **What's chosen decides only what's staged:** a run covers every field it
- *   can tag, and 2. Tune's overview never narrows to the checked ones (D41,
+ *   can tag, and Tune's overview never narrows to the checked ones (D41,
  *   D47). The bars come from the same overview.
- * - **One status icon a row** says the most serious reason first, and its
- *   tooltip lists every one (`core/autoTag/tagRows`). The messages that sat
- *   under the rows, the changes since the last run among them, live there now.
- *   A row has an icon only when it has something to say: the summary is in
- *   plain text beneath the bar (D78).
+ * - **What a row has to say** (`core/autoTag/tagRows`): a warning, or why it
+ *   can't be tagged, is an icon that opens every reason on a click, the most
+ *   serious first. A note with nothing to act on is the document count's own
+ *   tooltip, underlined with dots (#308, D97, Andy). A row with nothing to say
+ *   has neither: its summary is in plain text beneath the bar (D78).
  *
  * - **A Preview button beside each chosen field's bar** opens its Staging
  *   Preview under it (#297, D82): one at a time, closed when its field is
  *   unchecked, or by Escape from the panel's own pane (D84).
  *
+ * - **Before the scheme's first run,** a card says what will be here (#308,
+ *   D97).
+ *
  * - **Filter and sort, and the button that stages its batch,** beneath the
  *   rows (#298, D85): what they choose decides only what's staged.
  */
 export function TagSection({panel}: {panel: Panel}) {
-  const {status, groups, tune, isSelected} = panel
-  const nothingToTag = Boolean(status) && !status?.fields.some(isTaggable)
+  const {status, groups, tune, isSelected, nothingToTag} = panel
   const summaries = tune?.overview.fields ?? []
   const shown = summaries.filter((summary) =>
     status?.fields.some(
@@ -105,25 +109,32 @@ export function TagSection({panel}: {panel: Panel}) {
   }
 
   return (
-    <Card border radius={2} paddingTop={4} paddingX={4} paddingBottom={5} data-testid="tag">
-      <Stack gap={5}>
-        <Stack gap={4} paddingY={2}>
-          <Heading as="h2" size={1}>
-            3. Tag
-          </Heading>
-          <Text size={1} muted>
-            Staging tag matches will add them to the documents selected above in a staging release.
-            You will be able to review each staged document before any change is made to your
-            content.
-          </Text>
-        </Stack>
-        {nothingToTag ? (
+    <CollapsiblePanel
+      title="Tag"
+      open={panel.panels.open.tag}
+      onToggle={() => panel.panels.toggle('tag')}
+      data-testid="tag"
+    >
+      <Stack gap={panel.firstRun ? 4 : 5}>
+        <Text size={1} muted>
+          Select document types to tag and stage as drafts.
+        </Text>
+        {panel.firstRun ? (
+          <StateCard title="Tagging controls will appear here after the first matching run">
+            <Text size={1} muted>
+              The first matching run will calibrate AutoTag’s algorithm based on your document
+              embeddings and recommend tags for selected documents. You’ll be able to select
+              document types, create tagged drafts, and publish tagged documents here.
+            </Text>
+          </StateCard>
+        ) : null}
+        {nothingToTag && !panel.firstRun ? (
           <AutoTagMessage kind="caution">
             No field bound to this scheme has AutoTag on, so there’s nothing to tag. Add autoTag to
             a field’s filter.
           </AutoTagMessage>
         ) : null}
-        {status ? (
+        {status && !panel.firstRun ? (
           <Stack gap={4}>
             <Heading as="h3" size={0}>
               Document types
@@ -143,9 +154,11 @@ export function TagSection({panel}: {panel: Panel}) {
             </Stack>
           </Stack>
         ) : null}
-        {status && tune && !nothingToTag ? <StageControls panel={panel} /> : null}
+        {status && tune && !nothingToTag && !panel.firstRun ? (
+          <StageControls panel={panel} />
+        ) : null}
       </Stack>
-    </Card>
+    </CollapsiblePanel>
   )
 }
 
@@ -176,10 +189,23 @@ function Legend() {
   )
 }
 
-/** A row's status icon: a focusable button whose tooltip lists the row's notes. */
+/** A row's status icon: a button that opens the row's notes on a click. */
 function StatusIcon({label, status}: {label: string; status: RowStatus}) {
   const {icon, color, word} = LEVELS[status.level]
-  return <HelpTip icon={icon} color={color} label={`${label}: ${word}`} notes={status.notes} />
+  return (
+    <DetailsIcon
+      icon={icon}
+      color={color}
+      name={`${label}: ${word}`}
+      label={label}
+      messages={status.notes.map((note) => ({
+        icon: LEVELS[note.level].icon,
+        color: LEVELS[note.level].color,
+        title: note.title ?? label,
+        text: note.text,
+      }))}
+    />
+  )
 }
 
 const summaryOf = (summaries: readonly FieldSummary[], field: FieldStatus) =>
@@ -296,6 +322,8 @@ function TypeRow({
   ]
   const summary = single ? summaryOf(summaries, first) : null
   const rowState = rowStatus(typeLevel)
+  // Nothing to act on: the count's own tooltip. With no count to carry it, an icon.
+  const tip = count && rowState?.level === 'info' ? rowState.notes : null
 
   return (
     <Stack gap={4}>
@@ -321,10 +349,12 @@ function TypeRow({
             <Flex align="center" gap={2}>
               {count ? (
                 <Text size={1} muted>
-                  {count}
+                  {tip ? <InfoLabel help={tip}>{count}</InfoLabel> : count}
                 </Text>
               ) : null}
-              {rowState ? <StatusIcon label={group.documentTitle} status={rowState} /> : null}
+              {rowState && !tip ? (
+                <StatusIcon label={group.documentTitle} status={rowState} />
+              ) : null}
             </Flex>
           </Flex>
           {single && summary && isSelected(first) ? (

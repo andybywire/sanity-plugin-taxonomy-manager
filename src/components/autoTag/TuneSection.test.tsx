@@ -116,7 +116,6 @@ const config = (over: FakeDataPortConfig = {}): FakeDataPortConfig => ({
   runDocuments: DOCS,
   documentCounts: {article: DOCS.length},
   records: records(),
-  gettingStartedDismissed: true,
   ...over,
 })
 
@@ -140,10 +139,10 @@ const stepperValue = (label: string) =>
 const more = (label: string) => tune().getByRole('button', {name: `More: ${label}`})
 const fewer = (label: string) => tune().getByRole('button', {name: `Fewer: ${label}`})
 
-describe('2. Tune (#288)', () => {
+describe('Tune (#288)', () => {
   it('opens on D46’s defaults, and counts what they select', async () => {
     renderPanel(createFakeDataPort(config()))
-    await waitFor(() => expect(screen.getByTestId('tune')).toBeInTheDocument())
+    await screen.findByLabelText('Permissive')
     expect(radio('Strict').checked).toBe(true)
     expect(radio('Re-evaluate existing tags').checked).toBe(true)
     expect(stepperValue('Min tag count')).toBe('1')
@@ -176,20 +175,24 @@ describe('2. Tune (#288)', () => {
     expect([tickWidth(5), tickWidth(30), tickWidth(500), tickWidth(1000)]).toEqual([20, 20, 20, 28])
   })
 
-  // #295: the info icons were bare icons, out of reach of the keyboard and screen readers.
-  it('makes each info icon a button the keyboard reaches, described by its help', async () => {
+  // #308, D97: a tip with nothing to act on is its label, underlined with dots. The keyboard and
+  // screen readers reach it, as they did its icon (#295).
+  it('makes each control’s heading its own help, with no icon beside it', async () => {
     renderPanel(createFakeDataPort(config()))
-    const precision = await screen.findByRole('button', {name: 'About Precision'})
-    expect(precision).toHaveAccessibleDescription(TUNE_HELP.precision)
-    expect(screen.getByRole('button', {name: 'About Existing tags'})).toHaveAccessibleDescription(
-      TUNE_HELP.existingTags,
-    )
+    await screen.findByLabelText('Permissive')
+    const label = (name: string) =>
+      within(tune().getByRole('heading', {level: 3, name})).getByRole('button', {name})
+    expect(label('Precision')).toHaveAccessibleDescription(TUNE_HELP.precision)
+    expect(label('Existing tags')).toHaveAccessibleDescription(TUNE_HELP.existingTags)
+    expect(label('Min tag count')).toHaveAccessibleDescription(TUNE_HELP.min)
+    expect(label('Max tag count')).toHaveAccessibleDescription(TUNE_HELP.max)
+    expect(tune().queryByRole('button', {name: /^About /})).toBeNull()
     expect(await axeViolations(screen.getByTestId('tune'))).toEqual([])
   })
 
   it('caps the max at 8, keeps the min within it, and turns the min off unless All matches', async () => {
     renderPanel(createFakeDataPort(config()))
-    await waitFor(() => expect(screen.getByTestId('tune')).toBeInTheDocument())
+    await screen.findByLabelText('Permissive')
     for (let i = 0; i < 6; i++) fireEvent.click(more('Max tag count'))
     expect(stepperValue('Max tag count')).toBe('8')
     expect(more('Max tag count')).toBeDisabled()
@@ -202,14 +205,30 @@ describe('2. Tune (#288)', () => {
     expect(more('Min tag count')).toBeDisabled()
   })
 
+  it('names what’s staged by its strength', async () => {
+    renderPanel(createFakeDataPort(config()))
+    await screen.findByLabelText('Permissive')
+    const options = within(tune().getByLabelText('Matches to stage')).getAllByRole('option')
+    expect(options.map((option) => option.textContent)).toEqual([
+      'Strong matches',
+      'Strong and good matches',
+      'All matches',
+    ])
+  })
+
   it('resets to D46’s defaults', async () => {
     renderPanel(createFakeDataPort(config()))
-    await waitFor(() => expect(screen.getByTestId('tune')).toBeInTheDocument())
+    await screen.findByLabelText('Permissive')
+    const reset = tune().getByRole('button', {name: 'Reset to default'})
+    // Off at the defaults (#308, D97).
+    expect(reset).toBeDisabled()
     fireEvent.click(radio('Permissive'))
+    expect(reset).toBeEnabled()
     fireEvent.click(radio('Keep existing tags'))
     fireEvent.click(more('Max tag count'))
     expect(radio('Permissive').checked).toBe(true)
-    fireEvent.click(tune().getByRole('button', {name: 'Reset to default'}))
+    fireEvent.click(reset)
+    expect(reset).toBeDisabled()
     expect(radio('Strict').checked).toBe(true)
     expect(radio('Re-evaluate existing tags').checked).toBe(true)
     expect(stepperValue('Max tag count')).toBe(String(DEFAULT_SELECTION_SETTINGS.max))
@@ -228,7 +247,7 @@ describe('2. Tune (#288)', () => {
       at: 't0',
     }
     renderPanel(createFakeDataPort(config({records: records(matching)})))
-    await waitFor(() => expect(screen.getByTestId('tune')).toBeInTheDocument())
+    await screen.findByLabelText('Permissive')
     expect(radio('Rigorous').checked).toBe(true)
     expect(radio('Keep existing tags').checked).toBe(true)
     expect(stepperValue('Max tag count')).toBe('6')

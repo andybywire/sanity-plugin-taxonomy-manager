@@ -34,8 +34,10 @@ The severities are first guesses, for Andy to settle.
 ### Types
 
 - **Inline:** an `AutoTagMessage` box in the panel, below what it's about.
-- **Tooltip:** a status icon beside what it's about, with the message on hover. D46 moves status
-  and error messages into tooltips, which can stack.
+- **Tooltip:** a label underlined with dots, with the message on hover: information with nothing to
+  act on (#308, D97).
+- **Details:** a status icon, or one of Match's whole tiles, that opens a box by it on a click (#308,
+  D97): a warning, an error, or anything that will link to the docs. It can hold several messages.
 - **Toast:** Studio's toast, after an action.
 - **Card:** a box with an action, such as the refresh cost card (D46).
 - **Modal:** a dialog that asks before acting.
@@ -51,39 +53,42 @@ The severities are first guesses, for Andy to settle.
 | `types-not-projected` | Error | Inline | In the panel |
 | `settings-unknown` | Caution | Inline | In the panel, as a setup tooltip |
 | `no-projection` | Caution | Inline | In the panel, as a setup tooltip |
-| `concepts-not-projected` | Error | Inline | In the panel, Concepts tile |
-| `concepts-coverage-unknown` | Caution | Inline | In the panel, Concepts tile |
-| `unprojected` (a type) | Caution | Tooltip | In the panel, 3. Tag's status icon |
-| `unknown` (a type's coverage) | Notice | Tooltip | In the panel, 3. Tag's status icon |
-| `tags-embedded` | Warning | Tooltip | In the panel, 3. Tag's status icon |
-| `branch-missing` | Warning | Tooltip | In the panel, 3. Tag's status icon |
-| `branch-empty` | Warning | Tooltip | In the panel, 3. Tag's status icon |
-| AutoTag disabled | Notice | Tooltip | In the panel, 3. Tag's status icon |
-| Read-only field | Notice | Tooltip | In the panel, 3. Tag's status icon |
-| Publishes on edit | Notice | Tooltip | In the panel, 3. Tag's status icon, can't be tagged under drafts |
-| `no-definition`, `no-example`, `too-long` | Caution | Tooltip | Counted in the setup and Concepts tooltips |
-| Setup checklist | Notice | Tooltip | In the panel |
+| `concepts-not-projected` | Error | Details | In the panel, Concepts tile |
+| `concepts-coverage-unknown` | Caution | Details | In the panel, Concepts tile |
+| `unprojected` (a type) | Caution | Details | In the panel, Tag's status icon |
+| `unknown` (a type's coverage) | Notice | Tooltip | In the panel, Tag's document count |
+| `tags-embedded` | Warning | Details | In the panel, Tag's status icon |
+| `branch-missing` | Warning | Details | In the panel, Tag's status icon |
+| `branch-empty` | Warning | Details | In the panel, Tag's status icon |
+| AutoTag disabled | Notice | Details | In the panel, Tag's status icon |
+| Read-only field | Notice | Details | In the panel, Tag's status icon |
+| Publishes on edit | Notice | Details | In the panel, Tag's status icon, can't be tagged under drafts |
+| `no-definition`, `no-example`, `too-long` | Caution | Details | Counted in the setup's tooltips and the Concepts tile |
+| Setup checklist | Notice | Tooltip | In the panel, Configuration |
+| Configuration prompt copied, or not | Notice, or Error | Toast | In the panel |
+| Waiting for the first run | Notice | Card | In the panel, Tune and Tag |
 | Staging Preview | Notice | Inline | In the panel |
 | Changes since last matching run | Notice | Inline | Replaced by New since, and Edited since, the last refresh |
-| Matches are stale | Caution | Inline | In the panel, 1. Match |
-| New since the last refresh | Caution | Tooltip | In the panel, 3. Tag's status icon |
-| Edited since the last refresh | Notice | Tooltip | In the panel, 3. Tag's status icon |
+| Refresh recommended, on a tile | Notice | Details | In the panel, Documents and Concepts tiles |
+| New since the last refresh | Caution | Details | In the panel, Tag's status icon |
+| Edited since the last refresh | Notice | Tooltip | In the panel, Tag's document count |
 | First run's cost | Notice | Card | In the panel |
 | Refresh advised, with its cost | Notice | Card | In the panel |
 | Refresh when not advised | Notice | Modal | In the panel |
 | Matches up to date | Notice | Tooltip | In the panel |
-| Match tiles | Notice | Tooltip | In the panel |
-| Only published concepts are evaluated | Caution | Tooltip, then Modal | In the panel |
-| Over the search cap | Error | Inline | In the panel |
+| Recalibrate scheme's help | Notice | Tooltip | In the panel |
+| Match tiles | Notice | Details | In the panel |
+| Only published concepts are evaluated | Caution | Details, then Modal | In the panel |
+| Over the search cap | Error | Card | In the panel, Match |
 | Another scheme is finding matches | Notice | Inline | In the panel |
 | Couldn't work out this run | Caution | Inline | In the panel |
 | The last run failed | Caution | Inline | In the panel |
-| `thin` | Caution | Tooltip | In the panel, Calibration tile |
-| `model` | Warning | Tooltip | In the panel, Calibration tile |
+| `thin` | Caution | Details | In the panel, Calibration tile |
+| `model` | Warning | Details | In the panel, Calibration tile |
 | Tune's help | Notice | Tooltip | In the panel |
 | Tags not weighed | Notice | Tooltip | Engine only |
-| Concepts skipped | Caution | Tooltip | In the panel, Concepts tile |
-| Documents not scored | Caution | Tooltip | In the panel, Documents tile |
+| Concepts skipped | Caution | Details | In the panel, Concepts tile |
+| Documents not scored | Caution | Details | In the panel, Documents tile |
 | A long refresh ahead | Notice | Card | In the panel |
 | Refresh in progress | Notice | Inline | In the panel |
 | Leaving mid-refresh | Warning | Browser dialog | In the panel |
@@ -129,7 +134,7 @@ clears once the user fixes its cause with the CLI and comes back, with no Studio
 - **Text:** AutoTag matches with the dataset's embeddings. Turn embeddings on for this dataset in
   the project's settings, then come back.
 - **Purpose:** No search can run without an embeddings index.
-- **Status:** In the panel, in Getting Started before the first run (#285), with a caution's look:
+- **Status:** In the panel, in Match (#285, #308), with a caution's look:
   the panel has no error look yet. The setup checklist leaves "Enable dataset document
   embeddings" to do, with this text in its tooltip.
 
@@ -140,7 +145,7 @@ clears once the user fixes its cause with the CLI and comes back, with no Studio
   ready.
 - **Purpose:** Scores taken mid-update would mix old and new embeddings. A countdown is planned
   after the `updating` test on `autotag`.
-- **Status:** In the panel, in Getting Started before the first run (#285).
+- **Status:** In the panel, in Match (#285, #308).
 
 ### `embeddings-error` · Error · Inline
 
@@ -148,7 +153,7 @@ clears once the user fixes its cause with the CLI and comes back, with no Studio
 - **Text:** Sanity reports an error with this dataset's embeddings. Check the dataset's
   embeddings settings in the project's settings.
 - **Purpose:** Searches against a broken index fail or mislead.
-- **Status:** In the panel, in Getting Started before the first run (#285), with a caution's look.
+- **Status:** In the panel, in Match (#285, #308), with a caution's look.
 
 ### `types-not-projected` · Error · Inline
 
@@ -161,7 +166,7 @@ clears once the user fixes its cause with the CLI and comes back, with no Studio
   calibrate from. It stops a run, where D19 had it only warn. With no projection, nothing is
   left out: every document is embedded whole.
 - **Status:** In the panel, with a caution's look; the same text in the setup checklist's
-  required line, "Include the tagged types and concepts in the embeddings projection". 3. Tag's
+  required line, "Include the tagged types and concepts in the embeddings projection". Tag's
   status icon on the type says "Not embedded" (#295).
 
 ### `no-fields` · Caution · Inline
@@ -170,7 +175,7 @@ clears once the user fixes its cause with the CLI and comes back, with no Studio
 - **Text:** No field bound to this scheme has AutoTag on, so there’s nothing to tag. Add autoTag to
   a field’s filter.
 - **Purpose:** A scheme with no field AutoTag can write has nothing to run for.
-- **Status:** In the panel (3. Tag, and Getting Started before the first run, where
+- **Status:** In the panel (Tag, and Match before the first run, where
   the checklist's field line carries it too).
 
 ## Readiness: what costs results
@@ -197,7 +202,7 @@ Raised by `readinessReport` as `warnings`. A run goes on.
 - **Status:** In the panel as the setup checklist's tooltip on "Add embeddings projections"
   (#285). Not inline yet.
 
-### `concepts-not-projected` · Error · Inline
+### `concepts-not-projected` · Error · Details
 
 - **Title:** Concepts aren’t embedded
 - **Text:** The dataset’s embeddings projection leaves out concepts, so they aren’t embedded and
@@ -205,14 +210,14 @@ Raised by `readinessReport` as `warnings`. A run goes on.
   prefLabel, definition, scopeNote and example.
 - **Purpose:** A concept's own document anchors every score (`./scale`). Left out of the
   projection it isn't embedded (D74), so it stops a run, where D19 had it only warn.
-- **Status:** In the panel, in the Concepts tile's tooltip (#286), with its warning icon.
+- **Status:** In the panel, in the Concepts tile's details (#286), with the error icon (#308).
 
-### `concepts-coverage-unknown` · Caution · Inline
+### `concepts-coverage-unknown` · Caution · Details
 
 - **Title:** Couldn't tell how concepts are embedded
 - **Text:** There was no concept to test the projection against, or the test failed.
 - **Purpose:** Says the check above couldn't be made.
-- **Status:** In the panel, in the Concepts tile's tooltip (#286), with its warning icon.
+- **Status:** In the panel, as an item under the Concepts tile's Concept issues (#286, #308).
 
 ### `unprojected` (a type) · Caution · Inline, then tooltip
 
@@ -223,7 +228,7 @@ Raised by `readinessReport` as `warnings`. A run goes on.
   “{type}” is embedded whole. Expect weaker matches.
 - **Purpose:** D19 found a left-out type embedded whole on `autotag`, and only warned; D74 measured
   on `dev` that it isn't embedded, as Sanity's docs say.
-- **Status:** In the panel: 3. Tag's status icon on the type, can't be tagged with a
+- **Status:** In the panel: Tag's status icon on the type, can't be tagged with a
   projection, a warning with none (#295).
 
 ### `unknown` (a type's coverage) · Notice · Tooltip
@@ -231,14 +236,14 @@ Raised by `readinessReport` as `warnings`. A run goes on.
 - **Title:** Couldn't tell how {type} is embedded
 - **Text:** There's no {type} document yet to test the projection against.
 - **Purpose:** Says the coverage check couldn't be made for this type.
-- **Status:** In the panel: 3. Tag's status icon (#295).
+- **Status:** In the panel: the type's document count's tooltip in Tag (#295, #308).
 
 ## A field's warnings
 
 Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag can write, as
 `status.fields[].warnings`. None stops a run.
 
-### `tags-embedded` · Warning · Tooltip
+### `tags-embedded` · Warning · Details
 
 - **Title:** This field's tags are embedded
 - **Text:** The embeddings projection includes {field}, so tagging changes what's embedded. Each
@@ -246,9 +251,9 @@ Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag
   its matches. Take {field} out of the projection for {type}.
 - **Purpose:** D41: tagging should never change what's matched. Found by name among the fields
   the projection outputs, so a renamed or folded-in field isn't caught.
-- **Status:** In the panel: 3. Tag's status icon (#295).
+- **Status:** In the panel: Tag's status icon (#295).
 
-### `branch-missing` · Warning · Tooltip
+### `branch-missing` · Warning · Details
 
 - **Title:** This field's branch isn't in the scheme
 - **Text:** {field} is filtered to a branch that no concept in this scheme carries, so there's
@@ -256,58 +261,61 @@ Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag
   filter.
 - **Purpose:** D44: a branch field takes only its branch's terms. The branch concept may have
   been deleted, moved to another scheme, or named wrongly.
-- **Status:** In the panel: 3. Tag's status icon (#295).
+- **Status:** In the panel: Tag's status icon (#295).
 
-### `branch-empty` · Warning · Tooltip
+### `branch-empty` · Warning · Details
 
 - **Title:** This field's branch has no terms
 - **Text:** {field} is filtered to a branch with no concepts beneath it, so there's nothing to
   propose for it. Add narrower concepts to the branch, or filter the field to another branch.
 - **Purpose:** D44, as above.
-- **Status:** In the panel: 3. Tag's status icon (#295).
+- **Status:** In the panel: Tag's status icon (#295).
 
-### AutoTag disabled · Notice · Tooltip
+### AutoTag disabled · Notice · Details
 
 - **Title:** AutoTag disabled
 - **Text:** AutoTag is off for this field. Turn it on with autoTag in the field’s filter.
 - **Purpose:** A field bound to the scheme that AutoTag won't write.
-- **Status:** In the panel: 3. Tag's status icon, can't be tagged, its checkbox off (#295).
+- **Status:** In the panel: Tag's status icon, can't be tagged, its checkbox off (#295).
 
-### Read-only field · Notice · Tooltip
+### Read-only field · Notice · Details
 
 - **Title:** Read-only
 - **Text:** {field} is always read-only, so AutoTag can’t write to it.
 - **Purpose:** D35: a field whose `readOnly`, or its type's, is `true` can't be staged.
-- **Status:** In the panel: 3. Tag's status icon, can't be tagged, its checkbox off (#295).
+- **Status:** In the panel: Tag's status icon, can't be tagged, its checkbox off (#295).
 
-### Publishes on edit · Notice · Tooltip
+### Publishes on edit · Notice · Details
 
 - **Title:** Publishes on edit
 - **Text:** “{type}” publishes on edit, so its changes can’t be staged as drafts.
 - **Purpose:** D54, D85: a draft can't hold a change to a `liveEdit` type, so where staging goes
   to drafts the type can't be chosen. Only there.
-- **Status:** In the panel: 3. Tag's status icon, can't be tagged, its checkbox off (#298). A
+- **Status:** In the panel: Tag's status icon, can't be tagged, its checkbox off (#298). A
   warning until D85 (#295).
 
-### None of a type's fields can be tagged · Notice · Tooltip
+### None of a type's fields can be tagged · Notice · Details
 
 - **Title:** none
 - **Text:** None of {type}’s fields can be tagged.
 - **Purpose:** A type with several fields, all off or read-only: each field's own icon says why.
-- **Status:** In the panel: 3. Tag's status icon on the type (#295).
+- **Status:** In the panel: Tag's status icon on the type (#295).
 
-### 3. Tag's status icons · Tooltip
+### What Tag's rows say · Details, or tooltip
 
-- **One icon a row,** the most serious reason (`rowStatus`): can't be tagged (filled, the text
-  color), a warning (outline, the caution icon color), or an info note (outline, muted).
-- **Its tooltip lists every reason,** most serious first, each a title and its text, the notices
-  above.
-- **A row with nothing to say has no icon** (D78): its summary is in plain text beneath its bar,
+- **A warning, or why a row can't be tagged,** is an icon that opens its details on a click (#308,
+  Andy): a warning is outlined in the caution icon color; can't be tagged is filled, in the text
+  color. One icon a row, the most serious reason's (`rowStatus`).
+- **Its details list every reason,** most serious first, each a title with its icon, and its text, the
+  notices above. They'll link to the docs once those exist (#309).
+- **A note with nothing to act on** is the document count's own tooltip, "73 documents" underlined with
+  dots, and no icon.
+- **A row with nothing to say has neither** (D78): its summary is in plain text beneath its bar,
   "{average} average · {n} new · {n} removed" and "{changed} of {documents} documents change ·
   {empty} with no tags".
-- **The button's name** is the row and its level: "Article: can’t be tagged", "Article: warning",
-  "Article: note", "Post Topics: can’t be tagged".
-- **Status:** In the panel (#295).
+- **The icon's name** is the row and its level: "Article: can’t be tagged", "Article: warning", "Post
+  Topics: can’t be tagged".
+- **Status:** In the panel (#295, #308).
 
 ### Staging Preview · Notice · Inline
 
@@ -343,7 +351,7 @@ Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag
 Raised by `conceptTextNotes` (`core/autoTag/query`), listed by readiness for the candidates.
 None stops a run.
 
-### `no-definition`, `no-example`, `too-long` · Caution · Tooltip
+### `no-definition`, `no-example`, `too-long` · Caution · Details
 
 - **Titles:** No definition · No example · Text too long to be read whole
 - **Texts:**
@@ -354,35 +362,86 @@ None stops a run.
     the rest isn't read. Shorten them.
 - **Purpose:** The research found definitions and examples moved results more than any ranking
   rule.
-- **Status:** Counted in the setup checklist (#285), below, and in the Concepts tile's tooltip
-  (#286), with "{n} of {canTag} concepts run past about 2,500 characters of label, definition,
-  scope note and example, and the rest isn’t read." for `too-long`. Not shown per concept yet.
+- **On the Concepts tile,** counted, as items under the title Concept issues, from Figma's Match
+  Messages (#308):
+  - {n} of {canTag} concepts have no definition. Providing definitions for all concepts improves
+    match accuracy.
+  - {n} of {canTag} concepts have no example. Providing examples for all concepts significantly
+    improves match accuracy.
+  - {n} of {canTag} concepts run past about 2,500 characters of label, definition, scope note and
+    example, and the rest isn’t read.
+- **Status:** Counted in the setup checklist (#285), below, and in the Concepts tile's details. Not
+  shown per concept yet.
 
-## Getting Started
+## Configuration, and the first run
 
 ### Setup checklist · Notice · Tooltip
 
-- **Lines:** Figma's, ticked from the scheme's status (`setupChecklist`). Required: "Enable
-  dataset document embeddings", "Configure at least one reference field to use `autoTag`".
-  Recommended: "Add embeddings projections", "Add concept definitions", "Add concept examples".
-- **Tooltips,** on a line that isn't done: the embeddings and fields lines take
-  `embeddings-off`'s and `no-fields`' text; the projection line `no-projection`'s; either
-  settings line `settings-unknown`'s when the settings can't be read. Definitions and examples
-  count what's missing: "{n} of {canTag} concepts have no definition. A short definition, the
-  kind of thing it is and what sets it apart, improves its matches more than any setting." and
-  "{n} of {canTag} concepts have no example. A short, typical example improves its matches."
-- **Purpose:** #285: what AutoTag needs, and what improves its matches, before a first run.
-  Definitions and examples are ticked only when every concept that can tag has one.
-- **Status:** In the panel.
+- **Lines,** from Figma's Configuration (`setupChecklist`), part of each underlined with dots for its
+  tooltip, or a link to Sanity's page on dataset embeddings:
+  - Required: "Enable dataset embeddings" · "Include tagged types and concepts in the embeddings
+    projection" · "Configure `autoTag` for at least one reference field".
+  - Recommended: "Add concept definitions" · "Add concept examples" · "Narrow embeddings projections
+    to focus on meaning-rich fields".
+- **States:** a green check, half a circle, an empty circle, and an exclamation mark for something
+  required that's missing. Closed, the header shows all six, read as "{n} of 6 done, {n} partly done".
+- **Tooltips,** on every line, done or not. Drafts, but for those from D74 and #285:
+  - *Tagged types and concepts:* what the projection leaves out (`types-not-projected`,
+    `concepts-not-projected`). Otherwise: AutoTag can match only what’s embedded. A projection has to
+    name each type AutoTag tags, and skosConcept for the concepts. With no projection, every document
+    is embedded.
+  - *Configure `autoTag`:* AutoTag is on for {field} ({type}) and {field} ({type}). It’s turned on in a
+    field’s filter: schemeFilter({schemeId, autoTag: true}). With none, `no-fields`' text.
+  - *Concept definitions:* All {canTag} concepts have a definition, or {n} of {canTag} concepts have no
+    definition. Then: A short definition, the kind of thing it is and what sets it apart, improves its
+    matches more than any setting.
+  - *Concept examples:* the same, then: A short, typical example improves its matches.
+  - *With no concepts that can tag,* both: This scheme has no concepts to tag with yet.
+  - *Meaning-rich fields,* empty: Every document is embedded whole, tag fields and all, so matches are
+    weaker. To complete this, add a projection for both the documents and the tags: each tagged type’s
+    content fields, and the concepts’ text fields. Half, with a tag field embedded: The projection
+    embeds {field} ({type}), which AutoTag tags, so tagging changes what’s embedded. Take it out of the
+    projection. Half, with a type or the concepts left out: To complete this, the projection has to
+    name both the documents and the tags: each tagged type’s content fields, and the concepts’ text
+    fields. Done: The projection names both the documents and the tags, and leaves out the fields
+    AutoTag tags.
+- **When the embeddings settings can't be read,** the three lines they decide end with "couldn’t be
+  read", whose tooltip is `settings-unknown`'s text.
+- **Purpose:** #285, D97: what AutoTag needs, and what improves its matches.
+- **Status:** In the panel, in Configuration (#308).
+
+### Configuration prompt copied, or not · Notice, or Error · Toast
+
+- **Copied:** Configuration prompt copied
+- **Refused,** title: Couldn’t copy the prompt. Text: Your browser refused access to the clipboard.
+- **The prompt itself** is `configurationPrompt`'s: the scheme, each line's state, and a step for each
+  one left. It asks before changing the dataset, and spends no searches. A first version (#310).
+- **Status:** In the panel, from Configuration's "Copy AutoTag configuration prompt" (#308). Drafts.
+
+### Waiting for the first run · Notice · Card
+
+- **In Tune,** title: Tuning controls will appear here after the first matching run. Text: The first
+  matching run will calibrate AutoTag’s algorithm based on your document embeddings and concept
+  examples, titles, descriptions, and scope notes. You’ll be able to fine-tune that calibration here.
+- **In Tag,** title: Tagging controls will appear here after the first matching run. Text: The first
+  matching run will calibrate AutoTag’s algorithm based on your document embeddings and recommend tags
+  for selected documents. You’ll be able to select document types, create tagged drafts, and publish
+  tagged documents here.
+- **In Tune once calibrated, with nothing to tune from yet,** muted, a draft: Tuning controls appear
+  here once AutoTag has read this scheme’s matches. Or: There’s nothing to tune until a field has
+  AutoTag on.
+- **Purpose:** D97: say what will be there. Figma's copy; its docs link waits for the page (#309).
+- **Status:** In the panel (#308).
 
 ### First run's cost · Notice · Card
 
+- **Title:** First matching run
 - **Text:** Finding matching tags will use {n} Semantic Search Embedding Queries. "Up to {n}"
   on the shortlist path, where the estimate is a ceiling. Then the link "Included plan queries",
   to sanity.io/pricing.
 - **Purpose:** A run spends searches, which can be billed; say how many first (D46). Figma's
   copy; "up to" only where the count isn't exact (#285).
-- **Status:** In the panel, in Getting Started before the first run. A2 brings it to 1. Match.
+- **Status:** In the panel, in Match before the first run (#285, #308).
 
 ## Before a run
 
@@ -392,53 +451,59 @@ None stops a run.
 - **Text:** a list, one line each: {n} {type} documents have been edited · {n} {type} documents
   have been added.
 - **Purpose:** D30, D34: what a refresh would cover.
-- **Status:** Replaced by New since, and Edited since, the last refresh, in 3. Tag's status icon (#295, D94).
+- **Status:** Replaced by New since, and Edited since, the last refresh, in Tag's status icon (#295,
+  D94).
 
-### Matches are stale · Caution · Inline
+### Refresh recommended, on a tile · Notice · Details
 
-- **Title:** Matches are stale
-- **Text:** a list, each line only when it applies, naming documents, concepts or both:
-  - {n} documents and {n} concepts were edited since the last refresh. Their last scores are still
-    used.
-  - {n} documents and {n} concepts are new since the last refresh. They have no scores yet, so
-    they’re left out until you refresh.
-  - With edits: Small edits, such as a new title, may not need a refresh. Larger ones may change
-    which tags match.
+- **Title:** Refresh recommended
+- **Text:** a bulleted list, on the Documents or the Concepts tile, each line only when it applies:
+  - {n} documents were edited since the last refresh. Their last scores are still used.
+  - {n} documents are new since the last refresh. They have no scores yet, so they’re left out until
+    you refresh.
+  - With edited documents: Small copy edits may not warrant a refresh. Larger edits may change which
+    tags match.
 - **Purpose:** D94: advises a refresh and never blocks; whether to run one is the user's to decide.
-- **Status:** In the panel, in 1. Match above the refresh's cost (#298). Wording is a draft.
+  It replaces "Matches are stale", which said the same up front (Andy, 2026-12-23).
+- **Status:** In the panel, with the yellow refresh icon (#308). From Figma's Match Messages, whose
+  last line stops at "Larger edits may": its end is a draft.
 
-### New since the last refresh · Caution · Tooltip
+### New since the last refresh · Caution · Details
 
 - **Title:** New since the last refresh
 - **Text:** {n} new documents have no matches yet. They’re left out until the matches are refreshed.
 - **Purpose:** D94: a new document has no scores to be tagged from.
-- **Status:** In the panel: 3. Tag's status icon on the type, a warning. Wording is a draft.
+- **Status:** In the panel: Tag's status icon on the type, a warning. Wording is a draft.
 
 ### Edited since the last refresh · Notice · Tooltip
 
 - **Title:** Edited since the last refresh
 - **Text:** {n} documents edited since the last refresh are tagged from their last matches.
 - **Purpose:** D94: an edited document keeps its last scores.
-- **Status:** In the panel: 3. Tag's status icon on the type, info. Wording is a draft.
+- **Status:** In the panel: the type's document count's tooltip in Tag (#308). Wording is a draft.
 
 ### Refresh advised, with its cost · Notice · Card
 
-- **Title:** none.
+- **Title:** Refresh recommended, or Recalibration recommended when that's what is advised.
 - **Text:** as the first run's cost: Finding matching tags will use {n} Semantic Search Embedding
   Queries ("up to" on the shortlist path), the long-run line past about a minute, and "Included
-  plan queries". In the primary badge's pale blue, with a filled Refresh matches.
+  plan queries". A card in the primary tone, with a filled Refresh matches.
 - **Purpose:** A refresh spends searches, which can be billed; say how many first (D46). Shown
   when the plan has something new or edited, or anything else to search (`refreshAdvised`), and
   when recalibrating is advised, which checks Recalibrate (D95). With Recalibrate checked, the cost
   is the full pass's.
-- **Status:** In the panel, in 1. Match (#286).
+- **Status:** In the panel, in Match (#286, titled in #308).
 
-### Recalibration included · Notice · Inline
+### Recalibrate scheme's help · Notice · Tooltip
 
-- **Text:** Included: this refresh already needs every search a recalibration does.
-- **Purpose:** D95: under Recalibrate scheme, checked and disabled, when a refresh costs a full
-  pass and so recalibrates whatever the box says.
-- **Status:** In the panel, in 1. Match (#303). Wording is a draft.
+- **Text:** Recalibrating measures the matching scale again from every document, then refreshes every
+  match. A few borderline tags can change though no content did.
+- **When a refresh includes it,** checked and disabled: Included: this refresh already needs every
+  search a recalibration does.
+- **Purpose:** D97: a tip with nothing to act on is its label's own. D95: a refresh that costs a full
+  pass recalibrates whatever the box says.
+- **Status:** In the panel, on Match's Recalibrate scheme, underlined with dots (#308). Wording is a
+  draft: the first is the recalibration's confirmation's.
 
 ### Refresh when not advised · Notice · Modal
 
@@ -453,15 +518,16 @@ None stops a run.
 
 ### Matches up to date · Notice · Tooltip
 
-- **Text:** Matches are up to date: nothing has changed since the last run.
+- **Text:** Refresh not needed: there have been no updates since your last match.
 - **Purpose:** #286: why Refresh matches is disabled when nothing changed and Recalibrate isn't
   checked.
 - **Status:** In the panel, on Refresh matches.
 
-### Only published concepts are evaluated · Caution · Tooltip, then Modal
+### Only published concepts are evaluated · Caution · Details, then Modal
 
-- **Title:** Only published concepts are evaluated, in the Concepts tile's tooltip; Only
-  published concepts will be evaluated, as the confirmation before a run.
+- **Title:** none on the Concepts tile, where it opens an item under Concept issues: Only published
+  concepts are evaluated. Only published concepts will be evaluated, as the confirmation before a
+  run.
 - **Text,** each part only when it applies (`unevaluatedText`): {n} concepts have unpublished
   changes: their published versions are evaluated. {n} concepts aren’t published yet, so
   they’re left out. Publish them to include them. In a release's view: {n} concepts changed or
@@ -472,9 +538,9 @@ None stops a run.
   only published concepts. Every time a run would leave some, since a run is deliberate and
   spends searches.
 - **Status:** In the panel: the Concepts tile, with its warning icon; the confirmation before
-  Find matches (Getting Started) and Refresh matches (1. Match).
+  Find matches and Refresh matches, both in Match.
 
-### Match tiles · Notice · Tooltip
+### Match tiles · Notice · Details
 
 - **Calibration, with nothing advised:** Calibrated on {date} from {n} documents. Recalibrating
   searches every concept over every document again, {cost} searches, and can change a few
@@ -482,19 +548,23 @@ None stops a run.
 - **Concepts, nothing to say:** All {canTag} concepts that can tag have a definition and an
   example.
 - **Documents, nothing to say:** Every document in scope has its matches.
-- **New or edited, either tile:** {a} new and {e} edited since the last run. Refresh matches to
-  score them. ("it" for one; either part left out at 0.)
-- **Purpose:** #286: each tile's icon says why it shows: refresh for something new or edited,
-  ahead of a warning for something costing results, ahead of a check.
+- **New or edited, either tile:** Refresh recommended, above.
+- **Its messages,** most serious first, each a title with its icon: an error, a warning, a refresh, or
+  a check with the tile's own name. The tile's icon is the first one's (D97, reversing D69, where a
+  refresh came first). A refresh is yellow, as a warning is (Andy, 2026-12-23).
+- **Purpose:** #286: each tile's icon says why it shows. The whole tile opens them, below it (#308).
 - **Status:** In the panel.
 
-### Over the search cap · Error · Inline
+### Over the search cap · Error · Card
 
-- **Title:** This run needs more searches than its cap
-- **Text:** It would spend up to {estimate} searches, and the cap is {cap}. Raise
-  autoTag.searchCap in the plugin’s options to run it.
-- **Purpose:** D22: a run over the cap is refused, with the reason shown.
-- **Status:** In the panel, for a first run (#285) and a refresh (#286), with a caution's look.
+- **Title:** Query limit exceeded
+- **Text:** the run's cost, as when it's within the cap. Then: AutoTag is currently limited to {cap}
+  searches per run. To find matches for this scheme, raise autoTag.searchCap in the Taxonomy Manager
+  plugin options. Then "Included plan queries".
+- **Purpose:** D22: a run over the cap is refused, with the reason shown. D97: it's the one card for the
+  state, yellow, in place of the blue one, not a message beneath it.
+- **Status:** In the panel, for a first run (#285) and a refresh (#286), as one card (#308). The title is
+  D97's, and the text Andy's (2026-12-23).
 
 ### Another scheme is finding matches · Notice · Inline
 
@@ -515,7 +585,7 @@ None stops a run.
 - **Purpose:** #287: a run that failed after searching said only "AutoTag run failed" in a toast,
   and the panel planned again at once, losing the reason. It stays in view until the next run
   starts, beside the toast: since D74 the run holder keeps it, so it survives leaving the panel.
-- **Status:** In the panel, in Getting Started and 1. Match.
+- **Status:** In the panel, in Match.
 
 ### Couldn't work out this run · Caution · Inline
 
@@ -525,25 +595,26 @@ None stops a run.
   leaves nothing to run.
 - **Status:** In the panel, for a first run (#285) and a refresh (#286).
 
-### `thin` · Caution · Tooltip
+### `thin` · Caution · Details
 
-- **Title:** Recalibrate when you can
-- **Text:** The matching was calibrated on {calibrated} documents, too few to be reliable. With
-  {documents} in scope now, recalibrating would set it properly: {cost} searches.
+- **Title:** Recalibration recommended
+- **Text:** a bulleted list: The matching was calibrated on {calibrated} documents, too few to be
+  reliable. · With {documents} in scope now, recalibrating would set it properly: {cost} searches.
 - **Purpose:** D14, D37: a calibration on fewer than 20 documents is thin. The cost is a full
   pass's, one search per concept for every 199 documents (D64), where the draft said one per
   concept.
-- **Status:** In the panel, in the Calibration tile's tooltip (#286), with its warning icon.
+- **Status:** In the panel, in the Calibration tile's details (#286), with its warning icon.
 
-### `model` · Warning · Tooltip
+### `model` · Warning · Details
 
-- **Title:** Sanity's embedding model seems to have changed
-- **Text:** {moved} of {compared} concepts matched their own text differently on
-  {date}. Scores from before and after don't compare, so matches may be off. Recalibrate to
-  measure them again: {cost} searches.
+- **Title:** Recalibration recommended
+- **Text:** Sanity’s embedding model may have changed. Then a bulleted list: {moved} of {compared}
+  concepts matched their own text differently on {date}. · Scores from before and after don’t
+  compare, so matches may be off. · Recalibrate to measure them again: {cost} searches.
 - **Purpose:** D3, D59: a concept's self-match moving past run-to-run noise means a new model.
   The scheme's status carries the change held on its record (#286), so it shows without a run.
-- **Status:** In the panel, in the Calibration tile's tooltip (#286), with its warning icon.
+- **Status:** In the panel, in the Calibration tile's details (#286), with its warning icon. From
+  Figma's Match Messages (#308).
 
 ### Tune's help · Notice · Tooltip
 
@@ -553,12 +624,12 @@ None stops a run.
 - **Existing tags:** Re-evaluate replaces an existing tag with a better-scoring match, never a
   pinned one. Keep leaves every existing tag in place, counting toward the max.
 - **Min tag count:** Under All matches, a field with fewer tags than this takes its next-best
-  matches up to it. Off otherwise: The minimum applies only under All matches: Best matches and
-  Best and good matches stage only matches that clear their thresholds.
+  matches up to it. Off otherwise: The minimum applies only under All matches: Strong matches
+  and Strong and good matches stage only matches that clear their thresholds.
 - **Max tag count:** The most tags a field holds in all, existing tags included, or the field’s
   own limit if lower.
 - **Purpose:** #288: Figma has the info icons and no copy; Andy approved these drafts.
-- **Status:** In the panel, on 2. Tune's info icons (`TUNE_HELP`).
+- **Status:** In the panel, on Tune's labels, underlined with dots (`TUNE_HELP`, #308).
 
 
 ### Filter and sort's help · Notice · Tooltip
@@ -568,14 +639,16 @@ None stops a run.
   remaining documents stay ready for the next batch, once the current batch is published or
   discarded. A batch holds at most 1,000 documents.
 - **Untagged documents only:** Stage only documents with no tags yet in any of the selected
-  fields. Documents that already have tags wait for a later batch.
+  fields. Documents that already have tags wait for a later batch. Off, with none (#308, a draft):
+  Every document to stage already has tags in the selected fields.
 - **Purpose:** D76: Figma has the info icons and no copy.
-- **Status:** In the panel, on Filter and sort's info icons (`FILTER_HELP`, #298).
+- **Status:** In the panel, on their labels, underlined with dots (`FILTER_HELP`, #298, #308).
 
 ### Filter and sort, and staging · Notice · Inline
 
 - **Filter and sort's description,** from Figma: Limit the number of documents staged to a single
   batch. Excluded documents remain available for staging to subsequent batches.
+- **The orders** (D97): Newest first, the default, Oldest first, Last edited.
 - **The batch sizes:** "All {n} documents" first, the default, then "1,000 documents" down to
   "10 documents", only those below {n}; past 1,000 documents, "1,000 documents" first (D86).
 - **The button:** "Create {n} draft documents", or "Add {n} documents to a release" where
@@ -587,7 +660,7 @@ None stops a run.
 - **While staging writes,** beside the button: "Writing {done} of {total}…" for drafts, "Staging
   {done} of {total}…" for a release.
 - **A release's title,** until the New release dialog: "AutoTag: {scheme}, {Mon D, YYYY}".
-- **Purpose:** D76, D85: staging in batches, from 3. Tag.
+- **Purpose:** D76, D85: staging in batches, from Tag.
 - **Status:** In the panel (#298).
 
 ### Tags not weighed · Notice · Tooltip
@@ -598,22 +671,23 @@ None stops a run.
 - **Purpose:** D43: an existing tag with no stored score is kept, and said.
 - **Status:** Engine only (`RunOutcome.unweighed`).
 
-### Concepts skipped · Caution · Tooltip
+### Concepts skipped · Caution · Details
 
 - **Title:** {n} concepts weren't matched
 - **Text:** Their own documents aren't in the embeddings index yet, which happens just after a
   concept is created or edited. Refresh once embeddings are ready.
 - **Purpose:** A concept with no self-match, or one below the floor, can't be anchored.
-- **Status:** In the panel, in the Concepts tile's tooltip (#286), after a run or a rebuild.
+- **Status:** In the panel, as an item under the Concepts tile's Concept issues (#286, #308), after a
+  run or a rebuild.
 
-### Documents not scored · Caution · Tooltip
+### Documents not scored · Caution · Details
 
 - **Title:** {n} documents weren't matched
 - **Text:** AutoTag has no score for them yet, so they get no tags this time. They may not be
   embedded yet; the next refresh tries them again.
 - **Purpose:** D63: a score of 0 is no score. Since searches go in groups of 199 (D64), a
   document comes back at 0 when it isn't embedded yet, as just after it's created or edited.
-- **Status:** In the panel, in the Documents tile's tooltip (#286), after a run or a rebuild.
+- **Status:** In the panel, in the Documents tile's details (#286), after a run or a rebuild.
 
 ## A run
 
@@ -654,7 +728,7 @@ about a minute and 936 about four. What users need to know, before and during:
   keeps what the run finished up to the last minute or so.
 - **Purpose:** D25: a run keeps going while the user moves around Studio, and shows its progress
   when they come back. Figma's line, "Closing the Studio stops it.", predates D64 and D67.
-- **Status:** In the panel, in Getting Started (#285) and 1. Match (#286).
+- **Status:** In the panel, in Match (#285, #286).
 
 ### Leaving mid-refresh · Warning · Browser dialog
 

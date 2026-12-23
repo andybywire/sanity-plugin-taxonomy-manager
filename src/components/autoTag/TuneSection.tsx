@@ -1,14 +1,20 @@
 import {AddCircleIcon} from '@sanity/icons/AddCircle'
-import {InfoOutlineIcon} from '@sanity/icons/InfoOutline'
 import {RemoveCircleIcon} from '@sanity/icons/RemoveCircle'
 import {Box, Button, Card, Flex, Heading, Radio, Select, Stack, Text} from '@sanity/ui'
-import {useId, type ReactNode} from 'react'
+import {useId} from 'react'
 
 import type {Matches} from '../../core/autoTag/selection'
-import {MAX_TAG_COUNT, PRECISIONS, type Precision} from '../../core/autoTag/settings'
+import {
+  isDefaultSettings,
+  MAX_TAG_COUNT,
+  PRECISIONS,
+  type Precision,
+} from '../../core/autoTag/settings'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
-import {HelpTip} from './HelpTip'
+import {CollapsiblePanel} from './CollapsiblePanel'
+import {InfoLabel} from './InfoLabel'
+import {StateCard} from './RunControls'
 import {TagsPerDocumentChart} from './TagsPerDocumentChart'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
@@ -20,11 +26,11 @@ const PRECISION_LABELS: Record<Precision, string> = {
   permissive: 'Permissive',
 }
 
-/** D46's matches options, as the dropdown names them. */
+/** D46's matches options, as the dropdown names and orders them (D97). */
 const MATCHES_OPTIONS: readonly {value: Matches; label: string}[] = [
+  {value: 'strong', label: 'Strong matches'},
+  {value: 'strong-and-good', label: 'Strong and good matches'},
   {value: 'every-field', label: 'All matches'},
-  {value: 'strong-and-good', label: 'Best and good matches'},
-  {value: 'strong', label: 'Best matches'},
 ]
 
 /** The info tooltips' copy (#288), approved by Andy where Figma has none. */
@@ -35,13 +41,13 @@ export const TUNE_HELP = {
     'Re-evaluate replaces an existing tag with a better-scoring match, never a pinned one. Keep leaves every existing tag in place, counting toward the max.',
   min: 'Under All matches, a field with fewer tags than this takes its next-best matches up to it.',
   minOff:
-    'The minimum applies only under All matches: Best matches and Best and good matches stage only matches that clear their thresholds.',
+    'The minimum applies only under All matches: Strong matches and Strong and good matches stage only matches that clear their thresholds.',
   max: 'The most tags a field holds in all, existing tags included, or the field’s own limit if lower.',
 }
 
 /**
  * #### Tune Section
- * 2. Tune (#288), from Figma's "Auto Tag — New Use, Happy Path 3" to "5": the
+ * Tune (#288), from Figma's "Auto Tag — New Use, Happy Path 3" to "5": the
  * matching settings, and what they select, from one selection (D48). Nothing
  * here searches.
  *
@@ -52,185 +58,196 @@ export const TUNE_HELP = {
  *   documents, and tags per document (`TagsPerDocumentChart`).
  * - **Thresholds follow the matches:** refreshing them settles the level's
  *   thresholds, with nothing to apply again (Andy, D92).
- * - **Reset to default** restores D46's defaults.
+ * - **Reset to default** restores D46's defaults, and is off at them (D97).
  *
- * Shown once there's an outcome to tune from: a finished run's, or what's
- * stored while a refresh waits.
+ * **The controls** show once there's an outcome to tune from: a finished run's,
+ * or what's stored while a refresh waits. Before the scheme's first run, a card
+ * says what will be here (#308, D97).
  */
 export function TuneSection({panel}: {panel: Panel}) {
-  const {tune, settings, setSettings, resetSettings} = panel
-  if (!tune) return null
+  const {tune} = panel
+  return (
+    <CollapsiblePanel
+      title="Tune"
+      open={panel.panels.open.tune}
+      onToggle={() => panel.panels.toggle('tune')}
+      data-testid="tune"
+    >
+      {/* The intro and the controls sit closer, so the chart stays in view as they change (Andy). */}
+      <Stack gap={tune ? 5 : 4}>
+        <Text size={1} muted>
+          Refine matching behavior here to tune your taxonomy to your data set.
+        </Text>
+        {panel.firstRun ? (
+          <StateCard title="Tuning controls will appear here after the first matching run">
+            <Text size={1} muted>
+              The first matching run will calibrate AutoTag’s algorithm based on your document
+              embeddings and concept examples, titles, descriptions, and scope notes. You’ll be able
+              to fine-tune that calibration here.
+            </Text>
+          </StateCard>
+        ) : tune ? (
+          <TuneControls panel={panel} tune={tune} />
+        ) : (
+          <Text size={1} muted>
+            {panel.nothingToTag
+              ? 'There’s nothing to tune until a field has AutoTag on.'
+              : 'Tuning controls appear here once AutoTag has read this scheme’s matches.'}
+          </Text>
+        )}
+      </Stack>
+    </CollapsiblePanel>
+  )
+}
+
+/** The matching settings, and what they select. */
+function TuneControls({panel, tune}: {panel: Panel; tune: NonNullable<Panel['tune']>}) {
+  const {settings, setSettings, resetSettings} = panel
   const {overview} = tune.overview
   const minOff = settings.matches !== 'every-field'
 
   return (
-    <Card border radius={2} padding={4} data-testid="tune">
-      <Stack gap={6}>
-        {/* The intro and the controls sit closer, so the chart stays in view as they change (Andy). */}
-        <Stack gap={5}>
-          <Stack gap={4}>
-            <Heading as="h2" size={1}>
-              2. Tune
-            </Heading>
+    <Stack gap={6}>
+      <Stack gap={5}>
+        <Stack gap={4}>
+          <Stack gap={3}>
+            <Label help={TUNE_HELP.precision}>Precision</Label>
             <Text size={1} muted>
-              Fine-tune how AutoTag picks tags from the matches: how close a strong match must be,
-              what happens to tags already there, and how many each field gets. Changes here spend
-              no searches.
+              Precision sets the thresholds at which tags are considered strong matches.
             </Text>
           </Stack>
-
-          <Stack gap={4}>
-            <Stack gap={3}>
-              <Label help={TUNE_HELP.precision}>Precision</Label>
-              <Text size={1} muted>
-                Precision sets the thresholds at which tags are considered strong matches.
-              </Text>
-            </Stack>
-            <Flex gap={6} paddingLeft={3} role="radiogroup" aria-label="Precision" wrap="wrap">
-              {PRECISIONS.map((precision) => (
-                <Choice
-                  key={precision}
-                  name="precision"
-                  label={PRECISION_LABELS[precision]}
-                  checked={settings.precision === precision}
-                  onChange={() => setSettings({precision})}
-                />
-              ))}
-            </Flex>
-          </Stack>
-
-          <Flex gap={5} wrap="wrap">
-            <Stack gap={4}>
-              <Label help={TUNE_HELP.existingTags}>Existing tags</Label>
-              <Stack gap={3} paddingLeft={3} role="radiogroup" aria-label="Existing tags">
-                <Choice
-                  name="existing-tags"
-                  label="Re-evaluate existing tags"
-                  checked={settings.existingTags === 'reevaluate'}
-                  onChange={() => setSettings({existingTags: 'reevaluate'})}
-                />
-                <Choice
-                  name="existing-tags"
-                  label="Keep existing tags"
-                  checked={settings.existingTags === 'keep'}
-                  onChange={() => setSettings({existingTags: 'keep'})}
-                />
-              </Stack>
-            </Stack>
-            <Stack flex={1} gap={4}>
-              <Label help={minOff ? TUNE_HELP.minOff : TUNE_HELP.min}>Min tag count</Label>
-              <Stepper
-                label="Min tag count"
-                value={settings.min}
-                lowest={0}
-                highest={settings.max}
-                disabled={minOff}
-                onChange={(min) => setSettings({min})}
+          <Flex gap={6} paddingLeft={3} role="radiogroup" aria-label="Precision" wrap="wrap">
+            {PRECISIONS.map((precision) => (
+              <Choice
+                key={precision}
+                name="precision"
+                label={PRECISION_LABELS[precision]}
+                checked={settings.precision === precision}
+                onChange={() => setSettings({precision})}
               />
-            </Stack>
-            <Stack flex={1} gap={4}>
-              <Label help={TUNE_HELP.max}>Max tag count</Label>
-              <Stepper
-                label="Max tag count"
-                value={settings.max}
-                lowest={1}
-                highest={MAX_TAG_COUNT}
-                onChange={(max) => setSettings({max, min: Math.min(settings.min, max)})}
-              />
-            </Stack>
+            ))}
           </Flex>
         </Stack>
 
-        <Stack gap={5}>
-          <Stack gap={3}>
-            <Flex align="center" justify="space-between" gap={3}>
-              <Heading as="h3" size={0}>
-                Tag overview
-              </Heading>
-              <Box style={{width: 190}}>
-                <Select
-                  aria-label="Matches to stage"
-                  fontSize={1}
-                  padding={2}
-                  value={settings.matches}
-                  onChange={(event) => setSettings({matches: event.currentTarget.value as Matches})}
-                >
-                  {MATCHES_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </Select>
-              </Box>
-            </Flex>
-            <Flex gap={3}>
-              <Counts
-                title="New Tags"
-                spread={false}
-                counts={[
-                  ['Strong', overview.newTags.strong],
-                  ['Good', overview.newTags.good],
-                  ['Next best', overview.newTags.nextBest],
-                ]}
+        <Flex gap={5} wrap="wrap">
+          <Stack gap={4}>
+            <Label help={TUNE_HELP.existingTags}>Existing tags</Label>
+            <Stack gap={3} paddingLeft={3} role="radiogroup" aria-label="Existing tags">
+              <Choice
+                name="existing-tags"
+                label="Re-evaluate existing tags"
+                checked={settings.existingTags === 'reevaluate'}
+                onChange={() => setSettings({existingTags: 'reevaluate'})}
               />
-              <Counts
-                title="Existing Tags"
-                counts={[
-                  ['Kept', overview.existingTags.kept],
-                  ['Removed', overview.existingTags.removed],
-                ]}
+              <Choice
+                name="existing-tags"
+                label="Keep existing tags"
+                checked={settings.existingTags === 'keep'}
+                onChange={() => setSettings({existingTags: 'keep'})}
               />
-              <Counts
-                title="Documents"
-                counts={[
-                  ['Changed', overview.documents.changed],
-                  ['No tags', overview.documents.noTags],
-                ]}
-              />
-            </Flex>
+            </Stack>
           </Stack>
-          <Stack gap={3}>
-            <Heading as="h3" size={0}>
-              Tags per document
-            </Heading>
-            <TagsPerDocumentChart tagsPerDocument={overview.tagsPerDocument} max={settings.max} />
+          <Stack flex={1} gap={4}>
+            <Label help={minOff ? TUNE_HELP.minOff : TUNE_HELP.min}>Min tag count</Label>
+            <Stepper
+              label="Min tag count"
+              value={settings.min}
+              lowest={0}
+              highest={settings.max}
+              disabled={minOff}
+              onChange={(min) => setSettings({min})}
+            />
           </Stack>
-        </Stack>
-
-        <Flex justify="flex-end">
-          <Button
-            mode="bleed"
-            tone="primary"
-            text="Reset to default"
-            fontSize={2}
-            padding={3}
-            onClick={resetSettings}
-          />
+          <Stack flex={1} gap={4}>
+            <Label help={TUNE_HELP.max}>Max tag count</Label>
+            <Stepper
+              label="Max tag count"
+              value={settings.max}
+              lowest={1}
+              highest={MAX_TAG_COUNT}
+              onChange={(max) => setSettings({max, min: Math.min(settings.min, max)})}
+            />
+          </Stack>
         </Flex>
       </Stack>
-    </Card>
+
+      <Stack gap={5}>
+        <Stack gap={3}>
+          <Flex align="center" justify="space-between" gap={3}>
+            <Heading as="h3" size={0}>
+              Tag overview
+            </Heading>
+            <Box style={{width: 190}}>
+              <Select
+                aria-label="Matches to stage"
+                fontSize={1}
+                padding={2}
+                value={settings.matches}
+                onChange={(event) => setSettings({matches: event.currentTarget.value as Matches})}
+              >
+                {MATCHES_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </Select>
+            </Box>
+          </Flex>
+          <Flex gap={3}>
+            <Counts
+              title="New Tags"
+              spread={false}
+              counts={[
+                ['Strong', overview.newTags.strong],
+                ['Good', overview.newTags.good],
+                ['Next best', overview.newTags.nextBest],
+              ]}
+            />
+            <Counts
+              title="Existing Tags"
+              counts={[
+                ['Kept', overview.existingTags.kept],
+                ['Removed', overview.existingTags.removed],
+              ]}
+            />
+            <Counts
+              title="Documents"
+              counts={[
+                ['Changed', overview.documents.changed],
+                ['No tags', overview.documents.noTags],
+              ]}
+            />
+          </Flex>
+        </Stack>
+        <Stack gap={3}>
+          <Heading as="h3" size={0}>
+            Tags per document
+          </Heading>
+          <TagsPerDocumentChart tagsPerDocument={overview.tagsPerDocument} max={settings.max} />
+        </Stack>
+      </Stack>
+
+      <Flex justify="flex-end">
+        <Button
+          mode="bleed"
+          tone="primary"
+          text="Reset to default"
+          fontSize={2}
+          padding={3}
+          disabled={isDefaultSettings(settings)}
+          onClick={resetSettings}
+        />
+      </Flex>
+    </Stack>
   )
 }
 
-/**
- * A control's heading, 13px bold, with its info icon and tooltip: a help tip,
- * so the keyboard reaches it and a screen reader reads the help (#295). Not in
- * a `Text`, whose cap-height trim lifted it above the heading's line (D78); at
- * size 0, a step below the tiles' and rows' icons, as Figma draws it (D79).
- */
-function Label({help, children}: {help: string; children: ReactNode}) {
+/** A control's heading, 13px bold, underlined with dots: its help is its own tooltip (#308, D97). */
+function Label({help, children}: {help: string; children: string}) {
   return (
-    <Flex align="center" gap={2}>
-      <Heading as="h3" size={0}>
-        {children}
-      </Heading>
-      <HelpTip
-        icon={<InfoOutlineIcon />}
-        size={0}
-        label={`About ${String(children)}`}
-        notes={[{title: null, text: help}]}
-      />
-    </Flex>
+    <Heading as="h3" size={0}>
+      <InfoLabel help={help}>{children}</InfoLabel>
+    </Heading>
   )
 }
 

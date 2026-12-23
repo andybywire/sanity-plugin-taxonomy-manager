@@ -24,7 +24,6 @@ import type {
   ChunkSearchParams,
   ForwardSearchParams,
   ReleaseSupportResult,
-  GettingStartedResult,
   ReadRecordsParams,
   ReadRunDocumentsParams,
   ReadSchemeConceptsParams,
@@ -472,41 +471,6 @@ function useReadEmbeddingsSettings(): () => Promise<EmbeddingsSettings | null> {
       ),
     [client],
   )
-}
-
-/** The browser's value for a dismissed Getting Started card. */
-const DISMISSED = 'dismissed'
-
-/** Reads a browser flag, as false where storage can't be read (a private window, a policy). */
-function readDismissed(key: string): boolean {
-  try {
-    return window.localStorage.getItem(key) === DISMISSED
-  } catch {
-    return false
-  }
-}
-
-/**
- * Getting Started, dismissed or not (#285): in the browser's `localStorage`,
- * keyed by project, dataset and user, so it holds for every scheme there.
- * Where storage can't be written, a dismissal lasts until the page reloads.
- */
-function useGettingStarted(): GettingStartedResult {
-  const client = useClient({apiVersion: MUTATION_API_VERSION})
-  const currentUser = useCurrentUser()
-  const {projectId, dataset} = client.config()
-  const key = `taxonomyManager.autoTag.gettingStarted.${projectId}.${dataset}.${currentUser?.id ?? ''}`
-  const [dismissed, setDismissed] = useState(() => readDismissed(key))
-  useEffect(() => setDismissed(readDismissed(key)), [key])
-  const dismiss = useCallback(() => {
-    try {
-      window.localStorage.setItem(key, DISMISSED)
-    } catch {
-      // Storage refused: the dismissal holds until the page reloads.
-    }
-    setDismissed(true)
-  }, [key])
-  return {dismissed, dismiss}
 }
 
 /**
@@ -1086,7 +1050,6 @@ export const studioDataAdapter: TaxonomyDataPort = {
   useApplyConceptPlan,
   useReadEmbeddingsSettings,
   useReleaseSupport,
-  useGettingStarted,
   useReadTypeCoverage,
   useForwardSearch,
   useChunkSearch,
