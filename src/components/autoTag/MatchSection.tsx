@@ -23,6 +23,7 @@ import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 import {CollapsiblePanel} from './CollapsiblePanel'
 import {ConfirmRun} from './ConfirmRun'
 import {DetailsPopover} from './DetailsPopover'
+import {FirstRun} from './FirstRun'
 import {InfoLabel} from './InfoLabel'
 import {CostNote, OverCap, RunMessages, RunProgress} from './RunControls'
 
@@ -54,27 +55,49 @@ const ICONS: Record<TileIcon, {icon: ReactElement; color: string; label: string}
 
 /**
  * #### Match Section
- * Match (#286), from Figma's "Auto Tag — New Use, Happy Path 3" to "5":
- * three status tiles, the cost of a refresh it advises, Recalibrate, and
- * Refresh matches.
+ * Match (#286, #308), from Figma's "Match": before the scheme's first run, what
+ * that run does and its cost (`FirstRun`); after it, how its matches stand and
+ * refreshing them ({@link Matches}).
+ */
+export function MatchSection({panel}: {panel: Panel}) {
+  return (
+    <CollapsiblePanel
+      title="Match"
+      open={panel.panels.open.match}
+      onToggle={() => panel.panels.toggle('match')}
+      data-testid="match"
+    >
+      <Stack gap={panel.firstRun ? 4 : 5}>
+        <Text size={1} muted>
+          AutoTag scores concepts from this scheme to find matching tags for eligible documents and
+          fields.
+        </Text>
+        {panel.firstRun ? <FirstRun panel={panel} /> : <Matches panel={panel} />}
+      </Stack>
+    </CollapsiblePanel>
+  )
+}
+
+/**
+ * #### Matches
+ * A calibrated scheme's matches: three status tiles, the cost of a refresh it
+ * advises, Recalibrate, and Refresh matches.
  *
- * - **A refresh advised** (`refreshAdvised`): the plan's cost in a blue
- *   card titled for what's advised, and a filled Refresh matches that runs it; the card is the
- *   confirmation.
+ * - **A refresh advised** (`refreshAdvised`): the plan's cost in a blue card
+ *   titled for what's advised, and a filled Refresh matches that runs it; the
+ *   card is the confirmation.
  * - **What changed** is in the tiles' details, never up front (Andy,
  *   2026-12-23). Refreshing is the user's choice (D94).
  * - **Recalibrating advised** (#303, D95): Recalibrate starts checked, so the
  *   cost shows and Refresh matches runs it. **Included** when a refresh needs
  *   every search a recalibration does: checked, disabled, and saying why.
  * - **Nothing changed:** a text-style Refresh matches, disabled, its tooltip
- *   saying the matches are up to date. With Recalibrate checked it opens a
- *   confirmation with the full pass's cost.
- * - **While it refreshes:** the run's progress below, Refresh disabled, as in
- *   Getting Started.
- *
- * Only after the scheme's first run, which calibrated it.
+ *   saying so. With Recalibrate checked it opens a confirmation with the full
+ *   pass's cost.
+ * - **While it refreshes:** the run's progress above the controls, Refresh
+ *   disabled, as in the first run.
  */
-export function MatchSection({panel}: {panel: Panel}) {
+function Matches({panel}: {panel: Panel}) {
   const {run, status, recalibrate, setRecalibrate, changes} = panel
   const {state, busy} = run
   const [confirming, setConfirming] = useState(false)
@@ -109,6 +132,7 @@ export function MatchSection({panel}: {panel: Panel}) {
   const refresh = advised ? (
     <Button
       tone="primary"
+      icon={RefreshIcon}
       text="Refresh matches"
       fontSize={2}
       padding={3}
@@ -128,18 +152,9 @@ export function MatchSection({panel}: {panel: Panel}) {
   )
 
   return (
-    <CollapsiblePanel
-      title="Match"
-      open={panel.panels.open.match}
-      onToggle={() => panel.panels.toggle('match')}
-      data-testid="match"
-    >
+    <>
       <Stack gap={6}>
         <Stack gap={5}>
-          <Text size={1} muted>
-            AutoTag scores concepts from this scheme to find matching tags for eligible documents
-            and fields.
-          </Text>
           <Flex gap={3}>
             <Tile tile={tiles.calibration} />
             <Tile tile={tiles.concepts} />
@@ -164,44 +179,6 @@ export function MatchSection({panel}: {panel: Panel}) {
           {state.status === 'refused' ? (
             <OverCap estimate={state.plan.estimate} cap={state.cap} />
           ) : null}
-        </Stack>
-        <Stack gap={5}>
-          <Flex align="center" justify="space-between" gap={3}>
-            <Flex align="center" gap={3}>
-              <Checkbox
-                id={recalibrateId}
-                checked={recalibrate || included}
-                disabled={running || included}
-                aria-describedby={recalibrateHelpId}
-                onChange={(event) => setRecalibrate(event.currentTarget.checked)}
-              />
-              <Text size={2}>
-                <InfoLabel
-                  htmlFor={recalibrateId}
-                  helpId={recalibrateHelpId}
-                  help={included ? RECALIBRATION_INCLUDED : RECALIBRATE.text}
-                >
-                  Recalibrate scheme
-                </InfoLabel>
-              </Text>
-            </Flex>
-            {upToDate && !running ? (
-              <Tooltip
-                content={
-                  <Box padding={2}>
-                    <Text size={1}>{UP_TO_DATE}</Text>
-                  </Box>
-                }
-                placement="top"
-                portal
-              >
-                {/* A disabled button takes no pointer events: the tooltip needs a wrapper. */}
-                <span>{refresh}</span>
-              </Tooltip>
-            ) : (
-              refresh
-            )}
-          </Flex>
           {running ? (
             <RunProgress
               title="Refreshing matches"
@@ -211,6 +188,42 @@ export function MatchSection({panel}: {panel: Panel}) {
             />
           ) : null}
         </Stack>
+        <Flex align="center" justify="space-between" gap={3}>
+          <Flex align="center" gap={3}>
+            <Checkbox
+              id={recalibrateId}
+              checked={recalibrate || included}
+              disabled={running || included}
+              aria-describedby={recalibrateHelpId}
+              onChange={(event) => setRecalibrate(event.currentTarget.checked)}
+            />
+            <Text size={2}>
+              <InfoLabel
+                htmlFor={recalibrateId}
+                helpId={recalibrateHelpId}
+                help={included ? RECALIBRATION_INCLUDED : RECALIBRATE.text}
+              >
+                Recalibrate scheme
+              </InfoLabel>
+            </Text>
+          </Flex>
+          {upToDate && !running ? (
+            <Tooltip
+              content={
+                <Box padding={2}>
+                  <Text size={1}>{UP_TO_DATE}</Text>
+                </Box>
+              }
+              placement="top"
+              portal
+            >
+              {/* A disabled button takes no pointer events: the tooltip needs a wrapper. */}
+              <span>{refresh}</span>
+            </Tooltip>
+          ) : (
+            refresh
+          )}
+        </Flex>
       </Stack>
       {confirming && pending ? (
         <ConfirmRun
@@ -232,7 +245,7 @@ export function MatchSection({panel}: {panel: Panel}) {
           }}
         />
       ) : null}
-    </CollapsiblePanel>
+    </>
   )
 }
 

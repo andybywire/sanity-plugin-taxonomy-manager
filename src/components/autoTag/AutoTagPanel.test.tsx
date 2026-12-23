@@ -94,7 +94,6 @@ const config = (over: FakeDataPortConfig = {}): FakeDataPortConfig => ({
     c: {self: 9, scores: {d1: 5.5, d2: 5.5}},
   },
   records: {schemes: [calibrated]},
-  gettingStartedDismissed: true,
   ...over,
 })
 
@@ -118,27 +117,30 @@ const header = (name: string) =>
 const isOpen = (name: string) => header(name)?.getAttribute('aria-expanded') ?? null
 const toggle = (name: string) => fireEvent.click(header(name) as HTMLButtonElement)
 
+const PANELS = ['Configuration', 'Match', 'Tune', 'Tag']
+
 const NOT_PROJECTED: FakeDataPortConfig = {
   coverage: {article: 'unprojected', skosConcept: 'projected'},
 }
 
 // #308, D97: Match, Tune and Tag open and close, by the scheme's state when the pane loads.
 describe('AutoTag Panel: what’s open', () => {
-  it('opens Match, Tune and Tag on a calibrated scheme, unnumbered', async () => {
+  it('opens Configuration and Match on a scheme that has never run', async () => {
+    renderPanel(createFakeDataPort(config({records: {schemes: [emptySchemeRecord('scheme')]}})))
+    await screen.findByTestId('tune')
+    expect(PANELS.map(isOpen)).toEqual(['true', 'true', 'false', 'false'])
+  })
+
+  it('opens Match, Tune and Tag on a calibrated scheme, with Configuration closed', async () => {
     renderPanel(createFakeDataPort(config()))
     await screen.findByTestId('tune')
-    expect(['Match', 'Tune', 'Tag'].map(isOpen)).toEqual(['true', 'true', 'true'])
-    expect(['Match', 'Tune', 'Tag'].map((name) => header(name)?.textContent)).toEqual([
-      'Match',
-      'Tune',
-      'Tag',
-    ])
+    expect(PANELS.map(isOpen)).toEqual(['false', 'true', 'true', 'true'])
+    expect(PANELS.map((name) => header(name)?.textContent)).toEqual(PANELS)
   })
 
   it('closes a panel to its header, and opens it again as it was', async () => {
     renderPanel(createFakeDataPort(config()))
-    await screen.findByTestId('tune')
-    fireEvent.click(screen.getByLabelText('Permissive'))
+    fireEvent.click(await screen.findByLabelText('Permissive'))
     toggle('Tune')
     expect(screen.queryByLabelText('Permissive')).toBeNull()
     expect(isOpen('Match')).toBe('true')
@@ -146,14 +148,13 @@ describe('AutoTag Panel: what’s open', () => {
     expect(screen.getByLabelText('Permissive')).toBeChecked()
   })
 
-  // Getting Started stands in for Configuration until it's built: it comes back, dismissed or
-  // not, since every other panel is closed (Andy, 2026-12-23).
-  it('closes them all while required configuration is missing, and shows the setup', async () => {
+  it('opens Configuration alone while something required is missing, calibrated or not', async () => {
     renderPanel(createFakeDataPort(config(NOT_PROJECTED)))
-    const setup = await screen.findByTestId('getting-started')
-    expect(setup.querySelector('[data-setup="coverage"]')).toHaveAttribute('data-state', 'todo')
-    expect(within(setup).queryByRole('button', {name: /Dismiss/})).toBeNull()
-    expect(['Match', 'Tag'].map(isOpen)).toEqual(['false', 'false'])
+    const setup = await screen.findByTestId('configuration')
+    await waitFor(() =>
+      expect(setup.querySelector('[data-setup="coverage"]')).toHaveAttribute('data-state', 'todo'),
+    )
+    expect(PANELS.map(isOpen)).toEqual(['true', 'false', 'false', 'false'])
     // Another can still be opened: Match says what's in the way, its action off.
     toggle('Match')
     const match = within(screen.getByTestId('match'))
@@ -164,8 +165,7 @@ describe('AutoTag Panel: what’s open', () => {
   it('opens as configured when the embeddings settings can’t be read', async () => {
     renderPanel(createFakeDataPort(config({embeddingsSettings: null})))
     await screen.findByTestId('tag')
-    expect(['Match', 'Tag'].map(isOpen)).toEqual(['true', 'true'])
-    expect(screen.queryByTestId('getting-started')).toBeNull()
+    expect(PANELS.map(isOpen)).toEqual(['false', 'true', 'true', 'true'])
   })
 
   // D94's trap: Studio draws the view while the scheme document loads, with no schemeId yet and
@@ -197,7 +197,7 @@ describe('AutoTag Panel: what’s open', () => {
     view.rerender(studio(port))
     await waitFor(() =>
       expect(
-        screen.getByTestId('getting-started').querySelector('[data-setup="coverage"]'),
+        screen.getByTestId('configuration').querySelector('[data-setup="coverage"]'),
       ).toHaveAttribute('data-state', 'todo'),
     )
     expect(['Match', 'Tag'].map(isOpen)).toEqual(['false', 'false'])

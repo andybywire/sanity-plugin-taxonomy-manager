@@ -9,6 +9,7 @@ import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
 import {CollapsiblePanel} from './CollapsiblePanel'
 import {InfoLabel} from './InfoLabel'
+import {StateCard} from './RunControls'
 import {TagsPerDocumentChart} from './TagsPerDocumentChart'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
@@ -54,15 +55,12 @@ export const TUNE_HELP = {
  *   thresholds, with nothing to apply again (Andy, D92).
  * - **Reset to default** restores D46's defaults.
  *
- * Shown once there's an outcome to tune from: a finished run's, or what's
- * stored while a refresh waits.
+ * **The controls** show once there's an outcome to tune from: a finished run's,
+ * or what's stored while a refresh waits. Before the scheme's first run, a card
+ * says what will be here (#308, D97).
  */
 export function TuneSection({panel}: {panel: Panel}) {
-  const {tune, settings, setSettings, resetSettings} = panel
-  if (!tune) return null
-  const {overview} = tune.overview
-  const minOff = settings.matches !== 'every-field'
-
+  const {tune} = panel
   return (
     <CollapsiblePanel
       title="Tune"
@@ -70,145 +68,171 @@ export function TuneSection({panel}: {panel: Panel}) {
       onToggle={() => panel.panels.toggle('tune')}
       data-testid="tune"
     >
-      <Stack gap={6}>
-        {/* The intro and the controls sit closer, so the chart stays in view as they change (Andy). */}
-        <Stack gap={5}>
+      {/* The intro and the controls sit closer, so the chart stays in view as they change (Andy). */}
+      <Stack gap={tune ? 5 : 4}>
+        <Text size={1} muted>
+          Refine matching behavior here to tune your taxonomy to your data set.
+        </Text>
+        {panel.firstRun ? (
+          <StateCard title="Tuning controls will appear here after the first matching run">
+            <Text size={1} muted>
+              The first matching run will calibrate AutoTag’s algorithm based on your document
+              embeddings and concept examples, titles, descriptions, and scope notes. You’ll be able
+              to fine-tune that calibration here.
+            </Text>
+          </StateCard>
+        ) : tune ? (
+          <TuneControls panel={panel} tune={tune} />
+        ) : (
           <Text size={1} muted>
-            Fine-tune how AutoTag picks tags from the matches: how close a strong match must be,
-            what happens to tags already there, and how many each field gets. Changes here spend no
-            searches.
+            {panel.nothingToTag
+              ? 'There’s nothing to tune until a field has AutoTag on.'
+              : 'Tuning controls appear here once AutoTag has read this scheme’s matches.'}
           </Text>
+        )}
+      </Stack>
+    </CollapsiblePanel>
+  )
+}
 
-          <Stack gap={4}>
-            <Stack gap={3}>
-              <Label help={TUNE_HELP.precision}>Precision</Label>
-              <Text size={1} muted>
-                Precision sets the thresholds at which tags are considered strong matches.
-              </Text>
-            </Stack>
-            <Flex gap={6} paddingLeft={3} role="radiogroup" aria-label="Precision" wrap="wrap">
-              {PRECISIONS.map((precision) => (
-                <Choice
-                  key={precision}
-                  name="precision"
-                  label={PRECISION_LABELS[precision]}
-                  checked={settings.precision === precision}
-                  onChange={() => setSettings({precision})}
-                />
-              ))}
-            </Flex>
+/** The matching settings, and what they select. */
+function TuneControls({panel, tune}: {panel: Panel; tune: NonNullable<Panel['tune']>}) {
+  const {settings, setSettings, resetSettings} = panel
+  const {overview} = tune.overview
+  const minOff = settings.matches !== 'every-field'
+
+  return (
+    <Stack gap={6}>
+      <Stack gap={5}>
+        <Stack gap={4}>
+          <Stack gap={3}>
+            <Label help={TUNE_HELP.precision}>Precision</Label>
+            <Text size={1} muted>
+              Precision sets the thresholds at which tags are considered strong matches.
+            </Text>
           </Stack>
-
-          <Flex gap={5} wrap="wrap">
-            <Stack gap={4}>
-              <Label help={TUNE_HELP.existingTags}>Existing tags</Label>
-              <Stack gap={3} paddingLeft={3} role="radiogroup" aria-label="Existing tags">
-                <Choice
-                  name="existing-tags"
-                  label="Re-evaluate existing tags"
-                  checked={settings.existingTags === 'reevaluate'}
-                  onChange={() => setSettings({existingTags: 'reevaluate'})}
-                />
-                <Choice
-                  name="existing-tags"
-                  label="Keep existing tags"
-                  checked={settings.existingTags === 'keep'}
-                  onChange={() => setSettings({existingTags: 'keep'})}
-                />
-              </Stack>
-            </Stack>
-            <Stack flex={1} gap={4}>
-              <Label help={minOff ? TUNE_HELP.minOff : TUNE_HELP.min}>Min tag count</Label>
-              <Stepper
-                label="Min tag count"
-                value={settings.min}
-                lowest={0}
-                highest={settings.max}
-                disabled={minOff}
-                onChange={(min) => setSettings({min})}
+          <Flex gap={6} paddingLeft={3} role="radiogroup" aria-label="Precision" wrap="wrap">
+            {PRECISIONS.map((precision) => (
+              <Choice
+                key={precision}
+                name="precision"
+                label={PRECISION_LABELS[precision]}
+                checked={settings.precision === precision}
+                onChange={() => setSettings({precision})}
               />
-            </Stack>
-            <Stack flex={1} gap={4}>
-              <Label help={TUNE_HELP.max}>Max tag count</Label>
-              <Stepper
-                label="Max tag count"
-                value={settings.max}
-                lowest={1}
-                highest={MAX_TAG_COUNT}
-                onChange={(max) => setSettings({max, min: Math.min(settings.min, max)})}
-              />
-            </Stack>
+            ))}
           </Flex>
         </Stack>
 
-        <Stack gap={5}>
-          <Stack gap={3}>
-            <Flex align="center" justify="space-between" gap={3}>
-              <Heading as="h3" size={0}>
-                Tag overview
-              </Heading>
-              <Box style={{width: 190}}>
-                <Select
-                  aria-label="Matches to stage"
-                  fontSize={1}
-                  padding={2}
-                  value={settings.matches}
-                  onChange={(event) => setSettings({matches: event.currentTarget.value as Matches})}
-                >
-                  {MATCHES_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </Select>
-              </Box>
-            </Flex>
-            <Flex gap={3}>
-              <Counts
-                title="New Tags"
-                spread={false}
-                counts={[
-                  ['Strong', overview.newTags.strong],
-                  ['Good', overview.newTags.good],
-                  ['Next best', overview.newTags.nextBest],
-                ]}
+        <Flex gap={5} wrap="wrap">
+          <Stack gap={4}>
+            <Label help={TUNE_HELP.existingTags}>Existing tags</Label>
+            <Stack gap={3} paddingLeft={3} role="radiogroup" aria-label="Existing tags">
+              <Choice
+                name="existing-tags"
+                label="Re-evaluate existing tags"
+                checked={settings.existingTags === 'reevaluate'}
+                onChange={() => setSettings({existingTags: 'reevaluate'})}
               />
-              <Counts
-                title="Existing Tags"
-                counts={[
-                  ['Kept', overview.existingTags.kept],
-                  ['Removed', overview.existingTags.removed],
-                ]}
+              <Choice
+                name="existing-tags"
+                label="Keep existing tags"
+                checked={settings.existingTags === 'keep'}
+                onChange={() => setSettings({existingTags: 'keep'})}
               />
-              <Counts
-                title="Documents"
-                counts={[
-                  ['Changed', overview.documents.changed],
-                  ['No tags', overview.documents.noTags],
-                ]}
-              />
-            </Flex>
+            </Stack>
           </Stack>
-          <Stack gap={3}>
-            <Heading as="h3" size={0}>
-              Tags per document
-            </Heading>
-            <TagsPerDocumentChart tagsPerDocument={overview.tagsPerDocument} max={settings.max} />
+          <Stack flex={1} gap={4}>
+            <Label help={minOff ? TUNE_HELP.minOff : TUNE_HELP.min}>Min tag count</Label>
+            <Stepper
+              label="Min tag count"
+              value={settings.min}
+              lowest={0}
+              highest={settings.max}
+              disabled={minOff}
+              onChange={(min) => setSettings({min})}
+            />
           </Stack>
-        </Stack>
-
-        <Flex justify="flex-end">
-          <Button
-            mode="bleed"
-            tone="primary"
-            text="Reset to default"
-            fontSize={2}
-            padding={3}
-            onClick={resetSettings}
-          />
+          <Stack flex={1} gap={4}>
+            <Label help={TUNE_HELP.max}>Max tag count</Label>
+            <Stepper
+              label="Max tag count"
+              value={settings.max}
+              lowest={1}
+              highest={MAX_TAG_COUNT}
+              onChange={(max) => setSettings({max, min: Math.min(settings.min, max)})}
+            />
+          </Stack>
         </Flex>
       </Stack>
-    </CollapsiblePanel>
+
+      <Stack gap={5}>
+        <Stack gap={3}>
+          <Flex align="center" justify="space-between" gap={3}>
+            <Heading as="h3" size={0}>
+              Tag overview
+            </Heading>
+            <Box style={{width: 190}}>
+              <Select
+                aria-label="Matches to stage"
+                fontSize={1}
+                padding={2}
+                value={settings.matches}
+                onChange={(event) => setSettings({matches: event.currentTarget.value as Matches})}
+              >
+                {MATCHES_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </Select>
+            </Box>
+          </Flex>
+          <Flex gap={3}>
+            <Counts
+              title="New Tags"
+              spread={false}
+              counts={[
+                ['Strong', overview.newTags.strong],
+                ['Good', overview.newTags.good],
+                ['Next best', overview.newTags.nextBest],
+              ]}
+            />
+            <Counts
+              title="Existing Tags"
+              counts={[
+                ['Kept', overview.existingTags.kept],
+                ['Removed', overview.existingTags.removed],
+              ]}
+            />
+            <Counts
+              title="Documents"
+              counts={[
+                ['Changed', overview.documents.changed],
+                ['No tags', overview.documents.noTags],
+              ]}
+            />
+          </Flex>
+        </Stack>
+        <Stack gap={3}>
+          <Heading as="h3" size={0}>
+            Tags per document
+          </Heading>
+          <TagsPerDocumentChart tagsPerDocument={overview.tagsPerDocument} max={settings.max} />
+        </Stack>
+      </Stack>
+
+      <Flex justify="flex-end">
+        <Button
+          mode="bleed"
+          tone="primary"
+          text="Reset to default"
+          fontSize={2}
+          padding={3}
+          onClick={resetSettings}
+        />
+      </Flex>
+    </Stack>
   )
 }
 

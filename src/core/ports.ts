@@ -75,12 +75,6 @@ export interface TaxonomyDataPort {
    */
   useReleaseSupport(): ReleaseSupportResult
   /**
-   * Whether this user has dismissed the AutoTag panel's Getting Started card
-   * (#285), remembered in the browser per user, project and dataset, for
-   * every scheme. Nothing is written to the dataset.
-   */
-  useGettingStarted(): GettingStartedResult
-  /**
    * Which of the given document types the embeddings projection names, and
    * the fields it outputs for each, read at each call with one ordinary query
    * and no semantic search (`core/autoTag/coverage`). Never throws: a query
@@ -286,9 +280,6 @@ export type ConceptSearchResult = {
 
 /** What {@link TaxonomyDataPort.useReleaseSupport} answers. */
 export type ReleaseSupportResult = ReleaseSupport & {loading: boolean}
-
-/** What {@link TaxonomyDataPort.useGettingStarted} answers. */
-export type GettingStartedResult = {dismissed: boolean; dismiss: () => void}
 
 /** Which types to test, against which projection. */
 export type TypeCoverageParams = {

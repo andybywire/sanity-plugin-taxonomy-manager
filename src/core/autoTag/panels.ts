@@ -8,7 +8,7 @@
  * Pure.
  */
 
-import type {SetupItem} from './gettingStarted'
+import type {SetupItem} from './configuration'
 
 export type PanelKey = 'configuration' | 'match' | 'tune' | 'tag'
 

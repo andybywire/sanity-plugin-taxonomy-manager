@@ -4,7 +4,6 @@ import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
 import {Box, Checkbox, Flex, Heading, Stack, Text} from '@sanity/ui'
 import {useCallback, useEffect, useId, useState, type ReactElement} from 'react'
 
-import {isTaggable} from '../../core/autoTag/fields'
 import type {FieldSummary} from '../../core/autoTag/overview'
 import {PARTS} from '../../core/autoTag/overview'
 import {changesOfType, type TypeGroup} from '../../core/autoTag/panelSelection'
@@ -27,6 +26,7 @@ import {CollapsiblePanel} from './CollapsiblePanel'
 import {BAR_PARTS, FieldBar, useKeptGray} from './FieldBar'
 import {DetailsIcon} from './DetailsPopover'
 import {InfoLabel} from './InfoLabel'
+import {StateCard} from './RunControls'
 import {StageControls} from './StageControls'
 import {PreviewToggle, StagingPreview, useEscapeToClose} from './StagingPreview'
 
@@ -74,12 +74,14 @@ const LEVELS: Record<RowLevel, {icon: ReactElement; color: string | undefined; w
  *   Preview under it (#297, D82): one at a time, closed when its field is
  *   unchecked, or by Escape from the panel's own pane (D84).
  *
+ * - **Before the scheme's first run,** a card says what will be here (#308,
+ *   D97).
+ *
  * - **Filter and sort, and the button that stages its batch,** beneath the
  *   rows (#298, D85): what they choose decides only what's staged.
  */
 export function TagSection({panel}: {panel: Panel}) {
-  const {status, groups, tune, isSelected} = panel
-  const nothingToTag = Boolean(status) && !status?.fields.some(isTaggable)
+  const {status, groups, tune, isSelected, nothingToTag} = panel
   const summaries = tune?.overview.fields ?? []
   const shown = summaries.filter((summary) =>
     status?.fields.some(
@@ -113,18 +115,26 @@ export function TagSection({panel}: {panel: Panel}) {
       onToggle={() => panel.panels.toggle('tag')}
       data-testid="tag"
     >
-      <Stack gap={5}>
+      <Stack gap={panel.firstRun ? 4 : 5}>
         <Text size={1} muted>
-          Staging tag matches will add them to the documents selected above in a staging release.
-          You will be able to review each staged document before any change is made to your content.
+          Select document types to tag and stage as drafts.
         </Text>
-        {nothingToTag ? (
+        {panel.firstRun ? (
+          <StateCard title="Tagging controls will appear here after the first matching run">
+            <Text size={1} muted>
+              The first matching run will calibrate AutoTag’s algorithm based on your document
+              embeddings and recommend tags for selected documents. You’ll be able to select
+              document types, create tagged drafts, and publish tagged documents here.
+            </Text>
+          </StateCard>
+        ) : null}
+        {nothingToTag && !panel.firstRun ? (
           <AutoTagMessage kind="caution">
             No field bound to this scheme has AutoTag on, so there’s nothing to tag. Add autoTag to
             a field’s filter.
           </AutoTagMessage>
         ) : null}
-        {status ? (
+        {status && !panel.firstRun ? (
           <Stack gap={4}>
             <Heading as="h3" size={0}>
               Document types
@@ -144,7 +154,9 @@ export function TagSection({panel}: {panel: Panel}) {
             </Stack>
           </Stack>
         ) : null}
-        {status && tune && !nothingToTag ? <StageControls panel={panel} /> : null}
+        {status && tune && !nothingToTag && !panel.firstRun ? (
+          <StageControls panel={panel} />
+        ) : null}
       </Stack>
     </CollapsiblePanel>
   )

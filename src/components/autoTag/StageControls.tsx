@@ -1,3 +1,4 @@
+import {DocumentsIcon} from '@sanity/icons/Documents'
 import {Box, Button, Checkbox, Flex, Heading, Select, Stack, Text} from '@sanity/ui'
 import {useId} from 'react'
 
@@ -194,6 +195,7 @@ export function StageControls({panel}: {panel: Panel}) {
               </Text>
             ) : null}
             <Button
+              icon={DocumentsIcon}
               fontSize={2}
               padding={3}
               text={stageLabel(count, target)}

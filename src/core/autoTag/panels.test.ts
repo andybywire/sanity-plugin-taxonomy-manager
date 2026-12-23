@@ -1,10 +1,10 @@
 import {describe, expect, it} from 'vitest'
 
-import type {SetupItem, SetupState} from './gettingStarted'
+import type {SetupItem, SetupState} from './configuration'
 import {afterFirstRun, configurationMissing, panelsOnLoad} from './panels'
 
 const items = (...states: SetupState[]): SetupItem[] =>
-  states.map((state) => ({key: 'embeddings', label: state, state, note: null}))
+  states.map((state) => ({key: 'embeddings', label: [{text: state}], state}))
 
 // #308, D97: which panels are open when the scheme's pane loads.
 describe('panelsOnLoad', () => {

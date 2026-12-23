@@ -1,4 +1,4 @@
-import {useMemo, useState, useSyncExternalStore} from 'react'
+import {useMemo, useSyncExternalStore} from 'react'
 
 import {NO_DRAFTS, type ConceptDrafts} from '../core/autoTag/published'
 import type {SeedDocument} from '../core/autoTag/stage'
@@ -22,7 +22,6 @@ import type {
   ConceptVersionsParams,
   CountDocumentsParams,
   ReleaseSupportResult,
-  GettingStartedResult,
   ForwardSearchParams,
   ReadRecordsParams,
   ReadRunDocumentsParams,
@@ -75,8 +74,6 @@ export interface FakeDataPortConfig {
    * tests assume; `null` stands for "not loaded yet".
    */
   releaseSupport?: ReleaseSupport | null
-  /** Whether Getting Started starts dismissed (#285). Dismissing it holds for the fake's life. */
-  gettingStartedDismissed?: boolean
   /**
    * Each document's draft revision, by published id (#272). Staging to drafts
    * sets its documents'; a discard or publish takes one away.
@@ -412,7 +409,6 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     fake.appliedPlans.push(plan)
     return Promise.resolve()
   }
-  const gettingStarted = {dismissed: config.gettingStartedDismissed ?? false}
   const fake: FakeDataPort = {
     appliedPlans: [],
     lastWatchParams: null,
@@ -464,16 +460,6 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     useApplyConceptPlan: () => apply,
     useReadEmbeddingsSettings: () => readSettings,
     useReleaseSupport: () => releaseSupportResult,
-    useGettingStarted: (): GettingStartedResult => {
-      const [dismissed, setDismissed] = useState(gettingStarted.dismissed)
-      return {
-        dismissed,
-        dismiss: () => {
-          gettingStarted.dismissed = true
-          setDismissed(true)
-        },
-      }
-    },
     useReadTypeCoverage: () => readCoverage,
     useForwardSearch: () => forward,
     useChunkSearch: () => chunk,

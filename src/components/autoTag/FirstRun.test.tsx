@@ -133,38 +133,52 @@ function renderPanel(port: TaxonomyDataPort, autoTag: AutoTagConfig = AUTO_TAG) 
   )
 }
 
-const setup = (key: string) =>
-  screen.getByTestId('getting-started').querySelector(`[data-setup="${key}"]`)
+const match = () => within(screen.getByTestId('match'))
 const findMatches = () => screen.getByRole('button', {name: 'Find matches'})
 
-describe('Getting Started (#285)', () => {
-  it('is the whole panel before the first run: the setup, the cost, and Find matches', async () => {
+// #308, D97: the first run lives in Match, which it was in Getting Started for (#285).
+describe('The first run', () => {
+  it('is Match before a scheme’s calibration: what it does, its cost, and Find matches', async () => {
     renderPanel(createFakeDataPort(config()))
     expect(
       await screen.findByText(
         'Finding matching tags will use 3 Semantic Search Embedding Queries.',
       ),
     ).toBeInTheDocument()
-    for (const key of ['embeddings', 'fields', 'projection', 'definitions', 'examples']) {
-      expect(setup(key)).toHaveAttribute('data-state', 'done')
-    }
+    expect(match().getByRole('heading', {name: 'First Run'})).toBeInTheDocument()
+    expect(within(match().getByTestId('cost-note')).getByText('First matching run')).toBeVisible()
     expect(findMatches()).toBeEnabled()
     expect(screen.getByRole('link', {name: 'Included plan queries'})).toHaveAttribute(
       'href',
       'https://www.sanity.io/pricing',
     )
-    expect(screen.queryByTestId('tag')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', {name: /Dismiss/})).not.toBeInTheDocument()
+    // No tiles, and nothing to recalibrate, until it's calibrated.
+    expect(screen.queryByTestId('tile-calibration')).toBeNull()
+    expect(screen.queryByLabelText('Recalibrate scheme')).toBeNull()
   })
 
-  it('leaves a setup line to do, says what stops the run, and keeps Find matches off', async () => {
+  it('says in Tune and Tag what will be there, once they’re opened', async () => {
+    renderPanel(createFakeDataPort(config()))
+    await waitFor(() => expect(findMatches()).toBeEnabled())
+    const tune = within(screen.getByTestId('tune'))
+    const tag = within(screen.getByTestId('tag'))
+    fireEvent.click(tune.getByRole('button', {name: 'Tune'}))
+    fireEvent.click(tag.getByRole('button', {name: 'Tag'}))
+    expect(tune.getByText(/^Tuning controls will appear here/)).toBeInTheDocument()
+    expect(tag.getByText(/^Tagging controls will appear here/)).toBeInTheDocument()
+    expect(tune.queryByRole('radiogroup')).toBeNull()
+    expect(tag.queryByRole('checkbox')).toBeNull()
+  })
+
+  it('says what stops the run, and keeps Find matches off', async () => {
     renderPanel(
       createFakeDataPort(
         config({embeddingsSettings: {enabled: false, projection: null, status: 'ready'}}),
       ),
     )
+    // Required configuration is missing, so Match starts closed.
+    fireEvent.click(within(await screen.findByTestId('match')).getByRole('button', {name: 'Match'}))
     expect(await screen.findByText('Embeddings are off for this dataset')).toBeInTheDocument()
-    expect(setup('embeddings')).toHaveAttribute('data-state', 'todo')
     expect(findMatches()).toBeDisabled()
   })
 
@@ -174,7 +188,7 @@ describe('Getting Started (#285)', () => {
     expect(findMatches()).toBeDisabled()
   })
 
-  it('shows the run’s progress, then the rows and Dismiss once the first run has finished', async () => {
+  it('shows the run’s progress, then opens Tune and Tag once it has finished', async () => {
     const {port, waiting, release} = storing()
     renderPanel(port)
     await waitFor(() => expect(findMatches()).toBeEnabled())
@@ -185,38 +199,15 @@ describe('Getting Started (#285)', () => {
     expect(screen.getByText('0 of 3 searches')).toBeInTheDocument()
     expect(findMatches()).toBeDisabled()
     await release(3)
-    // Calibrated, the panel moves past the first run.
-    expect(await screen.findByTestId('tag')).toBeInTheDocument()
-    // Tune and Tag open by themselves (#308, D97).
+    // Calibrated, Match shows its tiles, and Tune and Tag open by themselves (D97).
+    expect(await screen.findByTestId('tile-calibration')).toBeInTheDocument()
+    expect(screen.queryByRole('button', {name: 'Find matches'})).not.toBeInTheDocument()
     for (const id of ['tag', 'tune']) {
-      const panel = await screen.findByTestId(id)
-      expect(panel.querySelector('h2 > button')).toHaveAttribute('aria-expanded', 'true')
+      expect(screen.getByTestId(id).querySelector('h2 > button')).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      )
     }
-    const card = screen.getByTestId('getting-started')
-    expect(within(card).queryByRole('button', {name: 'Find matches'})).not.toBeInTheDocument()
-    fireEvent.click(within(card).getByRole('button', {name: 'Dismiss “Getting Started”'}))
-    expect(screen.queryByTestId('getting-started')).not.toBeInTheDocument()
-  })
-
-  it('stays dismissed for a user who dismissed it', async () => {
-    const calibrated = {
-      ...emptySchemeRecord('scheme'),
-      calibration: {
-        floor: 5,
-        mins: [0.45, 0.54],
-        shares: [0.2, 0.08],
-        pairs: 6,
-        documents: 2,
-        concepts: 3,
-        thin: true,
-        at: 't0',
-      },
-    }
-    renderPanel(
-      createFakeDataPort(config({records: {schemes: [calibrated]}, gettingStartedDismissed: true})),
-    )
-    expect(await screen.findByTestId('tag')).toBeInTheDocument()
-    expect(screen.queryByTestId('getting-started')).not.toBeInTheDocument()
   })
 
   // #287: a first run with nothing to calibrate from says why, and stays in view.
@@ -274,8 +265,8 @@ describe('Getting Started (#285)', () => {
         }),
       ),
     )
+    fireEvent.click(within(await screen.findByTestId('match')).getByRole('button', {name: 'Match'}))
     expect(await screen.findByText('Article isn’t embedded')).toBeInTheDocument()
-    expect(setup('coverage')).toHaveAttribute('data-state', 'todo')
     expect(findMatches()).toBeDisabled()
   })
 

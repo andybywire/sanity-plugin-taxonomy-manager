@@ -1,121 +1,36 @@
 /**
- * #### Getting Started
- * What the panel's Getting Started card says (#285, Figma "Getting Started"):
- * AutoTag's setup as a checklist read from the scheme's status, what stops a
- * run, what a run will cost and how long it may take, and how far a run has
- * got. The wording of every message here is drafted in
- * `notices-and-alerts.md`, which is where it's tuned.
+ * #### Run Text
+ * What the panel says of a run (#285): what stops one, what it will cost and
+ * how long it may take, and how far it has got. The wording of every message
+ * here is drafted in `notices-and-alerts.md`, which is where it's tuned.
  *
  * Pure.
  */
 
 import type {ReadinessProblem, ReadinessReport} from './readiness'
 import type {RunPlan} from './run'
-import type {ConceptCounts} from './status'
 
-/** Done, still to do, or unknown because the embeddings settings couldn't be read (D2). */
-export type SetupState = 'done' | 'todo' | 'unknown'
-
-export type SetupKey =
-  'embeddings' | 'fields' | 'coverage' | 'projection' | 'definitions' | 'examples'
-
-/** One line of the checklist, with what to do when it isn't done. */
-export type SetupItem = {key: SetupKey; label: string; state: SetupState; note: string | null}
-
-const SETTINGS_UNKNOWN =
-  'Couldn’t read the embeddings settings. Your role may not be allowed to read them. AutoTag can still run, but can’t say whether embeddings are ready.'
 const EMBEDDINGS_OFF =
   'AutoTag matches with the dataset’s embeddings. Turn embeddings on for this dataset in the project’s settings, then come back.'
-const NO_FIELDS =
+export const NO_FIELDS =
   'No field bound to this scheme has AutoTag on, so there’s nothing to tag. Add autoTag to a field’s filter.'
 /** "Article", "Article and Post", "Article, Post and Page". */
-const listed = (names: readonly string[]) =>
+export const listed = (names: readonly string[]) =>
   names.length <= 1
     ? (names[0] ?? '')
     : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
 
 /** A tagged type left out of the projection (#290): its documents aren't embedded. */
-const typesNotProjected = (names: readonly string[]) =>
+export const typesNotProjected = (names: readonly string[]) =>
   `The dataset’s embeddings projection leaves out ${listed(names)}, so ${names.length === 1 ? 'its' : 'their'} documents aren’t embedded and AutoTag can’t match them. Add ${names.length === 1 ? 'it' : 'them'} to the projection, with the fields that carry ${names.length === 1 ? 'its' : 'their'} text.`
 
 /** The concepts left out of the projection (#290): they can't anchor a match. */
-const CONCEPTS_NOT_PROJECTED =
+export const CONCEPTS_NOT_PROJECTED =
   'The dataset’s embeddings projection leaves out concepts, so they aren’t embedded and AutoTag can’t measure a match against them. Add skosConcept to the projection, with its prefLabel, definition, scopeNote and example.'
-
-const NO_PROJECTION =
-  'Every document is embedded whole, tag fields and all, so matches are weaker. Add a projection that names each tagged type’s content fields and the concepts’ text fields.'
 
 /** "3 of 36 concepts have no definition.": the noun follows the total, the verb the count. */
 export const lacking = (n: number, of: number, what: string) =>
   `${n} of ${of} ${of === 1 ? 'concept' : 'concepts'} ${n === 1 ? 'has' : 'have'} no ${what}.`
-
-/**
- * #### Setup Checklist
- * Figma's required and recommended setup, each ticked from the scheme's
- * status. Embeddings that are updating or in error count as on: the message
- * for each says what to do. Definitions and examples are ticked only when
- * every concept that can tag has one; otherwise the note counts the rest.
- */
-export function setupChecklist(status: {readiness: ReadinessReport; concepts: ConceptCounts}): {
-  required: SetupItem[]
-  recommended: SetupItem[]
-} {
-  const {problems, warnings, notProjected} = status.readiness
-  const coverage = [
-    ...(problems.includes('types-not-projected') ? [typesNotProjected(notProjected)] : []),
-    ...(problems.includes('concepts-not-projected') ? [CONCEPTS_NOT_PROJECTED] : []),
-  ]
-  const {canTag, noDefinition, noExample} = status.concepts
-  const unknown = warnings.includes('settings-unknown')
-  const item = (key: SetupKey, label: string, todo: string | null): SetupItem =>
-    todo === null
-      ? {key, label, state: 'done', note: null}
-      : {key, label, state: 'todo', note: todo}
-  const settingsDependent = (key: SetupKey, label: string, todo: string | null): SetupItem =>
-    unknown ? {key, label, state: 'unknown', note: SETTINGS_UNKNOWN} : item(key, label, todo)
-
-  return {
-    required: [
-      settingsDependent(
-        'embeddings',
-        'Enable dataset document embeddings',
-        problems.includes('embeddings-off') ? EMBEDDINGS_OFF : null,
-      ),
-      item(
-        'fields',
-        'Configure at least one reference field to use `autoTag`',
-        problems.includes('no-fields') ? NO_FIELDS : null,
-      ),
-      // #290: a type or the concepts left out of a projection aren't embedded.
-      settingsDependent(
-        'coverage',
-        'Include the tagged types and concepts in the embeddings projection',
-        coverage.length > 0 ? coverage.join(' ') : null,
-      ),
-    ],
-    recommended: [
-      settingsDependent(
-        'projection',
-        'Add embeddings projections',
-        warnings.includes('no-projection') ? NO_PROJECTION : null,
-      ),
-      item(
-        'definitions',
-        'Add concept definitions',
-        noDefinition > 0
-          ? `${lacking(noDefinition, canTag, 'definition')} A short definition, the kind of thing it is and what sets it apart, improves its matches more than any setting.`
-          : null,
-      ),
-      item(
-        'examples',
-        'Add concept examples',
-        noExample > 0
-          ? `${lacking(noExample, canTag, 'example')} A short, typical example improves its matches.`
-          : null,
-      ),
-    ],
-  }
-}
 
 /** An inline message: its look, its title if it has one, and its text. */
 export type PanelMessage = {kind: 'caution' | 'info'; title?: string; text: string}

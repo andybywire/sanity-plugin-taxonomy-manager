@@ -11,7 +11,7 @@
 import {recalibrationAdvice, type RecalibrationAdvice} from './calibration'
 import {UNEVALUATED_TITLE, unevaluatedText} from './published'
 import {isTaggable} from './fields'
-import {lacking} from './gettingStarted'
+import {lacking} from './runText'
 import type {RunChanges, RunOutcome, RunPlan} from './run'
 import {forwardGroupCount} from './search'
 import type {AutoTagStatus, FieldStatus} from './status'

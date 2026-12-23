@@ -1,0 +1,61 @@
+import {describe, expect, it} from 'vitest'
+
+import {costText, longRunText, minutesFor, problemMessage, progressText} from './runText'
+describe('problemMessage', () => {
+  it('words each problem that stops a run as notices-and-alerts.md drafts it', () => {
+    expect(problemMessage('embeddings-off')).toEqual({
+      kind: 'caution',
+      title: 'Embeddings are off for this dataset',
+      text: 'AutoTag matches with the dataset’s embeddings. Turn embeddings on for this dataset in the project’s settings, then come back.',
+    })
+    expect(problemMessage('embeddings-updating').title).toBe('Embeddings are updating')
+    expect(
+      problemMessage('types-not-projected', {notProjected: ['Article', 'Post']}),
+    ).toMatchObject({
+      title: 'Article and Post aren’t embedded',
+      text: expect.stringMatching(
+        /^The dataset’s embeddings projection leaves out Article and Post, so their documents/,
+      ),
+    })
+    expect(problemMessage('concepts-not-projected').title).toBe('Concepts aren’t embedded')
+    expect(problemMessage('embeddings-error').title).toBe('The embeddings index has an error')
+    // The field rows' safeguard has no title (notices-and-alerts.md).
+    expect(problemMessage('no-fields')).not.toHaveProperty('title')
+  })
+})
+
+describe('the cost and how long it takes', () => {
+  it('says what finding matches will use, or up to what when the estimate is a ceiling', () => {
+    expect(costText({estimate: 36, documentPath: null})).toBe(
+      'Finding matching tags will use 36 Semantic Search Embedding Queries.',
+    )
+    expect(costText({estimate: 17, documentPath: 'shortlist'})).toBe(
+      'Finding matching tags will use up to 17 Semantic Search Embedding Queries.',
+    )
+    expect(costText({estimate: 1, documentPath: 'forward'})).toBe(
+      'Finding matching tags will use 1 Semantic Search Embedding Query.',
+    )
+  })
+
+  it('counts minutes at 0.3 seconds a search, rounded up (D64)', () => {
+    expect(minutesFor(200)).toBe(1)
+    expect(minutesFor(201)).toBe(2)
+    expect(minutesFor(936)).toBe(5)
+  })
+
+  it('says a run past about a minute takes minutes, and to keep the tab open', () => {
+    expect(longRunText(200)).toBeNull()
+    expect(longRunText(936)).toBe(
+      'This may take about 5 minutes. You can keep working anywhere in Studio while it runs. Keep this browser tab open until it finishes: closing or reloading it stops the run, and keeps what it finished up to the last minute or so.',
+    )
+  })
+
+  it("counts a run's progress, with the minutes left once more than one is", () => {
+    expect(progressText({spent: 22, estimate: 36}, true)).toEqual({
+      count: '22 of 36 searches',
+      note: 'You can leave this pane and keep working in Studio. Keep this browser tab open until it finishes: closing it keeps what the run finished up to the last minute or so.',
+    })
+    expect(progressText({spent: 100, estimate: 936}, true).note).toMatch(/^About 5 minutes left\. /)
+    expect(progressText({spent: 2, estimate: 17}, false).count).toBe('2 of up to 17 searches')
+  })
+})

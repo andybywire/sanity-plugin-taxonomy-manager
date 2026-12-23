@@ -6,8 +6,7 @@ import {DescriptionBlock} from '../DescriptionBlock'
 import {LoadingBlock} from '../LoadingBlock'
 
 import {AutoTagMessage} from './AutoTagMessage'
-import {FirstRun} from './FirstRun'
-import {GettingStarted} from './GettingStarted'
+import {ConfigurationSection} from './ConfigurationSection'
 import {MatchSection} from './MatchSection'
 import {TagSection} from './TagSection'
 import {TuneSection} from './TuneSection'
@@ -18,13 +17,10 @@ import {TuneSection} from './TuneSection'
  * Use, Happy Path 1–5" (D46) and "AutoTag — Scheme" (D97): the Description
  * Block, then its panels, 20px apart (Andy's review, 2026-12-23).
  *
- * - **Before the scheme's first run,** Getting Started is the whole panel, and
- *   holds the run's cost, Find matches and its progress (#285).
- * - **After it,** Getting Started stays above the rest until dismissed, then
- *   Match (#286), Tune (#288) and Tag (#295). Each opens and closes, open on
- *   load by the scheme's state (#308, D97, `useOpenPanels`).
- * - **Required configuration missing** closes all three, so Getting Started
- *   shows though it was dismissed, until Configuration replaces it (#308).
+ * - **Configuration** (#308), AutoTag's setup; **Match** (#286), its first run
+ *   and refreshing its matches; **Tune** (#288); and **Tag** (#295).
+ * - **Each opens and closes,** open on load by the scheme's state (D97,
+ *   `useOpenPanels`): Configuration alone while something required is missing.
  *
  * @param scheme - the scheme document's published id
  * @param schemeId - the scheme's `schemeId` field, which the fields' filters name
@@ -61,24 +57,10 @@ export function AutoTagPanel({
         <LoadingBlock label="Reading this scheme’s fields…" />
       ) : (
         <Stack gap={4}>
-          {panel.checklist && panel.firstRun ? (
-            <GettingStarted checklist={panel.checklist}>
-              <FirstRun panel={panel} />
-            </GettingStarted>
-          ) : (
-            <>
-              {panel.checklist &&
-              (panel.configurationMissing || !panel.gettingStarted.dismissed) ? (
-                <GettingStarted
-                  checklist={panel.checklist}
-                  onDismiss={panel.configurationMissing ? undefined : panel.gettingStarted.dismiss}
-                />
-              ) : null}
-              <MatchSection panel={panel} />
-              <TuneSection panel={panel} />
-              <TagSection panel={panel} />
-            </>
-          )}
+          <ConfigurationSection panel={panel} schemeId={schemeId} schemeTitle={schemeTitle} />
+          <MatchSection panel={panel} />
+          <TuneSection panel={panel} />
+          <TagSection panel={panel} />
         </Stack>
       )}
     </Stack>

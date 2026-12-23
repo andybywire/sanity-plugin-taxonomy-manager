@@ -8,7 +8,7 @@ import {
   type StagingPlan,
 } from '../core/autoTag/batch'
 import {canStage, isTaggable, type SchemeField} from '../core/autoTag/fields'
-import {setupChecklist} from '../core/autoTag/gettingStarted'
+import {setupChecklist} from '../core/autoTag/configuration'
 import {configurationMissing} from '../core/autoTag/panels'
 import {overviewOf} from '../core/autoTag/overview'
 import {calibrationAdvised} from '../core/autoTag/match'
@@ -36,7 +36,6 @@ import {
 import type {RunChanges} from '../core/autoTag/run'
 import {runSpecs} from '../core/autoTag/status'
 import type {TaxonomyPerspective} from '../core/ports'
-import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
 
 import {useAutoTagStatus} from './useAutoTagStatus'
 import {useOpenPanels} from './useOpenPanels'
@@ -97,9 +96,8 @@ function tunableOf(state: SchemeRunState): Tunable | null {
  *   reads nothing.
  * - **A run that stopped after searching is planned again** (#285): it may
  *   have saved what it finished (#284), and the next plan picks up the rest.
- * - **Getting Started** (#285): the setup checklist from the status, whether
- *   this is the scheme's first run (no calibration held), and whether the user
- *   has dismissed it.
+ * - **Configuration** (#308): the setup checklist from the status, whether this
+ *   is the scheme's first run (no calibration held), and which panels are open.
  * - **Tuning** (#288): the settings, opening on those last staged under or
  *   D46's defaults, and what they select: one selection and its overview, at
  *   the thresholds the matches give the level (D92). From a
@@ -131,7 +129,6 @@ export function useAutoTagPanel({
 }) {
   const status = useAutoTagStatus({scheme, schemeId, perspective})
   const run = useSchemeRun({scheme, perspective})
-  const gettingStarted = useTaxonomyDataPort().useGettingStarted()
   const fields = status.status?.fields ?? null
 
   const [selection, setSelection] = useState<PanelSelection | null>(null)
@@ -378,12 +375,10 @@ export function useAutoTagPanel({
     checklist,
     /** No calibration is held: the scheme's first run is still to come (#285). */
     firstRun: current !== null && current.calibration === null,
-    /** Required configuration is missing (#308, D97). */
-    configurationMissing: missing,
+    /** No field bound to the scheme can be tagged. */
+    nothingToTag: fields !== null && !fields.some(isTaggable),
     /** Which panels are open, and how to open or close one (#308, D97). */
     panels,
-    /** Whether the user dismissed Getting Started, and how to (#285). */
-    gettingStarted,
     /** The last run that failed after searching, until the next starts (#287). */
     lastFailure,
     /** The matching settings (#288), within the panel's bounds. */

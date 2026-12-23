@@ -1,14 +1,9 @@
 import {InfoOutlineIcon} from '@sanity/icons/InfoOutline'
 import {LaunchIcon} from '@sanity/icons/Launch'
-import {Box, Button, Card, Flex, Stack, Text, useRootTheme} from '@sanity/ui'
-import type {CSSProperties} from 'react'
+import {Box, Button, Card, Flex, Stack, Text} from '@sanity/ui'
+import type {ReactNode} from 'react'
 
-import {
-  costText,
-  longRunText,
-  problemMessage,
-  progressText,
-} from '../../core/autoTag/gettingStarted'
+import {costText, longRunText, problemMessage, progressText} from '../../core/autoTag/runText'
 import type {ReadinessProblem} from '../../core/autoTag/readiness'
 import type {RunPlan} from '../../core/autoTag/run'
 import type {SchemeRunState} from '../../hooks/useSchemeRun'
@@ -19,20 +14,41 @@ import {AutoTagMessage} from './AutoTagMessage'
 export const PLAN_QUERIES_URL = 'https://www.sanity.io/pricing'
 
 /**
- * #### Use Primary Outline
- * The primary tone's background and border, from the theme, for a card that
- * keeps the default tone's text, links and badges: Figma's Getting Started
- * card draws gray text and a gray progress track on the primary tone's pale
- * blue, where a `tone="primary"` card turns muted text purple and the track
- * blue. In whichever color scheme the Studio is in.
+ * #### State Card
+ * Figma's blue "Card" (#308, D97): the primary tone, a title beside an info
+ * icon, and what it says below, set in 4px. With no title, as in a
+ * confirmation whose own title says it, only the body.
  */
-export function usePrimaryOutline(): {background: CSSProperties; border: CSSProperties} {
-  const {theme, scheme} = useRootTheme()
-  const primary = theme.v2?.color[scheme].primary
-  return {
-    background: primary ? {backgroundColor: primary.bg, borderColor: primary.border} : {},
-    border: primary ? {borderColor: primary.border} : {},
-  }
+export function StateCard({
+  title,
+  children,
+  busy,
+  'data-testid': testId,
+}: {
+  title?: string
+  children: ReactNode
+  busy?: boolean
+  'data-testid'?: string
+}) {
+  return (
+    <Card border radius={2} padding={3} tone="primary" data-testid={testId} aria-busy={busy}>
+      <Stack gap={3}>
+        {title ? (
+          <Flex align="center" gap={2} paddingLeft={1}>
+            <Text size={0}>
+              <InfoOutlineIcon />
+            </Text>
+            <Text size={1} weight="medium">
+              {title}
+            </Text>
+          </Flex>
+        ) : null}
+        <Stack gap={3} paddingX={title ? 1 : 0}>
+          {children}
+        </Stack>
+      </Stack>
+    </Card>
+  )
 }
 
 /**
@@ -55,53 +71,34 @@ export function CostNote({
 }) {
   const long = plan ? longRunText(plan.estimate) : null
   return (
-    <Card
-      border
-      radius={2}
-      padding={3}
-      tone="primary"
-      data-testid="cost-note"
-      aria-busy={updating || plan === null}
-    >
+    <StateCard title={title} busy={updating || plan === null} data-testid="cost-note">
       <Stack gap={3} style={{opacity: updating ? 0.5 : 1, transition: 'opacity 150ms'}}>
-        {title ? (
-          <Flex align="center" gap={2} paddingLeft={1}>
-            <Text size={0}>
-              <InfoOutlineIcon />
-            </Text>
-            <Text size={1} weight="medium">
-              {title}
-            </Text>
-          </Flex>
-        ) : null}
-        <Stack gap={3} paddingX={title ? 1 : 0}>
+        <Text size={1} muted>
+          {plan ? costText(plan) : 'Working out what finding matches will cost…'}
+        </Text>
+        {long ? (
           <Text size={1} muted>
-            {plan ? costText(plan) : 'Working out what finding matches will cost…'}
+            {long}
           </Text>
-          {long ? (
-            <Text size={1} muted>
-              {long}
-            </Text>
-          ) : null}
-          <Flex align="center" gap={2}>
-            <Text size={1} weight="medium">
-              <a href={PLAN_QUERIES_URL} target="_blank" rel="noreferrer">
-                Included plan queries
-              </a>
-            </Text>
-            <Text size={0}>
-              <LaunchIcon />
-            </Text>
-          </Flex>
-        </Stack>
+        ) : null}
+        <Flex align="center" gap={2}>
+          <Text size={1} weight="medium">
+            <a href={PLAN_QUERIES_URL} target="_blank" rel="noreferrer">
+              Included plan queries
+            </a>
+          </Text>
+          <Text size={0}>
+            <LaunchIcon />
+          </Text>
+        </Flex>
       </Stack>
-    </Card>
+    </StateCard>
   )
 }
 
 /**
  * #### Run Progress
- * A run's progress, from Figma's Getting Started card (#285): its title, the
+ * A run's progress, from Figma's "finding matches" (#285): its title, the
  * searches spent of the estimate, Cancel, an 8px bar in the badge colors, and
  * a note with the minutes left and what closing the tab does.
  *

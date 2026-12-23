@@ -303,7 +303,6 @@ describe('Tag: a field’s bar', () => {
     schemeConcepts: CONCEPTS,
     runDocuments: DOCS,
     documentCounts: {article: DOCS.length},
-    gettingStartedDismissed: true,
     records: {
       concepts: CONCEPTS.map((c, ci) =>
         withScores(emptyConceptRecord(c.id), {
@@ -477,7 +476,6 @@ describe('Tag: the Staging Preview', () => {
         article: docs.filter((d) => d.type === 'article').length,
         post: docs.filter((d) => d.type === 'post').length,
       },
-      gettingStartedDismissed: true,
       records: {
         concepts: CONCEPTS.map((c, ci) =>
           withScores(emptyConceptRecord(c.id), {

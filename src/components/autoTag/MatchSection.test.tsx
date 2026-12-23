@@ -125,7 +125,6 @@ const config = (over: FakeDataPortConfig = {}): FakeDataPortConfig => ({
     Object.entries(SCORES).map(([c, scores]) => [c, {self: 9, scores}]),
   ),
   records: records(),
-  gettingStartedDismissed: true,
   ...over,
 })
 
