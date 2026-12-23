@@ -27,6 +27,17 @@ describe('InfoLabel', () => {
     expect(await screen.findByText(HELP, {ignore: '[hidden]'})).toBeInTheDocument()
   })
 
+  it('takes several notes, each with its title', () => {
+    const notes = [
+      {title: 'Edited since the last refresh', text: '1 document was edited.'},
+      {title: null, text: 'No Post yet.'},
+    ]
+    renderWithUi(<InfoLabel help={notes}>73 documents</InfoLabel>)
+    expect(screen.getByRole('button', {name: '73 documents'})).toHaveAccessibleDescription(
+      'Edited since the last refresh: 1 document was edited. No Post yet.',
+    )
+  })
+
   it('labels a control: a click on it still reaches the control', async () => {
     renderWithUi(
       <>

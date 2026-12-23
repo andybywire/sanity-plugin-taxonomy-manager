@@ -1,14 +1,7 @@
 import {describe, expect, it} from 'vitest'
 
 import type {Calibration} from './calibration'
-import {
-  documentsInScope,
-  fullPassCost,
-  matchTiles,
-  refreshAdvised,
-  RECALIBRATE,
-  staleMatches,
-} from './match'
+import {documentsInScope, fullPassCost, matchTiles, refreshAdvised, RECALIBRATE} from './match'
 import type {RunChanges} from './run'
 import {NO_DRAFTS} from './published'
 import type {AutoTagStatus, FieldStatus} from './status'
@@ -118,8 +111,11 @@ describe('matchTiles', () => {
   })
 
   it('says what recalibrating costs on the calibration tile (D46)', () => {
-    expect(tiles().calibration.tooltip).toEqual([
+    expect(tiles().calibration.messages).toEqual([
       {
+        icon: 'ok',
+        title: 'Calibration',
+        items: [],
         text: 'Calibrated on Dec 7, 2026 from 73 documents. Recalibrating searches every concept over every document again, 36 searches, and can change a few borderline tags though no content did.',
       },
     ])
@@ -129,15 +125,30 @@ describe('matchTiles', () => {
     const modelShift = {compared: 36, moved: 30, median: 0.04, at: '2026-12-18T15:00:00Z'}
     const model = tiles({status: status({modelShift})}).calibration
     expect(model.icon).toBe('warning')
-    expect(model.tooltip[0]).toEqual({
-      title: 'Sanity’s embedding model seems to have changed',
-      text: '30 of 36 concepts matched their own text differently on Dec 18, 2026. Scores from before and after don’t compare, so matches may be off. Recalibrate to measure them again: 36 searches.',
-    })
+    expect(model.messages).toEqual([
+      {
+        icon: 'warning',
+        title: 'Recalibration recommended',
+        text: 'Sanity’s embedding model may have changed.',
+        items: [
+          '30 of 36 concepts matched their own text differently on December 18, 2026.',
+          'Scores from before and after don’t compare, so matches may be off.',
+          'Recalibrate to measure them again: 36 searches.',
+        ],
+      },
+    ])
     const thin = tiles({status: status({calibration: {...CALIBRATION, documents: 12, thin: true}})})
-    expect(thin.calibration.tooltip[0]).toEqual({
-      title: 'Recalibrate when you can',
-      text: 'The matching was calibrated on 12 documents, too few to be reliable. With 85 in scope now, recalibrating would set it properly: 36 searches.',
-    })
+    expect(thin.calibration.messages).toEqual([
+      {
+        icon: 'warning',
+        title: 'Recalibration recommended',
+        text: null,
+        items: [
+          'The matching was calibrated on 12 documents, too few to be reliable.',
+          'With 85 in scope now, recalibrating would set it properly: 36 searches.',
+        ],
+      },
+    ])
   })
 
   it('marks new or edited concepts and documents to refresh, and counts them', () => {
@@ -147,13 +158,42 @@ describe('matchTiles', () => {
     }
     const {concepts, documents} = tiles({changes})
     expect(concepts).toMatchObject({note: '3 new or edited', icon: 'refresh'})
-    expect(concepts.tooltip[0]).toEqual({
-      text: '1 new and 2 edited since the last run. Refresh matches to score them.',
-    })
+    expect(concepts.messages).toEqual([
+      {
+        icon: 'refresh',
+        title: 'Refresh recommended',
+        text: null,
+        items: [
+          '2 concepts were edited since the last refresh. Their last scores are still used.',
+          '1 concept is new since the last refresh. It has no scores yet, so it’s left out until you refresh.',
+        ],
+      },
+    ])
     expect(documents).toMatchObject({note: '1 new or edited', icon: 'refresh'})
-    expect(documents.tooltip[0]).toEqual({
-      text: '1 new since the last run. Refresh matches to score it.',
-    })
+    expect(documents.messages[0].items).toEqual([
+      '1 document is new since the last refresh. It has no scores yet, so it’s left out until you refresh.',
+    ])
+  })
+
+  it('says when a refresh may not be worth it, for edited documents', () => {
+    const changes = {...NO_CHANGES, documents: {added: [], edited: ['1', '2', '3', '4'].map(ref)}}
+    expect(tiles({changes}).documents.messages[0].items).toEqual([
+      '4 documents were edited since the last refresh. Their last scores are still used.',
+      'Small copy edits may not warrant a refresh. Larger edits may change which tags match.',
+    ])
+  })
+
+  // D97, reversing D69, where a refresh came first.
+  it('takes its icon from its most serious message, and lists them in that order', () => {
+    const changes = {...NO_CHANGES, concepts: {added: [], edited: ['k1']}}
+    const counts = {total: 42, canTag: 36, grouping: 6, noDefinition: 4, noExample: 0, tooLong: 0}
+    const caution = tiles({changes, status: status({concepts: counts})}).concepts
+    expect(caution.icon).toBe('warning')
+    expect(caution.messages.map((m) => m.title)).toEqual(['Concept issues', 'Refresh recommended'])
+    const readiness = {...status().readiness, problems: ['concepts-not-projected' as const]}
+    const error = tiles({changes, status: status({concepts: counts, readiness})}).concepts
+    expect(error.icon).toBe('error')
+    expect(error.messages.map((m) => m.icon)).toEqual(['error', 'warning', 'refresh'])
   })
 
   it('warns about concepts whose text or embedding costs them results', () => {
@@ -171,12 +211,14 @@ describe('matchTiles', () => {
       }),
       outcome: {skipped: ['k9'], unscored: []},
     })
-    expect(concepts.icon).toBe('warning')
-    expect(concepts.tooltip.map((note) => note.title ?? note.text.slice(0, 30))).toEqual([
-      '3 of 36 concepts have no defin',
-      '1 of 36 concepts has no exampl',
-      '1 concept wasn’t matched',
-      'Concepts aren’t embedded',
+    expect(concepts.icon).toBe('error')
+    const [error, issues] = concepts.messages
+    expect(error.title).toBe('Concepts aren’t embedded')
+    expect(issues).toMatchObject({icon: 'warning', title: 'Concept issues', text: null})
+    expect(issues.items).toEqual([
+      '3 of 36 concepts have no definition. Providing definitions for all concepts improves match accuracy.',
+      '1 of 36 concepts has no example. Providing examples for all concepts significantly improves match accuracy.',
+      '1 concept wasn’t matched. Its own document isn’t in the embeddings index yet, which happens just after a concept is created or edited. Refresh once embeddings are ready.',
     ])
   })
 
@@ -185,17 +227,18 @@ describe('matchTiles', () => {
     const drafts = {edited: ['k1'], unpublished: ['k8', 'k9'], inRelease: []}
     const {concepts} = tiles({status: status({drafts})})
     expect(concepts.icon).toBe('warning')
-    expect(concepts.tooltip).toContainEqual({
-      title: 'Only published concepts are evaluated',
-      text: '1 concept has unpublished changes: its published version is evaluated. 2 concepts aren’t published yet, so they’re left out. Publish them to include them.',
-    })
+    expect(concepts.messages[0].items).toEqual([
+      'Only published concepts are evaluated. 1 concept has unpublished changes: its published version is evaluated. 2 concepts aren’t published yet, so they’re left out. Publish them to include them.',
+    ])
   })
 
   it('warns about documents a run couldn’t score (D63)', () => {
     const {documents} = tiles({outcome: {skipped: [], unscored: ['d1', 'd2']}})
     expect(documents.icon).toBe('warning')
-    expect(documents.tooltip).toEqual([
+    expect(documents.messages).toEqual([
       {
+        icon: 'warning',
+        items: [],
         title: '2 documents weren’t matched',
         text: 'AutoTag has no score for them yet, so they get no tags this time. They may not be embedded yet; the next refresh tries them again.',
       },
@@ -232,52 +275,5 @@ describe('RECALIBRATE', () => {
   it('says what recalibrating does', () => {
     expect(RECALIBRATE.title).toBe('Recalibrate and refresh matches?')
     expect(RECALIBRATE.text).toMatch(/A few borderline tags can change though no content did\./)
-  })
-})
-
-// Andy (D94): stale matches are said, counted, and left to the user to refresh.
-describe('staleMatches', () => {
-  const documents = (n: number) => Array.from({length: n}, (_, i) => ({id: `d${i}`, type: 'a'}))
-  const changes = (over: {
-    documents?: [added: number, edited: number]
-    concepts?: [added: number, edited: number]
-  }): RunChanges => {
-    const [da, de] = over.documents ?? [0, 0]
-    const [ca, ce] = over.concepts ?? [0, 0]
-    return {
-      documents: {added: documents(da), edited: documents(de)},
-      concepts: {
-        added: documents(ca).map((d) => d.id),
-        edited: documents(ce).map((d) => d.id),
-      },
-    }
-  }
-
-  it('says nothing with nothing changed, or no plan yet', () => {
-    expect(staleMatches(null)).toBeNull()
-    expect(staleMatches(changes({}))).toBeNull()
-  })
-
-  it('counts what was edited, matched from its last scores, and leaves refreshing to the user', () => {
-    expect(staleMatches(changes({documents: [0, 4], concepts: [0, 1]}))).toEqual([
-      '4 documents and 1 concept were edited since the last refresh. Their last scores are still used.',
-      'Small edits, such as a new title, may not need a refresh. Larger ones may change which tags match.',
-    ])
-    expect(staleMatches(changes({concepts: [0, 1]}))?.[0]).toBe(
-      '1 concept was edited since the last refresh. Its last scores are still used.',
-    )
-  })
-
-  it('counts what’s new, which is left out until a refresh', () => {
-    expect(staleMatches(changes({documents: [2, 0], concepts: [1, 0]}))).toEqual([
-      '2 documents and 1 concept are new since the last refresh. They have no scores yet, so they’re left out until you refresh.',
-    ])
-    expect(staleMatches(changes({documents: [1, 0]}))).toEqual([
-      '1 document is new since the last refresh. It has no scores yet, so it’s left out until you refresh.',
-    ])
-  })
-
-  it('says edited, then new, then when to refresh', () => {
-    expect(staleMatches(changes({documents: [1, 1]}))).toHaveLength(3)
   })
 })

@@ -1,4 +1,3 @@
-import {InfoOutlineIcon} from '@sanity/icons/InfoOutline'
 import {Box, Button, Checkbox, Flex, Heading, Select, Stack, Text} from '@sanity/ui'
 import {useId} from 'react'
 
@@ -14,7 +13,7 @@ import {
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
 import {AutoTagMessage} from './AutoTagMessage'
-import {HelpTip} from './HelpTip'
+import {InfoLabel} from './InfoLabel'
 import {ReleaseActions} from './ReleaseActions'
 import {DraftActions, TaggedDrafts} from './TaggedDrafts'
 
@@ -43,25 +42,28 @@ export const newDocumentsNote = (n: number): string =>
 const SELECT_WIDTH = 160
 
 /** A control's label, 13px medium, on one line whatever room the row leaves (D86). */
-function FieldLabel({htmlFor, children}: {htmlFor: string; children: string}) {
+function FieldLabel({
+  htmlFor,
+  help,
+  children,
+}: {
+  htmlFor: string
+  /** Its tooltip, underlining it with dots (#308, D97). */
+  help?: string
+  children: string
+}) {
   return (
     <Box flex="none">
       <Text size={1} weight="medium" style={{whiteSpace: 'nowrap'}}>
-        <label htmlFor={htmlFor}>{children}</label>
+        {help ? (
+          <InfoLabel htmlFor={htmlFor} help={help}>
+            {children}
+          </InfoLabel>
+        ) : (
+          <label htmlFor={htmlFor}>{children}</label>
+        )}
       </Text>
     </Box>
-  )
-}
-
-/** A help tip beside a label, a size smaller, as Tune's (D79). */
-function Help({label, text}: {label: string; text: string}) {
-  return (
-    <HelpTip
-      icon={<InfoOutlineIcon />}
-      size={0}
-      label={`About ${label}`}
-      notes={[{title: null, text}]}
-    />
   )
 }
 
@@ -107,12 +109,9 @@ export function StageControls({panel}: {panel: Panel}) {
     <Stack gap={6} paddingTop={4} data-testid="stage-controls">
       <Stack gap={5}>
         <Stack gap={4}>
-          <Flex align="center" gap={2}>
-            <Heading as="h3" size={0}>
-              Filter and sort
-            </Heading>
-            <Help label="Filter and sort" text={FILTER_HELP.filterAndSort} />
-          </Flex>
+          <Heading as="h3" size={0}>
+            <InfoLabel help={FILTER_HELP.filterAndSort}>Filter and sort</InfoLabel>
+          </Heading>
           <Text size={1} muted>
             Limit the number of documents staged to a single batch. Excluded documents remain
             available for staging to subsequent batches.
@@ -147,10 +146,9 @@ export function StageControls({panel}: {panel: Panel}) {
                 checked={batch.untaggedOnly}
                 onChange={(event) => setBatch({untaggedOnly: event.currentTarget.checked})}
               />
-              <Flex align="center" gap={2}>
-                <FieldLabel htmlFor={untaggedId}>Untagged documents only</FieldLabel>
-                <Help label="Untagged documents only" text={FILTER_HELP.untaggedOnly} />
-              </Flex>
+              <FieldLabel htmlFor={untaggedId} help={FILTER_HELP.untaggedOnly}>
+                Untagged documents only
+              </FieldLabel>
             </Flex>
           </Flex>
           <Flex align="center" gap={3}>

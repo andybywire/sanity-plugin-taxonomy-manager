@@ -62,7 +62,7 @@ export const PREVIEW_HELP =
  *   it doesn't move as it toggles. A hidden copy of the label holds the slot
  *   open.
  * - **The tooltip only on "Preview",** and a hidden description of its own, as
- *   `HelpTip` gives its button: `@sanity/ui`'s Tooltip doesn't tie its content
+ *   `InfoLabel` gives its button: `@sanity/ui`'s Tooltip doesn't tie its content
  *   to its trigger.
  * - **Off when there's nothing to list,** never while open, so it can always
  *   close.

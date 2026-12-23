@@ -9,9 +9,10 @@ import {useId, type ReactNode} from 'react'
  * a bordered card whose header opens and closes it.
  *
  * - **The header** is a heading holding a button, which says whether the panel
- *   is open and names what it opens. A 21px chevron 20px from the top and 8px
- *   from the left, 4px before a 16px bold title. The button carries 4px of that
- *   on each side, for its hover and focus.
+ *   is open and names what it opens. The button fills the header 4px in from
+ *   the card on every side, so its hover reads as the header's own (Andy's
+ *   review, 2026-12-23), and a closed panel is 47px. Its 21px chevron is 8px
+ *   from the card's left, 4px before a 16px bold title.
  * - **The body** sits 12px below the header and 32px in from the sides, 20px
  *   above the card's edge. Closed, its content isn't drawn, though its element
  *   stays, hidden, for the button to name. State worth keeping while a panel is
@@ -38,17 +39,12 @@ export function CollapsiblePanel({
   const Chevron = open ? ChevronDownIcon : ChevronRightIcon
   return (
     <Card border radius={2} data-testid={testId}>
-      <Flex
-        align="center"
-        gap={3}
-        paddingLeft={1}
-        // Closed, 20px below the title too, less the button's own 4px; open, the body has the rest.
-        style={{paddingTop: 16, paddingBottom: open ? 0 : 16, paddingRight: 4}}
-      >
+      <Flex align="center" gap={3} padding={1}>
         <h2 style={{flex: 1, minWidth: 0, margin: 0}}>
           <Button
             mode="bleed"
-            padding={1}
+            paddingX={1}
+            paddingY={2}
             width="fill"
             justify="flex-start"
             aria-expanded={open}
@@ -71,8 +67,8 @@ export function CollapsiblePanel({
       </Flex>
       <div id={bodyId} hidden={!open}>
         {open ? (
-          // 12px below the header, whose button has 4 of them.
-          <Box paddingX={5} paddingTop={2} paddingBottom={4}>
+          // 12px below the chevron, all of it the header's own.
+          <Box paddingX={5} paddingBottom={4}>
             {children}
           </Box>
         ) : null}

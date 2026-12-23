@@ -25,7 +25,8 @@ import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 import {AutoTagMessage} from './AutoTagMessage'
 import {CollapsiblePanel} from './CollapsiblePanel'
 import {BAR_PARTS, FieldBar, useKeptGray} from './FieldBar'
-import {HelpTip} from './HelpTip'
+import {DetailsIcon} from './DetailsPopover'
+import {InfoLabel} from './InfoLabel'
 import {StageControls} from './StageControls'
 import {PreviewToggle, StagingPreview, useEscapeToClose} from './StagingPreview'
 
@@ -63,11 +64,11 @@ const LEVELS: Record<RowLevel, {icon: ReactElement; color: string | undefined; w
  * - **What's chosen decides only what's staged:** a run covers every field it
  *   can tag, and Tune's overview never narrows to the checked ones (D41,
  *   D47). The bars come from the same overview.
- * - **One status icon a row** says the most serious reason first, and its
- *   tooltip lists every one (`core/autoTag/tagRows`). The messages that sat
- *   under the rows, the changes since the last run among them, live there now.
- *   A row has an icon only when it has something to say: the summary is in
- *   plain text beneath the bar (D78).
+ * - **What a row has to say** (`core/autoTag/tagRows`): a warning, or why it
+ *   can't be tagged, is an icon that opens every reason on a click, the most
+ *   serious first. A note with nothing to act on is the document count's own
+ *   tooltip, underlined with dots (#308, D97, Andy). A row with nothing to say
+ *   has neither: its summary is in plain text beneath the bar (D78).
  *
  * - **A Preview button beside each chosen field's bar** opens its Staging
  *   Preview under it (#297, D82): one at a time, closed when its field is
@@ -176,10 +177,23 @@ function Legend() {
   )
 }
 
-/** A row's status icon: a focusable button whose tooltip lists the row's notes. */
+/** A row's status icon: a button that opens the row's notes on a click. */
 function StatusIcon({label, status}: {label: string; status: RowStatus}) {
   const {icon, color, word} = LEVELS[status.level]
-  return <HelpTip icon={icon} color={color} label={`${label}: ${word}`} notes={status.notes} />
+  return (
+    <DetailsIcon
+      icon={icon}
+      color={color}
+      name={`${label}: ${word}`}
+      label={label}
+      messages={status.notes.map((note) => ({
+        icon: LEVELS[note.level].icon,
+        color: LEVELS[note.level].color,
+        title: note.title ?? label,
+        text: note.text,
+      }))}
+    />
+  )
 }
 
 const summaryOf = (summaries: readonly FieldSummary[], field: FieldStatus) =>
@@ -296,6 +310,8 @@ function TypeRow({
   ]
   const summary = single ? summaryOf(summaries, first) : null
   const rowState = rowStatus(typeLevel)
+  // Nothing to act on: the count's own tooltip. With no count to carry it, an icon.
+  const tip = count && rowState?.level === 'info' ? rowState.notes : null
 
   return (
     <Stack gap={4}>
@@ -321,10 +337,12 @@ function TypeRow({
             <Flex align="center" gap={2}>
               {count ? (
                 <Text size={1} muted>
-                  {count}
+                  {tip ? <InfoLabel help={tip}>{count}</InfoLabel> : count}
                 </Text>
               ) : null}
-              {rowState ? <StatusIcon label={group.documentTitle} status={rowState} /> : null}
+              {rowState && !tip ? (
+                <StatusIcon label={group.documentTitle} status={rowState} />
+              ) : null}
             </Flex>
           </Flex>
           {single && summary && isSelected(first) ? (

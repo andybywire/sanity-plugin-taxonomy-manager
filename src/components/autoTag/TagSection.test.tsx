@@ -160,6 +160,16 @@ const checkbox = (name: string) => screen.getByRole('checkbox', {name}) as HTMLI
 const tag = () => within(screen.getByTestId('tag'))
 /** A row's status icon: a button named for the row and what it says (#295). */
 const status = (name: string) => screen.getByRole('button', {name})
+/**
+ * What a status icon's details say, opened by a click (#308, Andy). Read by presence: jsdom has
+ * no layout, so the popover hides itself (D83).
+ */
+const detailsOf = (name: string) => {
+  fireEvent.click(status(name))
+  const text = screen.getByRole('dialog', {hidden: true}).textContent
+  fireEvent.click(status(name))
+  return text
+}
 
 describe('Tag', () => {
   it('lists each type with its field, its max, and its document count', async () => {
@@ -195,10 +205,11 @@ describe('Tag', () => {
     await screen.findByTestId('tag')
     expect(checkbox('Page').disabled).toBe(true)
     expect(checkbox('Post: Topics').disabled).toBe(true)
-    expect(status('Page: can’t be tagged')).toHaveAccessibleDescription(
-      /^AutoTag disabled: AutoTag is off for this field/,
+    expect(screen.queryByText('AutoTag disabled')).toBeNull()
+    expect(detailsOf('Page: can’t be tagged')).toMatch(
+      /^AutoTag disabled.*AutoTag is off for this field/,
     )
-    expect(status('Post Topics: can’t be tagged')).toHaveAccessibleDescription(/^AutoTag disabled:/)
+    expect(detailsOf('Post Topics: can’t be tagged')).toMatch(/^AutoTag disabled/)
     // A row with nothing to say has no icon (D78): its summary is beneath its bar.
     expect(screen.queryByRole('button', {name: /^Post Subject:/})).toBeNull()
     expect(screen.queryByRole('button', {name: /^Article:/})).toBeNull()
@@ -226,8 +237,8 @@ describe('Tag', () => {
     // Configuration is missing, so the panel starts closed (#308, D97).
     fireEvent.click(within(await screen.findByTestId('tag')).getByRole('button', {name: 'Tag'}))
     await waitFor(() =>
-      expect(status('Article: can’t be tagged')).toHaveAccessibleDescription(
-        /^Not embedded: “Article” isn’t in the embeddings projection/,
+      expect(detailsOf('Article: can’t be tagged')).toMatch(
+        /^Not embedded.*“Article” isn’t in the embeddings projection/,
       ),
     )
   })
@@ -247,8 +258,8 @@ describe('Tag', () => {
     )
     await screen.findByTestId('tag')
     await waitFor(() =>
-      expect(status('Article: warning')).toHaveAccessibleDescription(
-        'Document embedded whole: With no embeddings projection, “Article” is embedded whole. Expect weaker matches.',
+      expect(detailsOf('Article: warning')).toBe(
+        'Document embedded wholeWith no embeddings projection, “Article” is embedded whole. Expect weaker matches.',
       ),
     )
   })
@@ -364,11 +375,37 @@ describe('Tag: a field’s bar', () => {
       ARTICLE,
     )
     await waitFor(() =>
-      expect(status('Article: warning')).toHaveAccessibleDescription(
-        'New since the last refresh: 2 new documents have no matches yet. They’re left out until the matches are refreshed.',
+      expect(detailsOf('Article: warning')).toBe(
+        'New since the last refresh2 new documents have no matches yet. They’re left out until the matches are refreshed.',
       ),
     )
     expect(screen.queryByText('Changes since last matching run')).toBeNull()
+  })
+
+  // #308, D97 (Andy): a note with nothing to act on is the count's own tooltip, with no icon.
+  it('says what was edited on the document count, underlined with dots', async () => {
+    const lastRun = {
+      at: 't0',
+      spent: 3,
+      fields: [{_key: fieldKey('article', 'themes'), documentType: 'article', field: 'themes'}],
+    }
+    const records = scored.records ?? {}
+    const [first, ...rest] = DOCS
+    renderPanel(
+      createFakeDataPort({
+        ...scored,
+        runDocuments: [{...first, fingerprint: 'fp-edited'}, ...rest],
+        records: {...records, schemes: (records.schemes ?? []).map((s) => ({...s, lastRun}))},
+      }),
+      ARTICLE,
+    )
+    await screen.findByTestId('tag')
+    await waitFor(() =>
+      expect(tag().getByRole('button', {name: /^\d+ documents$/})).toHaveAccessibleDescription(
+        'Edited since the last refresh: 1 document edited since the last refresh is tagged from its last matches.',
+      ),
+    )
+    expect(screen.queryByRole('button', {name: /^Article:/})).toBeNull()
   })
 
   it('has nothing axe finds wrong, bars and all', async () => {
@@ -689,9 +726,11 @@ describe('Tag: the Staging Preview', () => {
     it('sits beneath the rows: newest first, every document, all of them, counted on the button', async () => {
       renderPanel(createFakeDataPort(scored(ARTICLES)), {article: SCHEMA.article})
       expect(await screen.findByRole('heading', {name: 'Filter and sort'})).toBeInTheDocument()
-      expect(
-        screen.getByRole('button', {name: 'About Filter and sort'}),
-      ).toHaveAccessibleDescription(/^Stage smaller batches of documents/)
+      // Its help is its own label's, with no icon (#308, Andy).
+      expect(screen.getByRole('button', {name: 'Filter and sort'})).toHaveAccessibleDescription(
+        /^Stage smaller batches of documents/,
+      )
+      expect(screen.queryByRole('button', {name: /^About /})).toBeNull()
       expect(screen.getByRole('combobox', {name: 'Sort order'})).toHaveValue('newest')
       expect(screen.getByRole('checkbox', {name: 'Untagged documents only'})).not.toBeChecked()
       const sizes = screen.getByRole('combobox', {name: 'Batch size'})
@@ -801,7 +840,7 @@ describe('Tag: the Staging Preview', () => {
         fireEvent.click(stageButton())
         expect(await screen.findByText(/Refused\./)).toBeInTheDocument()
         expect(screen.getByRole('button', {name: 'Refresh matches'})).toBeEnabled()
-        expect(screen.getByText('Matches are stale')).toBeInTheDocument()
+        expect(screen.getByText('Refresh recommended')).toBeInTheDocument()
         expect(stageButton()).toBeEnabled()
       })
 
@@ -831,7 +870,7 @@ describe('Tag: the Staging Preview', () => {
         await waitFor(() => expect(fake.runDocumentsReads).toBe(2))
         expect(await screen.findByRole('button', {name: 'Refresh matches'})).toBeEnabled()
         await waitFor(() => expect(stageButton()).toBeEnabled())
-        expect(screen.queryByText('Matches are stale')).toBeNull()
+        expect(screen.queryByText('Refresh recommended')).toBeNull()
       })
     })
 
@@ -839,10 +878,8 @@ describe('Tag: the Staging Preview', () => {
       const live = {article: {...SCHEMA.article, liveEdit: true}}
       renderPanel(createFakeDataPort({...scored(ARTICLES), ...DRAFTS}), live)
       await waitFor(() => expect(checkbox('Article').disabled).toBe(true))
-      expect(
-        screen.getByRole('button', {name: 'Article: can’t be tagged'}),
-      ).toHaveAccessibleDescription(
-        'Publishes on edit: “Article” publishes on edit, so its changes can’t be staged as drafts.',
+      expect(detailsOf('Article: can’t be tagged')).toBe(
+        'Publishes on edit“Article” publishes on edit, so its changes can’t be staged as drafts.',
       )
       // Nothing chosen, so nothing to stage.
       await waitFor(() => expect(stageButton()).toHaveAccessibleName('Create 0 draft documents'))

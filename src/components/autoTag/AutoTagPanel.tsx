@@ -16,7 +16,7 @@ import {TuneSection} from './TuneSection'
  * #### AutoTag Panel
  * The scheme panel's body (D30, D38), to Andy's Figma frames "Auto Tag — New
  * Use, Happy Path 1–5" (D46) and "AutoTag — Scheme" (D97): the Description
- * Block, then its panels, 32px apart.
+ * Block, then its panels, 20px apart (Andy's review, 2026-12-23).
  *
  * - **Before the scheme's first run,** Getting Started is the whole panel, and
  *   holds the run's cost, Find matches and its progress (#285).
@@ -60,7 +60,7 @@ export function AutoTagPanel({
       ) : panel.loading ? (
         <LoadingBlock label="Reading this scheme’s fields…" />
       ) : (
-        <Stack gap={5}>
+        <Stack gap={4}>
           {panel.checklist && panel.firstRun ? (
             <GettingStarted checklist={panel.checklist}>
               <FirstRun panel={panel} />

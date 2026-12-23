@@ -161,14 +161,18 @@ describe('Match (#286)', () => {
     expect(match().queryByTestId('cost-note')).not.toBeInTheDocument()
   })
 
-  // #308, D97: a tile's icon opens its details beside it, on a click and never on a hover.
-  it('opens each tile’s details from its icon, saying why it shows', async () => {
+  // #308, D97 (Andy): the whole tile opens its details beside it, on a click.
+  it('opens a tile’s details from anywhere on it, saying why its icon shows', async () => {
     renderPanel(createFakeDataPort(config()))
     await waitFor(() => expect(tile('documents')).toHaveAttribute('data-icon', 'ok'))
-    const icon = within(tile('documents')).getByRole('button', {name: 'Documents: Up to date'})
+    await waitFor(() =>
+      expect(tile('documents')).toHaveAccessibleName(
+        'Documents: 2 in scope, 0 new or edited. Up to date',
+      ),
+    )
     expect(await axeViolations(screen.getByTestId('match'))).toEqual([])
     expect(screen.queryByText('Every document in scope has its matches.')).toBeNull()
-    fireEvent.click(icon)
+    fireEvent.click(within(tile('documents')).getByText('2 in scope'))
     // jsdom has no layout, so the popover hides itself: read by presence (D83).
     const details = screen.getByRole('dialog', {name: 'Documents', hidden: true})
     expect(
@@ -181,9 +185,15 @@ describe('Match (#286)', () => {
     renderPanel(port)
     await waitFor(() => expect(tile('documents')).toHaveAttribute('data-icon', 'refresh'))
     expect(within(tile('documents')).getByText('1 new or edited')).toBeInTheDocument()
-    expect(match().getByText('Matches are stale')).toBeInTheDocument()
-    expect(match().getByText(/^1 document is new since the last refresh/)).toBeInTheDocument()
+    // What changed is in the tile's details, not up front (Andy, 2026-12-23).
+    expect(screen.queryByText(/new since the last refresh/)).toBeNull()
+    fireEvent.click(tile('documents'))
+    const details = within(screen.getByRole('dialog', {name: 'Documents', hidden: true}))
+    expect(details.getByText('Refresh recommended')).toBeInTheDocument()
+    expect(details.getByText(/^1 document is new since the last refresh/)).toBeInTheDocument()
+    fireEvent.click(tile('documents'))
     const cost = match().getByTestId('cost-note')
+    expect(within(cost).getByText('Refresh recommended')).toBeInTheDocument()
     expect(
       within(cost).getByText(/Finding matching tags will use (up to )?\d+ Semantic Search/),
     ).toBeInTheDocument()
@@ -192,7 +202,7 @@ describe('Match (#286)', () => {
     await waitFor(() => expect(port.forwardSearches.length).toBeGreaterThan(0))
     // Run and saved, the matches are up to date again.
     await waitFor(() => expect(refresh()).toBeDisabled())
-    expect(match().queryByText('Matches are stale')).toBeNull()
+    expect(match().queryByText('Refresh recommended')).toBeNull()
   })
 
   // Andy, 2026-12-19 (D81): a finished run held the plan it ran, and the panel read that plan's
@@ -329,11 +339,11 @@ describe('Match (#286)', () => {
     const box = match().getByLabelText('Recalibrate scheme')
     expect(box).toBeChecked()
     expect(box).toBeDisabled()
-    expect(match().getByText(RECALIBRATION_INCLUDED)).toBeInTheDocument()
+    expect(box).toHaveAccessibleDescription(RECALIBRATION_INCLUDED)
     fireEvent.click(refresh())
     await waitFor(() => expect(refresh()).toBeDisabled())
     await waitFor(() => expect(box).not.toBeChecked())
-    expect(match().queryByText(RECALIBRATION_INCLUDED)).toBeNull()
+    expect(box).not.toHaveAccessibleDescription(RECALIBRATION_INCLUDED)
     expect(port.forwardSearches).toHaveLength(3)
   })
 

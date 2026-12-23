@@ -9,9 +9,9 @@
  * width per tag: {@link removedSlots} leaves the same room left of 0 for each.
  *
  * **A row's status icon** shows its most serious reason, as Match's tiles
- * do (D69): it can't be tagged, then a warning, then info. The tooltip lists
- * every reason, most serious first. A row with nothing to say has no icon
- * (D78). Message wording follows `notices-and-alerts.md`.
+ * do (D97): it can't be tagged, then a warning, then info. Its details list
+ * every reason, most serious first; info alone is the count's tooltip (#308).
+ * A row with nothing to say has neither (D78). Message wording follows `notices-and-alerts.md`.
  *
  * Pure.
  */
@@ -30,10 +30,10 @@ export type BarSegment = {part: Part; from: number; to: number}
 /** A status icon's level, most serious first: it decides the icon. */
 export type RowLevel = 'blocked' | 'warning' | 'info'
 
-/** One reason a row shows, for its tooltip. */
+/** One reason a row shows, for its details or its count's tooltip. */
 export type RowNote = {level: RowLevel; title: string | null; text: string}
 
-/** A row's icon and its tooltip's reasons, most serious first. */
+/** A row's icon and its reasons, most serious first. */
 export type RowStatus = {level: RowLevel; notes: RowNote[]}
 
 const LEVELS: readonly RowLevel[] = ['blocked', 'warning', 'info']

@@ -1,6 +1,7 @@
 import {Button, Flex, Stack} from '@sanity/ui'
 import {useState} from 'react'
 
+import {FIRST_RUN_TITLE} from '../../core/autoTag/match'
 import {UNEVALUATED_CONFIRM_TITLE, unevaluatedText} from '../../core/autoTag/published'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
@@ -47,7 +48,11 @@ export function FirstRun({panel}: {panel: Panel}) {
       {plan ||
       state.status === 'preparing' ||
       (state.status === 'idle' && problems.length === 0) ? (
-        <CostNote plan={plan ?? panel.pending?.plan ?? null} updating={panel.replanning} />
+        <CostNote
+          title={FIRST_RUN_TITLE}
+          plan={plan ?? panel.pending?.plan ?? null}
+          updating={panel.replanning}
+        />
       ) : null}
       {state.status === 'refused' ? (
         <OverCap estimate={state.plan.estimate} cap={state.cap} />

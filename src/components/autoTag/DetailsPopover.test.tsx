@@ -1,3 +1,4 @@
+import {InfoOutlineIcon} from '@sanity/icons/InfoOutline'
 import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
 import {fireEvent, screen, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -6,20 +7,24 @@ import {describe, expect, it} from 'vitest'
 import {axeViolations} from '../../test/axe'
 import {renderWithUi} from '../../test/renderWithUi'
 
-import {DetailsPopover} from './DetailsPopover'
+import {DetailsIcon, DetailsPopover} from './DetailsPopover'
 
-const NOTES = [
-  {title: 'Not embedded', text: 'Add it to the projection.'},
-  {title: null, text: '4 of 36 concepts have no example.'},
+const MESSAGES = [
+  {icon: <WarningOutlineIcon />, title: 'Not embedded', text: 'Add it to the projection.'},
+  {
+    icon: <InfoOutlineIcon />,
+    title: 'Concept issues',
+    items: ['4 of 36 concepts have no example.', '2 concepts weren’t matched.'],
+  },
 ]
 
 const details = (link = false) => (
   <>
-    <DetailsPopover
+    <DetailsIcon
       icon={<WarningOutlineIcon />}
-      label="Concepts: Needs attention"
-      title="Concepts"
-      notes={NOTES}
+      name="Concepts: Needs attention"
+      label="Concepts"
+      messages={MESSAGES}
       link={link ? {href: 'https://example.com/docs', text: 'AutoTag docs'} : undefined}
     />
     <button type="button">Elsewhere</button>
@@ -32,7 +37,7 @@ const box = () => screen.queryByRole('dialog', {name: 'Concepts', hidden: true})
 
 // #308, D97: a tile's details open beside its icon, as Vision's help for Perspectives does.
 describe('DetailsPopover', () => {
-  it('opens on a click, never on hover or focus, with its title and every note', async () => {
+  it('opens on a click, never on hover or focus, with every message', async () => {
     renderWithUi(details())
     await userEvent.hover(trigger())
     await userEvent.tab()
@@ -46,7 +51,13 @@ describe('DetailsPopover', () => {
     const open = within(box() as HTMLElement)
     expect(open.getByText('Not embedded')).toBeInTheDocument()
     expect(open.getByText('Add it to the projection.')).toBeInTheDocument()
-    expect(open.getByText('4 of 36 concepts have no example.')).toBeInTheDocument()
+    // Several items are a real list, bulleted.
+    expect(open.getByText('Concept issues')).toBeInTheDocument()
+    const items = open.getAllByRole('listitem', {hidden: true})
+    expect(items.map((item) => item.textContent)).toEqual([
+      '•4 of 36 concepts have no example.',
+      '•2 concepts weren’t matched.',
+    ])
     expect(trigger()).toHaveAttribute('aria-controls', box()?.id)
   })
 
@@ -103,6 +114,23 @@ describe('DetailsPopover', () => {
     expect(tab(box(), true)).toBe(false)
     expect(box()).toBeNull()
     expect(trigger()).toHaveFocus()
+  })
+
+  it('opens from whatever it’s given, such as a whole tile', async () => {
+    renderWithUi(
+      <DetailsPopover label="Documents" messages={MESSAGES}>
+        {(trigger) => (
+          <button type="button" {...trigger}>
+            85 in scope
+          </button>
+        )}
+      </DetailsPopover>,
+    )
+    const tile = screen.getByRole('button', {name: '85 in scope'})
+    await userEvent.click(tile)
+    expect(screen.getByRole('dialog', {name: 'Documents', hidden: true})).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(tile).toHaveFocus()
   })
 
   it('has nothing axe finds wrong, closed or open', async () => {

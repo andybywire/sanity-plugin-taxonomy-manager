@@ -1,6 +1,7 @@
+import {InfoOutlineIcon} from '@sanity/icons/InfoOutline'
 import {LaunchIcon} from '@sanity/icons/Launch'
 import {Box, Button, Card, Flex, Stack, Text, useRootTheme} from '@sanity/ui'
-import type {CSSProperties, ReactNode} from 'react'
+import type {CSSProperties} from 'react'
 
 import {
   costText,
@@ -36,59 +37,63 @@ export function usePrimaryOutline(): {background: CSSProperties; border: CSSProp
 
 /**
  * #### Cost Note
- * What a run will cost, from Figma's Getting Started card (#285): a white card
- * with the primary tone's border, the cost in medium weight, how long a long
- * run may take, and the link to the plans' included searches. `advised`, as
- * Match draws a refresh it advises (#286), fills it with the primary
- * badge's pale blue.
+ * What a run will cost, from Figma's "Card" (#308, D97): a card in the primary
+ * tone, whose title says what's advised, then the cost, how long a long run may
+ * take, and the link to the plans' included searches.
  */
 export function CostNote({
+  title,
   plan,
-  advised = false,
   updating = false,
-  children,
 }: {
+  /** What's advised. None in a confirmation, whose own title says it. */
+  title?: string
   /** `null` while the first plan is made: the card holds its place, saying so. */
   plan: RunPlan | null
-  advised?: boolean
   /** A new plan is being made: the last cost shows, dimmed, until it's replaced (#288). */
   updating?: boolean
-  children?: ReactNode
 }) {
-  const {border} = usePrimaryOutline()
   const long = plan ? longRunText(plan.estimate) : null
-  const style = advised
-    ? {...border, backgroundColor: 'var(--card-badge-primary-bg-color)'}
-    : border
   return (
     <Card
       border
       radius={2}
       padding={3}
-      style={style}
+      tone="primary"
       data-testid="cost-note"
       aria-busy={updating || plan === null}
     >
       <Stack gap={3} style={{opacity: updating ? 0.5 : 1, transition: 'opacity 150ms'}}>
-        <Text size={1} weight="medium" muted={plan === null}>
-          {plan ? costText(plan) : 'Working out what finding matches will cost…'}
-        </Text>
-        {long ? (
-          <Text size={1} muted>
-            {long}
-          </Text>
+        {title ? (
+          <Flex align="center" gap={2} paddingLeft={1}>
+            <Text size={0}>
+              <InfoOutlineIcon />
+            </Text>
+            <Text size={1} weight="medium">
+              {title}
+            </Text>
+          </Flex>
         ) : null}
-        {children}
-        <Flex align="center" gap={1}>
-          <Text size={1} weight="medium">
-            <a href={PLAN_QUERIES_URL} target="_blank" rel="noreferrer">
-              Included plan queries
-            </a>
+        <Stack gap={3} paddingX={title ? 1 : 0}>
+          <Text size={1} muted>
+            {plan ? costText(plan) : 'Working out what finding matches will cost…'}
           </Text>
-          <Text size={0} muted>
-            <LaunchIcon />
-          </Text>
-        </Flex>
+          {long ? (
+            <Text size={1} muted>
+              {long}
+            </Text>
+          ) : null}
+          <Flex align="center" gap={2}>
+            <Text size={1} weight="medium">
+              <a href={PLAN_QUERIES_URL} target="_blank" rel="noreferrer">
+                Included plan queries
+              </a>
+            </Text>
+            <Text size={0}>
+              <LaunchIcon />
+            </Text>
+          </Flex>
+        </Stack>
       </Stack>
     </Card>
   )
