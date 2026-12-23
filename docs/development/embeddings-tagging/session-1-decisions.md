@@ -4908,6 +4908,9 @@ Refine matches needs both.
   that Refine matches scores below Good keeps a yellow pill. Tooltip: "This concept returned mixed
   results across matching algorithms and requires review to determine proper fit." Compared by score,
   not selection: a concept left out for a full field, or for a narrower one, isn't mixed.
+  **A match that refining couldn't score, new or edited since the scheme's last refresh, gets the
+  pill too (Andy, 2026-12-23),** rather than vanish. It needs a tooltip of its own: it hasn't been
+  scored, so its results aren't mixed.
 - **Pin and Block (#306, Andy):** left out of evaluation. The records and selection have both marks
   (D13, D40); nothing in Studio sets them. They're per field and a search serves every field, so a
   concept is left out of a search only when no field needs it.
@@ -4956,6 +4959,28 @@ scheme run's shortlist path over one document.
 **Not built:** telling an edited document's old embedding from its new one by the text Sanity says
 matched. The format of `_embeddings` fragments isn't on record; one search would show it. Until
 then, a refine soon after an edit relies on the minute's wait.
+
+**Built, the connection to the input (#304),** with nothing drawn: the button waits for Figma.
+
+- **`DocumentMatchProvider`** holds each document's matches above the Studio, inside the scheme
+  run's holder, by scheme, document and perspective. A document's fields share one search and its
+  results, and closing the dialog stops nothing. One search at a time for each document; a scheme
+  run elsewhere doesn't hold it back.
+- **`DocumentWatch`** sits in each AutoTag field and draws nothing. It notices edits to the text,
+  saved or not. The dialog covers the form, so those happen while it's closed.
+- **`useDocumentMatches`** is what the button and the tree will use: what's offered and its cost,
+  the countdown, run and cancel, the field's matches, and what went wrong.
+- **`useReadRunDocuments`** can read one document, by `ids`.
+
+**Followed, not asked:**
+
+- **In a release's view, refined scores aren't saved.** A record holds one entry for a document, and
+  the release's version would replace the draft's.
+- **A failed refine keeps what was found,** and matches that couldn't be saved still show. An
+  author's role may not be able to write AutoTag's records.
+
+**Limit:** a scheme run finishing at the same moment writes its records whole, and can drop a
+document's new scores. The next refresh scores it again.
 
 **Pieces:** the core (the threshold, the one-document plan, the smaller record write); the run behind
 the input; the button, countdown and pills, from Andy's Figma; "Needs review"; Pin and Block.
