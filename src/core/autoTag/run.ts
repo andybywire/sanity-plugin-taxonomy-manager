@@ -84,6 +84,7 @@ import {
   RECORD_BATCH_BYTES,
   scoresAppend,
   scoresWrite,
+  scoreWrite,
   type RecordMutation,
 } from './recordWrites'
 import {branchMembers} from './branch'
@@ -258,11 +259,17 @@ export type ForwardRequest = {concept: string; text: string; scope: {ids: string
 const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0)
 
 /** The concepts that may be candidates, in the scheme's order. */
-const candidatesOf = (input: RunInput) =>
-  input.concepts.filter((concept) => isCandidateConcept(concept, input.rules))
+const candidatesOf = (input: RunInput) => input.concepts.filter((c) => isCandidate(input, c))
+
+/** Whether the scheme's rules let a concept be a candidate (D11). */
+export const isCandidate = (input: Pick<RunInput, 'rules'>, concept: RunConcept): boolean =>
+  isCandidateConcept(concept, input.rules)
 
 /** A concept's record, if it answers the concept's current query for this scheme. */
-function currentRecord(input: RunInput, concept: RunConcept): ConceptRecord | null {
+export function currentRecord(
+  input: Pick<RunInput, 'records' | 'scheme'>,
+  concept: RunConcept,
+): ConceptRecord | null {
   const record = input.records.find((r) => r.concept === concept.id)
   return record && isCurrentFor(record, conceptFingerprint(concept), input.scheme) ? record : null
 }
@@ -467,7 +474,8 @@ function withLastScores(input: RunInput, candidates: readonly RunConcept[]): Con
       if (!entry.keptBy.includes(input.scheme) || !isScored(entry.raw)) continue
       const of = texts.get(entry.doc) ?? new Map<string, {at: string; count: number}>()
       const seen = of.get(entry.docFingerprint)
-      const at = record.scoredAt ?? ''
+      // One saved from its document's input has a date of its own (D96).
+      const at = entry.at ?? record.scoredAt ?? ''
       of.set(entry.docFingerprint, {
         at: seen && seen.at > at ? seen.at : at,
         count: (seen?.count ?? 0) + 1,
@@ -898,7 +906,7 @@ export function assembleRun(
   plan: RunPlan,
   results: RunResults,
 ): RunOutcome {
-  const {searched, seen, measured, ...assembled} = assemble(input, plan, results)
+  const {searched, seen, measured, pools: _pools, ...assembled} = assemble(input, plan, results)
 
   // The records: each searched concept's scores over the documents in scope it was searched for,
   // set whole, each marked kept by this scheme or not. Other schemes' entries stay (#251).
@@ -915,6 +923,39 @@ export function assembleRun(
     floors: measured ?? input.floors,
     modelShift: plan.calibrate ? null : seen ? {...seen, at: input.now} : input.modelShift,
     mutations,
+  }
+}
+
+/**
+ * #### Assemble Document
+ * One document's outcome when it's scored on its own, from its input (D96):
+ * a run's, with its candidates' scores beside it, and writes that touch only
+ * the document's own entries (`scoreWrite`).
+ *
+ * **When its self-matches show the embedding model has changed, it saves that
+ * and no scores** (#276). A run saves both, since it sets each concept's new
+ * self-match with them; an entry alone would sit beside the old one, on no
+ * common scale.
+ *
+ * @param input - the document alone in `documents`
+ * @param plan - on the shortlist path, not calibrating
+ */
+export function assembleDocument(
+  input: RunInput & {now: string},
+  plan: RunPlan,
+  results: RunResults,
+): Pick<RunOutcome, 'fields' | 'best' | 'modelShift' | 'mutations'> & {pool: Candidate[]} {
+  const {searched, seen, fields, best, pools} = assemble(input, plan, results)
+  return {
+    fields,
+    best,
+    pool: input.documents.flatMap((d) => pools.get(d.id) ?? []),
+    modelShift: seen ? {...seen, at: input.now} : input.modelShift,
+    mutations: seen
+      ? modelShiftWrite(input.scheme, seen, input.now)
+      : searched.flatMap(({record, documents}) =>
+          documents.flatMap((doc) => scoreWrite(record, doc, input.now)),
+        ),
   }
 }
 
@@ -946,6 +987,8 @@ type Assembled = Omit<RunOutcome, 'floors' | 'modelShift' | 'mutations'> & {
   seen: ModelShift | null
   /** The floors a full pass measured (#266), or `null`. */
   measured: Floors | null
+  /** Every score the run has, by document. */
+  pools: Map<string, Candidate[]>
 }
 
 /** A run's scores assembled, with each searched concept's record as the run leaves it. */
@@ -1148,6 +1191,7 @@ function assemble(input: RunInput & {now: string}, plan: RunPlan, results: RunRe
     searched,
     seen,
     measured,
+    pools,
   }
 }
 

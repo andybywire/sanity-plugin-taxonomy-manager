@@ -1,0 +1,283 @@
+import {describe, expect, it, vi} from 'vitest'
+
+import type {Calibration} from './calibration'
+import {conceptFingerprint} from './fingerprint'
+import {
+  emptyConceptRecord,
+  markKey,
+  scoreKey,
+  withMark,
+  withScores,
+  type ConceptRecord,
+} from './records'
+import {assembleRefine, driveRefine, planRefine, type RefineInput} from './refine'
+import type {ForwardRequest, RunConcept, RunDocument} from './run'
+import type {ForwardScores} from './search'
+import {DEFAULT_SELECTION_RULES} from './selection'
+import {DEFAULT_SELECTION_SETTINGS} from './settings'
+
+const concept = (id: string, over: Partial<RunConcept> = {}): RunConcept => ({
+  id,
+  prefLabel: id.toUpperCase(),
+  definition: `${id} defined.`,
+  top: false,
+  hasNarrower: false,
+  broader: [],
+  ...over,
+})
+const HELD: Calibration = {
+  floor: 5,
+  mins: [0.45, 0.54],
+  shares: [0.2, 0.08],
+  pairs: 100,
+  documents: 50,
+  concepts: 20,
+  thin: false,
+}
+/** A concept's record: self-match 9, scored for `scheme` over the documents given. */
+const recorded = (
+  c: RunConcept,
+  scores: Record<string, number> = {other: 5.5},
+  scheme = 'scheme',
+): ConceptRecord =>
+  withScores(emptyConceptRecord(c.id), {
+    scheme,
+    queryFingerprint: conceptFingerprint(c),
+    self: 9,
+    scoredAt: 't0',
+    scores: Object.entries(scores).map(([doc, raw]) => ({
+      doc,
+      raw,
+      docFingerprint: `fp-${doc}`,
+      kept: true,
+    })),
+  })
+
+const CONCEPTS = Array.from({length: 20}, (_, i) => concept(`k${i}`))
+const document = (over: Partial<RunDocument> = {}): RunDocument => ({
+  id: 'd1',
+  type: 'article',
+  fingerprint: 'fp-d1',
+  chunks: ['Text.'],
+  fields: [{field: 'topics', existing: [], limit: null}],
+  ...over,
+})
+const input = (over: Partial<RefineInput> = {}): RefineInput => ({
+  scheme: 'scheme',
+  concepts: CONCEPTS,
+  document: document(),
+  records: CONCEPTS.map((c) => recorded(c)),
+  calibration: HELD,
+  floors: {strong: 0.5, good: 0.4},
+  held: null,
+  modelShift: null,
+  rules: {...DEFAULT_SELECTION_RULES, shortlistSize: 3},
+  ...over,
+})
+/** The document's one chunk search: k0 the closest, down to k19. */
+const CHUNKS = [CONCEPTS.map((c, i) => ({concept: c.id, score: 8 - i / 10}))]
+
+describe('planRefine', () => {
+  it('scores the best concepts found, best first, against the document alone', () => {
+    const plan = planRefine(input(), CHUNKS)
+    expect(plan.requests.map((r) => r.concept)).toEqual(['k0', 'k1', 'k2'])
+    expect(plan.requests[0]).toEqual({
+      concept: 'k0',
+      text: expect.stringContaining('k0 defined.'),
+      scope: {ids: ['d1']},
+    })
+    expect(plan.leftOut).toEqual([])
+  })
+
+  it('scores the document’s existing tags too', () => {
+    const fields = [{field: 'topics', existing: ['k9', 'k1', 'elsewhere'], limit: null}]
+    const plan = planRefine(input({document: document({fields})}), CHUNKS)
+    expect(plan.requests.map((r) => r.concept)).toEqual(['k0', 'k1', 'k2', 'k9'])
+  })
+
+  // Writing a record for a concept the scheme hasn't scored would hide it from the next refresh.
+  it('leaves out a concept new or edited since the scheme’s last refresh, and says so', () => {
+    const edited = {...CONCEPTS[1], definition: 'Defined anew.'}
+    const plan = planRefine(
+      input({
+        concepts: [CONCEPTS[0], edited, ...CONCEPTS.slice(2)],
+        records: CONCEPTS.slice(1).map((c) => recorded(c)),
+      }),
+      CHUNKS,
+    )
+    // Others take their places in the shortlist.
+    expect(plan.requests.map((r) => r.concept)).toEqual(['k2', 'k3', 'k4'])
+    expect(plan.leftOut).toEqual(['k0', 'k1'])
+  })
+})
+
+describe('driveRefine', () => {
+  const requests = planRefine(input(), CHUNKS).requests
+  const answers =
+    (scores: Record<string, ForwardScores>) =>
+    ({concept: id}: ForwardRequest) =>
+      Promise.resolve(scores[id] ?? {self: 9, scores: new Map([['d1', 7]])})
+
+  it('sends each search in turn, and reports each', async () => {
+    const forward = vi.fn(answers({}))
+    const onProgress = vi.fn()
+    const driven = await driveRefine('d1', requests, forward, {onProgress})
+    expect(driven).toMatchObject({status: 'done', spent: 3})
+    expect(forward).toHaveBeenCalledTimes(3)
+    expect(onProgress.mock.calls.map(([p]) => p)).toEqual([
+      {spent: 1, estimate: 3},
+      {spent: 2, estimate: 3},
+      {spent: 3, estimate: 3},
+    ])
+  })
+
+  it('stops after one search when Sanity hasn’t embedded the document yet', async () => {
+    const forward = vi.fn(answers({k0: {self: 9, scores: new Map()}}))
+    const driven = await driveRefine('d1', requests, forward)
+    expect(driven).toEqual({status: 'not-embedded', spent: 1})
+    expect(forward).toHaveBeenCalledTimes(1)
+  })
+
+  it('goes on past a concept that isn’t embedded itself, which says nothing of the document', async () => {
+    const forward = vi.fn(answers({k0: {self: null, scores: new Map()}}))
+    expect(await driveRefine('d1', requests, forward)).toMatchObject({status: 'done', spent: 3})
+  })
+
+  it('stops when canceled, and says what it spent when a search fails', async () => {
+    const controller = new AbortController()
+    const cancels = vi.fn((request: ForwardRequest) => {
+      controller.abort()
+      return answers({})(request)
+    })
+    const canceled = await driveRefine('d1', requests, cancels, {signal: controller.signal})
+    expect(canceled).toEqual({status: 'aborted', spent: 1})
+    const error = new Error('No.')
+    const failed = await driveRefine('d1', requests, () => Promise.reject(error))
+    expect(failed).toEqual({status: 'failed', spent: 1, error})
+  })
+})
+
+describe('assembleRefine', () => {
+  /** Self-matches of 9 on a floor of 5: a raw 7 scores 0.5. */
+  const results = (scores: Record<string, number>, self = 9) => ({
+    forward: new Map(
+      Object.entries(scores).map(([id, raw]) => [id, {self, scores: new Map([['d1', raw]])}]),
+    ),
+  })
+  const assemble = (raws: Record<string, number>, over: Partial<RefineInput> = {}, self?: number) =>
+    assembleRefine({...input(over), now: 't1'}, results(raws, self))
+
+  it('marks each field’s matches Strong or Good by score, best first, and no others', () => {
+    const refined = assemble({k0: 7.2, k1: 6.7, k2: 6.2})
+    expect(refined.matches.get('topics')).toEqual([
+      {concept: 'k0', score: expect.closeTo(0.55, 10), tier: 'strong'},
+      {concept: 'k1', score: expect.closeTo(0.425, 10), tier: 'good'},
+    ])
+    // Every score, so the matches it disagrees with can be told from those never scored (#305).
+    expect([...refined.scores.keys()]).toEqual(['k0', 'k1', 'k2'])
+  })
+
+  // The panel's own thresholds (D92): held ones could belong to a calibration since replaced (D95).
+  it('takes its thresholds from the scheme’s stored matches, at its precision level', () => {
+    const records = CONCEPTS.map((c, i) =>
+      recorded(c, i === 0 ? {x: 8.6, y: 8.2, z: 7.8} : {x: 5.5}),
+    )
+    const at = (precision: 'rigorous' | 'permissive') =>
+      assemble(
+        {k0: 8.0},
+        {
+          records,
+          held: {
+            settings: {...DEFAULT_SELECTION_SETTINGS, precision},
+            thresholds: {strong: 0.99, good: 0.98},
+          },
+        },
+      )
+    // Best matches of 0.9, 0.8, 0.7, and this document's own 0.75.
+    expect(at('rigorous').thresholds.strong).toBeCloseTo(0.8, 10)
+    expect(at('rigorous').matches.get('topics')?.[0].tier).toBe('good')
+    expect(at('permissive').thresholds.strong).toBeCloseTo(0.7, 10)
+    expect(at('permissive').matches.get('topics')?.[0].tier).toBe('strong')
+  })
+
+  it('gives a branch’s field only its concepts, and a field none it has blocked', () => {
+    const root = concept('root', {conceptId: 'br', hasNarrower: true})
+    const child = {...CONCEPTS[1], broader: ['root']}
+    const refined = assemble(
+      {k0: 7.2, k1: 7.2},
+      {
+        concepts: [root, CONCEPTS[0], child, ...CONCEPTS.slice(2)],
+        records: CONCEPTS.map((c) =>
+          c.id === 'k0'
+            ? withMark(recorded(c), {doc: 'd1', field: 'topics', kind: 'excluded', at: 't'})
+            : recorded(c),
+        ),
+        document: document({
+          fields: [
+            {field: 'topics', existing: [], limit: null},
+            {field: 'genre', existing: [], limit: null, branchId: 'br'},
+          ],
+        }),
+      },
+    )
+    const of = (field: string) => refined.matches.get(field)?.map((m) => m.concept)
+    expect(of('topics')).toEqual(['k1'])
+    expect(of('genre')).toEqual(['k1'])
+  })
+
+  describe('what it saves', () => {
+    it('writes only this document’s entry in each record, so no one else’s is touched', () => {
+      const {mutations} = assemble({k0: 7.2})
+      const key = scoreKey('d1')
+      expect(mutations).toEqual([
+        {
+          patch: {
+            id: 'autoTag.k0',
+            setIfMissing: {scores: []},
+            unset: [`scores[_key=="${key}"]`],
+          },
+        },
+        {
+          patch: {
+            id: 'autoTag.k0',
+            insert: {
+              after: 'scores[-1]',
+              items: [
+                {
+                  _key: key,
+                  doc: 'd1',
+                  raw: 7.2,
+                  docFingerprint: 'fp-d1',
+                  keptBy: ['scheme'],
+                  at: 't1',
+                },
+              ],
+            },
+          },
+        },
+      ])
+    })
+
+    it('leaves the marks alone', () => {
+      const marked = withMark(recorded(CONCEPTS[0]), {
+        doc: 'd1',
+        field: 'topics',
+        kind: 'sticky',
+        at: 't',
+      })
+      const {mutations} = assemble({k0: 7.2}, {records: [marked]})
+      expect(JSON.stringify(mutations)).not.toContain(markKey('d1', 'topics'))
+    })
+
+    // New scores beside an old self-match would share no scale (D59).
+    it('saves the change instead of the scores when Sanity’s embedding model has changed', () => {
+      const refined = assemble({k0: 7.2, k1: 6.7, k2: 6.2}, {}, 9.4)
+      expect(refined.modelShift).toMatchObject({compared: 3, moved: 3, at: 't1'})
+      const ids = refined.mutations.map((m) =>
+        'patch' in m ? m.patch.id : m.createIfNotExists._id,
+      )
+      expect(new Set(ids)).toEqual(new Set(['autoTag.scheme']))
+      expect(refined.matches.get('topics')?.length).toBeGreaterThan(0)
+    })
+  })
+})

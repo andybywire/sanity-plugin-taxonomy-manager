@@ -814,6 +814,28 @@ describe('the embedding-model check', () => {
   })
 })
 
+// D96: a document scored from its input is dated by its own entries, not by its concepts' last run.
+describe('scores saved from a document’s input', () => {
+  it('are the last ones when newer than a run that scored another text', () => {
+    const byInput = (record: ConceptRecord, raw: number): ConceptRecord => ({
+      ...record,
+      scores: record.scores.map((e) =>
+        e.doc === 'd1' ? {...e, raw, docFingerprint: 'fp-d1-later', at: 't2'} : e,
+      ),
+    })
+    const [a, b, c] = currentRecords()
+    const run = input({
+      calibration: HELD,
+      // a was scored again from the input; b and c still hold the text before it.
+      records: [byInput(a, 7), {...b, scoredAt: 't1'}, {...c, scoredAt: 't1'}],
+      documents: [doc('d1', {fingerprint: 'fp-d1-edited-since'}), doc('d2')],
+    })
+    const outcome = storedOutcome({...run, now: 't3'})
+    const candidates = outcome?.fields.get('d1')?.get('topics')?.candidates
+    expect(candidates).toEqual([{concept: 'a', score: 0.5}])
+  })
+})
+
 // #280, D62: a search leaves a document past its nearest 200 at 0, which is no score.
 describe('scores of 0', () => {
   const documents = [doc('d1'), doc('d2'), doc('d3')]
