@@ -107,7 +107,7 @@ own section has been updated to match.*
 | D93. Edited drafts lost their titles on coming back to AutoTag (2026-12-22) | **A bug, fixed: the results drawn from stored scores while a refresh waits keep every document's type**, those left out for having changed too |
 | D94. A refresh never holds staging back (2026-12-22) | **Stale matches are said, counted and left to the user, reversing D85's item 4**; **edited documents and concepts keep their last scores**; **new ones are left out until a refresh**; **a bug, fixed: the document types could open unchecked** |
 | D95. Recalibrating with a full pass (2026-12-23) | **A refresh that costs as much as a full pass recalibrates too, reversing D41's "it keeps the zero point"**; **Recalibrate starts checked while it's advised**; **checked, disabled and explained when a refresh includes it** |
-| D96. Scoring one document from its input (2026-12-23, design) | **Two steps: Find matches searches from the document's text, Refine matches scores the best of them once Sanity has embedded it**; **a "Match" pill, then Strong and Good**; **a countdown between, no searches spent waiting**; **"Needs review" (#305) and Pin and Block (#306) to follow**; the match threshold, the wait after an edit and the watched fields are open |
+| D96. Scoring one document from its input (2026-12-23, design) | **Two steps: Find matches searches from the document's text, Refine matches scores the best of them once Sanity has embedded it**; **a "Match" pill, then Strong and Good**; **a countdown between, no searches spent waiting**; **"Needs review" (#305) and Pin and Block (#306) to follow**; **a document unedited for a minute gets both steps at once**; **content fields default to `title` and `body`**; the match threshold is a stand-in until measured |
 
 ## Where things stand
 
@@ -4842,7 +4842,7 @@ content did (D41). A small scheme now does that on most refreshes; a large one, 
 
 ### D96. Scoring one document from its input (2026-12-23, design)
 
-**Not built (#304).** Andy's design, with what checking it found. The open questions are his.
+**In progress (#304).** Andy's design, with what checking it found.
 
 **Decided (Andy, 2026-12-23):**
 
@@ -4888,17 +4888,19 @@ Refine matches needs both.
 - **A free check to measure:** whether the settings' `status` reads `updating` while one document
   is embedded. It needs an edit to a document, and no searches.
 
-**Found, to settle:**
+**Found, and settled (Andy, 2026-12-23):**
 
 - **The text searched and the text embedded are set in two places.** Find matches reads the field's
   `contentFields`, which default to `body` without the title; Refine matches reads the projection.
+  **The default becomes `title` and `body`.**
 - **The tag fields are never watched,** or applying a match would ask for another search. A
   projection that embeds a tag field re-embeds the document on every tag (`tags-embedded`).
 - **Fields on one scheme share a search,** so one press fills them all, and they show one state.
-- **An unchanged document has nothing to wait for:** Refine matches is enabled as soon as Find
-  matches is done.
-- **Editing after Find matches:** open. By the rule above it asks for Find matches again;
-  recommended, it keeps the matches and restarts the countdown, so a typo doesn't cost a step.
+- **A document last edited more than a minute ago has nothing to wait for:** Find matches runs both
+  steps and returns the refined results.
+- **Editing after Find matches** keeps the matches and restarts the countdown, so a typo doesn't
+  cost a step. Refine matches then searches the text again first, and its cost says so.
+- **The button goes in the tree's dialog,** in a block at the bottom that doesn't scroll.
 
 **To follow, planned with this phase:**
 
@@ -4909,6 +4911,27 @@ Refine matches needs both.
 - **Pin and Block (#306, Andy):** left out of evaluation. The records and selection have both marks
   (D13, D40); nothing in Studio sets them. They're per field and a search serves every field, so a
   concept is left out of a search only when no field needs it.
+
+**Built, the core of Find matches (#304),** pure, with nothing using it yet:
+
+- **`core/autoTag/documentMatches`:** the best concept, and up to six that stand 1.5 standard
+  deviations above the document's median. A branch's field is judged against the whole scheme's
+  scores. Under 10 concepts scored, only the best shows: too few to say what stands out.
+- **`core/autoTag/documentAction`:** what the button offers, its cost and its countdown; and
+  `watchedFingerprint`, the text whose changes matter.
+- **The content fields' default** is `title` and `body` (`fieldOptions`), for the scheme's runs too.
+  It stales no score: fingerprints follow what's embedded. A document with a title and no body can
+  now be shortlisted from its title alone in a refresh.
+
+**Followed, not asked:**
+
+- **An edit after Refine matches starts over at Find matches,** so new text never waits a minute for
+  its first matches.
+- **With no calibration, an edit after Find matches offers Find matches again:** there's no refining
+  for the countdown to lead to.
+
+**Limit:** a projection that renames a field names its output, so that field is watched only if it's
+a content field too.
 
 **Pieces:** the core (the threshold, the one-document plan, the smaller record write); the run behind
 the input; the button, countdown and pills, from Andy's Figma; "Needs review"; Pin and Block.
