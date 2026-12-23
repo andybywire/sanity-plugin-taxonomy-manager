@@ -92,6 +92,8 @@ import {
   stagingActions,
   stagingSeedsQuery,
   type DocumentChange,
+  taggedConcepts,
+  taggedVersionsQuery,
   type SeedDocument,
   type StagingAction,
 } from '../core/autoTag/stage'
@@ -110,6 +112,7 @@ import {
   conceptSearchBuilder,
   conceptUsageBuilder,
   conceptVersionsBuilder,
+  draftRevisionsBuilder,
   inputBuilder,
   releasesBuilder,
   trunkBuilder,
@@ -144,6 +147,7 @@ const CONCEPT_SEARCH_QUERY = conceptSearchBuilder()
 const CONCEPT_USAGE_QUERY = conceptUsageBuilder()
 const CONCEPT_VERSIONS_QUERY = conceptVersionsBuilder()
 const RELEASES_QUERY = releasesBuilder()
+const DRAFT_REVISIONS_QUERY = draftRevisionsBuilder()
 
 // Constant for the same reason, though the chunked watch keys options by JSON.
 const RAW: ListenQueryOptions = {perspective: 'raw'}
@@ -462,7 +466,7 @@ function useReadEmbeddingsSettings(): () => Promise<EmbeddingsSettings | null> {
   const client = useClient({apiVersion: MUTATION_API_VERSION})
   return useCallback(
     () =>
-      client.request({uri: `/datasets/${client.config().dataset}/settings/embeddings`}).then(
+      client.request({url: `/datasets/${client.config().dataset}/settings/embeddings`}).then(
         (raw: unknown) => parseEmbeddingsSettings(raw),
         () => null,
       ),
@@ -522,7 +526,7 @@ function useReleaseSupport(): ReleaseSupportResult {
   useEffect(() => {
     let cancelled = false
     client
-      .request({uri: '/features', tag: 'features'})
+      .request({url: '/features', tag: 'features'})
       .then((raw: unknown) => {
         if (!cancelled) setAnswer({projectId, features: parseFeatures(raw)})
       })
@@ -744,7 +748,7 @@ const actionsPoster =
   (client: StudioClient) =>
   (actions: readonly StagingAction[]): Promise<unknown> =>
     client.request({
-      uri: `/data/actions/${client.config().dataset}`,
+      url: `/data/actions/${client.config().dataset}`,
       method: 'POST',
       body: {actions},
     })
@@ -887,15 +891,15 @@ function useStageToDrafts(): (params: StageToDraftsParams) => Promise<StageToDra
           const {writable} = split
           if (writable) {
             try {
-              const answer = (await post(
-                draftActions({
-                  seed: seed.seed,
-                  change: writable,
-                  kindOf,
-                  published,
-                  newKey: () => nanoid(12),
-                }),
-              )) as {transactionId?: unknown} | null
+              const actions = draftActions({
+                seed: seed.seed,
+                change: writable,
+                kindOf,
+                published,
+                newKey: () => nanoid(12),
+              })
+              const {set} = actions[0].patch as {set?: Record<string, unknown>}
+              const answer = (await post(actions)) as {transactionId?: unknown} | null
               staged.push(change.document)
               // The draft's revision after the edit is the request's transaction (#272).
               const rev = typeof answer?.transactionId === 'string' ? answer.transactionId : null
@@ -903,8 +907,12 @@ function useStageToDrafts(): (params: StageToDraftsParams) => Promise<StageToDra
                 document: change.document,
                 hadDraft: seed.hasDraft,
                 rev,
+                publishedRev: found.get(change.document)?._rev ?? null,
                 before: Object.fromEntries(
                   writable.fields.map((f) => [f.field, seed.seed[f.field] ?? null]),
+                ),
+                after: Object.fromEntries(
+                  writable.fields.map((f) => [f.field, taggedConcepts(set?.[f.field])]),
                 ),
               })
               streak.succeed()
@@ -926,6 +934,26 @@ function useStageToDrafts(): (params: StageToDraftsParams) => Promise<StageToDra
 }
 
 /** Each document's draft revision, under `raw` (#272); a document with no draft is left out. */
+function useWatchDraftRevisions(
+  documents: readonly string[],
+): WatchResult<ReadonlyMap<string, string>> {
+  // The chunked watch keys its ids by JSON, so a fresh array each render costs nothing.
+  const ids = documents.map((document) => getDraftId(DocumentId(document)))
+  const result = useChunkedListeningQuery<{_id: string; _rev: string}>(
+    DRAFT_REVISIONS_QUERY,
+    ids,
+    RAW,
+  )
+  const data = useMemo(
+    () =>
+      result.data
+        ? new Map(result.data.map((row) => [getPublishedId(DocumentId(row._id)), row._rev]))
+        : null,
+    [result.data],
+  )
+  return {data, loading: result.loading, error: result.error}
+}
+
 function useReadDraftRevisions(): (documents: readonly string[]) => Promise<Map<string, string>> {
   const client = useClient({apiVersion: MUTATION_API_VERSION})
   return useCallback(
@@ -936,6 +964,25 @@ function useReadDraftRevisions(): (documents: readonly string[]) => Promise<Map<
         {perspective: 'raw'},
       )
       return new Map(rows.map((row) => [getPublishedId(DocumentId(row._id)), row._rev]))
+    },
+    [client],
+  )
+}
+
+/** Each document's draft and published tag fields, by id, under `raw` (#299, D91). */
+function useReadTaggedVersions(): (
+  documents: readonly string[],
+  fields: readonly string[],
+) => Promise<Map<string, SeedDocument>> {
+  const client = useClient({apiVersion: MUTATION_API_VERSION})
+  return useCallback(
+    async (documents: readonly string[], fields: readonly string[]) => {
+      const rows = await client.fetch<SeedDocument[]>(
+        taggedVersionsQuery(fields),
+        {ids: documents.flatMap((d) => [d, getDraftId(DocumentId(d))])},
+        {perspective: 'raw'},
+      )
+      return new Map(rows.map((row) => [row._id, row]))
     },
     [client],
   )
@@ -986,7 +1033,7 @@ function useClearRelease(): (name: string) => Promise<ClearReleaseResult> {
     async (name: string): Promise<ClearReleaseResult> => {
       const post = (action: StagingAction) =>
         client.request({
-          uri: `/data/actions/${client.config().dataset}`,
+          url: `/data/actions/${client.config().dataset}`,
           method: 'POST',
           body: {actions: [action]},
         })
@@ -1045,6 +1092,8 @@ export const studioDataAdapter: TaxonomyDataPort = {
   useStageToRelease,
   useStageToDrafts,
   useReadDraftRevisions,
+  useReadTaggedVersions,
+  useWatchDraftRevisions,
   useSendDraftActions,
   useReadRelease,
   useClearRelease,

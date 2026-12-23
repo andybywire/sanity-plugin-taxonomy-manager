@@ -78,6 +78,7 @@ const outcome: RunOutcome = {
   fields: new Map(),
   context: {broaderOf: new Map()},
   types: new Map(),
+  dates: new Map(),
   best: new Map(),
   floors: null,
   held: null,

@@ -6,7 +6,7 @@ import {CONCEPTS_PERSPECTIVE, releaseOf, type ConceptDrafts} from '../core/autoT
 import {mergeRules} from '../core/autoTag/config'
 import {schemeFields, type SchemaTypeLike} from '../core/autoTag/fields'
 import {awaitsEmbeddingsSetup, type EmbeddingsSettings} from '../core/autoTag/readiness'
-import type {SchemeRecord} from '../core/autoTag/records'
+import {recordedDrafts, type SchemeRecord} from '../core/autoTag/records'
 import type {ReleaseState} from '../core/autoTag/staged'
 import type {RunConcept} from '../core/autoTag/run'
 import {DEFAULT_SELECTION_RULES} from '../core/autoTag/selection'
@@ -26,6 +26,8 @@ type Reads = {
   release: ReleaseState | null
   /** What a run doesn't evaluate as it stands (#289). */
   drafts: ConceptDrafts
+  /** Each recorded draft's revision now (#299): which are still as AutoTag left them. */
+  draftRevisions: ReadonlyMap<string, string>
 }
 
 /**
@@ -85,6 +87,7 @@ export function useAutoTagStatus({
   const countDocuments = port.useCountDocuments()
   const readRecords = port.useReadRecords()
   const readRelease = port.useReadRelease()
+  const readDraftRevisions = port.useReadDraftRevisions()
 
   // A run of this scheme that searched, or staging, changes what the panel
   // shows. A free rebuild doesn't: it runs on every selection change, and
@@ -100,9 +103,16 @@ export function useAutoTagStatus({
     const previous = seen.current
     seen.current = finished
     const searched = finished.spent > 0 && finished.outcome !== previous?.outcome
-    const staged = finished.applied !== null && finished.applied !== previous?.applied
-    if (searched || staged) setRefreshes((n) => n + 1)
+    if (searched) setRefreshes((n) => n + 1)
   }, [finished])
+  // Staging, from a finished run or, with a refresh waiting, from stored scores (D94).
+  const applied = held && 'applied' in held ? held.applied : null
+  const seenApplied = useRef(applied)
+  useEffect(() => {
+    if (!applied || applied === seenApplied.current) return
+    seenApplied.current = applied
+    setRefreshes((n) => n + 1)
+  }, [applied])
   // A run that stopped but saved what it finished changed the records too (#284, #285): a
   // first run's calibration among them.
   const stopped =
@@ -132,14 +142,35 @@ export function useAutoTagStatus({
       readRecords({schemes: [scheme]}).then(async (records) => {
         const schemeRecord = records.schemes.find((r) => r.scheme === scheme) ?? null
         const staged = schemeRecord?.staged
-        return {schemeRecord, release: staged ? await readRelease(staged.release) : null}
+        // The drafts AutoTag made, as they stand now (#299): which still wait for Publish or Discard.
+        const drafted = recordedDrafts(schemeRecord).map((entry) => entry.document)
+        const [release, draftRevisions] = await Promise.all([
+          staged ? readRelease(staged.release) : null,
+          drafted.length > 0 ? readDraftRevisions(drafted) : new Map<string, string>(),
+        ])
+        return {schemeRecord, release, draftRevisions}
       }),
       readConceptDrafts({scheme, release: releaseOf(perspective)}),
     ]).then(
-      ([{settings, coverage}, concepts, counts, {schemeRecord, release}, drafts]) => {
+      ([
+        {settings, coverage},
+        concepts,
+        counts,
+        {schemeRecord, release, draftRevisions},
+        drafts,
+      ]) => {
         if (cancelled) return
         setError(null)
-        setReads({settings, coverage, concepts, counts, schemeRecord, release, drafts})
+        setReads({
+          settings,
+          coverage,
+          concepts,
+          counts,
+          schemeRecord,
+          release,
+          drafts,
+          draftRevisions,
+        })
       },
       (reason: unknown) => {
         if (!cancelled) setError(reason)
@@ -161,10 +192,21 @@ export function useAutoTagStatus({
     countDocuments,
     readRecords,
     readRelease,
+    readDraftRevisions,
     readConceptDrafts,
     recheckSettings,
     readTypeCoverage,
   ])
+
+  // The drafts AutoTag made, watched live while any are recorded (#299, D89): an edit in the
+  // next pane shows at once. Until the watch answers, the one-shot read stands in, so staging
+  // never opens up while drafts wait.
+  const recorded = useMemo(
+    () => recordedDrafts(reads?.schemeRecord ?? null).map((entry) => entry.document),
+    [reads],
+  )
+  const watched = port.useWatchDraftRevisions(recorded)
+  const draftRevisions = watched.data ?? reads?.draftRevisions ?? null
 
   const loading = reads === null
   const status = useMemo<AutoTagStatus | null>(() => {
@@ -181,11 +223,13 @@ export function useAutoTagStatus({
       release: reads.release,
       rules: mergeRules(projectRules, reads.schemeRecord?.rules),
       drafts: reads.drafts,
+      draftRevisions: draftRevisions ?? reads.draftRevisions,
     })
-  }, [autoTag, fields, reads])
+  }, [autoTag, fields, reads, draftRevisions])
 
   // Settings changed outside Studio show when the user comes back to the tab (#291), but only
-  // while they're what stops a run: otherwise focus costs nothing.
+  // while they're what stops a run: otherwise focus costs nothing. Drafts need no such read:
+  // they're watched (#299, D89).
   const awaitingSetup = status !== null && awaitsEmbeddingsSetup(status.readiness)
   useEffect(() => {
     if (!awaitingSetup) return undefined

@@ -65,16 +65,20 @@ export function toggleField(selection: PanelSelection, field: FieldRef): PanelSe
   return next
 }
 
-const taggableOfType = (fields: readonly SchemeField[], type: string) =>
-  fields.filter((f) => f.documentType === type && isTaggable(f))
+/** What can be chosen: a field AutoTag can tag, or a narrower rule, such as `canStage` (D85). */
+export type CanChoose = (field: SchemeField) => boolean
+
+const taggableOfType = (fields: readonly SchemeField[], type: string, can: CanChoose) =>
+  fields.filter((f) => f.documentType === type && can(f))
 
 /** #### Type State: how much of a type's taggable fields the selection holds. */
 export function typeState(
   selection: PanelSelection,
   fields: readonly SchemeField[],
   type: string,
+  can: CanChoose = isTaggable,
 ): TypeState {
-  const taggable = taggableOfType(fields, type)
+  const taggable = taggableOfType(fields, type, can)
   const selected = taggable.filter((f) => selection.has(fieldId(f))).length
   if (selected === 0) return 'none'
   return selected === taggable.length ? 'all' : 'some'
@@ -89,10 +93,11 @@ export function toggleType(
   selection: PanelSelection,
   fields: readonly SchemeField[],
   type: string,
+  can: CanChoose = isTaggable,
 ): PanelSelection {
   const next = new Set(selection)
-  const taggable = taggableOfType(fields, type)
-  const all = typeState(selection, fields, type) === 'all'
+  const taggable = taggableOfType(fields, type, can)
+  const all = typeState(selection, fields, type, can) === 'all'
   for (const field of taggable) {
     if (all) next.delete(fieldId(field))
     else next.add(fieldId(field))
@@ -104,8 +109,9 @@ export function toggleType(
 export function selectedFields(
   selection: PanelSelection,
   fields: readonly SchemeField[],
+  can: CanChoose = isTaggable,
 ): SchemeField[] {
-  return fields.filter((f) => isTaggable(f) && selection.has(fieldId(f)))
+  return fields.filter((f) => can(f) && selection.has(fieldId(f)))
 }
 
 /**

@@ -17,6 +17,20 @@ const SERIES: readonly {status: DocumentStatus; label: string; color: string | n
   {status: 'loses', label: 'Loses a tag', color: '#fa6412'},
 ]
 
+/**
+ * The axes' titles (Andy, 2026-12-19, D81), in the axes' muted ink: a column counts
+ * documents, and sits at the tags a document holds after staging, summed across its fields.
+ */
+const Y_AXIS_TITLE = 'Documents'
+const X_AXIS_TITLE = 'Tags after staging'
+
+/**
+ * The y-axis's tick column (Andy, 2026-12-19): 20px, which holds three digits and keeps the
+ * axis title beside its ticks, widening to 28px only for a four-digit top tick, which would
+ * otherwise run into the title.
+ */
+export const tickWidth = (top: number) => (top < 1000 ? 20 : 28)
+
 /** Short enough that the controls and the chart share a laptop screen (Andy, 2026-12-18). */
 const PLOT_HEIGHT = 120
 const COLUMN_WIDTH = 24
@@ -66,8 +80,8 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
  * sketch in "Auto Tag — New Use, Happy Path 3". To the dataviz skill's marks:
  * columns 24px wide, a 4px rounded top and a square base, a 2px gap between
  * segments, the total on each column's cap, hairline gridlines in the border
- * color, a legend above, a tooltip on each column, and the numbers in a table
- * for screen readers.
+ * color, a legend above, titles on both axes (D81), a tooltip on each column,
+ * and the numbers in a table for screen readers.
  */
 export function TagsPerDocumentChart({
   tagsPerDocument,
@@ -97,8 +111,26 @@ export function TagsPerDocumentChart({
         ))}
       </Flex>
       <Flex gap={2} aria-hidden>
+        {/* The y-axis title, set vertically beside its ticks (D81). */}
+        <Box style={{position: 'relative', width: 13, height: PLOT_HEIGHT, marginTop: 23}}>
+          <Box
+            style={{
+              position: 'absolute',
+              left: '50%',
+              top: '50%',
+              transform: 'translate(-50%, -50%) rotate(-90deg)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <Text size={0} muted>
+              {Y_AXIS_TITLE}
+            </Text>
+          </Box>
+        </Box>
         {/* The y-axis: its ticks, beside the plot. */}
-        <Box style={{position: 'relative', width: 28, height: PLOT_HEIGHT, marginTop: 23}}>
+        <Box
+          style={{position: 'relative', width: tickWidth(top), height: PLOT_HEIGHT, marginTop: 23}}
+        >
           {ticks.map((tick) => (
             <Box key={tick} style={{position: 'absolute', right: 0, bottom: px(tick) - 7}}>
               <Text size={0} muted align="right">
@@ -137,6 +169,12 @@ export function TagsPerDocumentChart({
               </Box>
             ))}
           </Flex>
+          {/* The x-axis title, centered under the columns (D81). */}
+          <Box paddingTop={1}>
+            <Text size={0} muted align="center">
+              {X_AXIS_TITLE}
+            </Text>
+          </Box>
         </Stack>
       </Flex>
       <table style={VISUALLY_HIDDEN}>
@@ -239,7 +277,8 @@ function Column({
   )
 }
 
-const VISUALLY_HIDDEN: CSSProperties = {
+/** Hidden from sight, read by screen readers: the charts' tables. */
+export const VISUALLY_HIDDEN: CSSProperties = {
   position: 'absolute',
   width: 1,
   height: 1,

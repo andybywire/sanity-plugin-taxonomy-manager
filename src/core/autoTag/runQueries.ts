@@ -121,8 +121,11 @@ export function checkedField(name: string): string {
 
 /**
  * #### Run Documents Query
- * One query for every document of the types in scope: each one's tag fields,
- * its content fields, and what the index embeds of it.
+ * One query for every document of the types in scope: when it was created and
+ * last updated, each one's tag fields, its content fields, and what the index
+ * embeds of it. The dates are for ordering (#297, D76): the Staging Preview's
+ * rows, and staging's batches. Titles aren't read here: each type's preview
+ * decides its own, so the panel takes them from Studio's preview store.
  *
  * @throws Error for a field name that isn't a plain top-level name, or a
  *   projection that isn't one object projection, rather than write either
@@ -141,7 +144,7 @@ export function runDocumentsQuery(
   const embedded = projection === null ? '@' : `@${projection.trim()}`
   return {
     query:
-      `*[_type in $types] | order(_id) {_id, _type, ` +
+      `*[_type in $types] | order(_id) {_id, _type, _createdAt, _updatedAt, ` +
       `"fields": ${object(fields)}, "content": ${object(content)}, "embedded": ${embedded}}`,
     params: {types: unique(specs.map((s) => s.documentType))},
   }
@@ -151,6 +154,8 @@ export function runDocumentsQuery(
 export type RunDocumentRow = {
   _id: string
   _type: string
+  _createdAt?: string
+  _updatedAt?: string
   fields: Record<string, unknown>
   content: Record<string, unknown>
   embedded: unknown
@@ -223,6 +228,8 @@ export function runDocumentsFrom(
       {
         id: row._id,
         type: row._type,
+        ...(typeof row._createdAt === 'string' ? {createdAt: row._createdAt} : {}),
+        ...(typeof row._updatedAt === 'string' ? {updatedAt: row._updatedAt} : {}),
         fingerprint:
           projection === null
             ? documentFingerprint(row.embedded, tagFields)

@@ -1,9 +1,10 @@
-import {useState} from 'react'
+import {useMemo, useState, useSyncExternalStore} from 'react'
 
 import {NO_DRAFTS, type ConceptDrafts} from '../core/autoTag/published'
+import type {SeedDocument} from '../core/autoTag/stage'
 import type {Coverage, EmbeddingsSettings} from '../core/autoTag/readiness'
 import type {RecordMutation} from '../core/autoTag/recordWrites'
-import type {ConceptRecord, SchemeRecord} from '../core/autoTag/records'
+import {recordId, type ConceptRecord, type SchemeRecord} from '../core/autoTag/records'
 import type {RunConcept, RunDocument} from '../core/autoTag/run'
 import type {ForwardScores} from '../core/autoTag/search'
 import type {ChunkScore} from '../core/autoTag/shortlist'
@@ -80,6 +81,8 @@ export interface FakeDataPortConfig {
    * sets its documents'; a discard or publish takes one away.
    */
   draftRevisions?: Record<string, string>
+  /** The draft and published tag fields undo reads (#299), none by default. */
+  taggedVersions?: SeedDocument[]
   /** Each type's coverage, read as it stands at each read (#291). None known by default. */
   coverage?: Record<string, Coverage>
   /** The fields the projection outputs, by type (#277). None by default. */
@@ -143,8 +146,17 @@ export interface FakeDataPort extends TaxonomyDataPort {
   readonly stagings: StageToReleaseParams[]
   /** Every staging to drafts asked for (#271), in order. */
   readonly draftStagings: StageToDraftsParams[]
+  /** How many times a run's documents were read: once a plan (#299). */
+  runDocumentsReads: number
   /** Every undo or publish request sent (#272), in order. */
   readonly draftActionsSent: DraftRequest[]
+  /**
+   * Edit a draft, as someone in the next pane would (#299): its revision changes, and the
+   * live watch of draft revisions answers again.
+   */
+  editDraft: (document: string, rev: string) => void
+  /** Take a draft away, as Studio's "Discard changes" or Publish would (#299, D92). */
+  discardDraft: (document: string) => void
   /** Every release cleared, in call order. */
   readonly clears: string[]
   /** Params from the most recent `useCountDocuments` call. */
@@ -233,6 +245,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
   }
   const readRunDocuments = (params: ReadRunDocumentsParams): Promise<RunDocument[]> => {
     fake.lastRunDocumentsParams = params
+    fake.runDocumentsReads += 1
     return Promise.resolve(config.runDocuments ?? [])
   }
   const countDocuments = (params: CountDocumentsParams): Promise<ReadonlyMap<string, number>> => {
@@ -267,6 +280,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
       before: Object.fromEntries(c.fields.map((f) => [f.field, null])),
     }))
     for (const d of drafted) config.draftRevisions = {...config.draftRevisions, [d.document]: d.rev}
+    draftsChanged()
     return Promise.resolve({
       staged: params.changes.map((c) => c.document),
       failed: [],
@@ -283,6 +297,20 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
         }),
       ),
     )
+  // The versions given, and a bare one for each draft that stands, which the real read finds too.
+  const readTaggedVersions = (documents: readonly string[]): Promise<Map<string, SeedDocument>> => {
+    const versions = new Map<string, SeedDocument>()
+    for (const document of documents) {
+      const rev = config.draftRevisions?.[document]
+      const _id = `drafts.${document}`
+      if (rev) versions.set(_id, {_id, _rev: rev, _type: ''})
+    }
+    for (const version of config.taggedVersions ?? []) {
+      if (documents.includes(version._id.replace(/^drafts\./, '')))
+        versions.set(version._id, version)
+    }
+    return Promise.resolve(versions)
+  }
   // Every request goes through, and a discard or publish takes the draft away.
   const sendDraftActions = (requests: readonly DraftRequest[]): Promise<DraftRequestsResult> => {
     fake.draftActionsSent.push(...requests)
@@ -292,7 +320,36 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
         config.draftRevisions = rest
       }
     }
+    draftsChanged()
     return Promise.resolve({done: requests.map((r) => r.document), failed: []})
+  }
+  // The live watch of draft revisions (#299): it answers again whenever the drafts change.
+  const draftListeners = new Set<() => void>()
+  let draftsVersion = 0
+  const draftsChanged = () => {
+    draftsVersion += 1
+    draftListeners.forEach((listener) => listener())
+  }
+  const subscribeDrafts = (listener: () => void) => {
+    draftListeners.add(listener)
+    return () => draftListeners.delete(listener)
+  }
+  const useWatchDraftRevisions = (documents: readonly string[]) => {
+    const version = useSyncExternalStore(subscribeDrafts, () => draftsVersion)
+    const key = JSON.stringify(documents)
+    const data = useMemo(
+      () =>
+        new Map(
+          (JSON.parse(key) as string[]).flatMap((document): [string, string][] => {
+            const rev = config.draftRevisions?.[document]
+            return rev ? [[document, rev]] : []
+          }),
+        ),
+      // `version` stands for the drafts the config holds, which change in place.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      [key, version],
+    )
+    return {data, loading: false, error: null}
   }
   const readRelease = (name: string): Promise<ReleaseState | null> =>
     Promise.resolve(config.releaseStates?.[name] ?? null)
@@ -305,6 +362,23 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
   }
   const writeRecords = (mutations: readonly RecordMutation[]): Promise<void> => {
     fake.recordWrites.push(mutations)
+    // A scheme record's drafts record and staged release are kept (#299, #300), so the status
+    // reads back what staging, publishing, discarding and clearing left. Nothing else written is.
+    for (const mutation of mutations) {
+      if (!('patch' in mutation) || !mutation.patch.set) continue
+      const {id, set} = mutation.patch
+      const kept = Object.fromEntries(
+        Object.entries(set).filter(([key]) => key === 'drafted' || key === 'staged'),
+      ) as Partial<SchemeRecord>
+      if (Object.keys(kept).length === 0) continue
+      const schemes = config.records?.schemes ?? []
+      config.records = {
+        ...config.records,
+        schemes: schemes.map((record) =>
+          recordId(record.scheme) === id ? {...record, ...kept} : record,
+        ),
+      }
+    }
     return Promise.resolve()
   }
   // The real query excludes the scheme's members in GROQ; the fake applies the
@@ -335,6 +409,16 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     recordWrites: [],
     stagings: [],
     draftStagings: [],
+    runDocumentsReads: 0,
+    editDraft: (document, rev) => {
+      config.draftRevisions = {...config.draftRevisions, [document]: rev}
+      draftsChanged()
+    },
+    discardDraft: (document) => {
+      const {[document]: _gone, ...rest} = config.draftRevisions ?? {}
+      config.draftRevisions = rest
+      draftsChanged()
+    },
     draftActionsSent: [],
     clears: [],
     lastCountParams: null,
@@ -349,6 +433,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
       fake.lastVersionsParams = params
       return versionsResult
     },
+    useWatchDraftRevisions,
     useWatchReleases: () => {
       fake.releasesWatched += 1
       return releasesResult
@@ -379,6 +464,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     useStageToRelease: () => stage,
     useStageToDrafts: () => stageToDrafts,
     useReadDraftRevisions: () => readDraftRevisions,
+    useReadTaggedVersions: () => readTaggedVersions,
     useSendDraftActions: () => sendDraftActions,
     useReadRelease: () => readRelease,
     useClearRelease: () => clearRelease,

@@ -101,6 +101,43 @@ const input = (over: Partial<Parameters<typeof autoTagStatus>[0]> = {}) =>
   })
 
 describe('autoTagStatus', () => {
+  // #299, D88: what 3. Tag's Tagged drafts lists, from the record and the drafts as they stand.
+  it('carries the batch’s drafts, and which are gone', () => {
+    const drafted = {
+      at: 't',
+      documents: [{_key: 'd1', document: 'd1', hadDraft: false, rev: 'r1', before: []}],
+      eligible: 12,
+    }
+    const schemeRecord = {...emptySchemeRecord('scheme'), drafted}
+    expect(input({schemeRecord, draftRevisions: new Map([['d1', 'r1']])}).taggedDrafts).toEqual({
+      documents: ['d1'],
+      edited: [],
+      gone: [],
+      publishable: 1,
+      eligible: 12,
+    })
+    expect(input({schemeRecord}).taggedDrafts).toMatchObject({gone: ['d1'], publishable: 0})
+    expect(input({}).taggedDrafts).toBeNull()
+  })
+
+  // #297: the Staging Preview names each segment's concepts on hover.
+  it("names the scheme's concepts by id, every one, candidate or not, and 'Untitled' unlabeled", () => {
+    const names = input({
+      concepts: [
+        concept('group', {prefLabel: 'Methods', top: true, hasNarrower: true}),
+        concept('a', {prefLabel: 'Survey'}),
+        concept('b', {prefLabel: null}),
+      ],
+    }).conceptNames
+    expect(names).toEqual(
+      new Map([
+        ['group', 'Methods'],
+        ['a', 'Survey'],
+        ['b', 'Untitled'],
+      ]),
+    )
+  })
+
   it('lists every field bound to the scheme, Auto Tag on or off, with its coverage and document count', () => {
     expect(
       input().fields.map((f) => [

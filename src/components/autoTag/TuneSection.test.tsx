@@ -16,6 +16,7 @@ import {DEFAULT_SELECTION_SETTINGS} from '../../core/autoTag/settings'
 import type {TaxonomyDataPort} from '../../core/ports'
 import {TaxonomyPortProvider} from '../../seams/TaxonomyPortContext'
 import {createFakeDataPort, type FakeDataPortConfig} from '../../test/FakeDataPort'
+import {axeViolations} from '../../test/axe'
 import {UiProviders} from '../../test/renderWithUi'
 import {SchemeRunProvider} from '../SchemeRunProvider'
 
@@ -29,7 +30,8 @@ vi.mock('sanity', () => ({
 }))
 
 import {AutoTagPanel} from './AutoTagPanel'
-import {buckets} from './TagsPerDocumentChart'
+import {buckets, tickWidth} from './TagsPerDocumentChart'
+import {TUNE_HELP} from './TuneSection'
 
 const filter = withFilterOptions((props: unknown) => props, {
   schemeId: 'sch1',
@@ -162,6 +164,29 @@ describe('2. Tune (#288)', () => {
     expect(counted).toBe(4)
   })
 
+  // Andy, 2026-12-19 (D81): the chart's axes were unlabeled.
+  it('labels the chart’s axes', async () => {
+    renderPanel(createFakeDataPort(config()))
+    const chart = within(await screen.findByTestId('tags-per-document'))
+    expect(chart.getByText('Documents')).toBeInTheDocument()
+    expect(chart.getByText('Tags after staging')).toBeInTheDocument()
+  })
+
+  it('keeps the y-axis’s tick column 20px wide, wider only for a four-digit top tick', () => {
+    expect([tickWidth(5), tickWidth(30), tickWidth(500), tickWidth(1000)]).toEqual([20, 20, 20, 28])
+  })
+
+  // #295: the info icons were bare icons, out of reach of the keyboard and screen readers.
+  it('makes each info icon a button the keyboard reaches, described by its help', async () => {
+    renderPanel(createFakeDataPort(config()))
+    const precision = await screen.findByRole('button', {name: 'About Precision'})
+    expect(precision).toHaveAccessibleDescription(TUNE_HELP.precision)
+    expect(screen.getByRole('button', {name: 'About Existing tags'})).toHaveAccessibleDescription(
+      TUNE_HELP.existingTags,
+    )
+    expect(await axeViolations(screen.getByTestId('tune'))).toEqual([])
+  })
+
   it('caps the max at 8, keeps the min within it, and turns the min off unless All matches', async () => {
     renderPanel(createFakeDataPort(config()))
     await waitFor(() => expect(screen.getByTestId('tune')).toBeInTheDocument())
@@ -229,23 +254,25 @@ describe('2. Tune (#288)', () => {
     expect(counted).toBe(4)
   })
 
-  it('says when the held level would now give different thresholds, and applies it again', async () => {
-    // Held thresholds far stricter than the level's fresh ones: re-applying would add tags.
+  // Andy (D92): matching settles the thresholds, with nothing to apply again.
+  it('selects at the level’s fresh thresholds, whatever was staged under before', async () => {
     const matching: SchemeRecord['matching'] = {
       settings: {...DEFAULT_SELECTION_SETTINGS, matches: 'strong-and-good'},
       thresholds: {strong: 0.99, good: 0.98},
       at: 't0',
     }
-    renderPanel(createFakeDataPort(config({records: records(matching)})))
-    expect(
-      await screen.findByText('This level would now give different thresholds'),
-    ).toBeInTheDocument()
-    fireEvent.click(tune().getByRole('button', {name: 'Apply Strict again'}))
-    await waitFor(() =>
-      expect(
-        screen.queryByText('This level would now give different thresholds'),
-      ).not.toBeInTheDocument(),
-    )
+    const text = async (held?: SchemeRecord['matching']) => {
+      const {unmount} = renderPanel(
+        createFakeDataPort(
+          config({records: records(held ?? {...matching, thresholds: {strong: 0.1, good: 0.05}})}),
+        ),
+      )
+      const rows = (await screen.findByTestId('tags-per-document')).textContent
+      expect(screen.queryByRole('button', {name: /^Apply/})).toBeNull()
+      unmount()
+      return rows
+    }
+    expect(await text(matching)).toBe(await text())
   })
 })
 

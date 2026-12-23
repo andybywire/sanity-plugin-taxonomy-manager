@@ -36,7 +36,7 @@ export type MatchTiles = {calibration: MatchTile; concepts: MatchTile; documents
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 /** "Dec 7, 2026", as Figma writes a date. */
-const formatDate = (at: string) =>
+export const formatDate = (at: string) =>
   new Date(at).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'})
 
 /**
@@ -205,6 +205,49 @@ export function matchTiles(input: {
   }
 
   return {calibration: calibrationTile, concepts: conceptsTile, documents: documentsTile}
+}
+
+/** "4 documents and 1 concept", leaving out a part with none. */
+const counted = (documents: number, concepts: number) =>
+  [
+    ...(documents > 0 ? [plural(documents, 'document', 'documents')] : []),
+    ...(concepts > 0 ? [plural(concepts, 'concept', 'concepts')] : []),
+  ].join(' and ')
+
+/** The title over {@link staleMatches}. */
+export const STALE_TITLE = 'Matches are stale'
+
+/**
+ * #### Stale Matches
+ * What 1. Match says of changes since the last refresh (D94), a line each:
+ * what was edited, whose last scores are still used; what's new, left out
+ * until a refresh; and, with edits, when one may be worth it. It advises and
+ * never blocks: whether to refresh is the user's to decide. `null` with
+ * nothing changed, or no plan yet.
+ */
+export function staleMatches(changes: RunChanges | null): string[] | null {
+  if (!changes) return null
+  const {documents, concepts} = changes
+  const edited = documents.edited.length + concepts.edited.length
+  const added = documents.added.length + concepts.added.length
+  if (edited + added === 0) return null
+  return [
+    ...(edited > 0
+      ? [
+          `${counted(documents.edited.length, concepts.edited.length)} ${edited === 1 ? 'was' : 'were'} edited since the last refresh. ${edited === 1 ? 'Its' : 'Their'} last scores are still used.`,
+        ]
+      : []),
+    ...(added > 0
+      ? [
+          `${counted(documents.added.length, concepts.added.length)} ${added === 1 ? 'is' : 'are'} new since the last refresh. ${added === 1 ? 'It has no scores yet, so it’s' : 'They have no scores yet, so they’re'} left out until you refresh.`,
+        ]
+      : []),
+    ...(edited > 0
+      ? [
+          'Small edits, such as a new title, may not need a refresh. Larger ones may change which tags match.',
+        ]
+      : []),
+  ]
 }
 
 /**

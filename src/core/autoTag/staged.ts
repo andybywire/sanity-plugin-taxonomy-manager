@@ -37,6 +37,15 @@ export type OpenStaged = StagedRelease & {
   clearable: boolean
 }
 
+/**
+ * #### Release Href
+ * Where Studio's releases tool shows a release (#300, D90): `{basePath}/releases/{name}`.
+ * Built to Studio's route; unverified in this repo's Studios, which stage to drafts.
+ */
+export function releaseHref(basePath: string, name: string): string {
+  return `${basePath.replace(/\/+$/, '')}/releases/${encodeURIComponent(name)}`
+}
+
 /** #### Release Document Id: a release's system document. */
 export const releaseDocumentId = (name: string): string => `_.releases.${name}`
 

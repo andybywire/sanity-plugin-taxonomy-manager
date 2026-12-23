@@ -243,6 +243,18 @@ export const conceptVersionsBuilder = (): {fetch: string; listen: string} => ({
 })
 
 /**
+ * #### Draft Revisions Builder
+ * Each of the given drafts' revision, by draft id, and a listener on the same
+ * drafts (#299, D89): Tagged drafts follows an edit made in the next pane as it
+ * happens. A draft published or discarded drops out of the answer. Read under
+ * `raw`, as drafts are stored.
+ */
+export const draftRevisionsBuilder = (): {fetch: string; listen: string} => ({
+  fetch: '*[_id in $ids]{_id, _rev}',
+  listen: '*[_id in $ids]',
+})
+
+/**
  * #### Releases Builder
  * The active Content Releases, with what the Tree View needs to name, order
  * and draw them: title, type, and the dates Studio orders by.

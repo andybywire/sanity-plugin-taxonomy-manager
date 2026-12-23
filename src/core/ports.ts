@@ -5,7 +5,7 @@ import type {ReleaseState} from './autoTag/staged'
 import type {ReleaseSupport} from './autoTag/target'
 import type {RunConcept, RunDocument} from './autoTag/run'
 import type {RunFieldSpec} from './autoTag/runQueries'
-import type {DocumentChange, StagingAction} from './autoTag/stage'
+import type {DocumentChange, SeedDocument, StagingAction} from './autoTag/stage'
 import type {DraftedEdit} from './autoTag/drafted'
 import type {ForwardScope, ForwardScores} from './autoTag/search'
 import type {ChunkScore} from './autoTag/shortlist'
@@ -134,6 +134,21 @@ export interface TaxonomyDataPort {
    * draft is left out.
    */
   useReadDraftRevisions(): (documents: readonly string[]) => Promise<Map<string, string>>
+  /**
+   * Each document's draft revision, live, read under `raw` (#299, D89): Tagged
+   * drafts follows an edit made in the next pane as it happens. A document with
+   * no draft is left out; `data` is `null` until the first answer.
+   */
+  useWatchDraftRevisions(documents: readonly string[]): WatchResult<ReadonlyMap<string, string>>
+  /**
+   * The named tag fields of each document's draft and published version, by
+   * id, read once under `raw` (#299, D91): what undo compares with what AutoTag
+   * wrote. A version that doesn't exist is left out.
+   */
+  useReadTaggedVersions(): (
+    documents: readonly string[],
+    fields: readonly string[],
+  ) => Promise<Map<string, SeedDocument>>
   /**
    * Undo's or publish's actions (`core/autoTag/drafted`), one request per
    * document, going on past one that fails (#272).

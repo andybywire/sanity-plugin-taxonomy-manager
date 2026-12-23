@@ -9,6 +9,8 @@ import {
   matchTiles,
   RECALIBRATE,
   refreshAdvised,
+  STALE_TITLE,
+  staleMatches,
   UP_TO_DATE,
   type MatchTile,
   type TileIcon,
@@ -16,7 +18,9 @@ import {
 import {UNEVALUATED_CONFIRM_TITLE, unevaluatedText} from '../../core/autoTag/published'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
+import {AutoTagMessage, MessageList} from './AutoTagMessage'
 import {ConfirmRun} from './ConfirmRun'
+import {HelpTip} from './HelpTip'
 import {CostNote, OverCap, RunMessages, RunProgress} from './RunControls'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
@@ -45,6 +49,8 @@ const ICONS: Record<TileIcon, {icon: ReactElement; color: string; label: string}
  * - **A refresh advised** (`refreshAdvised`): the plan's cost in a pale blue
  *   card, and a filled Refresh matches that runs it; the card is the
  *   confirmation.
+ * - **Stale matches** (`staleMatches`): how many documents and concepts were
+ *   edited or added since, above the cost. Refreshing is the user's choice.
  * - **Nothing changed:** a text-style Refresh matches, disabled, its tooltip
  *   saying the matches are up to date. With Recalibrate checked it opens a
  *   confirmation with the full pass's cost.
@@ -54,12 +60,11 @@ const ICONS: Record<TileIcon, {icon: ReactElement; color: string; label: string}
  * Only after the scheme's first run, which calibrated it.
  */
 export function MatchSection({panel}: {panel: Panel}) {
-  const {run, status, recalibrate, setRecalibrate} = panel
+  const {run, status, recalibrate, setRecalibrate, changes} = panel
   const {state, busy} = run
   const [confirming, setConfirming] = useState(false)
   const recalibrateId = useId()
 
-  const changes = 'plan' in state ? state.plan.changes : null
   const outcome = 'outcome' in state ? state.outcome : null
   const tiles = useMemo(
     () => (status ? matchTiles({status, changes, outcome}) : null),
@@ -75,6 +80,8 @@ export function MatchSection({panel}: {panel: Panel}) {
   // Only published concepts are evaluated (#289): a run that leaves some confirms first.
   const unevaluated = status ? unevaluatedText(status.drafts) : null
   const running = state.status === 'running'
+  // Edits and additions since the last refresh: advice, never a block (D94).
+  const stale = running ? null : staleMatches(changes)
   const canRun = state.status === 'ready' && problems.length === 0 && busy === null
   const upToDate = !advised && !pending?.calibrate
 
@@ -127,6 +134,11 @@ export function MatchSection({panel}: {panel: Panel}) {
           state={state}
           failure={panel.lastFailure}
         />
+        {stale ? (
+          <AutoTagMessage kind="caution" title={STALE_TITLE}>
+            <MessageList items={stale} />
+          </AutoTagMessage>
+        ) : null}
         {advised && pending ? (
           <CostNote plan={pending} advised updating={panel.replanning} />
         ) : null}
@@ -218,30 +230,12 @@ function Tile({tile}: {tile: MatchTile}) {
           <Text size={1} muted>
             {tile.label}
           </Text>
-          <Tooltip
-            content={
-              <Stack gap={3} padding={2} style={{maxWidth: 320}}>
-                {tile.tooltip.map((note) => (
-                  <Stack key={note.title ?? note.text} gap={2}>
-                    {note.title ? (
-                      <Text size={1} weight="medium">
-                        {note.title}
-                      </Text>
-                    ) : null}
-                    <Text size={1}>{note.text}</Text>
-                  </Stack>
-                ))}
-              </Stack>
-            }
-            placement="top"
-            portal
-          >
-            <Text size={0}>
-              <span role="img" aria-label={`${tile.label}: ${label}`} style={{color}}>
-                {icon}
-              </span>
-            </Text>
-          </Tooltip>
+          <HelpTip
+            icon={icon}
+            color={color}
+            label={`${tile.label}: ${label}`}
+            notes={tile.tooltip}
+          />
         </Flex>
         <Text size={2} weight="semibold">
           {tile.value}

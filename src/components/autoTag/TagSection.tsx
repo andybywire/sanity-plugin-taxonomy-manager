@@ -1,0 +1,406 @@
+import {ErrorFilledIcon} from '@sanity/icons/ErrorFilled'
+import {InfoOutlineIcon} from '@sanity/icons/InfoOutline'
+import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
+import {Box, Card, Checkbox, Flex, Heading, Stack, Text} from '@sanity/ui'
+import {useCallback, useEffect, useId, useState, type ReactElement} from 'react'
+
+import {isTaggable} from '../../core/autoTag/fields'
+import type {FieldSummary} from '../../core/autoTag/overview'
+import {PARTS} from '../../core/autoTag/overview'
+import {changesOfType, type TypeGroup} from '../../core/autoTag/panelSelection'
+import type {FieldStatus} from '../../core/autoTag/status'
+import {
+  fieldLabel,
+  fieldNotes,
+  barScale,
+  rowStatus,
+  typeNotes,
+  type RowLevel,
+  type RowNote,
+  type BarScale,
+  type RowStatus,
+} from '../../core/autoTag/tagRows'
+import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
+
+import {AutoTagMessage} from './AutoTagMessage'
+import {BAR_PARTS, FieldBar, useKeptGray} from './FieldBar'
+import {HelpTip} from './HelpTip'
+import {StageControls} from './StageControls'
+import {PreviewToggle, StagingPreview, useEscapeToClose} from './StagingPreview'
+
+type Panel = ReturnType<typeof useAutoTagPanel>
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+/**
+ * Each level's icon, color and the word its button's name ends with. Can't be
+ * tagged is Figma's filled icon in the text color; a warning the caution
+ * badge's icon color, as 1. Match's tiles; info muted.
+ */
+const LEVELS: Record<RowLevel, {icon: ReactElement; color: string | undefined; word: string}> = {
+  blocked: {icon: <ErrorFilledIcon />, color: 'var(--card-fg-color)', word: 'can’t be tagged'},
+  warning: {
+    icon: <WarningOutlineIcon />,
+    color: 'var(--card-badge-caution-icon-color)',
+    word: 'warning',
+  },
+  info: {icon: <InfoOutlineIcon />, color: undefined, word: 'note'},
+}
+
+/**
+ * #### Tag Section
+ * 3. Tag (#295, D77), from Andy's Figma ("Auto Tag — New Use, Happy Path 3"):
+ * a row for each document type bound to the scheme, with its checkbox, its
+ * field and the most tags it takes, its document count and a status icon, and
+ * under each chosen field its bar. It replaces "1. Select Documents".
+ *
+ * - **A type's checkbox** selects every field it can tag, or clears them, and
+ *   shows mixed when only some are. A type with more than one field says how
+ *   many, and lists each beneath it, indented, with a checkbox of its own.
+ * - **A field AutoTag can't write** can't be chosen: AutoTag off for it, or
+ *   always read-only.
+ * - **What's chosen decides only what's staged:** a run covers every field it
+ *   can tag, and 2. Tune's overview never narrows to the checked ones (D41,
+ *   D47). The bars come from the same overview.
+ * - **One status icon a row** says the most serious reason first, and its
+ *   tooltip lists every one (`core/autoTag/tagRows`). The messages that sat
+ *   under the rows, the changes since the last run among them, live there now.
+ *   A row has an icon only when it has something to say: the summary is in
+ *   plain text beneath the bar (D78).
+ *
+ * - **A Preview button beside each chosen field's bar** opens its Staging
+ *   Preview under it (#297, D82): one at a time, closed when its field is
+ *   unchecked, or by Escape from the panel's own pane (D84).
+ *
+ * - **Filter and sort, and the button that stages its batch,** beneath the
+ *   rows (#298, D85): what they choose decides only what's staged.
+ */
+export function TagSection({panel}: {panel: Panel}) {
+  const {status, groups, tune, isSelected} = panel
+  const nothingToTag = Boolean(status) && !status?.fields.some(isTaggable)
+  const summaries = tune?.overview.fields ?? []
+  const shown = summaries.filter((summary) =>
+    status?.fields.some(
+      (f) => f.documentType === summary.documentType && f.field === summary.field && isSelected(f),
+    ),
+  )
+  // One scale for every bar: ten tags to a full row (Andy's review, D79).
+  const scale = barScale(shown)
+  // One Preview at a time (D82), and none for a field no longer chosen.
+  const [openPreview, setOpenPreview] = useState<string | null>(null)
+  const openId = shown.some((s) => previewKey(s) === openPreview) ? openPreview : null
+  useEffect(() => {
+    if (openPreview !== null && openId === null) setOpenPreview(null)
+  }, [openPreview, openId])
+  const toggle = useCallback(
+    (key: string) => setOpenPreview((current) => (current === key ? null : key)),
+    [],
+  )
+  const close = useCallback(() => setOpenPreview(null), [])
+  const previews: Previews = {
+    openId,
+    toggle,
+    close,
+    names: status?.conceptNames ?? NO_NAMES,
+  }
+
+  return (
+    <Card border radius={2} paddingTop={4} paddingX={4} paddingBottom={5} data-testid="tag">
+      <Stack gap={5}>
+        <Stack gap={4} paddingY={2}>
+          <Heading as="h2" size={1}>
+            3. Tag
+          </Heading>
+          <Text size={1} muted>
+            Staging tag matches will add them to the documents selected above in a staging release.
+            You will be able to review each staged document before any change is made to your
+            content.
+          </Text>
+        </Stack>
+        {nothingToTag ? (
+          <AutoTagMessage kind="caution">
+            No field bound to this scheme has AutoTag on, so there’s nothing to tag. Add autoTag to
+            a field’s filter.
+          </AutoTagMessage>
+        ) : null}
+        {status ? (
+          <Stack gap={4}>
+            <Heading as="h3" size={0}>
+              Document types
+            </Heading>
+            <Legend />
+            <Stack gap={5} paddingTop={1}>
+              {groups.map((group) => (
+                <TypeRow
+                  key={group.documentType}
+                  group={group}
+                  panel={panel}
+                  summaries={summaries}
+                  scale={scale}
+                  previews={previews}
+                />
+              ))}
+            </Stack>
+          </Stack>
+        ) : null}
+        {status && tune && !nothingToTag ? <StageControls panel={panel} /> : null}
+      </Stack>
+    </Card>
+  )
+}
+
+/** Figma's "Tag Key:", once for every bar. Hidden from screen readers: each bar's table names its parts. */
+function Legend() {
+  const gray = useKeptGray()
+  return (
+    <Flex gap={3} wrap="wrap" align="center" aria-hidden>
+      <Text size={0} weight="medium">
+        Tag Key:
+      </Text>
+      {PARTS.map((part) => (
+        <Flex key={part} align="center" gap={2}>
+          <span
+            style={{
+              width: 10,
+              height: 10,
+              borderRadius: 2,
+              background: BAR_PARTS[part].color ?? gray,
+            }}
+          />
+          <Text size={0} muted>
+            {BAR_PARTS[part].label}
+          </Text>
+        </Flex>
+      ))}
+    </Flex>
+  )
+}
+
+/** A row's status icon: a focusable button whose tooltip lists the row's notes. */
+function StatusIcon({label, status}: {label: string; status: RowStatus}) {
+  const {icon, color, word} = LEVELS[status.level]
+  return <HelpTip icon={icon} color={color} label={`${label}: ${word}`} notes={status.notes} />
+}
+
+const summaryOf = (summaries: readonly FieldSummary[], field: FieldStatus) =>
+  summaries.find((s) => s.documentType === field.documentType && s.field === field.field) ?? null
+
+/** A field's key for its Preview. */
+const previewKey = (summary: Pick<FieldSummary, 'documentType' | 'field'>) =>
+  `${summary.documentType}\u0000${summary.field}`
+
+const NO_NAMES: ReadonlyMap<string, string> = new Map()
+
+/** Which field's Preview is open, how to open or close one, and the concepts' names. */
+type Previews = {
+  openId: string | null
+  toggle: (key: string) => void
+  close: () => void
+  names: ReadonlyMap<string, string>
+}
+
+/** A chosen field's bar, with its Preview button and, open, its Preview (D82). */
+function ChosenFieldBar({
+  summary,
+  documentTitle,
+  fieldTitle,
+  scale,
+  previews,
+}: {
+  summary: FieldSummary
+  documentTitle: string
+  fieldTitle: string
+  scale: BarScale
+  previews: Previews
+}) {
+  const id = useId()
+  const toggleId = useId()
+  const key = previewKey(summary)
+  const open = previews.openId === key
+  const label = `${documentTitle}, ${fieldTitle}`
+  useEscapeToClose(open, toggleId, id, previews.close)
+  return (
+    <FieldBar
+      summary={summary}
+      documentTitle={documentTitle}
+      fieldTitle={fieldTitle}
+      scale={scale}
+      action={
+        <PreviewToggle
+          id={toggleId}
+          open={open}
+          // Off with nothing to list, no document changing or left with no tags; never while
+          // open, so it can always close.
+          disabled={!open && summary.changed + summary.empty === 0}
+          label={label}
+          controls={id}
+          onToggle={() => previews.toggle(key)}
+        />
+      }
+      preview={
+        open ? (
+          <StagingPreview id={id} summary={summary} label={label} names={previews.names} />
+        ) : null
+      }
+    />
+  )
+}
+
+/** One document type's row, and its fields' rows when it has more than one. */
+function TypeRow({
+  group,
+  panel,
+  summaries,
+  scale,
+  previews,
+}: {
+  group: TypeGroup
+  panel: Panel
+  summaries: readonly FieldSummary[]
+  scale: BarScale
+  previews: Previews
+}) {
+  const {status, changes, typeState, toggleType, isSelected, settings, run, canStage} = panel
+  if (!status) return null
+  const fields = group.fields
+    .map((f) => status.fields.find((s) => s.documentType === f.documentType && s.field === f.field))
+    .filter((f): f is FieldStatus => f !== undefined)
+  const [first] = fields
+  if (!first) return null
+  const single = fields.length === 1
+  const state = typeState(group.documentType)
+  // Can be chosen: not a type that publishes on edit where staging goes to drafts (D85).
+  const taggable = fields.some(canStage)
+  const documents = first.documents
+  const count = typeof documents === 'number' ? plural(documents, 'document', 'documents') : null
+
+  const typeLevel: RowNote[] = [
+    ...typeNotes({
+      documentTitle: group.documentTitle,
+      coverage: first.coverage,
+      wholeDocuments: status.readiness.warnings.includes('no-projection'),
+      liveEdit: Boolean(first.liveEdit),
+      staging: run.staging,
+      changes: changes && status.lastRun ? changesOfType(changes, group.documentType) : null,
+    }),
+    ...(single ? fieldNotes(first) : []),
+    ...(!single && !taggable
+      ? [
+          {
+            level: 'blocked' as const,
+            title: null,
+            text: `None of ${group.documentTitle}’s fields can be tagged.`,
+          },
+        ]
+      : []),
+  ]
+  const summary = single ? summaryOf(summaries, first) : null
+  const rowState = rowStatus(typeLevel)
+
+  return (
+    <Stack gap={4}>
+      <Flex gap={3} align="flex-start">
+        <Checkbox
+          checked={state === 'all'}
+          indeterminate={state === 'some'}
+          // Off while AutoTag's drafts wait or its release is staged (D76, D88, D90).
+          disabled={!taggable || panel.stagingWaits}
+          onChange={() => toggleType(group.documentType)}
+          aria-label={group.documentTitle}
+        />
+        <Stack flex={1} gap={4} paddingY={1}>
+          <Flex align="center" justify="space-between" gap={2}>
+            <Flex align="center" gap={2} wrap="wrap">
+              <Text size={1} weight="semibold">
+                {group.documentTitle}
+              </Text>
+              <Text size={1} muted>
+                {single ? fieldLabel(first, settings.max) : `${fields.length} Fields`}
+              </Text>
+            </Flex>
+            <Flex align="center" gap={2}>
+              {count ? (
+                <Text size={1} muted>
+                  {count}
+                </Text>
+              ) : null}
+              {rowState ? <StatusIcon label={group.documentTitle} status={rowState} /> : null}
+            </Flex>
+          </Flex>
+          {single && summary && isSelected(first) ? (
+            <ChosenFieldBar
+              summary={summary}
+              documentTitle={group.documentTitle}
+              fieldTitle={first.fieldTitle}
+              scale={scale}
+              previews={previews}
+            />
+          ) : null}
+        </Stack>
+      </Flex>
+      {single ? null : (
+        <Box paddingLeft={5}>
+          <Stack gap={4}>
+            {fields.map((field) => (
+              <FieldRow
+                key={field.field}
+                field={field}
+                panel={panel}
+                summary={summaryOf(summaries, field)}
+                scale={scale}
+                previews={previews}
+              />
+            ))}
+          </Stack>
+        </Box>
+      )}
+    </Stack>
+  )
+}
+
+/** One field of a type with several, indented beneath it: an icon only when it has something to say. */
+function FieldRow({
+  field,
+  panel,
+  summary,
+  scale,
+  previews,
+}: {
+  field: FieldStatus
+  panel: Panel
+  summary: FieldSummary | null
+  scale: BarScale
+  previews: Previews
+}) {
+  const {isSelected, toggleField, settings, canStage} = panel
+  const rowState = rowStatus(fieldNotes(field))
+  return (
+    <Flex gap={3} align="flex-start">
+      <Checkbox
+        checked={isSelected(field)}
+        disabled={!canStage(field) || panel.stagingWaits}
+        onChange={() => toggleField(field)}
+        aria-label={`${field.documentTitle}: ${field.fieldTitle}`}
+      />
+      <Stack flex={1} gap={4} paddingY={1}>
+        <Flex align="center" gap={2}>
+          <Text size={1} muted>
+            {fieldLabel(field, settings.max)}
+          </Text>
+          {rowState ? (
+            <StatusIcon label={`${field.documentTitle} ${field.fieldTitle}`} status={rowState} />
+          ) : null}
+        </Flex>
+        {summary && isSelected(field) ? (
+          <ChosenFieldBar
+            summary={summary}
+            documentTitle={field.documentTitle}
+            fieldTitle={field.fieldTitle}
+            scale={scale}
+            previews={previews}
+          />
+        ) : null}
+      </Stack>
+    </Flex>
+  )
+}

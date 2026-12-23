@@ -133,4 +133,86 @@ const corpusArticle = defineType({
   ],
 })
 
-export const corpusSchemaTypes = [corpusArticle]
+/**
+ * The corpus's post (#296): a type with three fields AutoTag tags, so the
+ * panel's 3. Tag has one with several, as Andy's Figma draws Post. `themes`
+ * takes the whole scheme, capped at 3; `subject` is a single reference, "1
+ * tag"; `methods` takes only the Research Methods branch (`Wn01BN`, D44), with
+ * no cap of its own, so the panel's max applies. The projection embeds the
+ * content fields and leaves the three out.
+ */
+const corpusPost = defineType({
+  name: 'post',
+  title: 'Post',
+  type: 'document',
+  fields: [
+    ...contentFields,
+    defineField({
+      name: 'themes',
+      title: 'Themes',
+      type: 'array',
+      of: [
+        defineArrayMember({
+          type: 'reference',
+          to: [{type: 'skosConcept'}],
+          options: {filter: schemeFilter({schemeId: '1Gy2ky', autoTag: true})},
+        }),
+      ],
+      validation: (rule) => rule.max(3),
+      components: {field: ArrayHierarchyInput},
+    }),
+    defineField({
+      name: 'subject',
+      title: 'Subject',
+      type: 'reference',
+      to: [{type: 'skosConcept'}],
+      options: {filter: schemeFilter({schemeId: '1Gy2ky', autoTag: true})},
+      components: {field: ReferenceHierarchyInput},
+    }),
+    defineField({
+      name: 'methods',
+      title: 'Methods',
+      type: 'array',
+      of: [
+        defineArrayMember({
+          type: 'reference',
+          to: [{type: 'skosConcept'}],
+          options: {
+            filter: branchFilter({schemeId: '1Gy2ky', branchId: 'Wn01BN', autoTag: true}),
+          },
+        }),
+      ],
+      components: {field: ArrayHierarchyInput},
+    }),
+  ],
+})
+
+/**
+ * The corpus's page (#296): bound to the scheme with AutoTag off, the
+ * configuration error Andy's Figma draws on Page, so the panel shows a type it
+ * can't tag. Embedded with the rest, so its only reason is AutoTag being off.
+ */
+const corpusPage = defineType({
+  name: 'page',
+  title: 'Page',
+  type: 'document',
+  fields: [
+    ...contentFields,
+    defineField({
+      name: 'subjects',
+      title: 'Subjects',
+      type: 'array',
+      of: [
+        defineArrayMember({
+          type: 'reference',
+          to: [{type: 'skosConcept'}],
+          // No autoTag: the field is bound to the scheme, and AutoTag leaves it alone.
+          options: {filter: schemeFilter({schemeId: '1Gy2ky'})},
+        }),
+      ],
+      components: {field: ArrayHierarchyInput},
+    }),
+  ],
+})
+
+export const corpusSchemaTypes = [corpusArticle, corpusPost, corpusPage]

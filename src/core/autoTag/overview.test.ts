@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest'
 
 import {overviewOf, PARTS, type RunOverview} from './overview'
-import type {FieldInput, RunFields, RunSelection} from './run'
+import type {DocumentDates, FieldInput, RunFields, RunSelection} from './run'
 import type {FieldPlan, FieldTag, RemovedTag} from './selection'
 import {tagChanges} from './stage'
 
@@ -41,11 +41,19 @@ const plan = (tags: FieldTag[], gone: RemovedTag[] = []): FieldPlan => ({
 const selectionOf = (plans: Record<string, Record<string, FieldPlan>>): RunSelection =>
   new Map(Object.entries(plans).map(([doc, fields]) => [doc, new Map(Object.entries(fields))]))
 
-/** The run's side: each document's type, and each field's limit. */
+/** The run's side: each document's type, its dates when read, and each field's limit. */
 const runOf = (
-  docs: Record<string, {type: string; limits: Record<string, number | null>}>,
-): {fields: RunFields; types: Map<string, string>} => ({
+  docs: Record<
+    string,
+    {type: string; limits: Record<string, number | null>; dates?: DocumentDates}
+  >,
+): {fields: RunFields; types: Map<string, string>; dates: Map<string, DocumentDates>} => ({
   types: new Map(Object.entries(docs).map(([id, d]) => [id, d.type])),
+  dates: new Map(
+    Object.entries(docs).flatMap(([id, d]): [string, DocumentDates][] =>
+      d.dates ? [[id, d.dates]] : [],
+    ),
+  ),
   fields: new Map(
     Object.entries(docs).map(([id, d]) => [
       id,
@@ -173,6 +181,27 @@ describe('overviewOf', () => {
 
     it('caps each field at the smaller of its own limit and the max', () => {
       expect(overview().fields.map((f) => f.cap)).toEqual([4, 3, 1])
+    })
+
+    // #297: the Preview orders its rows by them; a document read without them has none.
+    it("puts each document's dates on its rows, where the run read them", () => {
+      const dated = runOf({
+        d1: {
+          type: 'article',
+          limits: {themes: null},
+          dates: {createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-19T08:30:00Z'},
+        },
+        d2: {type: 'article', limits: {themes: null}},
+      })
+      const selection = selectionOf({d1: {themes: plan([added('a', 0.6)])}, d2: {themes: plan([])}})
+      const [themes] = overviewOf(dated, selection, THRESHOLDS, MAX).fields
+      expect(themes.rows[0]).toMatchObject({
+        document: 'd1',
+        createdAt: '2026-12-01T10:00:00Z',
+        updatedAt: '2026-12-19T08:30:00Z',
+      })
+      expect(themes.rows[1]).not.toHaveProperty('createdAt')
+      expect(themes.rows[1]).not.toHaveProperty('updatedAt')
     })
 
     it("gives the Staging Preview a row per document, with each part's concepts", () => {

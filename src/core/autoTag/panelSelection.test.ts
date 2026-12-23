@@ -1,8 +1,9 @@
 import {describe, expect, it} from 'vitest'
 
-import type {SchemeField} from './fields'
+import {isTaggable, type SchemeField} from './fields'
 import {
   changesOfType,
+  fieldId,
   fieldLimit,
   selectedFields,
   selectionOf,
@@ -90,6 +91,22 @@ describe('the selection', () => {
   it("lists the selected fields that can be tagged, in the schema's order", () => {
     const selection = selectionOf([POST_MOOD, POST_TOPICS, ARTICLE])
     expect(selectedFields(selection, FIELDS)).toEqual([ARTICLE, POST_MOOD])
+  })
+})
+
+// D85: a type that publishes on edit can't be chosen where staging goes to drafts.
+describe('the selection, with a narrower rule for what can be chosen', () => {
+  const notMood = (f: SchemeField) => isTaggable(f) && f.field !== 'mood'
+
+  it('reads a type, toggles it and lists its fields by that rule', () => {
+    const all = selectionOf([POST_THEMES, POST_SUBJECT])
+    expect(typeState(all, FIELDS, 'post', notMood)).toBe('all')
+    expect(selectedFields(selectionOf([POST_THEMES, POST_MOOD]), FIELDS, notMood)).toEqual([
+      POST_THEMES,
+    ])
+    expect([...toggleType(new Set(), FIELDS, 'post', notMood)]).toEqual(
+      [POST_THEMES, POST_SUBJECT].map(fieldId),
+    )
   })
 })
 

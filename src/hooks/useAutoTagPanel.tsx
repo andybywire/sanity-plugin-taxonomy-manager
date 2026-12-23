@@ -1,14 +1,19 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 
-import {isTaggable, type SchemeField} from '../core/autoTag/fields'
+import {
+  DEFAULT_BATCH,
+  planStaging,
+  releaseTitle,
+  type BatchOptions,
+  type StagingPlan,
+} from '../core/autoTag/batch'
+import {canStage, isTaggable, type SchemeField} from '../core/autoTag/fields'
 import {setupChecklist} from '../core/autoTag/gettingStarted'
 import {overviewOf} from '../core/autoTag/overview'
 import type {RunOutcome} from '../core/autoTag/run'
 import type {AutoTagRules} from '../core/autoTag/selection'
 import {
   DEFAULT_SELECTION_SETTINGS,
-  freshThresholds,
-  levelDrift,
   panelSettings,
   selectWithSettings,
   thresholdsFor,
@@ -37,9 +42,26 @@ import {useSchemeRun, type SchemeRunState} from './useSchemeRun'
 /** How long the panel waits after a change before preparing (D33). */
 export const PREPARE_DEBOUNCE_MS = 400
 
-/** The plan's changes, while a state carries a plan. */
-function changesOf(state: SchemeRunState): RunChanges | null {
-  return 'plan' in state ? state.plan.changes : null
+/** Nothing changed: what a finished run leaves, since it matched what its plan found (D81). */
+const NO_CHANGES: RunChanges = Object.freeze({
+  concepts: {added: [], edited: []},
+  documents: {added: [], edited: []},
+})
+
+/**
+ * What's new or edited since the last run (D34), as 1. Match's tiles and 3. Tag's rows say it.
+ * A finished run holds the plan it ran, whose changes it has just matched: nothing is left
+ * changed (D81). Read as still to come, they warned of documents a refresh had just scored,
+ * until the panel planned again. A plan waiting, or one stopped partway, says what it found;
+ * while the next plan is made, the last one waiting holds its place (D72).
+ */
+function changesOf(
+  state: SchemeRunState,
+  pending: {plan: {changes: RunChanges}} | null,
+): RunChanges | null {
+  if (state.status === 'done' || (state.status === 'staging' && !state.waiting)) return NO_CHANGES
+  if ('plan' in state) return state.plan.changes
+  return pending?.plan.changes ?? null
 }
 
 /** An outcome to tune from, with the rules it selects under. */
@@ -73,22 +95,31 @@ function tunableOf(state: SchemeRunState): Tunable | null {
  *   this is the scheme's first run (no calibration held), and whether the user
  *   has dismissed it.
  * - **Tuning** (#288): the settings, opening on those last staged under or
- *   D46's defaults, and what they select: one selection, its overview, and
- *   whether the held level would now give different thresholds (D51). From a
+ *   D46's defaults, and what they select: one selection and its overview, at
+ *   the thresholds the matches give the level (D92). From a
  *   finished run, or what's stored while a refresh waits; while a plan is
  *   being made or a run searches, the last one, so the counts don't blank.
  *
+ * - **Staging** (#298, D85): Filter and sort's choices, opening on D76's
+ *   defaults and not kept between visits; the plan they make of the chosen
+ *   fields under the settings, which the button counts and the run holder
+ *   stages; and whether staging can start. It can while a refresh waits
+ *   (D94): stored scores leave out only what's new.
+ *
  * @param schemeId - the scheme's `schemeId` field, which the fields' filters name
+ * @param schemeTitle - the scheme's title, for a release's (D85)
  * @param debounceMs - how long to wait after a change; tests pass a short one
  */
 export function useAutoTagPanel({
   scheme,
   schemeId,
+  schemeTitle,
   perspective,
   debounceMs = PREPARE_DEBOUNCE_MS,
 }: {
   scheme: string
   schemeId: string
+  schemeTitle?: string
   perspective: TaxonomyPerspective
   debounceMs?: number
 }) {
@@ -100,13 +131,20 @@ export function useAutoTagPanel({
   const [selection, setSelection] = useState<PanelSelection | null>(null)
   const [recalibrate, setRecalibrate] = useState(false)
 
+  // Not before there's a field to choose: Studio draws the view while the scheme document loads,
+  // with no schemeId yet and so no fields, and an empty choice made then would stay (D94).
   useEffect(() => {
-    if (selection === null && fields) setSelection(selectionOf(fields.filter(isTaggable)))
+    if (selection === null && fields?.some(isTaggable)) {
+      setSelection(selectionOf(fields.filter(isTaggable)))
+    }
   }, [selection, fields])
 
+  // What can be chosen to stage: not a type that publishes on edit where staging goes to drafts (D85).
+  const target = run.staging
+  const can = useCallback((field: SchemeField) => canStage(field, target), [target])
   const selected = useMemo(
-    () => (selection && fields ? selectedFields(selection, fields) : []),
-    [selection, fields],
+    () => (selection && fields ? selectedFields(selection, fields, can) : []),
+    [selection, fields, can],
   )
   // Every field AutoTag can tag, whatever is selected (#253, D41).
   const specs = useMemo(() => (fields ? runSpecs(fields) : []), [fields])
@@ -122,8 +160,18 @@ export function useAutoTagPanel({
     lastStop.current = stopped
     setStops((n) => n + 1)
   }, [stopped])
+  // Staging, publishing or discarding drafts changes the documents a plan read (#299, D88): plan
+  // again, so the counts follow the dataset. It costs nothing: tag fields aren't fingerprinted.
+  const [settles, setSettles] = useState(0)
+  const applied = 'applied' in run.state ? run.state.applied : null
+  const seenApplied = useRef(applied)
+  useEffect(() => {
+    if (!applied || applied === seenApplied.current) return
+    seenApplied.current = applied
+    if (applied.staged.length > 0) setSettles((n) => n + 1)
+  }, [applied])
   // A changed projection plans again (#291): the plan read its documents through the old one.
-  const key = JSON.stringify([specs.map(fieldId), recalibrate, stops, run.projection])
+  const key = JSON.stringify([specs.map(fieldId), recalibrate, stops, run.projection, settles])
   // The last run that failed after searching, in view until the next starts (#287): the run
   // holder keeps it, so it survives leaving the panel (#290).
   const {lastFailure} = run
@@ -146,18 +194,18 @@ export function useAutoTagPanel({
   const toggleType = useCallback(
     (type: string) => {
       if (!fields) return
-      setSelection((current) => (current ? toggleTypeOf(current, fields, type) : current))
+      setSelection((current) => (current ? toggleTypeOf(current, fields, type, can) : current))
     },
-    [fields],
+    [fields, can],
   )
   const typeState = useCallback(
     (type: string): TypeState =>
-      selection && fields ? typeStateOf(selection, fields, type) : 'none',
-    [selection, fields],
+      selection && fields ? typeStateOf(selection, fields, type, can) : 'none',
+    [selection, fields, can],
   )
   const isSelected = useCallback(
-    (field: SchemeField) => Boolean(selection?.has(fieldId(field)) && isTaggable(field)),
-    [selection],
+    (field: SchemeField) => Boolean(selection?.has(fieldId(field)) && can(field)),
+    [selection, can],
   )
 
   const current = status.status
@@ -174,7 +222,11 @@ export function useAutoTagPanel({
   // The plan waiting to search, kept while the next is made (#288): its cost card holds its
   // place, dimmed, until the new cost replaces it, rather than leaving and coming back.
   const pendingNow =
-    run.state.status === 'ready' || run.state.status === 'refused' ? run.state : null
+    run.state.status === 'ready' || run.state.status === 'refused'
+      ? run.state
+      : run.state.status === 'staging'
+        ? run.state.waiting
+        : null
   const preparing = run.state.status === 'preparing'
   const [lastPending, setLastPending] = useState(pendingNow)
   useEffect(() => {
@@ -183,8 +235,6 @@ export function useAutoTagPanel({
   }, [pendingNow, preparing])
   const pending = pendingNow ?? (preparing ? lastPending : null)
   const [chosen, setChosen] = useState<SelectionSettings | null>(null)
-  // "Apply {level} again" (D51): the level's fresh thresholds, until the level changes.
-  const [fresh, setFresh] = useState(false)
   const held = tunable?.outcome.held?.settings ?? null
   const settings = useMemo(
     () => panelSettings(chosen ?? held ?? DEFAULT_SELECTION_SETTINGS),
@@ -193,9 +243,7 @@ export function useAutoTagPanel({
   const tune = useMemo(() => {
     if (!tunable) return null
     const {outcome, rules} = tunable
-    const thresholds = fresh
-      ? freshThresholds(outcome, settings.precision)
-      : thresholdsFor(outcome, settings.precision)
+    const thresholds = thresholdsFor(outcome, settings.precision)
     const selection = selectWithSettings(outcome, rules, thresholds, settings)
     return {
       outcome,
@@ -203,21 +251,103 @@ export function useAutoTagPanel({
       thresholds,
       selection,
       overview: overviewOf(outcome, selection, thresholds, settings.max),
-      drift: fresh ? null : levelDrift(outcome, rules, settings),
     }
-  }, [tunable, fresh, settings])
+  }, [tunable, settings])
   const setSettings = useCallback(
     (change: Partial<SelectionSettings>) => {
-      if (change.precision !== undefined && change.precision !== settings.precision) setFresh(false)
       setChosen(panelSettings({...settings, ...change}))
     },
     [settings],
   )
   const resetSettings = useCallback(() => {
-    setFresh(false)
     setChosen({...DEFAULT_SELECTION_SETTINGS})
   }, [])
-  const applyFresh = useCallback(() => setFresh(true), [])
+
+  // Staging (#298, D85): Filter and sort's choices, and the plan the button counts from.
+  const [batch, setBatchOptions] = useState<BatchOptions>({...DEFAULT_BATCH})
+  const setBatch = useCallback(
+    (change: Partial<BatchOptions>) => setBatchOptions((current) => ({...current, ...change})),
+    [],
+  )
+  const fieldRefs = useMemo(
+    () => selected.map(({documentType, field}) => ({documentType, field})),
+    [selected],
+  )
+  const plan: StagingPlan | null = useMemo(() => {
+    if (!tune) return null
+    try {
+      return planStaging({
+        outcome: tune.outcome,
+        rules: tune.rules,
+        thresholds: tune.thresholds,
+        settings,
+        fields: fieldRefs,
+        batch,
+      })
+    } catch {
+      // Settings the rules refuse stage nothing; the steppers keep them from it.
+      return null
+    }
+  }, [tune, settings, fieldRefs, batch])
+  const {state, busy, apply, publish, undo, clear, clearDrafts: endBatch, restoreDrafts} = run
+  const {refresh} = status
+  // Publish, Discard or Clear the tagged drafts (#299, D88, D92): then read them again, and plan again.
+  const settleDrafts = useCallback(
+    async (send: () => Promise<unknown>) => {
+      const settled = await send()
+      refresh()
+      setSettles((n) => n + 1)
+      return settled
+    },
+    [refresh],
+  )
+  const publishDrafts = useCallback(() => settleDrafts(publish), [settleDrafts, publish])
+  const discardDrafts = useCallback(() => settleDrafts(undo), [settleDrafts, undo])
+  const clearDrafts = useCallback(() => settleDrafts(endBatch), [settleDrafts, endBatch])
+  const taggedDrafts = current?.taggedDrafts ?? null
+  // A draft gone is looked into once (#299, D92): discarded in Studio, AutoTag's tags are staged
+  // again; published, it leaves the record. Asked again only once the drafts gone change, so a
+  // failure isn't retried over and over; or when the holder was busy and answered nothing.
+  const goneKey = JSON.stringify(taggedDrafts?.gone ?? [])
+  const lookedInto = useRef('[]')
+  useEffect(() => {
+    if (goneKey === lookedInto.current) return
+    lookedInto.current = goneKey
+    if (goneKey === '[]' || specs.length === 0) return
+    void restoreDrafts(specs).then((changed) => {
+      if (changed === null) lookedInto.current = '[]'
+      else if (changed) refresh()
+    })
+    // `current` stands for each reading of the status, which a busy holder waits for.
+  }, [goneKey, current, specs, restoreDrafts, refresh])
+  // The release AutoTag staged into, while it's open (D36, #300): Clear empties it, then the
+  // status reads again (the holder counts each clear) and the panel plans again.
+  const stagedRelease = current?.staged ?? null
+  const clearStaged = useCallback(async () => {
+    await clear()
+    setSettles((n) => n + 1)
+  }, [clear])
+  // Drafts waiting, or a release staged: either holds the next batch back (D76, D90).
+  const stagingWaits = taggedDrafts !== null || stagedRelease !== null
+  // A refresh waiting doesn't hold staging back (D94): it goes from what's stored, where edited
+  // documents keep their last scores. New ones have none, so the panel says how many it leaves out.
+  const stageable =
+    state.status === 'done' ||
+    ((state.status === 'ready' || state.status === 'refused') && state.stored !== null)
+  const changes = changesOf(state, pending)
+  const chosenTypes = new Set(fieldRefs.map((f) => f.documentType))
+  const newDocuments = changes?.documents.added.filter((d) => chosenTypes.has(d.type)).length ?? 0
+  const count = plan?.batch.length ?? 0
+  const stage = useCallback(() => {
+    if (!tune) return
+    void apply({
+      settings,
+      thresholds: tune.thresholds,
+      fields: fieldRefs,
+      batch,
+      release: {title: releaseTitle(schemeTitle, new Date().toISOString())},
+    })
+  }, [apply, tune, settings, fieldRefs, batch, schemeTitle])
 
   return {
     status: status.status,
@@ -235,9 +365,6 @@ export function useAutoTagPanel({
     resetSettings,
     /** What the settings select, or `null` with no outcome to tune from (#288). */
     tune,
-    /** Whether the level's fresh thresholds were chosen over the held ones (D51). */
-    freshThresholds: fresh,
-    applyFresh,
     /**
      * The plan waiting to search, ready or refused, or the last one while the
      * next is made (#288), so its cost card holds its place.
@@ -249,8 +376,8 @@ export function useAutoTagPanel({
     error: status.error,
     run,
     groups: useMemo(() => (fields ? typeGroups(fields) : []), [fields]),
-    /** The plan's changes since the last run, while the run holds a plan. */
-    changes: changesOf(run.state),
+    /** What's new or edited since the last run: none once a run has finished (D81). */
+    changes,
     /** The fields to stage: every one that can be tagged, to start (D41). */
     selected,
     selectedCount: selected.length,
@@ -260,5 +387,40 @@ export function useAutoTagPanel({
     toggleType,
     recalibrate,
     setRecalibrate,
+    /** Whether a field can be chosen to stage (D85). */
+    canStage: can,
+    /** Staging (#298, D85). */
+    staging: {
+      /** Filter and sort's choices. */
+      batch,
+      setBatch,
+      /** The documents eligible, by the fields, settings and filter chosen, in order. */
+      eligible: plan?.eligible.length ?? 0,
+      /** The documents the batch stages. */
+      count,
+      /** Where staging goes, or `null` while that's read. */
+      target,
+      /** Documents of the chosen types staging leaves out: new, with no scores yet (D94). */
+      newDocuments,
+      /** Staging's progress, while it writes. */
+      progress: state.status === 'staging' ? state.progress : null,
+      /** Staging can start now: not while AutoTag's drafts wait (D76). */
+      ready: stageable && busy === null && target !== null && count > 0 && !stagingWaits,
+      stage,
+    },
+    /**
+     * AutoTag's drafts waiting to be published or discarded (#299, D88), or
+     * `null`: while they wait, the rows and Filter and sort are off (D76).
+     */
+    taggedDrafts,
+    publishDrafts,
+    discardDrafts,
+    /** End the batch, leaving its drafts to be published from Studio's document list (D92). */
+    clearDrafts,
+    /** The release AutoTag staged into, while it's open (#300, D90), or `null`. */
+    stagedRelease,
+    clearStaged,
+    /** Drafts wait, or a release is staged: the rows and Filter and sort are off (D76). */
+    stagingWaits,
   }
 }

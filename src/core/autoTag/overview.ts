@@ -52,6 +52,9 @@ export type DocumentStatus = 'unchanged' | 'gains' | 'loses'
 export type DocumentRow = {
   /** Published id: the row's link opens it. */
   document: string
+  /** When the document was created and last updated, where the run read them (#297). */
+  createdAt?: string
+  updatedAt?: string
   /** The concepts in each part, by published id, for their names on hover. */
   tags: Record<Part, string[]>
   /** It gains or loses a tag. */
@@ -127,8 +130,8 @@ const after = (parts: Record<Part, string[]>) =>
 
 /**
  * #### Overview Of
- * @param outcome - the run's outcome, for each document's type and each
- *   field's own limit
+ * @param outcome - the run's outcome, for each document's type and dates and
+ *   each field's own limit
  * @param selection - one selection from it (`selectWithSettings`): the whole
  *   run's, not one narrowed to the fields checked for staging
  * @param thresholds - the strong and good thresholds the selection was made
@@ -136,7 +139,7 @@ const after = (parts: Record<Part, string[]>) =>
  * @param max - the max the selection was made with, for each field's cap
  */
 export function overviewOf(
-  outcome: Pick<RunOutcome, 'fields' | 'types'>,
+  outcome: Pick<RunOutcome, 'fields' | 'types' | 'dates'>,
   selection: RunSelection,
   thresholds: Thresholds,
   max: number,
@@ -151,6 +154,7 @@ export function overviewOf(
 
   for (const [document, plans] of selection) {
     const type = outcome.types.get(document) ?? ''
+    const dates = outcome.dates.get(document)
     let tags = 0
     let gains = false
     let loses = false
@@ -190,7 +194,7 @@ export function overviewOf(
       for (const part of PARTS) summary.totals[part] += parts[part].length
       if (changed) summary.changed += 1
       if (held === 0) summary.empty += 1
-      summary.rows.push({document, tags: parts, changed})
+      summary.rows.push({document, ...dates, tags: parts, changed})
     }
 
     if (gains || loses) overview.documents.changed += 1

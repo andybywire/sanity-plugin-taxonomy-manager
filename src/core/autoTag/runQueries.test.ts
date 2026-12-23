@@ -84,7 +84,7 @@ describe('runDocumentsQuery', () => {
   it("reads every type's fields and content in one query, the projection applied to each document", () => {
     expect(runDocumentsQuery(specs, PROJECTION)).toEqual({
       query:
-        '*[_type in $types] | order(_id) {_id, _type, ' +
+        '*[_type in $types] | order(_id) {_id, _type, _createdAt, _updatedAt, ' +
         '"fields": {"themes": themes, "primary": primary}, ' +
         '"content": {"body": body, "summary": summary, "text": text}, ' +
         `"embedded": @${PROJECTION}}`,
@@ -147,6 +147,16 @@ describe('runDocumentsFrom', () => {
   it("keeps each document's id and type", () => {
     const [doc] = runDocumentsFrom([row], specs, PROJECTION)
     expect([doc.id, doc.type]).toEqual(['a1', 'article'])
+  })
+
+  // #297: the Staging Preview, and C3's Filter and sort, order every document by them.
+  it('keeps when each document was created and last updated, when the query read them', () => {
+    const dated = {...row, _createdAt: '2026-12-01T10:00:00Z', _updatedAt: '2026-12-19T08:30:00Z'}
+    const [doc] = runDocumentsFrom([dated], specs, PROJECTION)
+    expect([doc.createdAt, doc.updatedAt]).toEqual(['2026-12-01T10:00:00Z', '2026-12-19T08:30:00Z'])
+    const [undated] = runDocumentsFrom([row], specs, PROJECTION)
+    expect(undated).not.toHaveProperty('createdAt')
+    expect(undated).not.toHaveProperty('updatedAt')
   })
 
   it("reads each field's terms, by published id, and its limit", () => {

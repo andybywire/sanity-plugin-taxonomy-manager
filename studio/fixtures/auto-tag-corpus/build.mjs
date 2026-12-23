@@ -7,8 +7,9 @@
  *   node build.mjs --stats   also print how many articles intend each concept
  *   node build.mjs --ids     print every document id, one per line, and write nothing
  *
- * The sources are `vocabulary.json` (the scheme and its concepts) and `articles/*.md`.
- * Every id is fixed, so a re-import replaces documents rather than duplicating them.
+ * The sources are `vocabulary.json` (the scheme and its concepts), `articles/*.md`, and
+ * `posts/*.md` and `pages/*.md` (#296), the last two in the articles' format. Every id is
+ * fixed, so a re-import replaces documents rather than duplicating them.
  * No dependencies. Reads and writes files only: it never touches a dataset.
  */
 import {readdirSync, readFileSync, writeFileSync} from 'node:fs'
@@ -17,11 +18,18 @@ import {fileURLToPath} from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const VOCABULARY = join(HERE, 'vocabulary.json')
-const ARTICLES = join(HERE, 'articles')
 const OUT = join(HERE, 'corpus.ndjson')
 
 const CONCEPT_PREFIX = 'corpus-concept-'
-const ARTICLE_PREFIX = 'corpus-article-'
+/**
+ * The document sources, each a folder of Markdown in the articles' format: its document type,
+ * and the prefix of its fixed ids. Posts and pages (#296) give the panel more than one type.
+ */
+const SOURCES = [
+  {folder: 'articles', type: 'article', prefix: 'corpus-article-'},
+  {folder: 'posts', type: 'post', prefix: 'corpus-post-'},
+  {folder: 'pages', type: 'page', prefix: 'corpus-page-'},
+]
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const IDENTIFIER = /^[0-9A-Za-z]{6}$/
 
@@ -119,8 +127,7 @@ const FRONT_MATTER_KEYS = ['title', 'shortDescription', 'intent']
  * on purpose: front matter, then paragraphs, `##` and `###` headings and `- ` bullets, one
  * per line. Anything else is reported rather than guessed at.
  */
-function parseArticle(slug, source) {
-  const where = `articles/${slug}.md`
+function parseArticle(where, source) {
   const lines = source.split('\n')
   const end = lines.indexOf('---', 1)
   if (lines[0] !== '---' || end < 0) {
@@ -184,28 +191,28 @@ const portableText = (blocks) =>
     children: [{_key: `b${index}s0`, _type: 'span', marks: [], text: block.text}],
   }))
 
-function buildArticles(labels) {
-  const files = readdirSync(ARTICLES)
+/** One source folder's documents, in file name order. */
+function buildSource({folder, type, prefix}, labels) {
+  const files = readdirSync(join(HERE, folder))
     .filter((file) => file.endsWith('.md'))
     .sort()
   const articles = []
   for (const file of files) {
     const slug = file.slice(0, -'.md'.length)
-    if (!SLUG.test(slug))
-      problem(`articles/${file}`, 'file name must be a lowercase, hyphenated slug')
-    const parsed = parseArticle(slug, readFileSync(join(ARTICLES, file), 'utf8'))
+    const where = `${folder}/${file}`
+    if (!SLUG.test(slug)) problem(where, 'file name must be a lowercase, hyphenated slug')
+    const parsed = parseArticle(where, readFileSync(join(HERE, folder, file), 'utf8'))
     if (!parsed) continue
     for (const label of parsed.intent)
-      if (!labels.has(label))
-        problem(`articles/${file}`, `intent names an unknown concept "${label}"`)
+      if (!labels.has(label)) problem(where, `intent names an unknown concept "${label}"`)
     articles.push({
       slug,
       intent: parsed.intent,
       bodyLength: parsed.blocks.map((block) => block.text).join('\n\n').length,
       // `intent` is the writer's plan, kept for comparing results. It is not imported.
       document: {
-        _id: ARTICLE_PREFIX + slug,
-        _type: 'article',
+        _id: prefix + slug,
+        _type: type,
         title: parsed.fields.title,
         shortDescription: parsed.fields.shortDescription,
         body: portableText(parsed.blocks),
@@ -226,7 +233,7 @@ if (unknown.length) {
 
 const vocabulary = JSON.parse(readFileSync(VOCABULARY, 'utf8'))
 const {schemeDocument, conceptDocuments, labels} = buildVocabulary(vocabulary)
-const articles = buildArticles(labels)
+const [articles, posts, pages] = SOURCES.map((source) => buildSource(source, labels))
 
 if (problems.length) {
   console.error(`The corpus sources have ${problems.length} problem(s):`)
@@ -234,7 +241,11 @@ if (problems.length) {
   process.exit(1)
 }
 
-const documents = [schemeDocument, ...conceptDocuments, ...articles.map((a) => a.document)]
+const documents = [
+  schemeDocument,
+  ...conceptDocuments,
+  ...[...articles, ...posts, ...pages].map((a) => a.document),
+]
 
 if (flags.has('--ids')) {
   for (const document of documents) console.log(document._id)
@@ -264,7 +275,8 @@ console.log(
   `${flags.has('--check') ? 'corpus.ndjson is current' : 'Wrote corpus.ndjson'}: ` +
     `1 scheme, ${conceptDocuments.length} concepts (${schemeDocument.topConcepts.length} top, ` +
     `${labelOnly} label-only), ${articles.length} articles ` +
-    `(body ${lengths[0]}–${lengths.at(-1)} characters, median ${lengths[lengths.length >> 1]}).`,
+    `(body ${lengths[0]}–${lengths.at(-1)} characters, median ${lengths[lengths.length >> 1]}), ` +
+    `${posts.length} posts and ${pages.length} pages.`,
 )
 
 if (flags.has('--stats')) {

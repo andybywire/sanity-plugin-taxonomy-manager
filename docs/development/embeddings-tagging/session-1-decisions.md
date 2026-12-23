@@ -87,6 +87,25 @@ own section has been updated to match.*
 | D73. Published concepts only (2026-12-18) | **The published scheme's members, with their published text, whatever the panel's view**; **in a release's view too: its changes count once it's published**; **documents read as before**; **what's left out counted, in the Concepts tile and a confirmation before every run that leaves some, one dialog with a recalibration's** |
 | D74. The projection must name the tagged types and the concepts (2026-12-18) | **Measured on `dev`, 3 searches: its articles, left out of the projection, score 0 in both perspectives; the concepts score; the panel's `drafts` isn't the cause**; **a tagged type or the concepts left out stop a run, D19 superseded**; **a required setup line**; **the failure names the projection**; **the run holder keeps the last failure** |
 | D75. The setup re-check (2026-12-18) | **The settings and the coverage read with the rest of the status**: on open, after each run, on refresh; **again when the tab regains focus, while something the settings decide stops a run**; **one-shot port reads**; **the run holder keeps what it holds unless the answer differs**; **a changed projection plans again**; **no "Check again" link**; **this batch ends here** |
+| D76. Staging in batches, and the drafts list (2026-12-19) | **Filter and sort in 3. Tag: a sort order, "Untagged documents only" and a batch size**; **counts are of documents that change**; **newest is newest created**; **sizes below the total, never over 1,000**; **the field bars show the whole field**; **a "Tagged drafts" list in Studio's array style, opening each draft to the right, no `•••` menu**; **controls disabled while drafts wait**; **confirmations for Publish and Discard**; **no drafts list where releases are supported**; **the default button tone for Create and Publish**; **C1 rows and bars, C2 the Preview and the query, C3 staging** |
+| D77. The panel, piece C1: 3. Tag's rows, bars and status icons (2026-12-19) | **3. Tag replaces "1. Select Documents"**; **removed left of 0, one zero and one width per tag for every bar**; **every whole-number tick**; **a blue ramp for strength, validated**; **the summary on one line, wrapping**; **"documents", never the type's name**; **one status icon a row, its tooltip every reason**; **a help tip the keyboard reaches, retrofitted to 1. Match and 2. Tune**; **axe in the DOM tests** |
+| D78. Andy's review of C1 (2026-12-19) | **The widest bar fills its row**, the others on the same zero and width per tag; **icons on their text's line**; **no icon for a row with nothing to say**: the summary isn't repeated in a tooltip |
+| D79. Andy's second review of C1 (2026-12-19) | **Ten tags to a full row, every bar to that scale**; **wider only to fit a field that needs more room**; **each bar a share of its own row, nested ones narrower**; **2. Tune's info icons a size smaller** |
+| D80. Posts and pages in the corpus (2026-12-19) | **A `post` with three fields AutoTag tags and a `page` with AutoTag off, in `autotag`'s workspace**; **five posts and three pages, to the corpus's rules**; **the projection names them before they're imported**; **imported with `--missing`, never `--replace`** |
+| D81. Changes after a run, and the chart's axes (2026-12-19) | **A finished run leaves nothing changed**: 1. Match's tiles and 3. Tag's rows no longer read its plan's changes as still to come; **the tags-per-document chart's axes titled "Documents" and "Tags after staging"** |
+| D82. The panel, piece C2: the Staging Preview (2026-12-20) | **Inline under the field's bar, opened by a smaller Preview button that becomes a close icon in place, the summary below**; **one at a time**; **changed documents only, newest created first, in a field five rows tall**; **titles from Studio's preview store, dates from the run's query: `RunDocument.createdAt` and `updatedAt`**, refining D76; **concept names from the status**; **the open row's fill on its title alone** |
+| D83. Andy's review of C2 (2026-12-20) | **The close icon hugs its icon at the right edge, the bar still**; **documents left with no tags listed after those that change, under a label, in the same scrolling field, never staged**; **a row's concepts shown on keyboard focus, never on hover**; **the Preview button's tooltip, Andy's wording** |
+| D84. Andy's second review of C2 (2026-12-20) | **Escape closes the open Preview while the focus is in the panel's own pane, or nowhere**; **a row's concepts close first**; **focus inside the Preview returns to its button**; **"Documents left with no tags"** |
+| D85. The panel, piece C3a: Filter and sort, and staging a batch (2026-12-20) | **C3 in two: C3a Filter and sort and the stage button, C3b the Tagged drafts list, Publish and Discard**; **Filter and sort decides only what's staged: the Preview stays as it was**; **one plan for the button's count and the run holder's staging**; **no staging while a refresh waits**; **a type that publishes on edit can't be chosen under drafts**; **an automatic release title**; **defaults not kept**; **"{n} of {n} eligible documents" under Tagged drafts, with C3b** |
+| D86. Andy's review of C3a (2026-12-20) | **Labels on one line**; **the help tip spaced as the others**; **each select sized by a box around it, its caret inside**; **batch sizes from 10, the default first, then largest to smallest** |
+| D87. Andy's second review of C3a (2026-12-20) | **Sort order and Batch size 20px apart**; **52px above the stage button**, both Figma's |
+| D88. The panel, piece C3b: the Tagged drafts list, Publish and Discard (2026-12-20) | **Tagged drafts while AutoTag's drafts wait, "{n} of {n} eligible documents" beneath it**; **the drafts still as AutoTag left them**; **the status reads their revisions**; **the eligible count recorded with the drafts**; **the panel plans again after staging, publishing and discarding**; **each confirmed**; **release mode as C3c** |
+| D89. Andy's review of C3b (2026-12-20) | **A draft that was there before stays listed, and a line beneath the buttons says why Publish counts fewer**; **the drafts watched live, so an edit in the next pane shows at once** |
+| D90. The panel, piece C3c: a staged release (2026-12-20) | **While AutoTag's release is open, its name, "Clear staged documents" and "Open release" in the stage button's place**; **the rows and Filter and sort off, as while drafts wait**; **Clear confirmed, then the panel reads and plans again**; **the link built to Studio's route, unverified here** |
+| D91. Andy's review of C3c, and drafts with unpublished edits (2026-12-21) | **A draft someone has edited, before AutoTag or since, stays in Tagged drafts with an "unpublished edits" pill**; **a notice above Publish in place of its confirmation**; **Discard takes only AutoTag's tags out of an edited draft**; **Publish ends the batch: the list clears and staging reopens** |
+| D92. Andy's second review of drafts with unpublished edits (2026-12-21) | **Thresholds always follow the matches, reversing D51: nothing to apply again after a refresh**; **"Clear draft documents" ends a batch with only edited drafts left, and the next batch waits for it, reversing part of D91**; **a draft discarded in Studio is written again with AutoTag's tags** |
+| D93. Edited drafts lost their titles on coming back to AutoTag (2026-12-22) | **A bug, fixed: the results drawn from stored scores while a refresh waits keep every document's type**, those left out for having changed too |
+| D94. A refresh never holds staging back (2026-12-22) | **Stale matches are said, counted and left to the user, reversing D85's item 4**; **edited documents and concepts keep their last scores**; **new ones are left out until a refresh**; **a bug, fixed: the document types could open unchecked** |
 
 ## Where things stand
 
@@ -3963,6 +3982,818 @@ out, and not once nothing the settings decide stops a run; the last status kept 
 read waits; a changed projection planned again through it, and an unchanged re-read not. The run
 holder's tests now wait for its first settings read, which a one-shot read can't answer in the
 same tick. **Not checked:** the CLI round trip in a real Studio, Andy's to eyeball.
+
+### D76. Staging in batches, and the drafts list (2026-12-19)
+
+**Andy, starting C1:** a user with 300 documents to tag may want to stage only the 50 most recent,
+so each review stays small. Staging already went in rounds of at most 1,000 (D56), but a round
+took the first 1,000 changed documents by `_id`, an arbitrary order, and its size was fixed.
+Andy drew the answer in Figma: "Auto Tag — New Use, Happy Path 3" (`555:10797`) adds a Filter
+and sort block to 3. Tag, and `655:18523` the list of drafts once staged.
+
+**Decided (Andy, 2026-12-19):**
+
+1. **Filter and sort, under 3. Tag's rows:** a sort order, "Untagged documents only", and a batch
+   size, with an info tooltip on the heading. The button reads "Create {n} draft documents".
+2. **Every count is of documents that change,** in the batch size and the button: only those get
+   drafts. A document with several chosen fields counts once.
+3. **The sort orders:** Newest first (most recently created, `_createdAt`), Recently updated
+   (`_updatedAt`), Oldest first. One order runs across every chosen type.
+4. **"Untagged documents only"** keeps its short label, with a tooltip: a document with no tags in
+   any of the chosen fields. It combines with the sort.
+5. **Batch sizes:** All {n}, 25, 50, 100, 250, 500 and 1,000, only those below the total, never
+   more than 1,000 (D56's round).
+6. **The field bars show the whole field;** the batch decides only what's staged, as 3. Tag's
+   choices never narrow 2. Tune (D47).
+7. **While drafts wait, the rows and Filter and sort are disabled,** since a drafts round can't
+   start until the last is settled (D56).
+8. **"Tagged drafts":** the staged drafts in Studio's array-list style, four rows, then "Show all
+   {n} items" / "Show fewer items" between two rules. Each row opens its draft in the pane to the
+   right, and the open one is highlighted. In the batch's order. No status marks and no `•••`
+   menu: removing, replacing or duplicating a staged document is out of scope.
+9. **"Discard draft documents" and "Publish {n} documents"** (D55's undo and publish), each with a
+   confirmation.
+10. **Where releases are supported, no drafts list:** the release itself lists its documents. The
+    button reads "Add {n} documents to a release"; once staged, "Clear staged documents" and "Open
+    release".
+11. **The default button tone** for Create and Publish, as Studio publishes documents.
+12. **The pieces:** C1, 3. Tag's rows, bars, legend and status icons; C2, the per-field Staging
+    Preview and the run-documents query's titles and dates (D48); C3, Filter and sort, staging,
+    the drafts list, Publish and Discard.
+
+**Found for the build:**
+
+- **Studio's "Show all {n} items" toggle is internal** (`ArrayItemsToggle`, not exported): a rule,
+  a bleed button with a chevron, a rule. Rebuilt with `@sanity/ui`, with Studio's wording
+  (`inputs.array.action.show-all-items`, `show-fewer-items`).
+- **The rows and the click-through exist already:** the concept usage view draws each tagged
+  document with `ConceptUseRow` (the type's icon and its own preview, from Studio's preview store,
+  since Studio 7 stopped publishing `Preview`) and opens it with `handleEditReference`.
+- **The engine:** `nextRound` takes a size; an ordering of the changes, pure, in the core; the run
+  holder's apply request takes the batch. The dates come with C2's query change. No searches.
+
+This amends D56 (rounds in read order) and loosens D27 ("no which-documents filter in v1").
+
+### D77. The panel, piece C1: 3. Tag's rows, bars and status icons (2026-12-19)
+
+**The fourth piece of the panel (D68):** 3. Tag, from "Auto Tag — New Use, Happy Path 3"
+(`555:10797`), replacing the old "1. Select Documents" rows (`SelectDocuments`). Figma's bar and
+legend were a pasted image, so the bar is ours, to the dataviz skill.
+
+**Decided (Andy, 2026-12-19):**
+
+1. **Removed tags left of 0,** on the same scale as the tags added, as the Staging Preview's mock
+   draws them, rather than beneath the bar: losses and additions on one line, and removed not
+   dwarfed. Every bar in the section shares one zero and one width per tag, so zero doesn't
+   move from row to row; one tag's room left of 0, more only if a field removes more than one a
+   document on average.
+2. **Every whole-number tick,** from left of 0 to the field's max, in light and dark.
+3. **The summary on one line,** its halves divided by a short rule, wrapping in a narrow panel.
+4. **"38 of 73 documents change",** not the type's name, which doesn't pluralize reliably.
+5. **No dashed line on the bar:** an artifact of an earlier design.
+6. **Accessibility folded in:** a help tip the keyboard reaches, for the new status icons and,
+   retrofitted, 2. Tune's info icons and 1. Match's tile icons, which keyboard and screen-reader
+   users couldn't reach; and axe checks in the panel's DOM tests.
+
+**Proposed and built, as Andy approved:**
+
+- **The colors:** Kept the theme's neutral gray, as 2. Tune's Unchanged; Removed `#fa6412`, as its
+  Loses. New strong, good and next best a blue ramp, `#1b64be`, `#338ced` and `#84b9f3`: steps
+  550, 400 and 250 of the dataviz skill's sequential blue, an ordinal ramp for strength. Its
+  validator passes all four ordinal checks on white and on Studio's dark `#13141b` (one hue,
+  monotone lightness, the light end 2.06:1 on white, the dark end 3.16:1 on dark). The light end
+  is under WCAG's 3:1 for graphics; the numbers are in text, the summary and the table, which the
+  skill requires of it.
+- **One status icon a row,** its most serious reason, its tooltip listing every one, most serious
+  first, as 1. Match's tiles do (D69): can't be tagged (AutoTag off, always read-only, not
+  embedded); a warning (documents added or edited since the last refresh, D60's field warnings,
+  embedded whole, publishes on edit where staging goes to drafts); or info, the row's summary.
+  The "Changes since last matching run" box folds into the warning. A field row has an icon only
+  when it has something to say.
+- **"Publishes on edit" warns rather than blocks** for now: staging to drafts already skips such
+  a type and says so (D54). Whether its checkbox goes off is C3's, with staging.
+- **The field label** reads "max {n} tags" under the panel's max (`fieldCap`), "1 tag" for a
+  single reference, and no max for a field AutoTag is off for.
+
+**Built (#295):**
+
+- **`core/autoTag/tagRows`:** `removedSlots`, `barSegments`, `barTicks`, `summaryLines` (the
+  average to tenths, half up: `toFixed` alone takes 2.65 to 2.6), `fieldLabel`, `fieldNotes`,
+  `typeNotes` and `rowStatus`.
+- **`TagSection`, `FieldBar`:** the rows, the legend, and the bar: pieces placed by the tag, a 2px
+  surface gap between them, the outer ends rounded, a tooltip on each part, and the numbers in a
+  visually hidden table named for the field.
+- **`HelpTip`:** a bleed button that takes focus, opens its tooltip on focus as on hover, and
+  names a hidden description of its own with `aria-describedby`. `@sanity/ui`'s Tooltip doesn't
+  tie its content to its trigger, and its hidden content wasn't in the DOM for icons drawn after
+  the panel's reads arrived, so pointing at it failed. The test setup ignores `[hidden]` in text
+  queries, since the description repeats the tooltip's text.
+- **`axe-core`,** a dev dependency, and `test/axeViolations`, with contrast and landmarks off,
+  which jsdom can't answer.
+
+**Checked:** the gate, 105 files and 1,512 tests; the Studio builds. DOM tests: the rows, labels
+and counts; the mixed checkbox; AutoTag off, not embedded, embedded whole and changed since the
+refresh, each through the icon's accessible description; a chosen field's bar with every tick,
+its summary and its table, gone when unchosen; the help tips focusable and described; no axe
+violations in 1. Match, 2. Tune or 3. Tag. **Not checked:** how it looks, the bar above all, and
+a keyboard and VoiceOver pass: Andy's.
+
+### D78. Andy's review of C1 (2026-12-19)
+
+**Andy, eyeballing C1 on `dev`:**
+
+- **The bar was too narrow:** each tag was a fixed 36px, so a field with a max of 4 drew a bar of
+  180px, and a single reference 72px, in a row several times as wide. Now the bars share a scale
+  of their own (`BarScale`): the tags left of 0 and the span out to the largest cap among them,
+  each piece placed as a share of the row. The widest bar fills its row; the others end short of
+  it, on the same zero and the same width per tag. **A limit:** the field rows of a type with
+  several fields are indented, so their bars are narrower by the indent, and their zero sits a
+  little right of the other rows'.
+- **The info icons floated above their headings,** in 2. Tune and 1. Match: the help tip sat in a
+  `Text`, whose cap-height trim lifted it. Each now sits in its row, centered on the text's line,
+  as Figma draws it, at Figma's 17px.
+- **The info tooltip repeated the summary** beneath the bar. A row now has an icon only when it
+  has something of its own to say, as field rows already did: can't be tagged, a warning, or an
+  info note such as a type whose embedding couldn't be told (`rowStatus` answers `null`
+  otherwise). The info level's button ends "note".
+
+**Checked:** the gate, 105 files and 1,512 tests; the Studio builds. **Not checked:** how it
+looks, Andy's.
+
+### D79. Andy's second review of C1 (2026-12-19)
+
+**Andy, eyeballing D78:** a field with a max of 1 now filled its row with three increments, -1,
+0 and 1, which made a small field look as large as any. And 2. Tune's info icons, at Figma's
+17px beside a 12px heading, carried more weight than Figma gives them; 1. Match's are right.
+
+**Decided (Andy, 2026-12-19):**
+
+1. **Ten tags span a full row:** one left of 0, 0 to the panel's largest max of 8, and one past
+   it (`BAR_SPAN`). Every bar is drawn to that scale, so a max of 4 ends halfway and a max of 1 a
+   fifth of the way. The max counts a field's existing tags, so a field ends at its cap, except
+   under Keep existing tags, where a document already holding more than the max keeps them all:
+   the tag past the max is room for that.
+2. **A field that needs more room widens the span,** removing more than one tag a document on
+   average or keeping more than the room allows, and every bar scales down with it to fit.
+   Expected to be rare.
+3. **Each bar is a share of its own row:** a nested field's full width is narrower by its
+   indent, and its zero needn't line up with the other rows'.
+4. **2. Tune's info icons a size smaller** (`HelpTip`'s `size` 0), so they weigh less beside
+   their headings. 1. Match's tiles and 3. Tag's rows keep size 1.
+
+**Built (#295):** `BAR_SPAN` and `barScale` in `core/autoTag/tagRows`, replacing D78's span to
+the largest cap; a `size` for `HelpTip`.
+
+**Checked:** the gate, 105 files and 1,515 tests, three new for the scale and one placing a max
+of 4's ticks at 0% to 50%; the Studio builds. **Not checked:** how it looks, Andy's.
+
+### D80. Posts and pages in the corpus (2026-12-19)
+
+**Andy:** `autotag` has only articles, so 3. Tag showed one type with one field. Figma draws a
+type with several fields and a type AutoTag can't tag; the corpus should have both, with a
+handful of documents each that can match Human Past's terms.
+
+**Decided (Andy, 2026-12-19), as proposed:**
+
+1. **A `post`, "Post",** with three fields AutoTag tags: `themes`, the whole scheme, max 3;
+   `subject`, a single reference; `methods`, the Research Methods branch (`Wn01BN`, D44), with
+   no cap of its own.
+2. **A `page`, "Page",** whose `subjects` is bound to the scheme with AutoTag off: a type the
+   panel can't tag, Figma's Page. Not a type left out of the projection, which would stop every
+   run on the scheme (D74).
+3. **Five posts and three pages,** shorter than the articles, on research methods and a
+   collection's own pages, to the corpus's rules. No six-word run is shared with the vocabulary,
+   the articles or each other, checked by script.
+4. **Each dataset step waits for Andy's go-ahead:** the projection first, naming `post` and
+   `page`; then the import, with `--missing`, so the articles keep whatever is staged or
+   published on them (`--replace` would overwrite them); then a refresh from the panel, about
+   one search per candidate concept, its cost shown first.
+
+**Built (#296):** the two types in `studio/schemaTypes.tsx`'s `corpusSchemaTypes`; `posts/` and
+`pages/` beside `articles/`; `build.mjs` reading all three folders, `corpus.ndjson` 124
+documents, the 116 before unchanged; the README's "The posts and pages" and "Adding the posts
+and pages". **Checked:** the Studio typechecks and builds; `node build.mjs --check`.
+
+### D81. Changes after a run, and the chart's axes (2026-12-19)
+
+**Andy, on `autotag` with the posts and pages (D80):** after Refresh matches had scored the five
+new posts, 3. Tag still warned "Changed since the last refresh: 5 added". Leaving the panel and
+coming back cleared it.
+
+**Found:** a finished run holds the plan it ran (D69), and the panel read that plan's changes as
+still to come, in 3. Tag's rows (from `useAutoTagPanel`'s `changes`) and in 1. Match's tiles (from
+the run state directly): the Documents tile kept its refresh icon and "5 new or edited" too. Coming
+back planned again, and the new plan, free, found nothing changed. The same reading drove the old
+"Changes since last matching run" box, so the fault predates C1; C1's status icon made it plain.
+
+**Fixed (#295):**
+
+- **A finished run leaves nothing changed:** it has just matched what its plan found. A plan
+  waiting, or one stopped partway, says what it found; while the next plan is made, the last one
+  waiting holds its place (D72). One answer, `useAutoTagPanel`'s `changes`, now serves 1. Match's
+  tiles and 3. Tag's rows alike.
+- **A test fixture leaned on the fault:** 3. Tag's "documents added" test had no concepts, so its
+  new documents had nothing to search, the plan finished free, and the warning showed only from the
+  stale changes. It now uses scored records with two new documents, a plan that waits to search.
+
+**Andy also asked for the chart's axes to be titled (#288):** "Documents", set vertically beside
+the y-axis's ticks, and "Tags after staging", centered under the columns: a column counts
+documents, at the tags a document holds after staging, summed across its fields (D48). Both in the
+axes' muted ink, hidden from screen readers with the axes, as the table names its columns.
+
+**Checked:** the gate, 105 files and 1,517 tests: a refresh that runs leaves the Documents tile
+"0 new or edited" with its check, and no warning on 3. Tag's row; the axes' titles. The Studio
+builds. **Not checked:** how the titles look, Andy's.
+
+### D82. The panel, piece C2: the Staging Preview (2026-12-20)
+
+**The fifth piece of the panel (D68):** a field's documents as staging would change them, each
+with its own bar, opened from 3. Tag. Figma draws it as a modal ("Staging Preview",
+`571:15474`), opened by the Preview button beside the bar in "Auto Tag — New Use, Happy Path 3"
+(`555:10797`); Andy moved it inline.
+
+**Decided (Andy, 2026-12-19):**
+
+1. **Inline, under the field's bar.** The Preview button sits to the right of the bar, smaller
+   than the panel's other buttons, and the bar narrows by it, keeping its proportions and behavior
+   otherwise.
+2. **Open, the button becomes a close icon in place,** and the Preview sits directly under the
+   bar, with the summary lines below it, so the close icon stays beside the bar. No header of its
+   own: the row above names the type and field, and the section has the legend.
+3. **One Preview at a time:** opening another closes the first.
+4. **A scrolling field, five rows tall,** not "Show more", its height to tune later. It's a
+   preview: less convenient than the drafts list is fine.
+5. **Changed documents only,** the ones staging would give or take tags from. No toggle.
+6. **Each row:** the document's title with its type's icon, from Studio's preview store, as
+   `ConceptUseRow` draws it; a click opens the document in the pane to the right, and the open row
+   is highlighted. Beside it, the document's bar on one scale shared by the Preview's rows. Hovering
+   a segment lists its concepts by name.
+7. **Titles from the preview store, dates from the run's query.** This refines D76, which put
+   titles in the query too: each type sets its own preview title, and not every type has a
+   `title`. Sorting must see every document, so `_createdAt` and `_updatedAt` join the query.
+8. **Newest created first,** C3's default batch order. C3's Filter and sort will drive it.
+9. **Accessibility:** rows reachable by keyboard, within the scrolling field too; each row's
+   numbers available to screen readers; axe on the open Preview.
+
+**Confirmed at the start (Andy, 2026-12-20, as recommended):**
+
+- **A document left with no tags that didn't change** counts in the field's "with no tags" but
+  isn't in the Preview.
+- **The button's size, measured from Figma:** 13px medium text (Text size 1), 6px padding all
+  round, a 1px border on the card's background, 62×29. That's `@sanity/ui`'s `fontSize={1}` and
+  `mode="ghost"`; the space scale has no 6px step, so `padding={2}`, 8px around text trimmed to
+  its cap height, which Figma's button doesn't trim. The panel's other buttons are
+  `fontSize={2} padding={3}`.
+
+**Proposed and built, as Andy approved (#297):**
+
+- **The seam change:** the run's documents query reads `_createdAt` and `_updatedAt`, and
+  `RunDocument` gains `createdAt` and `updatedAt`, optional, so a read without them, as in the
+  engine's fixtures, still stands; such a document sorts last. The query keeps `order(_id)`:
+  ordering is the core's. `RunOutcome.dates` carries them beside `types`, and `overviewOf` puts
+  them on each `DocumentRow`.
+- **`AutoTagStatus.conceptNames`:** every concept of the scheme by published id, its name as
+  published (D73), from the concepts the status already reads. One with no label is "Untitled",
+  as Studio titles such a document; a tag on a concept not among them, an existing tag from
+  outside the scheme or a concept never published, reads "(not in this scheme)".
+- **`core/autoTag/preview`, pure:** `previewRows`, the changed rows in one of D76's three orders
+  (newest created, recently updated, oldest created), a tie by id and an undated document last;
+  `previewScale`, room left of 0 for the most any row removes and 0 out to the field's cap, or
+  past it for a document keeping more under Keep existing tags; `rowCounts`; and `rowParts`,
+  each part's concepts by name.
+- **`FieldBar`'s drawing split** into `BarPieces` and `BarTicks`, which the Preview's rows reuse,
+  and two slots: the button beside the bar, and the open Preview between the bar and its summary.
+  A segment's tooltip wraps at 320px, for a long list of names.
+- **`PreviewToggle`:** one button for both faces, so focus stays on it, with `aria-expanded` and
+  `aria-controls`; both faces share one grid cell, so it keeps the label's width and the bar
+  beside it doesn't move as it toggles. Off when no document changes, except while open: settings
+  changed under an open Preview leave "No documents change with these settings." and a close
+  icon that still works. Unchecking a field closes its Preview; checking it again doesn't reopen
+  it.
+- **`StagingPreview`:** a region named "{type}, {field}: documents that change", a list of rows
+  in a bordered field. Each row's title is a bleed button opening the document with
+  `handleEditReference`, as the concept usage view does, and the open one, found with
+  `activeConceptId`, is marked `aria-current` and takes Studio's selected fill. **The fill stays on
+  the title:** 3. Tag's blues would vanish on Studio's blue, so the bar keeps the panel's surface.
+  The row's text takes the fill's foreground through `--card-fg-color` and its muted and icon
+  colors, which `Text` draws from. Each button is described by its row's changes, every part with
+  its count and concepts by name. The bar is hidden from screen readers. `ConceptUseRow`'s text
+  column may now shrink (`min-width: 0`), so a long title ends in an ellipsis in a narrow row, in
+  the concept usage view too.
+- **Sizes:** 22px a tag on every Preview's bars, Figma's 19px piece and 3px gap, so a field with a
+  max of 6 draws Figma's 160px; the title takes the rest. A row is 49px, `ConceptUseRow`'s 33px
+  icon box inside its button's 8px padding, so the field is 269px: five rows, their 4px gaps and
+  its own 4px padding. **Derived, not measured,** and to be tuned.
+
+**Found:**
+
+- **`pass.ts --check` matched the evidence on 0 of 73 articles,** where 73 of 73 was expected: it
+  planned 0 searches with nothing stale, but the stored scores themselves had moved. The panel's
+  refresh after D80's import was a full pass, 36 searches, and AutoTag's model check (D59) held a
+  change: 30 of 36 concepts' scores against their own documents moved, by a median of 0.053, and
+  Benin Bronzes against Museums went from 0.628 to 0.538. Re-enabling the projection re-embedded
+  the articles, whose branch hadn't changed, or Sanity's model changed in the same window; nothing
+  measured tells them apart. `--check` serves as a regression check again only once its evidence
+  is re-baselined from the stored scores, after a recalibration if Andy runs one (a full pass).
+  Noted in `best-practices-notes.md`.
+- **A preview store fake must be one object,** as Studio's is. `ConceptUseRow` subscribes in an
+  effect keyed on the store and the perspective stack, so a fake giving new ones each render, and
+  answering at once, re-subscribed every row on every render and hung the tests.
+
+**Checked:** the gate, 106 files and 1,540 tests: the dates through the query, the run and the
+overview; the Preview's rows, order and scale; the concept names; and in the DOM, the button
+opening and closing in place, the summary below the Preview, the rows newest first and opening
+their documents, the open row current, each row's description, one Preview at a time and closed
+by unchecking, off with nothing to change, and no axe violations open. Five of those tests were
+seen to fail with their behavior broken: the order, the current row, the description, one at a
+time and closing, and off with nothing to change. The Studio typechecks and builds. **Not checked:** how it looks,
+the button's size, the rows' height and the scrolling above all; and a keyboard and VoiceOver
+pass: Andy's.
+
+### D83. Andy's review of C2 (2026-12-20)
+
+**Andy, eyeballing D82 on `autotag`:** "Overall this looks great", with four notes.
+
+**Decided (Andy, 2026-12-20):**
+
+1. **The close icon hugs its icon,** against the right edge: at the Preview button's full width
+   it looked odd. **The bar stays still** (asked, as recommended): the button's slot keeps the
+   Preview button's width, so the bar and its ticks don't move as the Preview opens and closes.
+2. **Documents left with no tags are listed too,** reversing D82's "changed only": a user may
+   want to see what content gets no tags, to find out why. **After the documents that change,
+   under a label, in the same scrolling field** (asked; Andy added "the same scrolling window, not
+   a separate pane"). Listed, never staged. A document that loses its last tag changes, so it's
+   with the first group.
+3. **A tooltip on a row's keyboard focus naming its concepts,** never on hover: an accessibility
+   addition for sighted keyboard users, who couldn't see the names segments give on hover.
+4. **A tooltip on the Preview button,** Andy's wording, in `notices-and-alerts.md`.
+
+**Built (#297):**
+
+- **`previewRows`** answers two groups, `changed` and `untagged`, each in the order asked for;
+  the scale covers both.
+- **`PreviewToggle`:** one `@sanity/ui` Button, its text "Preview" closed and `CloseIcon` open, so
+  focus stays on it; it sits at the end of a grid cell that a hidden copy of the label holds at the
+  Preview button's width. The tooltip is off while open, and the button's own hidden description
+  carries its text while closed, as `HelpTip`'s does.
+- **`StagingPreview`:** two lists, "Documents that change" and one labeled by "Left with no
+  tags", and the region renamed "{type}, {field}: staging preview". "No documents change with
+  these settings." shows whenever the first list is empty. The button is off only when no document
+  changes or is left with no tags.
+- **A row's concepts on keyboard focus:** a `@sanity/ui` Popover above the row's title, open on a
+  focus that no pointer press began, closed on blur or Escape, its content drawn only while open
+  and hidden from screen readers, which hear the row's description. A row with no tags: "No
+  tags."
+
+**Found:**
+
+- **`@sanity/ui`'s Popover hides itself in jsdom:** with no layout, its reference reads as off
+  screen. Its content is drawn only while open, so the tests read it by presence.
+
+**Checked:** the gate, 106 files and 1,543 tests: the two groups and their order; and in the DOM,
+the close face holding its icon alone, the button's description, the untagged rows after the rest
+in the one field, described "No tags.", and a row's concepts on keyboard focus but not on hover
+or a pointer press, dismissed by Escape. Each was seen to fail with its behavior broken. The Studio
+builds. **Not checked:** how it looks, the close icon's place and the popover above all; and a
+keyboard and VoiceOver pass: Andy's.
+
+### D84. Andy's second review of C2 (2026-12-20)
+
+**Andy, eyeballing D83:** "This is looking great", with two notes.
+
+**Decided (Andy, 2026-12-20):**
+
+1. **Escape closes the open Preview,** as its close button does, while another pane doesn't have
+   the focus.
+2. **The no-tags label reads "Documents left with no tags".**
+
+**Built (#297):**
+
+- **Where Escape counts:** while the keyboard's focus is in the panel's own pane, the one Studio
+  marks `data-ui="Pane"` around the Preview button, or nowhere. Not while it's in another pane,
+  nor in a dialog or menu, which Studio draws outside every pane and which close on Escape
+  themselves. Outside Studio's panes, as in tests, anywhere counts.
+- **An Escape already handled is left alone:** on a row showing its concepts (D83), the first
+  Escape hides them and marks itself handled, and the next closes the Preview.
+- **Focus inside the Preview goes back to its button,** since closing removes what had it; from
+  the button itself, the focus stays.
+- **`useEscapeToClose`,** in `StagingPreview`: a `keydown` listener on the document while a Preview
+  is open, which runs after React's own handlers, so a row's handled Escape reads as such. The
+  button takes an `id` to find its pane and to return the focus to.
+
+**Checked:** the gate, 106 files and 1,548 tests. In the DOM, drawn in a pane beside another:
+Escape from the button closes the Preview and keeps the focus there; with nothing focused it
+closes; from a row it closes the row's concepts first, then the Preview, the focus back on its
+button; from the other pane, nothing; with no Preview open, nothing. Three of those were seen to
+fail with their behavior broken: the pane check, the row's handled Escape, and the focus's return.
+The Studio builds. **Not checked:** Escape in a real Studio, with a document open to the right;
+Andy's.
+
+### D85. The panel, piece C3a: Filter and sort, and staging a batch (2026-12-20)
+
+**The sixth piece of the panel (D68), first half:** D76's Filter and sort, and the button that
+stages its batch, from "Auto Tag — New Use, Happy Path 4" (`655:18523`). The run holder could
+already stage to a release or to drafts (D53 to D56), but nothing in the panel called it since
+the old field rows went (D68).
+
+**Decided (Andy, 2026-12-20), as proposed except where noted:**
+
+1. **C3 in two pieces:** C3a, Filter and sort and the stage button; C3b, the Tagged drafts list,
+   "Discard draft documents" and "Publish {n} documents", the controls off while drafts wait, and
+   in release mode "Clear staged documents" and "Open release".
+2. **Filter and sort decides only what's staged** (Andy, changing the proposal): the Staging
+   Preview doesn't follow the sort or mark where a batch ends, since it comes before Filter and
+   sort. The bars and the Preview show the whole field.
+3. **"{n} of {n} eligible documents" under the Tagged drafts heading** (Andy, added): the drafts
+   made of the documents eligible, eligibility decided by everything above it. With C3b.
+4. **No staging while a refresh waits** (the open question from D71): 2. Tune scores from stored
+   scores then, which leave out what changed, so the button stays off and says why. A plan that
+   costs nothing finishes as it's made (D33), so this follows edits.
+5. **A type that publishes on edit can't be chosen where staging goes to drafts** (the open
+   question from D77): staging to drafts skips it (D54), so counting it would promise drafts that
+   aren't made. Its row says can't be tagged; where staging goes to a release, nothing changes.
+6. **An automatic release title,** until the New release dialog: "AutoTag: {scheme}, {date}".
+7. **Filter and sort opens on Newest first, every document, all of them,** and isn't kept between
+   visits.
+
+**Built (#298):**
+
+- **`core/autoTag/batch`, pure:** the three orders and `byOrder`, which the Preview's newest first
+  now shares; `batchSizes`, all of them up to 1,000 and each fixed size below the total;
+  `batchSizeFor`, the size chosen while it's offered, else all of them, or 1,000 past that;
+  `batchCount`; `batchFrom` and `untaggedIn`, eligible being a document that changes, under
+  "Untagged documents only" one with no tags yet in any chosen field, ordered across every chosen
+  type; and `planStaging`, the chosen fields narrowed, selected under the settings, and batched.
+  The labels: `batchSizeLabel`, `stageLabel`, `releaseTitle`.
+- **The run holder's `apply` takes Filter and sort** (`ApplyRequest.batch`) and stages the batch
+  `planStaging` makes, the panel counting with the same plan, so what's staged is what the button
+  counted. Without one, as before: every change, in read order. The documents left out of the
+  batch count toward `remaining`, and the toasts say "left for the next batch", not round.
+- **`canStage`** (`core/autoTag/fields`): AutoTag can tag the field, and its type doesn't publish
+  on edit where staging goes to drafts. The panel's selection takes it in place of `isTaggable`,
+  which still decides what a run covers; `panelSelection`'s type state, toggles and selected
+  fields take the rule as a parameter. "Publishes on edit" is a can't-be-tagged note now, not a
+  warning.
+- **`useAutoTagPanel`'s `staging`:** Filter and sort's choices, the eligible count and the batch's,
+  where staging goes, whether a refresh waits, staging's progress, and whether it can start: a
+  finished run, no other scheme spending, where staging goes known, and something in the batch.
+- **`StageControls`,** under the rows: the heading and its help tip, Figma's description, the sort
+  order and batch size selects at 160px, "Untagged documents only" with its help tip, and the
+  button at the panel's size (`fontSize={2}`, `padding={3}`), in the default tone. Beside it, the
+  refresh note or staging's progress. The scheme's title reaches the panel from `AutoTagView`.
+
+**Checked:** the gate, 107 files and 1,574 tests: the orders, the filter, the sizes and their
+fallback, the labels and the title; the holder staging a batch in its order with the rest
+counted; and in the DOM, Filter and sort's defaults and help, the batch sizes below the total,
+both button wordings, a batch of 25 oldest first staged into a release titled for the day,
+"Untagged documents only" counting fewer, the button off with the refresh note, a type that
+publishes on edit refused under drafts and allowed under a release, and no axe violations. Each
+of the gate, the batch passed to staging and the publish-on-edit rule was seen to fail with its
+behavior broken. The Studio builds. **Not checked:** how it looks, and staging on `autotag`:
+Andy's. Writing drafts there is a dataset write, Andy's to make.
+
+### D86. Andy's review of C3a (2026-12-20)
+
+**Andy, eyeballing D85 on `autotag`:** "Great", with four notes.
+
+**Decided (Andy, 2026-12-20):**
+
+1. **"Sort order" and "Batch size" on one line,** not wrapping.
+2. **"Untagged documents only"'s help tip spaced from its text,** as the other help tips are.
+3. **Each select's caret inside its box.** They sat at the row's far end, and Andy asked whether
+   they'd been rebuilt from scratch: they're `@sanity/ui`'s Select, as they should be, given
+   Figma's 160px on the component itself. A width there reaches only its inner `<select>`; the
+   caret is drawn by the component's own wrapper, which filled the row. 2. Tune sizes its Select
+   with a box around it, which is the fix.
+4. **A batch of 10, and the sizes from the default down:** "All 78 documents", then 50, 25 and 10.
+
+**Built (#298):**
+
+- **`FieldLabel`** in `StageControls`: a label that doesn't shrink or wrap, 13px medium.
+- **The help tip** 8px from its label (`gap={2}`), as `TuneSection`'s `Label` sets it.
+- **Each Select in a `Box` 160px wide** (`SELECT_WIDTH`), as 2. Tune's matches select is.
+- **`BATCH_SIZES` from 10,** and `batchSizes` lists all of them first, then each fixed size below
+  the total, largest first. Past 1,000 documents, 1,000 comes first and stays the default.
+
+**Checked:** the gate, 107 files and 1,574 tests: the sizes for 78, 107, 10, 1,000 and 1,500
+documents, and the DOM's options for 30. The Studio builds. **Not checked:** how it looks, the
+labels and carets above all: Andy's.
+
+### D87. Andy's second review of C3a (2026-12-20)
+
+**Andy, eyeballing D86:** "Great"; tighten the gap between Sort order and Batch size, and add a
+little more space above the Create button.
+
+**Built (#298), to Figma's measurements** ("Auto Tag — New Use, Happy Path 4", `655:18523`):
+
+- **Sort order's row and Batch size's, 20px apart** (`gap={4}`), from 32. Figma draws them 20
+  apart. The description stays 32 above them.
+- **52px above the stage button** (`gap={6}`), from 32: Figma's Filter and sort ends 52 above its
+  button.
+
+**Checked:** the gate, 107 files and 1,574 tests; the Studio builds. **Not checked:** how it looks:
+Andy's.
+
+### D88. The panel, piece C3b: the Tagged drafts list, Publish and Discard (2026-12-20)
+
+**The sixth piece of the panel (D68), second half:** "Tagged drafts", with "Discard draft
+documents" and "Publish {n} documents", from "Auto Tag — New Use, Happy Path 4" (`655:18523`),
+where staging goes to drafts.
+
+**Decided (Andy, 2026-12-20), as proposed:**
+
+1. **The drafts listed are those still as AutoTag left them,** which Discard can reach. One edited
+   since is its editor's, and drops out. "Publish {n}" counts the drafts AutoTag made that nobody
+   has edited; a draft that was there before AutoTag is listed, but Publish leaves it (D55).
+2. **The status reads them:** the drafts record, and each draft's revision now, on open, after
+   staging, publishing or discarding, and on tab focus while drafts wait.
+3. **The eligible count is recorded with the drafts** when a batch is staged (a record field,
+   `DraftedRecord.eligible`): once drafted, those documents read as tagged, so it can't be worked
+   out again. A record from before reads "{n} drafts".
+4. **The panel plans again after staging, publishing and discarding,** for free, so its bars and
+   counts follow the dataset: drafted documents' new tags read as kept.
+5. **Each action confirmed,** in the drafted wording (`notices-and-alerts.md`).
+6. **Release mode as its own piece, C3c:** "Clear staged documents" and "Open release".
+
+**Built (#299):**
+
+- **`core/autoTag/rounds`:** `taggedDrafts`, the drafts to list, Publish's count and the recorded
+  eligible count, `null` with none to list; `taggedDraftsLine`. **`draftedWrite`** takes the
+  eligible count, and the run holder records it with a batch's drafts and keeps it when a settle
+  leaves some recorded.
+- **`AutoTagStatus.taggedDrafts`,** from the record and the revisions `useAutoTagStatus` now reads
+  with it; the tab-focus read runs while drafts wait, as it does while setup stops a run.
+- **`useAutoTagPanel`:** `taggedDrafts`, `publishDrafts` and `discardDrafts`, which read the status
+  again and plan again; staging also plans again once it has written. Staging can't start while
+  drafts wait.
+- **`TaggedDrafts` and `DraftActions`:** the heading and its line; the drafts in a bordered list,
+  each row the Preview's (`ConceptUseRow` in a bleed button, opening the draft to the right, the
+  open one filled and marked current), through `useOpenDocument` and `useRowFill`, shared with the
+  Staging Preview now; four rows, then Studio's toggle between two rules, rebuilt. Discard a
+  critical bleed button with the reset icon, Publish in the default tone, each opening a Studio
+  dialog. While drafts wait they replace the stage button, and the type rows and Filter and sort
+  are off.
+- **The fake port** keeps the drafts record it's written and counts document reads, so the DOM
+  tests stage, publish and discard end to end.
+
+**Checked:** the gate, 107 files and 1,590 tests: the list, Publish's count and the line; the record
+keeping the count; and in the DOM, the list with its line and toggle, a draft opened to the right,
+the controls off and the buttons in place, Publish and Discard each confirmed and sent, Cancel
+sending nothing, the list gone and staging back after, a plan made again, a batch staged and
+listed with its count, and no axe violations. Each of the controls going off, the status read
+again and the plan made again was seen to fail with its behavior broken. The Studio builds. **Not
+checked:** how it looks, and publishing or discarding on `autotag`: Andy's to do.
+
+### D89. Andy's review of C3b (2026-12-20)
+
+**Andy, staging 10 drafts on `autotag` and editing them in the next pane:** the Publish count
+seemed to change at once while the list lagged, catching up later; and once caught up, Publish
+counted one fewer than "{n} of {n} eligible documents".
+
+**Found, from `autotag`'s record (a read):** of 10 drafts recorded, two had been edited since
+staging and drop out, leaving 8 listed. One of those, "Tracing a Looted Temple Statue", had a
+draft before AutoTag wrote to it: Discard puts that draft back, so it's listed, but Publish leaves
+it to its editor so as not to publish someone's unfinished edits (D55). Hence 8 and 7. The list
+and the count are worked out together, so the lag was the status alone: it read the drafts again
+only on tab focus, and editing in the next pane isn't one.
+
+**Decided (Andy, 2026-12-20), as recommended:**
+
+1. **Keep the prior draft, and explain the gap:** staging and Publish stay as they are; when
+   Publish counts fewer than the list, a muted line beneath the buttons says why. Not staging
+   into such a document was the alternative.
+2. **Watch the drafts live,** through a new data-port watch, as the Tree View watches concepts.
+   Polling was the alternative.
+
+**Built (#299):**
+
+- **`draftRevisionsBuilder`** (`core/queries`): each draft's revision by id, and a listener on
+  the same drafts.
+- **A port member, `useWatchDraftRevisions`:** the adapter's chunked listening query under `raw`,
+  the revisions by published id; a draft published or discarded drops out. The fake answers from
+  its drafts and can `editDraft` one, as someone in the next pane would.
+- **`useAutoTagStatus`** works out Tagged drafts from the watched revisions once they answer,
+  keeping its one-shot read until then, so staging never opens up while drafts wait. The
+  tab-focus read for drafts is gone: they're watched.
+- **`priorDraftsNote`** (`core/autoTag/rounds`), and `DraftActions` shows it beneath the buttons.
+
+**Checked:** the gate, 107 files and 1,598 tests: the builder; the watch's listener, answers and
+no listener without documents; the note; and in the DOM, an edit dropping its draft from the list
+and from Publish with no tab switch, and a prior draft listed, counted out of Publish and
+explained. The edit test was seen to fail without the watch. The Studio builds. **Not checked:**
+how fast the list follows an edit in a real Studio, and how the line looks: Andy's.
+
+### D90. The panel, piece C3c: a staged release (2026-12-20)
+
+**The sixth piece of the panel (D68), last part:** release mode, as D76 decided it: where
+releases are supported, no drafts list, and once staged, "Clear staged documents" and "Open
+release". Built as proposed with C3b (D88). Andy's weekly usage was at 90%, so the piece was kept
+small.
+
+**Built (#300):**
+
+- **`releaseHref`** (`core/autoTag/staged`): `{basePath}/releases/{name}`, Studio's route to a
+  release in its releases tool. **Unverified:** this repo's Studios stage to drafts, so the link
+  can't be followed here.
+- **`useAutoTagPanel`:** `stagedRelease`, the status's open release (D36); `clearStaged`, the run
+  holder's clear, then a plan made again (the status reads again on every clear); and
+  `stagingWaits`, drafts waiting or a release staged, which turns the rows and Filter and sort off
+  and keeps staging from starting.
+- **`ReleaseActions`,** in the stage button's place: "Documents are staged in “{title}”.", then
+  "Clear staged documents" (a critical bleed button with the reset icon, off for a release no
+  longer active) and "Open release" (a link at the panel's button size, with the launch icon).
+  Clear opens a Studio dialog first.
+- **The fake port** keeps the staged release it's written, beside the drafts record.
+
+**Checked:** the gate, 107 files and 1,603 tests: the link's route; and in the DOM, the release
+named and linked with the controls off, Clear confirmed and sent with staging back after, a batch
+staged and its release shown, and no axe violations. The release holding staging back was seen to
+fail with its behavior broken. The Studio builds. **Not checked:** release mode in a real Studio,
+the link above all, for want of a project with Content Releases; and how it looks.
+
+### D91. Andy's review of C3c, and drafts with unpublished edits (2026-12-21)
+
+**Andy's notes** came with two screenshots, of 2. Tune's "different thresholds" message and of
+Tagged drafts. None were on release mode itself (D90), which these Studios can't show.
+
+**Decided (Andy, 2026-12-21):**
+
+1. **"Apply {level} again" is a ghost button:** with no outline it looked indented at rest.
+2. **One treatment for every draft with unpublished edits outside AutoTag,** whether they were
+   there before it or made since: the draft stays in Tagged drafts with an "unpublished edits"
+   pill in the caution tone. Before, one edited since dropped out (D88), and one there before was
+   listed unmarked (D89).
+3. **A notice above Discard and Publish** says Publish leaves them, replacing D89's muted line.
+4. **Publish isn't confirmed:** the notice has said it. Its toast says what stays in draft.
+5. **Discard is still confirmed,** in Andy's wording.
+6. **Discard takes only AutoTag's tags out of a draft edited since** (asked, as recommended), which
+   makes that wording true. Before, it left such a draft whole, AutoTag's tags included. A tag
+   field its editor changed is left alone.
+7. **Publish ends the batch** (asked; Claude recommended keeping the list): the list clears and
+   staging reopens. The drafts left are in Studio's document list, and AutoTag can no longer take
+   its tags out of them.
+
+**Followed from 7, not asked:** when every draft left has unpublished edits, Publish has nothing
+to publish, so it could never end the batch. Staging reopens then too: the rows and Filter and
+sort are on, and the stage button takes Publish's place, with the list and Discard still there.
+
+**Built (#299):**
+
+- **The record says what AutoTag wrote** (a record field, `DraftedDocument.after`): each changed
+  field's concepts, as ids in JSON text, never as references (D55). Drafts staged before this don't
+  have it, so Discard leaves those alone once edited.
+- **`undoSteps`** compares that with the draft's tag fields now, and puts back a field only where
+  they match. Where the published document holds the same tags, they've been published since, and
+  stay.
+- **A port member, `useReadTaggedVersions`:** the draft and published tag fields of the documents
+  edited since, read once, only by Discard.
+- **`taggedDrafts`** lists every draft still there, with `edited`, those Publish leaves.
+- **Each batch's record replaces the last one's.** `mergeDrafted` and `stillDrafted` are gone.
+- **`unpublishedEditsNote` and `publishedLine`** (`core/autoTag/rounds`) hold the wording, with a
+  singular of each.
+
+**Expected, and unchanged:** discarding a draft's changes in Studio deletes the draft, AutoTag's
+tags with it, so the document leaves the list. Nothing of the batch is left on it.
+
+**Known gap:** a listed draft published by hand and then edited again is a new draft, but reads as
+one edited since, so it's listed until the batch ends. Discard leaves its published tags alone.
+
+**Checked:** the gate, 107 files and 1,611 tests, the new ones seen to fail first; the Studio
+typechecks and builds. **Not checked:** how the pill, the notice and the ghost button look, and
+Discard on an edited draft in a real Studio: Andy's.
+
+### D92. Andy's second review of drafts with unpublished edits (2026-12-21)
+
+**Andy, eyeballing D91 on `autotag`,** with four screenshots.
+
+**Decided (Andy, 2026-12-21):**
+
+1. **"Refresh matches before staging" is an info box,** as the panel's other notices are.
+2. **Refreshing settles the thresholds,** and "Apply {level} again" is gone. This reverses D51,
+   which held the thresholds last staged under and asked. The settings are still held; the
+   thresholds are worked out from the matches every time, so tags near a threshold can change when
+   content does.
+3. **"Clear draft documents" takes Publish's place once every draft left has unpublished edits,**
+   with "Publish or clear drafts with unpublished edits to continue applying tags." above. This
+   reverses D91's item 7 and what followed from it: Publish keeps the drafts it leaves listed, and
+   the next batch waits until they're published or cleared. Clear ends the batch and leaves the
+   drafts as they are; Discard is still beside it.
+4. **The notice above Publish** has Andy's new wording, without a count.
+5. **A draft discarded in Studio comes back, ready to publish.** Studio's "Discard changes" deletes
+   the whole draft, AutoTag's tags with it, so AutoTag writes a new one with only its tags (asked,
+   as recommended; the other way was to write them on Publish). So discarding can't reject
+   AutoTag's tags on one document: its editor takes them off in the draft instead.
+
+**Added on review (Andy, 2026-12-22, "This looks good"):** both messages take the title
+"Pre-existing unpublished edits", and Clear's reads "Publish drafts with unpublished edits
+individually or clear them from this list to continue applying tags."
+
+**Built (#299):**
+
+- **`discardedSince`** (`core/autoTag/drafted`) sorts recorded documents with no draft into those
+  to stage again and those done with. The record holds the published document's revision at staging
+  (a record field, `publishedRev`): a discard leaves it, a publish moves it. What to stage again is
+  worked out from the fields before and after, against the published document, so a prior draft's
+  own tag edits aren't brought back.
+- **The run holder's `restoreDrafts`** reads everything again before it writes, the draft and the
+  published document in one read, so one just published is never staged again. It stages through
+  `useStageToDrafts`, as a batch does, and says so in a toast. Documents published by hand leave
+  the record then too.
+- **The panel** calls it when a recorded draft goes, live while it's open, and on opening. The row
+  stays listed for that moment. A failure isn't retried until something changes.
+- **`DraftedRecord.discarding`,** written before AutoTag's own Discard takes any draft, so a panel
+  open in another Studio doesn't put them back.
+- **`clearDrafts`;** `onlyEditsLeft`; `thresholdsFor` always fresh; `levelDrift` and
+  `freshThresholds` gone.
+
+**Known gaps:**
+
+- Drafts staged before this have no `publishedRev`, so one discarded just leaves the list.
+- Two panels open on one scheme can both put a draft back. The tags are right, but the draft may
+  read as having unpublished edits.
+
+**Checked:** the gate; the new tests seen to fail first, and the two guards, a published document
+and a Discard under way, seen to fail with each taken out. The Studio typechecks and builds. **Not
+checked:** a real discard in Studio, and how it looks: Andy's.
+
+### D93. Edited drafts lost their titles on coming back to AutoTag (2026-12-22)
+
+**Andy, on `autotag`:** after leaving the AutoTag pane and coming back, with no code change, edited
+drafts in Tagged drafts read "Untitled", "Type "" isn't in this Studio's schema".
+
+**Found, a bug in the display only:** the drafts were whole, titles and types both, by a read of the
+dataset. A row is drawn from its document's type, which came from the results 2. Tune shows. While
+the panel stays open those are the last run's. On coming back with documents edited since, they're
+drawn from stored scores (`storedOutcome`, #288), which leave out changed documents, and their types
+went with them. Of the ten rows, those whose draft had been edited since staging were the ones lost.
+It dates from D88, but showed only once edited drafts stayed listed (D91).
+
+**Fixed (#299):** `storedOutcome` keeps every document's type. What a changed document scores is
+still left out until a refresh.
+
+**Checked:** the gate, 107 files and 1,621 tests, with a core test and a DOM test of the panel
+opened again on an edited draft, both seen to fail first. **Not checked:** in a real Studio: Andy's.
+
+### D94. A refresh never holds staging back (2026-12-22)
+
+**Andy, on `autotag`:** after staging a batch, editing some of its drafts, publishing and clearing,
+3. Tag said "Refresh matches before staging" and showed "All 0 documents". Edits made from this pane
+can't force a refresh.
+
+**Found: two things, not one.**
+
+- **The refresh** was D85's item 4 working as decided: any changed document held all staging back.
+  Four waited on `autotag` (Jōmon, Kinship terms, the Wedding and Charcoal posts), and scoring them
+  costs a full pass, 36 searches.
+- **The 0** was every document type unchecked, as Andy's screenshot shows, with 67 documents
+  eligible. Studio draws a view before its document has loaded, handing it only `{_id, _type}`. With
+  no `schemeId` yet, the panel found no fields and kept that as the choice. **Reproduced in a test;
+  not seen happening in a real Studio,** so Andy is watching for it between batches.
+
+**Decided (Andy, 2026-12-22):**
+
+1. **Edited documents keep their last scores** and are staged with the rest. A new title or a copy
+   edit is far likelier than a rewrite, so whether to refresh is the user's to decide.
+2. **New documents are left out** until a refresh, with a message saying so: they have no scores.
+3. **Concepts the same way:** edited ones keep their last scores, and new ones are left out.
+4. **1. Match says the matches are stale,** counting what was edited and what's new.
+
+**Built (#298):**
+
+- **`storedOutcome` takes last scores** (`withLastScores`, `core/autoTag/run`), reading the records
+  as though nothing had been edited. Nothing new is stored: a record already keeps an entry under
+  the text it was scored on. `planRun` is unchanged, so a refresh still covers every edit.
+- **A document's scores all come from one text.** The shortlist path rescores it against some
+  concepts, so the others can still hold an older text's.
+- **The run holder stages from a waiting plan** as from a finished run, and the plan goes on waiting.
+- **`staleMatches`** (`core/autoTag/match`) words the box; 3. Tag says how many new documents of the
+  chosen types are left out; and a type's status icon tells new from edited.
+- **The document types** are first chosen only once there's a field to choose.
+
+**Followed, not asked:** checking Recalibrate, or a plan over the search cap, held staging back the
+same way. Neither does now.
+
+**Known gaps:**
+
+- A concept shared with another scheme, edited and then scored by that scheme's run, reads as new to
+  this one, since a record answers one query (#251). It's left out until a refresh.
+- A tag that's a new concept, put on by hand, is kept as it is: nothing has scored it.
+
+**For later (Andy's plans, not built): scoring from a document, and from a concept.** A document's
+input would score just that document as it's created; a concept's own AutoTag pane would score just
+that concept over the documents.
+
+- **Scores are kept raw** and anchored to the calibration when read, so a new calibration doesn't make
+  one stale: a changed text or embedding model does. What needs recording is when, and from where.
+- **A document scored on its own** already reads as current, by its text's fingerprint. `scoredAt` is
+  one date for the whole concept record, though, so one for each document would be new.
+- **A concept scored on its own** leaves the calibration behind the scheme. The calibration doesn't
+  hold which concepts it measured, only how many, so saying so needs that recorded too.
+
+**Checked:** the gate, 107 files and 1,635 tests; the new tests seen to fail first, and staging from a waiting plan and
+keeping that plan each seen to fail when broken. On `autotag`'s records, read once with no searches.
+**Andy's review (2026-12-22):** the checks on `autotag` look good. Whether the document types still
+uncheck themselves between batches is Andy's to watch.
 
 ## 4. A short plan of pieces after the first
 

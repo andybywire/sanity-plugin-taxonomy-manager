@@ -3,7 +3,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest'
 
 /**
  * Auto Tag's readiness reads, against a stand-in client. Kept apart from
- * `StudioDataAdapter.test.tsx`, whose client is an empty object: these members
+ * `StudioDataAdapter.test.tsx`, whose client answers no reads: these members
  * make one-shot requests rather than open listeners.
  */
 const mocks = vi.hoisted(() => {
@@ -44,7 +44,7 @@ describe('StudioDataAdapter — embeddings settings', () => {
 
     await expect(read()).resolves.toEqual({enabled: true, projection: PROJECTION, status: 'ready'})
     expect(mocks.client.request).toHaveBeenCalledWith({
-      uri: '/datasets/autotag/settings/embeddings',
+      url: '/datasets/autotag/settings/embeddings',
     })
 
     mocks.client.request.mockResolvedValue({enabled: true, projection: null, status: 'updating'})
@@ -76,7 +76,7 @@ describe('StudioDataAdapter — release support', () => {
 
     expect(result.current.loading).toBe(true)
     await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(mocks.client.request).toHaveBeenCalledWith({uri: '/features', tag: 'features'})
+    expect(mocks.client.request).toHaveBeenCalledWith({url: '/features', tag: 'features'})
     expect(result.current).toEqual({
       features: ['contentReleases', 'sanityTasks'],
       releasesEnabled: true,
@@ -364,7 +364,7 @@ describe('StudioDataAdapter — staging to a release (D7, D27)', () => {
     })
     expect(mocks.client.fetch.mock.calls[0][2]).toEqual({perspective: 'raw'})
     expect(mocks.client.request.mock.calls[0][0]).toMatchObject({
-      uri: '/data/actions/autotag',
+      url: '/data/actions/autotag',
       method: 'POST',
     })
     expect(sent().map((actions) => actions.map((a) => [a.actionType, a.baseId]))).toEqual([
@@ -510,8 +510,22 @@ describe('StudioDataAdapter — staging to drafts', () => {
       failed: [],
       skipped: [],
       drafted: [
-        {document: 'd1', hadDraft: true, rev: 'tx1', before: {themes: seeds[0].themes}},
-        {document: 'd2', hadDraft: false, rev: 'tx2', before: {themes: []}},
+        {
+          document: 'd1',
+          hadDraft: true,
+          rev: 'tx1',
+          publishedRev: seeds.find((s) => s._id === 'd1')?._rev ?? null,
+          before: {themes: seeds[0].themes},
+          after: {themes: ['c3']},
+        },
+        {
+          document: 'd2',
+          hadDraft: false,
+          rev: 'tx2',
+          publishedRev: seeds.find((s) => s._id === 'd2')?._rev ?? null,
+          before: {themes: []},
+          after: {themes: ['c3']},
+        },
       ],
     })
     expect(progress).toEqual([
@@ -618,6 +632,21 @@ describe('StudioDataAdapter — recorded drafts', () => {
     expect(revisions).toEqual(new Map([['d1', 'r1']]))
   })
 
+  // #299, D91: what Discard compares with what AutoTag wrote.
+  it("reads the tag fields of each document's draft and published version under raw", async () => {
+    const row = {_id: 'drafts.d1', _rev: 'r1', _type: 'article', themes: []}
+    mocks.client.fetch.mockResolvedValueOnce([row])
+    const {result} = renderHook(() => studioDataAdapter.useReadTaggedVersions())
+    const versions = await result.current(['d1'], ['themes'])
+
+    expect(mocks.client.fetch.mock.calls[0]).toEqual([
+      '*[_id in $ids]{_id, _rev, _type, "themes": themes}',
+      {ids: ['d1', 'drafts.d1']},
+      {perspective: 'raw'},
+    ])
+    expect(versions).toEqual(new Map([['drafts.d1', row]]))
+  })
+
   it('sends each document its own request, going on past one that fails', async () => {
     const error = new Error('409 revision changed')
     mocks.client.request.mockRejectedValueOnce(error).mockResolvedValueOnce({})
@@ -631,7 +660,7 @@ describe('StudioDataAdapter — recorded drafts', () => {
 
     expect(mocks.client.request).toHaveBeenCalledTimes(2)
     expect(mocks.client.request.mock.calls[1][0]).toMatchObject({
-      uri: '/data/actions/autotag',
+      url: '/data/actions/autotag',
       method: 'POST',
       body: {actions: [publish]},
     })
@@ -657,14 +686,14 @@ describe('StudioDataAdapter — the staged release (D36)', () => {
 
     expect(await result.current('rTag')).toEqual({archived: true, deleted: true, error: null})
     const actions = mocks.client.request.mock.calls.map(
-      ([req]) => (req as {uri: string; body: {actions: unknown[]}}).body.actions,
+      ([req]) => (req as {url: string; body: {actions: unknown[]}}).body.actions,
     )
     expect(actions).toEqual([
       [{actionType: 'sanity.action.release.archive', releaseId: 'rTag'}],
       [{actionType: 'sanity.action.release.delete', releaseId: 'rTag'}],
     ])
     expect(mocks.client.request.mock.calls[0][0]).toMatchObject({
-      uri: '/data/actions/autotag',
+      url: '/data/actions/autotag',
       method: 'POST',
     })
   })

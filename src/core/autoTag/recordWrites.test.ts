@@ -322,6 +322,14 @@ describe('draftedWrite', () => {
       patch: {id: 'autoTag.s1', set: {drafted: null}},
     })
   })
+
+  // #299, D88: for "{n} of {n} eligible documents", which can't be worked out once drafted.
+  it('keeps how many documents were eligible when the batch was staged', () => {
+    const documents = [{_key: 'k', document: 'd1', hadDraft: false, rev: 't1', before: []}]
+    expect(draftedWrite('s1', documents, 't', 78)[1]).toEqual({
+      patch: {id: 'autoTag.s1', set: {drafted: {at: 't', documents, eligible: 78}}},
+    })
+  })
 })
 
 // #274: a mutation request may be at most 4 MB, so a run's writes go in batches under it.

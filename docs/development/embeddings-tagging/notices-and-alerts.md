@@ -53,16 +53,21 @@ The severities are first guesses, for Andy to settle.
 | `no-projection` | Caution | Inline | In the panel, as a setup tooltip |
 | `concepts-not-projected` | Error | Inline | In the panel, Concepts tile |
 | `concepts-coverage-unknown` | Caution | Inline | In the panel, Concepts tile |
-| `unprojected` (a type) | Caution | Inline, then tooltip | In the panel |
-| `unknown` (a type's coverage) | Notice | Tooltip | Engine only |
-| `tags-embedded` | Warning | Tooltip | Engine only |
-| `branch-missing` | Warning | Tooltip | Engine only |
-| `branch-empty` | Warning | Tooltip | Engine only |
-| AutoTag disabled | Notice | Inline | In the panel |
+| `unprojected` (a type) | Caution | Tooltip | In the panel, 3. Tag's status icon |
+| `unknown` (a type's coverage) | Notice | Tooltip | In the panel, 3. Tag's status icon |
+| `tags-embedded` | Warning | Tooltip | In the panel, 3. Tag's status icon |
+| `branch-missing` | Warning | Tooltip | In the panel, 3. Tag's status icon |
+| `branch-empty` | Warning | Tooltip | In the panel, 3. Tag's status icon |
+| AutoTag disabled | Notice | Tooltip | In the panel, 3. Tag's status icon |
+| Read-only field | Notice | Tooltip | In the panel, 3. Tag's status icon |
+| Publishes on edit | Notice | Tooltip | In the panel, 3. Tag's status icon, can't be tagged under drafts |
 | `no-definition`, `no-example`, `too-long` | Caution | Tooltip | Counted in the setup and Concepts tooltips |
 | Setup checklist | Notice | Tooltip | In the panel |
-| Changes since last matching run | Notice | Inline | In the panel |
-| Edited since the last refresh | Caution | Tooltip | Planned |
+| Staging Preview | Notice | Inline | In the panel |
+| Changes since last matching run | Notice | Inline | Replaced by New since, and Edited since, the last refresh |
+| Matches are stale | Caution | Inline | In the panel, 1. Match |
+| New since the last refresh | Caution | Tooltip | In the panel, 3. Tag's status icon |
+| Edited since the last refresh | Notice | Tooltip | In the panel, 3. Tag's status icon |
 | First run's cost | Notice | Card | In the panel |
 | Refresh advised, with its cost | Notice | Card | In the panel |
 | Refresh when not advised | Notice | Modal | In the panel |
@@ -75,7 +80,6 @@ The severities are first guesses, for Andy to settle.
 | The last run failed | Caution | Inline | In the panel |
 | `thin` | Caution | Tooltip | In the panel, Calibration tile |
 | `model` | Warning | Tooltip | In the panel, Calibration tile |
-| Level would give different thresholds | Notice | Inline | In the panel |
 | Tune's help | Notice | Tooltip | In the panel |
 | Tags not weighed | Notice | Tooltip | Engine only |
 | Concepts skipped | Caution | Tooltip | In the panel, Concepts tile |
@@ -99,7 +103,13 @@ The severities are first guesses, for Andy to settle.
 | Written to drafts, no undo | Warning | Toast | In the panel |
 | Written to drafts | Notice | Toast | In the panel |
 | Staged | Notice | Toast | In the panel |
-| Drafts undone or published | Notice | Toast | In the panel |
+| Tagged drafts | Notice | Inline | In the panel |
+| Drafts with unpublished edits | Notice | Inline | In the panel |
+| Discard the drafts | Caution | Modal | In the panel |
+| A staged release | Notice | Inline | In the panel |
+| Clear the staged release | Caution | Modal | In the panel |
+| Drafts undone, published or cleared | Notice | Toast | In the panel |
+| AutoTag's tags restored | Notice | Toast | In the panel |
 | Couldn't undo or publish | Error | Toast | In the panel |
 | Release can't be cleared here | Caution | Toast | In the panel |
 | Staged documents cleared | Notice | Toast | In the panel |
@@ -151,8 +161,8 @@ clears once the user fixes its cause with the CLI and comes back, with no Studio
   calibrate from. It stops a run, where D19 had it only warn. With no projection, nothing is
   left out: every document is embedded whole.
 - **Status:** In the panel, with a caution's look; the same text in the setup checklist's
-  required line, "Include the tagged types and concepts in the embeddings projection". The
-  field rows say "Not embedded" under the type.
+  required line, "Include the tagged types and concepts in the embeddings projection". 3. Tag's
+  status icon on the type says "Not embedded" (#295).
 
 ### `no-fields` · Caution · Inline
 
@@ -160,7 +170,7 @@ clears once the user fixes its cause with the CLI and comes back, with no Studio
 - **Text:** No field bound to this scheme has AutoTag on, so there’s nothing to tag. Add autoTag to
   a field’s filter.
 - **Purpose:** A scheme with no field AutoTag can write has nothing to run for.
-- **Status:** In the panel (`SelectDocuments`, and Getting Started before the first run, where
+- **Status:** In the panel (3. Tag, and Getting Started before the first run, where
   the checklist's field line carries it too).
 
 ## Readiness: what costs results
@@ -213,14 +223,15 @@ Raised by `readinessReport` as `warnings`. A run goes on.
   “{type}” is embedded whole. Expect weaker matches.
 - **Purpose:** D19 found a left-out type embedded whole on `autotag`, and only warned; D74 measured
   on `dev` that it isn't embedded, as Sanity's docs say.
-- **Status:** In the panel (`SelectDocuments`). D46 moves it to a tooltip on the type.
+- **Status:** In the panel: 3. Tag's status icon on the type, can't be tagged with a
+  projection, a warning with none (#295).
 
 ### `unknown` (a type's coverage) · Notice · Tooltip
 
 - **Title:** Couldn't tell how {type} is embedded
 - **Text:** There's no {type} document yet to test the projection against.
 - **Purpose:** Says the coverage check couldn't be made for this type.
-- **Status:** Engine only.
+- **Status:** In the panel: 3. Tag's status icon (#295).
 
 ## A field's warnings
 
@@ -235,7 +246,7 @@ Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag
   its matches. Take {field} out of the projection for {type}.
 - **Purpose:** D41: tagging should never change what's matched. Found by name among the fields
   the projection outputs, so a renamed or folded-in field isn't caught.
-- **Status:** Engine only.
+- **Status:** In the panel: 3. Tag's status icon (#295).
 
 ### `branch-missing` · Warning · Tooltip
 
@@ -245,7 +256,7 @@ Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag
   filter.
 - **Purpose:** D44: a branch field takes only its branch's terms. The branch concept may have
   been deleted, moved to another scheme, or named wrongly.
-- **Status:** Engine only.
+- **Status:** In the panel: 3. Tag's status icon (#295).
 
 ### `branch-empty` · Warning · Tooltip
 
@@ -253,14 +264,79 @@ Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag
 - **Text:** {field} is filtered to a branch with no concepts beneath it, so there's nothing to
   propose for it. Add narrower concepts to the branch, or filter the field to another branch.
 - **Purpose:** D44, as above.
-- **Status:** Engine only.
+- **Status:** In the panel: 3. Tag's status icon (#295).
 
-### AutoTag disabled · Notice · Inline
+### AutoTag disabled · Notice · Tooltip
 
 - **Title:** AutoTag disabled
 - **Text:** AutoTag is off for this field. Turn it on with autoTag in the field’s filter.
 - **Purpose:** A field bound to the scheme that AutoTag won't write.
-- **Status:** In the panel (`SelectDocuments`).
+- **Status:** In the panel: 3. Tag's status icon, can't be tagged, its checkbox off (#295).
+
+### Read-only field · Notice · Tooltip
+
+- **Title:** Read-only
+- **Text:** {field} is always read-only, so AutoTag can’t write to it.
+- **Purpose:** D35: a field whose `readOnly`, or its type's, is `true` can't be staged.
+- **Status:** In the panel: 3. Tag's status icon, can't be tagged, its checkbox off (#295).
+
+### Publishes on edit · Notice · Tooltip
+
+- **Title:** Publishes on edit
+- **Text:** “{type}” publishes on edit, so its changes can’t be staged as drafts.
+- **Purpose:** D54, D85: a draft can't hold a change to a `liveEdit` type, so where staging goes
+  to drafts the type can't be chosen. Only there.
+- **Status:** In the panel: 3. Tag's status icon, can't be tagged, its checkbox off (#298). A
+  warning until D85 (#295).
+
+### None of a type's fields can be tagged · Notice · Tooltip
+
+- **Title:** none
+- **Text:** None of {type}’s fields can be tagged.
+- **Purpose:** A type with several fields, all off or read-only: each field's own icon says why.
+- **Status:** In the panel: 3. Tag's status icon on the type (#295).
+
+### 3. Tag's status icons · Tooltip
+
+- **One icon a row,** the most serious reason (`rowStatus`): can't be tagged (filled, the text
+  color), a warning (outline, the caution icon color), or an info note (outline, muted).
+- **Its tooltip lists every reason,** most serious first, each a title and its text, the notices
+  above.
+- **A row with nothing to say has no icon** (D78): its summary is in plain text beneath its bar,
+  "{average} average · {n} new · {n} removed" and "{changed} of {documents} documents change ·
+  {empty} with no tags".
+- **The button's name** is the row and its level: "Article: can’t be tagged", "Article: warning",
+  "Article: note", "Post Topics: can’t be tagged".
+- **Status:** In the panel (#295).
+
+### Staging Preview · Notice · Inline
+
+- **The button** beside a chosen field's bar reads "Preview"; open, it's a close icon hugging its
+  icon at the right edge. Its name says what it previews: "Preview Article, Themes", "Close
+  preview of Article, Themes". It's off when no document changes or is left with no tags, except
+  while open, so it can always close. Escape closes the open Preview too, while the focus is in
+  the panel's own pane or nowhere (D84).
+- **The button's tooltip,** on "Preview" only, and its description for screen readers: Preview
+  the tags recommended by this configuration for each document. No changes are made to document
+  drafts until you create drafts in the next step below. *To revisit with C3:* where releases are
+  supported, staging adds documents to a release, not drafts.
+- **The Preview** is a region named "{type}, {field}: staging preview", with two lists in one
+  scrolling field: "Documents that change", then, under a label, "Documents left with no tags",
+  the documents staging won't change that hold no tags. No heading: the row above names the type and
+  field, and the section has the legend.
+- **With nothing to change,** when the settings change while it's open or only documents with
+  no tags are left: "No documents change with these settings."
+- **A segment's tooltip** names its concepts: "New strong: Oral history, Migration". A concept the
+  scheme's published concepts don't include reads "(not in this scheme)"; one with no label,
+  "Untitled".
+- **A row with the keyboard's focus** shows the same, a line a part, in a popover above it;
+  never on hover or a click, and Escape dismisses it. A row left with no tags shows "No tags."
+- **Each row's description,** for screen readers, every part with its count and concepts, in the
+  bar's order: "Removed 1: Warfare. New strong 2: Oral history, Migration." A row left with no
+  tags: "No tags."
+- **Purpose:** D82 to D84: a field's documents as staging would change them, and those that get no
+  tags, before anything is staged.
+- **Status:** In the panel (#297).
 
 ## A concept's text
 
@@ -316,15 +392,34 @@ None stops a run.
 - **Text:** a list, one line each: {n} {type} documents have been edited · {n} {type} documents
   have been added.
 - **Purpose:** D30, D34: what a refresh would cover.
-- **Status:** In the panel (`SelectDocuments`).
+- **Status:** Replaced by New since, and Edited since, the last refresh, in 3. Tag's status icon (#295, D94).
 
-### Edited since the last refresh · Caution · Tooltip
+### Matches are stale · Caution · Inline
+
+- **Title:** Matches are stale
+- **Text:** a list, each line only when it applies, naming documents, concepts or both:
+  - {n} documents and {n} concepts were edited since the last refresh. Their last scores are still
+    used.
+  - {n} documents and {n} concepts are new since the last refresh. They have no scores yet, so
+    they’re left out until you refresh.
+  - With edits: Small edits, such as a new title, may not need a refresh. Larger ones may change
+    which tags match.
+- **Purpose:** D94: advises a refresh and never blocks; whether to run one is the user's to decide.
+- **Status:** In the panel, in 1. Match above the refresh's cost (#298). Wording is a draft.
+
+### New since the last refresh · Caution · Tooltip
+
+- **Title:** New since the last refresh
+- **Text:** {n} new documents have no matches yet. They’re left out until the matches are refreshed.
+- **Purpose:** D94: a new document has no scores to be tagged from.
+- **Status:** In the panel: 3. Tag's status icon on the type, a warning. Wording is a draft.
+
+### Edited since the last refresh · Notice · Tooltip
 
 - **Title:** Edited since the last refresh
-- **Text:** {n} {type} documents changed since their matches were found. They can't be tagged
-  until the matches are refreshed.
-- **Purpose:** D46.
-- **Status:** Planned.
+- **Text:** {n} documents edited since the last refresh are tagged from their last matches.
+- **Purpose:** D94: an edited document keeps its last scores.
+- **Status:** In the panel: 3. Tag's status icon on the type, info. Wording is a draft.
 
 ### Refresh advised, with its cost · Notice · Card
 
@@ -442,16 +537,6 @@ None stops a run.
   The scheme's status carries the change held on its record (#286), so it shows without a run.
 - **Status:** In the panel, in the Calibration tile's tooltip (#286), with its warning icon.
 
-### Level would give different thresholds · Notice · Inline
-
-- **Title:** This level would now give different thresholds
-- **Text:** Applying {level} again would change {tags} tags on {documents} documents. Then a
-  text button: Apply {level} again, which takes the level's fresh thresholds until the level
-  changes; the held ones are replaced only when staged.
-- **Purpose:** D51: held thresholds don't move as content changes; say when re-applying would
-  change something.
-- **Status:** In the panel, under Precision in 2. Tune (#288).
-
 ### Tune's help · Notice · Tooltip
 
 - **Precision:** How closely a concept must match to count as strong. Each level sets the share
@@ -466,6 +551,36 @@ None stops a run.
   own limit if lower.
 - **Purpose:** #288: Figma has the info icons and no copy; Andy approved these drafts.
 - **Status:** In the panel, on 2. Tune's info icons (`TUNE_HELP`).
+
+
+### Filter and sort's help · Notice · Tooltip
+
+- **Filter and sort:** Stage smaller batches of documents to keep each review manageable. Sort
+  order sets which documents are added first. Batch size sets how many are staged per batch. The
+  remaining documents stay ready for the next batch, once the current batch is published or
+  discarded. A batch holds at most 1,000 documents.
+- **Untagged documents only:** Stage only documents with no tags yet in any of the selected
+  fields. Documents that already have tags wait for a later batch.
+- **Purpose:** D76: Figma has the info icons and no copy.
+- **Status:** In the panel, on Filter and sort's info icons (`FILTER_HELP`, #298).
+
+### Filter and sort, and staging · Notice · Inline
+
+- **Filter and sort's description,** from Figma: Limit the number of documents staged to a single
+  batch. Excluded documents remain available for staging to subsequent batches.
+- **The batch sizes:** "All {n} documents" first, the default, then "1,000 documents" down to
+  "10 documents", only those below {n}; past 1,000 documents, "1,000 documents" first (D86).
+- **The button:** "Create {n} draft documents", or "Add {n} documents to a release" where
+  releases are supported; "Stage {n} documents" while that's being read. {n} is the batch: the
+  documents that change, each once.
+- **With new documents of the chosen types,** in an info box above the button, which stays on (D94):
+  {n} new documents are left out of staging: they have no matches yet. Refresh matches to include
+  them. Replaces "Refresh matches before staging" (D85, D92). Wording is a draft.
+- **While staging writes,** beside the button: "Writing {done} of {total}…" for drafts, "Staging
+  {done} of {total}…" for a release.
+- **A release's title,** until the New release dialog: "AutoTag: {scheme}, {Mon D, YYYY}".
+- **Purpose:** D76, D85: staging in batches, from 3. Tag.
+- **Status:** In the panel (#298).
 
 ### Tags not weighed · Notice · Tooltip
 
@@ -590,8 +705,8 @@ about a minute and 936 about four. What users need to know, before and during:
 ## Staging
 
 All in the panel (`SchemeRunProvider`), as toasts. `{verb}` is "staged" for a release and "written
-to drafts" for drafts. `{later}` adds "{n} documents left for the next round." when a round
-leaves some (D56).
+to drafts" for drafts. `{later}` adds "{n} documents left for the next batch." when a batch
+leaves some: past Filter and sort's batch size, or past a round's 1,000 (D56, D85).
 
 ### Still checking for Content Releases · Notice · Toast
 
@@ -603,8 +718,8 @@ leaves some (D56).
 ### Last round waiting · Caution · Toast
 
 - **Title:** Couldn’t stage the matches
-- **Text:** Nothing was staged. {n} documents from the last round are still waiting to be
-  published or undone. Publish or undo them, then stage the next round.
+- **Text:** Nothing was staged. {n} documents from the last batch are still waiting to be
+  published or undone. Publish or undo them, then stage the next batch.
 - **Purpose:** D56: a drafts round waits until the last is settled.
 
 ### Already staged · Caution · Toast
@@ -660,17 +775,85 @@ leaves some (D56).
 
 ## Undo, publish and clear
 
+### Tagged drafts · Notice · Inline
+
+- **Beneath the heading:** "{n} of {eligible} eligible documents": the drafts listed, of the
+  documents eligible when the batch was staged. "{n} drafts" in a record from before the eligible
+  count was kept.
+- **The toggle,** Studio's wording: "Show all {n} items", "Show fewer items".
+- **The buttons:** "Discard draft documents" and "Publish {n} documents", {n} the drafts AutoTag
+  made that nobody has edited since. Once every draft left has unpublished edits, "Clear draft
+  documents" takes Publish's place (D92).
+- **A pill on a row,** in the caution tone: "unpublished edits", for a draft that was there before
+  AutoTag or was edited since (D91).
+- **Purpose:** D76, D85, D88, D89, D91: AutoTag's drafts waiting to be published or discarded.
+- **Status:** In the panel (#299).
+
+### Drafts with unpublished edits · Notice · Inline
+
+- **Title,** on both: Pre-existing unpublished edits
+- **While Publish has others to publish:** Documents with unpublished edits made outside of
+  AutoTag will not be published as part of this batch. You can publish them individually here, or
+  clear them in the next step and publish them later from the standard Studio document list.
+- **Once only they are left:** Publish drafts with unpublished edits individually or clear them
+  from this list to continue applying tags.
+- **Purpose:** D91, D92: above the buttons, in place of Publish's confirmation.
+- **Status:** In the panel (#299). Andy's wording.
+
+### A staged release · Notice · Inline
+
+- **Text:** Documents are staged in “{release title}”.
+- **The buttons:** "Clear staged documents", off for a release that's no longer active, and
+  "Open release", a link to the release in Studio's releases tool.
+- **Purpose:** D76, D90: where staging goes to a release, while the release AutoTag staged into is
+  open. No drafts list: the release lists its documents.
+- **Status:** In the panel (#300). The link's route is unverified: this repo's Studios stage to
+  drafts.
+
+### Clear the staged release · Caution · Modal
+
+- **Title:** Clear staged documents?
+- **Text:** This archives and deletes “{release title}”, with every document staged in it.
+  Published documents aren’t affected.
+- **Buttons:** Cancel, "Clear staged documents", in the critical tone.
+- **Purpose:** D36, D90: clearing is confirmed.
+- **Status:** In the panel (#300). Drafted for D90.
+
+### Discard the drafts · Caution · Modal
+
+- **Title:** Discard draft documents?
+- **Text:** Changes AutoTag made to documents will be discarded. Published documents and
+  unpublished edits made outside of AutoTag are not affected.
+- **Buttons:** Cancel, "Discard draft documents", in the critical tone.
+- **Purpose:** D55, D76: discarding is confirmed.
+- **Status:** In the panel (#299). Andy's wording (D91).
+
 All in the panel (`SchemeRunProvider`), as toasts.
 
-### Drafts undone or published · Notice · Toast
+### AutoTag's tags restored · Notice · Toast
 
-- **Title:** Drafts undone · Drafts published
-- **Text:** {n} documents undone (or published), {n} failed, {n} left to their editors.
-- **Purpose:** D55. A warning when any failed.
+- **Title:** AutoTag’s tags restored
+- **Text:** A draft’s changes were discarded, so AutoTag put its tags back in a new draft. / {n}
+  drafts’ changes were discarded, so AutoTag put its tags back in new drafts.
+- **When it fails,** an error: Couldn’t restore AutoTag’s tags. The changes to {n} documents were
+  discarded, and AutoTag’s tags couldn’t be put back.
+- **Purpose:** D92: the panel writes a draft nobody clicked for, so it says so.
+- **Status:** In the panel (#299). Drafted for D92.
+
+### Drafts undone, published or cleared · Notice · Toast
+
+- **Title:** Drafts undone · Drafts published · Tagged drafts cleared
+- **Undone:** {n} documents undone, {n} failed, {n} left to their editors.
+- **Published** (Andy, D91): {n} documents published. {n} documents with unpublished changes
+  outside of AutoTag remain in the draft state. The second sentence only when there are some;
+  ", {n} failed" ends the first when any did.
+- **Cleared** (drafted for D92): {n} documents with unpublished changes remain in the draft state.
+- **Purpose:** D55, D91. A warning when any failed.
 
 ### Couldn't undo or publish · Error · Toast
 
-- **Title:** Couldn’t undo the drafts · Couldn’t publish the drafts
+- **Title:** Couldn’t undo the drafts · Couldn’t publish the drafts · Couldn’t clear the
+  drafts
 - **Text:** Nothing was changed. {error}
 
 ### Release can't be cleared here · Caution · Toast

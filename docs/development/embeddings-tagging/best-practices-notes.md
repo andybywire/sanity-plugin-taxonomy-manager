@@ -83,6 +83,15 @@ AutoTag's results than any setting.
   - *Why:* AutoTag fingerprints what the index embeds of each document, so a new projection makes
     every document of the changed types look edited. Changing it for many types at once can cost
     a full pass: one search per concept.
+- **Expect a projection change to move scores, even for types it didn't change.**
+  - ***Measured* on `autotag` (D82):** re-enabling the projection to add posts and pages left the
+    articles' branch as it was, yet the refresh after it found 30 of 36 concepts' scores against
+    their own documents moved, by a median of 0.053, and the articles' scores with them (Benin
+    Bronzes against Museums, 0.628 to 0.538). Re-embedding the unchanged types, or a model change
+    on Sanity's side in the same window: nothing measured tells them apart.
+  - *What AutoTag does:* its model check (D59) holds the change and advises Recalibrate, a full
+    pass. Until then, matching runs on the old calibration against the new scores.
+  - *Fix:* recalibrate after a projection change once the panel advises it, at a full pass's cost.
 - **Open question:** AutoTag's own records (`skosConceptAutoTag`, `skosConceptSchemeAutoTag`)
   may be embedded whole by the fallback D19 saw on `autotag`, which `dev` doesn't show (D74).
   They never touch AutoTag's results, which are always filtered by type or id, but an unfiltered
@@ -214,12 +223,23 @@ AutoTag's results than any setting.
   the workspace's `releases: {enabled: false}`, AutoTag writes drafts instead. Creating releases
   through the API on a plan without Content Releases is a bug, by Sanity's account, and not to
   be relied on.
-- **Staging goes in rounds of at most 1,000 documents** (D56), and a drafts round waits until the
-  last is published or undone.
+- **Staging goes in batches of at most 1,000 documents** (D56), and a drafts batch waits until the
+  last is published or undone. Drafts with unpublished edits of someone's own don't hold it up:
+  Publish leaves them to be published by hand, and Discard takes out only AutoTag's tags (D91).
+  - *Filter and sort* (D85) chooses a smaller batch: newest created, recently updated or oldest
+    first, optionally only documents with no tags yet in the chosen fields. Smaller batches keep
+    each review manageable; the rest wait for the next.
+  - *A type that publishes on edit* (`liveEdit`) can't be staged to drafts at all, since a draft
+    can't hold its changes: where staging goes to drafts, it can't be chosen.
 - **Leave room under the plan's document limit.** **Documented:** drafts and release versions
   count toward documents per dataset (Free 10,000; Growth 25,000, or 50,000 with the add-on). A
   round adds up to 1,000.
 - **One release at a time per scheme** (D36): clear, publish or archive it before staging again.
+
+- **Edits don't have to mean a refresh.** AutoTag goes on tagging an edited document or concept from
+  its last scores, and 1. Match counts them. A new title or a copy edit seldom changes what matches;
+  a rewrite, or a new definition for a concept used widely, can. New documents and concepts always
+  need a refresh, which scores the edits too (D94).
 
 ## Scale
 

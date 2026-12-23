@@ -10,11 +10,19 @@ import {
   type ReactNode,
 } from 'react'
 
+import {planStaging, type BatchOptions} from '../core/autoTag/batch'
 import {mergeRules, type AutoTagConfig} from '../core/autoTag/config'
 import {driveRun, type DriveProgress} from '../core/autoTag/drive'
 import {sameEmbeddingsSettings, type EmbeddingsSettings} from '../core/autoTag/readiness'
-import {draftedEntries, mergeDrafted, publishSteps, undoSteps} from '../core/autoTag/drafted'
-import {draftsWaiting, nextRound, stillDrafted} from '../core/autoTag/rounds'
+import {
+  discardedSince,
+  draftedEntries,
+  editedSince,
+  publishSteps,
+  undoSteps,
+  type DraftedDocument,
+} from '../core/autoTag/drafted'
+import {draftsWaiting, nextRound, publishedLine} from '../core/autoTag/rounds'
 import {heldFloors, heldMatching, heldModelShift, recordedDrafts} from '../core/autoTag/records'
 import {
   draftedWrite,
@@ -27,7 +35,6 @@ import {
 import {
   assembleRun,
   costsNothing,
-  narrowOutcome,
   planRun,
   roundsWrite,
   SAVE_EVERY_SEARCHES,
@@ -43,13 +50,12 @@ import {CONCEPTS_PERSPECTIVE} from '../core/autoTag/published'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
 import type {AutoTagRules, ExistingTags, Matches} from '../core/autoTag/selection'
 import {
-  selectWithSettings,
   thresholdsFor,
   type Precision,
   type SelectionSettings,
   type Thresholds,
 } from '../core/autoTag/settings'
-import {tagChanges, type StagingAction} from '../core/autoTag/stage'
+import type {DocumentChange, StagingAction} from '../core/autoTag/stage'
 import {stagedStatus, type OpenStaged} from '../core/autoTag/staged'
 import {stagingTarget, type StagingTarget} from '../core/autoTag/target'
 import type {StageResult, TaxonomyPerspective} from '../core/ports'
@@ -86,6 +92,12 @@ export type ApplyRequest = {
    * field the run covered is.
    */
   fields?: readonly FieldRef[]
+  /**
+   * Filter and sort (#298, D85): the order, "Untagged documents only", and the
+   * batch size. Omitted, every document the settings change, in the order the
+   * run read them, as many as a round takes.
+   */
+  batch?: BatchOptions
   release: {title: string}
 }
 
@@ -129,7 +141,7 @@ export type AppliedResult = {
  * ones whose draft was gone.
  */
 export type DraftsSettled = {
-  mode: 'undo' | 'publish'
+  mode: 'undo' | 'publish' | 'clear'
   done: string[]
   failed: {document: string; error: unknown}[]
   left: string[]
@@ -161,10 +173,19 @@ type Finished = {
 
 /**
  * What a plan waiting to search holds besides itself (#288): what's stored,
- * assembled for free, so the panel can tune from it while a refresh is
- * pending. `null` before a first run.
+ * assembled for free, so the panel can tune from it, and stage from it
+ * (D94), while a refresh is pending. `null` before a first run. `applied` is
+ * the last time it was applied, or `null`.
  */
-type Pending = {stored: {outcome: RunOutcome; rules: AutoTagRules} | null}
+type Pending = {
+  stored: {outcome: RunOutcome; rules: AutoTagRules} | null
+  applied: AppliedResult | null
+}
+
+/** A plan waiting to search: within the cap, or over it, which won't start (D22). */
+type Waiting =
+  | ({status: 'ready'; plan: RunPlan} & Pending)
+  | ({status: 'refused'; plan: RunPlan; cap: number} & Pending)
 
 /**
  * Where a scheme run stands. `spent` counts every search sent, a failed one
@@ -173,10 +194,8 @@ type Pending = {stored: {outcome: RunOutcome; rules: AutoTagRules} | null}
 export type SchemeRunState =
   | {status: 'idle'}
   | {status: 'preparing'}
-  /** Planned, within the cap: the estimate is the most it can spend. */
-  | ({status: 'ready'; plan: RunPlan} & Pending)
-  /** Planned, over the cap: it won't start (D22). */
-  | ({status: 'refused'; plan: RunPlan; cap: number} & Pending)
+  /** Planned, not yet run: the estimate is the most it can spend. */
+  | Waiting
   | {status: 'running'; plan: RunPlan; progress: DriveProgress}
   /**
    * Finished. `applied` is the last time it was applied, or `null`; it can be
@@ -186,6 +205,8 @@ export type SchemeRunState =
   /** Applying: documents staged so far, out of the total. */
   | ({
       status: 'staging'
+      /** The plan still waiting to search, when what's staged is from stored scores (D94). */
+      waiting: Waiting | null
       settings: SelectionSettings
       thresholds: Thresholds
       target: StagingTarget
@@ -246,17 +267,26 @@ export type SchemeRunHolder = {
   /**
    * Undo what staging to drafts changed (#272): a draft AutoTag created is
    * discarded, and one that existed has its tag fields put back, where nobody
-   * has edited it since. A draft edited since is left to its editor. The
-   * record keeps only documents whose request failed. `null` while another
-   * scheme is spending.
+   * has edited it since. A draft edited since keeps its edits, and loses only
+   * the tags still as AutoTag wrote them (#299, D91). The record keeps only
+   * documents whose request failed. `null` while another scheme is spending.
    */
   undoDrafts: (scheme: string) => Promise<DraftsSettled | null>
   /**
    * Publish the drafts AutoTag created that nobody has edited since (#272).
-   * Drafts that existed before, or were edited since, stay in the record,
-   * left to their editors.
+   * Drafts that existed before, or were edited since, are left to their
+   * editors, and stay in the record until they're published or cleared (D92).
    */
   publishDrafts: (scheme: string) => Promise<DraftsSettled | null>
+  /** End the batch (#299, D92): the record goes, and its drafts stay as they are. */
+  clearDrafts: (scheme: string) => Promise<DraftsSettled | null>
+  /**
+   * Look into recorded drafts that are gone (#299, D92). One discarded in Studio
+   * took AutoTag's tags with it, so they're staged again from the published
+   * document; one published drops out of the record. Whether the record
+   * changed, or `null` while something is spending.
+   */
+  restoreDrafts: (scheme: string, specs: readonly RunFieldSpec[]) => Promise<boolean | null>
   /** How many times each scheme's staged release has been cleared: the status reads again on each. */
   cleared: ReadonlyMap<string, number>
   /**
@@ -326,6 +356,8 @@ export const newReleaseId = (): string => `r${releaseSuffix()}`
  * - **Leaving the page asks first,** with the browser's own dialog, while a run
  *   is searching or staging. Studio's own navigation can't be stopped, which is why the
  *   run is held here (D25).
+ * - **A plan waiting to search can be applied too** (D94), from the scores
+ *   already stored, and goes on waiting afterward.
  * - **A finished run can be applied** under any of the panel's settings, into
  *   a new release (D7, D27, D46). The outcome stays, so it can be applied
  *   again. Settings that change nothing create no release.
@@ -396,6 +428,7 @@ export function SchemeRunProvider({
   const readRelease = port.useReadRelease()
   const clearRelease = port.useClearRelease()
   const readDraftRevisions = port.useReadDraftRevisions()
+  const readTaggedVersions = port.useReadTaggedVersions()
   const sendDraftActions = port.useSendDraftActions()
 
   const [runs, setRuns] = useState<ReadonlyMap<string, HeldRun>>(() => new Map())
@@ -533,8 +566,8 @@ export function SchemeRunProvider({
           scheme,
           perspective,
           state: plan.overCap
-            ? {status: 'refused', plan, cap: config.searchCap, stored}
-            : {status: 'ready', plan, stored},
+            ? {status: 'refused', plan, cap: config.searchCap, stored, applied: null}
+            : {status: 'ready', plan, stored, applied: null},
         })
       } catch (error) {
         if (newest()) {
@@ -734,9 +767,10 @@ export function SchemeRunProvider({
     (applied: AppliedResult) => {
       if (!mounted.current) return
       const message = applied.error instanceof Error ? ` ${applied.error.message}` : ''
-      // A round takes at most 1,000 documents; the rest go in the next (#273).
+      // A batch takes at most 1,000 documents, and Filter and sort may take fewer; the rest go in the
+      // next (#273, #298).
       const later =
-        applied.remaining > 0 ? ` ${documents(applied.remaining)} left for the next round.` : ''
+        applied.remaining > 0 ? ` ${documents(applied.remaining)} left for the next batch.` : ''
       const verb = applied.target === 'drafts' ? 'written to drafts' : 'staged'
       if (applied.error) {
         toast.push({
@@ -819,12 +853,23 @@ export function SchemeRunProvider({
   const apply = useCallback(
     async (scheme: string, request: ApplyRequest): Promise<void> => {
       const held = current.current.get(scheme)
-      if (!held || held.state.status !== 'done' || spending.current) return
-      const ranSpecs = finishedSpecs.current.get(scheme)
+      if (!held || spending.current) return
+      const {perspective, state} = held
+      // A finished run's outcome, or, with a refresh waiting, what's stored (D94): the plan goes
+      // on waiting, for the user to run or not.
+      let waiting: Waiting | null = null
+      let finished: Finished
+      let ranSpecs: readonly RunFieldSpec[] | undefined
+      if (state.status === 'done') {
+        const {applied: _previous, status: _status, ...ran} = state
+        finished = ran
+        ranSpecs = finishedSpecs.current.get(scheme)
+      } else if ((state.status === 'ready' || state.status === 'refused') && state.stored) {
+        waiting = state
+        finished = {plan: state.plan, spent: 0, saved: 0, recordsError: null, ...state.stored}
+        ranSpecs = prepared.current.get(scheme)?.specs
+      } else return
       if (!ranSpecs) return
-      const {perspective} = held
-      const {applied: _previous, status: _status, ...ran} = held.state
-      let finished = ran
       const {settings, fields} = request
       const thresholds = request.thresholds ?? thresholdsFor(finished.outcome, settings.precision)
       // Only the chosen fields are staged, and only they are read (#253, D41).
@@ -832,7 +877,6 @@ export function SchemeRunProvider({
         !fields ||
         fields.some((f) => f.documentType === spec.documentType && f.field === spec.field)
       const specs = ranSpecs.filter(chosen)
-      const outcome = fields ? narrowOutcome(finished.outcome, fields) : finished.outcome
       const target = staging
       const finish = (
         applied: Omit<AppliedResult, 'settings' | 'thresholds' | 'target' | 'remaining'> & {
@@ -846,13 +890,33 @@ export function SchemeRunProvider({
           ...applied,
           remaining: applied.remaining ?? 0,
         }
-        update({scheme, perspective, state: {status: 'done', ...finished, applied: result}})
+        const {outcome, rules} = finished
+        update({
+          scheme,
+          perspective,
+          state: waiting
+            ? {...waiting, stored: {outcome, rules}, applied: result}
+            : {status: 'done', ...finished, applied: result},
+        })
         announceApplied(result)
       }
       const nothing = {staged: [], failed: [], skipped: []}
-      let changes: ReturnType<typeof tagChanges>
+      // The batch Filter and sort chose (#298, D85), from the documents the settings change: the
+      // panel counts with the same plan, so what's staged is what its button counted. Those left
+      // out of the batch wait for the next.
+      let changes: DocumentChange[]
+      let leftOut: number
       try {
-        changes = tagChanges(selectWithSettings(outcome, finished.rules, thresholds, settings))
+        const plan = planStaging({
+          outcome: finished.outcome,
+          rules: finished.rules,
+          thresholds,
+          settings,
+          fields,
+          batch: request.batch,
+        })
+        changes = plan.batch
+        leftOut = plan.eligible.length - plan.batch.length
       } catch (error) {
         // Settings the rules refuse, such as a min above the max: nothing is staged.
         finish({release: null, ...nothing, error})
@@ -885,20 +949,19 @@ export function SchemeRunProvider({
             recorded.length > 0
               ? await readDraftRevisions(recorded.map((e) => e.document))
               : new Map<string, string>()
-          const waiting = draftsWaiting(recorded, revisions)
-          if (waiting.length > 0) {
+          const unsettled = draftsWaiting(recorded, revisions)
+          if (unsettled.length > 0) {
             finish({
               release: null,
               ...nothing,
-              remaining: changes.length,
+              remaining: changes.length + leftOut,
               error: new Error(
-                `${documents(waiting.length)} from the last round ${waiting.length === 1 ? 'is' : 'are'} ` +
-                  'still waiting to be published or undone. Publish or undo them, then stage the next round.',
+                `${documents(unsettled.length)} from the last batch ${unsettled.length === 1 ? 'is' : 'are'} ` +
+                  'still waiting to be published or undone. Publish or undo them, then stage the next batch.',
               ),
             })
             return
           }
-          const kept = stillDrafted(recorded, revisions)
           const {round, remaining} = nextRound(changes)
           const matching = {settings, thresholds}
           await writeRecords(matchingWrite(scheme, matching, new Date().toISOString()))
@@ -909,6 +972,7 @@ export function SchemeRunProvider({
               perspective,
               state: {
                 status: 'staging',
+                waiting,
                 ...finished,
                 settings,
                 thresholds,
@@ -923,13 +987,16 @@ export function SchemeRunProvider({
             specs,
             onProgress: (done) => drafting(done),
           })
-          // What it changed, merged with what's still as AutoTag left it, for undo and publish
-          // (#272). Drafts edited since, or gone, drop out of the record (#273).
+          // What it changed, for undo and publish (#272), in place of the last batch's: whatever
+          // that left is its editors' (#299, D91).
           let recordError: unknown = null
-          if (drafted.length > 0 || kept.length < recorded.length) {
+          if (drafted.length > 0) {
             try {
-              const merged = mergeDrafted(kept, draftedEntries(drafted))
-              await writeRecords(draftedWrite(scheme, merged, new Date().toISOString()))
+              const entries = draftedEntries(drafted)
+              // With how many were eligible, for Tagged drafts' line (#299, D88).
+              await writeRecords(
+                draftedWrite(scheme, entries, new Date().toISOString(), changes.length + leftOut),
+              )
             } catch (error) {
               recordError = error
             }
@@ -937,7 +1004,7 @@ export function SchemeRunProvider({
           finish({
             release: null,
             ...result,
-            remaining: remaining + (result.stopped?.untried.length ?? 0),
+            remaining: remaining + leftOut + (result.stopped?.untried.length ?? 0),
             error: null,
             ...(recordError ? {recordError} : {}),
           })
@@ -956,7 +1023,7 @@ export function SchemeRunProvider({
             `Documents are already staged in “${open.title ?? open.release}”. Clear them, or ` +
               'publish or archive that release, then stage again.',
           )
-          finish({release: null, ...nothing, remaining: changes.length, error})
+          finish({release: null, ...nothing, remaining: changes.length + leftOut, error})
           return
         }
         // A release holds at most 1,000 document versions: one round's worth (#273).
@@ -972,6 +1039,7 @@ export function SchemeRunProvider({
             perspective,
             state: {
               status: 'staging',
+              waiting,
               ...finished,
               settings,
               thresholds,
@@ -992,7 +1060,7 @@ export function SchemeRunProvider({
           finish({
             release,
             ...result,
-            remaining: remaining + (result.stopped?.untried.length ?? 0),
+            remaining: remaining + leftOut + (result.stopped?.untried.length ?? 0),
             error: null,
           })
         } catch (error) {
@@ -1022,9 +1090,20 @@ export function SchemeRunProvider({
     ],
   )
 
+  // The tag fields of the drafts edited since, for undo to compare with what AutoTag wrote (D91).
+  const readVersions = useCallback(
+    (edited: readonly DraftedDocument[]) =>
+      edited.length === 0
+        ? Promise.resolve(undefined)
+        : readTaggedVersions(
+            edited.map((e) => e.document),
+            [...new Set(edited.flatMap((e) => e.before.map((b) => b.field)))],
+          ),
+    [readTaggedVersions],
+  )
   // Undo or publish what staging to drafts recorded (#272): one scheme spends at a time.
   const settleDrafts = useCallback(
-    async (scheme: string, mode: 'undo' | 'publish'): Promise<DraftsSettled | null> => {
+    async (scheme: string, mode: DraftsSettled['mode']): Promise<DraftsSettled | null> => {
       if (spending.current) return null
       spending.current = {scheme, controller: null}
       const say = (status: 'success' | 'warning' | 'error', title: string, description: string) => {
@@ -1032,43 +1111,82 @@ export function SchemeRunProvider({
       }
       try {
         const records = await readRecords({schemes: [scheme]})
-        const entries = recordedDrafts(records.schemes.find((r) => r.scheme === scheme) ?? null)
+        const record = records.schemes.find((r) => r.scheme === scheme) ?? null
+        const entries = recordedDrafts(record)
         const revisions = await readDraftRevisions(entries.map((e) => e.document))
         const steps: {document: string; outcome: string; actions?: StagingAction[]}[] =
-          mode === 'undo' ? undoSteps(entries, revisions) : publishSteps(entries, revisions)
-        const sent = await sendDraftActions(
-          steps.flatMap((s) => (s.actions ? [{document: s.document, actions: s.actions}] : [])),
-        )
+          mode === 'undo'
+            ? undoSteps(entries, revisions, await readVersions(editedSince(entries, revisions)))
+            : publishSteps(entries, revisions)
+        // Said first, so a panel open in another Studio doesn't put these drafts back (D92).
+        if (mode === 'undo' && entries.length > 0) {
+          await writeRecords(
+            draftedWrite(
+              scheme,
+              entries,
+              record?.drafted?.at ?? new Date().toISOString(),
+              record?.drafted?.eligible,
+              true,
+            ),
+          )
+        }
+        const sent =
+          mode === 'clear'
+            ? {done: [], failed: []}
+            : await sendDraftActions(
+                steps.flatMap((s) =>
+                  s.actions ? [{document: s.document, actions: s.actions}] : [],
+                ),
+              )
         const failed = new Set(sent.failed.map((f) => f.document))
         const left = steps
           .filter((s) => s.outcome === 'edited' || s.outcome === 'had-draft')
           .map((s) => s.document)
         const gone = steps.filter((s) => s.outcome === 'gone').map((s) => s.document)
-        // Undo ends the record, but for requests that failed; publish keeps what it left too.
-        const keep = new Set(mode === 'undo' ? failed : [...failed, ...left])
+        // Undo and Clear end the batch, but for requests that failed. Publish keeps the drafts it
+        // left too, to publish by hand or clear (#299, D92).
+        const keep = new Set(mode === 'publish' ? [...failed, ...left] : failed)
         await writeRecords(
           draftedWrite(
             scheme,
             entries.filter((e) => keep.has(e.document)),
             new Date().toISOString(),
+            record?.drafted?.eligible,
           ),
         )
         const settled: DraftsSettled = {mode, done: sent.done, failed: sent.failed, left, gone}
-        const verb = mode === 'undo' ? 'undone' : 'published'
-        const parts = [`${documents(settled.done.length)} ${verb}`]
+        if (mode === 'clear') {
+          say(
+            'success',
+            'Tagged drafts cleared',
+            `${documents(left.length)} with unpublished changes ${left.length === 1 ? 'remains' : 'remain'} in the draft state.`,
+          )
+          return settled
+        }
+        const parts = [`${documents(settled.done.length)} undone`]
         if (settled.failed.length > 0) parts.push(`${settled.failed.length} failed`)
         if (left.length > 0) parts.push(`${left.length} left to their editors`)
         say(
           settled.failed.length > 0 ? 'warning' : 'success',
           mode === 'undo' ? 'Drafts undone' : 'Drafts published',
-          `${parts.join(', ')}.`,
+          mode === 'undo'
+            ? `${parts.join(', ')}.`
+            : publishedLine({
+                published: sent.done.length,
+                failed: sent.failed.length,
+                left: left.length,
+              }),
         )
         return settled
       } catch (error) {
         const message = error instanceof Error ? ` ${error.message}` : ''
         say(
           'error',
-          mode === 'undo' ? 'Couldn’t undo the drafts' : 'Couldn’t publish the drafts',
+          {
+            undo: 'Couldn’t undo the drafts',
+            publish: 'Couldn’t publish the drafts',
+            clear: 'Couldn’t clear the drafts',
+          }[mode],
           `Nothing was changed.${message}`,
         )
         return null
@@ -1076,12 +1194,83 @@ export function SchemeRunProvider({
         spending.current = null
       }
     },
-    [readDraftRevisions, readRecords, sendDraftActions, toast, writeRecords],
+    [readDraftRevisions, readRecords, readVersions, sendDraftActions, toast, writeRecords],
   )
   const undoDrafts = useCallback((scheme: string) => settleDrafts(scheme, 'undo'), [settleDrafts])
   const publishDrafts = useCallback(
     (scheme: string) => settleDrafts(scheme, 'publish'),
     [settleDrafts],
+  )
+
+  const clearDrafts = useCallback((scheme: string) => settleDrafts(scheme, 'clear'), [settleDrafts])
+
+  const restoreDrafts = useCallback(
+    async (scheme: string, specs: readonly RunFieldSpec[]): Promise<boolean | null> => {
+      if (spending.current) return null
+      spending.current = {scheme, controller: null}
+      const say = (status: 'info' | 'error', title: string, description: string) => {
+        if (mounted.current) toast.push({status, title, description, closable: true})
+      }
+      try {
+        // Everything is read now, whatever the panel saw: the record, and in one read each
+        // document's draft and published version, so one just published is never staged again.
+        const records = await readRecords({schemes: [scheme]})
+        const drafted = records.schemes.find((r) => r.scheme === scheme)?.drafted
+        if (!drafted || drafted.discarding || drafted.documents.length === 0) return false
+        const versions = await readTaggedVersions(
+          drafted.documents.map((e) => e.document),
+          [...new Set(drafted.documents.flatMap((e) => e.before.map((b) => b.field)))],
+        )
+        const {restage, gone} = discardedSince(drafted.documents, versions)
+        if (restage.length + gone.length === 0) return false
+        const result = restage.length > 0 ? await stageToDrafts({changes: restage, specs}) : null
+        const restored = new Map(
+          draftedEntries(result?.drafted ?? []).map((entry) => [entry.document, entry]),
+        )
+        const failed = new Set(result?.failed.map((f) => f.document))
+        const dropped = new Set([...gone, ...restage.map((c) => c.document)])
+        await writeRecords(
+          draftedWrite(
+            scheme,
+            drafted.documents.flatMap((entry) => {
+              const again = restored.get(entry.document)
+              if (again) return [again]
+              return dropped.has(entry.document) && !failed.has(entry.document) ? [] : [entry]
+            }),
+            drafted.at,
+            drafted.eligible,
+          ),
+        )
+        if (restored.size > 0) {
+          say(
+            'info',
+            'AutoTag’s tags restored',
+            restored.size === 1
+              ? 'A draft’s changes were discarded, so AutoTag put its tags back in a new draft.'
+              : `${restored.size} drafts’ changes were discarded, so AutoTag put its tags back in new drafts.`,
+          )
+        }
+        if (failed.size > 0) {
+          say(
+            'error',
+            'Couldn’t restore AutoTag’s tags',
+            `The changes to ${documents(failed.size)} were discarded, and AutoTag’s tags couldn’t be put back.`,
+          )
+        }
+        return true
+      } catch (error) {
+        const message = error instanceof Error ? ` ${error.message}` : ''
+        say(
+          'error',
+          'Couldn’t restore AutoTag’s tags',
+          `A draft was discarded, and AutoTag’s tags couldn’t be put back.${message}`,
+        )
+        return false
+      } finally {
+        spending.current = null
+      }
+    },
+    [readRecords, readTaggedVersions, stageToDrafts, toast, writeRecords],
   )
 
   const clear = useCallback(
@@ -1159,6 +1348,8 @@ export function SchemeRunProvider({
       failures,
       undoDrafts,
       publishDrafts,
+      clearDrafts,
+      restoreDrafts,
     }),
     [
       runs,
@@ -1178,6 +1369,8 @@ export function SchemeRunProvider({
       failures,
       undoDrafts,
       publishDrafts,
+      clearDrafts,
+      restoreDrafts,
     ],
   )
   return <SchemeRunContext.Provider value={holder}>{children}</SchemeRunContext.Provider>

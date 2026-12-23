@@ -320,21 +320,36 @@ export function stagedWrite(
 
 /**
  * #### Drafted Write
- * What staging to drafts changed, set whole (#272): after a staging, merged
- * with what was there (`mergeDrafted`); after undo or publish, what's left.
- * Cleared when nothing is.
+ * What staging to drafts changed, set whole (#272): after a staging, in place
+ * of the last batch's (#299, D91); after undo, the documents whose request
+ * failed, and after publish, the drafts it left too (D92). Cleared when there
+ * are none.
  */
 export function draftedWrite(
   scheme: string,
   documents: readonly DraftedDocument[],
   at: string,
+  /** The documents eligible when the batch was staged (#299, D88), when known. */
+  eligible?: number,
+  /** AutoTag's own Discard is about to take these drafts away (D92). */
+  discarding = false,
 ): RecordMutation[] {
   return [
     {createIfNotExists: emptySchemeRecord(scheme)},
     {
       patch: {
         id: recordId(scheme),
-        set: {drafted: documents.length > 0 ? {at, documents: [...documents]} : null},
+        set: {
+          drafted:
+            documents.length > 0
+              ? {
+                  at,
+                  documents: [...documents],
+                  ...(eligible === undefined ? {} : {eligible}),
+                  ...(discarding ? {discarding: true} : {}),
+                }
+              : null,
+        },
       },
     },
   ]

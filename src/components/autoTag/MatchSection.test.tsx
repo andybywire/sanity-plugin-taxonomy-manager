@@ -4,13 +4,19 @@ import {describe, expect, it, vi} from 'vitest'
 import type {AutoTagConfig} from '../../core/autoTag/config'
 import {withFilterOptions} from '../../core/autoTag/fieldOptions'
 import {conceptFingerprint} from '../../core/autoTag/fingerprint'
-import {emptyConceptRecord, emptySchemeRecord, withScores} from '../../core/autoTag/records'
+import {
+  emptyConceptRecord,
+  emptySchemeRecord,
+  fieldKey,
+  withScores,
+} from '../../core/autoTag/records'
 import type {RunConcept, RunDocument} from '../../core/autoTag/run'
 import type {ForwardScores} from '../../core/autoTag/search'
 import {DEFAULT_SELECTION_RULES} from '../../core/autoTag/selection'
 import type {ForwardSearchParams, TaxonomyDataPort} from '../../core/ports'
 import {TaxonomyPortProvider} from '../../seams/TaxonomyPortContext'
 import {createFakeDataPort, type FakeDataPortConfig} from '../../test/FakeDataPort'
+import {axeViolations} from '../../test/axe'
 import {UiProviders} from '../../test/renderWithUi'
 import {SchemeRunProvider} from '../SchemeRunProvider'
 
@@ -154,11 +160,23 @@ describe('1. Match (#286)', () => {
     expect(match().queryByTestId('cost-note')).not.toBeInTheDocument()
   })
 
+  // #295: the tiles' icons were bare icons, out of reach of the keyboard and screen readers.
+  it('makes each tile’s icon a button the keyboard reaches, described by why it shows', async () => {
+    renderPanel(createFakeDataPort(config()))
+    await waitFor(() => expect(tile('documents')).toHaveAttribute('data-icon', 'ok'))
+    const icon = within(tile('documents')).getByRole('button', {name: 'Documents: Up to date'})
+    expect(icon.getAttribute('aria-describedby')).toBeTruthy()
+    expect(icon).toHaveAccessibleDescription(/\S/)
+    expect(await axeViolations(screen.getByTestId('match'))).toEqual([])
+  })
+
   it('advises a refresh when a document is new: its cost, and a Refresh matches that runs it', async () => {
     const port = createFakeDataPort(config({runDocuments: [doc('d1'), doc('d2'), doc('d3')]}))
     renderPanel(port)
     await waitFor(() => expect(tile('documents')).toHaveAttribute('data-icon', 'refresh'))
     expect(within(tile('documents')).getByText('1 new or edited')).toBeInTheDocument()
+    expect(match().getByText('Matches are stale')).toBeInTheDocument()
+    expect(match().getByText(/^1 document is new since the last refresh/)).toBeInTheDocument()
     const cost = match().getByTestId('cost-note')
     expect(
       within(cost).getByText(/Finding matching tags will use (up to )?\d+ Semantic Search/),
@@ -168,7 +186,34 @@ describe('1. Match (#286)', () => {
     await waitFor(() => expect(port.forwardSearches.length).toBeGreaterThan(0))
     // Run and saved, the matches are up to date again.
     await waitFor(() => expect(refresh()).toBeDisabled())
+    expect(match().queryByText('Matches are stale')).toBeNull()
   })
+
+  // Andy, 2026-12-19 (D81): a finished run held the plan it ran, and the panel read that plan's
+  // changes as still to come, so 3. Tag warned of new documents the refresh had just matched.
+  it('says nothing has changed once a refresh has run, in the tiles and in 3. Tag', async () => {
+    const lastRun = {
+      at: 't0',
+      spent: 3,
+      fields: [{_key: fieldKey('article', 'themes'), documentType: 'article', field: 'themes'}],
+    }
+    const scheme = {...records().schemes[0], lastRun}
+    const port = createFakeDataPort(
+      config({
+        runDocuments: [doc('d1'), doc('d2'), doc('d3')],
+        records: {...records(), schemes: [scheme]},
+      }),
+    )
+    renderPanel(port)
+    await waitFor(() => expect(tile('documents')).toHaveAttribute('data-icon', 'refresh'))
+    expect(screen.getByRole('button', {name: 'Article: warning'})).toBeInTheDocument()
+    await waitFor(() => expect(refresh()).toBeEnabled())
+    fireEvent.click(refresh())
+    await waitFor(() => expect(refresh()).toBeDisabled())
+    await waitFor(() => expect(tile('documents')).toHaveAttribute('data-icon', 'ok'))
+    expect(within(tile('documents')).getByText('0 new or edited')).toBeInTheDocument()
+    expect(screen.queryByRole('button', {name: 'Article: warning'})).toBeNull()
+  }, 15_000)
 
   // Andy, 2026-12-18: the card left and came back as the plan was remade, shifting the layout.
   it('holds the cost card in place, dimmed, while Recalibrate remakes the plan', async () => {

@@ -82,6 +82,16 @@ const refOf = (item: unknown): string | null => {
   return typeof ref === 'string' ? getPublishedId(DocumentId(ref)) : null
 }
 
+/**
+ * #### Tagged Concepts
+ * The concepts a tag field's value holds, by published id, in order: an
+ * array's, or a single reference's.
+ */
+export function taggedConcepts(value: unknown): string[] {
+  const items: unknown[] = Array.isArray(value) ? value : [value]
+  return items.map(refOf).filter((concept) => concept !== null)
+}
+
 /** What staging needs to know beyond the change. */
 export type StagingContext = {
   /** The concepts with a published version, by id: the others are referenced weakly. */
@@ -294,9 +304,19 @@ export function seedIds(changes: readonly DocumentChange[], release: string): st
  * @throws Error for a field name that isn't a plain top-level name
  */
 export function stagingSeedsQuery(specs: readonly RunFieldSpec[]): string {
-  const fields = [...new Set(specs.map((s) => checkedField(s.field)))]
-  if (specs.some((s) => s.readOnly)) return '*[_id in $ids]'
-  return `*[_id in $ids]{_id, _rev, _type, ${fields.map((f) => `"${f}": ${f}`).join(', ')}}`
+  const query = taggedVersionsQuery(specs.map((s) => s.field))
+  return specs.some((s) => s.readOnly) ? '*[_id in $ids]' : query
+}
+
+/**
+ * #### Tagged Versions Query
+ * Versions' identity, revision and the named tag fields, each field once.
+ *
+ * @throws Error for a field name that isn't a plain top-level name
+ */
+export function taggedVersionsQuery(fields: readonly string[]): string {
+  const checked = [...new Set(fields.map((field) => checkedField(field)))]
+  return `*[_id in $ids]{_id, _rev, _type, ${checked.map((f) => `"${f}": ${f}`).join(', ')}}`
 }
 
 /** #### Field Kinds: a field's kind on a document type, or `null` when the type doesn't bind it. */

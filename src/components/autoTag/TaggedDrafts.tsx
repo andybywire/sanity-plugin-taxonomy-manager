@@ -1,0 +1,267 @@
+import {ChevronDownIcon} from '@sanity/icons/ChevronDown'
+import {ChevronUpIcon} from '@sanity/icons/ChevronUp'
+import {ResetIcon} from '@sanity/icons/Reset'
+import {Badge, Box, Button, Card, Dialog, Flex, Heading, Stack, Text} from '@sanity/ui'
+import {useId, useState, type CSSProperties} from 'react'
+import {useSchema} from 'sanity'
+
+import {isActiveConcept} from '../../core/activeConcept'
+import {
+  onlyEditsLeft,
+  taggedDraftsLine,
+  unpublishedEditsNote,
+  type TaggedDrafts as Drafts,
+} from '../../core/autoTag/rounds'
+import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
+import type {SchemaType} from '../../types'
+import {ConceptUseRow} from '../../views/ConceptUseRow'
+
+import {AutoTagMessage} from './AutoTagMessage'
+import {useOpenDocument, useRowFill} from './StagingPreview'
+
+type Panel = ReturnType<typeof useAutoTagPanel>
+
+/** Rows shown before "Show all {n} items", as Studio's array inputs show them (D76). */
+const COLLAPSED_ROWS = 4
+
+const LIST_RESET: CSSProperties = {listStyle: 'none', margin: 0, padding: 0}
+
+const documents = (n: number) => `${n} ${n === 1 ? 'document' : 'documents'}`
+
+/** Discard's confirmation (#299, D88; Andy's wording, D91), as `notices-and-alerts.md` has it. */
+const DISCARD_CONFIRM = {
+  title: 'Discard draft documents?',
+  text: 'Changes AutoTag made to documents will be discarded. Published documents and unpublished edits made outside of AutoTag are not affected.',
+  confirm: 'Discard draft documents',
+}
+
+/**
+ * #### Tagged Drafts
+ * AutoTag's drafts waiting to be published or discarded (#299, D76, D88), from
+ * Andy's Figma ("Auto Tag — New Use, Happy Path 4", `655:18523`): beneath the
+ * heading, "{n} of {n} eligible documents" (Andy, D85); the drafts in the
+ * order staged, in Studio's array-list style, four rows and then "Show all
+ * {n} items"; each opening its draft in the pane to the right, the open one
+ * highlighted. A draft with unpublished edits outside AutoTag, there before it
+ * or made since, carries a pill (Andy, D91). No `•••` menu.
+ */
+export function TaggedDrafts({panel, drafts}: {panel: Panel; drafts: Drafts}) {
+  const [expanded, setExpanded] = useState(false)
+  const headingId = useId()
+  const schema = useSchema()
+  const {active, open} = useOpenDocument()
+  const types = panel.tune?.outcome.types
+  const shown = expanded ? drafts.documents : drafts.documents.slice(0, COLLAPSED_ROWS)
+  const more = drafts.documents.length > COLLAPSED_ROWS
+
+  return (
+    <Stack gap={4} data-testid="tagged-drafts">
+      <Stack gap={3}>
+        <Heading as="h3" size={0} id={headingId}>
+          Tagged drafts
+        </Heading>
+        <Text size={1} muted>
+          {taggedDraftsLine(drafts)}
+        </Text>
+      </Stack>
+      <Stack gap={2}>
+        <Card border radius={2} padding={1}>
+          <Stack as="ul" gap={1} style={LIST_RESET} aria-labelledby={headingId}>
+            {shown.map((document) => {
+              const type = types?.get(document)
+              const schemaType = type ? (schema.get(type) as SchemaType | undefined) : undefined
+              return (
+                <DraftRow
+                  key={document}
+                  document={document}
+                  type={type ?? ''}
+                  schemaType={schemaType}
+                  edited={drafts.edited.includes(document)}
+                  active={isActiveConcept(document, active)}
+                  onOpen={() => type && open(document, type)}
+                />
+              )
+            })}
+          </Stack>
+        </Card>
+        {more ? (
+          <ItemsToggle
+            expanded={expanded}
+            count={drafts.documents.length}
+            onToggle={() => setExpanded((value) => !value)}
+          />
+        ) : null}
+      </Stack>
+    </Stack>
+  )
+}
+
+/** One draft: its type's icon and title, opening it to the right. */
+function DraftRow({
+  document,
+  type,
+  schemaType,
+  edited,
+  active,
+  onOpen,
+}: {
+  document: string
+  type: string
+  schemaType: SchemaType | undefined
+  edited: boolean
+  active: boolean
+  onOpen: () => void
+}) {
+  const fill = useRowFill(active)
+  const row = {_id: document, _type: type}
+  const content = (
+    <Flex align="center" gap={3}>
+      <Box flex={1} style={{minWidth: 0}}>
+        <ConceptUseRow document={row} schemaType={schemaType} />
+      </Box>
+      {edited ? (
+        <Badge tone="caution" fontSize={0} style={{flexShrink: 0}}>
+          unpublished edits
+        </Badge>
+      ) : null}
+    </Flex>
+  )
+  return (
+    <Box as="li">
+      {schemaType ? (
+        <Button
+          mode="bleed"
+          padding={2}
+          width="fill"
+          justify="flex-start"
+          onClick={onOpen}
+          aria-current={active ? 'true' : undefined}
+          style={{minWidth: 0, ...fill}}
+        >
+          {content}
+        </Button>
+      ) : (
+        <Box padding={2}>{content}</Box>
+      )}
+    </Box>
+  )
+}
+
+/**
+ * Studio's "Show all {n} items" between two rules (`ArrayItemsToggle`, not
+ * exported, D76), rebuilt from `@sanity/ui`, with Studio's own wording.
+ */
+function ItemsToggle({
+  expanded,
+  count,
+  onToggle,
+}: {
+  expanded: boolean
+  count: number
+  onToggle: () => void
+}) {
+  const rule: CSSProperties = {height: 1, background: 'var(--card-border-color)'}
+  return (
+    <Flex align="center" gap={3}>
+      <Box flex={1} style={rule} />
+      <Button
+        mode="bleed"
+        fontSize={1}
+        padding={2}
+        text={expanded ? 'Show fewer items' : `Show all ${count} items`}
+        iconRight={expanded ? ChevronUpIcon : ChevronDownIcon}
+        aria-expanded={expanded}
+        onClick={onToggle}
+      />
+      <Box flex={1} style={rule} />
+    </Flex>
+  )
+}
+
+/**
+ * #### Draft Actions
+ * "Discard draft documents" and "Publish {n} documents" (#299, D55, D76), in
+ * place of the stage button while drafts wait. Publish in the default tone, as
+ * Studio publishes; Discard a critical bleed button, confirmed first.
+ *
+ * Where Publish leaves drafts with unpublished edits, a message above says so,
+ * which is why Publish isn't confirmed (Andy, D91). Once only those are left,
+ * "Clear draft documents" takes its place: it ends the batch and leaves the
+ * drafts as they are, to publish from Studio's document list (Andy, D92).
+ */
+export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
+  const [asking, setAsking] = useState(false)
+  const [settling, setSettling] = useState(false)
+  const settle = async (send: () => Promise<unknown>) => {
+    setAsking(false)
+    setSettling(true)
+    try {
+      await send()
+    } finally {
+      setSettling(false)
+    }
+  }
+  const note = unpublishedEditsNote(drafts)
+
+  return (
+    <Stack gap={4}>
+      {note ? (
+        <AutoTagMessage kind="info" title="Pre-existing unpublished edits">
+          {note}
+        </AutoTagMessage>
+      ) : null}
+      <Flex align="center" justify="space-between" gap={4} wrap="wrap">
+        <Button
+          mode="bleed"
+          tone="critical"
+          fontSize={1}
+          padding={2}
+          icon={ResetIcon}
+          text="Discard draft documents"
+          disabled={settling}
+          onClick={() => setAsking(true)}
+        />
+        {onlyEditsLeft(drafts) ? (
+          <Button
+            fontSize={2}
+            padding={3}
+            text="Clear draft documents"
+            disabled={settling}
+            onClick={() => void settle(panel.clearDrafts)}
+          />
+        ) : (
+          <Button
+            fontSize={2}
+            padding={3}
+            text={`Publish ${documents(drafts.publishable)}`}
+            disabled={settling || drafts.publishable === 0}
+            onClick={() => void settle(panel.publishDrafts)}
+          />
+        )}
+      </Flex>
+      {asking ? (
+        <Dialog
+          id="autotag-drafts-confirm"
+          header={DISCARD_CONFIRM.title}
+          onClose={() => setAsking(false)}
+          width={1}
+          zOffset={900}
+          footer={
+            <Flex justify="flex-end" gap={2} padding={3}>
+              <Button mode="ghost" text="Cancel" onClick={() => setAsking(false)} />
+              <Button
+                tone="critical"
+                text={DISCARD_CONFIRM.confirm}
+                onClick={() => void settle(panel.discardDrafts)}
+              />
+            </Flex>
+          }
+        >
+          <Box padding={4}>
+            <Text size={1}>{DISCARD_CONFIRM.text}</Text>
+          </Box>
+        </Dialog>
+      ) : null}
+    </Stack>
+  )
+}

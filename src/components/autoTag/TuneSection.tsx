@@ -2,14 +2,13 @@ import {AddCircleIcon} from '@sanity/icons/AddCircle'
 import {InfoOutlineIcon} from '@sanity/icons/InfoOutline'
 import {RemoveCircleIcon} from '@sanity/icons/RemoveCircle'
 import {Box, Button, Card, Flex, Heading, Radio, Select, Stack, Text} from '@sanity/ui'
-import {Tooltip} from '@sanity/ui/tooltip'
 import {useId, type ReactNode} from 'react'
 
 import type {Matches} from '../../core/autoTag/selection'
 import {MAX_TAG_COUNT, PRECISIONS, type Precision} from '../../core/autoTag/settings'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
-import {AutoTagMessage} from './AutoTagMessage'
+import {HelpTip} from './HelpTip'
 import {TagsPerDocumentChart} from './TagsPerDocumentChart'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
@@ -51,18 +50,17 @@ export const TUNE_HELP = {
  *   chosen (D46).
  * - **The Tag overview:** the matches option, new and existing tags and
  *   documents, and tags per document (`TagsPerDocumentChart`).
- * - **"This level would now give different thresholds"** (D51), with
- *   "Apply {level} again", which takes the level's fresh thresholds.
+ * - **Thresholds follow the matches:** refreshing them settles the level's
+ *   thresholds, with nothing to apply again (Andy, D92).
  * - **Reset to default** restores D46's defaults.
  *
  * Shown once there's an outcome to tune from: a finished run's, or what's
  * stored while a refresh waits.
  */
 export function TuneSection({panel}: {panel: Panel}) {
-  const {tune, settings, setSettings, resetSettings, applyFresh} = panel
+  const {tune, settings, setSettings, resetSettings} = panel
   if (!tune) return null
   const {overview} = tune.overview
-  const {drift} = tune
   const minOff = settings.matches !== 'every-field'
 
   return (
@@ -99,25 +97,6 @@ export function TuneSection({panel}: {panel: Panel}) {
                 />
               ))}
             </Flex>
-            {drift ? (
-              <AutoTagMessage kind="info" title="This level would now give different thresholds">
-                <Stack gap={3}>
-                  <Text size={1} muted>
-                    {`Applying ${PRECISION_LABELS[settings.precision]} again would change ${plural(drift.tags, 'tag', 'tags')} on ${plural(drift.documents, 'document', 'documents')}.`}
-                  </Text>
-                  <Box>
-                    <Button
-                      mode="bleed"
-                      tone="primary"
-                      text={`Apply ${PRECISION_LABELS[settings.precision]} again`}
-                      fontSize={1}
-                      padding={2}
-                      onClick={applyFresh}
-                    />
-                  </Box>
-                </Stack>
-              </AutoTagMessage>
-            ) : null}
           </Stack>
 
           <Flex gap={5} wrap="wrap">
@@ -233,28 +212,24 @@ export function TuneSection({panel}: {panel: Panel}) {
   )
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-
-/** A control's heading, 13px bold, with its info icon and tooltip. */
+/**
+ * A control's heading, 13px bold, with its info icon and tooltip: a help tip,
+ * so the keyboard reaches it and a screen reader reads the help (#295). Not in
+ * a `Text`, whose cap-height trim lifted it above the heading's line (D78); at
+ * size 0, a step below the tiles' and rows' icons, as Figma draws it (D79).
+ */
 function Label({help, children}: {help: string; children: ReactNode}) {
   return (
     <Flex align="center" gap={2}>
       <Heading as="h3" size={0}>
         {children}
       </Heading>
-      <Tooltip
-        content={
-          <Box padding={2} style={{maxWidth: 320}}>
-            <Text size={1}>{help}</Text>
-          </Box>
-        }
-        placement="top"
-        portal
-      >
-        <Text size={0} muted>
-          <InfoOutlineIcon aria-label={`About ${String(children)}`} />
-        </Text>
-      </Tooltip>
+      <HelpTip
+        icon={<InfoOutlineIcon />}
+        size={0}
+        label={`About ${String(children)}`}
+        notes={[{title: null, text: help}]}
+      />
     </Flex>
   )
 }

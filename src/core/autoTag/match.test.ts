@@ -1,7 +1,14 @@
 import {describe, expect, it} from 'vitest'
 
 import type {Calibration} from './calibration'
-import {documentsInScope, fullPassCost, matchTiles, refreshAdvised, RECALIBRATE} from './match'
+import {
+  documentsInScope,
+  fullPassCost,
+  matchTiles,
+  refreshAdvised,
+  RECALIBRATE,
+  staleMatches,
+} from './match'
 import type {RunChanges} from './run'
 import {NO_DRAFTS} from './published'
 import type {AutoTagStatus, FieldStatus} from './status'
@@ -44,6 +51,8 @@ const status = (over: Partial<AutoTagStatus> = {}): AutoTagStatus => ({
   rules: {} as AutoTagStatus['rules'],
   modelShift: null,
   drafts: NO_DRAFTS,
+  conceptNames: new Map(),
+  taggedDrafts: null,
   ...over,
 })
 
@@ -218,5 +227,52 @@ describe('RECALIBRATE', () => {
   it('says what recalibrating does', () => {
     expect(RECALIBRATE.title).toBe('Recalibrate and refresh matches?')
     expect(RECALIBRATE.text).toMatch(/A few borderline tags can change though no content did\./)
+  })
+})
+
+// Andy (D94): stale matches are said, counted, and left to the user to refresh.
+describe('staleMatches', () => {
+  const documents = (n: number) => Array.from({length: n}, (_, i) => ({id: `d${i}`, type: 'a'}))
+  const changes = (over: {
+    documents?: [added: number, edited: number]
+    concepts?: [added: number, edited: number]
+  }): RunChanges => {
+    const [da, de] = over.documents ?? [0, 0]
+    const [ca, ce] = over.concepts ?? [0, 0]
+    return {
+      documents: {added: documents(da), edited: documents(de)},
+      concepts: {
+        added: documents(ca).map((d) => d.id),
+        edited: documents(ce).map((d) => d.id),
+      },
+    }
+  }
+
+  it('says nothing with nothing changed, or no plan yet', () => {
+    expect(staleMatches(null)).toBeNull()
+    expect(staleMatches(changes({}))).toBeNull()
+  })
+
+  it('counts what was edited, matched from its last scores, and leaves refreshing to the user', () => {
+    expect(staleMatches(changes({documents: [0, 4], concepts: [0, 1]}))).toEqual([
+      '4 documents and 1 concept were edited since the last refresh. Their last scores are still used.',
+      'Small edits, such as a new title, may not need a refresh. Larger ones may change which tags match.',
+    ])
+    expect(staleMatches(changes({concepts: [0, 1]}))?.[0]).toBe(
+      '1 concept was edited since the last refresh. Its last scores are still used.',
+    )
+  })
+
+  it('counts what’s new, which is left out until a refresh', () => {
+    expect(staleMatches(changes({documents: [2, 0], concepts: [1, 0]}))).toEqual([
+      '2 documents and 1 concept are new since the last refresh. They have no scores yet, so they’re left out until you refresh.',
+    ])
+    expect(staleMatches(changes({documents: [1, 0]}))).toEqual([
+      '1 document is new since the last refresh. It has no scores yet, so it’s left out until you refresh.',
+    ])
+  })
+
+  it('says edited, then new, then when to refresh', () => {
+    expect(staleMatches(changes({documents: [1, 1]}))).toHaveLength(3)
   })
 })

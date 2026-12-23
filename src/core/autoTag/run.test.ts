@@ -29,7 +29,6 @@ import {DEFAULT_SELECTION_RULES, EXISTING_TAGS, MATCHES, type FieldPlan} from '.
 import {
   calibratedThresholds,
   DEFAULT_SELECTION_SETTINGS,
-  levelDrift,
   selectWithSettings,
   settingsRules,
   thresholdsFor,
@@ -833,29 +832,80 @@ describe('storedOutcome', () => {
     ).toEqual(['a', 'b', 'c'])
   })
 
-  it('leaves out a document a refresh would score, rather than counting it unscored', () => {
-    const outcome = stored({
-      calibration: HELD,
-      records: currentRecords(),
-      documents: [doc('d1'), doc('d2', {fingerprint: 'edited'}), doc('d3')],
-    })
-    expect([...(outcome?.fields.keys() ?? [])]).toEqual(['d1'])
+  const conceptsOf = (outcome: RunOutcome | null, document: string) =>
+    outcome?.fields
+      .get(document)
+      ?.get('topics')
+      ?.candidates.map((c) => c.concept)
+
+  // Andy (D94): most edits are small, so an edited document is tagged from its last scores, and
+  // whether to refresh is the user's to decide. A new one has none.
+  it('takes an edited document’s last scores, and leaves out a new one', () => {
+    const documents = [doc('d1'), doc('d2', {fingerprint: 'edited'}), doc('d3')]
+    const outcome = stored({calibration: HELD, records: currentRecords(), documents})
+    expect([...(outcome?.fields.keys() ?? [])]).toEqual(['d1', 'd2'])
+    const unedited = stored({calibration: HELD, records: currentRecords()})
+    expect(outcome?.fields.get('d2')).toEqual(unedited?.fields.get('d2'))
     expect(outcome?.unscored).toEqual([])
+    expect(outcome?.mutations).toEqual([])
   })
 
-  it('leaves out a concept whose text changed, without listing it as skipped', () => {
+  it('takes an edited concept’s last scores, and leaves out a new one', () => {
     const outcome = stored({
       calibration: HELD,
       records: currentRecords(),
-      concepts: [A, {...B, definition: 'B, defined anew.'}, C],
+      concepts: [A, {...B, definition: 'B, defined anew.'}, C, concept('n')],
     })
-    expect(
-      outcome?.fields
-        .get('d1')
-        ?.get('topics')
-        ?.candidates.map((c) => c.concept),
-    ).toEqual(['a', 'c'])
+    expect(conceptsOf(outcome, 'd1')).toEqual(['a', 'b', 'c'])
     expect(outcome?.skipped).toEqual([])
+  })
+
+  it('leaves out a concept only another scheme has scored', () => {
+    const [a, b, c] = currentRecords()
+    const other = {
+      ...b,
+      scoredFor: ['other'],
+      scores: b.scores.map((e) => ({...e, keptBy: ['other']})),
+    }
+    const outcome = stored({calibration: HELD, records: [a, other, c]})
+    expect(conceptsOf(outcome, 'd1')).toEqual(['a', 'c'])
+  })
+
+  // A run on the shortlist path scores a document against some concepts: the others keep the
+  // entries of the text before.
+  it('never mixes the scores of two texts of one document', () => {
+    const [a, b, c] = currentRecords()
+    const rescored = (record: ConceptRecord, docFingerprint: string, at: string) => ({
+      ...record,
+      scoredAt: at,
+      scores: record.scores.map((e) => (e.doc === 'd1' ? {...e, docFingerprint} : e)),
+    })
+    const records = [rescored(a, 'second', 't1'), b, c]
+    const at = (fingerprint: string) =>
+      stored({calibration: HELD, records, documents: [doc('d1', {fingerprint}), doc('d2')]})
+    // Its text now is the one last scored, and then it's edited again.
+    expect(conceptsOf(at('second'), 'd1')).toEqual(['a'])
+    expect(conceptsOf(at('third'), 'd1')).toEqual(['a'])
+  })
+
+  it('leaves what a refresh would search as it was', () => {
+    const documents = [doc('d1'), doc('d2', {fingerprint: 'edited'}), doc('d3')]
+    expect(planRun(input({calibration: HELD, records: currentRecords(), documents}))).toMatchObject(
+      {
+        staleDocuments: ['d2', 'd3'],
+        changes: {documents: {added: [{id: 'd3'}], edited: [{id: 'd2'}]}},
+      },
+    )
+  })
+
+  // Tagged drafts draws each row from its type, a new document's too (#299, D93).
+  it('still knows the type of a document it leaves out', () => {
+    const outcome = stored({
+      calibration: HELD,
+      records: currentRecords(),
+      documents: [doc('d1'), doc('d2'), doc('d3')],
+    })
+    expect([...(outcome?.types.keys() ?? [])]).toEqual(['d1', 'd2', 'd3'])
   })
 })
 
@@ -1456,6 +1506,22 @@ describe('narrowOutcome', () => {
     )
   })
 
+  // #297: the Staging Preview orders its rows by them.
+  it("carries each document's dates, where its read had them", () => {
+    const dated = assemble(
+      input({
+        documents: [
+          doc('d1', {createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-19T08:30:00Z'}),
+          doc('d2'),
+        ],
+      }),
+      {a: [9, {d1: 8, d2: 6}]},
+    )
+    expect(dated.dates).toEqual(
+      new Map([['d1', {createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-19T08:30:00Z'}]]),
+    )
+  })
+
   it('leaves what the run measured, and its record writes, as they were', () => {
     const narrowed = narrowOutcome(outcome, [])
     expect(narrowed.calibration).toBe(outcome.calibration)
@@ -1463,6 +1529,7 @@ describe('narrowOutcome', () => {
     expect(narrowed.mutations).toBe(outcome.mutations)
     expect(narrowed.context).toBe(outcome.context)
     expect(narrowed.types).toBe(outcome.types)
+    expect(narrowed.dates).toBe(outcome.dates)
     expect(narrowed.best).toBe(outcome.best)
     expect(narrowed.held).toBe(outcome.held)
   })
@@ -1611,12 +1678,11 @@ describe('selectRun', () => {
     expect(tags(selectRun(outcome, rules, {...options, matches: 'strong'}), 'd1')).toEqual(['a'])
   })
 
-  // #267, D12: at the level last staged under, its thresholds are held; another level's are fresh.
-  it('keeps the held thresholds at the held level, and works out any other level fresh', () => {
+  // D92, reversing D51: matching settles the thresholds, whatever was staged under before.
+  it('works out the thresholds fresh, at the held level too', () => {
     const settings = {...DEFAULT_SELECTION_SETTINGS, precision: 'strict' as const}
     const held = {...outcome, held: {settings, thresholds: {strong: 0.7, good: 0.6}}}
-    expect(thresholdsFor(held, 'strict')).toEqual({strong: 0.7, good: 0.6})
-    expect(thresholdsFor(held, 'rigorous')).toEqual(thresholdsFor(outcome, 'rigorous'))
+    expect(thresholdsFor(held, 'strict')).toEqual(thresholdsFor(outcome, 'strict'))
   })
 
   it('carries the matching settings and thresholds it read, as held', () => {
@@ -1628,41 +1694,6 @@ describe('selectRun', () => {
     const carried = assembleRun({...withHeld, now: 't1'}, planRun(withHeld), {forward: new Map()})
     expect(carried.held).toBe(matching)
     expect(outcome.held).toBeNull()
-  })
-
-  // #267, D41: "this level would now give different thresholds", only when a tag would change.
-  describe('levelDrift', () => {
-    const settings = DEFAULT_SELECTION_SETTINGS
-    const heldAt = (
-      thresholds: {strong: number; good: number},
-      precision = settings.precision,
-    ) => ({
-      ...outcome,
-      held: {settings: {...settings, precision}, thresholds},
-    })
-    // Strict over best matches of 0.75, floored by the held calibration: 0.75 and 0.6375.
-    const fresh = {strong: 0.75, good: 0.75 * 0.85}
-
-    it('says what re-applying the held level would change: its thresholds, tags and documents', () => {
-      // Held at 0.2, d1 also takes b (0.25) and d2 also takes a (0.25); fresh, neither does.
-      expect(
-        levelDrift(heldAt({strong: 0.2, good: 0.2}), DEFAULT_SELECTION_RULES, settings),
-      ).toEqual({thresholds: fresh, documents: 2, tags: 2})
-    })
-
-    it('says nothing when the fresh thresholds would change no tag', () => {
-      // Held at 0.7, d1 takes a and d2 takes b, as they would fresh.
-      expect(
-        levelDrift(heldAt({strong: 0.7, good: 0.6}), DEFAULT_SELECTION_RULES, settings),
-      ).toBeNull()
-    })
-
-    it('says nothing when they would be the same, or none are held, or another level is set', () => {
-      expect(levelDrift(heldAt(fresh), DEFAULT_SELECTION_RULES, settings)).toBeNull()
-      expect(levelDrift(outcome, DEFAULT_SELECTION_RULES, settings)).toBeNull()
-      const elsewhere = heldAt({strong: 0.2, good: 0.2}, 'permissive')
-      expect(levelDrift(elsewhere, DEFAULT_SELECTION_RULES, settings)).toBeNull()
-    })
   })
 
   // #266: held floors take the place of the calibration's minimums.

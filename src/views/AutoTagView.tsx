@@ -36,6 +36,7 @@ export const AutoTagView = ({document}: {document?: ConceptSchemeDocument}) => {
               <AutoTagPanel
                 scheme={scheme}
                 schemeId={displayed?.schemeId ?? ''}
+                schemeTitle={displayed?.title}
                 perspective={selectedPerspectiveName}
               />
             ) : null}
