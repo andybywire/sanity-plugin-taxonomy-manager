@@ -428,9 +428,17 @@ None stops a run.
   Queries ("up to" on the shortlist path), the long-run line past about a minute, and "Included
   plan queries". In the primary badge's pale blue, with a filled Refresh matches.
 - **Purpose:** A refresh spends searches, which can be billed; say how many first (D46). Shown
-  when the plan has something new or edited, or anything else to search (`refreshAdvised`). With
-  Recalibrate checked, the cost is the full pass's.
+  when the plan has something new or edited, or anything else to search (`refreshAdvised`), and
+  when recalibrating is advised, which checks Recalibrate (D95). With Recalibrate checked, the cost
+  is the full pass's.
 - **Status:** In the panel, in 1. Match (#286).
+
+### Recalibration included · Notice · Inline
+
+- **Text:** Included: this refresh already needs every search a recalibration does.
+- **Purpose:** D95: under Recalibrate scheme, checked and disabled, when a refresh costs a full
+  pass and so recalibrates whatever the box says.
+- **Status:** In the panel, in 1. Match (#303). Wording is a draft.
 
 ### Refresh when not advised · Notice · Modal
 

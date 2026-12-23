@@ -106,6 +106,7 @@ own section has been updated to match.*
 | D92. Andy's second review of drafts with unpublished edits (2026-12-21) | **Thresholds always follow the matches, reversing D51: nothing to apply again after a refresh**; **"Clear draft documents" ends a batch with only edited drafts left, and the next batch waits for it, reversing part of D91**; **a draft discarded in Studio is written again with AutoTag's tags** |
 | D93. Edited drafts lost their titles on coming back to AutoTag (2026-12-22) | **A bug, fixed: the results drawn from stored scores while a refresh waits keep every document's type**, those left out for having changed too |
 | D94. A refresh never holds staging back (2026-12-22) | **Stale matches are said, counted and left to the user, reversing D85's item 4**; **edited documents and concepts keep their last scores**; **new ones are left out until a refresh**; **a bug, fixed: the document types could open unchecked** |
+| D95. Recalibrating with a full pass (2026-12-23) | **A refresh that costs as much as a full pass recalibrates too, reversing D41's "it keeps the zero point"**; **Recalibrate starts checked while it's advised**; **checked, disabled and explained when a refresh includes it** |
 
 ## Where things stand
 
@@ -2002,6 +2003,7 @@ shares (D14) and the drift advice (D37).
 - **An update that would cost as much as a full pass becomes one.** It's the same searches,
   widened to every document, and it refreshes every stored score and the floors. It keeps the
   zero point.
+  *Reversed 2026-12-23 (D95): it recalibrates too, so it moves the zero point.*
 - **Recalibration re-measures the zero point, and is only advised:** after a thin first run, once
   20 documents are in scope, or when Sanity changes its embedding model. The model check, each
   concept's score against its own text (D3), isn't built. It isn't avoided for cost, since it
@@ -4794,6 +4796,48 @@ that concept over the documents.
 keeping that plan each seen to fail when broken. On `autotag`'s records, read once with no searches.
 **Andy's review (2026-12-22):** the checks on `autotag` look good. Whether the document types still
 uncheck themselves between batches is Andy's to watch.
+
+### D95. Recalibrating with a full pass (2026-12-23)
+
+**Andy, on `autotag`:** the panel still advised recalibrating for a change seen on Dec 19, after
+several refreshes of 36 searches each. With no documents changed, he'd have to spend 36 more. And
+the advice came with Recalibrate unchecked and Refresh matches disabled.
+
+**Found:** D41 working as decided. An update that costs a full pass becomes one, but "keeps the zero
+point", so those refreshes held Dec 7's calibration and left the model change on the scheme record.
+In a scheme of 36 concepts, two new articles already cost a full pass.
+
+**Decided (Andy, 2026-12-23):**
+
+1. **When a refresh needs the searches a recalibration does, it recalibrates,** reversing that part
+   of D41. No one pays for the same searches twice.
+2. **Recalibrate scheme starts checked while recalibrating is advised,** so the cost shows and
+   Refresh matches is ready to click.
+
+**Built (#303):**
+
+- **`planRun`** sets `calibrate`, and `calibrationIncluded`, on a refresh that costs a full pass. It
+  still searches the changed documents first, so a run stopped partway keeps those.
+- **The panel** follows the advice (`calibrationAdvised`) until the user checks or unchecks the box,
+  and goes back to following it once a run has recalibrated.
+- **1. Match** treats an advised recalibration as an advised refresh: the cost card is the
+  confirmation, with no dialog.
+
+**Followed, not asked:** when a refresh includes the recalibration, the box is checked and disabled,
+with a line saying why, since unchecking it would change nothing. The line's wording is a draft.
+
+**What it costs:** recalibrating moves the zero point, so a few borderline tags can change though no
+content did (D41). A small scheme now does that on most refreshes; a large one, rarely.
+
+**Limits:**
+
+- **A refresh that costs less than a full pass still holds the calibration,** and so does a full pass
+  stopped before it finishes.
+- **`autotag` needs one more full pass,** 36 searches. A calibration is measured from every pair's
+  score, and records keep only each document's best, so it can't be rebuilt from what's stored.
+
+**Checked:** the gate, 107 files and 1,642 tests, the new ones seen to fail first; the Studio builds.
+**Not checked:** how it looks.
 
 ## 4. A short plan of pieces after the first
 
