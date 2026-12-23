@@ -86,6 +86,7 @@ The severities are first guesses, for Andy to settle.
 | `thin` | Caution | Details | In the panel, Calibration tile |
 | `model` | Warning | Details | In the panel, Calibration tile |
 | Tune's help | Notice | Tooltip | In the panel |
+| Needs review | Caution | Tooltip | Planned |
 | Tags not weighed | Notice | Tooltip | Engine only |
 | Concepts skipped | Caution | Details | In the panel, Concepts tile |
 | Documents not scored | Caution | Details | In the panel, Documents tile |
@@ -662,6 +663,17 @@ None stops a run.
 - **A release's title,** until the New release dialog: "AutoTag: {scheme}, {Mon D, YYYY}".
 - **Purpose:** D76, D85: staging in batches, from Tag.
 - **Status:** In the panel (#298).
+
+### Needs review · Caution · Tooltip
+
+- **The pill:** Needs review, yellow, on a concept in the tree's dialog after Refine matches.
+- **The two searches disagree:** This concept returned mixed results across matching algorithms and
+  requires review to determine proper fit.
+- **It couldn't be scored,** the concept being new or edited since the scheme's last refresh: This
+  concept is new or has changed since this scheme’s matches were last refreshed, so it couldn’t be
+  scored. It requires review to determine proper fit.
+- **Purpose:** D96, #305: a match worth a look isn't dropped without a word.
+- **Status:** Planned (#305). Both tooltips are Andy's (2026-12-23).
 
 ### Tags not weighed · Notice · Tooltip
 
