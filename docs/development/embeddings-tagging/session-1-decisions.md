@@ -5030,7 +5030,7 @@ the input; the button, countdown and pills, from Andy's Figma; "Needs review"; P
 
 ### D97. The panel's December 23 revision (2026-12-23, design)
 
-**Piece 1 of five built (#308), below.** Andy's revision of the scheme's panel, to build before the
+**Pieces 1 and 2 of five built (#308), below.** Andy's revision of the scheme's panel, to build before the
 document search UI (D96), so new pieces start from the new patterns. Figma: "AutoTag — Scheme"
 (`726:12464`), with annotations throughout. Where this differs from D68 to D94, this wins.
 
@@ -5114,11 +5114,6 @@ than build it ahead of its use.
 - **`DetailsPopover`,** on Match's tiles. It follows Vision's help for Perspectives: the box takes the
   focus, Escape gives it back, a click outside closes it. A Tab past either end closes it too, since
   it's portaled to the page's end.
-- **Until piece 2, Getting Started stands in for Configuration:** before the first run it's still
-  the whole panel, and with required configuration missing it shows though it was dismissed, and
-  can't be dismissed, since every other panel is closed.
-- **Known gap until piece 4:** Tune isn't drawn until there's something to tune from, so a scheme
-  with no field to tag shows no Tune panel.
 
 **Measured in a browser:** the box is 280px, and flips to its icon's other side where the window has no
 room. **The old `HelpTip` never drew its color:** `@sanity/ui`'s `Text` draws an icon in
@@ -5146,9 +5141,34 @@ target was 17px, not the 25px it said. `DetailsIcon` sets the variable and is 25
 - **A `Card` drawn as a button** takes the selectable palette, whose border is invisible, so a tile's
   border is a `Card` around it.
 
+**Piece 2, built (2026-12-23): Configuration, and the first run in Match.**
+
+- **`ConfigurationSection`** replaces Getting Started, its guide and Dismiss; the port's
+  `useGettingStarted`, its adapter and its fake are gone. `core/autoTag/configuration` holds the
+  checklist and the prompt; what a run says moved from `gettingStarted` to `runText`.
+- **Every item has a tip, done or not,** since its label is underlined either way: done, it says what's
+  measured. Two items link to Sanity's page on dataset embeddings, which exists; AutoTag's own docs
+  links stay out (#309).
+- **What couldn't be read says so** at the line's end, with why in its tooltip: an empty circle alone
+  reads as still to do. Not in Figma.
+- **"Meaning-rich fields" is half** with a tag field embedded (D97), and also with a tagged type or the
+  concepts left out, since its tip says completing it takes both. **With embeddings off,** the
+  projection's two items aren't done: they were ticked.
+- **The prompt** says each item's state and gives a step for each one left, with a projection built from
+  the scheme's own fields, in the CLI's own command. It asks before anything that changes the dataset,
+  runs no searches, and has settings the Studio couldn't read checked before they're replaced.
+- **The first run is Match's** before a calibration: what it does, its cost, its progress, Find matches.
+  Progress sits above the controls in both of Match's states, as Figma draws it. Its note keeps D67's
+  wording, which says more than Figma's.
+- **Tune and Tag say what will be there** before the first run, and have their new intros. Tune is
+  always drawn now: calibrated with nothing to tune from, it says why in a line.
+- **Icons on the filled action buttons (Andy):** Search on Find matches, Refresh on Refresh matches,
+  Documents on Create (and on Add to a release), Publish on Publish, Copy on the prompt. The
+  text-style buttons have none.
+
 **Left of piece 3:** one card for a run over the search cap, yellow, in place of the cost card and its
-message. **Left of piece 5:** Tag's intro, "Last edited", Untagged documents only off with none, and
-the rows' right edge.
+message. **Left of piece 4:** the matches options' names, and Reset to default off at the defaults.
+**Left of piece 5:** "Last edited", Untagged documents only off with none, and the rows' right edge.
 
 **The cards' colors, for piece 3:** the blue and the yellow are `Card`'s own primary and caution
 tones. Figma's blue card had the badge's darker background and the default tone's link; it now takes

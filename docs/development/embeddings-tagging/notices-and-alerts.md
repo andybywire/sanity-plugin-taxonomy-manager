@@ -64,7 +64,9 @@ The severities are first guesses, for Andy to settle.
 | Read-only field | Notice | Details | In the panel, Tag's status icon |
 | Publishes on edit | Notice | Details | In the panel, Tag's status icon, can't be tagged under drafts |
 | `no-definition`, `no-example`, `too-long` | Caution | Details | Counted in the setup's tooltips and the Concepts tile |
-| Setup checklist | Notice | Tooltip | In the panel |
+| Setup checklist | Notice | Tooltip | In the panel, Configuration |
+| Configuration prompt copied, or not | Notice, or Error | Toast | In the panel |
+| Waiting for the first run | Notice | Card | In the panel, Tune and Tag |
 | Staging Preview | Notice | Inline | In the panel |
 | Changes since last matching run | Notice | Inline | Replaced by New since, and Edited since, the last refresh |
 | Refresh recommended, on a tile | Notice | Details | In the panel, Documents and Concepts tiles |
@@ -132,7 +134,7 @@ clears once the user fixes its cause with the CLI and comes back, with no Studio
 - **Text:** AutoTag matches with the dataset's embeddings. Turn embeddings on for this dataset in
   the project's settings, then come back.
 - **Purpose:** No search can run without an embeddings index.
-- **Status:** In the panel, in Getting Started before the first run (#285), with a caution's look:
+- **Status:** In the panel, in Match (#285, #308), with a caution's look:
   the panel has no error look yet. The setup checklist leaves "Enable dataset document
   embeddings" to do, with this text in its tooltip.
 
@@ -143,7 +145,7 @@ clears once the user fixes its cause with the CLI and comes back, with no Studio
   ready.
 - **Purpose:** Scores taken mid-update would mix old and new embeddings. A countdown is planned
   after the `updating` test on `autotag`.
-- **Status:** In the panel, in Getting Started before the first run (#285).
+- **Status:** In the panel, in Match (#285, #308).
 
 ### `embeddings-error` · Error · Inline
 
@@ -151,7 +153,7 @@ clears once the user fixes its cause with the CLI and comes back, with no Studio
 - **Text:** Sanity reports an error with this dataset's embeddings. Check the dataset's
   embeddings settings in the project's settings.
 - **Purpose:** Searches against a broken index fail or mislead.
-- **Status:** In the panel, in Getting Started before the first run (#285), with a caution's look.
+- **Status:** In the panel, in Match (#285, #308), with a caution's look.
 
 ### `types-not-projected` · Error · Inline
 
@@ -173,7 +175,7 @@ clears once the user fixes its cause with the CLI and comes back, with no Studio
 - **Text:** No field bound to this scheme has AutoTag on, so there’s nothing to tag. Add autoTag to
   a field’s filter.
 - **Purpose:** A scheme with no field AutoTag can write has nothing to run for.
-- **Status:** In the panel (Tag, and Getting Started before the first run, where
+- **Status:** In the panel (Tag, and Match before the first run, where
   the checklist's field line carries it too).
 
 ## Readiness: what costs results
@@ -371,22 +373,65 @@ None stops a run.
 - **Status:** Counted in the setup checklist (#285), below, and in the Concepts tile's details. Not
   shown per concept yet.
 
-## Getting Started
+## Configuration, and the first run
 
 ### Setup checklist · Notice · Tooltip
 
-- **Lines:** Figma's, ticked from the scheme's status (`setupChecklist`). Required: "Enable
-  dataset document embeddings", "Configure at least one reference field to use `autoTag`".
-  Recommended: "Add embeddings projections", "Add concept definitions", "Add concept examples".
-- **Tooltips,** on a line that isn't done: the embeddings and fields lines take
-  `embeddings-off`'s and `no-fields`' text; the projection line `no-projection`'s; either
-  settings line `settings-unknown`'s when the settings can't be read. Definitions and examples
-  count what's missing: "{n} of {canTag} concepts have no definition. A short definition, the
-  kind of thing it is and what sets it apart, improves its matches more than any setting." and
-  "{n} of {canTag} concepts have no example. A short, typical example improves its matches."
-- **Purpose:** #285: what AutoTag needs, and what improves its matches, before a first run.
-  Definitions and examples are ticked only when every concept that can tag has one.
-- **Status:** In the panel.
+- **Lines,** from Figma's Configuration (`setupChecklist`), part of each underlined with dots for its
+  tooltip, or a link to Sanity's page on dataset embeddings:
+  - Required: "Enable dataset embeddings" · "Include tagged types and concepts in the embeddings
+    projection" · "Configure `autoTag` for at least one reference field".
+  - Recommended: "Add concept definitions" · "Add concept examples" · "Narrow embeddings projections
+    to focus on meaning-rich fields".
+- **States:** a green check, half a circle, an empty circle, and an exclamation mark for something
+  required that's missing. Closed, the header shows all six, read as "{n} of 6 done, {n} partly done".
+- **Tooltips,** on every line, done or not. Drafts, but for those from D74 and #285:
+  - *Tagged types and concepts:* what the projection leaves out (`types-not-projected`,
+    `concepts-not-projected`). Otherwise: AutoTag can match only what’s embedded. A projection has to
+    name each type AutoTag tags, and skosConcept for the concepts. With no projection, every document
+    is embedded.
+  - *Configure `autoTag`:* AutoTag is on for {field} ({type}) and {field} ({type}). It’s turned on in a
+    field’s filter: schemeFilter({schemeId, autoTag: true}). With none, `no-fields`' text.
+  - *Concept definitions:* All {canTag} concepts have a definition, or {n} of {canTag} concepts have no
+    definition. Then: A short definition, the kind of thing it is and what sets it apart, improves its
+    matches more than any setting.
+  - *Concept examples:* the same, then: A short, typical example improves its matches.
+  - *With no concepts that can tag,* both: This scheme has no concepts to tag with yet.
+  - *Meaning-rich fields,* empty: Every document is embedded whole, tag fields and all, so matches are
+    weaker. To complete this, add a projection for both the documents and the tags: each tagged type’s
+    content fields, and the concepts’ text fields. Half, with a tag field embedded: The projection
+    embeds {field} ({type}), which AutoTag tags, so tagging changes what’s embedded. Take it out of the
+    projection. Half, with a type or the concepts left out: To complete this, the projection has to
+    name both the documents and the tags: each tagged type’s content fields, and the concepts’ text
+    fields. Done: The projection names both the documents and the tags, and leaves out the fields
+    AutoTag tags.
+- **When the embeddings settings can't be read,** the three lines they decide end with "couldn’t be
+  read", whose tooltip is `settings-unknown`'s text.
+- **Purpose:** #285, D97: what AutoTag needs, and what improves its matches.
+- **Status:** In the panel, in Configuration (#308).
+
+### Configuration prompt copied, or not · Notice, or Error · Toast
+
+- **Copied:** Configuration prompt copied
+- **Refused,** title: Couldn’t copy the prompt. Text: Your browser refused access to the clipboard.
+- **The prompt itself** is `configurationPrompt`'s: the scheme, each line's state, and a step for each
+  one left. It asks before changing the dataset, and spends no searches. A first version (#310).
+- **Status:** In the panel, from Configuration's "Copy AutoTag configuration prompt" (#308). Drafts.
+
+### Waiting for the first run · Notice · Card
+
+- **In Tune,** title: Tuning controls will appear here after the first matching run. Text: The first
+  matching run will calibrate AutoTag’s algorithm based on your document embeddings and concept
+  examples, titles, descriptions, and scope notes. You’ll be able to fine-tune that calibration here.
+- **In Tag,** title: Tagging controls will appear here after the first matching run. Text: The first
+  matching run will calibrate AutoTag’s algorithm based on your document embeddings and recommend tags
+  for selected documents. You’ll be able to select document types, create tagged drafts, and publish
+  tagged documents here.
+- **In Tune once calibrated, with nothing to tune from yet,** muted, a draft: Tuning controls appear
+  here once AutoTag has read this scheme’s matches. Or: There’s nothing to tune until a field has
+  AutoTag on.
+- **Purpose:** D97: say what will be there. Figma's copy; its docs link waits for the page (#309).
+- **Status:** In the panel (#308).
 
 ### First run's cost · Notice · Card
 
@@ -396,7 +441,7 @@ None stops a run.
   to sanity.io/pricing.
 - **Purpose:** A run spends searches, which can be billed; say how many first (D46). Figma's
   copy; "up to" only where the count isn't exact (#285).
-- **Status:** In the panel, in Getting Started before the first run. A2 brings it to Match.
+- **Status:** In the panel, in Match before the first run (#285, #308).
 
 ## Before a run
 
@@ -493,7 +538,7 @@ None stops a run.
   only published concepts. Every time a run would leave some, since a run is deliberate and
   spends searches.
 - **Status:** In the panel: the Concepts tile, with its warning icon; the confirmation before
-  Find matches (Getting Started) and Refresh matches (Match).
+  Find matches and Refresh matches, both in Match.
 
 ### Match tiles · Notice · Details
 
@@ -537,7 +582,7 @@ None stops a run.
 - **Purpose:** #287: a run that failed after searching said only "AutoTag run failed" in a toast,
   and the panel planned again at once, losing the reason. It stays in view until the next run
   starts, beside the toast: since D74 the run holder keeps it, so it survives leaving the panel.
-- **Status:** In the panel, in Getting Started and Match.
+- **Status:** In the panel, in Match.
 
 ### Couldn't work out this run · Caution · Inline
 
@@ -678,7 +723,7 @@ about a minute and 936 about four. What users need to know, before and during:
   keeps what the run finished up to the last minute or so.
 - **Purpose:** D25: a run keeps going while the user moves around Studio, and shows its progress
   when they come back. Figma's line, "Closing the Studio stops it.", predates D64 and D67.
-- **Status:** In the panel, in Getting Started (#285) and Match (#286).
+- **Status:** In the panel, in Match (#285, #286).
 
 ### Leaving mid-refresh · Warning · Browser dialog
 

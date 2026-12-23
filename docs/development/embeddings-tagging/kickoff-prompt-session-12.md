@@ -32,11 +32,10 @@ Andy's preferences; this one says what changed and what's next.
 
 1. **Shared parts, built and reviewed once:** `CollapsiblePanel`; `core/autoTag/panels` and
    `useOpenPanels`; `InfoLabel`, underlined with dots; `DetailsPopover`. D97 has the detail.
-2. **Configuration,** and the first run moved into Match. Dismiss goes, and with it the port's
-   `useGettingStarted`, its adapter and its fake.
-3. **Match:** mostly built with piece 1's review. Left: the yellow card for a run over the cap.
-4. **Tune.**
-5. **Tag:** its labels and icons were built with piece 1's review. D97 says what's left.
+2. **Configuration, and the first run in Match, built,** waiting for Andy's review.
+3. **Match.** Left: the yellow card for a run over the cap.
+4. **Tune.** Left: the matches options' names, and Reset to default off at the defaults.
+5. **Tag.** Left: "Last edited", Untagged documents only off with none, the rows' right edge.
 
 **Figma:** file `oj9UKChycjNovpdObXgB0J`. Load the skills the Figma notes in memory name.
 
@@ -61,9 +60,9 @@ are `Card`'s own primary and caution tones,** with no styles of our own; Figma's
 the primary tone's tokens. `usePrimaryOutline` exists to avoid the purple text the new design asks
 for. The details box is 280px wide.
 
-**The code it changes:** `components/autoTag/` (`AutoTagPanel`, `GettingStarted`, `FirstRun`,
+**The code it changes:** `components/autoTag/` (`AutoTagPanel`, `ConfigurationSection`, `FirstRun`,
 `MatchSection`, `RunControls`, `TuneSection`, `TagSection`, `StageControls`), and
-`core/autoTag/` (`gettingStarted`, `match`, `tagRows`, `batch`'s labels).
+`core/autoTag/` (`configuration`, `runText`, `match`, `tagRows`, `batch`'s labels).
 
 **Watch for:**
 
