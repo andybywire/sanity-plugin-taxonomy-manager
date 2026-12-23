@@ -206,13 +206,14 @@ export function useDocumentMatches({
           ? {find: true, refine: action.refines}
           : {find: action.findsAgain, refine: true},
       estimate: action.searches,
+      content: document,
       chunks: source.chunks,
       candidates: source.candidates,
       concepts: context.concepts,
       specs,
       rules,
     })
-  }, [holder, source, context, action, canRun, key, specs, rules])
+  }, [holder, source, context, action, canRun, key, document, specs, rules])
   const cancel = useCallback(() => holder?.cancel(key), [holder, key])
 
   const spec = specs.find((s) => s.field === field)

@@ -46,6 +46,11 @@ export type HeldDocument = {
   refined: {at: number; result: Refined; leftOut: string[]} | null
   /** When a refine last found the document not embedded yet. */
   notEmbedded: number | null
+  /**
+   * The text a refine was stopped for, as `fingerprint` has it, since Sanity
+   * still held an earlier one: the next refine of the same text goes on.
+   */
+  stoppedFor: string | null
   /** What it's searching for now, and how far it's got. */
   busy: {step: 'find' | 'refine'; progress: DriveProgress} | null
   /** Why the last search stopped, until the next starts. */
@@ -60,6 +65,7 @@ const NEW: HeldDocument = {
   found: null,
   refined: null,
   notEmbedded: null,
+  stoppedFor: null,
   busy: null,
   error: null,
   saveError: null,
@@ -71,6 +77,8 @@ export type DocumentRequest = DocumentKey & {
   steps: {find: boolean; refine: boolean}
   /** The most it can spend, as the button said. */
   estimate: number
+  /** The document as the form holds it: what Sanity should have embedded. */
+  content: Readonly<Record<string, unknown>>
   /** The document's text, for Find matches. */
   chunks: readonly string[]
   /** The candidate concepts' published ids. */
@@ -116,6 +124,8 @@ export const heldFor = (holder: DocumentMatchHolder | null, key: DocumentKey): H
  *   entry for a document, and a release's version would take the draft's place.
  *   A scheme run that finishes in the meantime writes its records whole, and
  *   the entry may go: the next refresh then scores the document again.
+ * - **Text that isn't what Sanity embedded stops a refine once** (D96). The next
+ *   goes on, in case the two never match, and what it scores isn't saved.
  */
 export function DocumentMatchProvider({children}: {children?: ReactNode}) {
   const port = useTaxonomyDataPort()
@@ -191,7 +201,7 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
           }
           update(id, {found: {at, chunks}})
         }
-        const {found} = current.current.get(id) ?? NEW
+        const {found, fingerprint, stoppedFor} = current.current.get(id) ?? NEW
         if (!steps.refine || !found) return
 
         searchingFor('refine')
@@ -225,9 +235,11 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
         const driven = await driveRefine(
           document,
           plan.requests,
-          (forward) => forwardSearch({...forward, perspective}),
+          (forward, embeddedText) => forwardSearch({...forward, perspective, embeddedText}),
           {
             signal,
+            document: request.content,
+            acceptStale: fingerprint !== null && stoppedFor === fingerprint,
             onProgress: (progress) => {
               spent = before + progress.spent
               searchingFor('refine')
@@ -237,12 +249,14 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
         if (driven.status === 'aborted') return
         if (driven.status === 'failed') throw driven.error
         if (driven.status === 'not-embedded') {
-          update(id, {notEmbedded: Date.now()})
+          const stopped = driven.reason === 'stale' ? {stoppedFor: fingerprint} : {}
+          update(id, {notEmbedded: Date.now(), ...stopped})
           return
         }
         const result = assembleRefine({...input, now: new Date().toISOString()}, driven.results)
         update(id, {refined: {at, result, leftOut: plan.leftOut}, notEmbedded: null})
-        if (perspective !== undefined) return
+        // Scores of other text, kept under this one's, would read as its own.
+        if (perspective !== undefined || driven.stale) return
         try {
           await writeRecords(result.mutations)
         } catch (error) {

@@ -594,9 +594,11 @@ function useForwardSearch(): (params: ForwardSearchParams) => Promise<ForwardSco
   return useCallback(
     async (params: ForwardSearchParams) => {
       const {query, params: queryParams} = forwardSearch(params)
-      const rows = await client.fetch<{_id: string; _score: number}[]>(query, queryParams, {
-        perspective: perspectiveOption(params.perspective),
-      })
+      const rows = await client.fetch<{_id: string; _score: number; _embeddings?: unknown}[]>(
+        query,
+        queryParams,
+        {perspective: perspectiveOption(params.perspective)},
+      )
       return forwardScoresFrom(rows, params.concept)
     },
     [client],

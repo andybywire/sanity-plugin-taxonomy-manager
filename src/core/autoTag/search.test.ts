@@ -36,6 +36,29 @@ describe('forwardSearch', () => {
   })
 })
 
+// D96: Refine matches checks that an edit has been embedded, in a search it sends anyway.
+describe('the text a document was embedded with', () => {
+  it('is returned only when asked for', () => {
+    const params = {concept: 'c1', text: 'Kinship', scope: {ids: ['d1']}}
+    expect(forwardSearch(params).query).not.toContain('_embeddings')
+    expect(forwardSearch({...params, embeddedText: true}).query).toContain(
+      '{_id, _score, _embeddings}',
+    )
+  })
+
+  it('is read for each document scored, and not for the concept', () => {
+    const part = (text: string) => [{fields: ['title'], fragments: [text], score: 6}]
+    const {embedded} = forwardScoresFrom(
+      [
+        {_id: 'c1', _score: 9, _embeddings: part('Kinship')},
+        {_id: 'd1', _score: 6, _embeddings: part('Title')},
+      ],
+      'c1',
+    )
+    expect(embedded).toEqual(new Map([['d1', [{field: 'title', text: 'Title'}]]]))
+  })
+})
+
 describe('forwardScoresFrom', () => {
   it("separates the concept's own score from the documents'", () => {
     const rows = [

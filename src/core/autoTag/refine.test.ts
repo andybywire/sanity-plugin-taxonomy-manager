@@ -134,8 +134,43 @@ describe('driveRefine', () => {
   it('stops after one search when Sanity hasn’t embedded the document yet', async () => {
     const forward = vi.fn(answers({k0: {self: 9, scores: new Map()}}))
     const driven = await driveRefine('d1', requests, forward)
-    expect(driven).toEqual({status: 'not-embedded', spent: 1})
+    expect(driven).toEqual({status: 'not-embedded', reason: 'missing', spent: 1})
     expect(forward).toHaveBeenCalledTimes(1)
+  })
+
+  describe('the text Sanity has embedded', () => {
+    const document = {title: 'New title'}
+    const holding = (text: string) => ({
+      self: 9,
+      scores: new Map([['d1', 7]]),
+      embedded: new Map([['d1', [{field: 'title', text}]]]),
+    })
+
+    it('stops after one search when it’s from before an edit', async () => {
+      const forward = vi.fn(() => Promise.resolve(holding('Old title')))
+      const driven = await driveRefine('d1', requests, forward, {document})
+      expect(driven).toEqual({status: 'not-embedded', reason: 'stale', spent: 1})
+    })
+
+    it('is asked for only until it’s been checked', async () => {
+      const forward = vi.fn((_request: ForwardRequest, _embeddedText: boolean) =>
+        Promise.resolve(holding('New title')),
+      )
+      const driven = await driveRefine('d1', requests, forward, {document})
+      expect(driven).toMatchObject({status: 'done', stale: false})
+      expect(forward.mock.calls.map(([, embeddedText]) => embeddedText)).toEqual([
+        true,
+        false,
+        false,
+      ])
+    })
+
+    // A document it can't read as Sanity does would never pass.
+    it('stops a refine only once: the next goes on, and says so', async () => {
+      const forward = vi.fn(() => Promise.resolve(holding('Old title')))
+      const driven = await driveRefine('d1', requests, forward, {document, acceptStale: true})
+      expect(driven).toMatchObject({status: 'done', stale: true, spent: 3})
+    })
   })
 
   it('goes on past a concept that isn’t embedded itself, which says nothing of the document', async () => {

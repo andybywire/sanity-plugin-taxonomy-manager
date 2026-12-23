@@ -285,6 +285,34 @@ describe('useDocumentMatches', () => {
     expect(port.recordWrites).toEqual([])
   })
 
+  it('stops at one search when Sanity still has the text from before an edit, but only once', async () => {
+    const embedded = {d1: [{field: 'title', text: 'Old title'}]}
+    const scores = config().forwardScores ?? {}
+    const port = createFakeDataPort(
+      config({
+        forwardScores: Object.fromEntries(
+          Object.entries(scores).map(([id, answer]) => [id, {...answer, embedded}]),
+        ),
+      }),
+    )
+    const {result} = render(port)
+    await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+    await act(() => result.current.topics.run())
+    expect(port.forwardSearches).toHaveLength(1)
+    expect(port.forwardSearches[0].embeddedText).toBe(true)
+    expect(result.current.topics.matches).toMatchObject({stage: 'found'})
+    expect(result.current.topics.canRun).toBe(false)
+
+    // A minute on, still the same: it refines on what's there, and saves none of it.
+    const later = Date.now() + 61_000
+    vi.spyOn(Date, 'now').mockReturnValue(later)
+    await waitFor(() => expect(result.current.topics.canRun).toBe(true), {timeout: 3000})
+    await act(() => result.current.topics.run())
+    vi.restoreAllMocks()
+    expect(result.current.topics.matches).toMatchObject({stage: 'refined'})
+    expect(port.recordWrites).toEqual([])
+  })
+
   it('finds matches without a calibration, and says refining needs one', async () => {
     const port = createFakeDataPort(config({records: uncalibrated()}))
     const {result} = render(port)

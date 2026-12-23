@@ -19,6 +19,7 @@
 
 import type {Calibration, Floors} from './calibration'
 import type {DriveProgress} from './drive'
+import {isEmbeddingStale} from './embeddedText'
 import {
   assembleDocument,
   currentRecord,
@@ -129,9 +130,13 @@ export function planRefine(
 }
 
 export type RefineDriven =
-  | {status: 'done'; spent: number; results: RunResults}
-  /** Sanity hasn't embedded the document: it stopped at the first search to say so. */
-  | {status: 'not-embedded'; spent: number}
+  /** `stale`: scored on text from before an edit, or on text it couldn't match to the document. */
+  | {status: 'done'; spent: number; results: RunResults; stale: boolean}
+  /**
+   * Sanity hasn't embedded the document, or not since an edit: it stopped at
+   * the first search to say so.
+   */
+  | {status: 'not-embedded'; reason: 'missing' | 'stale'; spent: number}
   | {status: 'aborted'; spent: number}
   | {status: 'failed'; spent: number; error: unknown}
 
@@ -140,27 +145,46 @@ export type RefineDriven =
  * Sends the plan's searches one at a time, never retried, as a scheme run does
  * (`./drive`). **It stops at the first concept that scored itself and not the
  * document:** the document isn't embedded yet, and every other search would
- * say the same. An edited document whose earlier text is embedded does score,
- * which this can't tell apart.
+ * say the same. Or it scored on the text from before an edit, which that search
+ * returns too (`./embeddedText`).
+ *
+ * @param options.document - the document as it is now, to compare with what was
+ *   embedded; without it, only a missing score stops the refine
+ * @param options.acceptStale - go on with text that doesn't match, for a refine
+ *   already stopped once for it: a document the check can't read as Sanity
+ *   does would never pass
  */
 export async function driveRefine(
   document: string,
   requests: readonly ForwardRequest[],
-  forward: (request: ForwardRequest) => Promise<ForwardScores>,
-  options: {signal?: AbortSignal; onProgress?: (progress: DriveProgress) => void} = {},
+  forward: (request: ForwardRequest, embeddedText: boolean) => Promise<ForwardScores>,
+  options: {
+    signal?: AbortSignal
+    onProgress?: (progress: DriveProgress) => void
+    document?: Readonly<Record<string, unknown>>
+    acceptStale?: boolean
+  } = {},
 ): Promise<RefineDriven> {
-  const {signal, onProgress} = options
+  const {signal, onProgress, acceptStale = false} = options
   const answers = new Map<string, ForwardScores>()
   let spent = 0
+  let checked = options.document === undefined
+  let stale = false
   for (const request of requests) {
     if (signal?.aborted) return {status: 'aborted', spent}
     // Counted once sent: a search that fails may still be billed.
     spent++
     try {
-      const answer = await forward(request)
+      const answer = await forward(request, !checked)
       onProgress?.({spent, estimate: requests.length})
       if (isScored(answer.self) && !isScored(answer.scores.get(document))) {
-        return {status: 'not-embedded', spent}
+        return {status: 'not-embedded', reason: 'missing', spent}
+      }
+      const embedded = answer.embedded?.get(document)
+      if (!checked && options.document && embedded) {
+        checked = true
+        stale = isEmbeddingStale(options.document, embedded)
+        if (stale && !acceptStale) return {status: 'not-embedded', reason: 'stale', spent}
       }
       answers.set(request.concept, answer)
     } catch (error) {
@@ -169,7 +193,7 @@ export async function driveRefine(
   }
   return signal?.aborted
     ? {status: 'aborted', spent}
-    : {status: 'done', spent, results: {forward: answers}}
+    : {status: 'done', spent, results: {forward: answers}, stale}
 }
 
 /** A concept refined to Strong or Good, with its anchored score. */

@@ -3,6 +3,7 @@ import {useMemo, useState, useSyncExternalStore} from 'react'
 import {NO_DRAFTS, type ConceptDrafts} from '../core/autoTag/published'
 import type {SeedDocument} from '../core/autoTag/stage'
 import type {Coverage, EmbeddingsSettings} from '../core/autoTag/readiness'
+import type {EmbeddedText} from '../core/autoTag/embeddedText'
 import type {RecordMutation} from '../core/autoTag/recordWrites'
 import {recordId, type ConceptRecord, type SchemeRecord} from '../core/autoTag/records'
 import type {RunConcept, RunDocument} from '../core/autoTag/run'
@@ -92,7 +93,15 @@ export interface FakeDataPortConfig {
    * and documents' raw scores. A concept missing answers no self-match and no
    * scores, as one not yet embedded would.
    */
-  forwardScores?: Record<string, {self: number | null; scores: Record<string, number>}>
+  forwardScores?: Record<
+    string,
+    {
+      self: number | null
+      scores: Record<string, number>
+      /** The text each document was embedded with, answered only when asked for (D96). */
+      embedded?: Record<string, EmbeddedText[]>
+    }
+  >
   /** What every chunk search answers. */
   chunkScores?: ChunkScore[]
   /** The records a read finds. */
@@ -220,7 +229,12 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     const scores = new Map(
       Object.entries(answer?.scores ?? {}).filter(([doc]) => !scope || scope.has(doc)),
     )
-    return Promise.resolve({self: answer?.self ?? null, scores})
+    const embedded = params.embeddedText && answer?.embedded
+    return Promise.resolve({
+      self: answer?.self ?? null,
+      scores,
+      ...(embedded ? {embedded: new Map(Object.entries(embedded))} : {}),
+    })
   }
   const chunk = (params: ChunkSearchParams): Promise<ChunkScore[]> => {
     fake.chunkSearches.push(params)

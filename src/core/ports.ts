@@ -322,6 +322,8 @@ export type ForwardSearchParams = {
   scope: ForwardScope
   /** Which version of each document is scored. */
   perspective: TaxonomyPerspective
+  /** Also answer the text each document was embedded with (`core/autoTag/embeddedText`). */
+  embeddedText?: boolean
 }
 
 /** One chunk's search. */
