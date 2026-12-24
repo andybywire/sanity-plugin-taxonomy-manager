@@ -2,6 +2,7 @@ import {CheckmarkCircleIcon} from '@sanity/icons/CheckmarkCircle'
 import {ClockIcon} from '@sanity/icons/Clock'
 import {FilterIcon} from '@sanity/icons/Filter'
 import {InfoOutlineIcon} from '@sanity/icons/InfoOutline'
+import {RefreshIcon} from '@sanity/icons/Refresh'
 import {SearchIcon} from '@sanity/icons/Search'
 import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
 import {Box, Button, Flex, Stack, Text} from '@sanity/ui'
@@ -24,7 +25,12 @@ const LINE_ICONS = {
   warning: <WarningOutlineIcon />,
   check: <CheckmarkCircleIcon />,
 }
-const BUTTON_ICONS = {search: SearchIcon, clock: ClockIcon, filter: FilterIcon}
+const BUTTON_ICONS = {
+  search: SearchIcon,
+  clock: ClockIcon,
+  filter: FilterIcon,
+  refresh: RefreshIcon,
+}
 
 const HIDDEN: CSSProperties = {
   position: 'absolute',
@@ -48,12 +54,11 @@ export function DocumentSearchFooter() {
   const search = useContext(DocumentSearchContext)
   if (!search) return null
   const {action, busy, calibrated, readError, matches, run, cancel} = search
-  const matched = matchCount(matches)
   const footer = documentFooter({
     action,
     busy,
     calibrated,
-    matched,
+    matches,
     unavailable: readError !== null,
   })
   return (
@@ -81,7 +86,7 @@ export function DocumentSearchFooter() {
         </Flex>
       )}
       <div role="status" style={HIDDEN}>
-        {footerAnnouncement(footer, matched)}
+        {footerAnnouncement(footer, matchCount(matches))}
       </div>
     </Box>
   )

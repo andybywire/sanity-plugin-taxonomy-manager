@@ -9,12 +9,13 @@
  */
 
 import type {DocumentAction} from './documentAction'
+import type {FieldMatches} from './matchChips'
 import {progressText} from './runText'
 
 export type FooterLine = {icon: 'info' | 'warning' | 'check'; text: string}
 
 export type FooterButton = {
-  icon: 'search' | 'clock' | 'filter'
+  icon: 'search' | 'clock' | 'filter' | 'refresh'
   text: string
   /** Its name to a screen reader: its text, without the countdown, which changes every second. */
   name: string
@@ -45,8 +46,8 @@ export type FooterState = {
   } | null
   /** The scheme holds a calibration. */
   calibrated: boolean
-  /** How many matches the field has, or `null` before a search. */
-  matched: number | null
+  /** The field's matches as its tree shows them, or `null` with none saved or found. */
+  matches: FieldMatches | null
   /** AutoTag's setup doesn't let it search, or couldn't be read. */
   unavailable: boolean
 }
@@ -69,6 +70,13 @@ const REFINE: FooterButton = {
   name: 'Refine matches',
   disabled: false,
 }
+/** Find matches, where there are scored matches from before an edit to bring up to date. */
+const REFRESH: FooterButton = {
+  icon: 'refresh',
+  text: 'Refresh matches',
+  name: 'Refresh matches',
+  disabled: false,
+}
 const off = (button: FooterButton): FooterButton => ({...button, disabled: true})
 
 /** "up to 15 embeddings search queries": "up to" only where the cost is a ceiling (Andy). */
@@ -80,18 +88,25 @@ export function documentFooter({
   action,
   busy,
   calibrated,
-  matched,
+  matches,
   unavailable,
 }: FooterState): DocumentFooter {
+  // Found matches alone lead to refining: only Strong and Good ones, or none, are refreshed.
+  const refreshes = calibrated && matches?.stage === 'refined'
   // A search goes on whatever else changes, and has to be possible to cancel.
   if (busy) {
-    const finding = busy.step === 'find'
+    const [title, button]: [string, FooterButton] =
+      busy.step === 'refine'
+        ? ['Refining matches', REFINE]
+        : refreshes
+          ? ['Refreshing matches', REFRESH]
+          : ['Finding matches', FIND]
     return {
       kind: 'searching',
-      title: finding ? 'Finding matches' : 'Refining matches',
+      title,
       count: progressText(busy.progress, !busy.upTo).count,
       progress: busy.progress,
-      button: off(finding ? FIND : REFINE),
+      button: off(button),
     }
   }
   if (unavailable) return {kind: 'line', line: {icon: 'warning', text: UNAVAILABLE}}
@@ -101,7 +116,10 @@ export function documentFooter({
   if (action.action === 'none') {
     return {
       kind: 'line',
-      line: matched === 0 ? {icon: 'info', text: NO_MATCHES} : {icon: 'check', text: UP_TO_DATE},
+      line:
+        matches?.stage === 'refined' && matches.matches.length === 0
+          ? {icon: 'info', text: NO_MATCHES}
+          : {icon: 'check', text: UP_TO_DATE},
     }
   }
 
@@ -112,7 +130,7 @@ export function documentFooter({
       kind: 'offer',
       line: {
         icon: 'info',
-        text: `Refine matches using your calibrated scheme. Uses ${queries(action)}`,
+        text: `Refine matches once document embeddings are updated. Uses ${queries(action)}`,
       },
       button:
         action.waitMs > 0
@@ -126,6 +144,16 @@ export function documentFooter({
   }
 
   if (action.blocked) return {kind: 'offer', line: null, button: off(FIND)}
+  if (refreshes) {
+    return {
+      kind: 'offer',
+      line: {
+        icon: 'info',
+        text: `Refresh to update matches based on document edits. Uses ${queries(action)}`,
+      },
+      button: REFRESH,
+    }
+  }
   return {
     kind: 'offer',
     line: calibrated

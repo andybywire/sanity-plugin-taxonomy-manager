@@ -80,6 +80,15 @@ describe('storedMatches', () => {
     expect(stored).toMatchObject({current: false, at: ms(T0)})
   })
 
+  // Measured on `autotag`, 2026-12-24: five scores of the edited title, eight left of the original.
+  it('keeps the edited text’s matches once the edit is undone, not what it left of the original', () => {
+    const own = recorded(A, 7.4, {print: 'fp-edited'})
+    const dated = {...own, scores: own.scores.map((e) => ({...e, at: '2026-12-21T10:00:00.000Z'}))}
+    const stored = storedMatches(input({records: [dated, recorded(B, 6), recorded(C, 6)]}))
+    expect(of(stored, 'topics')).toEqual(['a strong'])
+    expect(stored).toMatchObject({current: false, at: ms('2026-12-21T10:00:00.000Z')})
+  })
+
   it('has none for a document the scheme hasn’t scored', () => {
     const elsewhere = [recorded(A, 7.4, {doc: 'other', print: 'fp-other'})]
     expect(storedMatches(input({records: elsewhere}))).toBeNull()

@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest'
 
 import type {DocumentAction} from './documentAction'
+import type {FieldMatches} from './matchChips'
 import {documentFooter, footerAnnouncement, type FooterState} from './documentFooter'
 
 type Find = Extract<DocumentAction, {action: 'find'}>
@@ -23,12 +24,17 @@ const refine = (over: Partial<Refine> = {}): Refine => ({
   blocked: null,
   ...over,
 })
+/** Matches scored before, as many as asked. */
+const refined = (count: number): FieldMatches => ({
+  stage: 'refined',
+  matches: Array.from({length: count}, (_, i) => ({concept: `k${i}`, score: 0.6, tier: 'strong'})),
+})
 const footer = (over: Partial<FooterState>) =>
   documentFooter({
     action: null,
     busy: null,
     calibrated: true,
-    matched: null,
+    matches: null,
     unavailable: false,
     ...over,
   })
@@ -55,7 +61,7 @@ describe('documentFooter', () => {
     })
     expect(footer({action: refine({upTo: false, searches: 9})})).toMatchObject({
       line: {
-        text: 'Refine matches using your calibrated scheme. Uses 9 embeddings search queries',
+        text: 'Refine matches once document embeddings are updated. Uses 9 embeddings search queries',
       },
     })
   })
@@ -65,7 +71,7 @@ describe('documentFooter', () => {
       kind: 'offer',
       line: {
         icon: 'info',
-        text: 'Refine matches using your calibrated scheme. Uses up to 15 embeddings search queries',
+        text: 'Refine matches once document embeddings are updated. Uses up to 15 embeddings search queries',
       },
       button: {icon: 'clock', text: 'Refine matches in 22', name: 'Refine matches', disabled: true},
     })
@@ -89,13 +95,59 @@ describe('documentFooter', () => {
     })
   })
 
+  describe('with matches scored before an edit', () => {
+    it('offers to refresh them, with the cost', () => {
+      const offered = {
+        kind: 'offer',
+        line: {
+          icon: 'info',
+          text: 'Refresh to update matches based on document edits. Uses up to 11 embeddings search queries',
+        },
+        button: {
+          icon: 'refresh',
+          text: 'Refresh matches',
+          name: 'Refresh matches',
+          disabled: false,
+        },
+      }
+      const action = find({refines: true, searches: 11, upTo: true})
+      expect(footer({action, matches: refined(2)})).toEqual(offered)
+      // Scored, and none good enough: still an earlier answer to bring up to date.
+      expect(footer({action, matches: refined(0)})).toEqual(offered)
+    })
+
+    it('says it’s refreshing, then refining', () => {
+      const progress = {spent: 1, estimate: 11}
+      const matches = refined(2)
+      expect(footer({busy: {step: 'find', progress, upTo: true}, matches})).toMatchObject({
+        title: 'Refreshing matches',
+        button: {text: 'Refresh matches', disabled: true},
+      })
+      expect(footer({busy: {step: 'refine', progress, upTo: true}, matches})).toMatchObject({
+        title: 'Refining matches',
+      })
+    })
+
+    // Refining reads the edited text again first: the button pressed was Refine matches.
+    it('doesn’t call finding again before a refine a refresh', () => {
+      const progress = {spent: 0, estimate: 11}
+      const matches = {stage: 'found', concepts: ['k0']} as const
+      expect(
+        footer({
+          busy: {step: 'find', progress, upTo: true},
+          matches: {...matches, concepts: [...matches.concepts]},
+        }),
+      ).toMatchObject({title: 'Finding matches'})
+    })
+  })
+
   // A paid search with no chip to show for it would look like it did nothing (Andy).
   it('says so when refining left the field no match', () => {
-    expect(footer({action: {action: 'none'}, matched: 0})).toEqual({
+    expect(footer({action: {action: 'none'}, matches: refined(0)})).toEqual({
       kind: 'line',
       line: {icon: 'info', text: 'No strong or good matches for this field'},
     })
-    expect(footer({action: {action: 'none'}, matched: 2})).toMatchObject({
+    expect(footer({action: {action: 'none'}, matches: refined(2)})).toMatchObject({
       line: {text: 'Tag recommendations are up to date'},
     })
   })
@@ -183,4 +235,4 @@ describe('what the footer announces', () => {
 })
 
 const footerSays = (action: DocumentAction, matched = 3) =>
-  footerAnnouncement(footer({action, matched}), matched)
+  footerAnnouncement(footer({action}), matched)

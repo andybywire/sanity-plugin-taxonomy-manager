@@ -5199,7 +5199,8 @@ icon, and the button at the right.
 |---|---|---|
 | Find matches | Finding matches will use {n} embeddings search queries | Find matches (Search) |
 | Searching | "Finding matches", "{n} of {n} searches" and a bar, with Cancel below | Find matches, off |
-| Waiting for the embedding | Refine matches using your calibrated scheme. Uses {n} embeddings search queries | Refine matches in {seconds} (Clock), off |
+| Matches scored before an edit (Andy, 2026-12-24) | Refresh to update matches based on document edits. Uses {n} embeddings search queries | Refresh matches (Refresh) |
+| Waiting for the embedding | Refine matches once document embeddings are updated. Uses {n} embeddings search queries | Refine matches in {seconds} (Clock), off |
 | Ready to refine | the same | Refine matches (Filter) |
 | Refined, nothing changed | Tag recommendations are up to date (check) | None: a shorter footer |
 | The same, with no match in the field | No strong or good matches for this field (info) | None: a shorter footer |
@@ -5227,7 +5228,7 @@ icon, and the button at the right.
   but a search is always costed first (D46).
 - **After Find matches on an uncalibrated scheme** the warning stays, with no button until the text
   changes. There's nothing to refine with, and no screen for it.
-- **"Your calibrated scheme",** not "schema".
+- **"Your calibrated scheme",** not "schema". *Reworded since: the line no longer mentions it.*
 - **"Up to {n}"** where the cost is a ceiling, as in the scheme's panel.
 
 **Piece 1, built: the footer.** `core/autoTag/documentFooter` words every state;
@@ -5345,6 +5346,37 @@ an edited article costs about 10, and never more than 13.
   best. Unmeasured on a large scheme.
 
 **The panel's two points from the same review** are #312: Recalibrate's cost, and tiles that move.
+
+**Andy's review (2026-12-24):** he edited an article's title, refined it, then undid the edit. The chips
+went, and the button said Find matches.
+
+**Found, in its records:** refining the edited title had replaced the article's five best scores and
+left eight of the original text's, its weakest. With the original title back, those eight read as its
+scores: current, and none of them Good. The scheme's panel read them the same way: it would have
+counted the article as unchanged, and staged from its weakest matches. A refresh's own shortlist
+leaves the same.
+
+**Fixed:**
+
+- **Scoring a document clears what it leaves of an older text** (`leftoverClear`), from its input and in
+  a refresh on the shortlist path. An entry another scheme keeps is only given up.
+- **A text scored from the document's input since is the one its scores are of** (`scoredTexts`), even if
+  another matches again. That reads right the records written before, which only the dates can tell
+  apart.
+- **So an undone edit counts as an edit:** the last matches stay, and a refresh brings them up to date.
+
+**Andy's Figma, added:** "Refresh matches" where a field has scored matches from before an edit
+(`748:16283`), and matches that are current, with no button (`747:16115`). Refine's line now says what it
+waits for: "once document embeddings are updated".
+
+**Followed, not asked:**
+
+- **It's Find matches still, by another name:** the same searches, then the countdown to refining, so its
+  "match" chips stand in for Strong and Good until then. While it searches it says "Refreshing matches".
+- **Scored matches that came to none are refreshed too.** Found ones lead to Refine matches, as before.
+- **On an uncalibrated scheme the warning and Find matches stay.**
+
+**Limit:** going back to a text once scored costs a refresh: only the last text's scores are kept.
 
 ## 4. A short plan of pieces after the first
 

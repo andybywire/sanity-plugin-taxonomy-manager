@@ -122,6 +122,7 @@ The severities are first guesses, for Andy to settle.
 | Release archived, not deleted | Warning | Toast | In the panel |
 | Couldn't clear | Error | Toast | In the panel |
 | A document's search cost | Notice | Inline | In the dialog |
+| A document's matches to refresh | Notice | Inline | In the dialog |
 | A document's search, uncalibrated | Caution | Inline | In the dialog |
 | A document's search in progress | Notice | Inline | In the dialog |
 | A document's matches up to date | Notice | Inline | In the dialog |
@@ -989,10 +990,17 @@ that failed, and scores that couldn't be saved.
 ### A document's search cost · Notice · Inline
 
 - **Text:** Finding matches will use {queries}
-- **Once found:** Refine matches using your calibrated scheme. Uses {queries}
+- **Once found:** Refine matches once document embeddings are updated. Uses {queries}
 - **Purpose:** A search is always costed before it's run (D46). Beside Find matches, or Refine
   matches, which counts down, "Refine matches in {seconds}", until Sanity should have embedded the
   last edit (D96).
+- **Status:** In the dialog.
+
+### A document's matches to refresh · Notice · Inline
+
+- **Text:** Refresh to update matches based on document edits. Uses {queries}
+- **Purpose:** The field shows matches scored before the document's text last changed (D99). Beside
+  Refresh matches.
 - **Status:** In the dialog.
 
 ### A document's search, uncalibrated · Caution · Inline
@@ -1006,7 +1014,7 @@ that failed, and scores that couldn't be saved.
 
 ### A document's search in progress · Notice · Inline
 
-- **Title:** Finding matches, then Refining matches.
+- **Title:** Finding matches, or Refreshing matches, then Refining matches.
 - **Beside it:** {spent} of {n} searches, or "of up to {n}". Then a bar, and Cancel.
 - **Purpose:** Closing the dialog doesn't stop it, and it shows its progress when the dialog opens
   again.

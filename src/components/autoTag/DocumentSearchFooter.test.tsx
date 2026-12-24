@@ -10,6 +10,7 @@ import {
   config,
   formDocument,
   SCHEMA_TYPES,
+  scored,
   uncalibrated,
 } from '../../test/documentMatches'
 import {createFakeDataPort} from '../../test/FakeDataPort'
@@ -131,7 +132,7 @@ describe('DocumentSearchFooter', () => {
     show(port)
     await says('Finding matches will use 1 embeddings search query')
     await press('Find matches')
-    await says(/^Refine matches using your calibrated scheme\. Uses up to 8/)
+    await says(/^Refine matches once document embeddings are updated\. Uses up to 8/)
     expect(button('Refine matches')).toBeDisabled()
     expect(button('Refine matches')).toHaveTextContent(/^Refine matches in [45]\d$/)
     expect(screen.getByRole('status')).toHaveTextContent('1 match found')
@@ -142,6 +143,18 @@ describe('DocumentSearchFooter', () => {
     expect(button('Refine matches')).toHaveTextContent(/^Refine matches$/)
     expect(screen.getByRole('status')).toHaveTextContent('Refine matches is ready')
     expect(port.forwardSearches).toEqual([])
+  })
+
+  it('offers to refresh stored matches once the document is edited', async () => {
+    show(createFakeDataPort(config(scored(mocks.form.document))))
+    await says('Tag recommendations are up to date')
+    act(() => mocks.form.edit({title: 'Retitled'}))
+    await says(
+      /^Refresh to update matches based on document edits\. Uses 1 embeddings search query$/,
+    )
+    expect(button('Refresh matches')).toBeEnabled()
+    await press('Refresh matches')
+    await says(/^Refine matches once/)
   })
 
   it('shows a search’s progress, and Cancel stops it', async () => {

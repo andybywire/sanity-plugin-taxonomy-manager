@@ -18,8 +18,7 @@ import {
   type RefinedMatch,
   type RefineInput,
 } from './refine'
-import {currentScores} from './records'
-import {currentRecord, storedOutcome} from './run'
+import {scoredTexts, storedOutcome} from './run'
 
 export type StoredMatches = {
   /** Each field's Strong and Good matches, best first, as refining gives them. */
@@ -42,23 +41,17 @@ export function storedMatches(input: RefineInput & {now: string}): StoredMatches
   const own = outcome?.best.get(id)
   if (!outcome || own === undefined) return null
 
-  const fingerprints = new Map([[id, fingerprint]])
-  const current = input.concepts.some((concept) => {
-    const record = currentRecord(run, concept)
-    return record !== null && currentScores(record, input.scheme, fingerprints).length > 0
-  })
+  const text = scoredTexts(run).get(id)
   const at = input.records.flatMap((record) =>
     record.scores.flatMap((entry) =>
-      entry.doc === id &&
-      entry.keptBy.includes(input.scheme) &&
-      (!current || entry.docFingerprint === fingerprint)
+      entry.doc === id && entry.keptBy.includes(input.scheme) && entry.docFingerprint === text
         ? [time(entry.at ?? record.scoredAt)]
         : [],
     ),
   )
   return {
     matches: tieredMatches(outcome.fields, id, documentThresholds(input, own)),
-    current,
+    current: text === fingerprint,
     at: Math.max(0, ...at),
     saved: updatedAt ? time(updatedAt) : null,
   }

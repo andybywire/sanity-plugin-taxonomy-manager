@@ -351,6 +351,32 @@ describe('assembleRefine', () => {
       ])
     })
 
+    // Undo the edit, and they'd pass for its scores: its weakest, from before.
+    it('clears what other concepts hold of the document’s older text', () => {
+      const older = (c: RunConcept, print: string, schemes: string[] = ['scheme']) => {
+        const record = recorded(c, {other: 5.5, d1: 6})
+        return {
+          ...record,
+          scores: record.scores.map((e) =>
+            e.doc === 'd1' ? {...e, docFingerprint: print, keptBy: schemes} : e,
+          ),
+        }
+      }
+      const records = [
+        recorded(CONCEPTS[0]),
+        older(CONCEPTS[1], 'fp-before'),
+        older(CONCEPTS[2], 'fp-before', ['another', 'scheme']),
+        older(CONCEPTS[3], 'fp-d1'),
+      ]
+      const entry = `scores[_key=="${scoreKey('d1')}"]`
+      const {mutations} = assemble({k0: 7.2}, {records})
+      expect(mutations.slice(2)).toEqual([
+        {patch: {id: 'autoTag.k1', unset: [entry]}},
+        // Another scheme's run keeps this one: that's its to decide.
+        {patch: {id: 'autoTag.k2', set: {[`${entry}.keptBy`]: ['another']}}},
+      ])
+    })
+
     it('leaves the marks alone', () => {
       const marked = withMark(recorded(CONCEPTS[0]), {
         doc: 'd1',
