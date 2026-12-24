@@ -128,6 +128,13 @@ The severities are first guesses, for Andy to settle.
 | A document's matches up to date | Notice | Inline | In the dialog |
 | No match for this field | Notice | Inline | In the dialog |
 | A document's search not available | Error | Inline | In the dialog |
+| A document with no text | Notice | Inline | Planned |
+| A field with no concepts | Notice | Inline | Planned |
+| A document's search failed | Error | Inline, then details | Planned |
+| A document's matches not saved | Warning | Inline, then details | Planned |
+| A document not embedded yet | Notice | Inline | Planned |
+| A document's search, embeddings updating | Notice | Inline | Planned |
+| Why a search isn't available | Error | Details | Planned |
 
 ## Readiness: what stops a run
 
@@ -984,8 +991,8 @@ The footer of the dialog a field's "Browse taxonomy tree" opens (#304, D98), wor
 the copy is in the code, quoted exactly. {queries} is "{n} embeddings search queries.", or "1
 embeddings search query.", with "up to" before it where the cost is a ceiling.
 
-**To come, for Andy to word first:** a document with no text, a scheme with no concepts, a search
-that failed, and scores that couldn't be saved.
+**What stops a search** (#304, piece 3) is drafted at the end of this section, for Andy to word before
+it's built.
 
 ### A document's search cost · Notice · Inline
 
@@ -1040,3 +1047,81 @@ that failed, and scores that couldn't be saved.
 - **Purpose:** The setup stops matching, which an author can't fix from here, so there's no button.
 - **Status:** In the dialog when the scheme can't be read. Embeddings off, or a projection that leaves
   out the document's type or the concepts, are to come.
+
+### What stops a search, drafted
+
+*Drafted 2026-12-24 for Andy to word (#304, piece 3). None is built.* One line shows at a time, the first
+that applies in this order: a search in progress; not available, or updating; no concepts; no text;
+failed; not embedded yet; then the lines above.
+
+**Saved matches come first.** While a document's saved matches are of its text there's nothing to search
+for, so none of the lines about setup shows over "Tag recommendations are up to date."
+
+### A document with no text · Notice · Inline
+
+- **Text:** This document has no text to match yet. Add a {Title} or {Body} to find matches.
+- **Beside it:** Find matches, off.
+- **Purpose:** AutoTag reads the field's content fields, `title` and `body` by default. They're named by
+  their titles in the schema, so an author knows where to write.
+- **Now:** the button is off, with no reason.
+- **Status:** Planned.
+
+### A field with no concepts · Notice · Inline
+
+- **Text:** This field has no concepts to match yet.
+- **Beside it:** no button.
+- **Purpose:** The scheme has no concepts that can be tags, or the field's branch has none. An author
+  can't fix either from here.
+- **Now:** the button is off, with no reason. A branch with none still offers a search.
+- **Status:** Planned.
+
+### A document's search failed · Error · Inline, then details
+
+- **Text:** Matches couldn’t be found. Try again. Uses {queries}
+- **Refreshing, or ranking:** Matches couldn’t be refreshed. · Matches couldn’t be ranked.
+- **Beside it:** the same button, to try again.
+- **Details,** from the line's icon: **The last search failed.** {error} Searches already sent still
+  count toward your plan.
+- **Purpose:** The matches already showing stay. A search is never retried on its own, since each is
+  billed (D24).
+- **Now:** the button comes back, and nothing says why.
+- **Status:** Planned.
+
+### A document's matches not saved · Warning · Inline, then details
+
+- **Text:** Tag recommendations are up to date, but couldn’t be saved.
+- **Beside it:** no button.
+- **Details,** from the line's icon: **These matches weren’t saved.** They stay until you close or reload
+  Studio. Your role may not have permission to save them. {error}
+- **Purpose:** The searches were spent, and someone opening the document later would spend them again.
+- **Now:** it says they're up to date, and nothing else.
+- **Status:** Planned.
+
+### A document not embedded yet · Notice · Inline
+
+- **Text:** Document embeddings aren’t updated yet. Try again when the countdown ends. Uses {queries}
+- **Beside it:** Rank matches in {seconds}, off.
+- **Purpose:** Rank matches spent one search, found Sanity still holds the text from before the edit, and
+  stopped (D96).
+- **Now:** the countdown starts again with its usual line, as though the press did nothing.
+- **Status:** Planned.
+
+### A document's search, embeddings updating · Notice · Inline
+
+- **Text:** Sanity is updating this dataset’s embeddings. Matches can be found once they’re ready.
+- **Beside it:** no button. It's read again when the browser tab regains focus, as the panel's is (D75).
+- **Purpose:** Temporary, unlike the rest of the setup, so it isn't "not available".
+- **Now:** a search is offered, and would mix old and new embeddings.
+- **Status:** Planned.
+
+### Why a search isn't available · Error · Details
+
+- **The line stays Andy's:** AutoTag configuration is not available.
+- **Details,** from the line's icon, in the panel's own words for each: embeddings are off
+  (`embeddings-off`); the index has an error (`embeddings-error`); the projection leaves out the
+  document's type (`types-not-projected`) or the concepts (`concepts-not-projected`). For a scheme that
+  couldn't be read: **The concept scheme couldn’t be read.** {error}
+- **Purpose:** An author can't fix these, but can tell someone who can.
+- **Now:** the line shows only for a scheme that couldn't be read. With any of the others a search is
+  offered, and would spend searches to find nothing.
+- **Status:** Planned.
