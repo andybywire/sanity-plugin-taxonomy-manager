@@ -101,7 +101,7 @@ describe('DocumentSearchFooter', () => {
     const port = createFakeDataPort(config())
     show(port)
     expect(button('Find matches')).toBeDisabled()
-    await says('Finding matches will use up to 17 embeddings search queries')
+    await says('Finding matches will use up to 9 embeddings search queries')
     expect(button('Find matches')).toBeEnabled()
     expect(port.chunkSearches).toEqual([])
     expect(port.forwardSearches).toEqual([])
@@ -109,7 +109,7 @@ describe('DocumentSearchFooter', () => {
 
   it('finds and refines a settled document in one press, then has a line and no button', async () => {
     show(createFakeDataPort(config()))
-    await says(/up to 17/)
+    await says(/up to 9/)
     await press('Find matches')
     await says('Tag recommendations are up to date')
     expect(screen.queryByRole('button')).toBeNull()
@@ -119,7 +119,7 @@ describe('DocumentSearchFooter', () => {
   // The branch's best scores 0.1, well under Good: no chip would show the search did anything.
   it('says when refining left this field no match', async () => {
     show(createFakeDataPort(config()), 'genre')
-    await says(/up to 17/)
+    await says(/up to 9/)
     await press('Find matches')
     await says('No strong or good matches for this field')
     expect(screen.queryByRole('button')).toBeNull()
@@ -131,7 +131,7 @@ describe('DocumentSearchFooter', () => {
     show(port)
     await says('Finding matches will use 1 embeddings search query')
     await press('Find matches')
-    await says(/^Refine matches using your calibrated scheme\. Uses up to 16/)
+    await says(/^Refine matches using your calibrated scheme\. Uses up to 8/)
     expect(button('Refine matches')).toBeDisabled()
     expect(button('Refine matches')).toHaveTextContent(/^Refine matches in [45]\d$/)
     expect(screen.getByRole('status')).toHaveTextContent('1 match found')
@@ -147,26 +147,26 @@ describe('DocumentSearchFooter', () => {
   it('shows a search’s progress, and Cancel stops it', async () => {
     const {fake, port, release} = heldSearch()
     show(port)
-    await says(/up to 17/)
+    await says(/up to 9/)
     await press('Find matches')
-    await says('0 of up to 17 searches')
+    await says('0 of up to 9 searches')
     expect(screen.getByRole('progressbar', {name: 'Finding matches'})).toHaveAttribute(
       'aria-valuemax',
-      '17',
+      '9',
     )
     expect(button('Find matches')).toBeDisabled()
     await press('Cancel')
     await release()
-    await says('Finding matches will use up to 17 embeddings search queries')
+    await says('Finding matches will use up to 9 embeddings search queries')
     expect(fake.forwardSearches).toEqual([])
   })
 
   it('goes on searching while the dialog is closed, and has the answer when it opens again', async () => {
     const {port, release} = heldSearch()
     const {setOpen} = show(port)
-    await says(/up to 17/)
+    await says(/up to 9/)
     await press('Find matches')
-    await says('0 of up to 17 searches')
+    await says('0 of up to 9 searches')
     setOpen(false)
     expect(screen.queryByTestId('document-search')).toBeNull()
     await release()
@@ -195,9 +195,9 @@ describe('DocumentSearchFooter', () => {
   it('offers the search again after one fails', async () => {
     const fake = createFakeDataPort(config())
     show({...fake, useChunkSearch: () => failedRead})
-    await says(/up to 17/)
+    await says(/up to 9/)
     await press('Find matches')
-    await says(/up to 17/)
+    await says(/up to 9/)
     expect(button('Find matches')).toBeEnabled()
   })
 })

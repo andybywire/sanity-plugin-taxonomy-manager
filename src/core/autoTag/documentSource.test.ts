@@ -49,13 +49,21 @@ describe('documentSource', () => {
     expect(chunks).toEqual(['Title\n\nBody.\n\nSummary.'])
   })
 
-  it('counts what refining can cost: the candidates, the tags among them, and each branch', () => {
+  it('counts what refining can cost: the candidates, and each branch’s', () => {
     const specs = [spec('topics'), spec('genre', {kind: 'reference', branchId: 'br'})]
     const source = documentSource(document, specs, CONCEPTS, DEFAULT_SELECTION_RULES)
-    // The top concept only groups others; the tag from elsewhere isn't the scheme's.
+    // The top concept only groups others.
     expect(source.candidates).toEqual(['root', 'leaf', 'other'])
-    expect(source.existing).toBe(1)
+    expect(source.reachable).toBe(3)
     expect(source.branches).toEqual([1])
+  })
+
+  it('counts only the branches’ concepts when every field is filtered to one', () => {
+    const specs = [spec('genre', {branchId: 'br'}), spec('style', {branchId: 'br'})]
+    const source = documentSource(document, specs, CONCEPTS, DEFAULT_SELECTION_RULES)
+    expect(source.reachable).toBe(1)
+    // Still searched from the text whole: a match has to stand out from them all.
+    expect(source.candidates).toHaveLength(3)
   })
 })
 

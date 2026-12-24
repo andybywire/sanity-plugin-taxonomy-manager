@@ -19,7 +19,7 @@ const state = (over: Partial<DocumentState> = {}): DocumentState => ({
   notEmbedded: null,
   chunks: 3,
   concepts: 36,
-  existing: 0,
+  reachable: 36,
   branches: [],
   shortlistSize: 15,
   calibrated: true,
@@ -40,7 +40,7 @@ describe('documentAction', () => {
 
     // Andy: if the user doesn't need to wait, don't make them.
     it('finds and refines at once when the last edit was a minute ago or more', () => {
-      const both = {action: 'find', refines: true, searches: 18, upTo: true}
+      const both = {action: 'find', refines: true, searches: 11, upTo: true}
       expect(documentAction(state())).toMatchObject(both)
       expect(documentAction(state({edited: NOW - EMBEDDING_WAIT_MS}))).toMatchObject(both)
       expect(documentAction(state({edited: NOW - EMBEDDING_WAIT_MS + 1}))).toMatchObject({
@@ -77,7 +77,7 @@ describe('documentAction', () => {
       expect(documentAction(state(found))).toEqual({
         action: 'refine',
         waitMs: 40_000,
-        searches: 15,
+        searches: 8,
         upTo: true,
         findsAgain: false,
         blocked: null,
@@ -90,7 +90,7 @@ describe('documentAction', () => {
         action: 'refine',
         waitMs: 55_000,
         findsAgain: true,
-        searches: 18,
+        searches: 11,
       })
     })
 
@@ -125,6 +125,12 @@ describe('documentAction', () => {
       expect(documentAction(state(refined))).toEqual({action: 'none'})
     })
 
+    // A scheme's run scored it, and nothing has been searched from the document itself.
+    it('has nothing to do for a document whose stored scores are of its text', () => {
+      expect(documentAction(state({refined: ago(600)}))).toEqual({action: 'none'})
+      expect(documentAction(state({refined: ago(700)}))).toMatchObject({action: 'find'})
+    })
+
     it('starts over after an edit, so new text never waits for its first matches', () => {
       const edited = {found: ago(80), refined: ago(40), edited: ago(10)}
       expect(documentAction(state(edited))).toMatchObject({action: 'find', refines: false})
@@ -141,13 +147,19 @@ describe('documentAction', () => {
       return 'searches' in action ? [action.searches, action.upTo] : null
     }
 
-    it('counts the shortlist, the tags already there and each branch’s own shortlist', () => {
-      expect(cost({existing: 2})).toEqual([17, true])
-      expect(cost({existing: 2, branches: [4, 40], concepts: 100})).toEqual([36, true])
+    it('counts eight, a branch’s own among them', () => {
+      expect(cost({})).toEqual([8, true])
+      expect(cost({branches: [4, 40]})).toEqual([8, true])
     })
 
-    it('never counts more than every concept, which is then exact', () => {
-      expect(cost({concepts: 12})).toEqual([12, false])
+    it('never counts more than its fields could take, or than the rules shortlist', () => {
+      expect(cost({reachable: 5})).toEqual([5, true])
+      expect(cost({shortlistSize: 6})).toEqual([6, true])
+    })
+
+    // Too few to stop early.
+    it('is exact when there are no more than the misses it stops at', () => {
+      expect(cost({reachable: 3})).toEqual([3, false])
     })
   })
 })

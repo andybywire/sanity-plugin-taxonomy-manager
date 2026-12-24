@@ -15,11 +15,23 @@ import {documentSource, foundMatches} from '../core/autoTag/documentSource'
 import {schemeFields, type SchemaTypeLike} from '../core/autoTag/fields'
 import {CONCEPTS_PERSPECTIVE} from '../core/autoTag/published'
 import type {FieldMatches} from '../core/autoTag/matchChips'
-import type {SchemeRecord} from '../core/autoTag/records'
-import type {RunConcept} from '../core/autoTag/run'
+import {
+  heldFloors,
+  heldMatching,
+  heldModelShift,
+  type ConceptRecord,
+  type SchemeRecord,
+} from '../core/autoTag/records'
+import type {RunConcept, RunDocument} from '../core/autoTag/run'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
 import {DEFAULT_SELECTION_RULES} from '../core/autoTag/selection'
 import {runSpecs} from '../core/autoTag/status'
+import {
+  newestResults,
+  refinedAt,
+  storedMatches,
+  type StoredMatches,
+} from '../core/autoTag/storedMatches'
 import type {TaxonomyPerspective} from '../core/ports'
 import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
 
@@ -44,37 +56,42 @@ export function useDocumentKey(
   documentId: string,
   perspective: TaxonomyPerspective,
 ): DocumentKey {
+  // By published id, so a published document's first draft is the same document still.
+  const publishedScheme = getPublishedId(DocumentId(scheme))
+  const document = getPublishedId(DocumentId(documentId))
   return useMemo(
-    () => ({
-      scheme: getPublishedId(DocumentId(scheme)),
-      document: getPublishedId(DocumentId(documentId)),
-      perspective,
-    }),
-    [scheme, documentId, perspective],
+    () => ({scheme: publishedScheme, document, perspective}),
+    [publishedScheme, document, perspective],
   )
 }
 
-type Results = Pick<HeldDocument, 'found' | 'refined'>
-
-/** Whether the last search refined, rather than only found. */
-const isRefined = ({found, refined}: Results) =>
-  refined !== null && (!found || refined.at >= found.at)
-
+/** One field's matches, from whichever results are newest. */
 function fieldMatches(
-  {found, refined}: Results,
+  {
+    found,
+    refined,
+    stored,
+  }: Pick<HeldDocument, 'found' | 'refined'> & {stored: StoredMatches | null},
   spec: RunFieldSpec | undefined,
   concepts: readonly RunConcept[],
 ): FieldMatches | null {
-  if (!spec) return null
-  if (refined && isRefined({found, refined})) {
-    return {stage: 'refined', matches: refined.result.matches.get(spec.field) ?? []}
+  const newest = newestResults({found, refined, stored})
+  if (!spec || !newest) return null
+  if (newest.from === 'found') {
+    const matches = foundMatches(found?.chunks ?? [], spec, concepts)
+    return {stage: 'found', concepts: matches.map((m) => m.concept)}
   }
-  return found
-    ? {
-        stage: 'found',
-        concepts: foundMatches(found.chunks, spec, concepts).map((m) => m.concept),
-      }
-    : null
+  const of = newest.from === 'stored' ? stored?.matches : refined?.result.matches
+  return {stage: 'refined', matches: of?.get(spec.field) ?? []}
+}
+
+/** What the hook reads as it mounts, and what it read it for. */
+type Read = {
+  key: DocumentKey
+  concepts: RunConcept[]
+  record: SchemeRecord | null
+  /** The document as saved, and its concepts' records: `null` if there's nothing stored to show. */
+  saved: {document: RunDocument; records: ConceptRecord[]} | null
 }
 
 /**
@@ -84,7 +101,9 @@ function fieldMatches(
  * on the scheme share all of it but their own matches.
  *
  * It reads the scheme's concepts and calibration when it mounts, as the tree's
- * dialog opens, with ordinary queries. Only `run` searches.
+ * dialog opens, and the scores already saved for the document, with ordinary
+ * queries. Only `run` searches. So a document a scheme's run has scored shows
+ * its matches at once, and has nothing to search for until its text changes.
  *
  * `DocumentWatch` has to be mounted for the document, to say when its text
  * changed: until it has, `action` is `null`.
@@ -107,42 +126,71 @@ export function useDocumentMatches({
   perspective: TaxonomyPerspective
 }) {
   const holder = useDocumentMatchHolder()
-  const autoTag = useContext(SchemeRunContext)?.autoTag
+  const schemeRun = useContext(SchemeRunContext)
+  const autoTag = schemeRun?.autoTag
+  const settled = schemeRun !== null && !schemeRun.settingsLoading
+  const projection = schemeRun?.settings?.projection ?? null
   const port = useTaxonomyDataPort()
   const readSchemeConcepts = port.useReadSchemeConcepts()
   const readRecords = port.useReadRecords()
+  const readRunDocuments = port.useReadRunDocuments()
   const specs = useDocumentSpecs(document._type, schemeId)
   const key = useDocumentKey(scheme, document._id, perspective)
   const held = heldFor(holder, key)
 
-  const [read, setRead] = useState<{
-    scheme: string
-    concepts: RunConcept[]
-    record: SchemeRecord | null
-  } | null>(null)
+  const [read, setRead] = useState<Read | null>(null)
   const [readError, setReadError] = useState<{error: unknown} | null>(null)
-  const publishedScheme = key.scheme
   useEffect(() => {
+    // The projection says what a document's scores are kept under.
+    if (!settled) return undefined
     let cancelled = false
+    /** The saved scores: without them there's still a search to offer, so a failure is none. */
+    const readSaved = async (concepts: RunConcept[]): Promise<Read['saved']> => {
+      try {
+        const [records, [document]] = await Promise.all([
+          readRecords({concepts: concepts.map((c) => c.id)}),
+          readRunDocuments({
+            specs,
+            projection,
+            perspective: key.perspective,
+            ids: [key.document],
+          }),
+        ])
+        return document ? {document, records: records.concepts} : null
+      } catch (error) {
+        console.warn('[autoTag] couldn’t read this document’s saved matches', error)
+        return null
+      }
+    }
     Promise.all([
       // Only published concepts are evaluated (#289), as the tree offers only those.
-      readSchemeConcepts({scheme: publishedScheme, perspective: CONCEPTS_PERSPECTIVE}),
-      readRecords({schemes: [publishedScheme]}),
-    ]).then(
-      ([concepts, {schemes}]) => {
-        if (cancelled) return
-        setReadError(null)
-        setRead({scheme: publishedScheme, concepts, record: schemes[0] ?? null})
-      },
-      (error: unknown) => {
-        if (!cancelled) setReadError({error})
-      },
-    )
+      readSchemeConcepts({scheme: key.scheme, perspective: CONCEPTS_PERSPECTIVE}),
+      readRecords({schemes: [key.scheme]}),
+    ])
+      .then(async ([concepts, {schemes}]): Promise<Read> => {
+        const record = schemes[0] ?? null
+        return {
+          key,
+          concepts,
+          record,
+          saved: record?.calibration ? await readSaved(concepts) : null,
+        }
+      })
+      .then(
+        (next) => {
+          if (cancelled) return
+          setReadError(null)
+          setRead(next)
+        },
+        (error: unknown) => {
+          if (!cancelled) setReadError({error})
+        },
+      )
     return () => {
       cancelled = true
     }
-  }, [publishedScheme, readSchemeConcepts, readRecords])
-  const context = read?.scheme === publishedScheme ? read : null
+  }, [settled, projection, specs, key, readSchemeConcepts, readRecords, readRunDocuments])
+  const context = read?.key === key ? read : null
 
   const rules = useMemo(
     () =>
@@ -158,6 +206,22 @@ export function useDocumentMatches({
   )
 
   const calibrated = Boolean(context?.record?.calibration)
+  const stored = useMemo(() => {
+    const {concepts, record, saved} = context ?? {}
+    if (!concepts || !saved || !record?.calibration) return null
+    return storedMatches({
+      scheme: key.scheme,
+      concepts,
+      document: saved.document,
+      records: saved.records,
+      calibration: record.calibration,
+      floors: heldFloors(record),
+      held: heldMatching(record),
+      modelShift: heldModelShift(record),
+      rules,
+      now: new Date().toISOString(),
+    })
+  }, [context, key, rules])
   const [now, setNow] = useState(() => Date.now())
   const action: DocumentAction | null =
     source && context && held.fingerprint !== null
@@ -166,11 +230,11 @@ export function useDocumentMatches({
           now: Math.max(now, held.edited ?? 0, held.notEmbedded ?? 0),
           edited: held.edited,
           found: held.found?.at ?? null,
-          refined: held.refined?.at ?? null,
+          refined: refinedAt({refined: held.refined, stored}),
           notEmbedded: held.notEmbedded,
           chunks: source.chunks.length,
           concepts: source.candidates.length,
-          existing: source.existing,
+          reachable: source.reachable,
           branches: source.branches,
           shortlistSize: rules.shortlistSize,
           calibrated,
@@ -219,14 +283,11 @@ export function useDocumentMatches({
   // By what was found, not by all that's held, which changes at every search and edit.
   const {found, refined} = held
   const matches = useMemo(
-    () => (context ? fieldMatches({found, refined}, spec, context.concepts) : null),
-    [found, refined, spec, context],
+    () => (context ? fieldMatches({found, refined, stored}, spec, context.concepts) : null),
+    [found, refined, stored, spec, context],
   )
-  const arrival = !matches
-    ? null
-    : isRefined(held)
-      ? `refined ${refined?.at}`
-      : `found ${found?.at}`
+  const newest = matches && newestResults({found, refined, stored})
+  const arrival = newest && `${newest.from} ${newest.at}`
 
   return {
     /** What the button offers, or `null` while that's being read. */
@@ -236,9 +297,9 @@ export function useDocumentMatches({
     cancel,
     /** What it's searching for, and how far it's got; `null` when it isn't. */
     busy: held.busy,
-    /** This field's matches, or `null` before any. The last stay until a search replaces them. */
+    /** This field's matches, `null` with none saved or found. The last stay until others replace them. */
     matches,
-    /** Names the search `matches` came from: another value is another set. */
+    /** Names what `matches` came from: another value is another set. */
     arrival,
     /** Every concept refining scored, for telling a mixed result (#305). */
     scores: held.refined?.result.scores ?? null,

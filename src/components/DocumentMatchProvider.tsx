@@ -15,7 +15,7 @@ import {assembleRefine, driveRefine, planRefine, type Refined} from '../core/aut
 import type {RunConcept} from '../core/autoTag/run'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
 import type {AutoTagRules} from '../core/autoTag/selection'
-import type {ChunkScore} from '../core/autoTag/shortlist'
+import {COLD_STOP, type ChunkScore} from '../core/autoTag/shortlist'
 import type {DriveProgress} from '../core/autoTag/drive'
 import type {TaxonomyPerspective} from '../core/ports'
 import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
@@ -234,7 +234,8 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
         const plan = planRefine(input, found.chunks)
         const before = spent
         estimate = before + plan.requests.length
-        upTo = false
+        // It stops once results go cold, so a long list is a ceiling still.
+        upTo = plan.requests.length > COLD_STOP
         const driven = await driveRefine(
           document,
           plan.requests,
@@ -243,6 +244,7 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
             signal,
             document: request.content,
             acceptStale: fingerprint !== null && stoppedFor === fingerprint,
+            bar: plan.bar,
             onProgress: (progress) => {
               spent = before + progress.spent
               searchingFor('refine')

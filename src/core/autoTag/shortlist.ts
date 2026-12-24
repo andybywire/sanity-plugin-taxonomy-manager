@@ -118,3 +118,69 @@ export function planScoring(counts: {
   if (chunks === 0 || shortlisting >= concepts) return {mode: 'forward-all', searches: concepts}
   return {mode: 'shortlist', searches: shortlisting}
 }
+
+/**
+ * The most concepts refining one document from its input searches (Andy,
+ * 2026-12-24). A scheme's refresh shortlists more (`shortlistSize`), since it
+ * runs once for many; an author pays this for each document they edit.
+ *
+ * Measured on 19 of the dev corpus's articles, from `match-probe.json` against
+ * the first pass's scores: of 41 Strong matches and 107 Strong or Good, 8 holds
+ * 40 and 77, and 15 holds 41 and 96. Eight always held the best match.
+ */
+export const DOCUMENT_SHORTLIST = 8
+
+/** How many of those are kept for each branch a field is filtered to, its own best. */
+export const BRANCH_SHORTLIST = 3
+
+/**
+ * Refining a document stops after this many misses in a row, best first. On the
+ * same articles it saves one or two of the eight, and lost no Strong or Good match.
+ */
+export const COLD_STOP = 3
+
+/**
+ * #### Document Budget
+ * The most searches refining one document takes, and whether it may take fewer.
+ *
+ * @param counts.reachable - the candidates any of its fields could take
+ * @param counts.branches - each branch its fields are filtered to: its candidates
+ * @param counts.shortlistSize - from the rules, when it's smaller still
+ */
+export function documentBudget(counts: {
+  reachable: number
+  branches: readonly number[]
+  shortlistSize: number
+}): {searches: number; upTo: boolean} {
+  const {reachable, branches, shortlistSize} = counts
+  const kept = branches.reduce((sum, size) => sum + Math.min(BRANCH_SHORTLIST, size), 0)
+  const searches = Math.min(reachable, Math.max(Math.min(DOCUMENT_SHORTLIST, shortlistSize), kept))
+  return {searches, upTo: searches > COLD_STOP}
+}
+
+/**
+ * #### Document Shortlist
+ * What refining one document searches, best first: each branch's own best, then
+ * the best of the rest until there are {@link DOCUMENT_SHORTLIST}. `kept` marks
+ * a branch's, which are searched whatever misses come before them: a branch's
+ * concepts can all rank below a whole scheme's.
+ *
+ * @param ranked - the candidates its fields could take, best first
+ */
+export function documentShortlist(
+  ranked: readonly string[],
+  branches: readonly ReadonlySet<string>[],
+  shortlistSize: number,
+): {concept: string; kept: boolean}[] {
+  const kept = new Set(
+    branches.flatMap((branch) => ranked.filter((c) => branch.has(c)).slice(0, BRANCH_SHORTLIST)),
+  )
+  const chosen = new Set(kept)
+  for (const concept of ranked) {
+    if (chosen.size >= Math.min(DOCUMENT_SHORTLIST, shortlistSize)) break
+    chosen.add(concept)
+  }
+  return ranked.flatMap((concept) =>
+    chosen.has(concept) ? [{concept, kept: kept.has(concept)}] : [],
+  )
+}

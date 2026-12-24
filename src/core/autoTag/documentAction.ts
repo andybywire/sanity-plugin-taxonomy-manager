@@ -16,6 +16,7 @@
  */
 
 import {documentFingerprint} from './fingerprint'
+import {documentBudget} from './shortlist'
 
 /**
  * How long after an edit Refine matches waits. Sanity's docs say an embedding
@@ -34,7 +35,10 @@ export type DocumentState = {
   edited: number | null
   /** When Find matches last read its text, or `null`. */
   found: number | null
-  /** When its matches were last refined, or `null`. */
+  /**
+   * When its matches were last refined, here or by a scheme's run whose scores
+   * are still of its text (`./storedMatches`), or `null`.
+   */
   refined: number | null
   /** When a refine last found the text not embedded yet, or `null`. */
   notEmbedded: number | null
@@ -42,8 +46,8 @@ export type DocumentState = {
   chunks: number
   /** The scheme's candidate concepts. */
   concepts: number
-  /** Its fields' existing tags among the candidates, each once. */
-  existing: number
+  /** Those any of its fields could take: fewer when every field is filtered to a branch. */
+  reachable: number
   /** Each branch its fields are filtered to: how many candidates it holds. */
   branches: readonly number[]
   shortlistSize: number
@@ -71,20 +75,8 @@ export type DocumentAction =
       upTo: boolean
       blocked: 'not-calibrated' | null
     }
-  /** The matches are refined, and nothing has changed since. */
+  /** The matches are refined, or stored, and nothing has changed since. */
   | {action: 'none'}
-
-/** The most searches refining takes: the shortlists and existing tags, or every concept. */
-function refineCost(state: DocumentState): {searches: number; upTo: boolean} {
-  const {concepts, existing, branches, shortlistSize} = state
-  const shortlisted =
-    shortlistSize +
-    existing +
-    branches.reduce((sum, size) => sum + Math.min(shortlistSize, size), 0)
-  return shortlisted < concepts
-    ? {searches: shortlisted, upTo: true}
-    : {searches: concepts, upTo: false}
-}
 
 /** How long until the text should be embedded. A server's clock ahead of ours adds nothing. */
 function waitFor({now, edited, notEmbedded}: DocumentState): number {
@@ -107,9 +99,9 @@ export function documentAction(state: DocumentState): DocumentAction {
   const {edited, found, refined, chunks, concepts, calibrated} = state
   const changedSince = (then: number) => edited !== null && edited > then
   const waitMs = waitFor(state)
-  const refine = refineCost(state)
+  const refine = documentBudget(state)
 
-  const settled = found !== null && refined !== null && refined >= found
+  const settled = refined !== null && (found === null || refined >= found)
   if (settled && !changedSince(refined)) return {action: 'none'}
 
   const findsAgain = found !== null && changedSince(found)

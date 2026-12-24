@@ -1015,7 +1015,8 @@ that failed, and scores that couldn't be saved.
 ### A document's matches up to date · Notice · Inline
 
 - **Text:** Tag recommendations are up to date
-- **Purpose:** The matches are refined and nothing has changed since, so there's no button.
+- **Purpose:** The matches are refined, here or by a scheme's run, and nothing has changed since, so
+  there's no button (D99).
 - **Status:** In the dialog.
 
 ### No match for this field · Notice · Inline

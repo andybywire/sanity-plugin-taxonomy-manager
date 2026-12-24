@@ -134,3 +134,36 @@ export const formDocument = (over: Record<string, unknown> = {}): Record<string,
   topics: [],
   ...over,
 })
+
+/**
+ * What's stored once a scheme's run has scored the document in the form: `k0` its
+ * Strong match, and no other. The document is read as last saved, as the form has it.
+ *
+ * @param print - the fingerprint of the text the run scored: the document's own by default
+ */
+export const scored = (
+  document: Record<string, unknown>,
+  print = saved.fingerprint,
+): Pick<FakeDataPortConfig, 'records' | 'runDocuments'> => {
+  const {concepts, schemes} = structuredClone(records)
+  return {
+    runDocuments: [{...saved, updatedAt: document._updatedAt as string}],
+    records: {
+      schemes,
+      concepts: concepts.map((record) => ({
+        ...record,
+        scoredAt: agoISO(3600),
+        scores: [
+          ...record.scores,
+          {
+            _key: 'd1',
+            doc: 'd1',
+            raw: record.concept === 'k0' ? 8 : 5.4,
+            docFingerprint: print,
+            keptBy: ['scheme'],
+          },
+        ],
+      })),
+    },
+  }
+}

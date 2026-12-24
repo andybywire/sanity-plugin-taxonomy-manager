@@ -11,7 +11,7 @@ import {branchMembers} from './branch'
 import {chunkContent} from './chunks'
 import {documentMatches} from './documentMatches'
 import type {RunConcept} from './run'
-import {termIds, type RunFieldSpec} from './runQueries'
+import type {RunFieldSpec} from './runQueries'
 import {isCandidateConcept, type AutoTagRules} from './selection'
 import type {ChunkScore, RankedConcept} from './shortlist'
 
@@ -20,8 +20,8 @@ export type DocumentSource = {
   chunks: string[]
   /** The scheme's candidate concepts, in its order. */
   candidates: string[]
-  /** How many of its tags are candidates, each counted once. */
-  existing: number
+  /** How many candidates its fields could take between them. */
+  reachable: number
   /** For each branch its fields are filtered to, how many candidates it holds. */
   branches: number[]
 }
@@ -36,15 +36,15 @@ export function documentSource(
   const content = [...new Set(specs.flatMap((s) => s.contentFields))]
   const candidates = concepts.filter((c) => isCandidateConcept(c, rules)).map((c) => c.id)
   const inPlay = new Set(candidates)
-  const existing = new Set(specs.flatMap((s) => termIds(document[s.field])))
   const branchIds = new Set(specs.flatMap((s) => (s.branchId ? [s.branchId] : [])))
+  const branches = [...branchIds].map((id) =>
+    [...branchMembers(concepts, id)].filter((c) => inPlay.has(c)),
+  )
   return {
     chunks: chunkContent(content.map((field) => document[field])),
     candidates,
-    existing: [...existing].filter((id) => inPlay.has(id)).length,
-    branches: [...branchIds].map(
-      (id) => [...branchMembers(concepts, id)].filter((c) => inPlay.has(c)).length,
-    ),
+    reachable: specs.some((s) => !s.branchId) ? candidates.length : new Set(branches.flat()).size,
+    branches: branches.map((members) => members.length),
   }
 }
 

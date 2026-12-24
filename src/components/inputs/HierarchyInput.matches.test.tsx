@@ -4,7 +4,14 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {withFilterOptions} from '../../core/autoTag/fieldOptions'
 import {TaxonomyPortProvider} from '../../seams/TaxonomyPortContext'
-import {agoISO, AUTO_TAG, config, formDocument, SCHEMA_TYPES} from '../../test/documentMatches'
+import {
+  agoISO,
+  AUTO_TAG,
+  config,
+  formDocument,
+  SCHEMA_TYPES,
+  scored,
+} from '../../test/documentMatches'
 import {createFakeDataPort} from '../../test/FakeDataPort'
 import {
   arrayFieldProps,
@@ -87,8 +94,11 @@ function Field({kind}: {kind: 'array' | 'reference'}) {
   return <HierarchyInput {...props} />
 }
 
-async function openTree(kind: 'array' | 'reference' = 'array') {
-  const port = createFakeDataPort(config({tree: TREE}))
+async function openTree(
+  kind: 'array' | 'reference' = 'array',
+  over: Parameters<typeof config>[0] = {},
+) {
+  const port = createFakeDataPort(config({tree: TREE, ...over}))
   render(
     <UiProviders>
       <TaxonomyPortProvider port={port}>
@@ -131,7 +141,18 @@ afterEach(() => {
 })
 
 describe('HierarchyInput, a document’s matches', () => {
-  it('has no chips until a search, then marks the match and opens the branches holding it', async () => {
+  it('opens on the matches a scheme’s run has saved, with nothing to search for', async () => {
+    const port = await openTree('array', scored(mocks.document))
+    await waitFor(() => expect(chips()).toEqual(['strong match']))
+    expect(carets()).toEqual(['true', 'true', 'false'])
+    expect(
+      screen.getByText('Tag recommendations are up to date', {ignore: '[role="status"]'}),
+    ).toBeVisible()
+    expect(screen.queryByRole('button', {name: 'Find matches'})).toBeNull()
+    expect(port.chunkSearches).toEqual([])
+  })
+
+  it('has no chips until a search with none saved, then marks the match and opens the branches holding it', async () => {
     await openTree()
     expect(chips()).toEqual([])
     expect(carets()).toEqual(['false', 'false', 'false'])

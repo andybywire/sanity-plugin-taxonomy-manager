@@ -14,6 +14,7 @@ import {
   CONCEPTS,
   formDocument,
   SCHEMA_TYPES,
+  scored,
   uncalibrated,
 } from '../test/documentMatches'
 import {createFakeDataPort} from '../test/FakeDataPort'
@@ -92,13 +93,75 @@ describe('useDocumentMatches', () => {
     expect(result.current.topics.action).toMatchObject({
       action: 'find',
       refines: true,
-      // A chunk, then at most the 15 best and the branch's one.
-      searches: 17,
+      // A chunk, then at most the eight best, the branch's one among them.
+      searches: 9,
       upTo: true,
     })
     expect(result.current.topics.canRun).toBe(true)
     expect(port.chunkSearches).toEqual([])
     expect(port.forwardSearches).toEqual([])
+  })
+
+  describe('with scores a scheme’s run has saved', () => {
+    it('has the matches at once, and nothing to search for', async () => {
+      const port = createFakeDataPort(config(scored(mocks.form.document)))
+      const {result} = render(port)
+      await waitFor(() => expect(result.current.topics.action).toEqual({action: 'none'}))
+      expect(result.current.topics.matches).toEqual({
+        stage: 'refined',
+        matches: [{concept: 'k0', score: 0.75, tier: 'strong'}],
+      })
+      expect(result.current.genre.matches).toEqual({stage: 'refined', matches: []})
+      expect(port.chunkSearches).toEqual([])
+      expect(port.forwardSearches).toEqual([])
+    })
+
+    it('keeps them through an edit, and offers to search the new text', async () => {
+      const {result} = render(createFakeDataPort(config(scored(mocks.form.document))))
+      await waitFor(() => expect(result.current.topics.action).toEqual({action: 'none'}))
+      const {arrival} = result.current.topics
+      act(() => mocks.form.edit({body: 'Edited.'}))
+      await waitFor(() =>
+        expect(result.current.topics.action).toMatchObject({action: 'find', refines: false}),
+      )
+      expect(result.current.topics.matches).toMatchObject({stage: 'refined'})
+      expect(result.current.topics.arrival).toBe(arrival)
+      // What the new text finds takes their place.
+      await act(() => result.current.topics.run())
+      expect(result.current.topics.matches).toEqual({stage: 'found', concepts: ['k0']})
+    })
+
+    it('shows the last scores of a text since edited, with a search on offer', async () => {
+      const before = scored(mocks.form.document, 'fp-before')
+      const {result} = render(createFakeDataPort(config(before)))
+      await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+      expect(result.current.topics.matches).toMatchObject({stage: 'refined'})
+      expect(result.current.topics.action).toMatchObject({action: 'find'})
+    })
+
+    // Applying a tag to a published document creates its draft.
+    it('reads nothing again when a tag gives the document its first draft', async () => {
+      mocks.form.document = {...formDocument(), _id: 'd1'}
+      const port = createFakeDataPort(config(scored(mocks.form.document)))
+      const {result} = render(port)
+      await waitFor(() => expect(result.current.topics.action).toEqual({action: 'none'}))
+      const reads = port.runDocumentsReads
+      act(() => mocks.form.edit({_id: 'drafts.d1', topics: [{_ref: 'k0'}], _updatedAt: agoISO(0)}))
+      expect(result.current.topics.action).toEqual({action: 'none'})
+      expect(result.current.topics.matches).toMatchObject({stage: 'refined'})
+      expect(port.runDocumentsReads).toBe(reads)
+    })
+
+    it('offers a search when the saved scores can’t be read', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const fake = createFakeDataPort(config(scored(mocks.form.document)))
+      const refuse = () => Promise.reject(new Error('Refused.'))
+      const {result} = render({...fake, useReadRunDocuments: () => refuse})
+      await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+      expect(result.current.topics.matches).toBeNull()
+      expect(result.current.topics.readError).toBeNull()
+      vi.restoreAllMocks()
+    })
   })
 
   it('finds and refines in one press, for every field on the document', async () => {

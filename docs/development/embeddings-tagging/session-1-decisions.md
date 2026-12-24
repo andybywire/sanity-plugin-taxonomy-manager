@@ -110,6 +110,7 @@ own section has been updated to match.*
 | D96. Scoring one document from its input (2026-12-23, design) | **Two steps: Find matches searches from the document's text, Refine matches scores the best of them once Sanity has embedded it**; **a "Match" pill, then Strong and Good**; **a countdown between, no searches spent waiting**; **"Needs review" (#305) and Pin and Block (#306) to follow**; **a document unedited for a minute gets both steps at once**; **content fields default to `title` and `body`**; **the match threshold measured, and kept at 1.5** |
 | D97. The panel's December 23 revision (2026-12-23, design) | **Four collapsible, unnumbered panels, open on load by the scheme's state**; **Getting Started becomes Configuration, and the first run moves into Match**; **a tile opens its details beside it, its icon the most severe**; **purely informational tips are labels underlined with dots**; **the Staging Preview stays inline**; **a configuration prompt to copy**; **docs links wait for the pages (#309)** |
 | D98. The document search UI (2026-12-23, design) | **A footer in the tree's dialog that doesn't scroll: a line, and Find matches or Refine matches**; **chips "match", "good match", "strong match" and "needs review" at the row's right**; **none until a search**; **branches holding a match open**; **a tag already applied shows its chip**; **"AutoTag configuration is not available" only when setup stops matching** |
+| D99. Stored matches in the dialog (2026-12-24) | **A document's saved scores show when its dialog opens, reversing D98's "none until a search"**; **nothing to search for while they're of its text**; **refining one document searches at most 8 concepts, and stops after 3 misses in a row** |
 
 ## Where things stand
 
@@ -5210,7 +5211,7 @@ icon, and the button at the right.
 
 **Decided (Andy):**
 
-- **No chips until a search.** The one in the first screen is a leftover. So every chip is about the
+- **No chips until a search.** *Reversed 2026-12-24 (D99): saved scores show too.* The one in the first screen is a leftover. So every chip is about the
   document's text as it is now, and stored scores aren't shown.
 - **When matches arrive, every branch holding one opens,** as branches holding the field's own terms do
   on load. Nothing closes, and a branch closed afterward stays closed.
@@ -5286,6 +5287,64 @@ changes the footer and nothing in the tree.
 button off and no reason; a search that failed offers itself again and says nothing; scores that
 couldn't be saved say nothing; and only a scheme that couldn't be read is "not available", not yet
 embeddings that are off or a projection that leaves out the type or the concepts.
+
+### D99. Stored matches in the dialog (2026-12-24)
+
+**Andy, on `autotag`:** a tagged article offered to find matches for up to 22 searches, and an
+untagged one for up to 17. Full runs had already scored both, and the dialog showed none of it.
+
+**Found:** D98 had saved scores left out on purpose, so every document began as though it had never
+been scored. The costs were a few searches of its text, the 15 concepts a run shortlists, and one for
+each tag already there.
+
+**Decided (Andy, 2026-12-24):**
+
+1. **Saved scores show when the dialog opens,** tagged or not, reversing D98.
+2. **Refining one document searches at most 8 concepts, stops after 3 misses in a row,** and searches
+   no existing tag for its own sake.
+
+**Measured, no searches:** 19 articles' own searches (`evidence/match-probe.json`) against the first
+pass's scores (`evidence/autotag-pass-1.json`), at its minimums. 41 pairs are Strong, 107 Strong or Good.
+
+| Searched | On average | Strong found | Strong or Good found |
+|---|---|---|---|
+| 15, as a run does | 15 | 41 | 96 |
+| 10 | 10 | 41 | 85 |
+| 8 | 8 | 40 | 77 |
+| **8, stopping after 3 misses** | 6.7 | 40 | 77 |
+| 6 | 6 | 37 | 68 |
+
+Eight held every article's best match. Stopping early missed one of the 19, whose best wasn't Good,
+and lost no Strong or Good match. The text itself takes 3.1 searches on average, and 5 at most, so
+an edited article costs about 10, and never more than 13.
+
+**Built:**
+
+- **`core/autoTag/storedMatches`** gives a document's matches from the records, as refining would, on
+  the panel's own thresholds. An edited document keeps its last scores, as in the panel (D94).
+- **While the scores are of the document's text there's nothing to search for:** the footer says "Tag
+  recommendations are up to date". A search is for a new document, or one edited since.
+- **`useDocumentMatches`** reads the saved document and its concepts' records as the dialog opens, with
+  ordinary queries, and shows whichever results are newest: saved, found or refined.
+- **`documentShortlist`** keeps each branch's best 3 among the 8, searched whatever misses come before
+  them. A document whose fields are all filtered to branches is searched against those alone.
+
+**Followed, not asked:**
+
+- **`rules.shortlistSize` still sets a run's shortlist,** 15 by default. A document's is that or 8,
+  whichever is less.
+- **Saved scores that can't be read leave the search on offer,** with a console warning.
+- **A published document's first draft is the same document,** so applying its first tag doesn't read
+  everything again.
+
+**Limits:**
+
+- **A refined document counts as scored for the scheme too,** by at most 8 concepts and not by its tags
+  outside them, which Tag then lists as not weighed. Before, it was 15 and every tag.
+- **Opening the dialog reads every concept's record,** since the thresholds come from every document's
+  best. Unmeasured on a large scheme.
+
+**The panel's two points from the same review** are #312: Recalibrate's cost, and tiles that move.
 
 ## 4. A short plan of pieces after the first
 
