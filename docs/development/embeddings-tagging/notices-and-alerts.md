@@ -708,14 +708,14 @@ None stops a run.
 
 ### Pinned, and blocked · Notice · Tooltip
 
-*Worded by Andy, 2026-12-24, but for Pin and Block themselves, which are drafts* (`MARK_TIPS`).
+*Worded by Andy, 2026-12-24* (`MARK_TIPS`).
 
 - **Pinned:** This concept is pinned. AutoTag won’t remove or replace this tag. Unpin to let AutoTag
   replace this tag with a better match if one is found.
 - **Blocked:** This concept is blocked. AutoTag won’t recommend this concept for this field. Unblock to let
   AutoTag recommend this concept for this field if a match is found.
-- **Before either:** Pin: keep AutoTag from removing or replacing this tag · Block: keep AutoTag from
-  recommending this concept for this field
+- **Before either:** Pin this concept to keep AutoTag from removing or replacing this tag. · Block this
+  concept to keep AutoTag from recommending this concept for this field.
 - **All of it is on the icon** (Andy), which stays while the mark is set, and none in the row's own tooltip.
   It opens above or below the row, never over it.
 - **Purpose:** D13, #306: an author's own yes or no, which AutoTag never infers. In a release's view, where

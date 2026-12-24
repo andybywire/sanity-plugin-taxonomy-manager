@@ -20,8 +20,7 @@ const state = (over: Partial<DocumentState> = {}): DocumentState => ({
   chunks: 3,
   concepts: 36,
   reachable: 36,
-  branches: [],
-  whole: true,
+  sure: [2],
   shortlistSize: 15,
   calibrated: true,
   ...over,
@@ -64,10 +63,10 @@ describe('documentAction', () => {
 
     it('is blocked with no text to search from, or no concepts to search', () => {
       expect(documentAction(state({chunks: 0}))).toMatchObject({searches: 0, blocked: 'no-text'})
-      expect(documentAction(state({concepts: 0}))).toMatchObject({
-        searches: 0,
-        blocked: 'no-concepts',
-      })
+      const none = {searches: 0, blocked: 'no-concepts'}
+      expect(documentAction(state({concepts: 0}))).toMatchObject(none)
+      // Its fields are filtered to empty branches, or an author has settled every one (#306).
+      expect(documentAction(state({reachable: 0}))).toMatchObject(none)
     })
   })
 
@@ -159,15 +158,15 @@ describe('documentAction', () => {
 
     it('counts eight, a branch’s own among them', () => {
       expect(cost({})).toEqual([8, true])
-      expect(cost({branches: [4, 40]})).toEqual([8, true])
+      expect(cost({sure: [2, 3, 3]})).toEqual([8, true])
     })
 
     // Where the branches' best leave no room, the whole scheme's best two are on top of them.
     it('counts two more beside three branches, where a field takes the whole scheme', () => {
-      expect(cost({branches: [9, 9, 9]})).toEqual([11, true])
-      expect(cost({branches: [9, 9, 9], whole: false})).toEqual([9, true])
+      expect(cost({sure: [2, 3, 3, 3]})).toEqual([11, true])
+      expect(cost({sure: [3, 3, 3]})).toEqual([9, true])
       // They may be the branch's own, so even a few can be fewer.
-      expect(cost({branches: [1], shortlistSize: 2})).toEqual([3, true])
+      expect(cost({sure: [2, 1], shortlistSize: 2})).toEqual([3, true])
     })
 
     it('never counts more than its fields could take, or than the rules shortlist', () => {

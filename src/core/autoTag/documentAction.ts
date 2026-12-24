@@ -46,12 +46,13 @@ export type DocumentState = {
   chunks: number
   /** The scheme's candidate concepts. */
   concepts: number
-  /** Those any of its fields could take: fewer when every field is filtered to a branch. */
+  /**
+   * Those any of its fields could take: fewer when every field is filtered to a
+   * branch, or an author has pinned or blocked some (`./reach`).
+   */
   reachable: number
-  /** Each branch its fields are filtered to: how many candidates it holds. */
-  branches: readonly number[]
-  /** Whether any of its fields takes the whole scheme. */
-  whole: boolean
+  /** How many each of its fields is always searched for (`sureSearches`). */
+  sure: readonly number[]
   shortlistSize: number
   /** The scheme holds a calibration. */
   calibrated: boolean
@@ -98,7 +99,8 @@ function waitFor({now, edited, notEmbedded}: DocumentState): number {
  *   minute for its first matches.
  */
 export function documentAction(state: DocumentState): DocumentAction {
-  const {edited, found, refined, chunks, concepts, calibrated} = state
+  const {edited, found, refined, chunks, calibrated} = state
+  const concepts = Math.min(state.concepts, state.reachable)
   const changedSince = (then: number) => edited !== null && edited > then
   const waitMs = waitFor(state)
   const refine = documentBudget(state)

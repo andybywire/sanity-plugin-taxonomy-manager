@@ -5456,8 +5456,7 @@ place, and the card 117px, before and after its cost.
 
 ### D101. Pin and Block in the tree's dialog (2026-12-24)
 
-**In progress (#306): setting, showing and undoing them is built.** Leaving marked concepts out of the
-searches is next. The names and rules are D13's and D40's, and selection has honored both since then.
+**Built (#306).** The names and rules are D13's and D40's, and selection has honored both since then.
 
 **Decided (Andy, 2026-12-24):**
 
@@ -5484,6 +5483,25 @@ searches is next. The names and rules are D13's and D40's, and selection has hon
   back with no search.
 - **No calibration needed:** the marks are read on any scheme.
 - **`AccessDenied`** is Block's icon. `RemoveCircle` already means removing a concept, in the Tree View.
+
+**The second piece: what's settled isn't searched for** (`core/autoTag/reach`, `settledTerms`). A search
+serves every field on a document, so a concept is left out only when each field that could take it has it
+pinned or blocked.
+
+- **In the dialog,** the next in line takes its place among the 8 ranked, and among the matches found. So
+  the cost shown falls only where a document's fields have fewer than 8 concepts left to take, as small
+  branches do; elsewhere the same searches go to concepts still undecided.
+- **A pinned tag keeps its chip until the next search,** as D101 has it, which then finds none for it. It
+  shows a strength again only if another field needed its score.
+- **Each field's best two are searched whatever comes before them** (`SURE_MATCHES`), since what one field
+  has settled, another may still need.
+- **In a scheme's refresh,** only where edited documents are scored from their own shortlists. A search over
+  the collection scores a concept against 199 documents at once: leaving one out saves nothing.
+- **A pinned tag with no score isn't listed as one not weighed:** it stays whatever it would score.
+
+**Limits:** a concept unblocked after a ranking that left it out has no chip until the next. And a document
+whose best match is pinned counts by its next best where the thresholds are worked out (D92), which moves
+them a little.
 
 ## 4. A short plan of pieces after the first
 

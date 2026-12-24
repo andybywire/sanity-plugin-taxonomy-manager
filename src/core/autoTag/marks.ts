@@ -52,6 +52,22 @@ export function staleMarks(
   }
 }
 
+/**
+ * #### Settled Terms
+ * What an author has decided for a field, so AutoTag needn't weigh it (#306):
+ * what's pinned and held, and what's blocked and isn't. A mark the field has
+ * outgrown settles nothing.
+ *
+ * @param terms - the field's terms, by published id
+ */
+export function settledTerms(terms: Iterable<string>, marks: FieldMarks): Set<string> {
+  const held = new Set(terms)
+  return new Set([
+    ...[...marks.sticky].filter((concept) => held.has(concept)),
+    ...[...marks.excluded].filter((concept) => !held.has(concept)),
+  ])
+}
+
 /** #### With Field Mark: the marks with one concept's set, or cleared by `null`. It holds one. */
 export function withFieldMark(
   marks: FieldMarks,
@@ -111,12 +127,12 @@ export const MARK_TIPS: Readonly<
   Record<MarkKind, {available: string; marked: string; fixed: string}>
 > = {
   sticky: {
-    available: 'Pin: keep AutoTag from removing or replacing this tag',
+    available: 'Pin this concept to keep AutoTag from removing or replacing this tag.',
     marked: `${PINNED} Unpin to let AutoTag replace this tag with a better match if one is found.`,
     fixed: PINNED,
   },
   excluded: {
-    available: 'Block: keep AutoTag from recommending this concept for this field',
+    available: 'Block this concept to keep AutoTag from recommending this concept for this field.',
     marked: `${BLOCKED} Unblock to let AutoTag recommend this concept for this field if a match is found.`,
     fixed: BLOCKED,
   },

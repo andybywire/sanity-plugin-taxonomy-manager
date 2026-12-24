@@ -43,8 +43,15 @@ export type HeldDocument = {
   fingerprint: string | null
   /** When that text last changed, or was last saved before any change was seen. */
   edited: number | null
-  /** What Find matches found, and when it read the text. */
-  found: {at: number; chunks: ChunkScore[][]} | null
+  /**
+   * What Find matches found, when it read the text, and what each field had
+   * pinned then, which it doesn't show matches for (#306).
+   */
+  found: {
+    at: number
+    chunks: ChunkScore[][]
+    pinned: ReadonlyMap<string, ReadonlySet<string>>
+  } | null
   /**
    * What Rank matches made of it, with the concepts it couldn't score. `at` is
    * when it read the document; `scoredAt`, what its scores are dated once saved.
@@ -106,6 +113,9 @@ export type DocumentRequest = DocumentKey & {
   /** The document type's AutoTag fields on the scheme. */
   specs: readonly RunFieldSpec[]
   rules: AutoTagRules
+  /** By field, what an author has pinned, and all they've settled, as the cost left out (#306). */
+  pinned: ReadonlyMap<string, ReadonlySet<string>>
+  settled: ReadonlyMap<string, ReadonlySet<string>>
 }
 
 export type DocumentMatchHolder = {
@@ -311,7 +321,7 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
             if (signal.aborted) return
             searchingFor('find')
           }
-          update(id, {found: {at, chunks}})
+          update(id, {found: {at, chunks, pinned: request.pinned}})
         }
         const {found, fingerprint, stoppedFor} = current.current.get(id) ?? NEW
         if (!steps.refine || !found) return
@@ -340,6 +350,7 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
           held: heldMatching(schemeRecord),
           modelShift: heldModelShift(schemeRecord),
           rules,
+          settled: request.settled,
         }
         const plan = planRefine(input, found.chunks)
         const before = spent

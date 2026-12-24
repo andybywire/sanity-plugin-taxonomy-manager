@@ -652,6 +652,63 @@ describe('useDocumentMatches', () => {
       expect(port.recordWrites).toEqual([])
     })
 
+    // #306: a search each.
+    it('costs and searches less for what’s pinned or blocked, unless another field needs it', async () => {
+      // `g1` is all the branch has; both fields could take it.
+      mocks.form.document = formDocument({topics: [{_ref: 'k0'}]})
+      const few = CONCEPTS.slice(0, 6)
+      const port = createFakeDataPort(config({schemeConcepts: few}))
+      const {result} = render(port)
+      const cost = () => {
+        const {action} = result.current.topics
+        return action && 'searches' in action ? action.searches : null
+      }
+      // The text, then the six.
+      await waitFor(() => expect(cost()).toBe(7))
+      await act(async () => {
+        result.current.topics.mark('k0', 'K0', 'sticky', true)
+        result.current.topics.mark('k1', 'K1', 'excluded', true)
+      })
+      expect(cost()).toBe(5)
+      await act(async () => result.current.topics.mark('g1', 'G1', 'excluded', true))
+      expect(cost()).toBe(5)
+
+      await act(() => result.current.topics.run())
+      const searched = port.forwardSearches.map((search) => search.concept)
+      expect(searched).toContain('g1')
+      expect(searched).not.toContain('k0')
+      expect(searched).not.toContain('k1')
+      expect(searched.length).toBeLessThanOrEqual(4)
+    })
+
+    it('keeps the chip of a match pinned since, until the next search', async () => {
+      mocks.form.document = formDocument({topics: [{_ref: 'k0'}], _updatedAt: agoISO(10)})
+      const {result} = render(createFakeDataPort(config()))
+      await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+      await waitFor(() => expect(result.current.topics.marks).toEqual(NONE))
+      await act(() => result.current.topics.run())
+      expect(result.current.topics.matches).toMatchObject({concepts: ['k0']})
+      await act(async () => result.current.topics.mark('k0', 'K0', 'sticky', true))
+      expect(result.current.topics.matches).toMatchObject({concepts: ['k0']})
+      // The next search is one it was pinned before.
+      act(() => mocks.form.edit({body: 'Edited.', _updatedAt: agoISO(0)}))
+      vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000)
+      await waitFor(() => expect(result.current.topics.canRun).toBe(true), {timeout: 3000})
+      await act(() => result.current.topics.run())
+      expect(result.current.topics.matches).toMatchObject({stage: 'refined', matches: []})
+      vi.restoreAllMocks()
+    })
+
+    it('gives a pinned tag’s place among the matches found to the next in line', async () => {
+      mocks.form.document = formDocument({topics: [{_ref: 'k0'}], _updatedAt: agoISO(10)})
+      const records = marked({k0: 'sticky'})
+      const {result} = render(createFakeDataPort(config({records})))
+      await waitFor(() => expect(result.current.topics.marks?.sticky.size).toBe(1))
+      await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+      await act(() => result.current.topics.run())
+      expect(result.current.topics.matches).toEqual({stage: 'found', concepts: ['g1']})
+    })
+
     it('sets none in a release’s view, whose field has terms of its own', async () => {
       const port = createFakeDataPort(config())
       const {result} = render(port, 'rSpring')

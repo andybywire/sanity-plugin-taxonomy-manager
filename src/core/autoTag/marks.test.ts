@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 
-import {markFailed, rowMark, staleMarks, withFieldMark} from './marks'
+import {markFailed, rowMark, settledTerms, staleMarks, withFieldMark} from './marks'
 
 const marks = (sticky: string[] = [], excluded: string[] = []) => ({
   sticky: new Set(sticky),
@@ -29,6 +29,17 @@ describe('staleMarks', () => {
 
   it('reads an empty field as holding nothing', () => {
     expect(staleMarks([], marks(['A'], ['X']))).toEqual({sticky: ['A'], excluded: []})
+  })
+})
+
+// #306: what AutoTag has nothing left to decide.
+describe('settledTerms', () => {
+  it('is what’s pinned and held, and what’s blocked and isn’t', () => {
+    expect(settledTerms(['A', 'B'], marks(['A'], ['X']))).toEqual(new Set(['A', 'X']))
+  })
+
+  it('isn’t a mark the field has outgrown', () => {
+    expect(settledTerms(['X'], marks(['A'], ['X']))).toEqual(new Set())
   })
 })
 

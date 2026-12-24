@@ -55,17 +55,42 @@ describe('documentSource', () => {
     // The top concept only groups others.
     expect(source.candidates).toEqual(['root', 'leaf', 'other'])
     expect(source.reachable).toBe(3)
-    expect(source.branches).toEqual([1])
-    expect(source.whole).toBe(true)
+    // The scheme's best two, and the branch's one.
+    expect(source.sure).toEqual([2, 1])
   })
 
   it('counts only the branches’ concepts when every field is filtered to one', () => {
     const specs = [spec('genre', {branchId: 'br'}), spec('style', {branchId: 'br'})]
     const source = documentSource(document, specs, CONCEPTS, DEFAULT_SELECTION_RULES)
     expect(source.reachable).toBe(1)
-    expect(source.whole).toBe(false)
+    expect(source.sure).toEqual([1])
     // Still searched from the text whole: a match has to stand out from them all.
     expect(source.candidates).toHaveLength(3)
+  })
+})
+
+// #306: nothing's left to decide of what's pinned or blocked, unless another field could take it.
+describe('documentSource, with marks', () => {
+  const read = (settled: Record<string, string[]>, specs: RunFieldSpec[]) =>
+    documentSource(
+      document,
+      specs,
+      CONCEPTS,
+      DEFAULT_SELECTION_RULES,
+      new Map(Object.entries(settled).map(([field, concepts]) => [field, new Set(concepts)])),
+    )
+
+  it('doesn’t count a concept every field has settled', () => {
+    const source = read({topics: ['leaf', 'other']}, [spec('topics')])
+    expect([source.reachable, source.sure]).toEqual([1, [1]])
+    // The text is searched against them all still: a match has to stand out from them.
+    expect(source.candidates).toHaveLength(3)
+  })
+
+  it('counts one another field could take', () => {
+    const genre = spec('genre', {branchId: 'br'})
+    expect(read({topics: ['leaf']}, [spec('topics'), genre]).reachable).toBe(3)
+    expect(read({topics: ['leaf'], genre: ['leaf']}, [spec('topics'), genre]).reachable).toBe(2)
   })
 })
 

@@ -20,7 +20,7 @@ import {
 } from '../core/autoTag/documentSource'
 import {schemeFields, type SchemaTypeLike, type SchemeField} from '../core/autoTag/fields'
 import {CONCEPTS_PERSPECTIVE} from '../core/autoTag/published'
-import type {FieldMarks} from '../core/autoTag/marks'
+import {settledTerms, type FieldMarks} from '../core/autoTag/marks'
 import {withoutBlocked, type FieldMatches} from '../core/autoTag/matchChips'
 import type {Coverage} from '../core/autoTag/readiness'
 import {
@@ -43,6 +43,7 @@ import {
   storedMatches,
   type StoredMatches,
 } from '../core/autoTag/storedMatches'
+import {selectedConceptIds} from '../core/fieldValue'
 import type {TaxonomyPerspective} from '../core/ports'
 import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
 
@@ -94,11 +95,15 @@ function fieldMatches(
   }: Pick<HeldDocument, 'found' | 'refined'> & {stored: StoredMatches | null},
   spec: RunFieldSpec | undefined,
   concepts: readonly RunConcept[],
+  blocked: ReadonlySet<string>,
 ): FieldMatches | null {
   const newest = newestResults({found, refined, stored})
   if (!spec || !newest) return null
+  // Pinned as of the search, so pinning a match doesn't take its chip; blocked as of now, so
+  // unblocking one brings it back.
+  const settled = new Set([...(found?.pinned.get(spec.field) ?? []), ...blocked])
   if (newest.from === 'found') {
-    const matches = foundMatches(found?.chunks ?? [], spec, concepts)
+    const matches = foundMatches(found?.chunks ?? [], spec, concepts, settled)
     return {stage: 'found', concepts: matches.map((m) => m.concept)}
   }
   const of = newest.from === 'stored' ? stored?.matches : refined?.result.matches
@@ -114,6 +119,7 @@ function fieldMatches(
     scores: refined.result.scores,
     good: refined.result.thresholds.good,
     leftOut: refined.leftOut,
+    settled,
   })
   return {stage: 'refined', matches, ...(review.length > 0 ? {review} : {})}
 }
@@ -282,9 +288,24 @@ export function useDocumentMatches({
       ),
     [autoTag, context],
   )
+  // What an author has pinned or blocked in each field, by the form as it stands: AutoTag has
+  // nothing left to weigh there, so it isn't searched for or costed (#306).
+  const allMarks = held.marks
+  const {pinned, settled: settledIn} = useMemo(() => {
+    const pins = new Map<string, ReadonlySet<string>>()
+    const all = new Map<string, ReadonlySet<string>>()
+    for (const {field: name, kind} of specs) {
+      const fieldMarked = allMarks?.get(name)
+      if (!fieldMarked) continue
+      const inField = settledTerms(selectedConceptIds(kind, document[name]), fieldMarked)
+      all.set(name, inField)
+      pins.set(name, new Set([...inField].filter((concept) => fieldMarked.sticky.has(concept))))
+    }
+    return {pinned: pins, settled: all}
+  }, [allMarks, specs, document])
   const source = useMemo(
-    () => (context ? documentSource(document, specs, context.concepts, rules) : null),
-    [context, document, specs, rules],
+    () => (context ? documentSource(document, specs, context.concepts, rules, settledIn) : null),
+    [context, document, specs, rules, settledIn],
   )
 
   const calibrated = Boolean(context?.record?.calibration)
@@ -317,8 +338,7 @@ export function useDocumentMatches({
           chunks: source.chunks.length,
           concepts: source.candidates.length,
           reachable: source.reachable,
-          branches: source.branches,
-          whole: source.whole,
+          sure: source.sure,
           shortlistSize: rules.shortlistSize,
           calibrated,
         })
@@ -380,19 +400,24 @@ export function useDocumentMatches({
       concepts: context.concepts,
       specs,
       rules,
+      pinned,
+      settled: settledIn,
     })
-  }, [holder, source, context, action, canRun, key, document, specs, rules])
+  }, [holder, source, context, action, canRun, key, document, specs, rules, pinned, settledIn])
   const cancel = useCallback(() => holder?.cancel(key), [holder, key])
   const save = useCallback(async () => holder?.save(key), [holder, key])
 
   // By what was found, not by all that's held, which changes at every search and edit.
   const {found, refined} = held
-  const marks = held.marks?.get(field) ?? null
+  const marks = allMarks?.get(field) ?? null
   const blocked = marks?.excluded ?? NONE_BLOCKED
   const matches = useMemo(
     () =>
       context
-        ? withoutBlocked(fieldMatches({found, refined, stored}, spec, context.concepts), blocked)
+        ? withoutBlocked(
+            fieldMatches({found, refined, stored}, spec, context.concepts, blocked),
+            blocked,
+          )
         : null,
     [found, refined, stored, spec, context, blocked],
   )

@@ -122,6 +122,7 @@ import {
   type SelectionRules,
 } from './selection'
 import {forwardConcepts, shortlistConcepts, type ChunkScore} from './shortlist'
+import {settledTerms} from './marks'
 
 /** One of the scheme's concepts, as a run reads it. */
 export type RunConcept = ConceptText & {
@@ -280,6 +281,37 @@ function existingInPlay(document: RunDocument, inPlay: ReadonlySet<string>): str
   return [...new Set(document.fields.flatMap((f) => f.existing))].filter((c) => inPlay.has(c))
 }
 
+/**
+ * What each document's authors have settled in every field that could take it
+ * (#306): pinned where it's held, or blocked. One search for it, narrowed to
+ * the document, would tell no field anything. A search over every document
+ * still scores it: leaving one document out of 199 saves nothing.
+ */
+function settledEverywhere(input: RunInput): (document: RunDocument) => Set<string> {
+  const membersOf = branchMembersOf(input.concepts)
+  const marked = new Map<string, string[]>()
+  for (const {concept, marks} of input.records) {
+    for (const doc of new Set(marks.map((mark) => mark.doc))) {
+      marked.set(doc, [...(marked.get(doc) ?? []), concept])
+    }
+  }
+  return ({id, fields}) => {
+    const concepts = marked.get(id)
+    if (!concepts) return new Set()
+    const settled = fields.map((field) =>
+      settledTerms(field.existing, fieldMarks(input.records, id, field.field)),
+    )
+    return new Set(
+      concepts.filter((concept) =>
+        fields.every(
+          ({branchId}, i) =>
+            settled[i].has(concept) || Boolean(branchId && !membersOf(branchId).has(concept)),
+        ),
+      ),
+    )
+  }
+}
+
 /** The branches a document's fields are filtered to, each once (#256). */
 const branchesOf = (document: RunDocument): string[] => [
   ...new Set(document.fields.flatMap((f) => (f.branchId ? [f.branchId] : []))),
@@ -355,9 +387,14 @@ export function planRun(input: RunInput): RunPlan {
   if (staleDocuments.length > 0 && others.length > 0) {
     // At worst, each document's shortlist, its existing tags, and its branches' own shortlists.
     const size = input.rules.shortlistSize
+    const settledIn = settledEverywhere(input)
+    const toCompare = (d: RunDocument) => {
+      const settled = settledIn(d)
+      return existingInPlay(d, inPlay).filter((concept) => !settled.has(concept))
+    }
     const forwardAtMost = (d: RunDocument) =>
       size +
-      existingInPlay(d, inPlay).length +
+      toCompare(d).length +
       sum(branchesInPlay(d).map((branch) => Math.min(size, branch.size)))
     const atMost = sum(staleDocuments.map(forwardAtMost))
     // A search per concept shortlisted, and one more for every 199 documents past that (#281).
@@ -751,16 +788,22 @@ export function shortlistSearches(
   const inPlay = new Set(conceptsInPlay(plan))
   const branchesInPlay = branchesInPlayOf(input, inPlay)
   const staleDocuments = new Set(plan.staleDocuments)
+  const settledIn = settledEverywhere(input)
   const byConcept = new Map<string, string[]>()
   for (const document of input.documents.filter((d) => staleDocuments.has(d.id))) {
-    const chunks = chunkResults.get(document.id) ?? []
+    const settled = settledIn(document)
+    // Out of the ranking, so what's settled takes no place from another (#306).
+    const chunks = (chunkResults.get(document.id) ?? []).map((scores) =>
+      settled.size > 0 ? scores.filter(({concept}) => !settled.has(concept)) : scores,
+    )
     const size = input.rules.shortlistSize
     // The scheme's shortlist, then each branch's own from the same ranking (#275).
     const shortlist = new Set(shortlistConcepts(chunks, size).filter((c) => inPlay.has(c)))
     for (const branch of branchesInPlay(document)) {
       for (const concept of shortlistConcepts(chunks, size, branch)) shortlist.add(concept)
     }
-    const forward = forwardConcepts([...shortlist], existingInPlay(document, inPlay), inPlay)
+    const existing = existingInPlay(document, inPlay).filter((concept) => !settled.has(concept))
+    const forward = forwardConcepts([...shortlist], existing, inPlay)
     for (const concept of forward) {
       const docs = byConcept.get(concept)
       if (docs) docs.push(document.id)
@@ -1166,10 +1209,14 @@ function assemble(input: RunInput & {now: string}, plan: RunPlan, results: RunRe
       const inBranch = ranked.filter((c) => branch.has(c.concept))
       for (const c of inBranch.slice(0, RETAINED_PER_DOCUMENT)) keep.add(c.concept)
     }
+    const marksOf = new Map(
+      document.fields.map(({field}) => [field, fieldMarks(input.records, document.id, field)]),
+    )
     for (const field of document.fields) {
       for (const concept of field.existing) {
         if (scored.has(concept)) keep.add(concept)
-        else if (canScore.has(concept))
+        // A pinned one stays whatever it would score (#306).
+        else if (canScore.has(concept) && !marksOf.get(field.field)?.sticky.has(concept))
           unweighed.push({document: document.id, field: field.field, concept})
       }
     }
@@ -1182,11 +1229,11 @@ function assemble(input: RunInput & {now: string}, plan: RunPlan, results: RunRe
       document.id,
       new Map(
         document.fields.map((field): [string, FieldInput] => {
-          const marks = fieldMarks(input.records, document.id, field.field)
+          const marks = marksOf.get(field.field)
           const state: FieldState = {
             existing: field.existing,
-            sticky: marks.sticky,
-            excluded: marks.excluded,
+            sticky: marks?.sticky,
+            excluded: marks?.excluded,
             limit: field.limit,
           }
           const branch = field.branchId ? membersOf(field.branchId) : null
