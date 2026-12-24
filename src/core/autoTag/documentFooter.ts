@@ -134,7 +134,7 @@ function noText(titles: readonly string[]): FooterLine {
 /** The last search failed. `done` is what the button beside it would have. */
 const searchFailed = (error: unknown, done: string, cost: string): FooterLine => ({
   icon: 'error',
-  text: `Matches couldn’t be ${done}. Try again. Uses ${cost}`,
+  text: `Matches couldn’t be ${done}. Verify your connection and try again. Uses ${cost}`,
   details: [
     {
       title: 'The last search failed.',

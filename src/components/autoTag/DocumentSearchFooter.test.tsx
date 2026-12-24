@@ -239,7 +239,9 @@ describe('DocumentSearchFooter', () => {
       show({...fake, useChunkSearch: () => flaky})
       await says(/up to 9/)
       await press('Find matches')
-      await says('Matches couldn’t be found. Try again. Uses up to 9 embeddings search queries.')
+      await says(
+        'Matches couldn’t be found. Verify your connection and try again. Uses up to 9 embeddings search queries.',
+      )
       expect(screen.getByRole('status')).toHaveTextContent(/^Matches couldn’t be found/)
       const box = await details('The last search failed.')
       expect(

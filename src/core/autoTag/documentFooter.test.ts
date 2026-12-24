@@ -292,20 +292,20 @@ describe('what stops a search', () => {
         kind: 'offer',
         line: {
           icon: 'error',
-          text: 'Matches couldn’t be found. Try again. Uses 3 embeddings search queries.',
+          text: 'Matches couldn’t be found. Verify your connection and try again. Uses 3 embeddings search queries.',
           details,
         },
         button: {icon: 'search', text: 'Find matches', name: 'Find matches', disabled: false},
       })
       expect(footer({action: find(), failed, matches: refined(2)})).toMatchObject({
         line: {
-          text: 'Matches couldn’t be refreshed. Try again. Uses 3 embeddings search queries.',
+          text: 'Matches couldn’t be refreshed. Verify your connection and try again. Uses 3 embeddings search queries.',
         },
         button: {text: 'Refresh matches', disabled: false},
       })
       expect(footer({action: refine(), failed})).toMatchObject({
         line: {
-          text: 'Matches couldn’t be ranked. Try again. Uses up to 15 embeddings search queries.',
+          text: 'Matches couldn’t be ranked. Verify your connection and try again. Uses up to 15 embeddings search queries.',
         },
         button: {text: 'Rank matches', disabled: false},
       })

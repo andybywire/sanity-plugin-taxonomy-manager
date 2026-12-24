@@ -1085,7 +1085,7 @@ line, and a dataset whose embeddings are updating, which is brief. A search stay
 
 ### A document's search failed · Error · Inline, then details
 
-- **Text:** Matches couldn’t be found. Try again. Uses {queries}
+- **Text:** Matches couldn’t be found. Verify your connection and try again. Uses {queries}
 - **Refreshing, or ranking:** Matches couldn’t be refreshed. · Matches couldn’t be ranked.
 - **Beside it:** the same button, to try again.
 - **Details,** from the line's icon: **The last search failed.** {error} Searches already sent still
