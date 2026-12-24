@@ -2,7 +2,7 @@
  * #### Embedded Text
  * Whether Sanity has embedded a document's latest text (D96). A semantic
  * search can return the text each document was embedded with, `_embeddings`,
- * and Refine matches compares it with the document's before it spends the rest
+ * and Rank matches compares it with the document's before it spends the rest
  * of its searches.
  *
  * Measured on `autotag` (2026-12-23, `evidence/embedded-text.json`): every

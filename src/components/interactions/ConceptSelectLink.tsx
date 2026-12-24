@@ -1,13 +1,19 @@
-import {Button, Text, Box, Badge, Flex} from '@sanity/ui'
+import {Button, Text, Box, Badge, Flex, Stack} from '@sanity/ui'
 import {Tooltip} from '@sanity/ui/tooltip'
-import {useCallback, useContext} from 'react'
+import {getPublishedId, type DocumentId} from '@sanity/id-utils'
+import {useCallback, useContext, useId} from 'react'
 
-import {InputSelectionContext} from '../../context'
+import {FieldMatchesContext, InputSelectionContext} from '../../context'
+import {CHIP_TEXT, CHIP_TIPS} from '../../core/autoTag/matchChips'
 import {termToggleTooltip} from '../../core/fieldValue'
 import {SLOT_PADDING_X} from '../../hooks'
 import type {ChildConceptTerm, PickedConcept} from '../../types'
 
+import {MatchChip} from './MatchChip'
 import {useSelectedStyle} from './useSelectedStyle'
+
+/** As wide as AutoTag's other tips. */
+const TIP_WIDTH = 320
 
 /**
  * #### Concept Select Link
@@ -19,6 +25,11 @@ import {useSelectedStyle} from './useSelectedStyle'
  * and its tooltip offers to remove it; any other term offers to be added, or
  * on a reference field holding another, to replace it. Outside one (the Tree
  * View's move picker) there is no selection, and the button simply selects.
+ *
+ * Where AutoTag has searched for the field, a match has a chip at the right end
+ * (D98), held or not, so applying one keeps it. It describes the button rather
+ * than joining its name, and the button's one tooltip explains it, under what a
+ * click does (#305, Andy): the chip can't have its own, inside a button.
  */
 export function ConceptSelectLink({
   concept,
@@ -37,6 +48,10 @@ export function ConceptSelectLink({
   const selection = useContext(InputSelectionContext)
   const selected = selection?.selectedIds.has(id) ?? false
   const selectedStyle = useSelectedStyle(selected)
+
+  const chips = useContext(FieldMatchesContext)?.chips
+  const chip = chips?.size && id ? chips.get(getPublishedId(id as DocumentId)) : undefined
+  const chipId = useId()
 
   const tooltip = selection
     ? termToggleTooltip({
@@ -59,10 +74,17 @@ export function ConceptSelectLink({
         <Tooltip
           delay={{open: 750}}
           content={
-            <Box padding={1} sizing="content">
-              <Text muted size={1}>
-                {tooltip}
-              </Text>
+            <Box padding={1} sizing="content" style={chip ? {maxWidth: TIP_WIDTH} : undefined}>
+              <Stack gap={3}>
+                <Text muted size={1}>
+                  {tooltip}
+                </Text>
+                {chip && (
+                  <Text muted size={1}>
+                    {CHIP_TIPS[chip]}
+                  </Text>
+                )}
+              </Stack>
             </Box>
           }
           fallbackPlacements={['right', 'left', 'bottom']}
@@ -79,13 +101,14 @@ export function ConceptSelectLink({
             // field holds the term. Left off in the move picker, where the
             // button is a plain action.
             aria-pressed={selection ? selected : undefined}
+            aria-describedby={chip ? chipId : undefined}
             style={selectedStyle.button}
           >
             {/* The badge is a sibling of the label rather than its last
                 word. Nested in the `Text` it was part of what `textOverflow`
                 truncated, so a long enough title ellipsized away the only
                 thing saying what kind of concept this is. */}
-            <Flex align="center" gap={3} style={{minWidth: 0}}>
+            <Flex align="center" gap={3} style={{minWidth: 0, width: '100%'}}>
               <Text
                 size={2}
                 weight={topConcept ? 'bold' : 'regular'}
@@ -99,9 +122,15 @@ export function ConceptSelectLink({
                   {topConcept ? 'top concept' : 'orphan'}
                 </Badge>
               )}
+              {chip && <MatchChip chip={chip} />}
             </Flex>
           </Button>
         </Tooltip>
+      )}
+      {selectConcept && chip && (
+        <span id={chipId} hidden>
+          {`${CHIP_TEXT[chip]}. ${CHIP_TIPS[chip]}`}
+        </span>
       )}
     </>
   )

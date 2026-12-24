@@ -36,7 +36,7 @@ describe('forwardSearch', () => {
   })
 })
 
-// D96: Refine matches checks that an edit has been embedded, in a search it sends anyway.
+// D96: Rank matches checks that an edit has been embedded, in a search it sends anyway.
 describe('the text a document was embedded with', () => {
   it('is returned only when asked for', () => {
     const params = {concept: 'c1', text: 'Kinship', scope: {ids: ['d1']}}

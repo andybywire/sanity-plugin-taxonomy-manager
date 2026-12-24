@@ -5,15 +5,19 @@ import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {DocumentWatch} from '../components/autoTag/DocumentWatch'
 import {DocumentMatchProvider} from '../components/DocumentMatchProvider'
 import {SchemeRunProvider} from '../components/SchemeRunProvider'
-import type {AutoTagConfig} from '../core/autoTag/config'
-import {withFilterOptions} from '../core/autoTag/fieldOptions'
-import {conceptFingerprint} from '../core/autoTag/fingerprint'
-import {emptyConceptRecord, emptySchemeRecord, withScores} from '../core/autoTag/records'
-import type {RunConcept, RunDocument} from '../core/autoTag/run'
-import {DEFAULT_SELECTION_RULES} from '../core/autoTag/selection'
 import type {TaxonomyDataPort} from '../core/ports'
 import {TaxonomyPortProvider} from '../seams/TaxonomyPortContext'
-import {createFakeDataPort, type FakeDataPortConfig} from '../test/FakeDataPort'
+import {
+  agoISO,
+  AUTO_TAG,
+  config,
+  CONCEPTS,
+  formDocument,
+  SCHEMA_TYPES,
+  scored,
+  uncalibrated,
+} from '../test/documentMatches'
+import {createFakeDataPort} from '../test/FakeDataPort'
 import {UiProviders} from '../test/renderWithUi'
 
 /** Studio's compiled schema, and the document in the form, which a test can edit. */
@@ -47,108 +51,7 @@ vi.mock('sanity', () => {
 
 import {useDocumentMatches} from './useDocumentMatches'
 
-const field = (name: string, branchId: string | null = null) => ({
-  name,
-  type: {
-    name: 'array',
-    jsonType: 'array',
-    of: [
-      {
-        options: {
-          filter: withFilterOptions((props: unknown) => props, {
-            schemeId: 'sch1',
-            branchId,
-            autoTag: {contentFields: ['title', 'body']},
-          }),
-        },
-      },
-    ],
-  },
-})
-mocks.types = {
-  article: {
-    name: 'article',
-    jsonType: 'object',
-    type: {name: 'document'},
-    fields: [field('topics'), field('genre', 'br')],
-  },
-}
-
-const concept = (id: string, over: Partial<RunConcept> = {}): RunConcept => ({
-  id,
-  prefLabel: id,
-  definition: `${id} defined.`,
-  top: false,
-  hasNarrower: false,
-  broader: [],
-  ...over,
-})
-const CONCEPTS = [
-  concept('root', {conceptId: 'br', hasNarrower: true}),
-  concept('g1', {broader: ['root']}),
-  ...Array.from({length: 18}, (_, i) => concept(`k${i}`)),
-]
-const saved: RunDocument = {
-  id: 'd1',
-  type: 'article',
-  fingerprint: 'fp-d1',
-  chunks: ['Title\n\nBody.'],
-  fields: [
-    {field: 'topics', existing: [], limit: null},
-    {field: 'genre', existing: [], limit: null, branchId: 'br'},
-  ],
-}
-const records = {
-  concepts: CONCEPTS.map((c) =>
-    withScores(emptyConceptRecord(c.id), {
-      scheme: 'scheme',
-      queryFingerprint: conceptFingerprint(c),
-      self: 9,
-      scoredAt: 't0',
-      scores: [{doc: 'other', raw: 7.2, docFingerprint: 'fp-other', kept: true}],
-    }),
-  ),
-  schemes: [
-    {
-      ...emptySchemeRecord('scheme'),
-      calibration: {
-        floor: 5,
-        mins: [0.45, 0.54],
-        shares: [0.2, 0.08],
-        pairs: 100,
-        documents: 50,
-        concepts: 20,
-        thin: false,
-        at: 't0',
-      },
-    },
-  ],
-}
-const config = (over: FakeDataPortConfig = {}): FakeDataPortConfig => ({
-  embeddingsSettings: {
-    enabled: true,
-    projection: '{ _type == "article" => { title, body } }',
-    status: 'ready',
-  },
-  coverage: {article: 'projected'},
-  projectedFields: {article: ['title', 'body']},
-  schemeConcepts: CONCEPTS,
-  runDocuments: [saved],
-  // k0 stands out in the text; g1 is the best of its branch.
-  chunkScores: CONCEPTS.map((c) => ({
-    concept: c.id,
-    score: c.id === 'k0' ? 8 : c.id === 'g1' ? 6 : 5,
-  })),
-  forwardScores: Object.fromEntries(
-    CONCEPTS.map((c) => [c.id, {self: 9, scores: {d1: c.id === 'k0' ? 8 : 5.4}}]),
-  ),
-  records: structuredClone(records),
-  ...over,
-})
-const uncalibrated = () => ({...structuredClone(records), schemes: [emptySchemeRecord('scheme')]})
-
-const AUTO_TAG: AutoTagConfig = {enabled: true, rules: DEFAULT_SELECTION_RULES, searchCap: 100}
-const agoISO = (seconds: number) => new Date(Date.now() - seconds * 1000).toISOString()
+mocks.types = SCHEMA_TYPES
 
 /** Two of the document's fields, as two inputs in its form would have them. */
 function render(port: TaxonomyDataPort, perspective?: string) {
@@ -179,14 +82,7 @@ function render(port: TaxonomyDataPort, perspective?: string) {
 }
 
 beforeEach(() => {
-  mocks.form.document = {
-    _id: 'drafts.d1',
-    _type: 'article',
-    _updatedAt: agoISO(600),
-    title: 'Title',
-    body: 'Body.',
-    topics: [],
-  }
+  mocks.form.document = formDocument()
 })
 
 describe('useDocumentMatches', () => {
@@ -197,13 +93,75 @@ describe('useDocumentMatches', () => {
     expect(result.current.topics.action).toMatchObject({
       action: 'find',
       refines: true,
-      // A chunk, then at most the 15 best and the branch's one.
-      searches: 17,
+      // A chunk, then at most the eight best, the branch's one among them.
+      searches: 9,
       upTo: true,
     })
     expect(result.current.topics.canRun).toBe(true)
     expect(port.chunkSearches).toEqual([])
     expect(port.forwardSearches).toEqual([])
+  })
+
+  describe('with scores a scheme’s run has saved', () => {
+    it('has the matches at once, and nothing to search for', async () => {
+      const port = createFakeDataPort(config(scored(mocks.form.document)))
+      const {result} = render(port)
+      await waitFor(() => expect(result.current.topics.action).toEqual({action: 'none'}))
+      expect(result.current.topics.matches).toEqual({
+        stage: 'refined',
+        matches: [{concept: 'k0', score: 0.75, tier: 'strong'}],
+      })
+      expect(result.current.genre.matches).toEqual({stage: 'refined', matches: []})
+      expect(port.chunkSearches).toEqual([])
+      expect(port.forwardSearches).toEqual([])
+    })
+
+    it('keeps them through an edit, and offers to search the new text', async () => {
+      const {result} = render(createFakeDataPort(config(scored(mocks.form.document))))
+      await waitFor(() => expect(result.current.topics.action).toEqual({action: 'none'}))
+      const {arrival} = result.current.topics
+      act(() => mocks.form.edit({body: 'Edited.'}))
+      await waitFor(() =>
+        expect(result.current.topics.action).toMatchObject({action: 'find', refines: false}),
+      )
+      expect(result.current.topics.matches).toMatchObject({stage: 'refined'})
+      expect(result.current.topics.arrival).toBe(arrival)
+      // What the new text finds takes their place.
+      await act(() => result.current.topics.run())
+      expect(result.current.topics.matches).toEqual({stage: 'found', concepts: ['k0']})
+    })
+
+    it('shows the last scores of a text since edited, with a search on offer', async () => {
+      const before = scored(mocks.form.document, 'fp-before')
+      const {result} = render(createFakeDataPort(config(before)))
+      await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+      expect(result.current.topics.matches).toMatchObject({stage: 'refined'})
+      expect(result.current.topics.action).toMatchObject({action: 'find'})
+    })
+
+    // Applying a tag to a published document creates its draft.
+    it('reads nothing again when a tag gives the document its first draft', async () => {
+      mocks.form.document = {...formDocument(), _id: 'd1'}
+      const port = createFakeDataPort(config(scored(mocks.form.document)))
+      const {result} = render(port)
+      await waitFor(() => expect(result.current.topics.action).toEqual({action: 'none'}))
+      const reads = port.runDocumentsReads
+      act(() => mocks.form.edit({_id: 'drafts.d1', topics: [{_ref: 'k0'}], _updatedAt: agoISO(0)}))
+      expect(result.current.topics.action).toEqual({action: 'none'})
+      expect(result.current.topics.matches).toMatchObject({stage: 'refined'})
+      expect(port.runDocumentsReads).toBe(reads)
+    })
+
+    it('offers a search when the saved scores can’t be read', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const fake = createFakeDataPort(config(scored(mocks.form.document)))
+      const refuse = () => Promise.reject(new Error('Refused.'))
+      const {result} = render({...fake, useReadRunDocuments: () => refuse})
+      await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+      expect(result.current.topics.matches).toBeNull()
+      expect(result.current.topics.unavailable).toBeNull()
+      vi.restoreAllMocks()
+    })
   })
 
   it('finds and refines in one press, for every field on the document', async () => {
@@ -219,7 +177,8 @@ describe('useDocumentMatches', () => {
     })
     expect(result.current.genre.matches).toEqual({stage: 'refined', matches: []})
     expect(result.current.genre.action).toEqual({action: 'none'})
-    expect(result.current.genre.scores?.get('g1')).toBeCloseTo(0.1, 10)
+    // Its best didn't stand out in the text, so ranking it low leaves nothing in doubt.
+    expect(result.current.genre.matches).toEqual({stage: 'refined', matches: []})
     // Only this document's entries are saved, and only this document was read.
     expect(port.lastRunDocumentsParams?.ids).toEqual(['d1'])
     expect(JSON.stringify(port.recordWrites)).toContain('"doc":"d1"')
@@ -385,5 +344,187 @@ describe('useDocumentMatches', () => {
     await act(() => result.current.topics.run())
     expect(result.current.topics.saveError).toEqual({error})
     expect(result.current.topics.matches).toMatchObject({stage: 'refined'})
+  })
+
+  it('saves refined matches again without searching, one save at a time', async () => {
+    const error = new Error('Failed to fetch')
+    const fake = createFakeDataPort(config())
+    const write = fake.useWriteRecords()
+    let online = false
+    let attempts = 0
+    let release = () => {}
+    const flaky: typeof write = async (mutations) => {
+      attempts += 1
+      if (!online) throw error
+      await new Promise<void>((resolve) => (release = resolve))
+      await write(mutations)
+    }
+    const {result} = render({...fake, useWriteRecords: () => flaky})
+    await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+    await act(() => result.current.topics.run())
+    const spent = [fake.chunkSearches.length, fake.forwardSearches.length]
+
+    // Still offline: it says so again.
+    await act(() => result.current.topics.save())
+    expect(attempts).toBe(2)
+    expect(result.current.topics.saveError).toEqual({error})
+    expect(result.current.topics.saving).toBe(false)
+
+    online = true
+    act(() => {
+      void result.current.topics.save()
+      void result.current.genre.save()
+    })
+    expect(result.current.genre.saving).toBe(true)
+    await act(async () => release())
+    expect(attempts).toBe(3)
+    expect(fake.recordWrites).toHaveLength(1)
+    expect(result.current.topics).toMatchObject({saveError: null, saving: false})
+    expect(result.current.topics.matches).toMatchObject({stage: 'refined'})
+    expect([fake.chunkSearches.length, fake.forwardSearches.length]).toEqual(spent)
+  })
+
+  describe('what needs review once ranked', () => {
+    /** `g1` stands out in the text, and ranks at 0.1. */
+    const doubtful = () =>
+      config({
+        chunkScores: CONCEPTS.map((c) => ({
+          concept: c.id,
+          score: c.id === 'k0' ? 8 : c.id === 'g1' ? 7.5 : 5,
+        })),
+      })
+
+    it('is a match the ranking disagrees with, until the next search', async () => {
+      const {result} = render(createFakeDataPort(doubtful()))
+      await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+      await act(() => result.current.topics.run())
+      const review = [{concept: 'g1', reason: 'mixed'}]
+      expect(result.current.genre.matches).toEqual({stage: 'refined', matches: [], review})
+      expect(result.current.topics.matches).toMatchObject({matches: [{concept: 'k0'}], review})
+      act(() => mocks.form.edit({body: 'Edited.'}))
+      expect(result.current.genre.matches).toMatchObject({review})
+      await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+      await act(() => result.current.topics.run())
+      expect(result.current.genre.matches).toEqual({stage: 'found', concepts: ['g1']})
+    })
+
+    it('is a match too new to be ranked', async () => {
+      const concepts = CONCEPTS.map((c) => (c.id === 'k0' ? {...c, definition: 'New.'} : c))
+      const {result} = render(createFakeDataPort(config({schemeConcepts: concepts})))
+      await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+      await act(() => result.current.topics.run())
+      expect(result.current.topics.matches).toMatchObject({
+        matches: [],
+        review: [{concept: 'k0', reason: 'unscored'}],
+      })
+    })
+  })
+
+  it('has nothing to save again when nothing failed to be', async () => {
+    const port = createFakeDataPort(config())
+    const {result} = render(port)
+    await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+    await act(() => result.current.topics.save())
+    expect(port.recordWrites).toEqual([])
+  })
+
+  describe('what stops a search', () => {
+    const ON = {enabled: true, projection: '{ title }', status: 'ready'} as const
+
+    it.each([
+      [
+        'embeddings are off',
+        {embeddingsSettings: {enabled: false, projection: null, status: 'ready'}} as const,
+        'Embeddings are off for this dataset',
+      ],
+      [
+        'the index has an error',
+        {embeddingsSettings: {...ON, status: 'error'}} as const,
+        'The embeddings index has an error',
+      ],
+      [
+        'the projection leaves out its type',
+        {coverage: {article: 'unprojected', skosConcept: 'projected'}} as const,
+        'article isn’t embedded',
+      ],
+      [
+        'the projection leaves out the concepts',
+        {coverage: {article: 'projected', skosConcept: 'unprojected'}} as const,
+        'Concepts aren’t embedded',
+      ],
+    ])('says so when %s, and runs none', async (_, over, title) => {
+      const port = createFakeDataPort(config(over))
+      const {result} = render(port)
+      await waitFor(() => expect(result.current.topics.unavailable).not.toBeNull())
+      expect(result.current.topics.unavailable).toMatchObject([{title}])
+      expect(result.current.topics.canRun).toBe(false)
+      await act(() => result.current.topics.run())
+      expect(port.chunkSearches).toEqual([])
+      expect(port.forwardSearches).toEqual([])
+    })
+
+    // The saved matches may be current, which only the text can say.
+    it('says nothing until the document’s text is known', async () => {
+      const over = {
+        embeddingsSettings: {enabled: false, projection: null, status: 'ready'},
+      } as const
+      const fake = createFakeDataPort(config(over))
+      let release = () => {}
+      const read = fake.useReadTypeCoverage()
+      // Held for the watch alone, which asks after the one type.
+      const held: typeof read = async (params) => {
+        if (params.types.length === 1) await new Promise<void>((resolve) => (release = resolve))
+        return read(params)
+      }
+      const {result} = render({...fake, useReadTypeCoverage: () => held})
+      await waitFor(() => expect(fake.settingsReads).toBeGreaterThan(1))
+      expect(result.current.topics).toMatchObject({action: null, unavailable: null})
+      await act(async () => release())
+      await waitFor(() => expect(result.current.topics.unavailable).not.toBeNull())
+    })
+
+    it('says why the scheme couldn’t be read', async () => {
+      const fake = createFakeDataPort(config())
+      const refused = () => Promise.reject(new Error('Refused'))
+      const {result} = render({...fake, useReadSchemeConcepts: () => refused})
+      await waitFor(() =>
+        expect(result.current.topics.unavailable).toEqual([
+          {title: 'The concept scheme couldn’t be read.', text: 'Refused.'},
+        ]),
+      )
+    })
+
+    // D17: a role that can't read the settings can still search.
+    it('stops nothing when the settings can’t be read', async () => {
+      const {result} = render(createFakeDataPort(config({embeddingsSettings: null})))
+      await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+      expect(result.current.topics.unavailable).toBeNull()
+    })
+
+    // They're changed outside Studio, and were last read as it loaded (#291).
+    it('reads the settings again before standing by them', async () => {
+      const fake = createFakeDataPort(config())
+      let reads = 0
+      const read = () => {
+        reads += 1
+        return Promise.resolve(
+          reads === 1 ? ({enabled: false, projection: null, status: 'ready'} as const) : ON,
+        )
+      }
+      const {result} = render({...fake, useReadEmbeddingsSettings: () => read})
+      await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+      expect(result.current.topics.unavailable).toBeNull()
+      // As Studio loaded, then once for each of the two fields here.
+      expect(reads).toBe(3)
+    })
+
+    it('tells a field whose branch has no concepts from the document’s others', async () => {
+      const concepts = CONCEPTS.filter((c) => c.id !== 'g1')
+      const {result} = render(createFakeDataPort(config({schemeConcepts: concepts})))
+      await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+      expect(result.current.topics.noConcepts).toBe(false)
+      expect(result.current.genre.noConcepts).toBe(true)
+      expect(result.current.genre.canRun).toBe(false)
+    })
   })
 })

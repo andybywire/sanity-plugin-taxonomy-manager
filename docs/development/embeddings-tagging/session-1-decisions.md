@@ -109,6 +109,8 @@ own section has been updated to match.*
 | D95. Recalibrating with a full pass (2026-12-23) | **A refresh that costs as much as a full pass recalibrates too, reversing D41's "it keeps the zero point"**; **Recalibrate starts checked while it's advised**; **checked, disabled and explained when a refresh includes it** |
 | D96. Scoring one document from its input (2026-12-23, design) | **Two steps: Find matches searches from the document's text, Refine matches scores the best of them once Sanity has embedded it**; **a "Match" pill, then Strong and Good**; **a countdown between, no searches spent waiting**; **"Needs review" (#305) and Pin and Block (#306) to follow**; **a document unedited for a minute gets both steps at once**; **content fields default to `title` and `body`**; **the match threshold measured, and kept at 1.5** |
 | D97. The panel's December 23 revision (2026-12-23, design) | **Four collapsible, unnumbered panels, open on load by the scheme's state**; **Getting Started becomes Configuration, and the first run moves into Match**; **a tile opens its details beside it, its icon the most severe**; **purely informational tips are labels underlined with dots**; **the Staging Preview stays inline**; **a configuration prompt to copy**; **docs links wait for the pages (#309)** |
+| D98. The document search UI (2026-12-23, design) | **A footer in the tree's dialog that doesn't scroll: a line, and Find matches or Refine matches**; **chips "match", "good match", "strong match" and "needs review" at the row's right**; **none until a search**; **branches holding a match open**; **a tag already applied shows its chip**; **"AutoTag configuration is not available" only when setup stops matching** |
+| D99. Stored matches in the dialog (2026-12-24) | **A document's saved scores show when its dialog opens, reversing D98's "none until a search"**; **nothing to search for while they're of its text**; **refining one document searches at most 8 concepts, and stops after 3 misses in a row** |
 
 ## Where things stand
 
@@ -5184,6 +5186,249 @@ target was 17px, not the 25px it said. `DetailsIcon` sets the variable and is 25
 tones. Figma's blue card had the badge's darker background and the default tone's link; it now takes
 its background, border, link and link icon from the primary tone's tokens (Andy). So `tone="primary"`
 and `tone="caution"` draw both, with no styles of our own, as the cost card now does.
+
+### D98. The document search UI (2026-12-23, design)
+
+**In progress (#304): the footer and the chips are built.** Andy's Figma for D96's UI: "AutoTag — Document" (`742:16112`). A first direction:
+Andy expects to iterate on the chips' colors, dark mode's above all, and on the error messages.
+
+**The footer** sits below the tree in its dialog and doesn't scroll. It has a line at the left, with an
+icon, and the button at the right.
+
+| State | The line | The button |
+|---|---|---|
+| Find matches | Finding matches will use {n} embeddings search queries. | Find matches (Search) |
+| Searching | "Finding matches", "{n} of {n} searches" and a bar, with Cancel below | Find matches, off |
+| Matches scored before an edit (Andy, 2026-12-24) | Refresh to update matches based on document edits. Uses {n} embeddings search queries. | Refresh matches (Refresh) |
+| Waiting for the embedding | Rank matches once document embeddings are updated. Uses {n} embeddings search queries. | Rank matches in {seconds} (Clock), off |
+| Ready to refine | Rank matches based on dataset embeddings for more detailed recommendations. Uses {n} embeddings search queries. | Rank matches (Filter) |
+| Refined, nothing changed | Tag recommendations are up to date. (check) | None: a shorter footer |
+| The same, with no match in the field | No strong or good matches for this field. (info) | None: a shorter footer |
+| Scheme not calibrated | Concept scheme is not yet calibrated. AutoTag recommendations may be less accurate. Uses {n} embeddings search queries. (warning) | Find matches |
+| Setup stops matching | AutoTag configuration is not available. (warning) | None: a shorter footer |
+
+**The chips** (`742:15207`), at the right end of the concept's button: "strong match", "good match",
+"match" and "needs review". This wording replaces D96's Match, Strong and Good.
+
+**Decided (Andy):**
+
+- **No chips until a search.** *Reversed 2026-12-24 (D99): saved scores show too.* The one in the first screen is a leftover. So every chip is about the
+  document's text as it is now, and stored scores aren't shown.
+- **When matches arrive, every branch holding one opens,** as branches holding the field's own terms do
+  on load. Nothing closes, and a branch closed afterward stays closed.
+- **A tag already applied shows its chip,** so applying a match keeps it. It needs colors that read on
+  the selected row's blue.
+- **"AutoTag configuration is not available"** is for setup that stops matching: embeddings off, the
+  document's type or the concepts left out of the projection, or a scheme that couldn't be read. A
+  document with no text and a scheme with no concepts get messages of their own.
+
+**Assumed, and confirmed (Andy, 2026-12-23):**
+
+- **The cost shows on an uncalibrated scheme too,** beside the warning. The screen has only the warning,
+  but a search is always costed first (D46).
+- **After Find matches on an uncalibrated scheme** the warning stays, with no button until the text
+  changes. There's nothing to refine with, and no screen for it.
+- **"Your calibrated scheme",** not "schema". *Reworded since: the line no longer mentions it.*
+- **"Up to {n}"** where the cost is a ceiling, as in the scheme's panel.
+
+**Piece 1, built: the footer.** `core/autoTag/documentFooter` words every state;
+`components/autoTag/DocumentSearchFooter` draws it, as the `footer` of the dialog
+`HierarchyInput` opens. It's there only where the field has AutoTag. No chips yet: a search
+changes the footer and nothing in the tree.
+
+- **`@sanity/ui`'s `Dialog` draws its footer outside the part that scrolls,** with no padding or
+  border of its own. Checked under a 40-row tree.
+- **`SearchBar`** is the title, count and bar out of `RunProgress`, which the scheme's panel still
+  uses with its Cancel and note.
+- **The hook now returns `calibrated` and `readError`.** A scheme that couldn't be read is "not
+  available"; a search that failed isn't, so the two are no longer one `error`. A search in progress
+  also says whether its estimate is a ceiling (`busy.upTo`).
+- **Measured in a browser, on fake data:** a line alone is 42px, as in Figma. With a button it's 76
+  to Figma's 78, and searching 151 to 153, since our 16px button is 35px tall to Figma's 37.
+
+**Followed, not asked:**
+
+- **While the scheme is read,** the footer holds its place: the button off, and no line.
+- **Refining has its own progress,** "Refining matches", with Refine matches off beside Cancel. One
+  press that does both steps changes from one to the other partway.
+- **Wrapped lines are balanced** (`text-wrap: balance`), which keeps close to a sentence a line, as
+  Figma has them.
+- **A screen reader hears** a search start, "Refine matches is ready", and a line that has no button.
+  The countdown is silent, and the button's name stays "Refine matches" through it.
+
+**Decided before piece 2 (Andy, 2026-12-23):**
+
+- **An edit keeps the chips,** after refining as after finding, until the next search replaces them,
+  so a typo doesn't discard results that were paid for. The footer offering Find matches again is the
+  only sign they're from earlier text. So "about the document's text as it is now", above, holds
+  until an edit.
+- **Refining that leaves a field no match says so** in the footer, in place of "up to date".
+- **"Needs review" (#305) joins this PR,** as piece 4.
+
+**Piece 2, built: the chips.** `core/autoTag/matchChips` says what each concept's chip is, and
+`components/interactions/MatchChip` draws it at the right end of the row's button.
+
+- **`DocumentSearch`** goes around the open dialog and holds one search for the footer and the tree.
+  Rows read `FieldMatchesContext`, apart from the footer's, so a countdown doesn't redraw the tree each
+  second. The Tree View's move picker has neither, and shows no chips.
+- **A row opens itself.** It asks whether its own concept holds a match (`holdsTerm`) as it mounts and
+  as each new set arrives (`arrival`, from the hook), and at no other time. So a closed branch stays
+  closed, and opening the dialog again opens them again. One press that finds and refines is two sets.
+- **The colors are the chips' own on a selected row too,** as Figma has them, read from the theme:
+  a row's button redefines the `--card-*` variables when it's hovered.
+- **A strong match's text isn't Figma's in dark mode.** `card/positive/fg` is 5.6:1 on the fill in
+  light and 1.2:1 in dark; the positive button's own text is 2.6:1 and 12.9:1. It takes whichever
+  reads better.
+- **A chip adds no height.** It's 15px over an 11px label, so it overhangs: otherwise each row
+  grew 4px as matches arrived.
+- **A chip describes its row's button** to a screen reader rather than joining its name. The footer
+  says how many matches were found.
+
+**Piece 3, built: what stops a search** (session 14, 2026-12-24). The wording is in
+`notices-and-alerts.md`, "What stops a search"; `documentFooter` puts the lines in its order.
+
+- **The setup's rules and words are the panel's:** `core/autoTag/documentSetup` asks `readinessReport`
+  about the document's type and the concepts, and leaves out what doesn't stop one document: embeddings
+  updating, and settings that can't be read (D17).
+- **Settings that stop a search are read again** as the dialog finds them. They were read when Studio
+  loaded, and would otherwise hold a search back until it was reloaded.
+- **Sanity types a refused write `insufficientPermissionsError`,** on the mutation in the error's details,
+  and Studio's own code tells it that way (`isRoleRefusal`). Any other 403 isn't put down to the role.
+- **Studio can say beforehand,** through `useDocumentValuePermissions`, but it's marked internal. Not
+  used: it would warn an author before a search whose matches can't be kept. *For Andy.*
+- **Save matches** writes the mutations still held (`DocumentMatchProvider.save`), and only while they're
+  of the document's text.
+- **Text taken out after Find matches** is "no text" too. It had offered to rank, with nothing to read.
+- **Escape closed the details and the dialog with them,** checked in a browser: `@sanity/ui`'s `Dialog`
+  hears it on the window, by when the box has gone. The box now keeps the key to itself. jsdom doesn't
+  show it with the real dialog, so `DetailsPopover`'s own test holds it.
+
+**Piece 4, built: "needs review"** (#305, session 14, 2026-12-24). `core/autoTag/review` decides it, from
+the text's searches and the ranking of the same session.
+
+**Decided (Andy, 2026-12-24):**
+
+- **Its tooltip is the row's,** under what a click does, and every chip is explained there.
+- **It lasts the session.** What was found isn't saved, only scores. It stays through the dialog closing,
+  though the dialog then reads the saved scores: they're known for this session's own by their date.
+  A scheme's run since has scores of its own, and ends it.
+- **A field's best two are always ranked** (`SURE_MATCHES`). Three misses never stopped before them, but
+  the best three of three branches filled the eight searches, and left none for a field that takes the
+  whole scheme. Such a document now takes up to 11, and its cost says so.
+
+**Followed, not asked:**
+
+- **"Past the threshold" is held to:** the best match of a text where nothing stood out shows as a match,
+  but isn't in doubt when it ranks low. Nor is any in a scheme of under 10 concepts.
+- **Any match found that's too new to rank is marked,** not only the first two.
+- **It isn't counted as a match,** so a field with only these still says "No strong or good matches for
+  this field."
+
+**Limits:** a concept Sanity hasn't embedded, or one that doesn't match its own text, can't be scored
+either, and goes unmarked, since neither tooltip is true of it. And once Block exists (#306), a blocked
+concept has to be left out here.
+
+### D99. Stored matches in the dialog (2026-12-24)
+
+**Andy, on `autotag`:** a tagged article offered to find matches for up to 22 searches, and an
+untagged one for up to 17. Full runs had already scored both, and the dialog showed none of it.
+
+**Found:** D98 had saved scores left out on purpose, so every document began as though it had never
+been scored. The costs were a few searches of its text, the 15 concepts a run shortlists, and one for
+each tag already there.
+
+**Decided (Andy, 2026-12-24):**
+
+1. **Saved scores show when the dialog opens,** tagged or not, reversing D98.
+2. **Refining one document searches at most 8 concepts, stops after 3 misses in a row,** and searches
+   no existing tag for its own sake.
+
+**Measured, no searches:** 19 articles' own searches (`evidence/match-probe.json`) against the first
+pass's scores (`evidence/autotag-pass-1.json`), at its minimums. 41 pairs are Strong, 107 Strong or Good.
+
+| Searched | On average | Strong found | Strong or Good found |
+|---|---|---|---|
+| 15, as a run does | 15 | 41 | 96 |
+| 10 | 10 | 41 | 85 |
+| 8 | 8 | 40 | 77 |
+| **8, stopping after 3 misses** | 6.7 | 40 | 77 |
+| 6 | 6 | 37 | 68 |
+
+Eight held every article's best match. Stopping early missed one of the 19, whose best wasn't Good,
+and lost no Strong or Good match. The text itself takes 3.1 searches on average, and 5 at most, so
+an edited article costs about 10, and never more than 13.
+
+**Built:**
+
+- **`core/autoTag/storedMatches`** gives a document's matches from the records, as refining would, on
+  the panel's own thresholds. An edited document keeps its last scores, as in the panel (D94).
+- **While the scores are of the document's text there's nothing to search for:** the footer says "Tag
+  recommendations are up to date". A search is for a new document, or one edited since.
+- **`useDocumentMatches`** reads the saved document and its concepts' records as the dialog opens, with
+  ordinary queries, and shows whichever results are newest: saved, found or refined.
+- **`documentShortlist`** keeps each branch's best 3 among the 8, searched whatever misses come before
+  them. A document whose fields are all filtered to branches is searched against those alone.
+
+**Followed, not asked:**
+
+- **`rules.shortlistSize` still sets a run's shortlist,** 15 by default. A document's is that or 8,
+  whichever is less.
+- **Saved scores that can't be read leave the search on offer,** with a console warning.
+- **A published document's first draft is the same document,** so applying its first tag doesn't read
+  everything again.
+
+**Limits:**
+
+- **A refined document counts as scored for the scheme too,** by at most 8 concepts and not by its tags
+  outside them, which Tag then lists as not weighed. Before, it was 15 and every tag.
+- **Opening the dialog reads every concept's record,** since the thresholds come from every document's
+  best. Unmeasured on a large scheme.
+
+**The panel's two points from the same review** are #312: Recalibrate's cost, and tiles that move.
+
+**Andy's review (2026-12-24):** he edited an article's title, refined it, then undid the edit. The chips
+went, and the button said Find matches.
+
+**Found, in its records:** refining the edited title had replaced the article's five best scores and
+left eight of the original text's, its weakest. With the original title back, those eight read as its
+scores: current, and none of them Good. The scheme's panel read them the same way: it would have
+counted the article as unchanged, and staged from its weakest matches. A refresh's own shortlist
+leaves the same.
+
+**Fixed:**
+
+- **Scoring a document clears what it leaves of an older text** (`leftoverClear`), from its input and in
+  a refresh on the shortlist path. An entry another scheme keeps is only given up.
+- **A text scored from the document's input since is the one its scores are of** (`scoredTexts`), even if
+  another matches again. That reads right the records written before, which only the dates can tell
+  apart.
+- **So an undone edit counts as an edit:** the last matches stay, and a refresh brings them up to date.
+
+**Andy's Figma, added:** "Refresh matches" where a field has scored matches from before an edit
+(`748:16283`), and matches that are current, with no button (`747:16115`). Refine's line now says what it
+waits for: "once document embeddings are updated".
+
+**Followed, not asked:**
+
+- **It's Find matches still, by another name:** the same searches, then the countdown to refining, so its
+  "match" chips stand in for Strong and Good until then. While it searches it says "Refreshing matches".
+- **Scored matches that came to none are refreshed too.** Found ones lead to Refine matches, as before.
+- **On an uncalibrated scheme the warning and Find matches stay.**
+
+**Limit:** going back to a text once scored costs a refresh: only the last text's scores are kept.
+
+**Reworded (Andy, 2026-12-24):**
+
+- **"Rank matches" for "Refine matches",** on screen alone: it says better that the step is optional.
+  It does more than rank, since it also drops weak matches and can add others. The code and these
+  notes still say refine.
+- **Uncalibrated recommendations "may be less accurate",** and every line ends with a period.
+- **The footer's buttons are the size of Studio's own,** such as Publish: 25px tall, `padding: 2` and
+  `gap: 2`, which is what Studio's own `Button` sets. **The scheme panel's text buttons too** (Andy, once
+  he'd seen these in place), with its confirmations': `components/autoTag/studioButton` is the one
+  setting. They were 33px and 35px. Figma's are the same, in both sections.
+- **"Up to" still only where the cost is a ceiling.** Finding from the text is exact, a search for each
+  part of it, so just after an edit Refresh matches says "Uses 3", and "up to 11" once it ranks too.
 
 ## 4. A short plan of pieces after the first
 

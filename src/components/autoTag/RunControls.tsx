@@ -17,6 +17,7 @@ import type {RunPlan} from '../../core/autoTag/run'
 import type {SchemeRunState} from '../../hooks/useSchemeRun'
 
 import {AutoTagMessage} from './AutoTagMessage'
+import {STUDIO_BUTTON} from './studioButton'
 
 /** Where the cost note's link goes: the plans and the searches they include. */
 export const PLAN_QUERIES_URL = 'https://www.sanity.io/pricing'
@@ -127,25 +128,24 @@ export function CostNote({
 }
 
 /**
- * #### Run Progress
- * A run's progress, from Figma's "finding matches" (#285): its title, the
- * searches spent of the estimate, Cancel, an 8px bar in the badge colors, and
- * a note with the minutes left and what closing the tab does.
+ * #### Search Bar
+ * How far a search has got: its title, the searches spent of the estimate, and
+ * an 8px bar in the badge colors. The scheme panel's {@link RunProgress} and the
+ * footer of the tree's dialog (D98) both draw it.
  *
- * @param exact - whether the estimate is exact, or a ceiling (`costText`)
+ * @param action - at the right of the title's row
  */
-export function RunProgress({
+export function SearchBar({
   title,
+  count,
   progress,
-  exact,
-  onCancel,
+  action,
 }: {
   title: string
+  count: string
   progress: {spent: number; estimate: number}
-  exact: boolean
-  onCancel: () => void
+  action?: ReactNode
 }) {
-  const {count, note} = progressText(progress, exact)
   const share = progress.estimate > 0 ? Math.min(1, progress.spent / progress.estimate) : 0
   return (
     <Stack gap={3}>
@@ -157,7 +157,7 @@ export function RunProgress({
           {count}
         </Text>
         <Box flex={1} />
-        <Button mode="bleed" text="Cancel" fontSize={1} padding={3} onClick={onCancel} />
+        {action}
       </Flex>
       <div
         role="progressbar"
@@ -181,6 +181,38 @@ export function RunProgress({
           }}
         />
       </div>
+    </Stack>
+  )
+}
+
+/**
+ * #### Run Progress
+ * A run's progress, from Figma's "finding matches" (#285): its
+ * {@link SearchBar}, with Cancel, and a note with the minutes left and what
+ * closing the tab does.
+ *
+ * @param exact - whether the estimate is exact, or a ceiling (`costText`)
+ */
+export function RunProgress({
+  title,
+  progress,
+  exact,
+  onCancel,
+}: {
+  title: string
+  progress: {spent: number; estimate: number}
+  exact: boolean
+  onCancel: () => void
+}) {
+  const {count, note} = progressText(progress, exact)
+  return (
+    <Stack gap={3}>
+      <SearchBar
+        title={title}
+        count={count}
+        progress={progress}
+        action={<Button mode="bleed" text="Cancel" {...STUDIO_BUTTON} onClick={onCancel} />}
+      />
       <Text size={1} muted>
         {note}
       </Text>

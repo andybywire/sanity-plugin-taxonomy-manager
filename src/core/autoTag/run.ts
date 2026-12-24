@@ -82,6 +82,7 @@ import {
   bytesOf,
   modelShiftWrite,
   RECORD_BATCH_BYTES,
+  leftoverClear,
   scoresAppend,
   scoresWrite,
   scoreWrite,
@@ -433,15 +434,81 @@ function staleness(
   fingerprints: ReadonlyMap<string, string>,
 ): {staleConcepts: string[]; staleDocuments: RunDocument[]} {
   const scored = new Set<string>()
+  const texts = scoredTexts(input)
   const staleConcepts: string[] = []
   for (const {concept, record} of known) {
     if (!record) {
       staleConcepts.push(concept.id)
       continue
     }
-    for (const entry of currentScores(record, input.scheme, fingerprints)) scored.add(entry.doc)
+    for (const {doc, docFingerprint} of currentScores(record, input.scheme, fingerprints)) {
+      if (texts.get(doc) === docFingerprint) scored.add(doc)
+    }
   }
   return {staleConcepts, staleDocuments: input.documents.filter((d) => !scored.has(d.id))}
+}
+
+/** The candidates' records with scores for the scheme, whichever query they answer. */
+function usableRecords(
+  input: Pick<RunInput, 'records' | 'scheme'>,
+  candidates: readonly RunConcept[],
+) {
+  return candidates.flatMap((concept) => {
+    const record = input.records.find((r) => r.concept === concept.id)
+    return record && record.self !== null && record.scoredFor.includes(input.scheme)
+      ? [{concept, record}]
+      : []
+  })
+}
+
+/**
+ * #### Scored Texts
+ * The text each document's stored scores are of, by fingerprint: its text now,
+ * where any concept scored it; otherwise the one scored most recently, by its
+ * concepts' records, and by more of them on a tie.
+ *
+ * **Its text now can be one it went back to.** Scored against a shortlist
+ * under an edit, it can hold an older text's scores from the other concepts,
+ * its weakest, and undoing the edit would make those look current. So a text
+ * scored from the document's own input since, which its entries date, is the
+ * one its scores are of. New scores clear what they leave (`leftoverClear`);
+ * this reads records written before they did.
+ */
+export function scoredTexts(
+  input: Pick<RunInput, 'records' | 'scheme' | 'concepts' | 'documents' | 'rules'>,
+): Map<string, string> {
+  const candidates = input.concepts.filter((c) => isCandidate(input, c))
+  // Each document's scored texts: when each was last scored, and by how many concepts. `own` is
+  // when it was from its input, if it was: a record's date moves on as its other documents are scored.
+  type Text = {at: string; own: string; count: number}
+  const texts = new Map<string, Map<string, Text>>()
+  for (const {record} of usableRecords(input, candidates)) {
+    for (const entry of record.scores) {
+      if (!entry.keptBy.includes(input.scheme) || !isScored(entry.raw)) continue
+      const of = texts.get(entry.doc) ?? new Map<string, Text>()
+      const seen = of.get(entry.docFingerprint) ?? {at: '', own: '', count: 0}
+      const at = entry.at ?? record.scoredAt ?? ''
+      const own = entry.at ?? ''
+      of.set(entry.docFingerprint, {
+        at: seen.at > at ? seen.at : at,
+        own: seen.own > own ? seen.own : own,
+        count: seen.count + 1,
+      })
+      texts.set(entry.doc, of)
+    }
+  }
+  const scored = new Map<string, string>()
+  for (const {id, fingerprint} of input.documents) {
+    const of = texts.get(id)
+    if (!of) continue
+    const current = of.get(fingerprint)
+    const since = [...of].some(([text, {own}]) => text !== fingerprint && own > (current?.at ?? ''))
+    const [latest] = [...of].sort(([, a], [, b]) =>
+      a.at === b.at ? b.count - a.count : a.at < b.at ? 1 : -1,
+    )
+    scored.set(id, current && !since ? fingerprint : latest[0])
+  }
+  return scored
 }
 
 /**
@@ -451,48 +518,14 @@ function staleness(
  * under, and each concept those of its last query. In memory only: the
  * records themselves still say what's stale, which is what `planRun` reads.
  *
- * - **A document's scores all come from one text.** Its text now, where any
- *   concept scored it; otherwise the one scored most recently, by its
- *   concepts' records, and by more of them on a tie. A run on the shortlist
- *   path scores a document against some concepts, so the others can still hold
- *   an older text's.
+ * - **A document's scores all come from one text** ({@link scoredTexts}).
  * - **A concept the scheme has never searched** has none to keep, whatever
  *   another scheme scored (#251).
  */
 function withLastScores(input: RunInput, candidates: readonly RunConcept[]): ConceptRecord[] {
-  const usable = candidates.flatMap((concept) => {
-    const record = input.records.find((r) => r.concept === concept.id)
-    return record && record.self !== null && record.scoredFor.includes(input.scheme)
-      ? [{concept, record}]
-      : []
-  })
-
-  // Each document's scored texts: when each was last scored, and by how many concepts.
-  const texts = new Map<string, Map<string, {at: string; count: number}>>()
-  for (const {record} of usable) {
-    for (const entry of record.scores) {
-      if (!entry.keptBy.includes(input.scheme) || !isScored(entry.raw)) continue
-      const of = texts.get(entry.doc) ?? new Map<string, {at: string; count: number}>()
-      const seen = of.get(entry.docFingerprint)
-      // One saved from its document's input has a date of its own (D96).
-      const at = entry.at ?? record.scoredAt ?? ''
-      of.set(entry.docFingerprint, {
-        at: seen && seen.at > at ? seen.at : at,
-        count: (seen?.count ?? 0) + 1,
-      })
-      texts.set(entry.doc, of)
-    }
-  }
+  const usable = usableRecords(input, candidates)
   const now = new Map(input.documents.map((d) => [d.id, d.fingerprint]))
-  const lastText = new Map<string, string>()
-  for (const [doc, of] of texts) {
-    const current = now.get(doc)
-    if (current === undefined) continue
-    const [latest] = [...of].sort(([, a], [, b]) =>
-      a.at === b.at ? b.count - a.count : a.at < b.at ? 1 : -1,
-    )
-    lastText.set(doc, of.has(current) ? current : latest[0])
-  }
+  const lastText = scoredTexts(input)
 
   const standing = new Map(
     usable.map(({concept, record}) => [
@@ -570,11 +603,17 @@ function runChanges(
   // Every document a record keeps for this scheme, and those kept under their current fingerprint.
   const seen = new Set<string>()
   const current = new Set<string>()
+  const texts = scoredTexts(input)
   for (const record of input.records) {
     for (const entry of record.scores) {
       if (!entry.keptBy.includes(input.scheme)) continue
       seen.add(entry.doc)
-      if (fingerprints.get(entry.doc) === entry.docFingerprint) current.add(entry.doc)
+      if (
+        fingerprints.get(entry.doc) === entry.docFingerprint &&
+        texts.get(entry.doc) === entry.docFingerprint
+      ) {
+        current.add(entry.doc)
+      }
     }
   }
   const ref = (d: RunDocument): DocumentRef => ({id: d.id, type: d.type})
@@ -917,6 +956,7 @@ export function assembleRun(
     mutations.push(...floorsWrite(input.scheme, measured, input.now))
   }
   if (seen) mutations.push(...modelShiftWrite(input.scheme, seen, input.now))
+  if (plan.documentPath === 'shortlist') mutations.push(...leftoverClears(input, searched))
 
   return {
     ...assembled,
@@ -953,10 +993,33 @@ export function assembleDocument(
     modelShift: seen ? {...seen, at: input.now} : input.modelShift,
     mutations: seen
       ? modelShiftWrite(input.scheme, seen, input.now)
-      : searched.flatMap(({record, documents}) =>
-          documents.flatMap((doc) => scoreWrite(record, doc, input.now)),
-        ),
+      : [
+          ...searched.flatMap(({record, documents}) =>
+            documents.flatMap((doc) => scoreWrite(record, doc, input.now)),
+          ),
+          ...leftoverClears(input, searched),
+        ],
   }
+}
+
+/** What the documents just scored leave of an older text, in the records of concepts not searched for them. */
+function leftoverClears(input: RunInput, searched: readonly Searched[]): RecordMutation[] {
+  const fingerprints = new Map(input.documents.map((d) => [d.id, d.fingerprint]))
+  const scored = new Set(searched.flatMap((s) => s.documents))
+  const scoredBy = new Map(searched.map((s) => [s.concept.id, new Set(s.documents)]))
+  return input.records.flatMap((record) =>
+    leftoverClear(
+      record,
+      record.scores.filter(
+        (entry) =>
+          scored.has(entry.doc) &&
+          entry.docFingerprint !== fingerprints.get(entry.doc) &&
+          entry.keptBy.includes(input.scheme) &&
+          !scoredBy.get(record.concept)?.has(entry.doc),
+      ),
+      input.scheme,
+    ),
+  )
 }
 
 /**

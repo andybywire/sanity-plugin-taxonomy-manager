@@ -86,6 +86,8 @@ The severities are first guesses, for Andy to settle.
 | `thin` | Caution | Details | In the panel, Calibration tile |
 | `model` | Warning | Details | In the panel, Calibration tile |
 | Tune's help | Notice | Tooltip | In the panel |
+| Needs review | Caution | Tooltip | In the dialog |
+| A match's strength | Notice | Tooltip | In the dialog |
 | Tags not weighed | Notice | Tooltip | Engine only |
 | Concepts skipped | Caution | Details | In the panel, Concepts tile |
 | Documents not scored | Caution | Details | In the panel, Documents tile |
@@ -120,6 +122,19 @@ The severities are first guesses, for Andy to settle.
 | Staged documents cleared | Notice | Toast | In the panel |
 | Release archived, not deleted | Warning | Toast | In the panel |
 | Couldn't clear | Error | Toast | In the panel |
+| A document's search cost | Notice | Inline | In the dialog |
+| A document's matches to refresh | Notice | Inline | In the dialog |
+| A document's search, uncalibrated | Caution | Inline | In the dialog |
+| A document's search in progress | Notice | Inline | In the dialog |
+| A document's matches up to date | Notice | Inline | In the dialog |
+| No match for this field | Notice | Inline | In the dialog |
+| A document's search not available | Error | Inline | In the dialog |
+| A document with no text | Notice | Inline | In the dialog |
+| A field with no concepts | Notice | Inline | In the dialog |
+| A document's search failed | Error | Inline, then details | In the dialog |
+| A document's matches not saved, by role | Warning | Inline, then details | In the dialog |
+| A document's matches not saved, for now | Warning | Inline, then details | In the dialog |
+| Why a search isn't available | Error | Details | In the dialog |
 
 ## Readiness: what stops a run
 
@@ -663,6 +678,32 @@ None stops a run.
 - **Purpose:** D76, D85: staging in batches, from Tag.
 - **Status:** In the panel (#298).
 
+### Needs review · Caution · Tooltip
+
+- **The chip:** needs review, yellow, on a concept in the tree's dialog after Rank matches, until the
+  next search or a reload.
+- **The tooltip** is the row's own, under "Add …" (Andy, 2026-12-24): the chip is inside the button that
+  has it. Every chip is explained there, below, and Pin and Block (#306) will be.
+- **The two searches disagree:** This concept returned mixed results across matching algorithms and
+  requires review to determine proper fit.
+- **It couldn't be scored,** the concept being new or edited since the scheme's last refresh: This
+  matching concept couldn’t be scored accurately because it is new or has changed since the scheme’s
+  matches were last refreshed. Review its descriptions to determine if it is a proper fit.
+- **Purpose:** D96, #305: a match worth a look isn't dropped without a word.
+- **Status:** In the dialog (#305). Both tooltips are Andy's (2026-12-23, the second
+  reworded 2026-12-24).
+
+### A match's strength · Notice · Tooltip
+
+*Worded by Andy, 2026-12-24.* In the row's tooltip, under "Add …" or "Remove …".
+
+- **strong match:** AutoTag ranks this concept as one of the best matches for this document.
+- **good match:** AutoTag ranks this concept as a better than average match for this document.
+- **match:** AutoTag matched this concept to the document’s text. Rank matches to determine the
+  strength of fit. On a scheme that isn't calibrated, where there's no ranking, the first sentence alone.
+- **Purpose:** What each chip means, where it's met.
+- **Status:** In the dialog (`CHIP_TIPS`).
+
 ### Tags not weighed · Notice · Tooltip
 
 - **Title:** Tags added by hand since the last refresh
@@ -957,3 +998,149 @@ All in the panel (`SchemeRunProvider`), as toasts.
 
 - **Title:** Couldn’t clear the staged documents
 - **Text:** Nothing was changed. {error}
+
+## A document's search
+
+The footer of the dialog a field's "Browse taxonomy tree" opens (#304, D98), worded in
+`core/autoTag/documentFooter`. Each is one line beside its icon, with no title. *In the dialog* means
+the copy is in the code, quoted exactly. {queries} is "{n} embeddings search queries.", or "1
+embeddings search query.", with "up to" before it where the cost is a ceiling.
+
+**What stops a search** (#304, piece 3) is at the end of this section.
+
+### A document's search cost · Notice · Inline
+
+- **Text:** Finding matches will use {queries}
+- **Once found:** Rank matches once document embeddings are updated. Uses {queries}
+- **When the countdown ends** (Andy, 2026-12-24): Rank matches based on dataset embeddings
+  for more detailed recommendations. Uses {queries}
+- **Purpose:** A search is always costed before it's run (D46). Beside Find matches, or Rank
+  matches, which counts down, "Rank matches in {seconds}", until Sanity should have embedded the
+  last edit (D96).
+- **Status:** In the dialog.
+
+### A document's matches to refresh · Notice · Inline
+
+- **Text:** Refresh to update matches based on document edits. Uses {queries}
+- **Purpose:** The field shows matches scored before the document's text last changed (D99). Beside
+  Refresh matches.
+- **Status:** In the dialog.
+
+### A document's search, uncalibrated · Caution · Inline
+
+- **Text:** Concept scheme is not yet calibrated. AutoTag recommendations may be less accurate. Uses
+  {queries}
+- **Once found:** the same without the cost, and no button until the text changes: there's nothing to
+  rank with.
+- **Purpose:** Find matches needs no calibration, but Strong and Good do (D96).
+- **Status:** In the dialog.
+
+### A document's search in progress · Notice · Inline
+
+- **Title:** Finding matches, or Refreshing matches, then Ranking matches.
+- **Beside it:** {spent} of {n} searches, or "of up to {n}". Then a bar, and Cancel.
+- **Purpose:** Closing the dialog doesn't stop it, and it shows its progress when the dialog opens
+  again.
+- **Status:** In the dialog.
+
+### A document's matches up to date · Notice · Inline
+
+- **Text:** Tag recommendations are up to date.
+- **Purpose:** The matches are refined, here or by a scheme's run, and nothing has changed since, so
+  there's no button (D99).
+- **Status:** In the dialog.
+
+### No match for this field · Notice · Inline
+
+- **Text:** No strong or good matches for this field.
+- **Purpose:** Refining can leave a field with no chip in its tree, though Find matches showed one. In
+  place of "up to date", so a paid search doesn't look like it did nothing (Andy).
+- **Status:** In the dialog.
+
+### A document's search not available · Error · Inline
+
+- **Text:** AutoTag configuration is not available.
+- **Purpose:** The setup stops matching, which an author can't fix from here, so there's no button.
+- **Why** opens from its icon: "Why a search isn't available", below.
+- **Status:** In the dialog.
+
+### What stops a search
+
+*Settled with Andy, 2026-12-24, and built (#304, piece 3).* One line shows at a time, the first that
+applies in this order: a search in progress; not available; no concepts; no text; failed; not saved;
+then the lines above.
+
+**Saved matches come first.** While a document's saved matches are of its text there's nothing to search
+for, so none of the lines about setup shows over "Tag recommendations are up to date."
+
+**An edit ends "not saved".** The matches are then of an earlier text, so the line goes back to
+refreshing them: a role that can't save can still search. *Followed, not asked.*
+
+**Details open from the line's icon,** above it, in the scheme page's own box (`DetailsPopover`), for
+failed, not saved and not available. "Copy agent instructions" buttons join them with #310.
+
+**Left without a message (Andy):** a document not embedded yet, whose countdown starts again with its usual
+line, and a dataset whose embeddings are updating, which is brief. A search stays on offer in both.
+
+### A document with no text · Notice · Inline
+
+- **Text:** This document has no text to match yet. Add a {Title} or {Body} to find matches.
+- **Beside it:** Find matches, off.
+- **Purpose:** AutoTag reads the content fields of every AutoTag field on the document, `title` and `body`
+  by default. They're named by their titles in the schema, so an author knows where to write. One the
+  type doesn't have is left out, and with none of them there it's the first sentence alone.
+- **Status:** In the dialog.
+
+### A field with no concepts · Notice · Inline
+
+- **Text:** This field has no concepts to match yet.
+- **Beside it:** no button.
+- **Purpose:** The scheme has no concepts that can be tags, or the field's branch has none. An author
+  can't fix either from here.
+- **Status:** In the dialog.
+
+### A document's search failed · Error · Inline, then details
+
+- **Text:** Matches couldn’t be found. Verify your connection and try again. Uses {queries}
+- **Refreshing, or ranking:** Matches couldn’t be refreshed. · Matches couldn’t be ranked.
+- **Beside it:** the same button, to try again.
+- **Details,** from the line's icon: **The last search failed.** {error} Searches already sent still
+  count toward your plan.
+- **Purpose:** The matches already showing stay. A search is never retried on its own, since each is
+  billed (D24). During a countdown its line shows instead: there's nothing to try yet.
+- **Status:** In the dialog.
+
+### A document's matches not saved, by role · Warning · Inline, then details
+
+- **Text:** Your role can’t save these matches, so they’ll be gone when you reload Studio.
+- **Beside it:** no button.
+- **Details:** **These matches weren’t saved.** Ask someone who can publish to refresh this document’s
+  matches, or ask an administrator to give your role Publish access to skosConceptAutoTag documents.
+- **Purpose:** AutoTag's records aren't drafts, and Sanity's docs say writing anything but a draft takes
+  Publish access. So its Contributor role would meet this on every document, and only Enterprise plans
+  can change a role, which is why asking a colleague comes first. The author's own tags are saved
+  separately, and aren't affected. *From the docs and the code: not tried as a Contributor.*
+- **Known by** the `insufficientPermissionsError` type Sanity gives the refused write, as Studio's own
+  code tells it. Any other refusal is "for now", below, with its error.
+- **Status:** In the dialog.
+
+### A document's matches not saved, for now · Warning · Inline, then details
+
+- **Text:** These matches weren’t saved. Saving again uses no searches.
+- **Beside it:** Save matches.
+- **Details:** **These matches weren’t saved.** {error}
+- **Purpose:** Anything else that stops the write, such as a dropped connection. The scores are still
+  held, so they can be saved again free; otherwise the next person to open the document would pay to
+  search again.
+- **Status:** In the dialog.
+
+### Why a search isn't available · Error · Details
+
+- **The line stays Andy's:** AutoTag configuration is not available.
+- **Details,** from the line's icon, in the panel's own words for each: embeddings are off
+  (`embeddings-off`); the index has an error (`embeddings-error`); the projection leaves out the
+  document's type (`types-not-projected`) or the concepts (`concepts-not-projected`). For a scheme that
+  couldn't be read: **The concept scheme couldn’t be read.** {error}
+- **Purpose:** An author can't fix these, but can tell someone who can, and a search would be spent on
+  nothing. The settings are read again as the dialog opens on one, since they change outside Studio.
+- **Status:** In the dialog.

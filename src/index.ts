@@ -32,7 +32,7 @@ import type {Options} from './types'
  * @param autoTag.rules - Rules for which concepts can tag a document, for every scheme in the project.
  * @param autoTag.rules.specificity - Whether a field can hold a concept beside its own broader concept: `'narrower-wins'` keeps only the narrower one, `'off'` allows both (default: 'narrower-wins').
  * @param autoTag.rules.topConcepts - Which top concepts can be tags: `'leaves'` only those with no narrower concepts, `'never'` none, `'always'` all of them (default: 'leaves').
- * @param autoTag.rules.shortlistSize - How many concepts a new or edited document's own text shortlists, to be scored against it (default: 15). More may find more matches, and uses more searches.
+ * @param autoTag.rules.shortlistSize - How many concepts a new or edited document's own text shortlists, to be scored against it (default: 15). More may find more matches, and uses more searches. Ranking one document's matches from its own input scores at most 8.
  * @returns A Sanity plugin object.
  */
 const taxonomyManager = definePlugin((options?: Options) => {

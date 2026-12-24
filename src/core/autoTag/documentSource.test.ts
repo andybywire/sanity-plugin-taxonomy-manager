@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 
-import {documentSource, foundMatches} from './documentSource'
+import {contentTitles, documentSource, fieldCandidates, foundMatches} from './documentSource'
 import type {RunConcept} from './run'
 import type {RunFieldSpec} from './runQueries'
 import {DEFAULT_SELECTION_RULES} from './selection'
@@ -49,13 +49,64 @@ describe('documentSource', () => {
     expect(chunks).toEqual(['Title\n\nBody.\n\nSummary.'])
   })
 
-  it('counts what refining can cost: the candidates, the tags among them, and each branch', () => {
+  it('counts what refining can cost: the candidates, and each branch’s', () => {
     const specs = [spec('topics'), spec('genre', {kind: 'reference', branchId: 'br'})]
     const source = documentSource(document, specs, CONCEPTS, DEFAULT_SELECTION_RULES)
-    // The top concept only groups others; the tag from elsewhere isn't the scheme's.
+    // The top concept only groups others.
     expect(source.candidates).toEqual(['root', 'leaf', 'other'])
-    expect(source.existing).toBe(1)
+    expect(source.reachable).toBe(3)
     expect(source.branches).toEqual([1])
+    expect(source.whole).toBe(true)
+  })
+
+  it('counts only the branches’ concepts when every field is filtered to one', () => {
+    const specs = [spec('genre', {branchId: 'br'}), spec('style', {branchId: 'br'})]
+    const source = documentSource(document, specs, CONCEPTS, DEFAULT_SELECTION_RULES)
+    expect(source.reachable).toBe(1)
+    expect(source.whole).toBe(false)
+    // Still searched from the text whole: a match has to stand out from them all.
+    expect(source.candidates).toHaveLength(3)
+  })
+})
+
+describe('fieldCandidates', () => {
+  const count = (branchId?: string) =>
+    fieldCandidates(spec('topics', {branchId}), CONCEPTS, DEFAULT_SELECTION_RULES)
+
+  it('counts what one field could take: the scheme’s candidates, or its branch’s', () => {
+    expect(count()).toBe(3)
+    expect(count('br')).toBe(1)
+  })
+
+  it('is none for a branch with nothing in it, or not in the scheme', () => {
+    const empty = [...CONCEPTS, concept('bare', {conceptId: 'none-below'})]
+    const bare = spec('topics', {branchId: 'none-below'})
+    expect(fieldCandidates(bare, empty, DEFAULT_SELECTION_RULES)).toBe(0)
+    expect(count('gone')).toBe(0)
+  })
+})
+
+describe('contentTitles', () => {
+  const type = {
+    name: 'article',
+    fields: [
+      {name: 'body', type: {title: 'Main text'}},
+      {name: 'title', type: {title: 'Headline'}},
+      {name: 'summary', type: {}},
+    ],
+  }
+
+  it('names the fields AutoTag reads by their titles in the schema, each once', () => {
+    const specs = [spec('topics'), spec('genre', {contentFields: ['body', 'summary']})]
+    expect(contentTitles(type, specs)).toEqual(['Headline', 'Main text', 'summary'])
+  })
+
+  // `title` and `body` are only the defaults: a type may not have both.
+  it('leaves out a field the type doesn’t have', () => {
+    expect(contentTitles({...type, fields: type.fields.slice(1)}, [spec('topics')])).toEqual([
+      'Headline',
+    ])
+    expect(contentTitles(undefined, [spec('topics')])).toEqual([])
   })
 })
 

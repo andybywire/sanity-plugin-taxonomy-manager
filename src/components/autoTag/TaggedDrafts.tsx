@@ -19,6 +19,7 @@ import {ConceptUseRow} from '../../views/ConceptUseRow'
 
 import {AutoTagMessage} from './AutoTagMessage'
 import {useOpenDocument, useRowFill} from './StagingPreview'
+import {STUDIO_BUTTON} from './studioButton'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
 
@@ -167,8 +168,7 @@ function ItemsToggle({
       <Box flex={1} style={rule} />
       <Button
         mode="bleed"
-        fontSize={1}
-        padding={2}
+        {...STUDIO_BUTTON}
         text={expanded ? 'Show fewer items' : `Show all ${count} items`}
         iconRight={expanded ? ChevronUpIcon : ChevronDownIcon}
         aria-expanded={expanded}
@@ -215,8 +215,7 @@ export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
         <Button
           mode="bleed"
           tone="critical"
-          fontSize={1}
-          padding={2}
+          {...STUDIO_BUTTON}
           icon={ResetIcon}
           text="Discard draft documents"
           disabled={settling}
@@ -224,8 +223,7 @@ export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
         />
         {onlyEditsLeft(drafts) ? (
           <Button
-            fontSize={2}
-            padding={3}
+            {...STUDIO_BUTTON}
             text="Clear draft documents"
             disabled={settling}
             onClick={() => void settle(panel.clearDrafts)}
@@ -233,8 +231,7 @@ export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
         ) : (
           <Button
             icon={PublishIcon}
-            fontSize={2}
-            padding={3}
+            {...STUDIO_BUTTON}
             text={`Publish ${documents(drafts.publishable)}`}
             disabled={settling || drafts.publishable === 0}
             onClick={() => void settle(panel.publishDrafts)}
@@ -250,8 +247,14 @@ export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
           zOffset={900}
           footer={
             <Flex justify="flex-end" gap={2} padding={3}>
-              <Button mode="ghost" text="Cancel" onClick={() => setAsking(false)} />
               <Button
+                {...STUDIO_BUTTON}
+                mode="ghost"
+                text="Cancel"
+                onClick={() => setAsking(false)}
+              />
+              <Button
+                {...STUDIO_BUTTON}
                 tone="critical"
                 text={DISCARD_CONFIRM.confirm}
                 onClick={() => void settle(panel.discardDrafts)}

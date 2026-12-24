@@ -19,6 +19,7 @@ import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
 import {CollapsiblePanel} from './CollapsiblePanel'
 import {InfoLabel} from './InfoLabel'
+import {STUDIO_BUTTON} from './studioButton'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
 
@@ -86,8 +87,7 @@ export function ConfigurationSection({
             <Button
               mode="ghost"
               icon={CopyIcon}
-              fontSize={1}
-              padding={3}
+              {...STUDIO_BUTTON}
               text="Copy AutoTag configuration prompt"
               onClick={() => void copy()}
             />

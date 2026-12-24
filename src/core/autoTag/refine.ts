@@ -1,6 +1,6 @@
 /**
  * #### Refine
- * What Refine matches does for one document (D96 in `session-1-decisions.md`):
+ * What Rank matches does for one document (D96 in `session-1-decisions.md`):
  * the best of the concepts its text matched (`./documentMatches`), each scored
  * against the document as Sanity has embedded it, on the scheme's calibration,
  * so a match can be called Strong or Good as the scheme's panel would.
@@ -11,12 +11,16 @@
  * - **Only concepts the scheme has scored take part.** Scoring a new or edited
  *   one here would mark it scored, and the next refresh would never search it
  *   over the other documents.
+ * - **It searches fewer** (`documentShortlist`), and stops once results go cold:
+ *   an author pays for it document by document. Its existing tags aren't
+ *   searched for their own sake, as a run's are.
  * - **It saves only its document's own entries** (`scoreWrite`), where a run
  *   sets each record whole: two authors refining at once keep both.
  *
  * Pure, but for the searches `driveRefine` is handed.
  */
 
+import {branchMembers} from './branch'
 import type {Calibration, Floors} from './calibration'
 import type {DriveProgress} from './drive'
 import {isEmbeddingStale} from './embeddedText'
@@ -24,10 +28,10 @@ import {
   assembleDocument,
   currentRecord,
   isCandidate,
-  shortlistSearches,
   type ForwardRequest,
   type RunConcept,
   type RunDocument,
+  type RunFields,
   type RunInput,
   type RunPlan,
   type RunResults,
@@ -43,7 +47,8 @@ import {
   levelThresholds,
   type Thresholds,
 } from './settings'
-import {shortlistConcepts, type ChunkScore} from './shortlist'
+import {conceptQueryText} from './query'
+import {COLD_STOP, documentShortlist, rankConcepts, type ChunkScore} from './shortlist'
 
 /** What refining one document's matches takes. */
 export type RefineInput = {
@@ -61,17 +66,24 @@ export type RefineInput = {
   rules: AutoTagRules
 }
 
+/** One search: a concept against the document. `kept` is searched whatever comes before it. */
+export type RefineRequest = ForwardRequest & {kept: boolean}
+
+/** What a search has to score to be a match: anchored on `floor`, at least `good`. */
+export type MatchBar = {floor: number; good: number}
+
 export type RefinePlan = {
   /** The searches, the closest match first: one a concept, narrowed to the document. */
-  requests: ForwardRequest[]
+  requests: RefineRequest[]
+  bar: MatchBar
   /**
-   * Concepts among the closest matches it can't score, best first: new or
-   * edited since the scheme's last refresh.
+   * The concepts it can't score, closest first: new or edited since the
+   * scheme's last refresh (`./review`).
    */
   leftOut: string[]
 }
 
-const runInput = (input: RefineInput): RunInput => ({
+export const runInput = (input: RefineInput): RunInput => ({
   ...input,
   documents: [input.document],
   recalibrate: false,
@@ -107,8 +119,8 @@ function documentPlan(input: RunInput): RunPlan {
 
 /**
  * #### Plan Refine
- * What refining will search: the shortlist from the document's chunks, each
- * branch's own (#275), and its existing tags.
+ * What refining will search: the closest of what the document's chunks found
+ * that its fields could take, with each branch's own best among them.
  *
  * @param chunks - each of the document's chunk searches' raw scores
  */
@@ -119,13 +131,27 @@ export function planRefine(
   const run = runInput(input)
   const {scored, unscored} = candidatesBy(run)
   // Ranked among those it can score, so one it can't takes no place from another.
-  const usable = chunks.map((results) => results.filter(({concept}) => scored.has(concept)))
-  const candidates = new Set([...scored, ...unscored])
+  const {fields, id} = input.document
+  const branchIds = [...new Set(fields.flatMap((f) => (f.branchId ? [f.branchId] : [])))]
+  const branches = branchIds.map((branch) => branchMembers(input.concepts, branch))
+  const whole = fields.some((f) => !f.branchId)
+  const ranked = rankConcepts(chunks)
+    .map(({concept}) => concept)
+    .filter((concept) => whole || branches.some((branch) => branch.has(concept)))
+  const shortlist = documentShortlist(
+    ranked.filter((concept) => scored.has(concept)),
+    branches,
+    whole,
+    input.rules.shortlistSize,
+  )
+  const concepts = new Map(input.concepts.map((c) => [c.id, c]))
   return {
-    requests: shortlistSearches(run, documentPlan(run), new Map([[input.document.id, usable]])),
-    leftOut: shortlistConcepts(chunks, input.rules.shortlistSize, candidates).filter((c) =>
-      unscored.has(c),
-    ),
+    requests: shortlist.flatMap(({concept, kept}) => {
+      const text = concepts.get(concept)
+      return text ? [{concept, text: conceptQueryText(text), scope: {ids: [id]}, kept}] : []
+    }),
+    bar: {floor: input.calibration.floor, good: documentThresholds(input).good},
+    leftOut: ranked.filter((concept) => unscored.has(concept)),
   }
 }
 
@@ -148,6 +174,10 @@ export type RefineDriven =
  * say the same. Or it scored on the text from before an edit, which that search
  * returns too (`./embeddedText`).
  *
+ * **And it stops looking once results go cold:** {@link COLD_STOP} misses in a
+ * row, best first, leave only the branches' own to search.
+ *
+ * @param options.bar - what counts as a match; without it, every search is sent
  * @param options.document - the document as it is now, to compare with what was
  *   embedded; without it, only a missing score stops the refine
  * @param options.acceptStale - go on with text that doesn't match, for a refine
@@ -156,22 +186,25 @@ export type RefineDriven =
  */
 export async function driveRefine(
   document: string,
-  requests: readonly ForwardRequest[],
+  requests: readonly RefineRequest[],
   forward: (request: ForwardRequest, embeddedText: boolean) => Promise<ForwardScores>,
   options: {
     signal?: AbortSignal
     onProgress?: (progress: DriveProgress) => void
     document?: Readonly<Record<string, unknown>>
     acceptStale?: boolean
+    bar?: MatchBar
   } = {},
 ): Promise<RefineDriven> {
-  const {signal, onProgress, acceptStale = false} = options
+  const {signal, onProgress, acceptStale = false, bar} = options
   const answers = new Map<string, ForwardScores>()
   let spent = 0
   let checked = options.document === undefined
   let stale = false
+  let misses = 0
   for (const request of requests) {
     if (signal?.aborted) return {status: 'aborted', spent}
+    if (misses >= COLD_STOP && !request.kept) continue
     // Counted once sent: a search that fails may still be billed.
     spent++
     try {
@@ -187,6 +220,10 @@ export async function driveRefine(
         if (stale && !acceptStale) return {status: 'not-embedded', reason: 'stale', spent}
       }
       answers.set(request.concept, answer)
+      // A concept not embedded itself says nothing of the document: neither a hit nor a miss.
+      if (bar && isScored(answer.self)) {
+        misses = isMatch(answer.self, answer.scores.get(document), bar) ? 0 : misses + 1
+      }
     } catch (error) {
       return {status: 'failed', spent, error}
     }
@@ -195,6 +232,9 @@ export async function driveRefine(
     ? {status: 'aborted', spent}
     : {status: 'done', spent, results: {forward: answers}, stale}
 }
+
+const isMatch = (self: number, raw: number | undefined, {floor, good}: MatchBar) =>
+  isScored(raw) && self > floor && anchored(raw, self, floor) >= good
 
 /** A concept refined to Strong or Good, with its anchored score. */
 export type RefinedMatch = {concept: string; score: number; tier: 'strong' | 'good'}
@@ -235,41 +275,58 @@ function storedBest(input: RunInput, calibration: Calibration): Map<string, numb
 }
 
 /**
- * #### Assemble Refine
- * The refined matches, and what to save.
+ * #### Document Thresholds
+ * What makes one of a document's matches Strong or Good: the thresholds the
+ * scheme's panel gives its precision level (`thresholdsFor`, D92), from the
+ * scores already stored: never those last staged under, which a recalibration
+ * since would have moved (D95).
  *
- * The thresholds are the ones the scheme's panel gives its precision level
- * (`thresholdsFor`, D92), from the scores already stored: never those last
- * staged under, which a recalibration since would have moved (D95).
+ * @param own - the document's own best score, in place of any stored
  */
+export function documentThresholds(input: RefineInput, own?: number): Thresholds {
+  const best = storedBest(runInput(input), input.calibration)
+  if (own === undefined) best.delete(input.document.id)
+  else best.set(input.document.id, own)
+  return levelThresholds(
+    best.values(),
+    input.held?.settings.precision ?? DEFAULT_SELECTION_SETTINGS.precision,
+    input.floors ?? calibratedThresholds(input.calibration),
+  )
+}
+
+/**
+ * #### Tiered Matches
+ * Each of a document's fields' Strong and Good matches, best first, from what a
+ * run assembled for it: none a field has blocked.
+ */
+export function tieredMatches(
+  fields: RunFields,
+  document: string,
+  thresholds: Thresholds,
+): Map<string, RefinedMatch[]> {
+  return new Map(
+    [...(fields.get(document) ?? [])].map(([field, {candidates, state}]) => [
+      field,
+      [...candidates]
+        .sort((a, b) => b.score - a.score)
+        .flatMap(({concept, score}): RefinedMatch[] =>
+          score < thresholds.good || state.excluded?.has(concept)
+            ? []
+            : [{concept, score, tier: score >= thresholds.strong ? 'strong' : 'good'}],
+        ),
+    ]),
+  )
+}
+
+/** #### Assemble Refine: the refined matches, and what to save. */
 export function assembleRefine(input: RefineInput & {now: string}, results: RunResults): Refined {
   const run = {...runInput(input), now: input.now}
   const {id} = input.document
   const outcome = assembleDocument(run, documentPlan(run), results)
 
-  const best = storedBest(run, input.calibration)
-  const own = outcome.best.get(id)
-  if (own === undefined) best.delete(id)
-  else best.set(id, own)
-  const thresholds = levelThresholds(
-    best.values(),
-    input.held?.settings.precision ?? DEFAULT_SELECTION_SETTINGS.precision,
-    input.floors ?? calibratedThresholds(input.calibration),
-  )
-
+  const thresholds = documentThresholds(input, outcome.best.get(id))
+  const matches = tieredMatches(outcome.fields, id, thresholds)
   const scores = new Map<string, number>()
-  const matches = new Map<string, RefinedMatch[]>()
-  for (const [field, {candidates, state}] of outcome.fields.get(id) ?? []) {
-    const ranked = [...candidates].sort((a, b) => b.score - a.score)
-    matches.set(
-      field,
-      ranked.flatMap(({concept, score}): RefinedMatch[] =>
-        score < thresholds.good || state.excluded?.has(concept)
-          ? []
-          : [{concept, score, tier: score >= thresholds.strong ? 'strong' : 'good'}],
-      ),
-    )
-  }
   for (const {concept, score} of [...outcome.pool].sort((a, b) => b.score - a.score)) {
     scores.set(concept, score)
   }

@@ -29,6 +29,7 @@ import {
   type DraftedRecord,
   type DraftRevisions,
 } from './drafted'
+import {messageOf} from './errorText'
 import type {DocumentChange} from './stage'
 
 /** The most documents a round stages: a release's cap on versions, used for drafts too. */
@@ -47,9 +48,6 @@ export function nextRound(changes: readonly DocumentChange[]): {
     remaining: Math.max(changes.length - ROUND_SIZE, 0),
   }
 }
-
-const messageOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error)
 
 /**
  * #### Failure Streak

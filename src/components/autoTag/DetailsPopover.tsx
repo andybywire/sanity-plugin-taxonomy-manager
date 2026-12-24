@@ -29,8 +29,22 @@ export type DetailsMessage = {
   items?: readonly string[]
 }
 
-const BELOW: Placement[] = ['bottom-end', 'top-start', 'top-end']
-const BESIDE: Placement[] = ['left-start', 'bottom-end', 'bottom-start', 'top-end']
+/** Where the box opens from its button, then where it goes with no room there. */
+type Opens = 'beside' | 'below' | 'above'
+const PLACEMENTS: Record<Opens, {placement: Placement; fallbackPlacements: Placement[]}> = {
+  beside: {
+    placement: 'right-start',
+    fallbackPlacements: ['left-start', 'bottom-end', 'bottom-start', 'top-end'],
+  },
+  below: {
+    placement: 'bottom-start',
+    fallbackPlacements: ['bottom-end', 'top-start', 'top-end'],
+  },
+  above: {
+    placement: 'top-start',
+    fallbackPlacements: ['top-end', 'bottom-start', 'bottom-end'],
+  },
+}
 
 type Link = {href: string; text: string}
 
@@ -45,7 +59,7 @@ export type DetailsTrigger = {
 }
 
 /** `@sanity/ui`'s Text draws an icon in `--card-icon-color`, whatever the color around it. */
-const iconColor = (
+export const iconColor = (
   color = 'var(--card-muted-fg-color)',
 ): CSSProperties & Record<'--card-icon-color', string> => ({'--card-icon-color': color})
 
@@ -67,21 +81,21 @@ const iconColor = (
  * itself in jsdom, so tests go by presence.
  *
  * @param label - the box's name to a screen reader: what the details are of
- * @param below - opens it under its button, as Vision's does, rather than
- *   beside: Match's tiles sit in a row, and a box to the side would cover the
- *   next one
+ * @param opens - beside its button; below it, as Vision's does, since Match's
+ *   tiles sit in a row and a box to the side would cover the next one; or above
+ *   it, at a dialog's foot, where it would cover the line it's about
  */
 export function DetailsPopover({
   label,
   messages,
   link,
-  below = false,
+  opens = 'beside',
   children,
 }: {
   label: string
   messages: readonly DetailsMessage[]
   link?: Link
-  below?: boolean
+  opens?: Opens
   children: (trigger: DetailsTrigger) => JSX.Element
 }) {
   const [open, setOpen] = useState(false)
@@ -91,9 +105,14 @@ export function DetailsPopover({
 
   useClickOutsideEvent(open && (() => setOpen(false)), () => [trigger.current, box.current])
 
-  /** Closed from the keyboard: back to its button. */
+  /**
+   * Closed from the keyboard: back to its button. The key goes no further: by
+   * the time a dialog behind it heard an Escape, on the window, the box would
+   * be gone and the dialog would take it for its own.
+   */
   const leave = useCallback((event: KeyboardEvent) => {
     event.preventDefault()
+    event.stopPropagation()
     setOpen(false)
     trigger.current?.focus()
   }, [])
@@ -116,8 +135,7 @@ export function DetailsPopover({
           />
         ) : null
       }
-      placement={below ? 'bottom-start' : 'right-start'}
-      fallbackPlacements={below ? BELOW : BESIDE}
+      {...PLACEMENTS[opens]}
       portal
       preventOverflow
       radius={3}

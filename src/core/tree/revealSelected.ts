@@ -34,3 +34,19 @@ export function revealSelected<T extends ChildConceptTerm>(
     ...(revealedChildren ? {childConcepts: revealedChildren} : {}),
   } as T
 }
+
+/**
+ * #### Holds Term
+ * Whether any concept beneath this one is among `ids`, given in published form.
+ * For opening the branches that hold a document's matches as they arrive (D98):
+ * a row asks it of its own concept, since the flag above is read only when the
+ * row mounts.
+ */
+export function holdsTerm(
+  node: Pick<ChildConceptTerm, 'childConcepts'>,
+  ids: {has: (id: string) => boolean},
+): boolean {
+  return (node.childConcepts ?? []).some(
+    (child) => ids.has(getPublishedId(child.id as DocumentId)) || holdsTerm(child, ids),
+  )
+}

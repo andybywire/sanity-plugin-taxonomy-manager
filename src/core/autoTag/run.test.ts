@@ -1931,3 +1931,67 @@ describe("each branch's best twelve", () => {
     })
   })
 })
+
+// A shortlist scores an edited document against some concepts, and the rest keep the old text's
+// scores: undo the edit, and those would pass for the document's.
+describe('an edit that was undone', () => {
+  const at = (record: ConceptRecord, when: string): ConceptRecord => ({
+    ...record,
+    scores: record.scores.map((e) =>
+      e.doc === 'd1' ? {...e, docFingerprint: 'fp-edited', at: when} : e,
+    ),
+  })
+  /** d1's best was scored again from its input under an edit; its text is the original again. */
+  const undone = (when: string) =>
+    input({
+      calibration: HELD,
+      records: [
+        at(recorded(A, 9, {d1: 8, d2: 6}), when),
+        recorded(B, 9, {d1: 6, d2: 7}),
+        recorded(C, 9, {d1: 5.5, d2: 6}),
+      ],
+    })
+
+  it('leaves the document to score again, and says it was edited', () => {
+    const plan = planRun(undone('t1'))
+    expect(plan.staleDocuments).toEqual(['d1'])
+    expect(plan.changes.documents.edited.map((d) => d.id)).toEqual(['d1'])
+  })
+
+  it('stages meanwhile from the text scored last', () => {
+    const outcome = storedOutcome({...undone('t1'), now: 't2'})
+    expect(
+      outcome?.fields
+        .get('d1')
+        ?.get('topics')
+        ?.candidates.map((c) => c.concept),
+    ).toEqual(['a'])
+  })
+
+  it('counts as scored again once the original text is', () => {
+    expect(planRun(undone('s9')).staleDocuments).toEqual([])
+  })
+
+  it('leaves nothing of the old text once a refresh’s shortlist scores the new one', () => {
+    const many = Array.from({length: 40}, (_, i) => concept(`k${i}`))
+    const old = many.map((c) => recorded(c, 9, {d1: 6, d2: 6}))
+    const run = input({
+      concepts: many,
+      calibration: HELD,
+      documents: [doc('d1', {fingerprint: 'fp-new'}), doc('d2')],
+      records: old,
+      rules: {...DEFAULT_SELECTION_RULES, shortlistSize: 2},
+    })
+    const plan = planRun(run)
+    expect(plan.documentPath).toBe('shortlist')
+    const scores = new Map([['d1', 7]])
+    const forward = new Map(['k0', 'k1'].map((id) => [id, {self: 9, scores}]))
+    const {mutations} = assembleRun({...run, now: 't1'}, plan, {forward})
+    const cleared = mutations.flatMap((m) =>
+      'patch' in m && m.patch.unset?.includes(`scores[_key=="${scoreKey('d1')}"]`)
+        ? [m.patch.id]
+        : [],
+    )
+    expect(cleared).toEqual(many.slice(2).map((c) => `autoTag.${c.id}`))
+  })
+})

@@ -15,7 +15,7 @@
  *   run that merged against stale scores fails rather than overwrite newer
  *   ones.
  * - **A document scored from its input** replaces its own entry, and nothing
- *   else (D96).
+ *   else (D96), but for what it leaves of an older text ({@link leftoverClear}).
  * - **A mark** is replaced by its key, one per document and field (D13):
  *   whatever mark was there is unset, then the new one appended.
  * - **A scheme's calibration** is set whole (D12), and clears a model change
@@ -38,6 +38,7 @@ import {
   SCHEME_RECORD_TYPE,
   scoreKey,
   type ConceptRecord,
+  type ScoreEntry,
   type HeldMatching,
   type LastRun,
   type LastRunField,
@@ -206,6 +207,43 @@ export function scoreWrite(record: ConceptRecord, doc: string, at: string): Reco
   return [
     {patch: {id: record._id, setIfMissing: {scores: []}, unset}},
     ...(items.length > 0 ? [{patch: {id: record._id, insert: {after: 'scores[-1]', items}}}] : []),
+  ]
+}
+
+/**
+ * #### Leftover Clear
+ * Documents' entries in a concept's record that are of a text since scored
+ * again without this concept: a shortlist scores a document against some
+ * concepts, and the rest would keep the old text's. Undo the edit, and those
+ * few would pass for the document's scores. Each is removed, or only given up
+ * by the scheme when another keeps it too.
+ */
+export function leftoverClear(
+  record: Pick<ConceptRecord, '_id'>,
+  entries: readonly ScoreEntry[],
+  scheme: string,
+): RecordMutation[] {
+  if (entries.length === 0) return []
+  const path = (entry: ScoreEntry) => `scores[_key=="${entry._key}"]`
+  const shared = entries.filter((entry) => entry.keptBy.some((s) => s !== scheme))
+  const unset = entries.filter((entry) => !shared.includes(entry)).map(path)
+  return [
+    {
+      patch: {
+        id: record._id,
+        ...(shared.length > 0
+          ? {
+              set: Object.fromEntries(
+                shared.map((entry) => [
+                  `${path(entry)}.keptBy`,
+                  entry.keptBy.filter((s) => s !== scheme),
+                ]),
+              ),
+            }
+          : {}),
+        ...(unset.length > 0 ? {unset} : {}),
+      },
+    },
   ]
 }
 

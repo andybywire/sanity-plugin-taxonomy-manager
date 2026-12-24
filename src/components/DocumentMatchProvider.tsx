@@ -15,7 +15,7 @@ import {assembleRefine, driveRefine, planRefine, type Refined} from '../core/aut
 import type {RunConcept} from '../core/autoTag/run'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
 import type {AutoTagRules} from '../core/autoTag/selection'
-import type {ChunkScore} from '../core/autoTag/shortlist'
+import {COLD_STOP, type ChunkScore} from '../core/autoTag/shortlist'
 import type {DriveProgress} from '../core/autoTag/drive'
 import type {TaxonomyPerspective} from '../core/ports'
 import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
@@ -42,8 +42,11 @@ export type HeldDocument = {
   edited: number | null
   /** What Find matches found, and when it read the text. */
   found: {at: number; chunks: ChunkScore[][]} | null
-  /** What Refine matches made of it, with the concepts it couldn't score. */
-  refined: {at: number; result: Refined; leftOut: string[]} | null
+  /**
+   * What Rank matches made of it, with the concepts it couldn't score. `at` is
+   * when it read the document; `scoredAt`, what its scores are dated once saved.
+   */
+  refined: {at: number; scoredAt: number; result: Refined; leftOut: string[]} | null
   /** When a refine last found the document not embedded yet. */
   notEmbedded: number | null
   /**
@@ -51,12 +54,14 @@ export type HeldDocument = {
    * still held an earlier one: the next refine of the same text goes on.
    */
   stoppedFor: string | null
-  /** What it's searching for now, and how far it's got. */
-  busy: {step: 'find' | 'refine'; progress: DriveProgress} | null
+  /** What it's searching for now, and how far it's got. `upTo` when its estimate is a ceiling. */
+  busy: {step: 'find' | 'refine'; progress: DriveProgress; upTo: boolean} | null
   /** Why the last search stopped, until the next starts. */
   error: {error: unknown} | null
   /** The refined scores couldn't be saved: they still stand here. */
   saveError: {error: unknown} | null
+  /** They're being saved again. */
+  saving: boolean
 }
 
 const NEW: HeldDocument = {
@@ -69,6 +74,7 @@ const NEW: HeldDocument = {
   busy: null,
   error: null,
   saveError: null,
+  saving: false,
 }
 
 /** What to search for, as the button offered it (`documentAction`). */
@@ -77,6 +83,8 @@ export type DocumentRequest = DocumentKey & {
   steps: {find: boolean; refine: boolean}
   /** The most it can spend, as the button said. */
   estimate: number
+  /** The estimate is a ceiling, not the exact cost. */
+  upTo: boolean
   /** The document as the form holds it: what Sanity should have embedded. */
   content: Readonly<Record<string, unknown>>
   /** The document's text, for Find matches. */
@@ -98,6 +106,8 @@ export type DocumentMatchHolder = {
   note: (key: DocumentKey, fingerprint: string, saved: number | null) => void
   run: (request: DocumentRequest) => Promise<void>
   cancel: (key: DocumentKey) => void
+  /** Save the refined scores again, after a write that failed. It searches for nothing. */
+  save: (key: DocumentKey) => Promise<void>
 }
 
 const DocumentMatchContext = createContext<DocumentMatchHolder | null>(null)
@@ -124,6 +134,8 @@ export const heldFor = (holder: DocumentMatchHolder | null, key: DocumentKey): H
  *   entry for a document, and a release's version would take the draft's place.
  *   A scheme run that finishes in the meantime writes its records whole, and
  *   the entry may go: the next refresh then scores the document again.
+ * - **Scores that couldn't be saved can be saved again** from what's held
+ *   (#304), since searching for them again would be billed.
  * - **Text that isn't what Sanity embedded stops a refine once** (D96). The next
  *   goes on, in case the two never match, and what it scores isn't saved.
  */
@@ -168,6 +180,25 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
 
   const cancel = useCallback((key: DocumentKey) => searching.current.get(keyOf(key))?.abort(), [])
 
+  const save = useCallback(
+    async (key: DocumentKey) => {
+      const id = keyOf(key)
+      const {refined, saveError, saving, busy} = current.current.get(id) ?? NEW
+      if (!refined || !saveError || saving || busy) return
+      update(id, {saving: true})
+      let failure: HeldDocument['saveError'] = null
+      try {
+        await writeRecords(refined.result.mutations)
+      } catch (error) {
+        failure = {error}
+      }
+      // A search begun since has cleared the failure, and has scores of its own to save.
+      const still = current.current.get(id)?.saveError === saveError
+      update(id, {saving: false, ...(still ? {saveError: failure} : {})})
+    },
+    [update, writeRecords],
+  )
+
   const run = useCallback(
     async (request: DocumentRequest) => {
       const {scheme, document, perspective, steps, concepts, specs, rules} = request
@@ -177,9 +208,9 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
       const {signal} = controller
       searching.current.set(id, controller)
       let spent = 0
-      let estimate = request.estimate
+      let {estimate, upTo} = request
       const searchingFor = (step: 'find' | 'refine') =>
-        update(id, {busy: {step, progress: {spent, estimate}}})
+        update(id, {busy: {step, progress: {spent, estimate}, upTo}})
       const at = Date.now()
       try {
         update(id, {error: null, saveError: null})
@@ -217,7 +248,7 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
         }
         const schemeRecord = records.schemes.find((r) => r.scheme === scheme) ?? null
         const calibration = schemeRecord?.calibration
-        if (!calibration) throw new Error('This scheme has no calibration to refine matches with.')
+        if (!calibration) throw new Error('This scheme has no calibration to rank matches with.')
         const input = {
           scheme,
           concepts,
@@ -232,6 +263,8 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
         const plan = planRefine(input, found.chunks)
         const before = spent
         estimate = before + plan.requests.length
+        // It stops once results go cold, so a long list is a ceiling still.
+        upTo = plan.requests.length > COLD_STOP
         const driven = await driveRefine(
           document,
           plan.requests,
@@ -240,6 +273,7 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
             signal,
             document: request.content,
             acceptStale: fingerprint !== null && stoppedFor === fingerprint,
+            bar: plan.bar,
             onProgress: (progress) => {
               spent = before + progress.spent
               searchingFor('refine')
@@ -253,8 +287,12 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
           update(id, {notEmbedded: Date.now(), ...stopped})
           return
         }
-        const result = assembleRefine({...input, now: new Date().toISOString()}, driven.results)
-        update(id, {refined: {at, result, leftOut: plan.leftOut}, notEmbedded: null})
+        const scoredAt = Date.now()
+        const result = assembleRefine(
+          {...input, now: new Date(scoredAt).toISOString()},
+          driven.results,
+        )
+        update(id, {refined: {at, scoredAt, result, leftOut: plan.leftOut}, notEmbedded: null})
         // Scores of other text, kept under this one's, would read as its own.
         if (perspective !== undefined || driven.stale) return
         try {
@@ -272,6 +310,9 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
     [chunkSearch, forwardSearch, projection, readRecords, readRunDocuments, update, writeRecords],
   )
 
-  const holder = useMemo(() => ({documents, note, run, cancel}), [documents, note, run, cancel])
+  const holder = useMemo(
+    () => ({documents, note, run, cancel, save}),
+    [documents, note, run, cancel, save],
+  )
   return <DocumentMatchContext.Provider value={holder}>{children}</DocumentMatchContext.Provider>
 }

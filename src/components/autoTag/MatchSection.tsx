@@ -26,6 +26,7 @@ import {DetailsPopover} from './DetailsPopover'
 import {FirstRun} from './FirstRun'
 import {InfoLabel} from './InfoLabel'
 import {CostNote, RunMessages, RunProgress} from './RunControls'
+import {STUDIO_BUTTON} from './studioButton'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
 
@@ -134,8 +135,7 @@ function Matches({panel}: {panel: Panel}) {
       tone="primary"
       icon={RefreshIcon}
       text="Refresh matches"
-      fontSize={2}
-      padding={3}
+      {...STUDIO_BUTTON}
       disabled={!canRun}
       onClick={() => (unevaluated ? setConfirming(true) : void run.start())}
     />
@@ -144,8 +144,7 @@ function Matches({panel}: {panel: Panel}) {
       mode="bleed"
       tone="primary"
       text="Refresh matches"
-      fontSize={2}
-      padding={3}
+      {...STUDIO_BUTTON}
       disabled={upToDate || !canRun}
       onClick={() => setConfirming(true)}
     />
@@ -195,7 +194,7 @@ function Matches({panel}: {panel: Panel}) {
               aria-describedby={recalibrateHelpId}
               onChange={(event) => setRecalibrate(event.currentTarget.checked)}
             />
-            <Text size={2}>
+            <Text size={1}>
               <InfoLabel
                 htmlFor={recalibrateId}
                 helpId={recalibrateHelpId}
@@ -263,7 +262,7 @@ function Tile({tile}: {tile: MatchTile}) {
     <Card flex={1} border radius={2}>
       <DetailsPopover
         label={tile.label}
-        below
+        opens="below"
         messages={tile.messages.map((message) => ({
           ...message,
           icon: ICONS[message.icon].icon,

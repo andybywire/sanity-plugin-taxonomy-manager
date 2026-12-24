@@ -85,14 +85,62 @@ describe('planRefine', () => {
       concept: 'k0',
       text: expect.stringContaining('k0 defined.'),
       scope: {ids: ['d1']},
+      kept: false,
     })
+    // The panel's own Good, from the scheme's stored matches at its precision level.
+    expect(plan.bar).toEqual({floor: 5, good: expect.closeTo(0.425, 10)})
     expect(plan.leftOut).toEqual([])
   })
 
-  it('scores the document’s existing tags too', () => {
-    const fields = [{field: 'topics', existing: ['k9', 'k1', 'elsewhere'], limit: null}]
+  // An author pays for each document they edit: a run searches them, once for many.
+  it('searches no existing tag for its own sake, and at most eight', () => {
+    const fields = [{field: 'topics', existing: ['k9', 'k1'], limit: null}]
     const plan = planRefine(input({document: document({fields})}), CHUNKS)
-    expect(plan.requests.map((r) => r.concept)).toEqual(['k0', 'k1', 'k2', 'k9'])
+    expect(plan.requests.map((r) => r.concept)).toEqual(['k0', 'k1', 'k2'])
+    const many = planRefine(input({rules: DEFAULT_SELECTION_RULES}), CHUNKS)
+    expect(many.requests).toHaveLength(8)
+  })
+
+  describe('with a field filtered to a branch', () => {
+    const root = concept('root', {conceptId: 'br', hasNarrower: true})
+    const concepts = [root, ...CONCEPTS.map((c, i) => (i >= 15 ? {...c, broader: ['root']} : c))]
+    const genre = {field: 'genre', existing: [], limit: null, branchId: 'br'}
+    const topics = {field: 'topics', existing: [], limit: null}
+    const plan = (fields: RunDocument['fields']) =>
+      planRefine(
+        input({concepts, document: document({fields}), rules: DEFAULT_SELECTION_RULES}),
+        CHUNKS,
+      ).requests.map(({concept: id, kept}) => (kept ? `${id}*` : id))
+
+    it('keeps the branch’s best three among the eight', () => {
+      expect(plan([topics, genre])).toEqual(['k0', 'k1', 'k2', 'k3', 'k4', 'k15*', 'k16*', 'k17*'])
+    })
+
+    // Three branches' best fill the eight: the other field's own best two are ranked all the same.
+    it('always searches the best two for a field that takes the whole scheme', () => {
+      const roots = ['x', 'y', 'z'].map((id) => concept(id, {conceptId: id, hasNarrower: true}))
+      const under = (i: number) => (i < 8 ? [] : [['x'], ['y'], ['z']][Math.floor((i - 8) / 4)])
+      const branched = [...roots, ...CONCEPTS.map((c, i) => ({...c, broader: under(i)}))]
+      const fields = ['x', 'y', 'z'].map((branchId) => ({...genre, field: branchId, branchId}))
+      const searched = (of: RunDocument['fields']) =>
+        planRefine(
+          input({
+            concepts: branched,
+            document: document({fields: of}),
+            rules: DEFAULT_SELECTION_RULES,
+          }),
+          CHUNKS,
+        ).requests.map((r) => r.concept)
+      expect(searched([topics, ...fields])).toEqual([
+        ...['k0', 'k1'],
+        ...['k8', 'k9', 'k10', 'k12', 'k13', 'k14', 'k16', 'k17', 'k18'],
+      ])
+      expect(searched(fields)).toHaveLength(9)
+    })
+
+    it('searches the branch alone when no field could take anything else', () => {
+      expect(plan([genre])).toEqual(['k15*', 'k16*', 'k17*', 'k18', 'k19'])
+    })
   })
 
   // Writing a record for a concept the scheme hasn't scored would hide it from the next refresh.
@@ -108,6 +156,12 @@ describe('planRefine', () => {
     // Others take their places in the shortlist.
     expect(plan.requests.map((r) => r.concept)).toEqual(['k2', 'k3', 'k4'])
     expect(plan.leftOut).toEqual(['k0', 'k1'])
+  })
+
+  // A field may show six matches, and any of them could be new.
+  it('says so of every one, however far down', () => {
+    const plan = planRefine(input({records: CONCEPTS.slice(0, 12).map((c) => recorded(c))}), CHUNKS)
+    expect(plan.leftOut).toEqual(CONCEPTS.slice(12).map((c) => c.id))
   })
 })
 
@@ -176,6 +230,38 @@ describe('driveRefine', () => {
   it('goes on past a concept that isn’t embedded itself, which says nothing of the document', async () => {
     const forward = vi.fn(answers({k0: {self: null, scores: new Map()}}))
     expect(await driveRefine('d1', requests, forward)).toMatchObject({status: 'done', spent: 3})
+  })
+
+  describe('once results go cold', () => {
+    const bar = {floor: 5, good: 0.4}
+    const ids = ['a', 'b', 'c', 'd', 'e', 'f']
+    const list = (kept: string[] = []) =>
+      ids.map((id) => ({concept: id, text: id, scope: {ids: ['d1']}, kept: kept.includes(id)}))
+    /** A raw 7 scores 0.5, a match; 6 scores 0.25, a miss. */
+    const drive = async (hits: string[], kept?: string[], withBar = true) => {
+      const sent: string[] = []
+      const forward = ({concept: id}: ForwardRequest) => {
+        sent.push(id)
+        return Promise.resolve({self: 9, scores: new Map([['d1', hits.includes(id) ? 7 : 6]])})
+      }
+      const driven = await driveRefine('d1', list(kept), forward, withBar ? {bar} : {})
+      return {sent: sent.join(''), spent: driven.spent, status: driven.status}
+    }
+
+    it('stops after three misses in a row, and says what it spent', async () => {
+      expect(await drive(['a'])).toEqual({sent: 'abcd', spent: 4, status: 'done'})
+      expect(await drive(['a', 'c'])).toEqual({sent: 'abcdef', spent: 6, status: 'done'})
+    })
+
+    it('still searches a branch’s own, which can all rank low', async () => {
+      expect(await drive([], ['e'])).toMatchObject({sent: 'abce'})
+      // A match among them warms it up again.
+      expect(await drive(['e'], ['e'])).toMatchObject({sent: 'abcef'})
+    })
+
+    it('sends every search with nothing to judge them by', async () => {
+      expect(await drive([], [], false)).toMatchObject({sent: 'abcdef'})
+    })
   })
 
   it('stops when canceled, and says what it spent when a search fails', async () => {
@@ -290,6 +376,32 @@ describe('assembleRefine', () => {
             },
           },
         },
+      ])
+    })
+
+    // Undo the edit, and they'd pass for its scores: its weakest, from before.
+    it('clears what other concepts hold of the document’s older text', () => {
+      const older = (c: RunConcept, print: string, schemes: string[] = ['scheme']) => {
+        const record = recorded(c, {other: 5.5, d1: 6})
+        return {
+          ...record,
+          scores: record.scores.map((e) =>
+            e.doc === 'd1' ? {...e, docFingerprint: print, keptBy: schemes} : e,
+          ),
+        }
+      }
+      const records = [
+        recorded(CONCEPTS[0]),
+        older(CONCEPTS[1], 'fp-before'),
+        older(CONCEPTS[2], 'fp-before', ['another', 'scheme']),
+        older(CONCEPTS[3], 'fp-d1'),
+      ]
+      const entry = `scores[_key=="${scoreKey('d1')}"]`
+      const {mutations} = assemble({k0: 7.2}, {records})
+      expect(mutations.slice(2)).toEqual([
+        {patch: {id: 'autoTag.k1', unset: [entry]}},
+        // Another scheme's run keeps this one: that's its to decide.
+        {patch: {id: 'autoTag.k2', set: {[`${entry}.keptBy`]: ['another']}}},
       ])
     })
 

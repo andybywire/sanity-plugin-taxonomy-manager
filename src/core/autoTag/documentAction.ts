@@ -5,7 +5,7 @@
  *
  * - **Find matches** searches from the document's text (`./documentMatches`),
  *   so it needs no wait and no calibration.
- * - **Refine matches** scores the best of those against the document as Sanity
+ * - **Rank matches** scores the best of those against the document as Sanity
  *   has embedded it, so it needs both: Sanity embeds an edit a little after
  *   it's saved, usually within a minute.
  *
@@ -16,9 +16,10 @@
  */
 
 import {documentFingerprint} from './fingerprint'
+import {documentBudget} from './shortlist'
 
 /**
- * How long after an edit Refine matches waits. Sanity's docs say an embedding
+ * How long after an edit Rank matches waits. Sanity's docs say an embedding
  * is "usually less than 1 minute" behind and can be longer, so a refine still
  * checks that the document is embedded.
  */
@@ -34,7 +35,10 @@ export type DocumentState = {
   edited: number | null
   /** When Find matches last read its text, or `null`. */
   found: number | null
-  /** When its matches were last refined, or `null`. */
+  /**
+   * When its matches were last refined, here or by a scheme's run whose scores
+   * are still of its text (`./storedMatches`), or `null`.
+   */
   refined: number | null
   /** When a refine last found the text not embedded yet, or `null`. */
   notEmbedded: number | null
@@ -42,10 +46,12 @@ export type DocumentState = {
   chunks: number
   /** The scheme's candidate concepts. */
   concepts: number
-  /** Its fields' existing tags among the candidates, each once. */
-  existing: number
+  /** Those any of its fields could take: fewer when every field is filtered to a branch. */
+  reachable: number
   /** Each branch its fields are filtered to: how many candidates it holds. */
   branches: readonly number[]
+  /** Whether any of its fields takes the whole scheme. */
+  whole: boolean
   shortlistSize: number
   /** The scheme holds a calibration. */
   calibrated: boolean
@@ -71,20 +77,8 @@ export type DocumentAction =
       upTo: boolean
       blocked: 'not-calibrated' | null
     }
-  /** The matches are refined, and nothing has changed since. */
+  /** The matches are refined, or stored, and nothing has changed since. */
   | {action: 'none'}
-
-/** The most searches refining takes: the shortlists and existing tags, or every concept. */
-function refineCost(state: DocumentState): {searches: number; upTo: boolean} {
-  const {concepts, existing, branches, shortlistSize} = state
-  const shortlisted =
-    shortlistSize +
-    existing +
-    branches.reduce((sum, size) => sum + Math.min(shortlistSize, size), 0)
-  return shortlisted < concepts
-    ? {searches: shortlisted, upTo: true}
-    : {searches: concepts, upTo: false}
-}
 
 /** How long until the text should be embedded. A server's clock ahead of ours adds nothing. */
 function waitFor({now, edited, notEmbedded}: DocumentState): number {
@@ -100,20 +94,22 @@ function waitFor({now, edited, notEmbedded}: DocumentState): number {
  *   countdown (Andy), so a typo doesn't cost a step; refining then searches
  *   the new text first. With no calibration there's no refining to wait for,
  *   so it's Find matches again.
- * - **An edit after Refine matches starts over,** so new text never waits a
+ * - **An edit after Rank matches starts over,** so new text never waits a
  *   minute for its first matches.
  */
 export function documentAction(state: DocumentState): DocumentAction {
   const {edited, found, refined, chunks, concepts, calibrated} = state
   const changedSince = (then: number) => edited !== null && edited > then
   const waitMs = waitFor(state)
-  const refine = refineCost(state)
+  const refine = documentBudget(state)
 
-  const settled = found !== null && refined !== null && refined >= found
+  const settled = refined !== null && (found === null || refined >= found)
   if (settled && !changedSince(refined)) return {action: 'none'}
 
   const findsAgain = found !== null && changedSince(found)
-  if (found !== null && !settled && (calibrated || !findsAgain)) {
+  // Refining after an edit reads the text again, so it needs some.
+  const readable = !findsAgain || (calibrated && chunks > 0)
+  if (found !== null && !settled && readable) {
     return {
       action: 'refine',
       waitMs,

@@ -71,5 +71,6 @@ describe('the cost and how long it takes', () => {
     })
     expect(progressText({spent: 100, estimate: 936}, true).note).toMatch(/^About 5 minutes left\. /)
     expect(progressText({spent: 2, estimate: 17}, false).count).toBe('2 of up to 17 searches')
+    expect(progressText({spent: 0, estimate: 1}, true).count).toBe('0 of 1 search')
   })
 })
