@@ -131,9 +131,8 @@ The severities are first guesses, for Andy to settle.
 | A document with no text | Notice | Inline | Planned |
 | A field with no concepts | Notice | Inline | Planned |
 | A document's search failed | Error | Inline, then details | Planned |
-| A document's matches not saved | Warning | Inline, then details | Planned |
-| A document not embedded yet | Notice | Inline | Planned |
-| A document's search, embeddings updating | Notice | Inline | Planned |
+| A document's matches not saved, by role | Warning | Inline, then details | Planned |
+| A document's matches not saved, for now | Warning | Inline, then details | Planned |
 | Why a search isn't available | Error | Details | Planned |
 
 ## Readiness: what stops a run
@@ -991,13 +990,14 @@ The footer of the dialog a field's "Browse taxonomy tree" opens (#304, D98), wor
 the copy is in the code, quoted exactly. {queries} is "{n} embeddings search queries.", or "1
 embeddings search query.", with "up to" before it where the cost is a ceiling.
 
-**What stops a search** (#304, piece 3) is drafted at the end of this section, for Andy to word before
-it's built.
+**What stops a search** (#304, piece 3) is at the end of this section, settled and not built.
 
 ### A document's search cost · Notice · Inline
 
 - **Text:** Finding matches will use {queries}
 - **Once found:** Rank matches once document embeddings are updated. Uses {queries}
+- **When the countdown ends** (Andy, 2026-12-24, *not built*): Rank matches based on dataset embeddings
+  for more detailed recommendations. Uses {queries}
 - **Purpose:** A search is always costed before it's run (D46). Beside Find matches, or Rank
   matches, which counts down, "Rank matches in {seconds}", until Sanity should have embedded the
   last edit (D96).
@@ -1048,14 +1048,20 @@ it's built.
 - **Status:** In the dialog when the scheme can't be read. Embeddings off, or a projection that leaves
   out the document's type or the concepts, are to come.
 
-### What stops a search, drafted
+### What stops a search
 
-*Drafted 2026-12-24 for Andy to word (#304, piece 3). None is built.* One line shows at a time, the first
-that applies in this order: a search in progress; not available, or updating; no concepts; no text;
-failed; not embedded yet; then the lines above.
+*Settled with Andy, 2026-12-24 (#304, piece 3). None is built.* One line shows at a time, the first that
+applies in this order: a search in progress; not available; no concepts; no text; failed; not saved;
+then the lines above.
 
 **Saved matches come first.** While a document's saved matches are of its text there's nothing to search
 for, so none of the lines about setup shows over "Tag recommendations are up to date."
+
+**Details open from the line's icon** in the scheme page's own box (`DetailsPopover`), for failed, not
+saved and not available. "Copy agent instructions" buttons join them with #310.
+
+**Left without a message (Andy):** a document not embedded yet, whose countdown starts again with its usual
+line, and a dataset whose embeddings are updating, which is brief. A search stays on offer in both.
 
 ### A document with no text · Notice · Inline
 
@@ -1087,31 +1093,28 @@ for, so none of the lines about setup shows over "Tag recommendations are up to 
 - **Now:** the button comes back, and nothing says why.
 - **Status:** Planned.
 
-### A document's matches not saved · Warning · Inline, then details
+### A document's matches not saved, by role · Warning · Inline, then details
 
-- **Text:** Tag recommendations are up to date, but couldn’t be saved.
+- **Text:** Your role can’t save these matches, so they’ll be gone when you reload Studio.
 - **Beside it:** no button.
-- **Details,** from the line's icon: **These matches weren’t saved.** They stay until you close or reload
-  Studio. Your role may not have permission to save them. {error}
-- **Purpose:** The searches were spent, and someone opening the document later would spend them again.
-- **Now:** it says they're up to date, and nothing else.
+- **Details:** **These matches weren’t saved.** Ask someone who can publish to refresh this document’s
+  matches, or ask an administrator to give your role Publish access to skosConceptAutoTag documents.
+- **Purpose:** AutoTag's records aren't drafts, and Sanity's docs say writing anything but a draft takes
+  Publish access. So its Contributor role would meet this on every document, and only Enterprise plans
+  can change a role, which is why asking a colleague comes first. The author's own tags are saved
+  separately, and aren't affected. *From the docs and the code: not tried as a Contributor.*
+- **Now:** it says the matches are up to date, and nothing else.
 - **Status:** Planned.
 
-### A document not embedded yet · Notice · Inline
+### A document's matches not saved, for now · Warning · Inline, then details
 
-- **Text:** Document embeddings aren’t updated yet. Try again when the countdown ends. Uses {queries}
-- **Beside it:** Rank matches in {seconds}, off.
-- **Purpose:** Rank matches spent one search, found Sanity still holds the text from before the edit, and
-  stopped (D96).
-- **Now:** the countdown starts again with its usual line, as though the press did nothing.
-- **Status:** Planned.
-
-### A document's search, embeddings updating · Notice · Inline
-
-- **Text:** Sanity is updating this dataset’s embeddings. Matches can be found once they’re ready.
-- **Beside it:** no button. It's read again when the browser tab regains focus, as the panel's is (D75).
-- **Purpose:** Temporary, unlike the rest of the setup, so it isn't "not available".
-- **Now:** a search is offered, and would mix old and new embeddings.
+- **Text:** These matches weren’t saved. Saving again uses no searches.
+- **Beside it:** Save matches.
+- **Details:** **These matches weren’t saved.** {error}
+- **Purpose:** Anything else that stops the write, such as a dropped connection. The scores are still
+  held, so they can be saved again free; otherwise the next person to open the document would pay to
+  search again.
+- **Now:** as above.
 - **Status:** Planned.
 
 ### Why a search isn't available · Error · Details

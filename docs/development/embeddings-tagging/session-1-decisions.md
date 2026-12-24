@@ -5284,7 +5284,7 @@ changes the footer and nothing in the tree.
 - **A chip describes its row's button** to a screen reader rather than joining its name. The footer
   says how many matches were found.
 
-**Left for piece 3,** with its wording: a document with no text and a scheme with no concepts have the
+**Left for piece 3,** its wording since settled in `notices-and-alerts.md` ("What stops a search"): a document with no text and a scheme with no concepts have the
 button off and no reason; a search that failed offers itself again and says nothing; scores that
 couldn't be saved say nothing; and only a scheme that couldn't be read is "not available", not yet
 embeddings that are off or a projection that leaves out the type or the concepts.
