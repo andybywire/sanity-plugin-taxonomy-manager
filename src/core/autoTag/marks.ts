@@ -93,23 +93,32 @@ export function rowMark({
   return marked || matched ? {kind: 'excluded', marked} : null
 }
 
-/** What a mark means, for its row's tooltip. */
-export const MARK_TIPS: Readonly<Record<MarkKind, string>> = {
-  sticky: 'Pinned: AutoTag won’t remove or replace this tag.',
-  excluded: 'Blocked: AutoTag won’t recommend this concept for this field.',
+/** What a row's button does, by whether it sets the mark or clears it. */
+export const MARK_VERBS: Readonly<Record<MarkKind, {set: string; clear: string}>> = {
+  sticky: {set: 'Pin', clear: 'Unpin'},
+  excluded: {set: 'Block', clear: 'Unblock'},
 }
 
-/** What a row's button does, for its own tooltip. */
-export const MARK_ACTIONS: Readonly<
-  Record<MarkKind, Readonly<Record<'set' | 'clear', {verb: string; tip: string}>>>
+const PINNED = 'This concept is pinned. AutoTag won’t remove or replace this tag.'
+const BLOCKED = 'This concept is blocked. AutoTag won’t recommend this concept for this field.'
+
+/**
+ * The button's tooltip, which says all there is to say of a mark (Andy): what
+ * it would do; once `marked`, what it means and what clearing it does; and
+ * where it can't be cleared, only what it means.
+ */
+export const MARK_TIPS: Readonly<
+  Record<MarkKind, {available: string; marked: string; fixed: string}>
 > = {
   sticky: {
-    set: {verb: 'Pin', tip: 'Pin: keep AutoTag from removing or replacing this tag'},
-    clear: {verb: 'Unpin', tip: 'Unpin: let AutoTag replace this tag with a better match'},
+    available: 'Pin: keep AutoTag from removing or replacing this tag',
+    marked: `${PINNED} Unpin to let AutoTag replace this tag with a better match if one is found.`,
+    fixed: PINNED,
   },
   excluded: {
-    set: {verb: 'Block', tip: 'Block: keep AutoTag from recommending this concept for this field'},
-    clear: {verb: 'Unblock', tip: 'Unblock: let AutoTag recommend this concept for this field'},
+    available: 'Block: keep AutoTag from recommending this concept for this field',
+    marked: `${BLOCKED} Unblock to let AutoTag recommend this concept for this field if a match is found.`,
+    fixed: BLOCKED,
   },
 }
 
@@ -120,7 +129,7 @@ export function markFailed(
   setting: boolean,
   error: unknown,
 ): {title: string; text: string} {
-  const {verb} = MARK_ACTIONS[kind][setting ? 'set' : 'clear']
+  const verb = MARK_VERBS[kind][setting ? 'set' : 'clear']
   return {
     title: `Couldn’t ${verb.toLowerCase()} “${label}”`,
     text: isRoleRefusal(error)

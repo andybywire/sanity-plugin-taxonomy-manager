@@ -3,8 +3,7 @@ import {Tooltip} from '@sanity/ui/tooltip'
 import {getPublishedId, type DocumentId} from '@sanity/id-utils'
 import {useCallback, useContext, useId} from 'react'
 
-import {FieldMarksContext, FieldMatchesContext, InputSelectionContext} from '../../context'
-import {MARK_TIPS, rowMark} from '../../core/autoTag/marks'
+import {FieldMatchesContext, InputSelectionContext} from '../../context'
 import {CHIP_TEXT, CHIP_TIPS} from '../../core/autoTag/matchChips'
 import {termToggleTooltip} from '../../core/fieldValue'
 import {SLOT_PADDING_X} from '../../hooks'
@@ -30,8 +29,8 @@ const TIP_WIDTH = 320
  * Where AutoTag has searched for the field, a match has a chip at the right end
  * (D98), held or not, so applying one keeps it. It describes the button rather
  * than joining its name, and the button's one tooltip explains it, under what a
- * click does (#305, Andy): the chip can't have its own, inside a button. It says
- * there what a pin or a block means too (#306).
+ * click does (#305, Andy): the chip can't have its own, inside a button. A pin or
+ * a block is its own button's to explain (`ConceptMarkAction`).
  */
 export function ConceptSelectLink({
   concept,
@@ -52,16 +51,8 @@ export function ConceptSelectLink({
   const selectedStyle = useSelectedStyle(selected)
 
   const chips = useContext(FieldMatchesContext)?.chips
-  const publishedId = id ? getPublishedId(id as DocumentId) : ''
-  const chip = chips?.get(publishedId)
-  const marks = useContext(FieldMarksContext)?.marks
-  const mark = marks
-    ? rowMark({concept: publishedId, applied: selected, matched: Boolean(chip), marks})
-    : null
-  // What the tooltip says of the concept, under what a click does: its mark, then its match.
-  const markTip = mark?.marked ? MARK_TIPS[mark.kind] : null
-  const notes = [...(markTip ? [markTip] : []), ...(chip ? [CHIP_TIPS[chip]] : [])]
-  const notesId = useId()
+  const chip = id ? chips?.get(getPublishedId(id as DocumentId)) : undefined
+  const chipId = useId()
 
   const tooltip = selection
     ? termToggleTooltip({
@@ -84,24 +75,21 @@ export function ConceptSelectLink({
         <Tooltip
           delay={{open: 750}}
           content={
-            <Box
-              padding={1}
-              sizing="content"
-              style={notes.length > 0 ? {maxWidth: TIP_WIDTH} : undefined}
-            >
+            <Box padding={1} sizing="content" style={chip ? {maxWidth: TIP_WIDTH} : undefined}>
               <Stack gap={3}>
                 <Text muted size={1}>
                   {tooltip}
                 </Text>
-                {notes.map((note) => (
-                  <Text key={note} muted size={1}>
-                    {note}
+                {chip && (
+                  <Text muted size={1}>
+                    {CHIP_TIPS[chip]}
                   </Text>
-                ))}
+                )}
               </Stack>
             </Box>
           }
-          fallbackPlacements={['right', 'left', 'bottom']}
+          // Above or below its row before beside it, where it would cover the concept.
+          fallbackPlacements={['bottom', 'right', 'left']}
           placement="top"
           portal
         >
@@ -115,7 +103,7 @@ export function ConceptSelectLink({
             // field holds the term. Left off in the move picker, where the
             // button is a plain action.
             aria-pressed={selection ? selected : undefined}
-            aria-describedby={notes.length > 0 ? notesId : undefined}
+            aria-describedby={chip ? chipId : undefined}
             style={selectedStyle.button}
           >
             {/* The badge is a sibling of the label rather than its last
@@ -141,12 +129,9 @@ export function ConceptSelectLink({
           </Button>
         </Tooltip>
       )}
-      {selectConcept && notes.length > 0 && (
-        <span id={notesId} hidden>
-          {[
-            ...(markTip ? [markTip] : []),
-            ...(chip ? [`${CHIP_TEXT[chip]}. ${CHIP_TIPS[chip]}`] : []),
-          ].join(' ')}
+      {selectConcept && chip && (
+        <span id={chipId} hidden>
+          {`${CHIP_TEXT[chip]}. ${CHIP_TIPS[chip]}`}
         </span>
       )}
     </>

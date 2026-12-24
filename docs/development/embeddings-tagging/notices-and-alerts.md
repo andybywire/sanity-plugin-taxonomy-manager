@@ -88,7 +88,7 @@ The severities are first guesses, for Andy to settle.
 | Tune's help | Notice | Tooltip | In the panel |
 | Needs review | Caution | Tooltip | In the dialog |
 | A match's strength | Notice | Tooltip | In the dialog |
-| Pinned, and blocked | Notice | Tooltip | In the dialog, drafted |
+| Pinned, and blocked | Notice | Tooltip | In the dialog |
 | A mark not saved | Error | Toast | In the dialog, drafted |
 | Tags not weighed | Notice | Tooltip | Engine only |
 | Concepts skipped | Caution | Details | In the panel, Concepts tile |
@@ -685,7 +685,7 @@ None stops a run.
 - **The chip:** needs review, yellow, on a concept in the tree's dialog after Rank matches, until the
   next search or a reload.
 - **The tooltip** is the row's own, under "Add …" (Andy, 2026-12-24): the chip is inside the button that
-  has it. Every chip is explained there, below, and so are pins and blocks (#306).
+  has it. Every chip is explained there, below; a pin or a block (#306) is explained on its own icon.
 - **The two searches disagree:** This concept returned mixed results across matching algorithms and
   requires review to determine proper fit.
 - **It couldn't be scored,** the concept being new or edited since the scheme's last refresh: This
@@ -708,15 +708,18 @@ None stops a run.
 
 ### Pinned, and blocked · Notice · Tooltip
 
-*Drafted 2026-12-24, for Andy to tune* (`MARK_TIPS`, `MARK_ACTIONS`).
+*Worded by Andy, 2026-12-24, but for Pin and Block themselves, which are drafts* (`MARK_TIPS`).
 
-- **In the row's tooltip,** under "Add …" or "Remove …", before its match: Pinned: AutoTag won’t remove or
-  replace this tag. · Blocked: AutoTag won’t recommend this concept for this field.
-- **On the row's button:** Pin: keep AutoTag from removing or replacing this tag · Unpin: let AutoTag
-  replace this tag with a better match · Block: keep AutoTag from recommending this concept for this
-  field · Unblock: let AutoTag recommend this concept for this field
+- **Pinned:** This concept is pinned. AutoTag won’t remove or replace this tag. Unpin to let AutoTag
+  replace this tag with a better match if one is found.
+- **Blocked:** This concept is blocked. AutoTag won’t recommend this concept for this field. Unblock to let
+  AutoTag recommend this concept for this field if a match is found.
+- **Before either:** Pin: keep AutoTag from removing or replacing this tag · Block: keep AutoTag from
+  recommending this concept for this field
+- **All of it is on the icon** (Andy), which stays while the mark is set, and none in the row's own tooltip.
+  It opens above or below the row, never over it.
 - **Purpose:** D13, #306: an author's own yes or no, which AutoTag never infers. In a release's view, where
-  they can't be set, the button is off and says what the mark means.
+  they can't be cleared, it stops before "Unpin" or "Unblock".
 - **Status:** In the dialog.
 
 ### A mark not saved · Error · Toast

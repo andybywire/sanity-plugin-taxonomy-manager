@@ -5464,8 +5464,10 @@ searches is next. The names and rules are D13's and D40's, and selection has hon
 - **One icon button at the row's right,** beside the details icon, on hover or focus. A tag is applied or it
   isn't, so a row needs only one: Pin, or Block.
 - **Only a concept with a chip can be blocked,** as D13 had it. A blocked one keeps its button, to undo it.
-- **Icon only.** What's pinned keeps its match's chip; what's blocked loses it. The row's tooltip says what
-  the mark means.
+- **Icon only.** What's pinned keeps its match's chip; what's blocked loses it. The icon's own tooltip says
+  what the mark means and what undoing it does, above or below its row (Andy, in review).
+- **A row with no details keeps their button's place,** so its chip and its icon stay in line with the others
+  (Andy, in review). In every input tree, not only AutoTag's.
 - **The scheme's panel** respects marks as it stages, and shows none in this PR.
 
 **Followed, not asked:**

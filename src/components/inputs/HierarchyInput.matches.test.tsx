@@ -315,12 +315,21 @@ describe('HierarchyInput, a document’s matches', () => {
       const block = action('Block “Matched”') as HTMLElement
       // There for the keyboard, out of sight until its row is hovered or it has the focus.
       expect(block).toHaveStyle({opacity: 0})
-      act(() => block.focus())
+      act(() => row('Matched').focus())
+      // jsdom doesn't say which focus the keyboard gave: a browser does.
+      const matches = block.matches.bind(block)
+      vi.spyOn(block, 'matches').mockImplementation(
+        (selector) => selector === ':focus-visible' || matches(selector),
+      )
+      await userEvent.tab()
+      expect(block).toHaveFocus()
       expect(block).toHaveStyle({opacity: 1})
       fireEvent.click(block)
       expect(chips()).toEqual([])
       expect(action('Unblock “Matched”')).toHaveStyle({opacity: 1})
-      expect(row('Matched')).toHaveAccessibleDescription(MARK_TIPS.excluded)
+      // The icon says all of it (Andy): the row says only what a click does, and its match.
+      expect(action('Unblock “Matched”')).toHaveAccessibleDescription(MARK_TIPS.excluded.marked)
+      expect(row('Matched')).not.toHaveAccessibleDescription()
       await waitFor(() => expect(port.recordWrites).toHaveLength(1))
       fireEvent.click(action('Unblock “Matched”') as HTMLElement)
       expect(chips()).toEqual(['strong match'])
@@ -335,9 +344,36 @@ describe('HierarchyInput, a document’s matches', () => {
       fireEvent.click(action('Pin “Matched”') as HTMLElement)
       expect(action('Unpin “Matched”')).toHaveStyle({opacity: 1})
       expect(chips()).toEqual(['strong match'])
-      expect(row('Matched')).toHaveAccessibleDescription(
-        `${MARK_TIPS.sticky} strong match. ${CHIP_TIPS.strong}`,
-      )
+      expect(action('Unpin “Matched”')).toHaveAccessibleDescription(MARK_TIPS.sticky.marked)
+      expect(row('Matched')).toHaveAccessibleDescription(`strong match. ${CHIP_TIPS.strong}`)
+    })
+
+    // Andy: unpinned and left, it stayed, as though it were still set. A click leaves it the focus.
+    it('hides the button again once it’s unpinned and the pointer has left', async () => {
+      await openTree('array', scored(mocks.document))
+      await waitFor(() => expect(chips()).toEqual(['strong match']))
+      const user = userEvent.setup()
+      await user.click(row('Matched'))
+      await waitFor(() => expect(action('Pin “Matched”')).not.toBeNull())
+      await user.click(action('Pin “Matched”') as HTMLElement)
+      await user.click(action('Unpin “Matched”') as HTMLElement)
+      expect(action('Pin “Matched”')).toHaveStyle({opacity: 1})
+      await user.hover(row('Unmatched'))
+      expect(action('Pin “Matched”')).toHaveStyle({opacity: 0})
+    })
+
+    // Andy: with no details to show, the chip and the button moved out of line with the others.
+    it('holds the details button’s place on a row with none', async () => {
+      const detailed = structuredClone(TREE)
+      Object.assign(detailed.topConcepts[1].childConcepts?.[0] ?? {}, {definition: 'Defined.'})
+      await openTree('array', {tree: detailed})
+      const slots = (name: string) =>
+        row(name)
+          .closest('[data-ui="Flex"]')
+          ?.parentElement?.querySelectorAll('[data-ui="Inline"] button')
+      await waitFor(() => expect(slots('Unmatched')).toHaveLength(2))
+      expect(slots('Matched')).toHaveLength(2)
+      expect(slots('Matched')?.[1]).not.toBeVisible()
     })
 
     it('clears a block when the concept is picked, though a single reference’s dialog closes', async () => {
