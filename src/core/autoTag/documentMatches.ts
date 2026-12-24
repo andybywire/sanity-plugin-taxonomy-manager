@@ -43,12 +43,29 @@ export function documentMatches(
   chunks: readonly (readonly ChunkScore[])[],
   among?: ReadonlySet<string>,
 ): RankedConcept[] {
+  const {best, standouts} = ranking(chunks, among)
+  return best ? [best, ...standouts.filter((c) => c !== best)].slice(0, MATCH_MAX) : []
+}
+
+/**
+ * #### Standout Matches
+ * The matches that stood out, best first: not the best of a text where nothing
+ * did, nor any in a scheme too small to say.
+ */
+export const standoutMatches = (
+  chunks: readonly (readonly ChunkScore[])[],
+  among?: ReadonlySet<string>,
+): RankedConcept[] => ranking(chunks, among).standouts
+
+function ranking(
+  chunks: readonly (readonly ChunkScore[])[],
+  among?: ReadonlySet<string>,
+): {best: RankedConcept | undefined; standouts: RankedConcept[]} {
   const ranked = rankConcepts(chunks)
-  const [best, ...others] = among ? ranked.filter((c) => among.has(c.concept)) : ranked
-  if (!best) return []
-  if (ranked.length < MATCH_MIN_CONCEPTS) return [best]
+  const offered = among ? ranked.filter((c) => among.has(c.concept)) : ranked
+  if (ranked.length < MATCH_MIN_CONCEPTS) return {best: offered[0], standouts: []}
   const threshold = matchThreshold(ranked.map((c) => c.score))
-  return [best, ...others.filter((c) => c.score > threshold)].slice(0, MATCH_MAX)
+  return {best: offered[0], standouts: offered.filter((c) => c.score > threshold)}
 }
 
 /** The score to pass: the median, plus the spread. `scores` run from high to low. */

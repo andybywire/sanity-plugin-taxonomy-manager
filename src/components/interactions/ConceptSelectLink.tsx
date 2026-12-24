@@ -1,16 +1,19 @@
-import {Button, Text, Box, Badge, Flex} from '@sanity/ui'
+import {Button, Text, Box, Badge, Flex, Stack} from '@sanity/ui'
 import {Tooltip} from '@sanity/ui/tooltip'
 import {getPublishedId, type DocumentId} from '@sanity/id-utils'
 import {useCallback, useContext, useId} from 'react'
 
 import {FieldMatchesContext, InputSelectionContext} from '../../context'
-import {CHIP_TEXT} from '../../core/autoTag/matchChips'
+import {CHIP_TEXT, CHIP_TIPS} from '../../core/autoTag/matchChips'
 import {termToggleTooltip} from '../../core/fieldValue'
 import {SLOT_PADDING_X} from '../../hooks'
 import type {ChildConceptTerm, PickedConcept} from '../../types'
 
 import {MatchChip} from './MatchChip'
 import {useSelectedStyle} from './useSelectedStyle'
+
+/** As wide as AutoTag's other tips. */
+const TIP_WIDTH = 320
 
 /**
  * #### Concept Select Link
@@ -25,7 +28,8 @@ import {useSelectedStyle} from './useSelectedStyle'
  *
  * Where AutoTag has searched for the field, a match has a chip at the right end
  * (D98), held or not, so applying one keeps it. It describes the button rather
- * than joining its name.
+ * than joining its name, and the button's one tooltip explains it, under what a
+ * click does (#305, Andy): the chip can't have its own, inside a button.
  */
 export function ConceptSelectLink({
   concept,
@@ -70,10 +74,17 @@ export function ConceptSelectLink({
         <Tooltip
           delay={{open: 750}}
           content={
-            <Box padding={1} sizing="content">
-              <Text muted size={1}>
-                {tooltip}
-              </Text>
+            <Box padding={1} sizing="content" style={chip ? {maxWidth: TIP_WIDTH} : undefined}>
+              <Stack gap={3}>
+                <Text muted size={1}>
+                  {tooltip}
+                </Text>
+                {chip && (
+                  <Text muted size={1}>
+                    {CHIP_TIPS[chip]}
+                  </Text>
+                )}
+              </Stack>
             </Box>
           }
           fallbackPlacements={['right', 'left', 'bottom']}
@@ -118,7 +129,7 @@ export function ConceptSelectLink({
       )}
       {selectConcept && chip && (
         <span id={chipId} hidden>
-          {CHIP_TEXT[chip]}
+          {`${CHIP_TEXT[chip]}. ${CHIP_TIPS[chip]}`}
         </span>
       )}
     </>

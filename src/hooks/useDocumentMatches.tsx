@@ -29,6 +29,7 @@ import {
   type ConceptRecord,
   type SchemeRecord,
 } from '../core/autoTag/records'
+import {needsReview} from '../core/autoTag/review'
 import type {RunConcept, RunDocument} from '../core/autoTag/run'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
 import {DEFAULT_SELECTION_RULES} from '../core/autoTag/selection'
@@ -98,7 +99,20 @@ function fieldMatches(
     return {stage: 'found', concepts: matches.map((m) => m.concept)}
   }
   const of = newest.from === 'stored' ? stored?.matches : refined?.result.matches
-  return {stage: 'refined', matches: of?.get(spec.field) ?? []}
+  const matches = of?.get(spec.field) ?? []
+  // Reading this session's own scores back, once saved, leaves them its own: what's in doubt
+  // stays through the dialog closing. A scheme's run since has scores of its own.
+  const own = newest.from === 'refined' || stored?.at === refined?.scoredAt
+  if (!own || !refined || !found) return {stage: 'refined', matches}
+  const review = needsReview({
+    chunks: found.chunks,
+    spec,
+    concepts,
+    scores: refined.result.scores,
+    good: refined.result.thresholds.good,
+    leftOut: refined.leftOut,
+  })
+  return {stage: 'refined', matches, ...(review.length > 0 ? {review} : {})}
 }
 
 /** What the hook reads as it mounts, and what it read it for. */
@@ -274,6 +288,7 @@ export function useDocumentMatches({
           concepts: source.candidates.length,
           reachable: source.reachable,
           branches: source.branches,
+          whole: source.whole,
           shortlistSize: rules.shortlistSize,
           calibrated,
         })
@@ -361,10 +376,6 @@ export function useDocumentMatches({
     matches,
     /** Names what `matches` came from: another value is another set. */
     arrival,
-    /** Every concept refining scored, for telling a mixed result (#305). */
-    scores: held.refined?.result.scores ?? null,
-    /** Close matches refining couldn't score: new or edited since the scheme's refresh (#305). */
-    leftOut: held.refined?.leftOut ?? [],
     /** The scheme holds a calibration. `false` until it's read. */
     calibrated,
     /** Why the last search stopped, until the next starts. */

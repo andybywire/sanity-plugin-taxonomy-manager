@@ -25,6 +25,8 @@ export type DocumentSource = {
   reachable: number
   /** For each branch its fields are filtered to, how many candidates it holds. */
   branches: number[]
+  /** Whether any of its fields takes the whole scheme, rather than a branch. */
+  whole: boolean
 }
 
 /** The content fields a document's AutoTag fields read between them, each once. */
@@ -45,11 +47,13 @@ export function documentSource(
   const branches = [...branchIds].map((id) =>
     [...branchMembers(concepts, id)].filter((c) => inPlay.has(c)),
   )
+  const whole = specs.some((s) => !s.branchId)
   return {
     chunks: chunkContent(contentFields(specs).map((field) => document[field])),
     candidates,
-    reachable: specs.some((s) => !s.branchId) ? candidates.length : new Set(branches.flat()).size,
+    reachable: whole ? candidates.length : new Set(branches.flat()).size,
     branches: branches.map((members) => members.length),
+    whole,
   }
 }
 

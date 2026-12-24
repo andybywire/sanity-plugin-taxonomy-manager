@@ -50,6 +50,8 @@ export type DocumentState = {
   reachable: number
   /** Each branch its fields are filtered to: how many candidates it holds. */
   branches: readonly number[]
+  /** Whether any of its fields takes the whole scheme. */
+  whole: boolean
   shortlistSize: number
   /** The scheme holds a calibration. */
   calibrated: boolean

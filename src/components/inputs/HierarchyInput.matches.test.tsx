@@ -4,6 +4,7 @@ import {useState} from 'react'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {withFilterOptions} from '../../core/autoTag/fieldOptions'
+import {CHIP_TIPS} from '../../core/autoTag/matchChips'
 import {TaxonomyPortProvider} from '../../seams/TaxonomyPortContext'
 import {
   agoISO,
@@ -95,11 +96,15 @@ function Field({kind}: {kind: 'array' | 'reference'}) {
   return <HierarchyInput {...props} />
 }
 
+/** What the port answers from, which a test can change. */
+let data: ReturnType<typeof config>
+
 async function openTree(
   kind: 'array' | 'reference' = 'array',
   over: Parameters<typeof config>[0] = {},
 ) {
-  const port = createFakeDataPort(config({tree: TREE, ...over}))
+  data = config({tree: TREE, ...over})
+  const port = createFakeDataPort(data)
   render(
     <UiProviders>
       <TaxonomyPortProvider port={port}>
@@ -167,7 +172,9 @@ describe('HierarchyInput, a document’s matches', () => {
     await openTree()
     expect(row('Matched')).not.toHaveAccessibleDescription()
     await press('Find matches')
-    await waitFor(() => expect(row('Matched')).toHaveAccessibleDescription('match'))
+    await waitFor(() =>
+      expect(row('Matched')).toHaveAccessibleDescription(`match. ${CHIP_TIPS.match}`),
+    )
     expect(row('Unmatched')).not.toHaveAccessibleDescription()
   })
 
@@ -215,6 +222,60 @@ describe('HierarchyInput, a document’s matches', () => {
     expect(row('Matched')).toHaveAttribute('aria-pressed', 'true')
     expect(carets()).toEqual(['true', 'true', 'false'])
     expect(port.chunkSearches).toHaveLength(1)
+  })
+
+  // #305: one tooltip, since the chip is inside the button that has it.
+  it('explains a chip in its row’s tooltip, under what a click does', async () => {
+    await openTree()
+    await press('Find matches')
+    await waitFor(() => expect(chips()).toEqual(['match']))
+    await userEvent.hover(row('Matched'))
+    await waitFor(
+      () => expect(screen.getByText(CHIP_TIPS.match, {ignore: '[hidden]'})).toBeVisible(),
+      {
+        timeout: 3000,
+      },
+    )
+    expect(screen.getByText('Add "Matched"')).toBeVisible()
+  })
+
+  // Ranking saves its scores, and the dialog reads them back as it opens.
+  it('keeps what needs review when the dialog is opened again, until others score it', async () => {
+    mocks.document = formDocument()
+    // `k1` stands out in the text, and ranks low.
+    const chunkScores = (config().chunkScores ?? []).map((s) =>
+      s.concept === 'k1' ? {...s, score: 7.5} : s,
+    )
+    const now = Date.now()
+    vi.spyOn(Date, 'now').mockReturnValue(now)
+    await openTree('array', {chunkScores})
+    await press('Find matches')
+    await waitFor(() => expect(chips()).toEqual(['strong match', 'needs review']))
+    expect(row('Unmatched')).toHaveAccessibleDescription(`needs review. ${CHIP_TIPS.mixed}`)
+    // Its branch opens too.
+    expect(carets()).toEqual(['true', 'true', 'true'])
+
+    const reopen = async (scoredAt: number) => {
+      const {records, runDocuments} = scored(mocks.document)
+      data.runDocuments = runDocuments
+      data.records = {
+        schemes: records?.schemes ?? [],
+        concepts: (records?.concepts ?? []).map((record) => ({
+          ...record,
+          scores: record.scores.map((entry) =>
+            entry.doc === 'd1' ? {...entry, at: new Date(scoredAt).toISOString()} : entry,
+          ),
+        })),
+      }
+      fireEvent.click(screen.getByRole('button', {name: 'Close dialog'}))
+      await browse()
+      await screen.findByText('Tag recommendations are up to date.', {ignore: '[role="status"]'})
+    }
+    await reopen(now)
+    expect(chips()).toEqual(['strong match', 'needs review'])
+    // A scheme's run since has scored them all: nothing's in doubt but by its own lights.
+    await reopen(now + 60_000)
+    expect(chips()).toEqual(['strong match'])
   })
 
   // Both answer Escape: the box from its own keydown, the dialog from the window's.

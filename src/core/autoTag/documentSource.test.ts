@@ -56,12 +56,14 @@ describe('documentSource', () => {
     expect(source.candidates).toEqual(['root', 'leaf', 'other'])
     expect(source.reachable).toBe(3)
     expect(source.branches).toEqual([1])
+    expect(source.whole).toBe(true)
   })
 
   it('counts only the branches’ concepts when every field is filtered to one', () => {
     const specs = [spec('genre', {branchId: 'br'}), spec('style', {branchId: 'br'})]
     const source = documentSource(document, specs, CONCEPTS, DEFAULT_SELECTION_RULES)
     expect(source.reachable).toBe(1)
+    expect(source.whole).toBe(false)
     // Still searched from the text whole: a match has to stand out from them all.
     expect(source.candidates).toHaveLength(3)
   })

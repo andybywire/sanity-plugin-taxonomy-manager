@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 
-import {CHIP_TEXT, matchChips} from './matchChips'
+import {CHIP_TEXT, CHIP_TIPS, matchChips, matchCount} from './matchChips'
 
 describe('matchChips', () => {
   it('has none before a search', () => {
@@ -28,7 +28,40 @@ describe('matchChips', () => {
     ])
   })
 
+  it('marks what needs review, but never over a strength', () => {
+    const chips = matchChips({
+      stage: 'refined',
+      matches: [{concept: 'a', score: 0.8, tier: 'strong'}],
+      review: [
+        {concept: 'a', reason: 'unscored'},
+        {concept: 'b', reason: 'mixed'},
+        {concept: 'c', reason: 'unscored'},
+      ],
+    })
+    expect(Object.fromEntries(chips)).toEqual({a: 'strong', b: 'mixed', c: 'unscored'})
+  })
+
+  it('counts only matches, not what needs review', () => {
+    const review = [{concept: 'b', reason: 'mixed' as const}]
+    expect(matchCount({stage: 'refined', matches: [], review})).toBe(0)
+  })
+
   it('words each as Figma does', () => {
-    expect(CHIP_TEXT).toEqual({strong: 'strong match', good: 'good match', match: 'match'})
+    expect(CHIP_TEXT).toEqual({
+      strong: 'strong match',
+      good: 'good match',
+      match: 'match',
+      mixed: 'needs review',
+      unscored: 'needs review',
+    })
+  })
+
+  it('explains each, with Andy’s words for the two that need review', () => {
+    expect(CHIP_TIPS.mixed).toBe(
+      'This concept returned mixed results across matching algorithms and requires review to determine proper fit.',
+    )
+    expect(CHIP_TIPS.unscored).toBe(
+      'This concept is new or has changed since this scheme’s matches were last refreshed, so it couldn’t be scored. It requires review to determine proper fit.',
+    )
   })
 })

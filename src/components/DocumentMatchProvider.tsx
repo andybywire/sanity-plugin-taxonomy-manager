@@ -42,8 +42,11 @@ export type HeldDocument = {
   edited: number | null
   /** What Find matches found, and when it read the text. */
   found: {at: number; chunks: ChunkScore[][]} | null
-  /** What Rank matches made of it, with the concepts it couldn't score. */
-  refined: {at: number; result: Refined; leftOut: string[]} | null
+  /**
+   * What Rank matches made of it, with the concepts it couldn't score. `at` is
+   * when it read the document; `scoredAt`, what its scores are dated once saved.
+   */
+  refined: {at: number; scoredAt: number; result: Refined; leftOut: string[]} | null
   /** When a refine last found the document not embedded yet. */
   notEmbedded: number | null
   /**
@@ -284,8 +287,12 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
           update(id, {notEmbedded: Date.now(), ...stopped})
           return
         }
-        const result = assembleRefine({...input, now: new Date().toISOString()}, driven.results)
-        update(id, {refined: {at, result, leftOut: plan.leftOut}, notEmbedded: null})
+        const scoredAt = Date.now()
+        const result = assembleRefine(
+          {...input, now: new Date(scoredAt).toISOString()},
+          driven.results,
+        )
+        update(id, {refined: {at, scoredAt, result, leftOut: plan.leftOut}, notEmbedded: null})
         // Scores of other text, kept under this one's, would read as its own.
         if (perspective !== undefined || driven.stale) return
         try {

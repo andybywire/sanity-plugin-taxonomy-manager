@@ -5303,6 +5303,31 @@ changes the footer and nothing in the tree.
   hears it on the window, by when the box has gone. The box now keeps the key to itself. jsdom doesn't
   show it with the real dialog, so `DetailsPopover`'s own test holds it.
 
+**Piece 4, built: "needs review"** (#305, session 14, 2026-12-24). `core/autoTag/review` decides it, from
+the text's searches and the ranking of the same session.
+
+**Decided (Andy, 2026-12-24):**
+
+- **Its tooltip is the row's,** under what a click does, and every chip is explained there.
+- **It lasts the session.** What was found isn't saved, only scores. It stays through the dialog closing,
+  though the dialog then reads the saved scores: they're known for this session's own by their date.
+  A scheme's run since has scores of its own, and ends it.
+- **A field's best two are always ranked** (`SURE_MATCHES`). Three misses never stopped before them, but
+  the best three of three branches filled the eight searches, and left none for a field that takes the
+  whole scheme. Such a document now takes up to 11, and its cost says so.
+
+**Followed, not asked:**
+
+- **"Past the threshold" is held to:** the best match of a text where nothing stood out shows as a match,
+  but isn't in doubt when it ranks low. Nor is any in a scheme of under 10 concepts.
+- **Any match found that's too new to rank is marked,** not only the first two.
+- **It isn't counted as a match,** so a field with only these still says "No strong or good matches for
+  this field."
+
+**Limits:** a concept Sanity hasn't embedded, or one that doesn't match its own text, can't be scored
+either, and goes unmarked, since neither tooltip is true of it. And once Block exists (#306), a blocked
+concept has to be left out here.
+
 ### D99. Stored matches in the dialog (2026-12-24)
 
 **Andy, on `autotag`:** a tagged article offered to find matches for up to 22 searches, and an

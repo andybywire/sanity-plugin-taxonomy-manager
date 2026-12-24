@@ -13,7 +13,8 @@ function contrast(a: string, b: string): number {
 
 /**
  * #### Match Chip
- * How well a concept matches the document, at the right end of its row (D98).
+ * How well a concept matches the document, or that it needs review (#305), at the
+ * right end of its row (D98). The row's tooltip explains it (`CHIP_TIPS`).
  *
  * - **The colors are its own, on a selected row too,** as Figma has them, so
  *   they're read from the theme. The row's button redefines the `--card-*`
@@ -30,6 +31,7 @@ export function MatchChip({chip}: {chip: Chip}) {
   const badge = color.badge.positive
   const strong = color.button.default.positive.enabled
   const deep = color.button.bleed.positive.hovered.fg
+  const review = {bg: color.badge.caution.bg, fg: color.badge.caution.fg, border: null}
   const {bg, fg, border} = {
     strong: {
       bg: strong.bg,
@@ -38,6 +40,8 @@ export function MatchChip({chip}: {chip: Chip}) {
     },
     good: {bg: badge.bg, fg: badge.fg, border: null},
     match: {bg: color.bg, fg: badge.fg, border: color.selectable.positive.hovered.border},
+    mixed: review,
+    unscored: review,
   }[chip]
   return (
     <Badge

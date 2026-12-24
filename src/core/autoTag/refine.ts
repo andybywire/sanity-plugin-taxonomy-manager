@@ -77,8 +77,8 @@ export type RefinePlan = {
   requests: RefineRequest[]
   bar: MatchBar
   /**
-   * Concepts among the closest matches it can't score, best first: new or
-   * edited since the scheme's last refresh.
+   * The concepts it can't score, closest first: new or edited since the
+   * scheme's last refresh (`./review`).
    */
   leftOut: string[]
 }
@@ -134,27 +134,24 @@ export function planRefine(
   const {fields, id} = input.document
   const branchIds = [...new Set(fields.flatMap((f) => (f.branchId ? [f.branchId] : [])))]
   const branches = branchIds.map((branch) => branchMembers(input.concepts, branch))
-  const reach = fields.every((f) => f.branchId)
-    ? (concept: string) => branches.some((branch) => branch.has(concept))
-    : () => true
-  const pick = (among: (concept: string) => boolean) =>
-    documentShortlist(
-      rankConcepts(chunks)
-        .map(({concept}) => concept)
-        .filter((concept) => among(concept) && reach(concept)),
-      branches,
-      input.rules.shortlistSize,
-    )
+  const whole = fields.some((f) => !f.branchId)
+  const ranked = rankConcepts(chunks)
+    .map(({concept}) => concept)
+    .filter((concept) => whole || branches.some((branch) => branch.has(concept)))
+  const shortlist = documentShortlist(
+    ranked.filter((concept) => scored.has(concept)),
+    branches,
+    whole,
+    input.rules.shortlistSize,
+  )
   const concepts = new Map(input.concepts.map((c) => [c.id, c]))
   return {
-    requests: pick((concept) => scored.has(concept)).flatMap(({concept, kept}) => {
+    requests: shortlist.flatMap(({concept, kept}) => {
       const text = concepts.get(concept)
       return text ? [{concept, text: conceptQueryText(text), scope: {ids: [id]}, kept}] : []
     }),
     bar: {floor: input.calibration.floor, good: documentThresholds(input).good},
-    leftOut: pick((concept) => scored.has(concept) || unscored.has(concept)).flatMap(({concept}) =>
-      unscored.has(concept) ? [concept] : [],
-    ),
+    leftOut: ranked.filter((concept) => unscored.has(concept)),
   }
 }
 

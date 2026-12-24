@@ -177,7 +177,8 @@ describe('useDocumentMatches', () => {
     })
     expect(result.current.genre.matches).toEqual({stage: 'refined', matches: []})
     expect(result.current.genre.action).toEqual({action: 'none'})
-    expect(result.current.genre.scores?.get('g1')).toBeCloseTo(0.1, 10)
+    // Its best didn't stand out in the text, so ranking it low leaves nothing in doubt.
+    expect(result.current.genre.matches).toEqual({stage: 'refined', matches: []})
     // Only this document's entries are saved, and only this document was read.
     expect(port.lastRunDocumentsParams?.ids).toEqual(['d1'])
     expect(JSON.stringify(port.recordWrites)).toContain('"doc":"d1"')
@@ -381,6 +382,42 @@ describe('useDocumentMatches', () => {
     expect(result.current.topics).toMatchObject({saveError: null, saving: false})
     expect(result.current.topics.matches).toMatchObject({stage: 'refined'})
     expect([fake.chunkSearches.length, fake.forwardSearches.length]).toEqual(spent)
+  })
+
+  describe('what needs review once ranked', () => {
+    /** `g1` stands out in the text, and ranks at 0.1. */
+    const doubtful = () =>
+      config({
+        chunkScores: CONCEPTS.map((c) => ({
+          concept: c.id,
+          score: c.id === 'k0' ? 8 : c.id === 'g1' ? 7.5 : 5,
+        })),
+      })
+
+    it('is a match the ranking disagrees with, until the next search', async () => {
+      const {result} = render(createFakeDataPort(doubtful()))
+      await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+      await act(() => result.current.topics.run())
+      const review = [{concept: 'g1', reason: 'mixed'}]
+      expect(result.current.genre.matches).toEqual({stage: 'refined', matches: [], review})
+      expect(result.current.topics.matches).toMatchObject({matches: [{concept: 'k0'}], review})
+      act(() => mocks.form.edit({body: 'Edited.'}))
+      expect(result.current.genre.matches).toMatchObject({review})
+      await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+      await act(() => result.current.topics.run())
+      expect(result.current.genre.matches).toEqual({stage: 'found', concepts: ['g1']})
+    })
+
+    it('is a match too new to be ranked', async () => {
+      const concepts = CONCEPTS.map((c) => (c.id === 'k0' ? {...c, definition: 'New.'} : c))
+      const {result} = render(createFakeDataPort(config({schemeConcepts: concepts})))
+      await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+      await act(() => result.current.topics.run())
+      expect(result.current.topics.matches).toMatchObject({
+        matches: [],
+        review: [{concept: 'k0', reason: 'unscored'}],
+      })
+    })
   })
 
   it('has nothing to save again when nothing failed to be', async () => {

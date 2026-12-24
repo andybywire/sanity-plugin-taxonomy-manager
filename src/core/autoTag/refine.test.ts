@@ -116,6 +116,28 @@ describe('planRefine', () => {
       expect(plan([topics, genre])).toEqual(['k0', 'k1', 'k2', 'k3', 'k4', 'k15*', 'k16*', 'k17*'])
     })
 
+    // Three branches' best fill the eight: the other field's own best two are ranked all the same.
+    it('always searches the best two for a field that takes the whole scheme', () => {
+      const roots = ['x', 'y', 'z'].map((id) => concept(id, {conceptId: id, hasNarrower: true}))
+      const under = (i: number) => (i < 8 ? [] : [['x'], ['y'], ['z']][Math.floor((i - 8) / 4)])
+      const branched = [...roots, ...CONCEPTS.map((c, i) => ({...c, broader: under(i)}))]
+      const fields = ['x', 'y', 'z'].map((branchId) => ({...genre, field: branchId, branchId}))
+      const searched = (of: RunDocument['fields']) =>
+        planRefine(
+          input({
+            concepts: branched,
+            document: document({fields: of}),
+            rules: DEFAULT_SELECTION_RULES,
+          }),
+          CHUNKS,
+        ).requests.map((r) => r.concept)
+      expect(searched([topics, ...fields])).toEqual([
+        ...['k0', 'k1'],
+        ...['k8', 'k9', 'k10', 'k12', 'k13', 'k14', 'k16', 'k17', 'k18'],
+      ])
+      expect(searched(fields)).toHaveLength(9)
+    })
+
     it('searches the branch alone when no field could take anything else', () => {
       expect(plan([genre])).toEqual(['k15*', 'k16*', 'k17*', 'k18', 'k19'])
     })
@@ -134,6 +156,12 @@ describe('planRefine', () => {
     // Others take their places in the shortlist.
     expect(plan.requests.map((r) => r.concept)).toEqual(['k2', 'k3', 'k4'])
     expect(plan.leftOut).toEqual(['k0', 'k1'])
+  })
+
+  // A field may show six matches, and any of them could be new.
+  it('says so of every one, however far down', () => {
+    const plan = planRefine(input({records: CONCEPTS.slice(0, 12).map((c) => recorded(c))}), CHUNKS)
+    expect(plan.leftOut).toEqual(CONCEPTS.slice(12).map((c) => c.id))
   })
 })
 

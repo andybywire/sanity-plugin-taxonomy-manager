@@ -134,6 +134,14 @@ export const DOCUMENT_SHORTLIST = 8
 export const BRANCH_SHORTLIST = 3
 
 /**
+ * How many of a field's best are always ranked, so a match first or second in
+ * the text is never left without a score (#305, Andy). A branch keeps more; for
+ * a field that takes the whole scheme, these are on top of the branches' own
+ * where those leave no room.
+ */
+export const SURE_MATCHES = 2
+
+/**
  * Refining a document stops after this many misses in a row, best first. On the
  * same articles it saves one or two of the eight, and lost no Strong or Good match.
  */
@@ -145,17 +153,21 @@ export const COLD_STOP = 3
  *
  * @param counts.reachable - the candidates any of its fields could take
  * @param counts.branches - each branch its fields are filtered to: its candidates
+ * @param counts.whole - whether any of its fields takes the whole scheme
  * @param counts.shortlistSize - from the rules, when it's smaller still
  */
 export function documentBudget(counts: {
   reachable: number
   branches: readonly number[]
+  whole: boolean
   shortlistSize: number
 }): {searches: number; upTo: boolean} {
-  const {reachable, branches, shortlistSize} = counts
+  const {reachable, branches, whole, shortlistSize} = counts
   const kept = branches.reduce((sum, size) => sum + Math.min(BRANCH_SHORTLIST, size), 0)
-  const searches = Math.min(reachable, Math.max(Math.min(DOCUMENT_SHORTLIST, shortlistSize), kept))
-  return {searches, upTo: searches > COLD_STOP}
+  const room = Math.min(DOCUMENT_SHORTLIST, shortlistSize)
+  const searches = Math.min(reachable, Math.max(room, kept + (whole ? SURE_MATCHES : 0)))
+  // Past the room there is, the scheme's best may be among the branches' own, which takes fewer.
+  return {searches, upTo: searches > COLD_STOP || (whole && kept > 0 && searches > room)}
 }
 
 /**
@@ -166,16 +178,19 @@ export function documentBudget(counts: {
  * concepts can all rank below a whole scheme's.
  *
  * @param ranked - the candidates its fields could take, best first
+ * @param whole - whether any of its fields takes the whole scheme: its best
+ *   {@link SURE_MATCHES} are searched too, and come before any stop
  */
 export function documentShortlist(
   ranked: readonly string[],
   branches: readonly ReadonlySet<string>[],
+  whole: boolean,
   shortlistSize: number,
 ): {concept: string; kept: boolean}[] {
   const kept = new Set(
     branches.flatMap((branch) => ranked.filter((c) => branch.has(c)).slice(0, BRANCH_SHORTLIST)),
   )
-  const chosen = new Set(kept)
+  const chosen = new Set([...kept, ...ranked.slice(0, whole ? SURE_MATCHES : 0)])
   for (const concept of ranked) {
     if (chosen.size >= Math.min(DOCUMENT_SHORTLIST, shortlistSize)) break
     chosen.add(concept)

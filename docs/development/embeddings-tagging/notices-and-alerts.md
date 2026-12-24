@@ -86,7 +86,8 @@ The severities are first guesses, for Andy to settle.
 | `thin` | Caution | Details | In the panel, Calibration tile |
 | `model` | Warning | Details | In the panel, Calibration tile |
 | Tune's help | Notice | Tooltip | In the panel |
-| Needs review | Caution | Tooltip | Planned |
+| Needs review | Caution | Tooltip | In the dialog |
+| A match's strength | Notice | Tooltip | In the dialog, drafted |
 | Tags not weighed | Notice | Tooltip | Engine only |
 | Concepts skipped | Caution | Details | In the panel, Concepts tile |
 | Documents not scored | Caution | Details | In the panel, Documents tile |
@@ -679,14 +680,29 @@ None stops a run.
 
 ### Needs review · Caution · Tooltip
 
-- **The pill:** Needs review, yellow, on a concept in the tree's dialog after Rank matches.
+- **The chip:** needs review, yellow, on a concept in the tree's dialog after Rank matches, until the
+  next search or a reload.
+- **The tooltip** is the row's own, under "Add …" (Andy, 2026-12-24): the chip is inside the button that
+  has it. Every chip is explained there, below, and Pin and Block (#306) will be.
 - **The two searches disagree:** This concept returned mixed results across matching algorithms and
   requires review to determine proper fit.
 - **It couldn't be scored,** the concept being new or edited since the scheme's last refresh: This
   concept is new or has changed since this scheme’s matches were last refreshed, so it couldn’t be
   scored. It requires review to determine proper fit.
 - **Purpose:** D96, #305: a match worth a look isn't dropped without a word.
-- **Status:** Planned (#305). Both tooltips are Andy's (2026-12-23).
+- **Status:** In the dialog (#305). Both tooltips are Andy's (2026-12-23).
+
+### A match's strength · Notice · Tooltip
+
+*Drafted 2026-12-24, for Andy to tune.* In the row's tooltip, under "Add …" or "Remove …".
+
+- **strong match:** This concept is a close match for this document, by the standard set for this concept
+  scheme.
+- **good match:** This concept matches this document, though not as closely as a strong match.
+- **match:** This concept matches this document’s text. It hasn’t been ranked, so how closely isn’t known
+  yet.
+- **Purpose:** What each chip means, where it's met. "The standard" is Tune's precision level.
+- **Status:** In the dialog (`CHIP_TIPS`).
 
 ### Tags not weighed · Notice · Tooltip
 

@@ -21,6 +21,7 @@ const state = (over: Partial<DocumentState> = {}): DocumentState => ({
   concepts: 36,
   reachable: 36,
   branches: [],
+  whole: true,
   shortlistSize: 15,
   calibrated: true,
   ...over,
@@ -159,6 +160,14 @@ describe('documentAction', () => {
     it('counts eight, a branch’s own among them', () => {
       expect(cost({})).toEqual([8, true])
       expect(cost({branches: [4, 40]})).toEqual([8, true])
+    })
+
+    // Where the branches' best leave no room, the whole scheme's best two are on top of them.
+    it('counts two more beside three branches, where a field takes the whole scheme', () => {
+      expect(cost({branches: [9, 9, 9]})).toEqual([11, true])
+      expect(cost({branches: [9, 9, 9], whole: false})).toEqual([9, true])
+      // They may be the branch's own, so even a few can be fewer.
+      expect(cost({branches: [1], shortlistSize: 2})).toEqual([3, true])
     })
 
     it('never counts more than its fields could take, or than the rules shortlist', () => {
