@@ -11,6 +11,7 @@ domain and readable as-is.
 - [Getting Started](https://sanitytaxonomymanager.com/getting-started.md): Installation, plugin configuration, and the `baseUri`, `ident`, `customConceptFields` and `customSchemeFields` options.
 - [Creating Taxonomies](https://sanitytaxonomymanager.com/creating-taxonomies.md): Building concept schemes, adding concepts, top concepts, governance tools, and taxonomy import.
 - [Configuring Fields](https://sanitytaxonomymanager.com/configuring-fields.md): The authoring API — the `schemeFilter` and `branchFilter` reference filters, the `ReferenceHierarchyInput` and `ArrayHierarchyInput` field components, and the `expanded` and `browseOnly` field options.
+- [Setting Up AutoTag](https://sanitytaxonomymanager.com/setting-up-autotag.md): Turning on AutoTag, which recommends terms by matching content with concepts — dataset embeddings and their projection, preparing concepts, and the `autoTag` options.
 - [Introduction](https://sanitytaxonomymanager.com/introduction.md): What the plugin does, why it follows SKOS, and the license.
 
 ## Project

@@ -79,7 +79,8 @@ AutoTag's results than any setting.
     Concepts left out stop a run (`concepts-not-projected`, D74), for the same reason as a type.
 - **Keep tag fields out of the projection.**
   - *Check:* no field AutoTag writes appears in what the projection outputs for its type, under
-    its own name or folded into another field, as in `"text": … + themes[]->prefLabel`.
+    its own name or renamed. **Documented** (read 2026-12-24): a projection can't expand references, so
+    a tag's label can't be folded into another field.
   - *Why:* tagging then changes what's embedded (D41). Every document tagged counts as edited, so
     the next refresh searches it again, and its own tags push its matches toward the concepts it
     already holds (`tags-embedded`). AutoTag catches the field by name only.
@@ -150,7 +151,7 @@ AutoTag's results than any setting.
   The plugin itself needs `taxonomyManager({autoTag: true})`, or `{autoTag: {rules, searchCap}}`.
 - **Name the content fields a document's text is in.**
   - *Check:* `contentFields` names fields that exist and hold the document's main text. The
-    default is `['body']`.
+    default is `['title', 'body']` (D96), and one a type doesn't have is skipped.
   - *Why:* a changed document is matched from its own text: its content fields are chunked and
     searched to shortlist concepts, which costs a search per chunk. A document with no text in
     those fields can't be shortlisted, and is matched by a search per concept instead, so an
