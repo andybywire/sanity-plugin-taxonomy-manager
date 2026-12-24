@@ -262,7 +262,7 @@ function Tile({tile}: {tile: MatchTile}) {
     <Card flex={1} border radius={2}>
       <DetailsPopover
         label={tile.label}
-        below
+        opens="below"
         messages={tile.messages.map((message) => ({
           ...message,
           icon: ICONS[message.icon].icon,

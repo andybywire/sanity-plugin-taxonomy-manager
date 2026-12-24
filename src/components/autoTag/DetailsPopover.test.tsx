@@ -83,17 +83,20 @@ describe('DetailsPopover', () => {
     expect(trigger()).toHaveFocus()
   })
 
-  it('marks the Escape it answers handled, so nothing behind it closes too', async () => {
-    let handled: boolean | null = null
-    const listen = (event: KeyboardEvent) => {
-      handled = event.defaultPrevented
-    }
-    document.addEventListener('keydown', listen)
+  // `@sanity/ui`'s Dialog listens on the window and doesn't ask whether an Escape was handled.
+  it('keeps the Escape it answers to itself, so nothing behind it closes too', async () => {
+    const heard: string[] = []
+    const listen = (event: KeyboardEvent) => heard.push(event.key)
+    window.addEventListener('keydown', listen)
     renderWithUi(details())
     await userEvent.click(trigger())
     await userEvent.keyboard('{Escape}')
-    document.removeEventListener('keydown', listen)
-    expect(handled).toBe(true)
+    expect(box()).toBeNull()
+    expect(heard).toEqual([])
+    // With nothing open, it's the next one's to answer.
+    await userEvent.keyboard('{Escape}')
+    window.removeEventListener('keydown', listen)
+    expect(heard).toEqual(['Escape'])
   })
 
   // Portaled to the page's end, Tab past it would leave the page. jsdom gives a hidden link no
