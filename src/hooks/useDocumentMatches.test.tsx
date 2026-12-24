@@ -1,5 +1,5 @@
-import {act, renderHook, waitFor} from '@testing-library/react'
-import {useSyncExternalStore, type ReactNode} from 'react'
+import {act, renderHook, screen, waitFor} from '@testing-library/react'
+import {useMemo, useSyncExternalStore, type ReactNode} from 'react'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {DocumentWatch} from '../components/autoTag/DocumentWatch'
@@ -17,6 +17,8 @@ import {
   scored,
   uncalibrated,
 } from '../test/documentMatches'
+import {withMark, type MarkKind} from '../core/autoTag/records'
+import {markClear, markWrite} from '../core/autoTag/recordWrites'
 import {createFakeDataPort} from '../test/FakeDataPort'
 import {UiProviders} from '../test/renderWithUi'
 
@@ -53,8 +55,26 @@ import {useDocumentMatches} from './useDocumentMatches'
 
 mocks.types = SCHEMA_TYPES
 
+/** The `topics` field, which watches the document and its own terms. */
+function Watched({perspective, readOnly}: {perspective?: string; readOnly: boolean}) {
+  const {topics} = useForm() as {topics?: {_ref: string}[]}
+  const terms = useMemo(() => new Set((topics ?? []).map((t) => t._ref)), [topics])
+  return (
+    <DocumentWatch
+      scheme="scheme"
+      schemeId="sch1"
+      field="topics"
+      {...{perspective, terms, readOnly}}
+    />
+  )
+}
+
 /** Two of the document's fields, as two inputs in its form would have them. */
-function render(port: TaxonomyDataPort, perspective?: string) {
+function render(
+  port: TaxonomyDataPort,
+  perspective?: string,
+  {readOnly = false}: {readOnly?: boolean} = {},
+) {
   return renderHook(
     () => {
       const document = useForm()
@@ -70,7 +90,7 @@ function render(port: TaxonomyDataPort, perspective?: string) {
           <TaxonomyPortProvider port={port}>
             <SchemeRunProvider autoTag={AUTO_TAG}>
               <DocumentMatchProvider>
-                <DocumentWatch scheme="scheme" schemeId="sch1" perspective={perspective} />
+                <Watched perspective={perspective} readOnly={readOnly} />
                 {children}
               </DocumentMatchProvider>
             </SchemeRunProvider>
@@ -525,6 +545,177 @@ describe('useDocumentMatches', () => {
       expect(result.current.topics.noConcepts).toBe(false)
       expect(result.current.genre.noConcepts).toBe(true)
       expect(result.current.genre.canRun).toBe(false)
+    })
+  })
+
+  // #306: pinned and blocked, by document and field.
+  describe('marks', () => {
+    /** Records with marks on the document's `topics`. */
+    const marked = (marks: Record<string, MarkKind>, from = config().records) => ({
+      schemes: from?.schemes ?? [],
+      concepts: (from?.concepts ?? []).map((record) =>
+        marks[record.concept]
+          ? withMark(record, {doc: 'd1', field: 'topics', kind: marks[record.concept], at: 't'})
+          : record,
+      ),
+    })
+    const NONE = {sticky: new Set(), excluded: new Set()}
+
+    it('reads each field’s own, on a scheme with no calibration too', async () => {
+      const records = marked({k1: 'excluded', k2: 'sticky'}, uncalibrated())
+      mocks.form.document = formDocument({topics: [{_ref: 'k2'}]})
+      const {result} = render(createFakeDataPort(config({records})))
+      await waitFor(() =>
+        expect(result.current.topics.marks).toEqual({
+          sticky: new Set(['k2']),
+          excluded: new Set(['k1']),
+        }),
+      )
+      expect(result.current.genre.marks).toEqual(NONE)
+    })
+
+    it('blocks a match at once, saves it, and brings it back when it’s unblocked', async () => {
+      const port = createFakeDataPort(config(scored(mocks.form.document)))
+      const {result} = render(port)
+      const strong = {matches: [{concept: 'k0', tier: 'strong'}]}
+      await waitFor(() => expect(result.current.topics.matches).toMatchObject(strong))
+      await act(async () => result.current.topics.mark('k0', 'K0', 'excluded', true))
+      expect(result.current.topics.marks?.excluded).toEqual(new Set(['k0']))
+      expect(result.current.topics.matches).toMatchObject({matches: []})
+      const {at} = JSON.parse(JSON.stringify(port.recordWrites[0])).at(-1).patch.insert.items[0]
+      const place = {doc: 'd1', field: 'topics'}
+      expect(port.recordWrites).toEqual([markWrite('k0', {...place, kind: 'excluded', at})])
+
+      await act(async () => result.current.topics.mark('k0', 'K0', 'excluded', false))
+      expect(result.current.topics.matches).toMatchObject(strong)
+      expect(port.recordWrites[1]).toEqual(markClear('k0', place))
+      expect([port.chunkSearches, port.forwardSearches]).toEqual([[], []])
+    })
+
+    it('puts a mark back that couldn’t be saved, and says so', async () => {
+      const fake = createFakeDataPort(config())
+      const refused = () => Promise.reject(new Error('Failed to fetch'))
+      const {result} = render({...fake, useWriteRecords: () => refused})
+      await waitFor(() => expect(result.current.topics.marks).toEqual(NONE))
+      await act(async () => result.current.topics.mark('k0', 'Themes', 'excluded', true))
+      expect(result.current.topics.marks).toEqual(NONE)
+      expect(await screen.findByText('Couldn’t block “Themes”')).toBeInTheDocument()
+      expect(screen.getByText('Failed to fetch.')).toBeInTheDocument()
+    })
+
+    it('saves them one at a time, in the order they were set', async () => {
+      const fake = createFakeDataPort(config())
+      const write = fake.useWriteRecords()
+      const waiting: (() => void)[] = []
+      const slow: typeof write = async (mutations) => {
+        await new Promise<void>((resolve) => waiting.push(resolve))
+        await write(mutations)
+      }
+      const {result} = render({...fake, useWriteRecords: () => slow})
+      await waitFor(() => expect(result.current.topics.marks).toEqual(NONE))
+      await act(async () => {
+        result.current.topics.mark('k0', 'K0', 'excluded', true)
+        result.current.topics.mark('k0', 'K0', 'excluded', false)
+      })
+      expect(result.current.topics.marks).toEqual(NONE)
+      expect(waiting).toHaveLength(1)
+      await act(async () => waiting[0]())
+      expect(waiting).toHaveLength(2)
+      await act(async () => waiting[1]())
+      expect(fake.recordWrites[1]).toEqual(markClear('k0', {doc: 'd1', field: 'topics'}))
+    })
+
+    // D13: each describes the field as it stands.
+    it('clears a pin when its tag is taken out, and a block when its concept is applied', async () => {
+      mocks.form.document = formDocument({topics: [{_ref: 'k2'}]})
+      const records = marked({k1: 'excluded', k2: 'sticky'})
+      const port = createFakeDataPort(config({records}))
+      const {result} = render(port)
+      await waitFor(() => expect(result.current.topics.marks?.sticky.size).toBe(1))
+      expect(port.recordWrites).toEqual([])
+      await act(async () => mocks.form.edit({topics: [{_ref: 'k1'}]}))
+      expect(result.current.topics.marks).toEqual(NONE)
+      const place = {doc: 'd1', field: 'topics'}
+      await waitFor(() =>
+        expect(port.recordWrites).toEqual([markClear('k2', place), markClear('k1', place)]),
+      )
+    })
+
+    // An old version in the form isn't the field as it stands.
+    it.each([
+      ['a form that can’t be edited', undefined, {readOnly: true}],
+      ['a release’s view', 'rSpring', {}],
+    ] as const)('clears nothing from %s', async (_, perspective, options) => {
+      const port = createFakeDataPort(config({records: marked({k2: 'sticky'})}))
+      const {result} = render(port, perspective, options)
+      await waitFor(() => expect(result.current.topics.marks?.sticky.size).toBe(1))
+      expect(port.recordWrites).toEqual([])
+    })
+
+    // #306: a search each.
+    it('costs and searches less for what’s pinned or blocked, unless another field needs it', async () => {
+      // `g1` is all the branch has; both fields could take it.
+      mocks.form.document = formDocument({topics: [{_ref: 'k0'}]})
+      const few = CONCEPTS.slice(0, 6)
+      const port = createFakeDataPort(config({schemeConcepts: few}))
+      const {result} = render(port)
+      const cost = () => {
+        const {action} = result.current.topics
+        return action && 'searches' in action ? action.searches : null
+      }
+      // The text, then the six.
+      await waitFor(() => expect(cost()).toBe(7))
+      await act(async () => {
+        result.current.topics.mark('k0', 'K0', 'sticky', true)
+        result.current.topics.mark('k1', 'K1', 'excluded', true)
+      })
+      expect(cost()).toBe(5)
+      await act(async () => result.current.topics.mark('g1', 'G1', 'excluded', true))
+      expect(cost()).toBe(5)
+
+      await act(() => result.current.topics.run())
+      const searched = port.forwardSearches.map((search) => search.concept)
+      expect(searched).toContain('g1')
+      expect(searched).not.toContain('k0')
+      expect(searched).not.toContain('k1')
+      expect(searched.length).toBeLessThanOrEqual(4)
+    })
+
+    it('keeps the chip of a match pinned since, until the next search', async () => {
+      mocks.form.document = formDocument({topics: [{_ref: 'k0'}], _updatedAt: agoISO(10)})
+      const {result} = render(createFakeDataPort(config()))
+      await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+      await waitFor(() => expect(result.current.topics.marks).toEqual(NONE))
+      await act(() => result.current.topics.run())
+      expect(result.current.topics.matches).toMatchObject({concepts: ['k0']})
+      await act(async () => result.current.topics.mark('k0', 'K0', 'sticky', true))
+      expect(result.current.topics.matches).toMatchObject({concepts: ['k0']})
+      // The next search is one it was pinned before.
+      act(() => mocks.form.edit({body: 'Edited.', _updatedAt: agoISO(0)}))
+      vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000)
+      await waitFor(() => expect(result.current.topics.canRun).toBe(true), {timeout: 3000})
+      await act(() => result.current.topics.run())
+      expect(result.current.topics.matches).toMatchObject({stage: 'refined', matches: []})
+      vi.restoreAllMocks()
+    })
+
+    it('gives a pinned tag’s place among the matches found to the next in line', async () => {
+      mocks.form.document = formDocument({topics: [{_ref: 'k0'}], _updatedAt: agoISO(10)})
+      const records = marked({k0: 'sticky'})
+      const {result} = render(createFakeDataPort(config({records})))
+      await waitFor(() => expect(result.current.topics.marks?.sticky.size).toBe(1))
+      await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+      await act(() => result.current.topics.run())
+      expect(result.current.topics.matches).toEqual({stage: 'found', concepts: ['g1']})
+    })
+
+    it('sets none in a release’s view, whose field has terms of its own', async () => {
+      const port = createFakeDataPort(config())
+      const {result} = render(port, 'rSpring')
+      await waitFor(() => expect(result.current.topics.marks).toEqual(NONE))
+      expect(result.current.topics.canMark).toBe(false)
+      await act(async () => result.current.topics.mark('k0', 'K0', 'excluded', true))
+      expect(port.recordWrites).toEqual([])
     })
   })
 })

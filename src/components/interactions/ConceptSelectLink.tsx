@@ -29,7 +29,8 @@ const TIP_WIDTH = 320
  * Where AutoTag has searched for the field, a match has a chip at the right end
  * (D98), held or not, so applying one keeps it. It describes the button rather
  * than joining its name, and the button's one tooltip explains it, under what a
- * click does (#305, Andy): the chip can't have its own, inside a button.
+ * click does (#305, Andy): the chip can't have its own, inside a button. A pin or
+ * a block is its own button's to explain (`ConceptMarkAction`).
  */
 export function ConceptSelectLink({
   concept,
@@ -50,7 +51,7 @@ export function ConceptSelectLink({
   const selectedStyle = useSelectedStyle(selected)
 
   const chips = useContext(FieldMatchesContext)?.chips
-  const chip = chips?.size && id ? chips.get(getPublishedId(id as DocumentId)) : undefined
+  const chip = id ? chips?.get(getPublishedId(id as DocumentId)) : undefined
   const chipId = useId()
 
   const tooltip = selection
@@ -87,7 +88,8 @@ export function ConceptSelectLink({
               </Stack>
             </Box>
           }
-          fallbackPlacements={['right', 'left', 'bottom']}
+          // Above or below its row before beside it, where it would cover the concept.
+          fallbackPlacements={['bottom', 'right', 'left']}
           placement="top"
           portal
         >

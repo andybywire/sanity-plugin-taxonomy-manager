@@ -305,8 +305,8 @@ export const RECALIBRATION_INCLUDED =
 /** Refresh matches, disabled, when nothing has changed. */
 export const UP_TO_DATE = 'Refresh not needed: there have been no updates since your last match.'
 
-/** The confirmation before a recalibration that wasn't advised. */
+/** The card for a recalibration that wasn't advised, over its cost (#312). */
 export const RECALIBRATE = {
-  title: 'Recalibrate and refresh matches?',
+  title: 'Recalibrate and refresh matches',
   text: 'Recalibrating measures the matching scale again from every document, then refreshes every match. A few borderline tags can change though no content did.',
 }

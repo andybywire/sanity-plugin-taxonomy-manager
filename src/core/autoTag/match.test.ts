@@ -273,7 +273,7 @@ describe('refreshAdvised', () => {
 
 describe('RECALIBRATE', () => {
   it('says what recalibrating does', () => {
-    expect(RECALIBRATE.title).toBe('Recalibrate and refresh matches?')
+    expect(RECALIBRATE.title).toBe('Recalibrate and refresh matches')
     expect(RECALIBRATE.text).toMatch(/A few borderline tags can change though no content did\./)
   })
 })

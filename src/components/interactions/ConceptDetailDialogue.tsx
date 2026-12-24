@@ -5,6 +5,8 @@ import {useCallback, useState} from 'react'
 
 import type {ChildConceptTerm, TopConceptTerm} from '../../types'
 
+import {ConceptEditAction} from './ConceptEditAction'
+
 const MessageHelper = ({title, message}: {title: string; message: string}) => {
   return (
     <Stack gap={2}>
@@ -19,7 +21,8 @@ const MessageHelper = ({title, message}: {title: string; message: string}) => {
 /**
  * #### Information Icon and Dialogue with Concept Details
  * - Affords Tree View access to Definition, Examples, and Scope Notes
- * - Rendered only when concept details are present
+ * - Holds its place, empty, when there are none: the row's chip and its pin or
+ *   block sit beside it, and would move out of line with every other row's
  */
 export const ConceptDetailDialogue = ({
   concept,
@@ -34,7 +37,9 @@ export const ConceptDetailDialogue = ({
   const onClose = useCallback(() => setOpen(false), [])
   const onOpen = useCallback(() => setOpen(true), [])
 
-  if (!concept || (!concept.definition && !concept.example && !concept.scopeNote)) return null
+  if (!concept || (!concept.definition && !concept.example && !concept.scopeNote)) {
+    return <ConceptEditAction reserved icon={InfoOutlineIcon} message="" />
+  }
 
   return (
     <>

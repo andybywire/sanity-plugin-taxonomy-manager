@@ -2,10 +2,11 @@ import {useContext, useEffect, useMemo, useState} from 'react'
 import {useFormValue} from 'sanity'
 
 import {watchedFingerprint} from '../../core/autoTag/documentAction'
+import {staleMarks} from '../../core/autoTag/marks'
 import type {TaxonomyPerspective} from '../../core/ports'
 import {useDocumentKey, useDocumentSpecs, type FormDocument} from '../../hooks/useDocumentMatches'
 import {useTaxonomyDataPort} from '../../seams/TaxonomyPortContext'
-import {useDocumentMatchHolder} from '../DocumentMatchProvider'
+import {heldFor, useDocumentMatchHolder} from '../DocumentMatchProvider'
 import {SchemeRunContext} from '../SchemeRunProvider'
 
 /**
@@ -14,35 +15,41 @@ import {SchemeRunContext} from '../SchemeRunProvider'
  * nothing. It sits with the field, not in the tree's dialog: the dialog covers
  * the form, so the edits that matter happen while it's closed.
  *
+ * It also clears the marks a change to its field makes stale (#306, D13): a pin
+ * on a tag taken out, and a block on a concept applied. Picking a term for a
+ * single reference closes the dialog, so this can't be the dialog's to do.
+ *
  * It re-renders on every keystroke in the document, which is why it's a
  * component of its own: the field around it doesn't.
  */
-export function DocumentWatch({
-  scheme,
-  schemeId,
-  perspective,
-}: {
+export function DocumentWatch(props: Watched) {
+  const document = useFormValue([]) as FormDocument | undefined
+  if (!document?._id || !document._type) return null
+  return <Watch {...props} document={document} />
+}
+
+type Watched = {
   scheme: string
   schemeId: string
   perspective: TaxonomyPerspective
-}) {
-  const document = useFormValue([]) as FormDocument | undefined
-  if (!document?._id || !document._type) return null
-  return <Watch scheme={scheme} schemeId={schemeId} perspective={perspective} document={document} />
+  field: string
+  /** The concepts the field holds, by published id. */
+  terms: ReadonlySet<string>
+  /** The form can't be edited, so what it shows may not be the field as it stands: an old version. */
+  readOnly: boolean
 }
 
 function Watch({
   scheme,
   schemeId,
   perspective,
+  field,
+  terms,
+  readOnly,
   document,
-}: {
-  scheme: string
-  schemeId: string
-  perspective: TaxonomyPerspective
-  document: FormDocument
-}) {
-  const note = useDocumentMatchHolder()?.note
+}: Watched & {document: FormDocument}) {
+  const holder = useDocumentMatchHolder()
+  const note = holder?.note
   const run = useContext(SchemeRunContext)
   const settings =
     run && !run.settingsLoading ? {projection: run.settings?.projection ?? null} : null
@@ -87,5 +94,15 @@ function Watch({
   useEffect(() => {
     if (fingerprint !== null) note?.(key, fingerprint, saved)
   }, [note, key, fingerprint, saved])
+
+  const mark = holder?.mark
+  const marks = heldFor(holder, key).marks?.get(field)
+  useEffect(() => {
+    if (!mark || !marks || readOnly || perspective !== undefined) return
+    const stale = staleMarks([...terms], marks)
+    const clear = {field, set: false, label: null}
+    stale.sticky.forEach((concept) => void mark(key, {...clear, concept, kind: 'sticky'}))
+    stale.excluded.forEach((concept) => void mark(key, {...clear, concept, kind: 'excluded'}))
+  }, [mark, marks, terms, readOnly, perspective, key, field])
   return null
 }

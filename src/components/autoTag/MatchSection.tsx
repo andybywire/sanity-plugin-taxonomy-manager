@@ -92,9 +92,11 @@ export function MatchSection({panel}: {panel: Panel}) {
  * - **Recalibrating advised** (#303, D95): Recalibrate starts checked, so the
  *   cost shows and Refresh matches runs it. **Included** when a refresh needs
  *   every search a recalibration does: checked, disabled, and saying why.
+ * - **Recalibrating asked for** (#312, Andy): checking the box shows the card at
+ *   once, with what recalibrating does and then its cost, and Refresh matches
+ *   runs it. The card is the confirmation here too.
  * - **Nothing changed:** a text-style Refresh matches, disabled, its tooltip
- *   saying so. With Recalibrate checked it opens a confirmation with the full
- *   pass's cost.
+ *   saying so.
  * - **While it refreshes:** the run's progress above the controls, Refresh
  *   disabled, as in the first run.
  */
@@ -116,21 +118,24 @@ function Matches({panel}: {panel: Panel}) {
   // A plan made and not yet run, or the last one while the next is made (#288): a finished run's
   // plan is the one it ran.
   const pending = panel.pending?.plan ?? null
-  // A recalibration that's advised is part of it (#303): its card is the confirmation too.
-  const advised =
-    pending !== null &&
-    (refreshAdvised(pending) || (panel.recalibrationAdvised && pending.calibrate))
+  const advised = pending !== null && refreshAdvised(pending)
+  // Recalibrate is checked, advised (#303) or not (#312): its card is the confirmation too. By the
+  // box, so the card comes and goes with it, though the plan takes a moment.
+  const recalibrating = recalibrate && (pending !== null || panel.costing)
   // Only published concepts are evaluated (#289): a run that leaves some confirms first.
   const unevaluated = status ? unevaluatedText(status.drafts) : null
   const running = state.status === 'running'
   // The refresh's searches are a recalibration's, so it recalibrates whatever the box says (#303).
   const included = Boolean((running ? state.plan : pending)?.calibrationIncluded)
-  const canRun = state.status === 'ready' && problems.length === 0 && busy === null
-  const upToDate = !advised && !pending?.calibrate
+  const canRun =
+    state.status === 'ready' && !panel.replanning && problems.length === 0 && busy === null
+  const upToDate = !advised && !recalibrating
 
   if (!tiles) return null
 
-  const refresh = advised ? (
+  const refresh = upToDate ? (
+    <Button mode="bleed" tone="primary" text="Refresh matches" {...STUDIO_BUTTON} disabled />
+  ) : (
     <Button
       tone="primary"
       icon={RefreshIcon}
@@ -139,16 +144,14 @@ function Matches({panel}: {panel: Panel}) {
       disabled={!canRun}
       onClick={() => (unevaluated ? setConfirming(true) : void run.start())}
     />
-  ) : (
-    <Button
-      mode="bleed"
-      tone="primary"
-      text="Refresh matches"
-      {...STUDIO_BUTTON}
-      disabled={upToDate || !canRun}
-      onClick={() => setConfirming(true)}
-    />
   )
+  // What the card says: a recalibration advised, then a refresh, then one only asked for.
+  const card =
+    recalibrating && panel.recalibrationAdvised
+      ? {title: RECALIBRATE_TITLE}
+      : advised
+        ? {title: REFRESH_TITLE}
+        : {title: RECALIBRATE.title, about: RECALIBRATE.text}
 
   return (
     <>
@@ -166,16 +169,9 @@ function Matches({panel}: {panel: Panel}) {
             state={state}
             failure={panel.lastFailure}
           />
-          {pending && (advised || panel.overCap !== null) ? (
-            <CostNote
-              title={
-                panel.recalibrationAdvised && pending.calibrate ? RECALIBRATE_TITLE : REFRESH_TITLE
-              }
-              plan={pending}
-              cap={panel.overCap}
-              updating={panel.replanning}
-            />
-          ) : null}
+          {upToDate ? null : (
+            <CostNote {...card} plan={pending} cap={panel.overCap} updating={panel.replanning} />
+          )}
           {running ? (
             <RunProgress
               title="Refreshing matches"
@@ -222,17 +218,12 @@ function Matches({panel}: {panel: Panel}) {
           )}
         </Flex>
       </Stack>
-      {confirming && pending ? (
+      {confirming && pending && unevaluated ? (
         <ConfirmRun
           id="autotag-refresh"
-          // A recalibration nobody advised, or a refresh that won't evaluate every concept as it
-          // stands, or both: one dialog (#286, #289).
-          title={advised ? UNEVALUATED_CONFIRM_TITLE : RECALIBRATE.title}
-          paragraphs={[
-            ...(advised ? [] : [RECALIBRATE.text]),
-            ...(unevaluated ? [unevaluated] : []),
-          ]}
-          plan={advised ? null : pending}
+          // A run that won't evaluate every concept as it stands (#289). Its cost is in the card.
+          title={UNEVALUATED_CONFIRM_TITLE}
+          paragraphs={[unevaluated]}
           confirmText="Refresh matches"
           canConfirm={canRun}
           onCancel={() => setConfirming(false)}
@@ -293,11 +284,10 @@ function Tile({tile}: {tile: MatchTile}) {
               <Text size={2} weight="semibold">
                 {tile.value}
               </Text>
-              {tile.note ? (
-                <Text size={1} muted>
-                  {tile.note}
-                </Text>
-              ) : null}
+              {/* Its line keeps its place before the first plan says what changed (#312). */}
+              <Text size={1} muted data-testid="tile-note">
+                {tile.note ?? '\u00a0'}
+              </Text>
             </Stack>
           </Card>
         )}

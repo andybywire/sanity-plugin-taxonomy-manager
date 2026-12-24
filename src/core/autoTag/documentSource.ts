@@ -11,10 +11,11 @@ import {branchMembers} from './branch'
 import {chunkContent} from './chunks'
 import {documentMatches} from './documentMatches'
 import type {SchemaTypeLike} from './fields'
+import {fieldReaches, reachable} from './reach'
 import type {RunConcept} from './run'
 import type {RunFieldSpec} from './runQueries'
 import {isCandidateConcept, type AutoTagRules} from './selection'
-import type {ChunkScore, RankedConcept} from './shortlist'
+import {sureSearches, type ChunkScore, type RankedConcept} from './shortlist'
 
 export type DocumentSource = {
   /** Its text: a search each. */
@@ -23,10 +24,8 @@ export type DocumentSource = {
   candidates: string[]
   /** How many candidates its fields could take between them. */
   reachable: number
-  /** For each branch its fields are filtered to, how many candidates it holds. */
-  branches: number[]
-  /** Whether any of its fields takes the whole scheme, rather than a branch. */
-  whole: boolean
+  /** How many each of its fields is always searched for (`sureSearches`). */
+  sure: number[]
 }
 
 /** The content fields a document's AutoTag fields read between them, each once. */
@@ -34,26 +33,28 @@ const contentFields = (specs: readonly RunFieldSpec[]) => [
   ...new Set(specs.flatMap((s) => s.contentFields)),
 ]
 
-/** @param specs - the document type's AutoTag fields on the scheme */
+/**
+ * @param specs - the document type's AutoTag fields on the scheme
+ * @param settled - by field, what an author has pinned or blocked (`settledTerms`)
+ */
 export function documentSource(
   document: Readonly<Record<string, unknown>>,
   specs: readonly RunFieldSpec[],
   concepts: readonly RunConcept[],
   rules: Pick<AutoTagRules, 'topConcepts'>,
+  settled?: ReadonlyMap<string, ReadonlySet<string>>,
 ): DocumentSource {
   const candidates = concepts.filter((c) => isCandidateConcept(c, rules)).map((c) => c.id)
-  const inPlay = new Set(candidates)
-  const branchIds = new Set(specs.flatMap((s) => (s.branchId ? [s.branchId] : [])))
-  const branches = [...branchIds].map((id) =>
-    [...branchMembers(concepts, id)].filter((c) => inPlay.has(c)),
+  const reaches = fieldReaches(
+    specs.map(({field, branchId}) => ({branchId, settled: settled?.get(field)})),
+    candidates,
+    (branchId) => branchMembers(concepts, branchId),
   )
-  const whole = specs.some((s) => !s.branchId)
   return {
     chunks: chunkContent(contentFields(specs).map((field) => document[field])),
     candidates,
-    reachable: whole ? candidates.length : new Set(branches.flat()).size,
-    branches: branches.map((members) => members.length),
-    whole,
+    reachable: reachable(reaches).size,
+    sure: sureSearches(reaches),
   }
 }
 
@@ -89,11 +90,26 @@ export function contentTitles(
   })
 }
 
+/**
+ * #### Offered
+ * The concepts a field's found matches are chosen among: every one, as
+ * `undefined`, or its branch's, less those an author has settled (#306), whose
+ * places go to the next in line.
+ */
+export function offered(
+  spec: Pick<RunFieldSpec, 'branchId'>,
+  concepts: readonly RunConcept[],
+  settled?: ReadonlySet<string>,
+): ReadonlySet<string> | undefined {
+  const branch = spec.branchId ? branchMembers(concepts, spec.branchId) : undefined
+  if (!settled || settled.size === 0) return branch
+  return new Set([...(branch ?? concepts.map((c) => c.id))].filter((c) => !settled.has(c)))
+}
+
 /** #### Found Matches: what Find matches shows in one field, best first. */
-export function foundMatches(
+export const foundMatches = (
   chunks: readonly (readonly ChunkScore[])[],
   spec: Pick<RunFieldSpec, 'branchId'>,
   concepts: readonly RunConcept[],
-): RankedConcept[] {
-  return documentMatches(chunks, spec.branchId ? branchMembers(concepts, spec.branchId) : undefined)
-}
+  settled?: ReadonlySet<string>,
+): RankedConcept[] => documentMatches(chunks, offered(spec, concepts, settled))

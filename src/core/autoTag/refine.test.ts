@@ -85,7 +85,7 @@ describe('planRefine', () => {
       concept: 'k0',
       text: expect.stringContaining('k0 defined.'),
       scope: {ids: ['d1']},
-      kept: false,
+      kept: true,
     })
     // The panel's own Good, from the scheme's stored matches at its precision level.
     expect(plan.bar).toEqual({floor: 5, good: expect.closeTo(0.425, 10)})
@@ -113,7 +113,10 @@ describe('planRefine', () => {
       ).requests.map(({concept: id, kept}) => (kept ? `${id}*` : id))
 
     it('keeps the branch’s best three among the eight', () => {
-      expect(plan([topics, genre])).toEqual(['k0', 'k1', 'k2', 'k3', 'k4', 'k15*', 'k16*', 'k17*'])
+      expect(plan([topics, genre])).toEqual([
+        ...['k0*', 'k1*', 'k2', 'k3', 'k4'],
+        ...['k15*', 'k16*', 'k17*'],
+      ])
     })
 
     // Three branches' best fill the eight: the other field's own best two are ranked all the same.
@@ -140,6 +143,47 @@ describe('planRefine', () => {
 
     it('searches the branch alone when no field could take anything else', () => {
       expect(plan([genre])).toEqual(['k15*', 'k16*', 'k17*', 'k18', 'k19'])
+    })
+  })
+
+  // #306: a search each, saved.
+  describe('with concepts an author has pinned or blocked', () => {
+    const topics = {field: 'topics', existing: [], limit: null}
+    const themes = {...topics, field: 'themes'}
+    const plan = (fields: RunDocument['fields'], settled: Record<string, string[]>) =>
+      planRefine(
+        input({
+          document: document({fields}),
+          settled: new Map(Object.entries(settled).map(([f, ids]) => [f, new Set(ids)])),
+        }),
+        CHUNKS,
+      )
+
+    it('searches the next in line instead', () => {
+      const {requests} = plan([topics], {topics: ['k0', 'k2']})
+      expect(requests.map((r) => r.concept)).toEqual(['k1', 'k3', 'k4'])
+    })
+
+    it('searches one still that another field could take', () => {
+      const {requests} = plan([topics, themes], {topics: ['k0']})
+      expect(requests.map((r) => r.concept)).toEqual(['k0', 'k1', 'k2'])
+    })
+
+    // Three misses the first field had settled would have stopped before them.
+    it('always searches each field’s own best two', () => {
+      const settled = {topics: ['k0', 'k1', 'k2', 'k3']}
+      const {requests} = plan([topics, themes], settled)
+      expect(requests.filter((r) => r.kept).map((r) => r.concept)).toEqual([
+        ...['k0', 'k1'],
+        ...['k4', 'k5'],
+      ])
+    })
+
+    it('doesn’t say one too new to rank was left out, where there was nothing to rank it for', () => {
+      const records = CONCEPTS.slice(1).map((c) => recorded(c))
+      const settled = new Map([['topics', new Set(['k0'])]])
+      expect(planRefine(input({records, settled}), CHUNKS).leftOut).toEqual([])
+      expect(planRefine(input({records}), CHUNKS).leftOut).toEqual(['k0'])
     })
   })
 
@@ -321,7 +365,7 @@ describe('assembleRefine', () => {
     expect(at('permissive').matches.get('topics')?.[0].tier).toBe('strong')
   })
 
-  it('gives a branch’s field only its concepts, and a field none it has blocked', () => {
+  it('gives a branch’s field only its concepts, and leaves what’s blocked to whoever shows them', () => {
     const root = concept('root', {conceptId: 'br', hasNarrower: true})
     const child = {...CONCEPTS[1], broader: ['root']}
     const refined = assemble(
@@ -342,7 +386,7 @@ describe('assembleRefine', () => {
       },
     )
     const of = (field: string) => refined.matches.get(field)?.map((m) => m.concept)
-    expect(of('topics')).toEqual(['k1'])
+    expect(of('topics')).toEqual(['k0', 'k1'])
     expect(of('genre')).toEqual(['k1'])
   })
 

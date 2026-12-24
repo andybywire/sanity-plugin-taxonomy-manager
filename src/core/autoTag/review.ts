@@ -7,8 +7,8 @@
  * Pure.
  */
 
-import {branchMembers} from './branch'
 import {documentMatches, standoutMatches} from './documentMatches'
+import {offered} from './documentSource'
 import type {RunConcept} from './run'
 import type {RunFieldSpec} from './runQueries'
 import {SURE_MATCHES, type ChunkScore} from './shortlist'
@@ -38,9 +38,11 @@ export function needsReview(from: {
   scores: ReadonlyMap<string, number>
   good: number
   leftOut: readonly string[]
+  /** What an author has pinned or blocked in it, which isn't in doubt. */
+  settled?: ReadonlySet<string>
 }): Review[] {
   const {chunks, spec, scores, good} = from
-  const among = spec.branchId ? branchMembers(from.concepts, spec.branchId) : undefined
+  const among = offered(spec, from.concepts, from.settled)
   const leftOut = new Set(from.leftOut)
   const top = new Set(
     standoutMatches(chunks, among)

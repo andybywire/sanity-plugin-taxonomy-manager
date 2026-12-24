@@ -196,6 +196,55 @@ describe('planRun', () => {
     expect(plan).toMatchObject({documentPath: 'shortlist', estimate: 17})
   })
 
+  // #306: a search for one, narrowed to the document, would tell its fields nothing.
+  describe('with tags pinned and concepts blocked in an edited document', () => {
+    const many = Array.from({length: 40}, (_, i) => concept(`k${i}`))
+    const topics = {field: 'topics', existing: ['k30', 'k31'], limit: null}
+    const chunks = new Map([['d1', [many.map((c, i) => ({concept: c.id, score: 8 - i / 10}))]]])
+    const marked = (marks: Record<string, 'sticky' | 'excluded'>, fields = [topics]) =>
+      input({
+        calibration: HELD,
+        concepts: many,
+        documents: [doc('d1', {fingerprint: 'fp-d1-edited', fields}), doc('d2')],
+        records: many.map((c) => {
+          const record = recorded(c, 9, {d1: 6, d2: 6})
+          const kind = marks[c.id]
+          return kind ? withMark(record, {doc: 'd1', field: 'topics', kind, at: 't'}) : record
+        }),
+      })
+    const searched = (run: RunInput) =>
+      shortlistSearches(run, planRun(run), chunks).map((r) => r.concept)
+
+    it('searches for neither, and gives their places to the next in line', () => {
+      const open = marked({})
+      expect(planRun(open).estimate).toBe(18)
+      expect(searched(open)).toEqual([...many.slice(0, 15).map((c) => c.id), 'k30', 'k31'])
+      const run = marked({k30: 'sticky', k0: 'excluded'})
+      expect(planRun(run).estimate).toBe(17)
+      expect(searched(run)).toEqual([...many.slice(1, 16).map((c) => c.id), 'k31'])
+    })
+
+    it('still searches for one another field could take', () => {
+      const themes = {field: 'themes', existing: [], limit: null}
+      const run = marked({k30: 'sticky', k0: 'excluded'}, [topics, themes])
+      expect(searched(run)).toEqual(expect.arrayContaining(['k0', 'k30']))
+    })
+
+    it('doesn’t list a pinned tag as one it never weighed', () => {
+      const run = marked({k30: 'sticky'})
+      const plan = planRun(run)
+      const forward = new Map(
+        shortlistSearches(run, plan, chunks).map((r) => [
+          r.concept,
+          {self: 9, scores: r.concept === 'k31' ? new Map() : new Map([['d1', 7]])},
+        ]),
+      )
+      expect(assembleRun({...run, now: 't1'}, plan, {forward}).unweighed).toEqual([
+        {document: 'd1', field: 'topics', concept: 'k31'},
+      ])
+    })
+  })
+
   it('treats a document no record has scored as new', () => {
     const documents = [doc('d1'), doc('d2'), doc('d3')]
     const plan = planRun(input({calibration: HELD, records: currentRecords(), documents}))

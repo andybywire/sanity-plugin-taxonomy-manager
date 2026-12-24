@@ -10,13 +10,17 @@ import {
   fieldKey,
   withScores,
 } from '../../core/autoTag/records'
-import {RECALIBRATION_INCLUDED} from '../../core/autoTag/match'
+import {RECALIBRATE, RECALIBRATION_INCLUDED} from '../../core/autoTag/match'
 import type {RunConcept, RunDocument} from '../../core/autoTag/run'
 import type {ForwardScores} from '../../core/autoTag/search'
 import {DEFAULT_SELECTION_RULES} from '../../core/autoTag/selection'
 import type {ForwardSearchParams, TaxonomyDataPort} from '../../core/ports'
 import {TaxonomyPortProvider} from '../../seams/TaxonomyPortContext'
-import {createFakeDataPort, type FakeDataPortConfig} from '../../test/FakeDataPort'
+import {
+  createFakeDataPort,
+  type FakeDataPort,
+  type FakeDataPortConfig,
+} from '../../test/FakeDataPort'
 import {axeViolations} from '../../test/axe'
 import {UiProviders} from '../../test/renderWithUi'
 import {SchemeRunProvider} from '../SchemeRunProvider'
@@ -139,6 +143,27 @@ function renderPanel(port: TaxonomyDataPort, autoTag = AUTO_TAG) {
       </TaxonomyPortProvider>
     </UiProviders>,
   )
+}
+
+/** A port whose plans wait, once `hold` is called, until `release`. */
+function heldPlans(from: FakeDataPort) {
+  const read = from.useReadRunDocuments()
+  const held: (() => void)[] = []
+  let gate = false
+  const wait: typeof read = (params) =>
+    gate ? new Promise((resolve) => held.push(() => resolve(read(params)))) : read(params)
+  return {
+    port: {...from, useReadRunDocuments: () => wait},
+    held,
+    hold: () => {
+      gate = true
+    },
+    release: async () => {
+      await waitFor(() => expect(held.length).toBeGreaterThan(0))
+      gate = false
+      await act(async () => held.splice(0).forEach((resolve) => resolve()))
+    },
+  }
 }
 
 const match = () => within(screen.getByTestId('match'))
@@ -278,30 +303,94 @@ describe('Match (#286)', () => {
     await waitFor(() => expect(tile('concepts')).toHaveAttribute('data-icon', 'warning'))
   })
 
-  it('confirms a recalibration with its cost, and runs it only once confirmed', async () => {
-    const port = createFakeDataPort(config())
-    renderPanel(port)
-    await waitFor(() => expect(refresh()).toBeDisabled())
-    fireEvent.click(match().getByLabelText('Recalibrate scheme'))
-    await waitFor(() => expect(refresh()).toBeEnabled())
-    // No refresh advised, so no cost card: the confirmation carries the cost.
-    expect(match().queryByTestId('cost-note')).not.toBeInTheDocument()
-    fireEvent.click(refresh())
-    const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByText('Recalibrate and refresh matches?')).toBeInTheDocument()
-    expect(
-      within(dialog).getByText(
+  // #312 (Andy): the cost waited for a dialog behind Refresh matches, which its card replaces.
+  describe('with Recalibrate checked and nothing advised', () => {
+    const box = () => match().getByLabelText('Recalibrate scheme')
+    const card = () => match().queryByTestId('cost-note')
+
+    it('shows its card at once, then the cost, and Refresh matches runs it', async () => {
+      const {port, hold, release} = heldPlans(createFakeDataPort(config()))
+      renderPanel(port)
+      await waitFor(() => expect(tile('documents')).toHaveTextContent('0 new or edited'))
+      expect(card()).toBeNull()
+      hold()
+      fireEvent.click(box())
+      // No wait for a plan: it says what recalibrating does while the cost is worked out.
+      expect(card()).toHaveTextContent('Recalibrate and refresh matches')
+      expect(card()).toHaveTextContent(RECALIBRATE.text)
+      expect(card()).toHaveTextContent('Working out what finding matches will cost…')
+      expect(refresh()).toBeDisabled()
+      await release()
+      await waitFor(() => expect(refresh()).toBeEnabled())
+      expect(card()).toHaveTextContent(
         'Finding matching tags will use 3 Semantic Search Embedding Queries.',
-      ),
-    ).toBeInTheDocument()
-    fireEvent.click(within(dialog).getByRole('button', {name: 'Cancel'}))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(port.forwardSearches).toEqual([])
-    fireEvent.click(refresh())
-    fireEvent.click(
-      within(await screen.findByRole('dialog')).getByRole('button', {name: 'Refresh matches'}),
-    )
-    await waitFor(() => expect(port.forwardSearches).toHaveLength(3))
+      )
+      expect(port.forwardSearches).toEqual([])
+      fireEvent.click(refresh())
+      expect(screen.queryByRole('dialog')).toBeNull()
+      await waitFor(() => expect(port.forwardSearches).toHaveLength(3))
+      // Run, there's nothing left to ask for.
+      await waitFor(() => expect(box()).not.toBeChecked())
+      await waitFor(() => expect(card()).toBeNull())
+    })
+
+    it('takes the card away as soon as it’s unchecked', async () => {
+      renderPanel(createFakeDataPort(config()))
+      await waitFor(() => expect(refresh()).toBeDisabled())
+      fireEvent.click(box())
+      await waitFor(() => expect(refresh()).toBeEnabled())
+      fireEvent.click(box())
+      expect(card()).toBeNull()
+      expect(refresh()).toBeDisabled()
+    })
+
+    it('says so when it’s over the search cap', async () => {
+      renderPanel(createFakeDataPort(config()), {...AUTO_TAG, searchCap: 1})
+      await waitFor(() => expect(tile('documents')).toHaveTextContent('0 new or edited'))
+      fireEvent.click(box())
+      expect(await match().findByText('Query limit exceeded')).toBeInTheDocument()
+      expect(refresh()).toBeDisabled()
+    })
+  })
+
+  // The plan on screen is of the box as it was: running it would do something else.
+  it('holds Refresh matches from the moment Recalibrate changes', async () => {
+    const edited = [concept('a', {definition: 'a, redefined.'}), concept('b'), concept('c')]
+    const port = createFakeDataPort(config({schemeConcepts: edited}))
+    renderPanel(port)
+    await waitFor(() => expect(refresh()).toBeEnabled())
+    fireEvent.click(match().getByLabelText('Recalibrate scheme'))
+    expect(refresh()).toBeDisabled()
+    expect(match().getByTestId('cost-note')).toHaveAttribute('aria-busy', 'true')
+    await waitFor(() => expect(refresh()).toBeEnabled())
+    expect(match().getByTestId('cost-note')).toHaveTextContent('will use 3 Semantic Search')
+  })
+
+  // #312 (Andy): the line left and came back as a plan was made, and the page moved with it.
+  describe('while the changes are worked out', () => {
+    it('keeps the tiles’ line, empty, before the first plan', async () => {
+      const {port, hold, release} = heldPlans(createFakeDataPort(config()))
+      hold()
+      renderPanel(port)
+      await screen.findByTestId('tile-documents')
+      const line = () => within(tile('documents')).getByTestId('tile-note')
+      expect(line().textContent).toBe('\u00a0')
+      expect(tile('documents')).toHaveAccessibleName('Documents: 2 in scope. Up to date')
+      await release()
+      await waitFor(() => expect(line()).toHaveTextContent('0 new or edited'))
+    })
+
+    it('keeps the last counts while the next plan is made', async () => {
+      const {port, hold, held, release} = heldPlans(createFakeDataPort(config()))
+      renderPanel(port)
+      await waitFor(() => expect(tile('documents')).toHaveTextContent('0 new or edited'))
+      hold()
+      fireEvent.click(match().getByLabelText('Recalibrate scheme'))
+      await waitFor(() => expect(held).toHaveLength(1))
+      expect(tile('documents')).toHaveTextContent('0 new or edited')
+      expect(tile('concepts')).toHaveTextContent('0 new or edited')
+      await release()
+    })
   })
 
   // #303, D95 (Andy): it advised recalibrating with the box off, and Refresh matches disabled.
@@ -367,9 +456,6 @@ describe('Match (#286)', () => {
     fireEvent.click(box)
     await waitFor(() => expect(refresh()).toBeEnabled())
     fireEvent.click(refresh())
-    fireEvent.click(
-      within(await screen.findByRole('dialog')).getByRole('button', {name: 'Refresh matches'}),
-    )
     await waitFor(() => expect(port.forwardSearches).toHaveLength(3))
     await waitFor(() => expect(box).not.toBeChecked())
   })
@@ -407,7 +493,7 @@ describe('Match (#286)', () => {
       await waitFor(() => expect(port.forwardSearches.length).toBeGreaterThan(0))
     })
 
-    it('puts the note in the recalibration’s confirmation: one dialog, never two', async () => {
+    it('confirms a recalibration first too, its cost in the card', async () => {
       renderPanel(createFakeDataPort(config({conceptDrafts: drafts})))
       await waitFor(() => expect(refresh()).toBeDisabled())
       fireEvent.click(match().getByLabelText('Recalibrate scheme'))
@@ -415,7 +501,10 @@ describe('Match (#286)', () => {
       fireEvent.click(refresh())
       const dialogs = await screen.findAllByRole('dialog')
       expect(dialogs).toHaveLength(1)
-      expect(within(dialogs[0]).getByText('Recalibrate and refresh matches?')).toBeInTheDocument()
+      expect(
+        within(dialogs[0]).getByText('Only published concepts will be evaluated'),
+      ).toBeInTheDocument()
+      expect(match().getByTestId('cost-note')).toHaveTextContent('will use 3 Semantic Search')
       expect(within(dialogs[0]).getByText(/1 concept has unpublished changes/)).toBeInTheDocument()
     })
   })

@@ -111,6 +111,8 @@ own section has been updated to match.*
 | D97. The panel's December 23 revision (2026-12-23, design) | **Four collapsible, unnumbered panels, open on load by the scheme's state**; **Getting Started becomes Configuration, and the first run moves into Match**; **a tile opens its details beside it, its icon the most severe**; **purely informational tips are labels underlined with dots**; **the Staging Preview stays inline**; **a configuration prompt to copy**; **docs links wait for the pages (#309)** |
 | D98. The document search UI (2026-12-23, design) | **A footer in the tree's dialog that doesn't scroll: a line, and Find matches or Refine matches**; **chips "match", "good match", "strong match" and "needs review" at the row's right**; **none until a search**; **branches holding a match open**; **a tag already applied shows its chip**; **"AutoTag configuration is not available" only when setup stops matching** |
 | D99. Stored matches in the dialog (2026-12-24) | **A document's saved scores show when its dialog opens, reversing D98's "none until a search"**; **nothing to search for while they're of its text**; **refining one document searches at most 8 concepts, and stops after 3 misses in a row** |
+| D100. The recalibration's cost, and tiles that stay put (2026-12-24) | **Checking Recalibrate shows its card at once, and the card replaces the confirmation**; **Match's tiles keep their line while the changes are worked out** |
+| D101. Pin and Block in the tree's dialog (2026-12-24) | **One icon button a row: Pin on a tag that's applied, Block on a match that isn't**; **only concepts with a chip can be blocked**; **the icon stays, with no chip of its own**; **the scheme's panel respects marks and doesn't show them yet** |
 
 ## Where things stand
 
@@ -5429,6 +5431,77 @@ waits for: "once document embeddings are updated".
   setting. They were 33px and 35px. Figma's are the same, in both sections.
 - **"Up to" still only where the cost is a ceiling.** Finding from the text is exact, a search for each
   part of it, so just after an edit Refresh matches says "Uses 3", and "up to 11" once it ranks too.
+
+### D100. The recalibration's cost, and tiles that stay put (2026-12-24)
+
+**Andy, on `autotag` (#312):** checking Recalibrate with nothing advised showed no cost, which waited for
+the confirmation behind Refresh matches. And the Concepts and Documents tiles moved as "{n} new or
+edited" went and came back, and everything below moved with them.
+
+**Decided (Andy, 2026-12-24): the card replaces the confirmation,** as it already did for a refresh or a
+recalibration that's advised (D95). It says what recalibrating does, then the cost, and a filled Refresh
+matches runs it. Concepts that won't be evaluated as they stand are still confirmed first (#289).
+
+**Followed, not asked:**
+
+- **The card goes by the box, not the plan,** so it comes with the check and says the cost is being worked
+  out until it's known, at the same height. Unchecking takes it away at once.
+- **Refresh matches waits for a plan of the box as it is.** With a refresh advised, it had stayed live on
+  the old plan for the 0.4 seconds before the next was started. Not before a first run, whose plan
+  calibrates whatever the box says.
+- **The tiles hold their last counts** while the next plan is made, and before the first an empty line.
+
+**Measured in a browser, on fake data,** each frame through a slowed plan: the tiles stay 77px, in one
+place, and the card 117px, before and after its cost.
+
+### D101. Pin and Block in the tree's dialog (2026-12-24)
+
+**Built (#306).** The names and rules are D13's and D40's, and selection has honored both since then.
+
+**Decided (Andy, 2026-12-24):**
+
+- **One icon button at the row's right,** beside the details icon, on hover or focus. A tag is applied or it
+  isn't, so a row needs only one: Pin, or Block.
+- **Only a concept with a chip can be blocked,** as D13 had it. A blocked one keeps its button, to undo it.
+- **Icon only.** What's pinned keeps its match's chip; what's blocked loses it. The icon's own tooltip says
+  what the mark means and what undoing it does, above or below its row (Andy, in review).
+- **A row with no details keeps their button's place,** so its chip and its icon stay in line with the others
+  (Andy, in review). In every input tree, not only AutoTag's.
+- **The scheme's panel** respects marks as it stages, and shows none in this PR.
+
+**Followed, not asked:**
+
+- **Saved as they're set,** in the concepts' records, one after another, not in the document's draft. So
+  discarding the draft doesn't undo one, and a role without Publish access can't set one. It shows at once,
+  and is put back with a toast if it can't be saved.
+- **Set only in the drafts view.** A record holds one mark for a document's field, and a release's version of
+  the field has terms of its own. There, what's marked shows, with its button off.
+- **The field clears what a change makes stale** (D13), not the dialog: picking a term for a single reference
+  closes it. Never from a form that can't be edited, which may be showing an old version. A change made
+  before the dialog was first opened is caught when it opens.
+- **Blocked matches are left out as they're shown,** not as they're scored, so unblocking one brings its chip
+  back with no search.
+- **No calibration needed:** the marks are read on any scheme.
+- **`AccessDenied`** is Block's icon. `RemoveCircle` already means removing a concept, in the Tree View.
+
+**The second piece: what's settled isn't searched for** (`core/autoTag/reach`, `settledTerms`). A search
+serves every field on a document, so a concept is left out only when each field that could take it has it
+pinned or blocked.
+
+- **In the dialog,** the next in line takes its place among the 8 ranked, and among the matches found. So
+  the cost shown falls only where a document's fields have fewer than 8 concepts left to take, as small
+  branches do; elsewhere the same searches go to concepts still undecided.
+- **A pinned tag keeps its chip until the next search,** as D101 has it, which then finds none for it. It
+  shows a strength again only if another field needed its score.
+- **Each field's best two are searched whatever comes before them** (`SURE_MATCHES`), since what one field
+  has settled, another may still need.
+- **In a scheme's refresh,** only where edited documents are scored from their own shortlists. A search over
+  the collection scores a concept against 199 documents at once: leaving one out saves nothing.
+- **A pinned tag with no score isn't listed as one not weighed:** it stays whatever it would score.
+
+**Limits:** a concept unblocked after a ranking that left it out has no chip until the next. And a document
+whose best match is pinned counts by its next best where the thresholds are worked out (D92), which moves
+them a little.
 
 ## 4. A short plan of pieces after the first
 

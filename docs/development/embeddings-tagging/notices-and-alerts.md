@@ -74,7 +74,7 @@ The severities are first guesses, for Andy to settle.
 | Edited since the last refresh | Notice | Tooltip | In the panel, Tag's document count |
 | First run's cost | Notice | Card | In the panel |
 | Refresh advised, with its cost | Notice | Card | In the panel |
-| Refresh when not advised | Notice | Modal | In the panel |
+| Recalibration asked for, with its cost | Notice | Card | In the panel |
 | Matches up to date | Notice | Tooltip | In the panel |
 | Recalibrate scheme's help | Notice | Tooltip | In the panel |
 | Match tiles | Notice | Details | In the panel |
@@ -88,6 +88,8 @@ The severities are first guesses, for Andy to settle.
 | Tune's help | Notice | Tooltip | In the panel |
 | Needs review | Caution | Tooltip | In the dialog |
 | A match's strength | Notice | Tooltip | In the dialog |
+| Pinned, and blocked | Notice | Tooltip | In the dialog |
+| A mark not saved | Error | Toast | In the dialog, drafted |
 | Tags not weighed | Notice | Tooltip | Engine only |
 | Concepts skipped | Caution | Details | In the panel, Concepts tile |
 | Documents not scored | Caution | Details | In the panel, Documents tile |
@@ -518,18 +520,18 @@ None stops a run.
 - **Purpose:** D97: a tip with nothing to act on is its label's own. D95: a refresh that costs a full
   pass recalibrates whatever the box says.
 - **Status:** In the panel, on Match's Recalibrate scheme, underlined with dots (#308). Wording is a
-  draft: the first is the recalibration's confirmation's.
+  draft: the first is the recalibration's card's, below.
 
-### Refresh when not advised · Notice · Modal
+### Recalibration asked for, with its cost · Notice · Card
 
-- **Title:** Recalibrate and refresh matches?
-- **Text:** Recalibrating measures the matching scale again from every document, then refreshes
-  every match. A few borderline tags can change though no content did. Then the cost card, the
-  full pass's. Buttons: Cancel, Refresh matches.
-- **Purpose:** D46: a refresh nobody needed still spends; confirm it with its cost. Only a
-  recalibration can be one: with nothing changed and Recalibrate unchecked there's nothing to
-  search, so Refresh matches is disabled (below). No Figma frame; Studio's own dialog (#286).
-- **Status:** In the panel.
+- **Title:** Recalibrate and refresh matches
+- **Text:** Recalibrating measures the matching scale again from every document, then refreshes every
+  match. A few borderline tags can change though no content did. Then the full pass's cost, as above:
+  until it's known, "Working out what finding matches will cost…".
+- **Purpose:** D46: a refresh nobody needed still spends, so say what it costs first. It shows as soon
+  as Recalibrate is checked, with nothing advised, and goes when it's unchecked. Beside it, a filled
+  Refresh matches that runs it: the card replaces the confirmation there was (#312, Andy).
+- **Status:** In the panel, in Match (#312).
 
 ### Matches up to date · Notice · Tooltip
 
@@ -547,8 +549,8 @@ None stops a run.
   changes: their published versions are evaluated. {n} concepts aren’t published yet, so
   they’re left out. Publish them to include them. In a release's view: {n} concepts changed or
   added in this release are evaluated only once the release is published.
-- **Buttons, in the confirmation:** Cancel, and Find matches or Refresh matches. With Recalibrate
-  checked, the text joins the recalibration's confirmation, one dialog.
+- **Buttons, in the confirmation:** Cancel, and Find matches or Refresh matches. It confirms a
+  recalibration too, whose cost is in the card behind it (#312).
 - **Purpose:** #289 (Andy): AutoTag matches on published concepts only, as the field input offers
   only published concepts. Every time a run would leave some, since a run is deliberate and
   spends searches.
@@ -683,7 +685,7 @@ None stops a run.
 - **The chip:** needs review, yellow, on a concept in the tree's dialog after Rank matches, until the
   next search or a reload.
 - **The tooltip** is the row's own, under "Add …" (Andy, 2026-12-24): the chip is inside the button that
-  has it. Every chip is explained there, below, and Pin and Block (#306) will be.
+  has it. Every chip is explained there, below; a pin or a block (#306) is explained on its own icon.
 - **The two searches disagree:** This concept returned mixed results across matching algorithms and
   requires review to determine proper fit.
 - **It couldn't be scored,** the concept being new or edited since the scheme's last refresh: This
@@ -703,6 +705,32 @@ None stops a run.
   strength of fit. On a scheme that isn't calibrated, where there's no ranking, the first sentence alone.
 - **Purpose:** What each chip means, where it's met.
 - **Status:** In the dialog (`CHIP_TIPS`).
+
+### Pinned, and blocked · Notice · Tooltip
+
+*Worded by Andy, 2026-12-24* (`MARK_TIPS`).
+
+- **Pinned:** This concept is pinned. AutoTag won’t remove or replace this tag. Unpin to let AutoTag
+  replace this tag with a better match if one is found.
+- **Blocked:** This concept is blocked. AutoTag won’t recommend this concept for this field. Unblock to let
+  AutoTag recommend this concept for this field if a match is found.
+- **Before either:** Pin this concept to keep AutoTag from removing or replacing this tag. · Block this
+  concept to keep AutoTag from recommending this concept for this field.
+- **All of it is on the icon** (Andy), which stays while the mark is set, and none in the row's own tooltip.
+  It opens above or below the row, never over it.
+- **Purpose:** D13, #306: an author's own yes or no, which AutoTag never infers. In a release's view, where
+  they can't be cleared, it stops before "Unpin" or "Unblock".
+- **Status:** In the dialog.
+
+### A mark not saved · Error · Toast
+
+*Drafted 2026-12-24, for Andy to tune* (`markFailed`).
+
+- **Title:** Couldn’t pin “{concept}”, or unpin, block or unblock
+- **Text:** {error} · Or, where the role can't: Your role can’t save pinned or blocked concepts. Ask an
+  administrator to give it Publish access to skosConceptAutoTag documents.
+- **Purpose:** The mark shows at once and is saved behind it, so one that wasn't is put back, and says so.
+- **Status:** In the dialog.
 
 ### Tags not weighed · Notice · Tooltip
 
@@ -757,7 +785,7 @@ about a minute and 936 about four. What users need to know, before and during:
   Shown when the estimate passes about a minute: {minutes} is the estimate times 0.3 seconds,
   rounded up (`longRunText`).
 - **Status:** In the panel, in every cost card: the first run's (#285), a refresh's and the
-  recalibration's confirmation (#286).
+  recalibration's (#312).
 
 ### Refresh in progress · Notice · Inline
 

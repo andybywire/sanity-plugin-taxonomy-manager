@@ -20,13 +20,16 @@ import {
 } from '../core/autoTag/documentSource'
 import {schemeFields, type SchemaTypeLike, type SchemeField} from '../core/autoTag/fields'
 import {CONCEPTS_PERSPECTIVE} from '../core/autoTag/published'
-import type {FieldMatches} from '../core/autoTag/matchChips'
+import {settledTerms, type FieldMarks} from '../core/autoTag/marks'
+import {withoutBlocked, type FieldMatches} from '../core/autoTag/matchChips'
 import type {Coverage} from '../core/autoTag/readiness'
 import {
+  fieldMarks,
   heldFloors,
   heldMatching,
   heldModelShift,
   type ConceptRecord,
+  type MarkKind,
   type SchemeRecord,
 } from '../core/autoTag/records'
 import {needsReview} from '../core/autoTag/review'
@@ -40,6 +43,7 @@ import {
   storedMatches,
   type StoredMatches,
 } from '../core/autoTag/storedMatches'
+import {selectedConceptIds} from '../core/fieldValue'
 import type {TaxonomyPerspective} from '../core/ports'
 import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
 
@@ -91,11 +95,15 @@ function fieldMatches(
   }: Pick<HeldDocument, 'found' | 'refined'> & {stored: StoredMatches | null},
   spec: RunFieldSpec | undefined,
   concepts: readonly RunConcept[],
+  blocked: ReadonlySet<string>,
 ): FieldMatches | null {
   const newest = newestResults({found, refined, stored})
   if (!spec || !newest) return null
+  // Pinned as of the search, so pinning a match doesn't take its chip; blocked as of now, so
+  // unblocking one brings it back.
+  const settled = new Set([...(found?.pinned.get(spec.field) ?? []), ...blocked])
   if (newest.from === 'found') {
-    const matches = foundMatches(found?.chunks ?? [], spec, concepts)
+    const matches = foundMatches(found?.chunks ?? [], spec, concepts, settled)
     return {stage: 'found', concepts: matches.map((m) => m.concept)}
   }
   const of = newest.from === 'stored' ? stored?.matches : refined?.result.matches
@@ -111,9 +119,12 @@ function fieldMatches(
     scores: refined.result.scores,
     good: refined.result.thresholds.good,
     leftOut: refined.leftOut,
+    settled,
   })
   return {stage: 'refined', matches, ...(review.length > 0 ? {review} : {})}
 }
+
+const NONE_BLOCKED: ReadonlySet<string> = new Set()
 
 /** What the hook reads as it mounts, and what it read it for. */
 type Read = {
@@ -173,6 +184,8 @@ export function useDocumentMatches({
   const readRecords = port.useReadRecords()
   const readRunDocuments = port.useReadRunDocuments()
   const readTypeCoverage = port.useReadTypeCoverage()
+  const marksRevision = holder?.marksRevision
+  const noteMarks = holder?.noteMarks
   const {type, fields} = useDocumentType(document._type, schemeId)
   const specs = useMemo(() => runSpecs(fields), [fields])
   const key = useDocumentKey(scheme, document._id, perspective)
@@ -184,19 +197,40 @@ export function useDocumentMatches({
     // The projection says what a document's scores are kept under.
     if (!settled) return undefined
     let cancelled = false
-    /** The saved scores: without them there's still a search to offer, so a failure is none. */
-    const readSaved = async (concepts: RunConcept[]): Promise<Read['saved']> => {
+    /** The concepts' records, with the document's marks, which need no calibration (#306). */
+    const readMarked = async (concepts: RunConcept[]): Promise<ConceptRecord[]> => {
+      const revision = marksRevision?.(key) ?? 0
+      const {concepts: records} = await readRecords({concepts: concepts.map((c) => c.id)})
+      if (!cancelled) {
+        const marks = specs.map(({field: name}): [string, FieldMarks] => [
+          name,
+          fieldMarks(records, key.document, name),
+        ])
+        noteMarks?.(key, new Map(marks), revision)
+      }
+      return records
+    }
+    /**
+     * The saved scores, on a calibrated scheme: without them, or the marks, there's still a search
+     * to offer, so a failure is none.
+     */
+    const readSaved = async (
+      concepts: RunConcept[],
+      calibrated: boolean,
+    ): Promise<Read['saved']> => {
       try {
         const [records, [document]] = await Promise.all([
-          readRecords({concepts: concepts.map((c) => c.id)}),
-          readRunDocuments({
-            specs,
-            projection,
-            perspective: key.perspective,
-            ids: [key.document],
-          }),
+          readMarked(concepts),
+          calibrated
+            ? readRunDocuments({
+                specs,
+                projection,
+                perspective: key.perspective,
+                ids: [key.document],
+              })
+            : [],
         ])
-        return document ? {document, records: records.concepts} : null
+        return document ? {document, records} : null
       } catch (error) {
         console.warn('[autoTag] couldn’t read this document’s saved matches', error)
         return null
@@ -214,7 +248,7 @@ export function useDocumentMatches({
           key,
           concepts,
           record,
-          saved: record?.calibration ? await readSaved(concepts) : null,
+          saved: await readSaved(concepts, Boolean(record?.calibration)),
           coverage,
         }
       })
@@ -241,6 +275,8 @@ export function useDocumentMatches({
     readRecords,
     readRunDocuments,
     readTypeCoverage,
+    marksRevision,
+    noteMarks,
   ])
   const context = read?.key === key ? read : null
 
@@ -252,9 +288,24 @@ export function useDocumentMatches({
       ),
     [autoTag, context],
   )
+  // What an author has pinned or blocked in each field, by the form as it stands: AutoTag has
+  // nothing left to weigh there, so it isn't searched for or costed (#306).
+  const allMarks = held.marks
+  const {pinned, settled: settledIn} = useMemo(() => {
+    const pins = new Map<string, ReadonlySet<string>>()
+    const all = new Map<string, ReadonlySet<string>>()
+    for (const {field: name, kind} of specs) {
+      const fieldMarked = allMarks?.get(name)
+      if (!fieldMarked) continue
+      const inField = settledTerms(selectedConceptIds(kind, document[name]), fieldMarked)
+      all.set(name, inField)
+      pins.set(name, new Set([...inField].filter((concept) => fieldMarked.sticky.has(concept))))
+    }
+    return {pinned: pins, settled: all}
+  }, [allMarks, specs, document])
   const source = useMemo(
-    () => (context ? documentSource(document, specs, context.concepts, rules) : null),
-    [context, document, specs, rules],
+    () => (context ? documentSource(document, specs, context.concepts, rules, settledIn) : null),
+    [context, document, specs, rules, settledIn],
   )
 
   const calibrated = Boolean(context?.record?.calibration)
@@ -287,8 +338,7 @@ export function useDocumentMatches({
           chunks: source.chunks.length,
           concepts: source.candidates.length,
           reachable: source.reachable,
-          branches: source.branches,
-          whole: source.whole,
+          sure: source.sure,
           shortlistSize: rules.shortlistSize,
           calibrated,
         })
@@ -350,16 +400,35 @@ export function useDocumentMatches({
       concepts: context.concepts,
       specs,
       rules,
+      pinned,
+      settled: settledIn,
     })
-  }, [holder, source, context, action, canRun, key, document, specs, rules])
+  }, [holder, source, context, action, canRun, key, document, specs, rules, pinned, settledIn])
   const cancel = useCallback(() => holder?.cancel(key), [holder, key])
   const save = useCallback(async () => holder?.save(key), [holder, key])
 
   // By what was found, not by all that's held, which changes at every search and edit.
   const {found, refined} = held
+  const marks = allMarks?.get(field) ?? null
+  const blocked = marks?.excluded ?? NONE_BLOCKED
   const matches = useMemo(
-    () => (context ? fieldMatches({found, refined, stored}, spec, context.concepts) : null),
-    [found, refined, stored, spec, context],
+    () =>
+      context
+        ? withoutBlocked(
+            fieldMatches({found, refined, stored}, spec, context.concepts, blocked),
+            blocked,
+          )
+        : null,
+    [found, refined, stored, spec, context, blocked],
+  )
+  // A record holds one mark for a document's field, so they're set where its scores are saved from:
+  // the drafts view.
+  const canMark = perspective === undefined
+  const mark = useCallback(
+    (concept: string, label: string, kind: MarkKind, set: boolean) => {
+      if (canMark) void holder?.mark(key, {field, concept, kind, set, label})
+    },
+    [canMark, holder, key, field],
   )
   const newest = matches && newestResults({found, refined, stored})
   const arrival = newest && `${newest.from} ${newest.at}`
@@ -374,6 +443,12 @@ export function useDocumentMatches({
     busy: held.busy,
     /** This field's matches, `null` with none saved or found. The last stay until others replace them. */
     matches,
+    /** What's pinned and blocked in this field (#306), or `null` until it's read. */
+    marks,
+    /** Pin or block a concept in this field, or clear its mark. */
+    mark,
+    /** Not in a release's view. */
+    canMark,
     /** Names what `matches` came from: another value is another set. */
     arrival,
     /** The scheme holds a calibration. `false` until it's read. */

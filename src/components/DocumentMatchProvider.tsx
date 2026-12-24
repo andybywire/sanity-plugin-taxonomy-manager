@@ -1,3 +1,4 @@
+import {useToast} from '@sanity/ui/toast'
 import {
   createContext,
   useCallback,
@@ -9,8 +10,10 @@ import {
   type ReactNode,
 } from 'react'
 
+import {markFailed, withFieldMark, type FieldMarks} from '../core/autoTag/marks'
 import {CONCEPTS_PERSPECTIVE} from '../core/autoTag/published'
-import {heldFloors, heldMatching, heldModelShift} from '../core/autoTag/records'
+import {heldFloors, heldMatching, heldModelShift, type MarkKind} from '../core/autoTag/records'
+import {markClear, markWrite} from '../core/autoTag/recordWrites'
 import {assembleRefine, driveRefine, planRefine, type Refined} from '../core/autoTag/refine'
 import type {RunConcept} from '../core/autoTag/run'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
@@ -40,8 +43,15 @@ export type HeldDocument = {
   fingerprint: string | null
   /** When that text last changed, or was last saved before any change was seen. */
   edited: number | null
-  /** What Find matches found, and when it read the text. */
-  found: {at: number; chunks: ChunkScore[][]} | null
+  /**
+   * What Find matches found, when it read the text, and what each field had
+   * pinned then, which it doesn't show matches for (#306).
+   */
+  found: {
+    at: number
+    chunks: ChunkScore[][]
+    pinned: ReadonlyMap<string, ReadonlySet<string>>
+  } | null
   /**
    * What Rank matches made of it, with the concepts it couldn't score. `at` is
    * when it read the document; `scoredAt`, what its scores are dated once saved.
@@ -62,6 +72,11 @@ export type HeldDocument = {
   saveError: {error: unknown} | null
   /** They're being saved again. */
   saving: boolean
+  /**
+   * What's pinned and blocked in each of its fields (#306), as last read or set
+   * here; `null` until a field's tree has read them.
+   */
+  marks: ReadonlyMap<string, FieldMarks> | null
 }
 
 const NEW: HeldDocument = {
@@ -75,7 +90,10 @@ const NEW: HeldDocument = {
   error: null,
   saveError: null,
   saving: false,
+  marks: null,
 }
+
+const NO_MARKS: FieldMarks = {sticky: new Set(), excluded: new Set()}
 
 /** What to search for, as the button offered it (`documentAction`). */
 export type DocumentRequest = DocumentKey & {
@@ -95,6 +113,9 @@ export type DocumentRequest = DocumentKey & {
   /** The document type's AutoTag fields on the scheme. */
   specs: readonly RunFieldSpec[]
   rules: AutoTagRules
+  /** By field, what an author has pinned, and all they've settled, as the cost left out (#306). */
+  pinned: ReadonlyMap<string, ReadonlySet<string>>
+  settled: ReadonlyMap<string, ReadonlySet<string>>
 }
 
 export type DocumentMatchHolder = {
@@ -108,6 +129,23 @@ export type DocumentMatchHolder = {
   cancel: (key: DocumentKey) => void
   /** Save the refined scores again, after a write that failed. It searches for nothing. */
   save: (key: DocumentKey) => Promise<void>
+  /** Which reading of a document's marks this is: another once one is set (`noteMarks`). */
+  marksRevision: (key: DocumentKey) => number
+  /** Hold the marks read, unless one was set since the reading began. */
+  noteMarks: (key: DocumentKey, marks: ReadonlyMap<string, FieldMarks>, revision: number) => void
+  /** Pin or block a concept in a field, or clear its mark. It shows at once, and is saved at once. */
+  mark: (key: DocumentKey, change: MarkChange) => Promise<void>
+}
+
+export type MarkChange = {
+  field: string
+  /** The concept's published id. */
+  concept: string
+  kind: MarkKind
+  /** Set it, or clear it. */
+  set: boolean
+  /** The concept's label, to say it couldn't be saved. None for a mark cleared as its field changed. */
+  label: string | null
 }
 
 const DocumentMatchContext = createContext<DocumentMatchHolder | null>(null)
@@ -136,6 +174,9 @@ export const heldFor = (holder: DocumentMatchHolder | null, key: DocumentKey): H
  *   the entry may go: the next refresh then scores the document again.
  * - **Scores that couldn't be saved can be saved again** from what's held
  *   (#304), since searching for them again would be billed.
+ * - **Pins and blocks are saved as they're set** (#306), in the concepts' records
+ *   and not the document's draft, one after another. One that can't be saved is
+ *   put back, and says so.
  * - **Text that isn't what Sanity embedded stops a refine once** (D96). The next
  *   goes on, in case the two never match, and what it scores isn't saved.
  */
@@ -199,6 +240,56 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
     [update, writeRecords],
   )
 
+  // Ahead of the next render, as `current` is: a reading begun before a mark was set is out of date.
+  const revisions = useRef(new Map<string, number>())
+  const marksRevision = useCallback(
+    (key: DocumentKey) => revisions.current.get(keyOf(key)) ?? 0,
+    [],
+  )
+  const noteMarks = useCallback(
+    (key: DocumentKey, marks: ReadonlyMap<string, FieldMarks>, revision: number) => {
+      if (marksRevision(key) === revision) update(keyOf(key), {marks})
+    },
+    [marksRevision, update],
+  )
+  /** Each document's marks go one at a time, so they land in the order they were set. */
+  const marking = useRef(new Map<string, Promise<void>>())
+  const toast = useToast()
+  const mark = useCallback(
+    async (key: DocumentKey, {field, concept, kind, set, label}: MarkChange) => {
+      const id = keyOf(key)
+      const show = (as: MarkKind | null) => {
+        revisions.current.set(id, (revisions.current.get(id) ?? 0) + 1)
+        const {marks} = current.current.get(id) ?? NEW
+        const next = withFieldMark(marks?.get(field) ?? NO_MARKS, concept, as)
+        update(id, {marks: new Map(marks).set(field, next)})
+      }
+      show(set ? kind : null)
+      const {document} = key
+      const saved = (marking.current.get(id) ?? Promise.resolve())
+        .then(() =>
+          writeRecords(
+            set
+              ? markWrite(concept, {doc: document, field, kind, at: new Date().toISOString()})
+              : markClear(concept, {doc: document, field}),
+          ),
+        )
+        .catch((error: unknown) => {
+          // A mark its field has outgrown means nothing: left in the record, it's cleared next time.
+          if (label === null) {
+            console.warn('[autoTag] couldn’t clear a mark its field has outgrown', error)
+            return
+          }
+          show(set ? null : kind)
+          const {title, text} = markFailed(label, kind, set, error)
+          toast.push({status: 'error', title, description: text, closable: true})
+        })
+      marking.current.set(id, saved)
+      await saved
+    },
+    [toast, update, writeRecords],
+  )
+
   const run = useCallback(
     async (request: DocumentRequest) => {
       const {scheme, document, perspective, steps, concepts, specs, rules} = request
@@ -230,7 +321,7 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
             if (signal.aborted) return
             searchingFor('find')
           }
-          update(id, {found: {at, chunks}})
+          update(id, {found: {at, chunks, pinned: request.pinned}})
         }
         const {found, fingerprint, stoppedFor} = current.current.get(id) ?? NEW
         if (!steps.refine || !found) return
@@ -259,6 +350,7 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
           held: heldMatching(schemeRecord),
           modelShift: heldModelShift(schemeRecord),
           rules,
+          settled: request.settled,
         }
         const plan = planRefine(input, found.chunks)
         const before = spent
@@ -311,8 +403,8 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
   )
 
   const holder = useMemo(
-    () => ({documents, note, run, cancel, save}),
-    [documents, note, run, cancel, save],
+    () => ({documents, note, run, cancel, save, marksRevision, noteMarks, mark}),
+    [documents, note, run, cancel, save, marksRevision, noteMarks, mark],
   )
   return <DocumentMatchContext.Provider value={holder}>{children}</DocumentMatchContext.Provider>
 }

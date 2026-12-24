@@ -26,6 +26,7 @@ import {ConceptDetailDialogue} from './interactions/ConceptDetailDialogue'
 import {ConceptDetailLink} from './interactions/ConceptDetailLink'
 import {ConceptDragHandle} from './interactions/ConceptDragHandle'
 import {ConceptEditAction} from './interactions/ConceptEditAction'
+import {ConceptMarkAction} from './interactions/ConceptMarkAction'
 import {
   ADD_CHILD_MESSAGE,
   ConceptRowMenu,
@@ -279,6 +280,7 @@ export const ConceptRow = ({
 
           {/* actions */}
           <Inline gap={1}>
+            {inputComponent && <ConceptMarkAction concept={concept} rowHovered={rowHovered} />}
             {inputComponent && <ConceptDetailDialogue concept={concept} />}
             {level === MAX_VISIBLE_LEVEL && (
               <StructureDetailDialogue

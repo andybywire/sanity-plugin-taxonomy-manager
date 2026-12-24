@@ -4,6 +4,7 @@ import {useState} from 'react'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {withFilterOptions} from '../../core/autoTag/fieldOptions'
+import {MARK_TIPS} from '../../core/autoTag/marks'
 import {CHIP_TIPS} from '../../core/autoTag/matchChips'
 import {TaxonomyPortProvider} from '../../seams/TaxonomyPortContext'
 import {
@@ -301,5 +302,90 @@ describe('HierarchyInput, a document’s matches', () => {
     expect(screen.getByRole('button', {name: 'Details'})).toHaveFocus()
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(tree()).toBeNull())
+  })
+
+  // #306 (Andy): one button a row, Pin on what's applied and Block on a match that isn't.
+  describe('pinning and blocking', () => {
+    const action = (name: string) => screen.queryByRole('button', {name, hidden: true})
+
+    it('offers Block on a match, takes its chip away, and keeps Unblock in its place', async () => {
+      const port = await openTree('array', scored(mocks.document))
+      await waitFor(() => expect(chips()).toEqual(['strong match']))
+      expect(action('Block “Unmatched”')).toBeNull()
+      const block = action('Block “Matched”') as HTMLElement
+      // There for the keyboard, out of sight until its row is hovered or it has the focus.
+      expect(block).toHaveStyle({opacity: 0})
+      act(() => row('Matched').focus())
+      // jsdom doesn't say which focus the keyboard gave: a browser does.
+      const matches = block.matches.bind(block)
+      vi.spyOn(block, 'matches').mockImplementation(
+        (selector) => selector === ':focus-visible' || matches(selector),
+      )
+      await userEvent.tab()
+      expect(block).toHaveFocus()
+      expect(block).toHaveStyle({opacity: 1})
+      fireEvent.click(block)
+      expect(chips()).toEqual([])
+      expect(action('Unblock “Matched”')).toHaveStyle({opacity: 1})
+      // The icon says all of it (Andy): the row says only what a click does, and its match.
+      expect(action('Unblock “Matched”')).toHaveAccessibleDescription(MARK_TIPS.excluded.marked)
+      expect(row('Matched')).not.toHaveAccessibleDescription()
+      await waitFor(() => expect(port.recordWrites).toHaveLength(1))
+      fireEvent.click(action('Unblock “Matched”') as HTMLElement)
+      expect(chips()).toEqual(['strong match'])
+    })
+
+    it('offers Pin once the match is applied, and keeps its chip', async () => {
+      await openTree('array', scored(mocks.document))
+      await waitFor(() => expect(chips()).toEqual(['strong match']))
+      fireEvent.click(row('Matched'))
+      await waitFor(() => expect(action('Pin “Matched”')).not.toBeNull())
+      expect(action('Block “Matched”')).toBeNull()
+      fireEvent.click(action('Pin “Matched”') as HTMLElement)
+      expect(action('Unpin “Matched”')).toHaveStyle({opacity: 1})
+      expect(chips()).toEqual(['strong match'])
+      expect(action('Unpin “Matched”')).toHaveAccessibleDescription(MARK_TIPS.sticky.marked)
+      expect(row('Matched')).toHaveAccessibleDescription(`strong match. ${CHIP_TIPS.strong}`)
+    })
+
+    // Andy: unpinned and left, it stayed, as though it were still set. A click leaves it the focus.
+    it('hides the button again once it’s unpinned and the pointer has left', async () => {
+      await openTree('array', scored(mocks.document))
+      await waitFor(() => expect(chips()).toEqual(['strong match']))
+      const user = userEvent.setup()
+      await user.click(row('Matched'))
+      await waitFor(() => expect(action('Pin “Matched”')).not.toBeNull())
+      await user.click(action('Pin “Matched”') as HTMLElement)
+      await user.click(action('Unpin “Matched”') as HTMLElement)
+      expect(action('Pin “Matched”')).toHaveStyle({opacity: 1})
+      await user.hover(row('Unmatched'))
+      expect(action('Pin “Matched”')).toHaveStyle({opacity: 0})
+    })
+
+    // Andy: with no details to show, the chip and the button moved out of line with the others.
+    it('holds the details button’s place on a row with none', async () => {
+      const detailed = structuredClone(TREE)
+      Object.assign(detailed.topConcepts[1].childConcepts?.[0] ?? {}, {definition: 'Defined.'})
+      await openTree('array', {tree: detailed})
+      const slots = (name: string) =>
+        row(name)
+          .closest('[data-ui="Flex"]')
+          ?.parentElement?.querySelectorAll('[data-ui="Inline"] button')
+      await waitFor(() => expect(slots('Unmatched')).toHaveLength(2))
+      expect(slots('Matched')).toHaveLength(2)
+      expect(slots('Matched')?.[1]).not.toBeVisible()
+    })
+
+    it('clears a block when the concept is picked, though a single reference’s dialog closes', async () => {
+      const port = await openTree('reference', scored(mocks.document))
+      await waitFor(() => expect(chips()).toEqual(['strong match']))
+      fireEvent.click(action('Block “Matched”') as HTMLElement)
+      await waitFor(() => expect(port.recordWrites).toHaveLength(1))
+      fireEvent.click(row('Matched'))
+      await waitFor(() => expect(port.recordWrites).toHaveLength(2))
+      expect(screen.queryByRole('dialog')).toBeNull()
+      await browse()
+      await waitFor(() => expect(action('Pin “Matched”')).not.toBeNull())
+    })
   })
 })

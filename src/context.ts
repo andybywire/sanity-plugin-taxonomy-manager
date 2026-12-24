@@ -1,7 +1,9 @@
 import {createContext} from 'react'
 
 import type {AutoTagConfig} from './core/autoTag/config'
+import type {FieldMarks} from './core/autoTag/marks'
 import type {MatchChip} from './core/autoTag/matchChips'
+import type {MarkKind} from './core/autoTag/records'
 import type {ReleaseSummary} from './core/releases'
 import type {ConceptInsert, RootConceptInsert} from './core/tree/insertConcept'
 import type {ConceptMove} from './core/tree/moveConcept'
@@ -155,3 +157,18 @@ export type FieldMatchesContextValue = {
   arrival: string | null
 }
 export const FieldMatchesContext = createContext<FieldMatchesContextValue | null>(null)
+
+/**
+ * What's pinned and blocked in the field an input tree is choosing for (#306),
+ * which a row's button shows and changes. Provided with
+ * {@link FieldMatchesContext}, and `null` everywhere it is.
+ */
+export type FieldMarksContextValue = {
+  /** By published id, or `null` until they're read. */
+  marks: FieldMarks | null
+  /** Set or clear one. `label` names the concept if it can't be saved. */
+  mark: (concept: string, label: string, kind: MarkKind, set: boolean) => void
+  /** They're set in the drafts view alone: a release's shows them. */
+  canMark: boolean
+}
+export const FieldMarksContext = createContext<FieldMarksContextValue | null>(null)

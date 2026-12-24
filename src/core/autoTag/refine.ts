@@ -36,6 +36,7 @@ import {
   type RunPlan,
   type RunResults,
 } from './run'
+import {fieldReaches, reachable} from './reach'
 import type {ConceptRecord, HeldMatching, HeldModelShift} from './records'
 import type {RecordMutation} from './recordWrites'
 import {anchored} from './scale'
@@ -64,6 +65,11 @@ export type RefineInput = {
   held: HeldMatching | null
   modelShift: HeldModelShift | null
   rules: AutoTagRules
+  /**
+   * By field, what an author has pinned or blocked as its form has it
+   * (`settledTerms`), and so isn't searched for it (#306).
+   */
+  settled?: ReadonlyMap<string, ReadonlySet<string>>
 }
 
 /** One search: a concept against the document. `kept` is searched whatever comes before it. */
@@ -120,7 +126,8 @@ function documentPlan(input: RunInput): RunPlan {
 /**
  * #### Plan Refine
  * What refining will search: the closest of what the document's chunks found
- * that its fields could take, with each branch's own best among them.
+ * that its fields could take, with each field's own best among them. What an
+ * author has pinned or blocked in every field that could take it is left out.
  *
  * @param chunks - each of the document's chunk searches' raw scores
  */
@@ -130,18 +137,20 @@ export function planRefine(
 ): RefinePlan {
   const run = runInput(input)
   const {scored, unscored} = candidatesBy(run)
-  // Ranked among those it can score, so one it can't takes no place from another.
   const {fields, id} = input.document
-  const branchIds = [...new Set(fields.flatMap((f) => (f.branchId ? [f.branchId] : [])))]
-  const branches = branchIds.map((branch) => branchMembers(input.concepts, branch))
-  const whole = fields.some((f) => !f.branchId)
+  const reaches = fieldReaches(
+    fields.map(({field, branchId}) => ({branchId, settled: input.settled?.get(field)})),
+    [...scored, ...unscored],
+    (branchId) => branchMembers(input.concepts, branchId),
+  )
+  const reach = reachable(reaches)
   const ranked = rankConcepts(chunks)
     .map(({concept}) => concept)
-    .filter((concept) => whole || branches.some((branch) => branch.has(concept)))
+    .filter((concept) => reach.has(concept))
+  // Ranked among those it can score, so one it can't takes no place from another.
   const shortlist = documentShortlist(
     ranked.filter((concept) => scored.has(concept)),
-    branches,
-    whole,
+    reaches,
     input.rules.shortlistSize,
   )
   const concepts = new Map(input.concepts.map((c) => [c.id, c]))
@@ -242,7 +251,7 @@ export type RefinedMatch = {concept: string; score: number; tier: 'strong' | 'go
 export type Refined = {
   /**
    * Each field's Strong and Good matches, best first: only its branch's, when
-   * it's filtered to one, and none it has blocked. By score alone, so more can
+   * it's filtered to one. By score alone, so more can
    * match than the field has room for.
    */
   matches: Map<string, RefinedMatch[]>
@@ -297,7 +306,8 @@ export function documentThresholds(input: RefineInput, own?: number): Thresholds
 /**
  * #### Tiered Matches
  * Each of a document's fields' Strong and Good matches, best first, from what a
- * run assembled for it: none a field has blocked.
+ * run assembled for it. One the field has blocked is among them: whoever shows
+ * them leaves it out, by the marks as they stand (`withoutBlocked`).
  */
 export function tieredMatches(
   fields: RunFields,
@@ -305,12 +315,12 @@ export function tieredMatches(
   thresholds: Thresholds,
 ): Map<string, RefinedMatch[]> {
   return new Map(
-    [...(fields.get(document) ?? [])].map(([field, {candidates, state}]) => [
+    [...(fields.get(document) ?? [])].map(([field, {candidates}]) => [
       field,
       [...candidates]
         .sort((a, b) => b.score - a.score)
         .flatMap(({concept, score}): RefinedMatch[] =>
-          score < thresholds.good || state.excluded?.has(concept)
+          score < thresholds.good
             ? []
             : [{concept, score, tier: score >= thresholds.strong ? 'strong' : 'good'}],
         ),

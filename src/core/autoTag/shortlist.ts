@@ -13,6 +13,8 @@
  * Pure.
  */
 
+import type {FieldReach} from './reach'
+
 /** One concept's raw score from one chunk's query. */
 export type ChunkScore = {concept: string; score: number}
 
@@ -147,50 +149,61 @@ export const SURE_MATCHES = 2
  */
 export const COLD_STOP = 3
 
+/** How many of what one field could take are searched whatever misses come before them. */
+const sureOf = ({branch}: Pick<FieldReach, 'branch'>) => (branch ? BRANCH_SHORTLIST : SURE_MATCHES)
+
+/** #### Sure Searches: how many each of a document's fields is always searched for. */
+export const sureSearches = (reaches: readonly FieldReach[]): number[] =>
+  reaches.map((reach) => Math.min(sureOf(reach), reach.concepts.size))
+
 /**
  * #### Document Budget
  * The most searches refining one document takes, and whether it may take fewer.
  *
  * @param counts.reachable - the candidates any of its fields could take
- * @param counts.branches - each branch its fields are filtered to: its candidates
- * @param counts.whole - whether any of its fields takes the whole scheme
+ * @param counts.sure - how many each of its fields is always searched for ({@link sureSearches})
  * @param counts.shortlistSize - from the rules, when it's smaller still
  */
 export function documentBudget(counts: {
   reachable: number
-  branches: readonly number[]
-  whole: boolean
+  sure: readonly number[]
   shortlistSize: number
 }): {searches: number; upTo: boolean} {
-  const {reachable, branches, whole, shortlistSize} = counts
-  const kept = branches.reduce((sum, size) => sum + Math.min(BRANCH_SHORTLIST, size), 0)
+  const {sure, shortlistSize} = counts
   const room = Math.min(DOCUMENT_SHORTLIST, shortlistSize)
-  const searches = Math.min(reachable, Math.max(room, kept + (whole ? SURE_MATCHES : 0)))
-  // Past the room there is, the scheme's best may be among the branches' own, which takes fewer.
-  return {searches, upTo: searches > COLD_STOP || (whole && kept > 0 && searches > room)}
+  const searches = Math.min(
+    counts.reachable,
+    Math.max(
+      room,
+      sure.reduce((sum, count) => sum + count, 0),
+    ),
+  )
+  // Past the room there is, one field's best may be another's too, which takes fewer.
+  return {searches, upTo: searches > COLD_STOP || (sure.length > 1 && searches > room)}
 }
 
 /**
  * #### Document Shortlist
- * What refining one document searches, best first: each branch's own best, then
+ * What refining one document searches, best first: each field's own best, then
  * the best of the rest until there are {@link DOCUMENT_SHORTLIST}. `kept` marks
- * a branch's, which are searched whatever misses come before them: a branch's
- * concepts can all rank below a whole scheme's.
+ * a field's best, which are searched whatever misses come before them: a
+ * branch's concepts can all rank below a whole scheme's, and a field's below
+ * those an author has settled in it (`./reach`).
  *
  * @param ranked - the candidates its fields could take, best first
- * @param whole - whether any of its fields takes the whole scheme: its best
- *   {@link SURE_MATCHES} are searched too, and come before any stop
+ * @param reaches - what each of its fields could take (`fieldReaches`)
  */
 export function documentShortlist(
   ranked: readonly string[],
-  branches: readonly ReadonlySet<string>[],
-  whole: boolean,
+  reaches: readonly FieldReach[],
   shortlistSize: number,
 ): {concept: string; kept: boolean}[] {
   const kept = new Set(
-    branches.flatMap((branch) => ranked.filter((c) => branch.has(c)).slice(0, BRANCH_SHORTLIST)),
+    reaches.flatMap((reach) =>
+      ranked.filter((concept) => reach.concepts.has(concept)).slice(0, sureOf(reach)),
+    ),
   )
-  const chosen = new Set([...kept, ...ranked.slice(0, whole ? SURE_MATCHES : 0)])
+  const chosen = new Set(kept)
   for (const concept of ranked) {
     if (chosen.size >= Math.min(DOCUMENT_SHORTLIST, shortlistSize)) break
     chosen.add(concept)
