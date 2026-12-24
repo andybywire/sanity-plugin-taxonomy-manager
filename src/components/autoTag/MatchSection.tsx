@@ -194,7 +194,7 @@ function Matches({panel}: {panel: Panel}) {
               aria-describedby={recalibrateHelpId}
               onChange={(event) => setRecalibrate(event.currentTarget.checked)}
             />
-            <Text size={2}>
+            <Text size={1}>
               <InfoLabel
                 htmlFor={recalibrateId}
                 helpId={recalibrateHelpId}
