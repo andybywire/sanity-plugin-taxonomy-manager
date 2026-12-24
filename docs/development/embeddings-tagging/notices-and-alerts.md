@@ -87,7 +87,7 @@ The severities are first guesses, for Andy to settle.
 | `model` | Warning | Details | In the panel, Calibration tile |
 | Tune's help | Notice | Tooltip | In the panel |
 | Needs review | Caution | Tooltip | In the dialog |
-| A match's strength | Notice | Tooltip | In the dialog, drafted |
+| A match's strength | Notice | Tooltip | In the dialog |
 | Tags not weighed | Notice | Tooltip | Engine only |
 | Concepts skipped | Caution | Details | In the panel, Concepts tile |
 | Documents not scored | Caution | Details | In the panel, Documents tile |
@@ -687,21 +687,20 @@ None stops a run.
 - **The two searches disagree:** This concept returned mixed results across matching algorithms and
   requires review to determine proper fit.
 - **It couldn't be scored,** the concept being new or edited since the scheme's last refresh: This
-  concept is new or has changed since this scheme’s matches were last refreshed, so it couldn’t be
-  scored. It requires review to determine proper fit.
+  matching concept couldn’t be scored accurately because it is new or has changed since the scheme’s
+  matches were last refreshed. Review its descriptions to determine if it is a proper fit.
 - **Purpose:** D96, #305: a match worth a look isn't dropped without a word.
-- **Status:** In the dialog (#305). Both tooltips are Andy's (2026-12-23).
+- **Status:** In the dialog (#305). Both tooltips are Andy's (2026-12-23, the second
+  reworded 2026-12-24).
 
 ### A match's strength · Notice · Tooltip
 
-*Drafted 2026-12-24, for Andy to tune.* In the row's tooltip, under "Add …" or "Remove …".
+*Worded by Andy, 2026-12-24.* In the row's tooltip, under "Add …" or "Remove …".
 
-- **strong match:** This concept is a close match for this document, by the standard set for this concept
-  scheme.
-- **good match:** This concept matches this document, though not as closely as a strong match.
-- **match:** This concept matches this document’s text. It hasn’t been ranked, so how closely isn’t known
-  yet.
-- **Purpose:** What each chip means, where it's met. "The standard" is Tune's precision level.
+- **strong match:** AutoTag ranks this concept as one of the best matches for this document.
+- **good match:** AutoTag ranks this concept as a better than average match for this document.
+- **match:** AutoTag ranks this concept as an accurate match for this document.
+- **Purpose:** What each chip means, where it's met.
 - **Status:** In the dialog (`CHIP_TIPS`).
 
 ### Tags not weighed · Notice · Tooltip

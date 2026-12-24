@@ -56,12 +56,17 @@ describe('matchChips', () => {
     })
   })
 
-  it('explains each, with Andy’s words for the two that need review', () => {
+  it('explains each, in Andy’s words', () => {
+    expect(CHIP_TIPS).toMatchObject({
+      strong: 'AutoTag ranks this concept as one of the best matches for this document.',
+      good: 'AutoTag ranks this concept as a better than average match for this document.',
+      match: 'AutoTag ranks this concept as an accurate match for this document.',
+    })
     expect(CHIP_TIPS.mixed).toBe(
       'This concept returned mixed results across matching algorithms and requires review to determine proper fit.',
     )
     expect(CHIP_TIPS.unscored).toBe(
-      'This concept is new or has changed since this scheme’s matches were last refreshed, so it couldn’t be scored. It requires review to determine proper fit.',
+      'This matching concept couldn’t be scored accurately because it is new or has changed since the scheme’s matches were last refreshed. Review its descriptions to determine if it is a proper fit.',
     )
   })
 })

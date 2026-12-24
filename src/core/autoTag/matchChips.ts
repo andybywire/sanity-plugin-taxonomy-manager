@@ -34,15 +34,13 @@ export const CHIP_TEXT: Readonly<Record<MatchChip, string>> = {
 
 /** What each means, for its row's tooltip. */
 export const CHIP_TIPS: Readonly<Record<MatchChip, string>> = {
-  strong:
-    'This concept is a close match for this document, by the standard set for this concept scheme.',
-  good: 'This concept matches this document, though not as closely as a strong match.',
-  match:
-    'This concept matches this document’s text. It hasn’t been ranked, so how closely isn’t known yet.',
+  strong: 'AutoTag ranks this concept as one of the best matches for this document.',
+  good: 'AutoTag ranks this concept as a better than average match for this document.',
+  match: 'AutoTag ranks this concept as an accurate match for this document.',
   mixed:
     'This concept returned mixed results across matching algorithms and requires review to determine proper fit.',
   unscored:
-    'This concept is new or has changed since this scheme’s matches were last refreshed, so it couldn’t be scored. It requires review to determine proper fit.',
+    'This matching concept couldn’t be scored accurately because it is new or has changed since the scheme’s matches were last refreshed. Review its descriptions to determine if it is a proper fit.',
 }
 
 /** #### Match Chips: by the concept's published id. Empty before a search. */
