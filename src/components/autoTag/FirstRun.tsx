@@ -8,6 +8,7 @@ import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
 import {ConfirmRun} from './ConfirmRun'
 import {CostNote, RunMessages, RunProgress} from './RunControls'
+import {STUDIO_BUTTON} from './studioButton'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
 
@@ -84,8 +85,7 @@ export function FirstRun({panel}: {panel: Panel}) {
           tone="primary"
           icon={SearchIcon}
           text="Find matches"
-          fontSize={2}
-          padding={3}
+          {...STUDIO_BUTTON}
           disabled={!canStart}
           onClick={() => (unevaluated ? setConfirming(true) : void run.start())}
         />

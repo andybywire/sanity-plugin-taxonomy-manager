@@ -16,6 +16,7 @@ import {CollapsiblePanel} from './CollapsiblePanel'
 import {InfoLabel} from './InfoLabel'
 import {StateCard} from './RunControls'
 import {TagsPerDocumentChart} from './TagsPerDocumentChart'
+import {STUDIO_BUTTON} from './studioButton'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
 
@@ -232,8 +233,7 @@ function TuneControls({panel, tune}: {panel: Panel; tune: NonNullable<Panel['tun
           mode="bleed"
           tone="primary"
           text="Reset to default"
-          fontSize={2}
-          padding={3}
+          {...STUDIO_BUTTON}
           disabled={isDefaultSettings(settings)}
           onClick={resetSettings}
         />

@@ -6,6 +6,7 @@ import {useWorkspace} from 'sanity'
 
 import {releaseHref, type OpenStaged} from '../../core/autoTag/staged'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
+import {STUDIO_BUTTON} from './studioButton'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
 
@@ -50,8 +51,7 @@ export function ReleaseActions({panel, release}: {panel: Panel; release: OpenSta
         <Button
           mode="bleed"
           tone="critical"
-          fontSize={1}
-          padding={2}
+          {...STUDIO_BUTTON}
           icon={ResetIcon}
           text="Clear staged documents"
           disabled={clearing || !release.clearable}
@@ -60,8 +60,7 @@ export function ReleaseActions({panel, release}: {panel: Panel; release: OpenSta
         <Button
           as="a"
           href={releaseHref(basePath, release.release)}
-          fontSize={2}
-          padding={3}
+          {...STUDIO_BUTTON}
           iconRight={LaunchIcon}
           text="Open release"
         />
@@ -75,8 +74,18 @@ export function ReleaseActions({panel, release}: {panel: Panel; release: OpenSta
           zOffset={900}
           footer={
             <Flex justify="flex-end" gap={2} padding={3}>
-              <Button mode="ghost" text="Cancel" onClick={() => setAsking(false)} />
-              <Button tone="critical" text={CLEAR_CONFIRM.confirm} onClick={() => void clear()} />
+              <Button
+                {...STUDIO_BUTTON}
+                mode="ghost"
+                text="Cancel"
+                onClick={() => setAsking(false)}
+              />
+              <Button
+                {...STUDIO_BUTTON}
+                tone="critical"
+                text={CLEAR_CONFIRM.confirm}
+                onClick={() => void clear()}
+              />
             </Flex>
           }
         >

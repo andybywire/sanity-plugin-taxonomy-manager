@@ -3,6 +3,7 @@ import {Button, Dialog, Flex, Stack, Text} from '@sanity/ui'
 import type {RunPlan} from '../../core/autoTag/run'
 
 import {CostNote} from './RunControls'
+import {STUDIO_BUTTON} from './studioButton'
 
 /**
  * #### Confirm Run
@@ -43,8 +44,14 @@ export function ConfirmRun({
       zOffset={900}
       footer={
         <Flex justify="flex-end" gap={2} padding={3}>
-          <Button mode="ghost" text="Cancel" onClick={onCancel} />
-          <Button tone="primary" text={confirmText} disabled={!canConfirm} onClick={onConfirm} />
+          <Button {...STUDIO_BUTTON} mode="ghost" text="Cancel" onClick={onCancel} />
+          <Button
+            {...STUDIO_BUTTON}
+            tone="primary"
+            text={confirmText}
+            disabled={!canConfirm}
+            onClick={onConfirm}
+          />
         </Flex>
       }
     >

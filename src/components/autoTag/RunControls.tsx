@@ -17,6 +17,7 @@ import type {RunPlan} from '../../core/autoTag/run'
 import type {SchemeRunState} from '../../hooks/useSchemeRun'
 
 import {AutoTagMessage} from './AutoTagMessage'
+import {STUDIO_BUTTON} from './studioButton'
 
 /** Where the cost note's link goes: the plans and the searches they include. */
 export const PLAN_QUERIES_URL = 'https://www.sanity.io/pricing'
@@ -210,7 +211,7 @@ export function RunProgress({
         title={title}
         count={count}
         progress={progress}
-        action={<Button mode="bleed" text="Cancel" fontSize={1} padding={3} onClick={onCancel} />}
+        action={<Button mode="bleed" text="Cancel" {...STUDIO_BUTTON} onClick={onCancel} />}
       />
       <Text size={1} muted>
         {note}

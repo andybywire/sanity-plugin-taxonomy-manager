@@ -5385,8 +5385,9 @@ waits for: "once document embeddings are updated".
   notes still say refine.
 - **Uncalibrated recommendations "may be less accurate",** and every line ends with a period.
 - **The footer's buttons are the size of Studio's own,** such as Publish: 25px tall, `padding: 2` and
-  `gap: 2`, which is what Studio's own `Button` sets. The scheme panel's are still 16px and 35px tall;
-  Andy decides on those once he's seen these in place.
+  `gap: 2`, which is what Studio's own `Button` sets. **The scheme panel's text buttons too** (Andy, once
+  he'd seen these in place), with its confirmations': `components/autoTag/studioButton` is the one
+  setting. They were 33px and 35px. Figma's are the same, in both sections.
 - **"Up to" still only where the cost is a ceiling.** Finding from the text is exact, a search for each
   part of it, so just after an edit Refresh matches says "Uses 3", and "up to 11" once it ranks too.
 

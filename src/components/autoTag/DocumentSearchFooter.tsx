@@ -19,6 +19,7 @@ import {matchCount} from '../../core/autoTag/matchChips'
 import {iconColor} from './DetailsPopover'
 import {DocumentSearchContext} from './DocumentSearch'
 import {SearchBar} from './RunControls'
+import {STUDIO_BUTTON} from './studioButton'
 
 const LINE_ICONS = {
   info: <InfoOutlineIcon />,
@@ -31,9 +32,6 @@ const BUTTON_ICONS = {
   filter: FilterIcon,
   refresh: RefreshIcon,
 }
-
-/** The size of the buttons in Studio's own chrome, such as Publish: 25px tall (Andy, 2026-12-24). */
-const STUDIO_BUTTON = {fontSize: 1, padding: 2, gap: 2} as const
 
 const HIDDEN: CSSProperties = {
   position: 'absolute',

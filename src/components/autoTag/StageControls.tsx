@@ -17,6 +17,7 @@ import {AutoTagMessage} from './AutoTagMessage'
 import {InfoLabel} from './InfoLabel'
 import {ReleaseActions} from './ReleaseActions'
 import {DraftActions, TaggedDrafts} from './TaggedDrafts'
+import {STUDIO_BUTTON} from './studioButton'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
 
@@ -207,8 +208,7 @@ export function StageControls({panel}: {panel: Panel}) {
             ) : null}
             <Button
               icon={DocumentsIcon}
-              fontSize={2}
-              padding={3}
+              {...STUDIO_BUTTON}
               text={stageLabel(count, target)}
               disabled={!ready}
               onClick={stage}
