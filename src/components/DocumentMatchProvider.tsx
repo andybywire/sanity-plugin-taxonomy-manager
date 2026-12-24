@@ -93,7 +93,7 @@ const NEW: HeldDocument = {
   marks: null,
 }
 
-const NO_MARKS: FieldMarks = {sticky: new Set(), excluded: new Set()}
+const NO_MARKS: FieldMarks = {pinned: new Set(), blocked: new Set()}
 
 /** What to search for, as the button offered it (`documentAction`). */
 export type DocumentRequest = DocumentKey & {

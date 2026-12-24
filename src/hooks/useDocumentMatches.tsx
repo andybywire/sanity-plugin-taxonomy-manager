@@ -299,7 +299,7 @@ export function useDocumentMatches({
       if (!fieldMarked) continue
       const inField = settledTerms(selectedConceptIds(kind, document[name]), fieldMarked)
       all.set(name, inField)
-      pins.set(name, new Set([...inField].filter((concept) => fieldMarked.sticky.has(concept))))
+      pins.set(name, new Set([...inField].filter((concept) => fieldMarked.pinned.has(concept))))
     }
     return {pinned: pins, settled: all}
   }, [allMarks, specs, document])
@@ -410,7 +410,7 @@ export function useDocumentMatches({
   // By what was found, not by all that's held, which changes at every search and edit.
   const {found, refined} = held
   const marks = allMarks?.get(field) ?? null
-  const blocked = marks?.excluded ?? NONE_BLOCKED
+  const blocked = marks?.blocked ?? NONE_BLOCKED
   const matches = useMemo(
     () =>
       context

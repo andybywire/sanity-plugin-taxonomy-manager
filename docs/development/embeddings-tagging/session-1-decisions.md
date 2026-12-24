@@ -430,7 +430,7 @@ such as a JSON-LD export or a `_type match "skos*"` filter, has to leave these t
 | `concept` | The concept's published id, as a **string, not a reference** (see below) |
 | `queryFingerprint`, `self`, `scoredAt` | What was queried, its self-match, and when |
 | `scores[]` | `{doc, raw, docFingerprint}` per document, with `doc` as a string id |
-| `marks[]` | `{doc, field, kind: 'sticky' \| 'excluded', at}`: explicit marks only (D13). Named `decisions[]` until D16 |
+| `marks[]` | `{doc, field, kind: 'pinned' \| 'blocked', at}`: explicit marks only (D13). Named `decisions[]` until D16 |
 
 *Extended by D39 (2026-12-14): each score names the schemes that kept it, `keptBy`, and the record
 names the schemes that have searched its current query, `scoredFor`.*
@@ -685,8 +685,8 @@ which takes v5's floor as given, but the calibration piece's test should expect 
 
 ### D13. Explicit marks: sticky and excluded (2026-12-06)
 
-*Renamed by D40 (2026-12-14): sticky is now **Pinned**, and excluded is now **Blocked**, in the UI and
-the docs. The code's identifiers keep the old names for now.*
+*Renamed by D40 (2026-12-14): sticky is now **Pinned**, and excluded is now **Blocked**, in the UI, the
+docs, and since 2026-12-24 the code and the records.*
 
 **Decided (Andy): Auto Tag reads nothing into tags an author adds or removes by hand.** Only two
 explicit marks carry intent:
@@ -1951,8 +1951,9 @@ Studios.
 
 - **The UI, the docs and new D-entries use the new names.** Earlier entries keep the words they
   were written with.
-- **The code keeps `MarkKind`'s `'sticky' | 'excluded'`,** and the records store them, until a
-  separate rename, as with "Auto Tag" and "AutoTag" (D38). Nothing in the UI shows marks yet.
+- **The code and the records say `'pinned' | 'blocked'` too,** since 2026-12-24 (Andy). They had kept
+  `'sticky' | 'excluded'` until a separate rename, which had to come before a release: after one, it
+  would mean migrating records. Neither `dev` nor `autotag` held a mark, so nothing needed changing.
 - **Re-evaluating existing tags replaces them with better-scoring matches unless they're pinned**
   (Andy, restating D10 and D13). Keep all, the other choice, keeps every existing tag.
 

@@ -201,7 +201,7 @@ describe('planRun', () => {
     const many = Array.from({length: 40}, (_, i) => concept(`k${i}`))
     const topics = {field: 'topics', existing: ['k30', 'k31'], limit: null}
     const chunks = new Map([['d1', [many.map((c, i) => ({concept: c.id, score: 8 - i / 10}))]]])
-    const marked = (marks: Record<string, 'sticky' | 'excluded'>, fields = [topics]) =>
+    const marked = (marks: Record<string, 'pinned' | 'blocked'>, fields = [topics]) =>
       input({
         calibration: HELD,
         concepts: many,
@@ -219,19 +219,19 @@ describe('planRun', () => {
       const open = marked({})
       expect(planRun(open).estimate).toBe(18)
       expect(searched(open)).toEqual([...many.slice(0, 15).map((c) => c.id), 'k30', 'k31'])
-      const run = marked({k30: 'sticky', k0: 'excluded'})
+      const run = marked({k30: 'pinned', k0: 'blocked'})
       expect(planRun(run).estimate).toBe(17)
       expect(searched(run)).toEqual([...many.slice(1, 16).map((c) => c.id), 'k31'])
     })
 
     it('still searches for one another field could take', () => {
       const themes = {field: 'themes', existing: [], limit: null}
-      const run = marked({k30: 'sticky', k0: 'excluded'}, [topics, themes])
+      const run = marked({k30: 'pinned', k0: 'blocked'}, [topics, themes])
       expect(searched(run)).toEqual(expect.arrayContaining(['k0', 'k30']))
     })
 
     it('doesn’t list a pinned tag as one it never weighed', () => {
-      const run = marked({k30: 'sticky'})
+      const run = marked({k30: 'pinned'})
       const plan = planRun(run)
       const forward = new Map(
         shortlistSearches(run, plan, chunks).map((r) => [
@@ -288,7 +288,7 @@ describe('planRun', () => {
       const records = [
         recorded(A, 9, {d1: 8, d2: 6}),
         recorded(B, 9, {d1: 6, d2: 8}),
-        withMark(emptyConceptRecord('d'), {doc: 'd1', field: 'topics', kind: 'sticky', at: 't'}),
+        withMark(emptyConceptRecord('d'), {doc: 'd1', field: 'topics', kind: 'pinned', at: 't'}),
       ]
       const plan = planRun(
         input({calibration: HELD, records, concepts: [A, changedB, C, D, GROUP]}),
@@ -639,16 +639,16 @@ describe('assembleRun', () => {
 
   it("feeds each field's marks and limit to selection", () => {
     const records = currentRecords()
-    records[2] = withMark(records[2], {doc: 'd1', field: 'topics', kind: 'sticky', at: 't'})
+    records[2] = withMark(records[2], {doc: 'd1', field: 'topics', kind: 'pinned', at: 't'})
     const run = input({
       calibration: HELD,
       records,
       documents: [doc('d1', {fields: [{field: 'topics', existing: ['c'], limit: 1}]}), doc('d2')],
     })
     const outcome = assembleRun({...run, now: 't1'}, planRun(run), {forward: new Map()})
-    // c is sticky and the field holds one tag, so a's strong match can't take its place.
+    // c is pinned and the field holds one tag, so a's strong match can't take its place.
     expect(planned(outcome, 'd1')?.tags.map((t) => [t.concept, t.slot.kind])).toEqual([
-      ['c', 'sticky'],
+      ['c', 'pinned'],
     ])
   })
 
@@ -1735,7 +1735,7 @@ describe('existing tags outside the best twelve', () => {
         withMark(emptyConceptRecord(k.id), {
           doc: 'd1',
           field: 'topics',
-          kind: 'excluded',
+          kind: 'blocked',
           at: 't',
         }),
       ]),

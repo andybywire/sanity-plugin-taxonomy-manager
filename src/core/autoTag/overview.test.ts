@@ -8,10 +8,10 @@ import {tagChanges} from './stage'
 const THRESHOLDS = {strong: 0.5, good: 0.4}
 const MAX = 4
 
-const kept = (concept: string, sticky = false): FieldTag => ({
+const kept = (concept: string, pinned = false): FieldTag => ({
   concept,
   score: null,
-  slot: {kind: sticky ? 'sticky' : 'existing'},
+  slot: {kind: pinned ? 'pinned' : 'existing'},
   status: 'kept',
 })
 const added = (concept: string, score: number, band = 1): FieldTag => ({

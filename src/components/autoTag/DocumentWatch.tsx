@@ -101,8 +101,8 @@ function Watch({
     if (!mark || !marks || readOnly || perspective !== undefined) return
     const stale = staleMarks([...terms], marks)
     const clear = {field, set: false, label: null}
-    stale.sticky.forEach((concept) => void mark(key, {...clear, concept, kind: 'sticky'}))
-    stale.excluded.forEach((concept) => void mark(key, {...clear, concept, kind: 'excluded'}))
+    stale.pinned.forEach((concept) => void mark(key, {...clear, concept, kind: 'pinned'}))
+    stale.blocked.forEach((concept) => void mark(key, {...clear, concept, kind: 'blocked'}))
   }, [mark, marks, terms, readOnly, perspective, key, field])
   return null
 }

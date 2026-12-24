@@ -110,7 +110,7 @@ describe('storedMatches', () => {
     const blocked = withMark(recorded(A, 7.4), {
       doc: 'd1',
       field: 'topics',
-      kind: 'excluded',
+      kind: 'blocked',
       at: T0,
     })
     const records = [blocked, recorded(B, 7.1)]

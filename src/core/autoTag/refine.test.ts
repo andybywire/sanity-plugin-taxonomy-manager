@@ -374,7 +374,7 @@ describe('assembleRefine', () => {
         concepts: [root, CONCEPTS[0], child, ...CONCEPTS.slice(2)],
         records: CONCEPTS.map((c) =>
           c.id === 'k0'
-            ? withMark(recorded(c), {doc: 'd1', field: 'topics', kind: 'excluded', at: 't'})
+            ? withMark(recorded(c), {doc: 'd1', field: 'topics', kind: 'blocked', at: 't'})
             : recorded(c),
         ),
         document: document({
@@ -453,7 +453,7 @@ describe('assembleRefine', () => {
       const marked = withMark(recorded(CONCEPTS[0]), {
         doc: 'd1',
         field: 'topics',
-        kind: 'sticky',
+        kind: 'pinned',
         at: 't',
       })
       const {mutations} = assemble({k0: 7.2}, {records: [marked]})

@@ -79,7 +79,7 @@ export function recordId(ownerId: string): string {
   return id
 }
 
-export type MarkKind = 'sticky' | 'excluded'
+export type MarkKind = 'pinned' | 'blocked'
 
 /**
  * One document's raw score against the record's concept, with the fingerprint
@@ -381,7 +381,7 @@ export function withoutMark(
 /**
  * #### Field Marks
  * One document field's marks, gathered from the concepts' records: which
- * concepts are sticky there, and which excluded. What selection reads
+ * concepts are pinned there, and which blocked. What selection reads
  * (`./selection`), and what `staleMarks` checks against the field (`./marks`).
  */
 export function fieldMarks(
@@ -389,16 +389,16 @@ export function fieldMarks(
   doc: string,
   field: string,
 ): FieldMarks {
-  const sticky = new Set<string>()
-  const excluded = new Set<string>()
+  const pinned = new Set<string>()
+  const blocked = new Set<string>()
   for (const record of records) {
     for (const mark of record.marks) {
       if (mark.doc !== doc || mark.field !== field) continue
-      if (mark.kind === 'sticky') sticky.add(record.concept)
-      else excluded.add(record.concept)
+      if (mark.kind === 'pinned') pinned.add(record.concept)
+      if (mark.kind === 'blocked') blocked.add(record.concept)
     }
   }
-  return {sticky, excluded}
+  return {pinned, blocked}
 }
 
 /** #### Scheme Record With Calibration: the calibration held, with when it was made (D12). */
