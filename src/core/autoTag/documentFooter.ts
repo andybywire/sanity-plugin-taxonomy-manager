@@ -45,6 +45,8 @@ export type FooterState = {
   } | null
   /** The scheme holds a calibration. */
   calibrated: boolean
+  /** How many matches the field has, or `null` before a search. */
+  matched: number | null
   /** AutoTag's setup doesn't let it search, or couldn't be read. */
   unavailable: boolean
 }
@@ -52,6 +54,7 @@ export type FooterState = {
 const NOT_CALIBRATED =
   'Concept scheme is not yet calibrated. AutoTag recommendations may not be accurate.'
 const UP_TO_DATE = 'Tag recommendations are up to date'
+const NO_MATCHES = 'No strong or good matches for this field'
 const UNAVAILABLE = 'AutoTag configuration is not available.'
 
 const FIND: FooterButton = {
@@ -77,6 +80,7 @@ export function documentFooter({
   action,
   busy,
   calibrated,
+  matched,
   unavailable,
 }: FooterState): DocumentFooter {
   // A search goes on whatever else changes, and has to be possible to cancel.
@@ -93,7 +97,13 @@ export function documentFooter({
   if (unavailable) return {kind: 'line', line: {icon: 'warning', text: UNAVAILABLE}}
   if (!action) return {kind: 'offer', line: null, button: off(FIND)}
 
-  if (action.action === 'none') return {kind: 'line', line: {icon: 'check', text: UP_TO_DATE}}
+  // Refining can leave a field with none, and so no chip in its tree to show it did anything.
+  if (action.action === 'none') {
+    return {
+      kind: 'line',
+      line: matched === 0 ? {icon: 'info', text: NO_MATCHES} : {icon: 'check', text: UP_TO_DATE},
+    }
+  }
 
   if (action.action === 'refine') {
     // Nothing to refine with: Find matches comes back when the text changes.
@@ -128,10 +138,14 @@ export function documentFooter({
 /**
  * #### Footer Announcement
  * What a screen reader is told as the footer changes: a search starting, and
- * what came of it. The countdown says nothing until it's over.
+ * what came of it. The countdown says only how many matches there are, until
+ * it's over.
  */
-export function footerAnnouncement(footer: DocumentFooter): string {
+export function footerAnnouncement(footer: DocumentFooter, matched: number | null): string {
   if (footer.kind === 'searching') return footer.title
   if (footer.kind === 'line') return footer.line.text
+  if (footer.button.icon === 'clock' && matched !== null) {
+    return `${matched} ${matched === 1 ? 'match' : 'matches'} found`
+  }
   return footer.button.icon === 'filter' && !footer.button.disabled ? 'Refine matches is ready' : ''
 }

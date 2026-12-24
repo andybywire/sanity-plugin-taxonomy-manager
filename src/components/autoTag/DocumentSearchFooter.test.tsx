@@ -44,11 +44,12 @@ vi.mock('sanity', () => {
 })
 mocks.types = SCHEMA_TYPES
 
+import {DocumentSearch} from './DocumentSearch'
 import {DocumentSearchFooter} from './DocumentSearchFooter'
 import {DocumentWatch} from './DocumentWatch'
 
 /** The field, which watches the document, and its dialog's footer while `open`. */
-function show(port: TaxonomyDataPort) {
+function show(port: TaxonomyDataPort, field = 'topics') {
   const ui = (open: boolean) => (
     <UiProviders>
       <TaxonomyPortProvider port={port}>
@@ -56,12 +57,9 @@ function show(port: TaxonomyDataPort) {
           <DocumentMatchProvider>
             <DocumentWatch scheme="scheme" schemeId="sch1" perspective={undefined} />
             {open ? (
-              <DocumentSearchFooter
-                scheme="scheme"
-                schemeId="sch1"
-                field="topics"
-                perspective={undefined}
-              />
+              <DocumentSearch scheme="scheme" schemeId="sch1" field={field} perspective={undefined}>
+                <DocumentSearchFooter />
+              </DocumentSearch>
             ) : null}
           </DocumentMatchProvider>
         </SchemeRunProvider>
@@ -118,7 +116,16 @@ describe('DocumentSearchFooter', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Tag recommendations are up to date')
   })
 
-  it('counts down to refining after an edit, and announces only that it’s ready', async () => {
+  // The branch's best scores 0.1, well under Good: no chip would show the search did anything.
+  it('says when refining left this field no match', async () => {
+    show(createFakeDataPort(config()), 'genre')
+    await says(/up to 17/)
+    await press('Find matches')
+    await says('No strong or good matches for this field')
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('counts down to refining after an edit, and announces what was found, then that it’s ready', async () => {
     mocks.form.document = formDocument({_updatedAt: agoISO(10)})
     const port = createFakeDataPort(config())
     show(port)
@@ -127,7 +134,7 @@ describe('DocumentSearchFooter', () => {
     await says(/^Refine matches using your calibrated scheme\. Uses up to 16/)
     expect(button('Refine matches')).toBeDisabled()
     expect(button('Refine matches')).toHaveTextContent(/^Refine matches in [45]\d$/)
-    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    expect(screen.getByRole('status')).toHaveTextContent('1 match found')
 
     const later = Date.now() + 61_000
     vi.spyOn(Date, 'now').mockReturnValue(later)

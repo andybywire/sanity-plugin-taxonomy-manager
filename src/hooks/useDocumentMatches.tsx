@@ -14,8 +14,8 @@ import {documentAction, type DocumentAction} from '../core/autoTag/documentActio
 import {documentSource, foundMatches} from '../core/autoTag/documentSource'
 import {schemeFields, type SchemaTypeLike} from '../core/autoTag/fields'
 import {CONCEPTS_PERSPECTIVE} from '../core/autoTag/published'
+import type {FieldMatches} from '../core/autoTag/matchChips'
 import type {SchemeRecord} from '../core/autoTag/records'
-import type {RefinedMatch} from '../core/autoTag/refine'
 import type {RunConcept} from '../core/autoTag/run'
 import type {RunFieldSpec} from '../core/autoTag/runQueries'
 import {DEFAULT_SELECTION_RULES} from '../core/autoTag/selection'
@@ -54,21 +54,19 @@ export function useDocumentKey(
   )
 }
 
-/**
- * One field's matches: found from the text, or refined to Strong and Good,
- * whichever is newer. `null` before any.
- */
-export type FieldMatches =
-  {stage: 'found'; concepts: string[]} | {stage: 'refined'; matches: RefinedMatch[]}
+type Results = Pick<HeldDocument, 'found' | 'refined'>
+
+/** Whether the last search refined, rather than only found. */
+const isRefined = ({found, refined}: Results) =>
+  refined !== null && (!found || refined.at >= found.at)
 
 function fieldMatches(
-  held: HeldDocument,
+  {found, refined}: Results,
   spec: RunFieldSpec | undefined,
   concepts: readonly RunConcept[],
 ): FieldMatches | null {
-  const {found, refined} = held
   if (!spec) return null
-  if (refined && (!found || refined.at >= found.at)) {
+  if (refined && isRefined({found, refined})) {
     return {stage: 'refined', matches: refined.result.matches.get(spec.field) ?? []}
   }
   return found
@@ -218,10 +216,17 @@ export function useDocumentMatches({
   const cancel = useCallback(() => holder?.cancel(key), [holder, key])
 
   const spec = specs.find((s) => s.field === field)
+  // By what was found, not by all that's held, which changes at every search and edit.
+  const {found, refined} = held
   const matches = useMemo(
-    () => (context ? fieldMatches(held, spec, context.concepts) : null),
-    [held, spec, context],
+    () => (context ? fieldMatches({found, refined}, spec, context.concepts) : null),
+    [found, refined, spec, context],
   )
+  const arrival = !matches
+    ? null
+    : isRefined(held)
+      ? `refined ${refined?.at}`
+      : `found ${found?.at}`
 
   return {
     /** What the button offers, or `null` while that's being read. */
@@ -231,8 +236,10 @@ export function useDocumentMatches({
     cancel,
     /** What it's searching for, and how far it's got; `null` when it isn't. */
     busy: held.busy,
-    /** This field's matches, or `null` before any. */
+    /** This field's matches, or `null` before any. The last stay until a search replaces them. */
     matches,
+    /** Names the search `matches` came from: another value is another set. */
+    arrival,
     /** Every concept refining scored, for telling a mixed result (#305). */
     scores: held.refined?.result.scores ?? null,
     /** Close matches refining couldn't score: new or edited since the scheme's refresh (#305). */

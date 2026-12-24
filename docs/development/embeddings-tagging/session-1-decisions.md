@@ -5188,7 +5188,7 @@ and `tone="caution"` draw both, with no styles of our own, as the cost card now 
 
 ### D98. The document search UI (2026-12-23, design)
 
-**In progress (#304): the footer is built.** Andy's Figma for D96's UI: "AutoTag — Document" (`742:16112`). A first direction:
+**In progress (#304): the footer and the chips are built.** Andy's Figma for D96's UI: "AutoTag — Document" (`742:16112`). A first direction:
 Andy expects to iterate on the chips' colors, dark mode's above all, and on the error messages.
 
 **The footer** sits below the tree in its dialog and doesn't scroll. It has a line at the left, with an
@@ -5201,6 +5201,7 @@ icon, and the button at the right.
 | Waiting for the embedding | Refine matches using your calibrated scheme. Uses {n} embeddings search queries | Refine matches in {seconds} (Clock), off |
 | Ready to refine | the same | Refine matches (Filter) |
 | Refined, nothing changed | Tag recommendations are up to date (check) | None: a shorter footer |
+| The same, with no match in the field | No strong or good matches for this field (info) | None: a shorter footer |
 | Scheme not calibrated | Concept scheme is not yet calibrated. AutoTag recommendations may not be accurate. Uses {n} embeddings search queries (warning) | Find matches |
 | Setup stops matching | AutoTag configuration is not available. (warning) | None: a shorter footer |
 
@@ -5252,6 +5253,34 @@ changes the footer and nothing in the tree.
   Figma has them.
 - **A screen reader hears** a search start, "Refine matches is ready", and a line that has no button.
   The countdown is silent, and the button's name stays "Refine matches" through it.
+
+**Decided before piece 2 (Andy, 2026-12-23):**
+
+- **An edit keeps the chips,** after refining as after finding, until the next search replaces them,
+  so a typo doesn't discard results that were paid for. The footer offering Find matches again is the
+  only sign they're from earlier text. So "about the document's text as it is now", above, holds
+  until an edit.
+- **Refining that leaves a field no match says so** in the footer, in place of "up to date".
+- **"Needs review" (#305) joins this PR,** as piece 4.
+
+**Piece 2, built: the chips.** `core/autoTag/matchChips` says what each concept's chip is, and
+`components/interactions/MatchChip` draws it at the right end of the row's button.
+
+- **`DocumentSearch`** goes around the open dialog and holds one search for the footer and the tree.
+  Rows read `FieldMatchesContext`, apart from the footer's, so a countdown doesn't redraw the tree each
+  second. The Tree View's move picker has neither, and shows no chips.
+- **A row opens itself.** It asks whether its own concept holds a match (`holdsTerm`) as it mounts and
+  as each new set arrives (`arrival`, from the hook), and at no other time. So a closed branch stays
+  closed, and opening the dialog again opens them again. One press that finds and refines is two sets.
+- **The colors are the chips' own on a selected row too,** as Figma has them, read from the theme:
+  a row's button redefines the `--card-*` variables when it's hovered.
+- **A strong match's text isn't Figma's in dark mode.** `card/positive/fg` is 5.6:1 on the fill in
+  light and 1.2:1 in dark; the positive button's own text is 2.6:1 and 12.9:1. It takes whichever
+  reads better.
+- **A chip adds no height.** It's 15px over an 11px label, so it overhangs: otherwise each row
+  grew 4px as matches arrived.
+- **A chip describes its row's button** to a screen reader rather than joining its name. The footer
+  says how many matches were found.
 
 **Left for piece 3,** with its wording: a document with no text and a scheme with no concepts have the
 button off and no reason; a search that failed offers itself again and says nothing; scores that

@@ -1,12 +1,15 @@
 import {Button, Text, Box, Badge, Flex} from '@sanity/ui'
 import {Tooltip} from '@sanity/ui/tooltip'
-import {useCallback, useContext} from 'react'
+import {getPublishedId, type DocumentId} from '@sanity/id-utils'
+import {useCallback, useContext, useId} from 'react'
 
-import {InputSelectionContext} from '../../context'
+import {FieldMatchesContext, InputSelectionContext} from '../../context'
+import {CHIP_TEXT} from '../../core/autoTag/matchChips'
 import {termToggleTooltip} from '../../core/fieldValue'
 import {SLOT_PADDING_X} from '../../hooks'
 import type {ChildConceptTerm, PickedConcept} from '../../types'
 
+import {MatchChip} from './MatchChip'
 import {useSelectedStyle} from './useSelectedStyle'
 
 /**
@@ -19,6 +22,10 @@ import {useSelectedStyle} from './useSelectedStyle'
  * and its tooltip offers to remove it; any other term offers to be added, or
  * on a reference field holding another, to replace it. Outside one (the Tree
  * View's move picker) there is no selection, and the button simply selects.
+ *
+ * Where AutoTag has searched for the field, a match has a chip at the right end
+ * (D98), held or not, so applying one keeps it. It describes the button rather
+ * than joining its name.
  */
 export function ConceptSelectLink({
   concept,
@@ -37,6 +44,10 @@ export function ConceptSelectLink({
   const selection = useContext(InputSelectionContext)
   const selected = selection?.selectedIds.has(id) ?? false
   const selectedStyle = useSelectedStyle(selected)
+
+  const chips = useContext(FieldMatchesContext)?.chips
+  const chip = chips?.size && id ? chips.get(getPublishedId(id as DocumentId)) : undefined
+  const chipId = useId()
 
   const tooltip = selection
     ? termToggleTooltip({
@@ -79,13 +90,14 @@ export function ConceptSelectLink({
             // field holds the term. Left off in the move picker, where the
             // button is a plain action.
             aria-pressed={selection ? selected : undefined}
+            aria-describedby={chip ? chipId : undefined}
             style={selectedStyle.button}
           >
             {/* The badge is a sibling of the label rather than its last
                 word. Nested in the `Text` it was part of what `textOverflow`
                 truncated, so a long enough title ellipsized away the only
                 thing saying what kind of concept this is. */}
-            <Flex align="center" gap={3} style={{minWidth: 0}}>
+            <Flex align="center" gap={3} style={{minWidth: 0, width: '100%'}}>
               <Text
                 size={2}
                 weight={topConcept ? 'bold' : 'regular'}
@@ -99,9 +111,15 @@ export function ConceptSelectLink({
                   {topConcept ? 'top concept' : 'orphan'}
                 </Badge>
               )}
+              {chip && <MatchChip chip={chip} />}
             </Flex>
           </Button>
         </Tooltip>
+      )}
+      {selectConcept && chip && (
+        <span id={chipId} hidden>
+          {CHIP_TEXT[chip]}
+        </span>
       )}
     </>
   )

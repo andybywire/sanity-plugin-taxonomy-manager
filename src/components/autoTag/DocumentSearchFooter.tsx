@@ -5,8 +5,7 @@ import {InfoOutlineIcon} from '@sanity/icons/InfoOutline'
 import {SearchIcon} from '@sanity/icons/Search'
 import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
 import {Box, Button, Flex, Stack, Text} from '@sanity/ui'
-import type {CSSProperties} from 'react'
-import {useFormValue} from 'sanity'
+import {useContext, type CSSProperties} from 'react'
 
 import {
   documentFooter,
@@ -14,10 +13,10 @@ import {
   type FooterButton,
   type FooterLine,
 } from '../../core/autoTag/documentFooter'
-import type {TaxonomyPerspective} from '../../core/ports'
-import {useDocumentMatches, type FormDocument} from '../../hooks/useDocumentMatches'
+import {matchCount} from '../../core/autoTag/matchChips'
 
 import {iconColor} from './DetailsPopover'
+import {DocumentSearchContext} from './DocumentSearch'
 import {SearchBar} from './RunControls'
 
 const LINE_ICONS = {
@@ -36,37 +35,27 @@ const HIDDEN: CSSProperties = {
   whiteSpace: 'nowrap',
 }
 
-type SearchedField = {
-  /** The scheme document's id. */
-  scheme: string
-  /** Its `schemeId` field, which the fields' filters name. */
-  schemeId: string
-  field: string
-  perspective: TaxonomyPerspective
-}
-
 /**
  * #### Document Search Footer
  * AutoTag at the foot of the tree's dialog (D98): what finding or refining the
  * document's matches costs, and the button that does it; or how far a search
  * has got. `core/autoTag/documentFooter` words every state.
  *
- * It's the `Dialog`'s `footer`, outside the part that scrolls. Mount it with
- * the open dialog, not the field: it reads the scheme as it mounts
- * (`useDocumentMatches`).
+ * It's the `Dialog`'s `footer`, outside the part that scrolls, and draws the
+ * search `DocumentSearch` holds around the dialog.
  */
-export function DocumentSearchFooter(props: SearchedField) {
-  const document = useFormValue([]) as FormDocument | undefined
-  if (!document?._id || !document._type) return null
-  return <Footer {...props} document={document} />
-}
-
-function Footer({document, ...searched}: SearchedField & {document: FormDocument}) {
-  const {action, busy, calibrated, readError, run, cancel} = useDocumentMatches({
-    ...searched,
-    document,
+export function DocumentSearchFooter() {
+  const search = useContext(DocumentSearchContext)
+  if (!search) return null
+  const {action, busy, calibrated, readError, matches, run, cancel} = search
+  const matched = matchCount(matches)
+  const footer = documentFooter({
+    action,
+    busy,
+    calibrated,
+    matched,
+    unavailable: readError !== null,
   })
-  const footer = documentFooter({action, busy, calibrated, unavailable: readError !== null})
   return (
     <Box
       data-testid="document-search"
@@ -92,7 +81,7 @@ function Footer({document, ...searched}: SearchedField & {document: FormDocument
         </Flex>
       )}
       <div role="status" style={HIDDEN}>
-        {footerAnnouncement(footer)}
+        {footerAnnouncement(footer, matched)}
       </div>
     </Box>
   )

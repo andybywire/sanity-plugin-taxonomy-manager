@@ -1,4 +1,5 @@
 import {fireEvent, render, screen} from '@testing-library/react'
+import type {ReactNode} from 'react'
 import {describe, expect, it, vi} from 'vitest'
 
 import {withFilterOptions} from '../../core/autoTag/fieldOptions'
@@ -21,10 +22,20 @@ vi.mock('../autoTag/DocumentWatch', () => ({
     <div data-testid="watch">{`${props.scheme} ${props.schemeId}`}</div>
   ),
 }))
-vi.mock('../autoTag/DocumentSearchFooter', () => ({
-  DocumentSearchFooter: (props: {scheme: string; schemeId: string; field: string}) => (
-    <div data-testid="footer">{`${props.scheme} ${props.schemeId} ${props.field}`}</div>
+vi.mock('../autoTag/DocumentSearch', () => ({
+  DocumentSearch: (props: {
+    scheme: string
+    schemeId: string
+    field: string
+    children: ReactNode
+  }) => (
+    <div data-testid="search" title={`${props.scheme} ${props.schemeId} ${props.field}`}>
+      {props.children}
+    </div>
   ),
+}))
+vi.mock('../autoTag/DocumentSearchFooter', () => ({
+  DocumentSearchFooter: () => <div data-testid="footer" />,
 }))
 
 import {ArrayHierarchyInput} from './ArrayHierarchyInput'
@@ -67,10 +78,10 @@ describe('HierarchyInput with AutoTag', () => {
   // D98: it reads the scheme as it mounts, so it's in the open dialog, not the field.
   it('puts the search at the foot of the open dialog, outside the part that scrolls', async () => {
     const browse = await renderField({on: true, plugin: true})
-    expect(screen.queryByTestId('footer')).toBeNull()
+    expect(screen.queryByTestId('search')).toBeNull()
     fireEvent.click(browse)
+    expect(screen.getByTestId('search')).toHaveAttribute('title', 'scheme-x sch1 topics')
     const footer = screen.getByTestId('footer')
-    expect(footer).toHaveTextContent('scheme-x sch1 topics')
     expect(footer.closest('[data-ui="DialogFooter"]')).not.toBeNull()
     expect(footer.closest('[data-ui="DialogContent"]')).toBeNull()
   })
@@ -79,5 +90,6 @@ describe('HierarchyInput with AutoTag', () => {
     fireEvent.click(await renderField({on: false, plugin: true}))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(document.querySelector('[data-ui="DialogFooter"]')).toBeNull()
+    expect(screen.queryByTestId('search')).toBeNull()
   })
 })

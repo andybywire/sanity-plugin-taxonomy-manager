@@ -1,6 +1,7 @@
 import {createContext} from 'react'
 
 import type {AutoTagConfig} from './core/autoTag/config'
+import type {MatchChip} from './core/autoTag/matchChips'
 import type {ReleaseSummary} from './core/releases'
 import type {ConceptInsert, RootConceptInsert} from './core/tree/insertConcept'
 import type {ConceptMove} from './core/tree/moveConcept'
@@ -138,3 +139,19 @@ export const NarrowPaneContext = createContext<boolean>(false)
  */
 export type InputSelectionContextValue = InputSelection & {labels: ReadonlyMap<string, string>}
 export const InputSelectionContext = createContext<InputSelectionContextValue | null>(null)
+
+/**
+ * What AutoTag's last search found for the field an input tree is choosing for
+ * (D98). A row reads it to draw its concept's chip, and to open when a new set
+ * arrives with a match beneath it.
+ *
+ * Provided by `DocumentSearch`, around the dialog of a field that has AutoTag.
+ * `null` everywhere else, the Tree View's move picker included.
+ */
+export type FieldMatchesContextValue = {
+  /** By the concept's published id. Empty before a search. */
+  chips: ReadonlyMap<string, MatchChip>
+  /** Names the search they came from, or `null` before one: a new value is a new set. */
+  arrival: string | null
+}
+export const FieldMatchesContext = createContext<FieldMatchesContextValue | null>(null)

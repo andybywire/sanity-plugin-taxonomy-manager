@@ -1,0 +1,201 @@
+import {act, fireEvent, render, screen, waitFor} from '@testing-library/react'
+import {useState} from 'react'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
+
+import {withFilterOptions} from '../../core/autoTag/fieldOptions'
+import {TaxonomyPortProvider} from '../../seams/TaxonomyPortContext'
+import {agoISO, AUTO_TAG, config, formDocument, SCHEMA_TYPES} from '../../test/documentMatches'
+import {createFakeDataPort} from '../../test/FakeDataPort'
+import {
+  arrayFieldProps,
+  fakeSchemeClient,
+  filterFor,
+  referenceFieldProps,
+} from '../../test/inputHarness'
+import {UiProviders} from '../../test/renderWithUi'
+import type {DocumentConcepts} from '../../types'
+import {DocumentMatchProvider} from '../DocumentMatchProvider'
+import {SchemeRunProvider} from '../SchemeRunProvider'
+
+const mocks = vi.hoisted(() => ({
+  client: undefined as unknown,
+  document: {} as Record<string, unknown>,
+  schema: {getTypeNames: () => [] as string[], get: (_: string): unknown => undefined},
+}))
+vi.mock('sanity', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('sanity')>()),
+  useClient: () => mocks.client,
+  usePerspective: () => ({selectedPerspectiveName: undefined}),
+  useSchema: () => mocks.schema,
+  useFormValue: () => mocks.document,
+}))
+mocks.schema = {
+  getTypeNames: () => Object.keys(SCHEMA_TYPES),
+  get: (name) => SCHEMA_TYPES[name],
+}
+
+import {HierarchyInput} from './HierarchyInput'
+
+/** `k0`, the text's match, two levels down one branch; nothing that matches in the other. */
+const TREE: DocumentConcepts = {
+  topConcepts: [
+    {
+      id: 'outer',
+      prefLabel: 'Outer',
+      childConcepts: [
+        {
+          id: 'inner',
+          prefLabel: 'Inner',
+          level: 1,
+          childConcepts: [{id: 'k0', prefLabel: 'Matched', level: 2}],
+        },
+      ],
+    },
+    {
+      id: 'aside',
+      prefLabel: 'Aside',
+      childConcepts: [{id: 'k1', prefLabel: 'Unmatched', level: 1}],
+    },
+  ],
+  concepts: [],
+}
+
+const filter = withFilterOptions(filterFor({schemeId: 'sch1'}), {
+  schemeId: 'sch1',
+  branchId: null,
+  autoTag: {contentFields: ['title', 'body']},
+})
+
+/** A field whose value a pick changes, as the form would. */
+function Field({kind}: {kind: 'array' | 'reference'}) {
+  const [value, setValue] = useState<unknown>(kind === 'array' ? [] : undefined)
+  const pick = () => setValue(kind === 'array' ? [{_ref: 'k0', _key: 'a'}] : {_ref: 'k0'})
+  const inputProps = {onChange: pick, elementProps: {}}
+  const props =
+    kind === 'array'
+      ? arrayFieldProps({
+          value,
+          inputProps,
+          schemaType: {jsonType: 'array', of: [{options: {filter}}]},
+        })
+      : referenceFieldProps({
+          value,
+          inputProps,
+          name: 'topics',
+          schemaType: {jsonType: 'object', options: {filter}},
+        })
+  return <HierarchyInput {...props} />
+}
+
+async function openTree(kind: 'array' | 'reference' = 'array') {
+  const port = createFakeDataPort(config({tree: TREE}))
+  render(
+    <UiProviders>
+      <TaxonomyPortProvider port={port}>
+        <SchemeRunProvider autoTag={AUTO_TAG}>
+          <DocumentMatchProvider>
+            <Field kind={kind} />
+          </DocumentMatchProvider>
+        </SchemeRunProvider>
+      </TaxonomyPortProvider>
+    </UiProviders>,
+  )
+  await browse()
+  return port
+}
+
+const browse = async () => fireEvent.click(await screen.findByText('Browse taxonomy tree'))
+const press = async (name: string) => {
+  await waitFor(() => expect(screen.getByRole('button', {name})).toBeEnabled())
+  await act(async () => void fireEvent.click(screen.getByRole('button', {name})))
+}
+/** A row's own button, found whether or not its branch is open. */
+const row = (name: string) => screen.getByRole('button', {name, hidden: true})
+const chips = () =>
+  [...document.querySelectorAll('[data-match-chip]')].map((chip) => chip.textContent)
+/** Each branch by whether it's open, from its caret. */
+const carets = () =>
+  [...document.querySelectorAll('[data-taxonomy-slot="caret"]')].map((caret) =>
+    caret.getAttribute('aria-expanded'),
+  )
+const closeOuter = () =>
+  fireEvent.click(document.querySelector('[data-taxonomy-slot="caret"]') as HTMLElement)
+
+beforeEach(() => {
+  mocks.client = fakeSchemeClient({_id: 'scheme', _type: 'skosConceptScheme', title: 'Scheme'})
+  // Edited just now: Find matches finds, and refining waits.
+  mocks.document = formDocument({_updatedAt: agoISO(10)})
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('HierarchyInput, a document’s matches', () => {
+  it('has no chips until a search, then marks the match and opens the branches holding it', async () => {
+    await openTree()
+    expect(chips()).toEqual([])
+    expect(carets()).toEqual(['false', 'false', 'false'])
+    await press('Find matches')
+    await waitFor(() => expect(chips()).toEqual(['match']))
+    // Outer and Inner open; Aside, which holds none, stays closed.
+    expect(carets()).toEqual(['true', 'true', 'false'])
+  })
+
+  it('describes the row with its chip, and keeps its name', async () => {
+    await openTree()
+    expect(row('Matched')).not.toHaveAccessibleDescription()
+    await press('Find matches')
+    await waitFor(() => expect(row('Matched')).toHaveAccessibleDescription('match'))
+    expect(row('Unmatched')).not.toHaveAccessibleDescription()
+  })
+
+  it('leaves a branch closed once it’s been closed, until a new set arrives', async () => {
+    await openTree()
+    await press('Find matches')
+    await waitFor(() => expect(carets()).toEqual(['true', 'true', 'false']))
+    closeOuter()
+    const before = screen.getByText(/^Refine matches in/).textContent
+    await waitFor(
+      () => expect(screen.getByText(/^Refine matches in/).textContent).not.toBe(before),
+      {timeout: 3000},
+    )
+    expect(carets()).toEqual(['false', 'true', 'false'])
+
+    const later = Date.now() + 61_000
+    vi.spyOn(Date, 'now').mockReturnValue(later)
+    await waitFor(
+      () => expect(screen.getByRole('button', {name: 'Refine matches'})).toBeEnabled(),
+      {
+        timeout: 3000,
+      },
+    )
+    await press('Refine matches')
+    await waitFor(() => expect(chips()).toEqual(['strong match']))
+    expect(carets()).toEqual(['true', 'true', 'false'])
+  })
+
+  it('keeps the chip on a tag that’s applied, and reopens nothing for it', async () => {
+    await openTree()
+    await press('Find matches')
+    await waitFor(() => expect(chips()).toEqual(['match']))
+    fireEvent.click(row('Matched'))
+    await waitFor(() => expect(row('Matched')).toHaveAttribute('aria-pressed', 'true'))
+    expect(chips()).toEqual(['match'])
+    closeOuter()
+    expect(carets()).toEqual(['false', 'true', 'false'])
+  })
+
+  // A single reference's dialog closes on a pick: opening it again costs no search.
+  it('has the matches again when the dialog is opened again', async () => {
+    const port = await openTree('reference')
+    await press('Find matches')
+    await waitFor(() => expect(chips()).toEqual(['match']))
+    fireEvent.click(row('Matched'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await browse()
+    await waitFor(() => expect(chips()).toEqual(['match']))
+    expect(row('Matched')).toHaveAttribute('aria-pressed', 'true')
+    expect(carets()).toEqual(['true', 'true', 'false'])
+    expect(port.chunkSearches).toHaveLength(1)
+  })
+})

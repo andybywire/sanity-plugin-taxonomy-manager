@@ -50,10 +50,11 @@ const CHIP_GROUND_UNDER_LIGHT_TEXT = '#2D48FB'
 const CHIP_GROUND_UNDER_DARK_TEXT = '#98aae1'
 
 /**
- * WCAG relative luminance of a `#rrggbb` color — only used to ask whether the
- * current row's foreground is the light one or the dark one.
+ * WCAG relative luminance of a `#rrggbb` color: whether the current row's
+ * foreground is the light one or the dark one, and how `MatchChip` tells which
+ * text reads better.
  */
-function relativeLuminance(hex: string): number {
+export function relativeLuminance(hex: string): number {
   const h = hex.replace('#', '')
   const channels = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
   const [r, g, b] = channels.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))

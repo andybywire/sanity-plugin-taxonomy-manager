@@ -125,6 +125,7 @@ The severities are first guesses, for Andy to settle.
 | A document's search, uncalibrated | Caution | Inline | In the dialog |
 | A document's search in progress | Notice | Inline | In the dialog |
 | A document's matches up to date | Notice | Inline | In the dialog |
+| No match for this field | Notice | Inline | In the dialog |
 | A document's search not available | Error | Inline | In the dialog |
 
 ## Readiness: what stops a run
@@ -1015,6 +1016,13 @@ that failed, and scores that couldn't be saved.
 
 - **Text:** Tag recommendations are up to date
 - **Purpose:** The matches are refined and nothing has changed since, so there's no button.
+- **Status:** In the dialog.
+
+### No match for this field · Notice · Inline
+
+- **Text:** No strong or good matches for this field
+- **Purpose:** Refining can leave a field with no chip in its tree, though Find matches showed one. In
+  place of "up to date", so a paid search doesn't look like it did nothing (Andy).
 - **Status:** In the dialog.
 
 ### A document's search not available · Error · Inline

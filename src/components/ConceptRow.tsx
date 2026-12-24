@@ -4,6 +4,7 @@ import {Box, Card, Flex, Inline} from '@sanity/ui'
 import {useCallback, useContext, useState} from 'react'
 
 import {
+  FieldMatchesContext,
   NarrowPaneContext,
   ReleaseContext,
   SchemeContext,
@@ -15,6 +16,7 @@ import type {ReleaseSummary} from '../core/releases'
 import {childSlotCount, levelIndent, rowNeed, rowSlots} from '../core/rowScaffolding'
 import {versionStatusLines} from '../core/versionStatus'
 import {MAX_VISIBLE_LEVEL} from '../core/tree/moveConcept'
+import {holdsTerm} from '../core/tree/revealSelected'
 import {useConceptRowDnd, useCreateConcept, useRemoveConcept, useSetTopConcept} from '../hooks'
 import type {ChildConceptTerm, ConceptSchemeDocument, PickedConcept} from '../types'
 
@@ -194,11 +196,21 @@ export const ConceptRow = ({
   const openMove = useCallback(() => setMoveOpen(true), [])
   const closeMove = useCallback(() => setMoveOpen(false), [])
 
-  const [levelVisibility, setLevelVisibility] = useState<'open' | 'closed'>(
-    treeVisibility === 'closed' && concept.hasMatchingDescendant
+  const matches = useContext(FieldMatchesContext)
+  const holdsMatch = () => matches !== null && holdsTerm(concept, matches.chips)
+  const [levelVisibility, setLevelVisibility] = useState<'open' | 'closed'>(() =>
+    treeVisibility === 'closed' && (concept.hasMatchingDescendant || holdsMatch())
       ? 'open'
       : treeVisibility || 'open',
   )
+  // A new set of matches opens every branch holding one (D98), once: it's asked as the set
+  // arrives, so a branch closed afterward stays closed, and nothing closes.
+  const arrival = matches?.arrival ?? null
+  const [seenArrival, setSeenArrival] = useState(arrival)
+  if (arrival !== seenArrival) {
+    setSeenArrival(arrival)
+    if (holdsMatch()) setLevelVisibility('open')
+  }
   const handleToggle = useCallback(() => {
     setLevelVisibility((prev) => (prev === 'open' ? 'closed' : 'open'))
   }, [])

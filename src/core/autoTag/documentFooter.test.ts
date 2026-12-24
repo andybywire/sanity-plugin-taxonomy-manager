@@ -24,7 +24,14 @@ const refine = (over: Partial<Refine> = {}): Refine => ({
   ...over,
 })
 const footer = (over: Partial<FooterState>) =>
-  documentFooter({action: null, busy: null, calibrated: true, unavailable: false, ...over})
+  documentFooter({
+    action: null,
+    busy: null,
+    calibrated: true,
+    matched: null,
+    unavailable: false,
+    ...over,
+  })
 
 // D98: what each state's line and button say.
 describe('documentFooter', () => {
@@ -79,6 +86,17 @@ describe('documentFooter', () => {
     expect(footer({action: {action: 'none'}})).toEqual({
       kind: 'line',
       line: {icon: 'check', text: 'Tag recommendations are up to date'},
+    })
+  })
+
+  // A paid search with no chip to show for it would look like it did nothing (Andy).
+  it('says so when refining left the field no match', () => {
+    expect(footer({action: {action: 'none'}, matched: 0})).toEqual({
+      kind: 'line',
+      line: {icon: 'info', text: 'No strong or good matches for this field'},
+    })
+    expect(footer({action: {action: 'none'}, matched: 2})).toMatchObject({
+      line: {text: 'Tag recommendations are up to date'},
     })
   })
 
@@ -152,9 +170,10 @@ describe('documentFooter', () => {
 })
 
 describe('what the footer announces', () => {
-  it('says when refining is ready, and nothing while it counts down', () => {
-    expect(footerSays(refine({waitMs: 21_400}))).toBe('')
-    expect(footerSays(refine({waitMs: 20_400}))).toBe('')
+  it('says what was found, the same through the countdown, then that refining is ready', () => {
+    expect(footerSays(refine({waitMs: 21_400}))).toBe('3 matches found')
+    expect(footerSays(refine({waitMs: 20_400}))).toBe('3 matches found')
+    expect(footerSays(refine({waitMs: 20_400}), 1)).toBe('1 match found')
     expect(footerSays(refine())).toBe('Refine matches is ready')
   })
 
@@ -163,4 +182,5 @@ describe('what the footer announces', () => {
   })
 })
 
-const footerSays = (action: DocumentAction) => footerAnnouncement(footer({action}))
+const footerSays = (action: DocumentAction, matched = 3) =>
+  footerAnnouncement(footer({action, matched}), matched)

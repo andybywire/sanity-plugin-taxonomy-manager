@@ -2,7 +2,7 @@ import {describe, expect, it} from 'vitest'
 
 import type {ChildConceptTerm} from '../../types'
 
-import {revealSelected} from './revealSelected'
+import {holdsTerm, revealSelected} from './revealSelected'
 
 const node = (id: string, childConcepts?: ChildConceptTerm[] | null): ChildConceptTerm =>
   ({id, prefLabel: id, ...(childConcepts !== undefined ? {childConcepts} : {})}) as ChildConceptTerm
@@ -55,5 +55,20 @@ describe('revealSelected', () => {
     revealSelected(tree, new Set(['leaf']))
 
     expect(tree).toEqual(before)
+  })
+})
+
+describe('holdsTerm', () => {
+  const tree = node('top', [node('mid', [node('drafts.leaf')]), node('other', null)])
+
+  it('finds a term at any depth, a draft by its published id', () => {
+    expect(holdsTerm(tree, new Set(['mid']))).toBe(true)
+    expect(holdsTerm(tree, new Set(['leaf']))).toBe(true)
+  })
+
+  // The branch opens to show a term beneath it, not for the term itself.
+  it('doesn’t count the concept itself', () => {
+    expect(holdsTerm(tree, new Set(['top']))).toBe(false)
+    expect(holdsTerm(node('leaf'), new Set(['leaf']))).toBe(false)
   })
 })
