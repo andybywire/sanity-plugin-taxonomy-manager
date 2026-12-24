@@ -673,7 +673,7 @@ None stops a run.
 
 ### Needs review · Caution · Tooltip
 
-- **The pill:** Needs review, yellow, on a concept in the tree's dialog after Refine matches.
+- **The pill:** Needs review, yellow, on a concept in the tree's dialog after Rank matches.
 - **The two searches disagree:** This concept returned mixed results across matching algorithms and
   requires review to determine proper fit.
 - **It couldn't be scored,** the concept being new or edited since the scheme's last refresh: This
@@ -981,8 +981,8 @@ All in the panel (`SchemeRunProvider`), as toasts.
 
 The footer of the dialog a field's "Browse taxonomy tree" opens (#304, D98), worded in
 `core/autoTag/documentFooter`. Each is one line beside its icon, with no title. *In the dialog* means
-the copy is in the code, quoted exactly. {queries} is "{n} embeddings search queries", or "1
-embeddings search query", with "up to" before it where the cost is a ceiling.
+the copy is in the code, quoted exactly. {queries} is "{n} embeddings search queries.", or "1
+embeddings search query.", with "up to" before it where the cost is a ceiling.
 
 **To come, for Andy to word first:** a document with no text, a scheme with no concepts, a search
 that failed, and scores that couldn't be saved.
@@ -990,9 +990,9 @@ that failed, and scores that couldn't be saved.
 ### A document's search cost · Notice · Inline
 
 - **Text:** Finding matches will use {queries}
-- **Once found:** Refine matches once document embeddings are updated. Uses {queries}
-- **Purpose:** A search is always costed before it's run (D46). Beside Find matches, or Refine
-  matches, which counts down, "Refine matches in {seconds}", until Sanity should have embedded the
+- **Once found:** Rank matches once document embeddings are updated. Uses {queries}
+- **Purpose:** A search is always costed before it's run (D46). Beside Find matches, or Rank
+  matches, which counts down, "Rank matches in {seconds}", until Sanity should have embedded the
   last edit (D96).
 - **Status:** In the dialog.
 
@@ -1005,16 +1005,16 @@ that failed, and scores that couldn't be saved.
 
 ### A document's search, uncalibrated · Caution · Inline
 
-- **Text:** Concept scheme is not yet calibrated. AutoTag recommendations may not be accurate. Uses
+- **Text:** Concept scheme is not yet calibrated. AutoTag recommendations may be less accurate. Uses
   {queries}
 - **Once found:** the same without the cost, and no button until the text changes: there's nothing to
-  refine with.
+  rank with.
 - **Purpose:** Find matches needs no calibration, but Strong and Good do (D96).
 - **Status:** In the dialog.
 
 ### A document's search in progress · Notice · Inline
 
-- **Title:** Finding matches, or Refreshing matches, then Refining matches.
+- **Title:** Finding matches, or Refreshing matches, then Ranking matches.
 - **Beside it:** {spent} of {n} searches, or "of up to {n}". Then a bar, and Cancel.
 - **Purpose:** Closing the dialog doesn't stop it, and it shows its progress when the dialog opens
   again.
@@ -1022,14 +1022,14 @@ that failed, and scores that couldn't be saved.
 
 ### A document's matches up to date · Notice · Inline
 
-- **Text:** Tag recommendations are up to date
+- **Text:** Tag recommendations are up to date.
 - **Purpose:** The matches are refined, here or by a scheme's run, and nothing has changed since, so
   there's no button (D99).
 - **Status:** In the dialog.
 
 ### No match for this field · Notice · Inline
 
-- **Text:** No strong or good matches for this field
+- **Text:** No strong or good matches for this field.
 - **Purpose:** Refining can leave a field with no chip in its tree, though Find matches showed one. In
   place of "up to date", so a paid search doesn't look like it did nothing (Andy).
 - **Status:** In the dialog.

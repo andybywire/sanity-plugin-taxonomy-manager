@@ -146,7 +146,7 @@ describe('HierarchyInput, a document’s matches', () => {
     await waitFor(() => expect(chips()).toEqual(['strong match']))
     expect(carets()).toEqual(['true', 'true', 'false'])
     expect(
-      screen.getByText('Tag recommendations are up to date', {ignore: '[role="status"]'}),
+      screen.getByText('Tag recommendations are up to date.', {ignore: '[role="status"]'}),
     ).toBeVisible()
     expect(screen.queryByRole('button', {name: 'Find matches'})).toBeNull()
     expect(port.chunkSearches).toEqual([])
@@ -175,22 +175,18 @@ describe('HierarchyInput, a document’s matches', () => {
     await press('Find matches')
     await waitFor(() => expect(carets()).toEqual(['true', 'true', 'false']))
     closeOuter()
-    const before = screen.getByText(/^Refine matches in/).textContent
-    await waitFor(
-      () => expect(screen.getByText(/^Refine matches in/).textContent).not.toBe(before),
-      {timeout: 3000},
-    )
+    const before = screen.getByText(/^Rank matches in/).textContent
+    await waitFor(() => expect(screen.getByText(/^Rank matches in/).textContent).not.toBe(before), {
+      timeout: 3000,
+    })
     expect(carets()).toEqual(['false', 'true', 'false'])
 
     const later = Date.now() + 61_000
     vi.spyOn(Date, 'now').mockReturnValue(later)
-    await waitFor(
-      () => expect(screen.getByRole('button', {name: 'Refine matches'})).toBeEnabled(),
-      {
-        timeout: 3000,
-      },
-    )
-    await press('Refine matches')
+    await waitFor(() => expect(screen.getByRole('button', {name: 'Rank matches'})).toBeEnabled(), {
+      timeout: 3000,
+    })
+    await press('Rank matches')
     await waitFor(() => expect(chips()).toEqual(['strong match']))
     expect(carets()).toEqual(['true', 'true', 'false'])
   })

@@ -5,7 +5,7 @@
  *
  * - **Find matches** searches from the document's text (`./documentMatches`),
  *   so it needs no wait and no calibration.
- * - **Refine matches** scores the best of those against the document as Sanity
+ * - **Rank matches** scores the best of those against the document as Sanity
  *   has embedded it, so it needs both: Sanity embeds an edit a little after
  *   it's saved, usually within a minute.
  *
@@ -19,7 +19,7 @@ import {documentFingerprint} from './fingerprint'
 import {documentBudget} from './shortlist'
 
 /**
- * How long after an edit Refine matches waits. Sanity's docs say an embedding
+ * How long after an edit Rank matches waits. Sanity's docs say an embedding
  * is "usually less than 1 minute" behind and can be longer, so a refine still
  * checks that the document is embedded.
  */
@@ -92,7 +92,7 @@ function waitFor({now, edited, notEmbedded}: DocumentState): number {
  *   countdown (Andy), so a typo doesn't cost a step; refining then searches
  *   the new text first. With no calibration there's no refining to wait for,
  *   so it's Find matches again.
- * - **An edit after Refine matches starts over,** so new text never waits a
+ * - **An edit after Rank matches starts over,** so new text never waits a
  *   minute for its first matches.
  */
 export function documentAction(state: DocumentState): DocumentAction {

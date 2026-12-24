@@ -102,7 +102,7 @@ describe('DocumentSearchFooter', () => {
     const port = createFakeDataPort(config())
     show(port)
     expect(button('Find matches')).toBeDisabled()
-    await says('Finding matches will use up to 9 embeddings search queries')
+    await says('Finding matches will use up to 9 embeddings search queries.')
     expect(button('Find matches')).toBeEnabled()
     expect(port.chunkSearches).toEqual([])
     expect(port.forwardSearches).toEqual([])
@@ -112,9 +112,9 @@ describe('DocumentSearchFooter', () => {
     show(createFakeDataPort(config()))
     await says(/up to 9/)
     await press('Find matches')
-    await says('Tag recommendations are up to date')
+    await says('Tag recommendations are up to date.')
     expect(screen.queryByRole('button')).toBeNull()
-    expect(screen.getByRole('status')).toHaveTextContent('Tag recommendations are up to date')
+    expect(screen.getByRole('status')).toHaveTextContent('Tag recommendations are up to date.')
   })
 
   // The branch's best scores 0.1, well under Good: no chip would show the search did anything.
@@ -122,7 +122,7 @@ describe('DocumentSearchFooter', () => {
     show(createFakeDataPort(config()), 'genre')
     await says(/up to 9/)
     await press('Find matches')
-    await says('No strong or good matches for this field')
+    await says('No strong or good matches for this field.')
     expect(screen.queryByRole('button')).toBeNull()
   })
 
@@ -130,31 +130,31 @@ describe('DocumentSearchFooter', () => {
     mocks.form.document = formDocument({_updatedAt: agoISO(10)})
     const port = createFakeDataPort(config())
     show(port)
-    await says('Finding matches will use 1 embeddings search query')
+    await says('Finding matches will use 1 embeddings search query.')
     await press('Find matches')
-    await says(/^Refine matches once document embeddings are updated\. Uses up to 8/)
-    expect(button('Refine matches')).toBeDisabled()
-    expect(button('Refine matches')).toHaveTextContent(/^Refine matches in [45]\d$/)
+    await says(/^Rank matches once document embeddings are updated\. Uses up to 8/)
+    expect(button('Rank matches')).toBeDisabled()
+    expect(button('Rank matches')).toHaveTextContent(/^Rank matches in [45]\d$/)
     expect(screen.getByRole('status')).toHaveTextContent('1 match found')
 
     const later = Date.now() + 61_000
     vi.spyOn(Date, 'now').mockReturnValue(later)
-    await waitFor(() => expect(button('Refine matches')).toBeEnabled(), {timeout: 3000})
-    expect(button('Refine matches')).toHaveTextContent(/^Refine matches$/)
-    expect(screen.getByRole('status')).toHaveTextContent('Refine matches is ready')
+    await waitFor(() => expect(button('Rank matches')).toBeEnabled(), {timeout: 3000})
+    expect(button('Rank matches')).toHaveTextContent(/^Rank matches$/)
+    expect(screen.getByRole('status')).toHaveTextContent('Rank matches is ready')
     expect(port.forwardSearches).toEqual([])
   })
 
   it('offers to refresh stored matches once the document is edited', async () => {
     show(createFakeDataPort(config(scored(mocks.form.document))))
-    await says('Tag recommendations are up to date')
+    await says('Tag recommendations are up to date.')
     act(() => mocks.form.edit({title: 'Retitled'}))
     await says(
-      /^Refresh to update matches based on document edits\. Uses 1 embeddings search query$/,
+      /^Refresh to update matches based on document edits\. Uses 1 embeddings search query\.$/,
     )
     expect(button('Refresh matches')).toBeEnabled()
     await press('Refresh matches')
-    await says(/^Refine matches once/)
+    await says(/^Rank matches once/)
   })
 
   it('shows a search’s progress, and Cancel stops it', async () => {
@@ -170,7 +170,7 @@ describe('DocumentSearchFooter', () => {
     expect(button('Find matches')).toBeDisabled()
     await press('Cancel')
     await release()
-    await says('Finding matches will use up to 9 embeddings search queries')
+    await says('Finding matches will use up to 9 embeddings search queries.')
     expect(fake.forwardSearches).toEqual([])
   })
 
@@ -184,15 +184,15 @@ describe('DocumentSearchFooter', () => {
     expect(screen.queryByTestId('document-search')).toBeNull()
     await release()
     setOpen(true)
-    await says('Tag recommendations are up to date')
+    await says('Tag recommendations are up to date.')
   })
 
   it('warns on an uncalibrated scheme with the cost, then keeps the warning without a button', async () => {
     show(createFakeDataPort(config({records: uncalibrated()})))
-    expect(await says(NOT_CALIBRATED)).toHaveTextContent(/Uses 1 embeddings search query$/)
+    expect(await says(NOT_CALIBRATED)).toHaveTextContent(/Uses 1 embeddings search query\.$/)
     await press('Find matches')
     await waitFor(() => expect(screen.queryByRole('button')).toBeNull())
-    expect(await says(NOT_CALIBRATED)).toHaveTextContent(/may not be accurate\.$/)
+    expect(await says(NOT_CALIBRATED)).toHaveTextContent(/may be less accurate\.$/)
     // New text can be searched again.
     act(() => mocks.form.edit({body: 'Edited.'}))
     await waitFor(() => expect(button('Find matches')).toBeEnabled())

@@ -5197,14 +5197,14 @@ icon, and the button at the right.
 
 | State | The line | The button |
 |---|---|---|
-| Find matches | Finding matches will use {n} embeddings search queries | Find matches (Search) |
+| Find matches | Finding matches will use {n} embeddings search queries. | Find matches (Search) |
 | Searching | "Finding matches", "{n} of {n} searches" and a bar, with Cancel below | Find matches, off |
-| Matches scored before an edit (Andy, 2026-12-24) | Refresh to update matches based on document edits. Uses {n} embeddings search queries | Refresh matches (Refresh) |
-| Waiting for the embedding | Refine matches once document embeddings are updated. Uses {n} embeddings search queries | Refine matches in {seconds} (Clock), off |
-| Ready to refine | the same | Refine matches (Filter) |
-| Refined, nothing changed | Tag recommendations are up to date (check) | None: a shorter footer |
-| The same, with no match in the field | No strong or good matches for this field (info) | None: a shorter footer |
-| Scheme not calibrated | Concept scheme is not yet calibrated. AutoTag recommendations may not be accurate. Uses {n} embeddings search queries (warning) | Find matches |
+| Matches scored before an edit (Andy, 2026-12-24) | Refresh to update matches based on document edits. Uses {n} embeddings search queries. | Refresh matches (Refresh) |
+| Waiting for the embedding | Rank matches once document embeddings are updated. Uses {n} embeddings search queries. | Rank matches in {seconds} (Clock), off |
+| Ready to refine | the same | Rank matches (Filter) |
+| Refined, nothing changed | Tag recommendations are up to date. (check) | None: a shorter footer |
+| The same, with no match in the field | No strong or good matches for this field. (info) | None: a shorter footer |
+| Scheme not calibrated | Concept scheme is not yet calibrated. AutoTag recommendations may be less accurate. Uses {n} embeddings search queries. (warning) | Find matches |
 | Setup stops matching | AutoTag configuration is not available. (warning) | None: a shorter footer |
 
 **The chips** (`742:15207`), at the right end of the concept's button: "strong match", "good match",
@@ -5377,6 +5377,16 @@ waits for: "once document embeddings are updated".
 - **On an uncalibrated scheme the warning and Find matches stay.**
 
 **Limit:** going back to a text once scored costs a refresh: only the last text's scores are kept.
+
+**Reworded (Andy, 2026-12-24):**
+
+- **"Rank matches" for "Refine matches",** on screen alone: it says better that the step is optional.
+  It does more than rank, since it also drops weak matches and can add others. The code and these
+  notes still say refine.
+- **Uncalibrated recommendations "may be less accurate",** and every line ends with a period.
+- **The footer's buttons are 13px,** as Studio's are around them, not the scheme panel's 16px.
+- **"Up to" still only where the cost is a ceiling.** Finding from the text is exact, a search for each
+  part of it, so just after an edit Refresh matches says "Uses 3", and "up to 11" once it ranks too.
 
 ## 4. A short plan of pieces after the first
 

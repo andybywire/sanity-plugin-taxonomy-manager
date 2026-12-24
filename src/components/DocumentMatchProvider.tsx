@@ -42,7 +42,7 @@ export type HeldDocument = {
   edited: number | null
   /** What Find matches found, and when it read the text. */
   found: {at: number; chunks: ChunkScore[][]} | null
-  /** What Refine matches made of it, with the concepts it couldn't score. */
+  /** What Rank matches made of it, with the concepts it couldn't score. */
   refined: {at: number; result: Refined; leftOut: string[]} | null
   /** When a refine last found the document not embedded yet. */
   notEmbedded: number | null
@@ -219,7 +219,7 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
         }
         const schemeRecord = records.schemes.find((r) => r.scheme === scheme) ?? null
         const calibration = schemeRecord?.calibration
-        if (!calibration) throw new Error('This scheme has no calibration to refine matches with.')
+        if (!calibration) throw new Error('This scheme has no calibration to rank matches with.')
         const input = {
           scheme,
           concepts,

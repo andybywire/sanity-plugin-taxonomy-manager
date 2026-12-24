@@ -1,6 +1,6 @@
 /**
  * #### Refine
- * What Refine matches does for one document (D96 in `session-1-decisions.md`):
+ * What Rank matches does for one document (D96 in `session-1-decisions.md`):
  * the best of the concepts its text matched (`./documentMatches`), each scored
  * against the document as Sanity has embedded it, on the scheme's calibration,
  * so a match can be called Strong or Good as the scheme's panel would.

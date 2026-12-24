@@ -3,7 +3,7 @@
  * What Find matches shows (D96 in `session-1-decisions.md`): the concepts a
  * document's own text matches, from its chunks' searches alone. No calibration
  * and no wait for Sanity to embed an edit, since the text is the query. What
- * they don't say is how strong a match is: that takes Refine matches, which
+ * they don't say is how strong a match is: that takes Rank matches, which
  * scores each concept against the embedded document.
  *
  * Pure.

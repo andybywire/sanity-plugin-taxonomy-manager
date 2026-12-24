@@ -14,7 +14,7 @@ describe('matchChips', () => {
     ])
   })
 
-  it('marks what Refine matches scored by its strength', () => {
+  it('marks what Rank matches scored by its strength', () => {
     const chips = matchChips({
       stage: 'refined',
       matches: [

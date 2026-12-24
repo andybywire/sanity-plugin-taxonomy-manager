@@ -44,24 +44,24 @@ describe('documentFooter', () => {
   it('offers Find matches with its exact cost', () => {
     expect(footer({action: find()})).toEqual({
       kind: 'offer',
-      line: {icon: 'info', text: 'Finding matches will use 3 embeddings search queries'},
+      line: {icon: 'info', text: 'Finding matches will use 3 embeddings search queries.'},
       button: {icon: 'search', text: 'Find matches', name: 'Find matches', disabled: false},
     })
   })
 
   it('counts one query as one', () => {
     expect(footer({action: find({searches: 1})})).toMatchObject({
-      line: {text: 'Finding matches will use 1 embeddings search query'},
+      line: {text: 'Finding matches will use 1 embeddings search query.'},
     })
   })
 
   it('says a cost is a ceiling where it is one', () => {
     expect(footer({action: find({refines: true, searches: 18, upTo: true})})).toMatchObject({
-      line: {text: 'Finding matches will use up to 18 embeddings search queries'},
+      line: {text: 'Finding matches will use up to 18 embeddings search queries.'},
     })
     expect(footer({action: refine({upTo: false, searches: 9})})).toMatchObject({
       line: {
-        text: 'Refine matches once document embeddings are updated. Uses 9 embeddings search queries',
+        text: 'Rank matches once document embeddings are updated. Uses 9 embeddings search queries.',
       },
     })
   })
@@ -71,27 +71,27 @@ describe('documentFooter', () => {
       kind: 'offer',
       line: {
         icon: 'info',
-        text: 'Refine matches once document embeddings are updated. Uses up to 15 embeddings search queries',
+        text: 'Rank matches once document embeddings are updated. Uses up to 15 embeddings search queries.',
       },
-      button: {icon: 'clock', text: 'Refine matches in 22', name: 'Refine matches', disabled: true},
+      button: {icon: 'clock', text: 'Rank matches in 22', name: 'Rank matches', disabled: true},
     })
     // Never "in 0": the last part of a second is still a wait.
     expect(footer({action: refine({waitMs: 1})})).toMatchObject({
-      button: {text: 'Refine matches in 1', disabled: true},
+      button: {text: 'Rank matches in 1', disabled: true},
     })
   })
 
-  it('offers Refine matches once the wait is over', () => {
+  it('offers Rank matches once the wait is over', () => {
     expect(footer({action: refine()})).toMatchObject({
       kind: 'offer',
-      button: {icon: 'filter', text: 'Refine matches', disabled: false},
+      button: {icon: 'filter', text: 'Rank matches', disabled: false},
     })
   })
 
   it('has a line alone when nothing has changed since refining', () => {
     expect(footer({action: {action: 'none'}})).toEqual({
       kind: 'line',
-      line: {icon: 'check', text: 'Tag recommendations are up to date'},
+      line: {icon: 'check', text: 'Tag recommendations are up to date.'},
     })
   })
 
@@ -101,7 +101,7 @@ describe('documentFooter', () => {
         kind: 'offer',
         line: {
           icon: 'info',
-          text: 'Refresh to update matches based on document edits. Uses up to 11 embeddings search queries',
+          text: 'Refresh to update matches based on document edits. Uses up to 11 embeddings search queries.',
         },
         button: {
           icon: 'refresh',
@@ -124,11 +124,11 @@ describe('documentFooter', () => {
         button: {text: 'Refresh matches', disabled: true},
       })
       expect(footer({busy: {step: 'refine', progress, upTo: true}, matches})).toMatchObject({
-        title: 'Refining matches',
+        title: 'Ranking matches',
       })
     })
 
-    // Refining reads the edited text again first: the button pressed was Refine matches.
+    // Refining reads the edited text again first: the button pressed was Rank matches.
     it('doesn’t call finding again before a refine a refresh', () => {
       const progress = {spent: 0, estimate: 11}
       const matches = {stage: 'found', concepts: ['k0']} as const
@@ -145,10 +145,10 @@ describe('documentFooter', () => {
   it('says so when refining left the field no match', () => {
     expect(footer({action: {action: 'none'}, matches: refined(0)})).toEqual({
       kind: 'line',
-      line: {icon: 'info', text: 'No strong or good matches for this field'},
+      line: {icon: 'info', text: 'No strong or good matches for this field.'},
     })
     expect(footer({action: {action: 'none'}, matches: refined(2)})).toMatchObject({
-      line: {text: 'Tag recommendations are up to date'},
+      line: {text: 'Tag recommendations are up to date.'},
     })
   })
 
@@ -157,7 +157,7 @@ describe('documentFooter', () => {
       kind: 'offer',
       line: {
         icon: 'warning',
-        text: 'Concept scheme is not yet calibrated. AutoTag recommendations may not be accurate. Uses 3 embeddings search queries',
+        text: 'Concept scheme is not yet calibrated. AutoTag recommendations may be less accurate. Uses 3 embeddings search queries.',
       },
       button: {text: 'Find matches', disabled: false},
     })
@@ -169,7 +169,7 @@ describe('documentFooter', () => {
       kind: 'line',
       line: {
         icon: 'warning',
-        text: 'Concept scheme is not yet calibrated. AutoTag recommendations may not be accurate.',
+        text: 'Concept scheme is not yet calibrated. AutoTag recommendations may be less accurate.',
       },
     })
   })
@@ -208,9 +208,9 @@ describe('documentFooter', () => {
     })
     expect(footer({action: refine(), busy: {step: 'refine', progress, upTo: true}})).toMatchObject({
       kind: 'searching',
-      title: 'Refining matches',
+      title: 'Ranking matches',
       count: '6 of up to 12 searches',
-      button: {icon: 'filter', text: 'Refine matches', disabled: true},
+      button: {icon: 'filter', text: 'Rank matches', disabled: true},
     })
   })
 
@@ -226,11 +226,11 @@ describe('what the footer announces', () => {
     expect(footerSays(refine({waitMs: 21_400}))).toBe('3 matches found')
     expect(footerSays(refine({waitMs: 20_400}))).toBe('3 matches found')
     expect(footerSays(refine({waitMs: 20_400}), 1)).toBe('1 match found')
-    expect(footerSays(refine())).toBe('Refine matches is ready')
+    expect(footerSays(refine())).toBe('Rank matches is ready')
   })
 
   it('says when recommendations are up to date', () => {
-    expect(footerSays({action: 'none'})).toBe('Tag recommendations are up to date')
+    expect(footerSays({action: 'none'})).toBe('Tag recommendations are up to date.')
   })
 })
 

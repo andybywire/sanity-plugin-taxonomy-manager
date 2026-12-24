@@ -53,9 +53,9 @@ export type FooterState = {
 }
 
 const NOT_CALIBRATED =
-  'Concept scheme is not yet calibrated. AutoTag recommendations may not be accurate.'
-const UP_TO_DATE = 'Tag recommendations are up to date'
-const NO_MATCHES = 'No strong or good matches for this field'
+  'Concept scheme is not yet calibrated. AutoTag recommendations may be less accurate.'
+const UP_TO_DATE = 'Tag recommendations are up to date.'
+const NO_MATCHES = 'No strong or good matches for this field.'
 const UNAVAILABLE = 'AutoTag configuration is not available.'
 
 const FIND: FooterButton = {
@@ -64,10 +64,14 @@ const FIND: FooterButton = {
   name: 'Find matches',
   disabled: false,
 }
-const REFINE: FooterButton = {
+/**
+ * Refining, as an author reads it (Andy, 2026-12-24): "rank" says better that it's
+ * optional. The code and the decisions still call it refining.
+ */
+const RANK: FooterButton = {
   icon: 'filter',
-  text: 'Refine matches',
-  name: 'Refine matches',
+  text: 'Rank matches',
+  name: 'Rank matches',
   disabled: false,
 }
 /** Find matches, where there are scored matches from before an edit to bring up to date. */
@@ -79,9 +83,9 @@ const REFRESH: FooterButton = {
 }
 const off = (button: FooterButton): FooterButton => ({...button, disabled: true})
 
-/** "up to 15 embeddings search queries": "up to" only where the cost is a ceiling (Andy). */
+/** "up to 15 embeddings search queries.": "up to" only where the cost is a ceiling (Andy). */
 const queries = ({searches, upTo}: {searches: number; upTo: boolean}) =>
-  `${upTo ? 'up to ' : ''}${searches} embeddings search ${searches === 1 ? 'query' : 'queries'}`
+  `${upTo ? 'up to ' : ''}${searches} embeddings search ${searches === 1 ? 'query' : 'queries'}.`
 
 /** #### Document Footer: what it shows, for what's offered or in progress. */
 export function documentFooter({
@@ -97,7 +101,7 @@ export function documentFooter({
   if (busy) {
     const [title, button]: [string, FooterButton] =
       busy.step === 'refine'
-        ? ['Refining matches', REFINE]
+        ? ['Ranking matches', RANK]
         : refreshes
           ? ['Refreshing matches', REFRESH]
           : ['Finding matches', FIND]
@@ -130,16 +134,16 @@ export function documentFooter({
       kind: 'offer',
       line: {
         icon: 'info',
-        text: `Refine matches once document embeddings are updated. Uses ${queries(action)}`,
+        text: `Rank matches once document embeddings are updated. Uses ${queries(action)}`,
       },
       button:
         action.waitMs > 0
           ? {
-              ...off(REFINE),
+              ...off(RANK),
               icon: 'clock',
-              text: `Refine matches in ${Math.ceil(action.waitMs / 1000)}`,
+              text: `Rank matches in ${Math.ceil(action.waitMs / 1000)}`,
             }
-          : REFINE,
+          : RANK,
     }
   }
 
@@ -175,5 +179,5 @@ export function footerAnnouncement(footer: DocumentFooter, matched: number | nul
   if (footer.button.icon === 'clock' && matched !== null) {
     return `${matched} ${matched === 1 ? 'match' : 'matches'} found`
   }
-  return footer.button.icon === 'filter' && !footer.button.disabled ? 'Refine matches is ready' : ''
+  return footer.button.icon === 'filter' && !footer.button.disabled ? 'Rank matches is ready' : ''
 }
