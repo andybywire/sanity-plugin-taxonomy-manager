@@ -32,6 +32,9 @@ const BUTTON_ICONS = {
   refresh: RefreshIcon,
 }
 
+/** The size of the buttons in Studio's own chrome, such as Publish: 25px tall (Andy, 2026-12-24). */
+const STUDIO_BUTTON = {fontSize: 1, padding: 2, gap: 2} as const
+
 const HIDDEN: CSSProperties = {
   position: 'absolute',
   width: 1,
@@ -73,7 +76,7 @@ export function DocumentSearchFooter() {
         <Stack gap={5}>
           <SearchBar title={footer.title} count={footer.count} progress={footer.progress} />
           <Flex align="center" justify="space-between" gap={3}>
-            <Button mode="bleed" text="Cancel" fontSize={1} padding={3} onClick={cancel} />
+            <Button {...STUDIO_BUTTON} mode="bleed" text="Cancel" onClick={cancel} />
             <ActionButton button={footer.button} onClick={run} />
           </Flex>
         </Stack>
@@ -127,8 +130,7 @@ function ActionButton({button, onClick}: {button: FooterButton; onClick: () => v
       icon={BUTTON_ICONS[button.icon]}
       text={button.text}
       aria-label={button.name}
-      fontSize={1}
-      padding={3}
+      {...STUDIO_BUTTON}
       disabled={button.disabled}
       onClick={onClick}
       // The countdown's digits are one width, so the button doesn't shift each second.

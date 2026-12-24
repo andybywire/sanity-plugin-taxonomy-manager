@@ -5384,7 +5384,9 @@ waits for: "once document embeddings are updated".
   It does more than rank, since it also drops weak matches and can add others. The code and these
   notes still say refine.
 - **Uncalibrated recommendations "may be less accurate",** and every line ends with a period.
-- **The footer's buttons are 13px,** as Studio's are around them, not the scheme panel's 16px.
+- **The footer's buttons are the size of Studio's own,** such as Publish: 25px tall, `padding: 2` and
+  `gap: 2`, which is what Studio's own `Button` sets. The scheme panel's are still 16px and 35px tall;
+  Andy decides on those once he's seen these in place.
 - **"Up to" still only where the cost is a ceiling.** Finding from the text is exact, a search for each
   part of it, so just after an edit Refresh matches says "Uses 3", and "up to 11" once it ranks too.
 
