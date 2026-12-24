@@ -105,7 +105,9 @@ export function documentAction(state: DocumentState): DocumentAction {
   if (settled && !changedSince(refined)) return {action: 'none'}
 
   const findsAgain = found !== null && changedSince(found)
-  if (found !== null && !settled && (calibrated || !findsAgain)) {
+  // Refining after an edit reads the text again, so it needs some.
+  const readable = !findsAgain || (calibrated && chunks > 0)
+  if (found !== null && !settled && readable) {
     return {
       action: 'refine',
       waitMs,

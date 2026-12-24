@@ -5201,7 +5201,7 @@ icon, and the button at the right.
 | Searching | "Finding matches", "{n} of {n} searches" and a bar, with Cancel below | Find matches, off |
 | Matches scored before an edit (Andy, 2026-12-24) | Refresh to update matches based on document edits. Uses {n} embeddings search queries. | Refresh matches (Refresh) |
 | Waiting for the embedding | Rank matches once document embeddings are updated. Uses {n} embeddings search queries. | Rank matches in {seconds} (Clock), off |
-| Ready to refine | the same | Rank matches (Filter) |
+| Ready to refine | Rank matches based on dataset embeddings for more detailed recommendations. Uses {n} embeddings search queries. | Rank matches (Filter) |
 | Refined, nothing changed | Tag recommendations are up to date. (check) | None: a shorter footer |
 | The same, with no match in the field | No strong or good matches for this field. (info) | None: a shorter footer |
 | Scheme not calibrated | Concept scheme is not yet calibrated. AutoTag recommendations may be less accurate. Uses {n} embeddings search queries. (warning) | Find matches |
@@ -5284,10 +5284,24 @@ changes the footer and nothing in the tree.
 - **A chip describes its row's button** to a screen reader rather than joining its name. The footer
   says how many matches were found.
 
-**Left for piece 3,** its wording since settled in `notices-and-alerts.md` ("What stops a search"): a document with no text and a scheme with no concepts have the
-button off and no reason; a search that failed offers itself again and says nothing; scores that
-couldn't be saved say nothing; and only a scheme that couldn't be read is "not available", not yet
-embeddings that are off or a projection that leaves out the type or the concepts.
+**Piece 3, built: what stops a search** (session 14, 2026-12-24). The wording is in
+`notices-and-alerts.md`, "What stops a search"; `documentFooter` puts the lines in its order.
+
+- **The setup's rules and words are the panel's:** `core/autoTag/documentSetup` asks `readinessReport`
+  about the document's type and the concepts, and leaves out what doesn't stop one document: embeddings
+  updating, and settings that can't be read (D17).
+- **Settings that stop a search are read again** as the dialog finds them. They were read when Studio
+  loaded, and would otherwise hold a search back until it was reloaded.
+- **Sanity types a refused write `insufficientPermissionsError`,** on the mutation in the error's details,
+  and Studio's own code tells it that way (`isRoleRefusal`). Any other 403 isn't put down to the role.
+- **Studio can say beforehand,** through `useDocumentValuePermissions`, but it's marked internal. Not
+  used: it would warn an author before a search whose matches can't be kept. *For Andy.*
+- **Save matches** writes the mutations still held (`DocumentMatchProvider.save`), and only while they're
+  of the document's text.
+- **Text taken out after Find matches** is "no text" too. It had offered to rank, with nothing to read.
+- **Escape closed the details and the dialog with them,** checked in a browser: `@sanity/ui`'s `Dialog`
+  hears it on the window, by when the box has gone. The box now keeps the key to itself. jsdom doesn't
+  show it with the real dialog, so `DetailsPopover`'s own test holds it.
 
 ### D99. Stored matches in the dialog (2026-12-24)
 

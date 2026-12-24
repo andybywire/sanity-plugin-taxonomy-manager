@@ -94,6 +94,15 @@ describe('documentAction', () => {
       })
     })
 
+    // Refining would read the text again first, and there's none to read.
+    it('is blocked once the text is all taken out', () => {
+      expect(documentAction(state({...found, edited: ago(2), chunks: 0}))).toMatchObject({
+        action: 'find',
+        searches: 0,
+        blocked: 'no-text',
+      })
+    })
+
     it('counts down again when refining found the document not embedded yet', () => {
       const waited = {edited: ago(90), found: ago(80), notEmbedded: ago(15)}
       expect(documentAction(state(waited))).toMatchObject({action: 'refine', waitMs: 45_000})

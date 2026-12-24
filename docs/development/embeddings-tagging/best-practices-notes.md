@@ -21,6 +21,14 @@ project. Re-check **documented** ones against Sanity's docs before publishing.*
 - **The user running AutoTag needs to read the embeddings settings.**
   - *Why:* without them AutoTag can't say whether the index is ready or what it embeds, and
     warns instead (D2, `settings-unknown`).
+- **An author who ranks a document's matches needs to publish `skosConceptAutoTag` documents.**
+  - *Check:* the roles that tag documents have Publish access to that type. Sanity's Contributor role
+    writes only drafts, and AutoTag's records aren't drafts.
+  - *Why:* without it the matches show, but can't be saved. They're gone on a reload, and the next
+    person to open the document pays to search again (#304).
+  - *Fix:* have someone who can publish refresh those documents, or run the scheme's refresh, which
+    scores them all. A custom role can be given the access, on Enterprise plans.
+  - *From Sanity's docs* (**documented**): not tried as a Contributor.
 - **Searches are billed.** Each semantic search is one read of the organization's
   `embeddings-reads` quota, whatever it scores, and overage is billed (Andy was charged). The
   quota is per organization, shared by every project in it.

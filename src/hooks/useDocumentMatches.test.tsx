@@ -159,7 +159,7 @@ describe('useDocumentMatches', () => {
       const {result} = render({...fake, useReadRunDocuments: () => refuse})
       await waitFor(() => expect(result.current.topics.canRun).toBe(true))
       expect(result.current.topics.matches).toBeNull()
-      expect(result.current.topics.readError).toBeNull()
+      expect(result.current.topics.unavailable).toBeNull()
       vi.restoreAllMocks()
     })
   })
@@ -343,5 +343,151 @@ describe('useDocumentMatches', () => {
     await act(() => result.current.topics.run())
     expect(result.current.topics.saveError).toEqual({error})
     expect(result.current.topics.matches).toMatchObject({stage: 'refined'})
+  })
+
+  it('saves refined matches again without searching, one save at a time', async () => {
+    const error = new Error('Failed to fetch')
+    const fake = createFakeDataPort(config())
+    const write = fake.useWriteRecords()
+    let online = false
+    let attempts = 0
+    let release = () => {}
+    const flaky: typeof write = async (mutations) => {
+      attempts += 1
+      if (!online) throw error
+      await new Promise<void>((resolve) => (release = resolve))
+      await write(mutations)
+    }
+    const {result} = render({...fake, useWriteRecords: () => flaky})
+    await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+    await act(() => result.current.topics.run())
+    const spent = [fake.chunkSearches.length, fake.forwardSearches.length]
+
+    // Still offline: it says so again.
+    await act(() => result.current.topics.save())
+    expect(attempts).toBe(2)
+    expect(result.current.topics.saveError).toEqual({error})
+    expect(result.current.topics.saving).toBe(false)
+
+    online = true
+    act(() => {
+      void result.current.topics.save()
+      void result.current.genre.save()
+    })
+    expect(result.current.genre.saving).toBe(true)
+    await act(async () => release())
+    expect(attempts).toBe(3)
+    expect(fake.recordWrites).toHaveLength(1)
+    expect(result.current.topics).toMatchObject({saveError: null, saving: false})
+    expect(result.current.topics.matches).toMatchObject({stage: 'refined'})
+    expect([fake.chunkSearches.length, fake.forwardSearches.length]).toEqual(spent)
+  })
+
+  it('has nothing to save again when nothing failed to be', async () => {
+    const port = createFakeDataPort(config())
+    const {result} = render(port)
+    await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+    await act(() => result.current.topics.save())
+    expect(port.recordWrites).toEqual([])
+  })
+
+  describe('what stops a search', () => {
+    const ON = {enabled: true, projection: '{ title }', status: 'ready'} as const
+
+    it.each([
+      [
+        'embeddings are off',
+        {embeddingsSettings: {enabled: false, projection: null, status: 'ready'}} as const,
+        'Embeddings are off for this dataset',
+      ],
+      [
+        'the index has an error',
+        {embeddingsSettings: {...ON, status: 'error'}} as const,
+        'The embeddings index has an error',
+      ],
+      [
+        'the projection leaves out its type',
+        {coverage: {article: 'unprojected', skosConcept: 'projected'}} as const,
+        'article isn’t embedded',
+      ],
+      [
+        'the projection leaves out the concepts',
+        {coverage: {article: 'projected', skosConcept: 'unprojected'}} as const,
+        'Concepts aren’t embedded',
+      ],
+    ])('says so when %s, and runs none', async (_, over, title) => {
+      const port = createFakeDataPort(config(over))
+      const {result} = render(port)
+      await waitFor(() => expect(result.current.topics.unavailable).not.toBeNull())
+      expect(result.current.topics.unavailable).toMatchObject([{title}])
+      expect(result.current.topics.canRun).toBe(false)
+      await act(() => result.current.topics.run())
+      expect(port.chunkSearches).toEqual([])
+      expect(port.forwardSearches).toEqual([])
+    })
+
+    // The saved matches may be current, which only the text can say.
+    it('says nothing until the document’s text is known', async () => {
+      const over = {
+        embeddingsSettings: {enabled: false, projection: null, status: 'ready'},
+      } as const
+      const fake = createFakeDataPort(config(over))
+      let release = () => {}
+      const read = fake.useReadTypeCoverage()
+      // Held for the watch alone, which asks after the one type.
+      const held: typeof read = async (params) => {
+        if (params.types.length === 1) await new Promise<void>((resolve) => (release = resolve))
+        return read(params)
+      }
+      const {result} = render({...fake, useReadTypeCoverage: () => held})
+      await waitFor(() => expect(fake.settingsReads).toBeGreaterThan(1))
+      expect(result.current.topics).toMatchObject({action: null, unavailable: null})
+      await act(async () => release())
+      await waitFor(() => expect(result.current.topics.unavailable).not.toBeNull())
+    })
+
+    it('says why the scheme couldn’t be read', async () => {
+      const fake = createFakeDataPort(config())
+      const refused = () => Promise.reject(new Error('Refused'))
+      const {result} = render({...fake, useReadSchemeConcepts: () => refused})
+      await waitFor(() =>
+        expect(result.current.topics.unavailable).toEqual([
+          {title: 'The concept scheme couldn’t be read.', text: 'Refused.'},
+        ]),
+      )
+    })
+
+    // D17: a role that can't read the settings can still search.
+    it('stops nothing when the settings can’t be read', async () => {
+      const {result} = render(createFakeDataPort(config({embeddingsSettings: null})))
+      await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+      expect(result.current.topics.unavailable).toBeNull()
+    })
+
+    // They're changed outside Studio, and were last read as it loaded (#291).
+    it('reads the settings again before standing by them', async () => {
+      const fake = createFakeDataPort(config())
+      let reads = 0
+      const read = () => {
+        reads += 1
+        return Promise.resolve(
+          reads === 1 ? ({enabled: false, projection: null, status: 'ready'} as const) : ON,
+        )
+      }
+      const {result} = render({...fake, useReadEmbeddingsSettings: () => read})
+      await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+      expect(result.current.topics.unavailable).toBeNull()
+      // As Studio loaded, then once for each of the two fields here.
+      expect(reads).toBe(3)
+    })
+
+    it('tells a field whose branch has no concepts from the document’s others', async () => {
+      const concepts = CONCEPTS.filter((c) => c.id !== 'g1')
+      const {result} = render(createFakeDataPort(config({schemeConcepts: concepts})))
+      await waitFor(() => expect(result.current.topics.canRun).toBe(true))
+      expect(result.current.topics.noConcepts).toBe(false)
+      expect(result.current.genre.noConcepts).toBe(true)
+      expect(result.current.genre.canRun).toBe(false)
+    })
   })
 })

@@ -29,13 +29,19 @@ const refined = (count: number): FieldMatches => ({
   stage: 'refined',
   matches: Array.from({length: count}, (_, i) => ({concept: `k${i}`, score: 0.6, tier: 'strong'})),
 })
+/** Why AutoTag can't search, as `documentSetup` says it. */
+const OFF = [{title: 'Embeddings are off for this dataset', text: 'Turn them on.'}]
 const footer = (over: Partial<FooterState>) =>
   documentFooter({
     action: null,
     busy: null,
     calibrated: true,
     matches: null,
-    unavailable: false,
+    unavailable: null,
+    noConcepts: false,
+    contentTitles: ['Title', 'Body'],
+    failed: null,
+    notSaved: null,
     ...over,
   })
 
@@ -59,7 +65,7 @@ describe('documentFooter', () => {
     expect(footer({action: find({refines: true, searches: 18, upTo: true})})).toMatchObject({
       line: {text: 'Finding matches will use up to 18 embeddings search queries.'},
     })
-    expect(footer({action: refine({upTo: false, searches: 9})})).toMatchObject({
+    expect(footer({action: refine({upTo: false, searches: 9, waitMs: 1000})})).toMatchObject({
       line: {
         text: 'Rank matches once document embeddings are updated. Uses 9 embeddings search queries.',
       },
@@ -81,9 +87,13 @@ describe('documentFooter', () => {
     })
   })
 
-  it('offers Rank matches once the wait is over', () => {
+  it('offers Rank matches once the wait is over, and says what for', () => {
     expect(footer({action: refine()})).toMatchObject({
       kind: 'offer',
+      line: {
+        icon: 'info',
+        text: 'Rank matches based on dataset embeddings for more detailed recommendations. Uses up to 15 embeddings search queries.',
+      },
       button: {icon: 'filter', text: 'Rank matches', disabled: false},
     })
   })
@@ -174,23 +184,8 @@ describe('documentFooter', () => {
     })
   })
 
-  it('says when AutoTag’s setup isn’t available', () => {
-    expect(footer({unavailable: true})).toEqual({
-      kind: 'line',
-      line: {icon: 'warning', text: 'AutoTag configuration is not available.'},
-    })
-  })
-
   it('holds its place, its button off, while the scheme is read', () => {
     expect(footer({})).toMatchObject({
-      kind: 'offer',
-      line: null,
-      button: {text: 'Find matches', disabled: true},
-    })
-  })
-
-  it.each(['no-text', 'no-concepts'] as const)('offers no search with %s', (blocked) => {
-    expect(footer({action: find({blocked, searches: 0})})).toMatchObject({
       kind: 'offer',
       line: null,
       button: {text: 'Find matches', disabled: true},
@@ -217,7 +212,182 @@ describe('documentFooter', () => {
   it('shows a search in progress whatever the scheme’s read is doing', () => {
     const busy = {step: 'find', progress: {spent: 0, estimate: 1}, upTo: false} as const
     expect(footer({busy}).kind).toBe('searching')
-    expect(footer({busy, unavailable: true}).kind).toBe('searching')
+    expect(footer({busy, unavailable: OFF, noConcepts: true}).kind).toBe('searching')
+  })
+})
+
+// #304, piece 3: worded in `notices-and-alerts.md`, "What stops a search", in its order.
+describe('what stops a search', () => {
+  const failed = {error: new Error('Over quota')}
+  const notSaved = {error: new Error('Failed to fetch'), saving: false}
+  const refusal = {
+    error: Object.assign(new Error('No.'), {details: {type: 'insufficientPermissionsError'}}),
+    saving: false,
+  }
+  const none: DocumentAction = {action: 'none'}
+
+  it('says when AutoTag’s setup isn’t available, with why in its details', () => {
+    const line = {
+      icon: 'warning',
+      text: 'AutoTag configuration is not available.',
+      details: OFF,
+    }
+    expect(footer({action: find(), unavailable: OFF})).toEqual({kind: 'line', line})
+    // The scheme couldn't be read, so nothing's offered.
+    expect(footer({action: null, unavailable: OFF})).toEqual({kind: 'line', line})
+  })
+
+  it('says when the field has no concepts, with no button', () => {
+    const line = {icon: 'info', text: 'This field has no concepts to match yet.'}
+    // Its branch has none, though the document's other fields could be searched.
+    expect(footer({action: find(), noConcepts: true})).toEqual({kind: 'line', line})
+    expect(footer({action: refine({waitMs: 9000}), noConcepts: true})).toEqual({
+      kind: 'line',
+      line,
+    })
+    expect(footer({action: find({blocked: 'no-concepts', searches: 0})})).toEqual({
+      kind: 'line',
+      line,
+    })
+    // Another field's search refined the document.
+    expect(footer({action: none, matches: refined(0), noConcepts: true})).toEqual({
+      kind: 'line',
+      line,
+    })
+  })
+
+  it('says where to write in a document with no text, its button off', () => {
+    const action = find({blocked: 'no-text', searches: 0})
+    expect(footer({action})).toEqual({
+      kind: 'offer',
+      line: {
+        icon: 'info',
+        text: 'This document has no text to match yet. Add a Title or Body to find matches.',
+      },
+      button: {icon: 'search', text: 'Find matches', name: 'Find matches', disabled: true},
+    })
+    const text = (contentTitles: string[]) => {
+      const said = footer({action, contentTitles})
+      return said.kind === 'offer' ? said.line?.text : null
+    }
+    expect(text(['Excerpt'])).toBe(
+      'This document has no text to match yet. Add an Excerpt to find matches.',
+    )
+    expect(text(['Title', 'Summary', 'Body'])).toBe(
+      'This document has no text to match yet. Add a Title, Summary or Body to find matches.',
+    )
+    expect(text([])).toBe('This document has no text to match yet.')
+  })
+
+  describe('a search that failed', () => {
+    const details = [
+      {
+        title: 'The last search failed.',
+        text: 'Over quota. Searches already sent still count toward your plan.',
+      },
+    ]
+
+    it('says so in the words of the button beside it, to try again', () => {
+      expect(footer({action: find(), failed})).toEqual({
+        kind: 'offer',
+        line: {
+          icon: 'error',
+          text: 'Matches couldn’t be found. Try again. Uses 3 embeddings search queries.',
+          details,
+        },
+        button: {icon: 'search', text: 'Find matches', name: 'Find matches', disabled: false},
+      })
+      expect(footer({action: find(), failed, matches: refined(2)})).toMatchObject({
+        line: {
+          text: 'Matches couldn’t be refreshed. Try again. Uses 3 embeddings search queries.',
+        },
+        button: {text: 'Refresh matches', disabled: false},
+      })
+      expect(footer({action: refine(), failed})).toMatchObject({
+        line: {
+          text: 'Matches couldn’t be ranked. Try again. Uses up to 15 embeddings search queries.',
+        },
+        button: {text: 'Rank matches', disabled: false},
+      })
+    })
+
+    it('waits for a countdown: there’s nothing to try yet', () => {
+      expect(footer({action: refine({waitMs: 9000}), failed})).toMatchObject({
+        line: {text: expect.stringMatching(/^Rank matches once/), icon: 'info'},
+        button: {disabled: true},
+      })
+    })
+  })
+
+  describe('matches that weren’t saved', () => {
+    it('says a role can’t save them, with who can in its details', () => {
+      expect(footer({action: none, matches: refined(2), notSaved: refusal})).toEqual({
+        kind: 'line',
+        line: {
+          icon: 'warning',
+          text: 'Your role can’t save these matches, so they’ll be gone when you reload Studio.',
+          details: [
+            {
+              title: 'These matches weren’t saved.',
+              text: 'Ask someone who can publish to refresh this document’s matches, or ask an administrator to give your role Publish access to skosConceptAutoTag documents.',
+            },
+          ],
+        },
+      })
+    })
+
+    it('offers to save them again after anything else', () => {
+      const saves = {
+        kind: 'offer',
+        line: {
+          icon: 'warning',
+          text: 'These matches weren’t saved. Saving again uses no searches.',
+          details: [{title: 'These matches weren’t saved.', text: 'Failed to fetch.'}],
+        },
+        button: {
+          icon: 'save',
+          text: 'Save matches',
+          name: 'Save matches',
+          disabled: false,
+          saves: true,
+        },
+      }
+      expect(footer({action: none, matches: refined(2), notSaved})).toEqual(saves)
+      // Said in place of "no strong or good matches": what was paid for is still to be saved.
+      expect(footer({action: none, matches: refined(0), notSaved})).toEqual(saves)
+      expect(
+        footer({action: none, matches: refined(2), notSaved: {...notSaved, saving: true}}),
+      ).toMatchObject({button: {text: 'Save matches', disabled: true}})
+    })
+
+    // Scores of an earlier text aren't worth saving, and there'd be no way to refresh them.
+    it('gives way once the text changes, to refreshing them', () => {
+      expect(footer({action: find(), matches: refined(2), notSaved: refusal})).toMatchObject({
+        button: {text: 'Refresh matches', disabled: false},
+      })
+    })
+  })
+
+  it('says one thing at a time, the first that applies', () => {
+    const all = {unavailable: OFF, noConcepts: true, failed, notSaved}
+    const blocked = find({blocked: 'no-text', searches: 0})
+    const said = (over: Partial<FooterState>) => {
+      const now = footer({action: blocked, ...all, ...over})
+      return now.kind === 'searching' ? now.title : now.line?.text
+    }
+    expect(said({})).toMatch(/^AutoTag configuration/)
+    expect(said({unavailable: null})).toMatch(/^This field has no concepts/)
+    expect(said({unavailable: null, noConcepts: false})).toMatch(/^This document has no text/)
+    expect(said({unavailable: null, noConcepts: false, action: find()})).toMatch(
+      /^Matches couldn’t be found/,
+    )
+  })
+
+  it('says nothing of the setup while the document’s matches are of its text', () => {
+    expect(footer({action: none, matches: refined(2), unavailable: OFF, failed})).toEqual({
+      kind: 'line',
+      line: {icon: 'check', text: 'Tag recommendations are up to date.'},
+    })
   })
 })
 
@@ -227,6 +397,17 @@ describe('what the footer announces', () => {
     expect(footerSays(refine({waitMs: 20_400}))).toBe('3 matches found')
     expect(footerSays(refine({waitMs: 20_400}), 1)).toBe('1 match found')
     expect(footerSays(refine())).toBe('Rank matches is ready')
+  })
+
+  it('says what went wrong, rather than that ranking is ready', () => {
+    const failed = {error: new Error('Over quota')}
+    expect(footerAnnouncement(footer({action: refine(), failed}), 3)).toMatch(
+      /^Matches couldn’t be ranked/,
+    )
+    const notSaved = {error: new Error('No.'), saving: false}
+    expect(footerAnnouncement(footer({action: {action: 'none'}, notSaved}), 3)).toMatch(
+      /^These matches weren’t saved/,
+    )
   })
 
   it('says when recommendations are up to date', () => {

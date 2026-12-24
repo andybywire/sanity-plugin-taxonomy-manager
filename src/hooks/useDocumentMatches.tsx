@@ -11,10 +11,17 @@ import {
 import {SchemeRunContext} from '../components/SchemeRunProvider'
 import {mergeRules} from '../core/autoTag/config'
 import {documentAction, type DocumentAction} from '../core/autoTag/documentAction'
-import {documentSource, foundMatches} from '../core/autoTag/documentSource'
-import {schemeFields, type SchemaTypeLike} from '../core/autoTag/fields'
+import {documentSetup, schemeUnread} from '../core/autoTag/documentSetup'
+import {
+  contentTitles,
+  documentSource,
+  fieldCandidates,
+  foundMatches,
+} from '../core/autoTag/documentSource'
+import {schemeFields, type SchemaTypeLike, type SchemeField} from '../core/autoTag/fields'
 import {CONCEPTS_PERSPECTIVE} from '../core/autoTag/published'
 import type {FieldMatches} from '../core/autoTag/matchChips'
+import type {Coverage} from '../core/autoTag/readiness'
 import {
   heldFloors,
   heldMatching,
@@ -41,13 +48,22 @@ export type FormDocument = Readonly<Record<string, unknown>> & {_id: string; _ty
 /** How often the countdown is worked out. */
 const TICK_MS = 1000
 
-/** #### Use Document Specs: every AutoTag field a document's type has on the scheme. */
-export function useDocumentSpecs(documentType: string, schemeId: string): RunFieldSpec[] {
+/** A document's type in the schema, and its fields on the scheme. */
+function useDocumentType(
+  documentType: string,
+  schemeId: string,
+): {type: SchemaTypeLike | undefined; fields: SchemeField[]} {
   const schema = useSchema()
   return useMemo(() => {
     const type = schema.get(documentType) as unknown as SchemaTypeLike | undefined
-    return type ? runSpecs(schemeFields([type], schemeId)) : []
+    return {type, fields: type ? schemeFields([type], schemeId) : []}
   }, [schema, documentType, schemeId])
+}
+
+/** #### Use Document Specs: every AutoTag field a document's type has on the scheme. */
+export function useDocumentSpecs(documentType: string, schemeId: string): RunFieldSpec[] {
+  const {fields} = useDocumentType(documentType, schemeId)
+  return useMemo(() => runSpecs(fields), [fields])
 }
 
 /** #### Use Document Key: what a document's matches are held under. */
@@ -92,6 +108,8 @@ type Read = {
   record: SchemeRecord | null
   /** The document as saved, and its concepts' records: `null` if there's nothing stored to show. */
   saved: {document: RunDocument; records: ConceptRecord[]} | null
+  /** Whether the embeddings projection names the document's type, and the concepts. */
+  coverage: ReadonlyMap<string, Coverage>
 }
 
 /**
@@ -104,6 +122,10 @@ type Read = {
  * dialog opens, and the scores already saved for the document, with ordinary
  * queries. Only `run` searches. So a document a scheme's run has scored shows
  * its matches at once, and has nothing to search for until its text changes.
+ *
+ * It also reads what would stop a search (#304). The embeddings settings were
+ * read as the Studio loaded and change outside it, so ones that stop a search
+ * are read again before they're believed for good.
  *
  * `DocumentWatch` has to be mounted for the document, to say when its text
  * changed: until it has, `action` is `null`.
@@ -129,12 +151,16 @@ export function useDocumentMatches({
   const schemeRun = useContext(SchemeRunContext)
   const autoTag = schemeRun?.autoTag
   const settled = schemeRun !== null && !schemeRun.settingsLoading
-  const projection = schemeRun?.settings?.projection ?? null
+  const settings = schemeRun?.settings ?? null
+  const projection = settings?.projection ?? null
+  const recheckSettings = schemeRun?.recheckSettings
   const port = useTaxonomyDataPort()
   const readSchemeConcepts = port.useReadSchemeConcepts()
   const readRecords = port.useReadRecords()
   const readRunDocuments = port.useReadRunDocuments()
-  const specs = useDocumentSpecs(document._type, schemeId)
+  const readTypeCoverage = port.useReadTypeCoverage()
+  const {type, fields} = useDocumentType(document._type, schemeId)
+  const specs = useMemo(() => runSpecs(fields), [fields])
   const key = useDocumentKey(scheme, document._id, perspective)
   const held = heldFor(holder, key)
 
@@ -166,14 +192,16 @@ export function useDocumentMatches({
       // Only published concepts are evaluated (#289), as the tree offers only those.
       readSchemeConcepts({scheme: key.scheme, perspective: CONCEPTS_PERSPECTIVE}),
       readRecords({schemes: [key.scheme]}),
+      readTypeCoverage({types: [document._type, 'skosConcept'], projection}),
     ])
-      .then(async ([concepts, {schemes}]): Promise<Read> => {
+      .then(async ([concepts, {schemes}, {coverage}]): Promise<Read> => {
         const record = schemes[0] ?? null
         return {
           key,
           concepts,
           record,
           saved: record?.calibration ? await readSaved(concepts) : null,
+          coverage,
         }
       })
       .then(
@@ -189,7 +217,17 @@ export function useDocumentMatches({
     return () => {
       cancelled = true
     }
-  }, [settled, projection, specs, key, readSchemeConcepts, readRecords, readRunDocuments])
+  }, [
+    settled,
+    projection,
+    specs,
+    key,
+    document._type,
+    readSchemeConcepts,
+    readRecords,
+    readRunDocuments,
+    readTypeCoverage,
+  ])
   const context = read?.key === key ? read : null
 
   const rules = useMemo(
@@ -252,8 +290,30 @@ export function useDocumentMatches({
     return () => clearInterval(timer)
   }, [waiting])
 
+  const problems = useMemo(
+    () => (context ? documentSetup({settings, coverage: context.coverage, fields}) : []),
+    [context, settings, fields],
+  )
+  const setupStops = problems.length > 0
+  useEffect(() => {
+    if (setupStops) void recheckSettings?.()
+  }, [setupStops, recheckSettings])
+  // Not until there's an `action`: it may be that the saved matches are current, whatever the setup.
+  const known = action !== null
+  const unavailable = useMemo(() => {
+    if (readError) return schemeUnread(readError.error)
+    return known && setupStops ? problems : null
+  }, [readError, known, setupStops, problems])
+  const spec = specs.find((s) => s.field === field)
+  const noConcepts = useMemo(
+    () => Boolean(context && spec && fieldCandidates(spec, context.concepts, rules) === 0),
+    [context, spec, rules],
+  )
+
   const busy = held.busy !== null
   const canRun =
+    unavailable === null &&
+    !noConcepts &&
     action !== null &&
     action.action !== 'none' &&
     action.blocked === null &&
@@ -278,8 +338,8 @@ export function useDocumentMatches({
     })
   }, [holder, source, context, action, canRun, key, document, specs, rules])
   const cancel = useCallback(() => holder?.cancel(key), [holder, key])
+  const save = useCallback(async () => holder?.save(key), [holder, key])
 
-  const spec = specs.find((s) => s.field === field)
   // By what was found, not by all that's held, which changes at every search and edit.
   const {found, refined} = held
   const matches = useMemo(
@@ -309,8 +369,19 @@ export function useDocumentMatches({
     calibrated,
     /** Why the last search stopped, until the next starts. */
     error: held.error,
-    /** Why the scheme couldn't be read: there's no `action` without it. */
-    readError,
+    /**
+     * Why AutoTag's setup stops a search, or `null`. Matches still of the
+     * document's text stand whatever it says: `action` is then `none`.
+     */
+    unavailable,
+    /** This field has no concepts to take, whatever the document's others have. */
+    noConcepts,
+    /** The titles of the fields the document's text is read from. */
+    contentTitles: useMemo(() => contentTitles(type, specs), [type, specs]),
+    /** Why the refined matches couldn't be saved, until they are or the next search starts. */
     saveError: held.saveError,
+    /** Save them again, for no searches. */
+    save,
+    saving: held.saving,
   }
 }

@@ -128,12 +128,12 @@ The severities are first guesses, for Andy to settle.
 | A document's matches up to date | Notice | Inline | In the dialog |
 | No match for this field | Notice | Inline | In the dialog |
 | A document's search not available | Error | Inline | In the dialog |
-| A document with no text | Notice | Inline | Planned |
-| A field with no concepts | Notice | Inline | Planned |
-| A document's search failed | Error | Inline, then details | Planned |
-| A document's matches not saved, by role | Warning | Inline, then details | Planned |
-| A document's matches not saved, for now | Warning | Inline, then details | Planned |
-| Why a search isn't available | Error | Details | Planned |
+| A document with no text | Notice | Inline | In the dialog |
+| A field with no concepts | Notice | Inline | In the dialog |
+| A document's search failed | Error | Inline, then details | In the dialog |
+| A document's matches not saved, by role | Warning | Inline, then details | In the dialog |
+| A document's matches not saved, for now | Warning | Inline, then details | In the dialog |
+| Why a search isn't available | Error | Details | In the dialog |
 
 ## Readiness: what stops a run
 
@@ -990,13 +990,13 @@ The footer of the dialog a field's "Browse taxonomy tree" opens (#304, D98), wor
 the copy is in the code, quoted exactly. {queries} is "{n} embeddings search queries.", or "1
 embeddings search query.", with "up to" before it where the cost is a ceiling.
 
-**What stops a search** (#304, piece 3) is at the end of this section, settled and not built.
+**What stops a search** (#304, piece 3) is at the end of this section.
 
 ### A document's search cost · Notice · Inline
 
 - **Text:** Finding matches will use {queries}
 - **Once found:** Rank matches once document embeddings are updated. Uses {queries}
-- **When the countdown ends** (Andy, 2026-12-24, *not built*): Rank matches based on dataset embeddings
+- **When the countdown ends** (Andy, 2026-12-24): Rank matches based on dataset embeddings
   for more detailed recommendations. Uses {queries}
 - **Purpose:** A search is always costed before it's run (D46). Beside Find matches, or Rank
   matches, which counts down, "Rank matches in {seconds}", until Sanity should have embedded the
@@ -1045,20 +1045,23 @@ embeddings search query.", with "up to" before it where the cost is a ceiling.
 
 - **Text:** AutoTag configuration is not available.
 - **Purpose:** The setup stops matching, which an author can't fix from here, so there's no button.
-- **Status:** In the dialog when the scheme can't be read. Embeddings off, or a projection that leaves
-  out the document's type or the concepts, are to come.
+- **Why** opens from its icon: "Why a search isn't available", below.
+- **Status:** In the dialog.
 
 ### What stops a search
 
-*Settled with Andy, 2026-12-24 (#304, piece 3). None is built.* One line shows at a time, the first that
+*Settled with Andy, 2026-12-24, and built (#304, piece 3).* One line shows at a time, the first that
 applies in this order: a search in progress; not available; no concepts; no text; failed; not saved;
 then the lines above.
 
 **Saved matches come first.** While a document's saved matches are of its text there's nothing to search
 for, so none of the lines about setup shows over "Tag recommendations are up to date."
 
-**Details open from the line's icon** in the scheme page's own box (`DetailsPopover`), for failed, not
-saved and not available. "Copy agent instructions" buttons join them with #310.
+**An edit ends "not saved".** The matches are then of an earlier text, so the line goes back to
+refreshing them: a role that can't save can still search. *Followed, not asked.*
+
+**Details open from the line's icon,** above it, in the scheme page's own box (`DetailsPopover`), for
+failed, not saved and not available. "Copy agent instructions" buttons join them with #310.
 
 **Left without a message (Andy):** a document not embedded yet, whose countdown starts again with its usual
 line, and a dataset whose embeddings are updating, which is brief. A search stays on offer in both.
@@ -1067,10 +1070,10 @@ line, and a dataset whose embeddings are updating, which is brief. A search stay
 
 - **Text:** This document has no text to match yet. Add a {Title} or {Body} to find matches.
 - **Beside it:** Find matches, off.
-- **Purpose:** AutoTag reads the field's content fields, `title` and `body` by default. They're named by
-  their titles in the schema, so an author knows where to write.
-- **Now:** the button is off, with no reason.
-- **Status:** Planned.
+- **Purpose:** AutoTag reads the content fields of every AutoTag field on the document, `title` and `body`
+  by default. They're named by their titles in the schema, so an author knows where to write. One the
+  type doesn't have is left out, and with none of them there it's the first sentence alone.
+- **Status:** In the dialog.
 
 ### A field with no concepts · Notice · Inline
 
@@ -1078,8 +1081,7 @@ line, and a dataset whose embeddings are updating, which is brief. A search stay
 - **Beside it:** no button.
 - **Purpose:** The scheme has no concepts that can be tags, or the field's branch has none. An author
   can't fix either from here.
-- **Now:** the button is off, with no reason. A branch with none still offers a search.
-- **Status:** Planned.
+- **Status:** In the dialog.
 
 ### A document's search failed · Error · Inline, then details
 
@@ -1089,9 +1091,8 @@ line, and a dataset whose embeddings are updating, which is brief. A search stay
 - **Details,** from the line's icon: **The last search failed.** {error} Searches already sent still
   count toward your plan.
 - **Purpose:** The matches already showing stay. A search is never retried on its own, since each is
-  billed (D24).
-- **Now:** the button comes back, and nothing says why.
-- **Status:** Planned.
+  billed (D24). During a countdown its line shows instead: there's nothing to try yet.
+- **Status:** In the dialog.
 
 ### A document's matches not saved, by role · Warning · Inline, then details
 
@@ -1103,8 +1104,9 @@ line, and a dataset whose embeddings are updating, which is brief. A search stay
   Publish access. So its Contributor role would meet this on every document, and only Enterprise plans
   can change a role, which is why asking a colleague comes first. The author's own tags are saved
   separately, and aren't affected. *From the docs and the code: not tried as a Contributor.*
-- **Now:** it says the matches are up to date, and nothing else.
-- **Status:** Planned.
+- **Known by** the `insufficientPermissionsError` type Sanity gives the refused write, as Studio's own
+  code tells it. Any other refusal is "for now", below, with its error.
+- **Status:** In the dialog.
 
 ### A document's matches not saved, for now · Warning · Inline, then details
 
@@ -1114,8 +1116,7 @@ line, and a dataset whose embeddings are updating, which is brief. A search stay
 - **Purpose:** Anything else that stops the write, such as a dropped connection. The scores are still
   held, so they can be saved again free; otherwise the next person to open the document would pay to
   search again.
-- **Now:** as above.
-- **Status:** Planned.
+- **Status:** In the dialog.
 
 ### Why a search isn't available · Error · Details
 
@@ -1124,7 +1125,6 @@ line, and a dataset whose embeddings are updating, which is brief. A search stay
   (`embeddings-off`); the index has an error (`embeddings-error`); the projection leaves out the
   document's type (`types-not-projected`) or the concepts (`concepts-not-projected`). For a scheme that
   couldn't be read: **The concept scheme couldn’t be read.** {error}
-- **Purpose:** An author can't fix these, but can tell someone who can.
-- **Now:** the line shows only for a scheme that couldn't be read. With any of the others a search is
-  offered, and would spend searches to find nothing.
-- **Status:** Planned.
+- **Purpose:** An author can't fix these, but can tell someone who can, and a search would be spent on
+  nothing. The settings are read again as the dialog opens on one, since they change outside Studio.
+- **Status:** In the dialog.

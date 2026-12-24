@@ -57,6 +57,8 @@ export type HeldDocument = {
   error: {error: unknown} | null
   /** The refined scores couldn't be saved: they still stand here. */
   saveError: {error: unknown} | null
+  /** They're being saved again. */
+  saving: boolean
 }
 
 const NEW: HeldDocument = {
@@ -69,6 +71,7 @@ const NEW: HeldDocument = {
   busy: null,
   error: null,
   saveError: null,
+  saving: false,
 }
 
 /** What to search for, as the button offered it (`documentAction`). */
@@ -100,6 +103,8 @@ export type DocumentMatchHolder = {
   note: (key: DocumentKey, fingerprint: string, saved: number | null) => void
   run: (request: DocumentRequest) => Promise<void>
   cancel: (key: DocumentKey) => void
+  /** Save the refined scores again, after a write that failed. It searches for nothing. */
+  save: (key: DocumentKey) => Promise<void>
 }
 
 const DocumentMatchContext = createContext<DocumentMatchHolder | null>(null)
@@ -126,6 +131,8 @@ export const heldFor = (holder: DocumentMatchHolder | null, key: DocumentKey): H
  *   entry for a document, and a release's version would take the draft's place.
  *   A scheme run that finishes in the meantime writes its records whole, and
  *   the entry may go: the next refresh then scores the document again.
+ * - **Scores that couldn't be saved can be saved again** from what's held
+ *   (#304), since searching for them again would be billed.
  * - **Text that isn't what Sanity embedded stops a refine once** (D96). The next
  *   goes on, in case the two never match, and what it scores isn't saved.
  */
@@ -169,6 +176,25 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
   )
 
   const cancel = useCallback((key: DocumentKey) => searching.current.get(keyOf(key))?.abort(), [])
+
+  const save = useCallback(
+    async (key: DocumentKey) => {
+      const id = keyOf(key)
+      const {refined, saveError, saving, busy} = current.current.get(id) ?? NEW
+      if (!refined || !saveError || saving || busy) return
+      update(id, {saving: true})
+      let failure: HeldDocument['saveError'] = null
+      try {
+        await writeRecords(refined.result.mutations)
+      } catch (error) {
+        failure = {error}
+      }
+      // A search begun since has cleared the failure, and has scores of its own to save.
+      const still = current.current.get(id)?.saveError === saveError
+      update(id, {saving: false, ...(still ? {saveError: failure} : {})})
+    },
+    [update, writeRecords],
+  )
 
   const run = useCallback(
     async (request: DocumentRequest) => {
@@ -277,6 +303,9 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
     [chunkSearch, forwardSearch, projection, readRecords, readRunDocuments, update, writeRecords],
   )
 
-  const holder = useMemo(() => ({documents, note, run, cancel}), [documents, note, run, cancel])
+  const holder = useMemo(
+    () => ({documents, note, run, cancel, save}),
+    [documents, note, run, cancel, save],
+  )
   return <DocumentMatchContext.Provider value={holder}>{children}</DocumentMatchContext.Provider>
 }

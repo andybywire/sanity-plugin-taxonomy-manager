@@ -1,4 +1,4 @@
-import {act, fireEvent, render, screen, waitFor} from '@testing-library/react'
+import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react'
 import {useSyncExternalStore} from 'react'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
@@ -198,20 +198,93 @@ describe('DocumentSearchFooter', () => {
     await waitFor(() => expect(button('Find matches')).toBeEnabled())
   })
 
-  it('says AutoTag isn’t available when the scheme can’t be read', async () => {
-    const fake = createFakeDataPort(config())
-    show({...fake, useReadSchemeConcepts: () => failedRead})
-    await says('AutoTag configuration is not available.')
-    expect(screen.queryByRole('button')).toBeNull()
-  })
+  // #304, piece 3.
+  describe('what stops a search', () => {
+    const details = async (title: string) => {
+      await press('Details')
+      return within(screen.getByRole('dialog', {name: title, hidden: true}))
+    }
 
-  it('offers the search again after one fails', async () => {
-    const fake = createFakeDataPort(config())
-    show({...fake, useChunkSearch: () => failedRead})
-    await says(/up to 9/)
-    await press('Find matches')
-    await says(/up to 9/)
-    expect(button('Find matches')).toBeEnabled()
+    it('says AutoTag isn’t available when the scheme can’t be read, and why', async () => {
+      const fake = createFakeDataPort(config())
+      show({...fake, useReadSchemeConcepts: () => failedRead})
+      await says('AutoTag configuration is not available.')
+      expect(screen.getAllByRole('button')).toEqual([button('Details')])
+      const box = await details('The concept scheme couldn’t be read.')
+      expect(box.getByText('Refused.')).toBeInTheDocument()
+    })
+
+    it('says so with embeddings off, but not over matches still of the document’s text', async () => {
+      const embeddingsSettings = {enabled: false, projection: null, status: 'ready'} as const
+      show(createFakeDataPort(config({embeddingsSettings, ...scored(mocks.form.document)})))
+      await says('Tag recommendations are up to date.')
+      act(() => mocks.form.edit({title: 'Retitled'}))
+      await says('AutoTag configuration is not available.')
+      const box = await details('Embeddings are off for this dataset')
+      expect(box.getByText(/Turn embeddings on for this dataset/)).toBeInTheDocument()
+    })
+
+    it('says where to write in a document with no text', async () => {
+      mocks.form.document = formDocument({title: undefined, body: undefined})
+      show(createFakeDataPort(config()))
+      await says(/^This document has no text to match yet\./)
+      expect(button('Find matches')).toBeDisabled()
+    })
+
+    it('says a search failed, and tries again only when asked', async () => {
+      const fake = createFakeDataPort(config())
+      const search = fake.useChunkSearch()
+      let up = false
+      const flaky: typeof search = (params) => (up ? search(params) : failedRead())
+      show({...fake, useChunkSearch: () => flaky})
+      await says(/up to 9/)
+      await press('Find matches')
+      await says('Matches couldn’t be found. Try again. Uses up to 9 embeddings search queries.')
+      expect(screen.getByRole('status')).toHaveTextContent(/^Matches couldn’t be found/)
+      const box = await details('The last search failed.')
+      expect(
+        box.getByText('Refused. Searches already sent still count toward your plan.'),
+      ).toBeInTheDocument()
+
+      up = true
+      await press('Find matches')
+      await says('Tag recommendations are up to date.')
+      expect(screen.queryByRole('button', {name: 'Details'})).toBeNull()
+    })
+
+    it('saves matches again after a write that failed, for no searches', async () => {
+      const fake = createFakeDataPort(config())
+      const write = fake.useWriteRecords()
+      let up = false
+      const flaky: typeof write = (mutations) => (up ? write(mutations) : failedRead())
+      show({...fake, useWriteRecords: () => flaky})
+      await says(/up to 9/)
+      await press('Find matches')
+      await says('These matches weren’t saved. Saving again uses no searches.')
+      const spent = fake.forwardSearches.length
+      up = true
+      await press('Save matches')
+      await says('Tag recommendations are up to date.')
+      expect(fake.recordWrites).toHaveLength(1)
+      expect(fake.forwardSearches).toHaveLength(spent)
+    })
+
+    it('says who can save them where the role can’t, with nothing to press', async () => {
+      const refusal = Object.assign(new Error('Insufficient permissions'), {
+        details: {items: [{error: {type: 'insufficientPermissionsError'}}]},
+      })
+      const fake = createFakeDataPort(config())
+      show({...fake, useWriteRecords: () => () => Promise.reject(refusal)})
+      await says(/up to 9/)
+      await press('Find matches')
+      await says(/^Your role can’t save these matches/)
+      expect(screen.getAllByRole('button')).toEqual([button('Details')])
+      const box = await details('These matches weren’t saved.')
+      expect(box.getByText(/^Ask someone who can publish/)).toBeInTheDocument()
+      // An edit brings the search back: the role stops the saving, not the matching.
+      act(() => mocks.form.edit({title: 'Retitled'}))
+      await waitFor(() => expect(button('Refresh matches')).toBeEnabled())
+    })
   })
 })
 

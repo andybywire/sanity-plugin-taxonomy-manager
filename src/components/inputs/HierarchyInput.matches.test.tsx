@@ -1,4 +1,5 @@
 import {act, fireEvent, render, screen, waitFor} from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import {useState} from 'react'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
@@ -214,5 +215,21 @@ describe('HierarchyInput, a document’s matches', () => {
     expect(row('Matched')).toHaveAttribute('aria-pressed', 'true')
     expect(carets()).toEqual(['true', 'true', 'false'])
     expect(port.chunkSearches).toHaveLength(1)
+  })
+
+  // Both answer Escape: the box from its own keydown, the dialog from the window's.
+  it('closes the footer’s details on Escape, and the dialog only on the next', async () => {
+    const embeddingsSettings = {enabled: false, projection: null, status: 'ready'} as const
+    await openTree('array', {embeddingsSettings})
+    await press('Details')
+    const box = () => screen.queryByRole('dialog', {name: /^Embeddings are off/, hidden: true})
+    const tree = () => document.getElementById('concept-select-dialog')
+    expect(box()).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(box()).toBeNull()
+    expect(tree()).toBeInTheDocument()
+    expect(screen.getByRole('button', {name: 'Details'})).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(tree()).toBeNull())
   })
 })

@@ -10,6 +10,7 @@
 import {branchMembers} from './branch'
 import {chunkContent} from './chunks'
 import {documentMatches} from './documentMatches'
+import type {SchemaTypeLike} from './fields'
 import type {RunConcept} from './run'
 import type {RunFieldSpec} from './runQueries'
 import {isCandidateConcept, type AutoTagRules} from './selection'
@@ -26,6 +27,11 @@ export type DocumentSource = {
   branches: number[]
 }
 
+/** The content fields a document's AutoTag fields read between them, each once. */
+const contentFields = (specs: readonly RunFieldSpec[]) => [
+  ...new Set(specs.flatMap((s) => s.contentFields)),
+]
+
 /** @param specs - the document type's AutoTag fields on the scheme */
 export function documentSource(
   document: Readonly<Record<string, unknown>>,
@@ -33,7 +39,6 @@ export function documentSource(
   concepts: readonly RunConcept[],
   rules: Pick<AutoTagRules, 'topConcepts'>,
 ): DocumentSource {
-  const content = [...new Set(specs.flatMap((s) => s.contentFields))]
   const candidates = concepts.filter((c) => isCandidateConcept(c, rules)).map((c) => c.id)
   const inPlay = new Set(candidates)
   const branchIds = new Set(specs.flatMap((s) => (s.branchId ? [s.branchId] : [])))
@@ -41,11 +46,43 @@ export function documentSource(
     [...branchMembers(concepts, id)].filter((c) => inPlay.has(c)),
   )
   return {
-    chunks: chunkContent(content.map((field) => document[field])),
+    chunks: chunkContent(contentFields(specs).map((field) => document[field])),
     candidates,
     reachable: specs.some((s) => !s.branchId) ? candidates.length : new Set(branches.flat()).size,
     branches: branches.map((members) => members.length),
   }
+}
+
+/**
+ * #### Field Candidates
+ * How many concepts one field could take: the scheme's candidates, or those in
+ * the branch it's filtered to. With none there's nothing to match (#304),
+ * though the document's other fields may have some.
+ */
+export function fieldCandidates(
+  spec: Pick<RunFieldSpec, 'branchId'>,
+  concepts: readonly RunConcept[],
+  rules: Pick<AutoTagRules, 'topConcepts'>,
+): number {
+  const branch = spec.branchId ? branchMembers(concepts, spec.branchId) : null
+  return concepts.filter((c) => isCandidateConcept(c, rules) && (!branch || branch.has(c.id)))
+    .length
+}
+
+/**
+ * #### Content Titles
+ * The fields a document's text is read from, by their titles in its schema, so
+ * an author knows where to write (#304). One its type doesn't have is left out:
+ * `title` and `body` are only the defaults.
+ */
+export function contentTitles(
+  type: Pick<SchemaTypeLike, 'fields'> | undefined,
+  specs: readonly RunFieldSpec[],
+): string[] {
+  return contentFields(specs).flatMap((name) => {
+    const field = type?.fields?.find((f) => f.name === name)
+    return field ? [field.type.title ?? name] : []
+  })
 }
 
 /** #### Found Matches: what Find matches shows in one field, best first. */
