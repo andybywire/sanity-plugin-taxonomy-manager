@@ -1,26 +1,19 @@
 import {Button, Dialog, Flex, Stack, Text} from '@sanity/ui'
 
-import type {RunPlan} from '../../core/autoTag/run'
-
-import {CostNote} from './RunControls'
 import {STUDIO_BUTTON} from './studioButton'
 
 /**
  * #### Confirm Run
- * The one confirmation before a run that needs one (#286, #289): a
- * recalibration nobody advised, with its cost, and a run that won't evaluate
- * every concept as it stands, saying what it leaves. Both reasons share one
- * dialog, so two never stack. Studio's own dialog: Figma has no frame for it.
+ * The confirmation before a run that won't evaluate every concept as it stands
+ * (#289), saying what it leaves. Its cost is already in view, in the card
+ * behind it (#312). Studio's own dialog: Figma has no frame for it.
  *
  * @param paragraphs - what to say, in order
- * @param plan - the run's plan, to show its cost; omitted where the cost is
- *   already in view
  */
 export function ConfirmRun({
   id,
   title,
   paragraphs,
-  plan,
   confirmText,
   canConfirm,
   onConfirm,
@@ -29,7 +22,6 @@ export function ConfirmRun({
   id: string
   title: string
   paragraphs: readonly string[]
-  plan?: RunPlan | null
   confirmText: string
   canConfirm: boolean
   onConfirm: () => void
@@ -61,7 +53,6 @@ export function ConfirmRun({
             {paragraph}
           </Text>
         ))}
-        {plan ? <CostNote plan={plan} /> : null}
       </Stack>
     </Dialog>
   )

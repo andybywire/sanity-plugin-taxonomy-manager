@@ -111,6 +111,7 @@ own section has been updated to match.*
 | D97. The panel's December 23 revision (2026-12-23, design) | **Four collapsible, unnumbered panels, open on load by the scheme's state**; **Getting Started becomes Configuration, and the first run moves into Match**; **a tile opens its details beside it, its icon the most severe**; **purely informational tips are labels underlined with dots**; **the Staging Preview stays inline**; **a configuration prompt to copy**; **docs links wait for the pages (#309)** |
 | D98. The document search UI (2026-12-23, design) | **A footer in the tree's dialog that doesn't scroll: a line, and Find matches or Refine matches**; **chips "match", "good match", "strong match" and "needs review" at the row's right**; **none until a search**; **branches holding a match open**; **a tag already applied shows its chip**; **"AutoTag configuration is not available" only when setup stops matching** |
 | D99. Stored matches in the dialog (2026-12-24) | **A document's saved scores show when its dialog opens, reversing D98's "none until a search"**; **nothing to search for while they're of its text**; **refining one document searches at most 8 concepts, and stops after 3 misses in a row** |
+| D100. The recalibration's cost, and tiles that stay put (2026-12-24) | **Checking Recalibrate shows its card at once, and the card replaces the confirmation**; **Match's tiles keep their line while the changes are worked out** |
 
 ## Where things stand
 
@@ -5429,6 +5430,28 @@ waits for: "once document embeddings are updated".
   setting. They were 33px and 35px. Figma's are the same, in both sections.
 - **"Up to" still only where the cost is a ceiling.** Finding from the text is exact, a search for each
   part of it, so just after an edit Refresh matches says "Uses 3", and "up to 11" once it ranks too.
+
+### D100. The recalibration's cost, and tiles that stay put (2026-12-24)
+
+**Andy, on `autotag` (#312):** checking Recalibrate with nothing advised showed no cost, which waited for
+the confirmation behind Refresh matches. And the Concepts and Documents tiles moved as "{n} new or
+edited" went and came back, and everything below moved with them.
+
+**Decided (Andy, 2026-12-24): the card replaces the confirmation,** as it already did for a refresh or a
+recalibration that's advised (D95). It says what recalibrating does, then the cost, and a filled Refresh
+matches runs it. Concepts that won't be evaluated as they stand are still confirmed first (#289).
+
+**Followed, not asked:**
+
+- **The card goes by the box, not the plan,** so it comes with the check and says the cost is being worked
+  out until it's known, at the same height. Unchecking takes it away at once.
+- **Refresh matches waits for a plan of the box as it is.** With a refresh advised, it had stayed live on
+  the old plan for the 0.4 seconds before the next was started. Not before a first run, whose plan
+  calibrates whatever the box says.
+- **The tiles hold their last counts** while the next plan is made, and before the first an empty line.
+
+**Measured in a browser, on fake data,** each frame through a slowed plan: the tiles stay 77px, in one
+place, and the card 117px, before and after its cost.
 
 ## 4. A short plan of pieces after the first
 

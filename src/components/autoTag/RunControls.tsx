@@ -77,12 +77,15 @@ export function StateCard({
  */
 export function CostNote({
   title,
+  about,
   plan,
   cap = null,
   updating = false,
 }: {
   /** What's advised. None in a confirmation, whose own title says it. */
   title?: string
+  /** What the run does, before its cost, where nothing advised it. */
+  about?: string
   /** `null` while the first plan is made: the card holds its place, saying so. */
   plan: RunPlan | null
   /** The cap the plan is over, or `null` within it (`overCap`). */
@@ -99,6 +102,11 @@ export function CostNote({
       data-testid="cost-note"
     >
       <Stack gap={3} style={{opacity: updating ? 0.5 : 1, transition: 'opacity 150ms'}}>
+        {about && cap === null ? (
+          <Text size={1} muted>
+            {about}
+          </Text>
+        ) : null}
         <Text size={1} muted>
           {plan ? costText(plan) : 'Working out what finding matches will cost…'}
         </Text>

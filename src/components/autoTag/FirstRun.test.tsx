@@ -157,6 +157,13 @@ describe('The first run', () => {
     expect(screen.queryByLabelText('Recalibrate scheme')).toBeNull()
   })
 
+  // A first run calibrates whatever Recalibrate says, so its plan never waits on another (#312).
+  it('shows the cost settled once it’s planned, not as if it were being remade', async () => {
+    renderPanel(createFakeDataPort(config()))
+    await waitFor(() => expect(screen.getByRole('button', {name: 'Find matches'})).toBeEnabled())
+    expect(screen.getByTestId('cost-note')).toHaveAttribute('aria-busy', 'false')
+  })
+
   it('says in Tune and Tag what will be there, once they’re opened', async () => {
     renderPanel(createFakeDataPort(config()))
     await waitFor(() => expect(findMatches()).toBeEnabled())

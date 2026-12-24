@@ -74,7 +74,7 @@ The severities are first guesses, for Andy to settle.
 | Edited since the last refresh | Notice | Tooltip | In the panel, Tag's document count |
 | First run's cost | Notice | Card | In the panel |
 | Refresh advised, with its cost | Notice | Card | In the panel |
-| Refresh when not advised | Notice | Modal | In the panel |
+| Recalibration asked for, with its cost | Notice | Card | In the panel |
 | Matches up to date | Notice | Tooltip | In the panel |
 | Recalibrate scheme's help | Notice | Tooltip | In the panel |
 | Match tiles | Notice | Details | In the panel |
@@ -518,18 +518,18 @@ None stops a run.
 - **Purpose:** D97: a tip with nothing to act on is its label's own. D95: a refresh that costs a full
   pass recalibrates whatever the box says.
 - **Status:** In the panel, on Match's Recalibrate scheme, underlined with dots (#308). Wording is a
-  draft: the first is the recalibration's confirmation's.
+  draft: the first is the recalibration's card's, below.
 
-### Refresh when not advised · Notice · Modal
+### Recalibration asked for, with its cost · Notice · Card
 
-- **Title:** Recalibrate and refresh matches?
-- **Text:** Recalibrating measures the matching scale again from every document, then refreshes
-  every match. A few borderline tags can change though no content did. Then the cost card, the
-  full pass's. Buttons: Cancel, Refresh matches.
-- **Purpose:** D46: a refresh nobody needed still spends; confirm it with its cost. Only a
-  recalibration can be one: with nothing changed and Recalibrate unchecked there's nothing to
-  search, so Refresh matches is disabled (below). No Figma frame; Studio's own dialog (#286).
-- **Status:** In the panel.
+- **Title:** Recalibrate and refresh matches
+- **Text:** Recalibrating measures the matching scale again from every document, then refreshes every
+  match. A few borderline tags can change though no content did. Then the full pass's cost, as above:
+  until it's known, "Working out what finding matches will cost…".
+- **Purpose:** D46: a refresh nobody needed still spends, so say what it costs first. It shows as soon
+  as Recalibrate is checked, with nothing advised, and goes when it's unchecked. Beside it, a filled
+  Refresh matches that runs it: the card replaces the confirmation there was (#312, Andy).
+- **Status:** In the panel, in Match (#312).
 
 ### Matches up to date · Notice · Tooltip
 
@@ -547,8 +547,8 @@ None stops a run.
   changes: their published versions are evaluated. {n} concepts aren’t published yet, so
   they’re left out. Publish them to include them. In a release's view: {n} concepts changed or
   added in this release are evaluated only once the release is published.
-- **Buttons, in the confirmation:** Cancel, and Find matches or Refresh matches. With Recalibrate
-  checked, the text joins the recalibration's confirmation, one dialog.
+- **Buttons, in the confirmation:** Cancel, and Find matches or Refresh matches. It confirms a
+  recalibration too, whose cost is in the card behind it (#312).
 - **Purpose:** #289 (Andy): AutoTag matches on published concepts only, as the field input offers
   only published concepts. Every time a run would leave some, since a run is deliberate and
   spends searches.
@@ -757,7 +757,7 @@ about a minute and 936 about four. What users need to know, before and during:
   Shown when the estimate passes about a minute: {minutes} is the estimate times 0.3 seconds,
   rounded up (`longRunText`).
 - **Status:** In the panel, in every cost card: the first run's (#285), a refresh's and the
-  recalibration's confirmation (#286).
+  recalibration's (#312).
 
 ### Refresh in progress · Notice · Inline
 

@@ -90,7 +90,8 @@ function tunableOf(state: SchemeRunState): Tunable | null {
  *   ends doesn't set off another read.
  * - **Recalibrate starts checked while it's advised** (#303, D95), so the
  *   refresh that answers the advice is ready to run. A run that recalibrates
- *   clears it.
+ *   clears it. A plan made before the box last changed can't be run: another
+ *   is on its way (#312).
  * - **The selection decides only what's staged and counted.** It starts, once
  *   the status arrives, with every field that can be tagged, and changing it
  *   reads nothing.
@@ -254,6 +255,22 @@ export function useAutoTagPanel({
     else if (!preparing) setLastPending(null)
   }, [pendingNow, preparing])
   const pending = pendingNow ?? (preparing ? lastPending : null)
+  // The box has changed since the plan was made, and the next one isn't started yet (#312). Not
+  // before a first run, which calibrates whatever the box says.
+  const outdated =
+    pendingNow !== null &&
+    Boolean(current?.calibration) &&
+    !pendingNow.plan.calibrationIncluded &&
+    pendingNow.plan.calibrate !== recalibrate
+  // Recalibrate is checked and no plan has costed it yet: from the check itself, not once the
+  // debounce and the reads are over. A run that just recalibrated has answered it.
+  const costing =
+    recalibrate &&
+    specs.length > 0 &&
+    pending === null &&
+    (run.state.status === 'idle' ||
+      preparing ||
+      (run.state.status === 'done' && !(run.state.plan.calibrate && run.state.spent > 0)))
   const [chosen, setChosen] = useState<SelectionSettings | null>(null)
   const held = tunable?.outcome.held?.settings ?? null
   const settings = useMemo(
@@ -354,7 +371,14 @@ export function useAutoTagPanel({
   const stageable =
     state.status === 'done' ||
     ((state.status === 'ready' || state.status === 'refused') && state.stored !== null)
-  const changes = changesOf(state, pending)
+  // While a plan is made with none waiting before it, the last counts stand (#312): cleared, they
+  // took the tiles' lines with them, and the page moved.
+  const changesNow = changesOf(state, pending)
+  const [lastChanges, setLastChanges] = useState(changesNow)
+  useEffect(() => {
+    if (changesNow) setLastChanges(changesNow)
+  }, [changesNow])
+  const changes = changesNow ?? (preparing ? lastChanges : null)
   const chosenTypes = new Set(fieldRefs.map((f) => f.documentType))
   const newDocuments = changes?.documents.added.filter((d) => chosenTypes.has(d.type)).length ?? 0
   const count = plan?.batch.length ?? 0
@@ -394,8 +418,10 @@ export function useAutoTagPanel({
     pending,
     /** The cap the waiting plan is over (D22), so it won't start, or `null` within it. */
     overCap: pending?.status === 'refused' ? pending.cap : null,
-    /** A new plan is being made while the last one's cost still shows. */
-    replanning: preparing && pending !== null,
+    /** A new plan is being made, or about to be, while the last one's cost still shows. */
+    replanning: outdated || (preparing && pending !== null),
+    /** Recalibrate is checked, and its cost is still being worked out (#312). */
+    costing,
     loading: status.loading,
     error: status.error,
     run,
