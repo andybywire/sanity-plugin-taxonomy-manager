@@ -70,3 +70,24 @@ export function matchChips(
 /** #### Match Count: how many matches a field has, or `null` before a search. Not those in doubt. */
 export const matchCount = (matches: FieldMatches | null): number | null =>
   matches && (matches.stage === 'found' ? matches.concepts : matches.matches).length
+
+/**
+ * #### Without Blocked
+ * A field's matches less those it has blocked (#306). Taken out as they're
+ * shown, not as they're scored, so unblocking one brings it straight back.
+ */
+export function withoutBlocked(
+  matches: FieldMatches | null,
+  blocked: ReadonlySet<string>,
+): FieldMatches | null {
+  if (!matches || blocked.size === 0) return matches
+  if (matches.stage === 'found') {
+    return {...matches, concepts: matches.concepts.filter((concept) => !blocked.has(concept))}
+  }
+  const allowed = ({concept}: {concept: string}) => !blocked.has(concept)
+  return {
+    ...matches,
+    matches: matches.matches.filter(allowed),
+    ...(matches.review ? {review: matches.review.filter(allowed)} : {}),
+  }
+}

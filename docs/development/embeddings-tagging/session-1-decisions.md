@@ -112,6 +112,7 @@ own section has been updated to match.*
 | D98. The document search UI (2026-12-23, design) | **A footer in the tree's dialog that doesn't scroll: a line, and Find matches or Refine matches**; **chips "match", "good match", "strong match" and "needs review" at the row's right**; **none until a search**; **branches holding a match open**; **a tag already applied shows its chip**; **"AutoTag configuration is not available" only when setup stops matching** |
 | D99. Stored matches in the dialog (2026-12-24) | **A document's saved scores show when its dialog opens, reversing D98's "none until a search"**; **nothing to search for while they're of its text**; **refining one document searches at most 8 concepts, and stops after 3 misses in a row** |
 | D100. The recalibration's cost, and tiles that stay put (2026-12-24) | **Checking Recalibrate shows its card at once, and the card replaces the confirmation**; **Match's tiles keep their line while the changes are worked out** |
+| D101. Pin and Block in the tree's dialog (2026-12-24) | **One icon button a row: Pin on a tag that's applied, Block on a match that isn't**; **only concepts with a chip can be blocked**; **the icon stays, with no chip of its own**; **the scheme's panel respects marks and doesn't show them yet** |
 
 ## Where things stand
 
@@ -5452,6 +5453,35 @@ matches runs it. Concepts that won't be evaluated as they stand are still confir
 
 **Measured in a browser, on fake data,** each frame through a slowed plan: the tiles stay 77px, in one
 place, and the card 117px, before and after its cost.
+
+### D101. Pin and Block in the tree's dialog (2026-12-24)
+
+**In progress (#306): setting, showing and undoing them is built.** Leaving marked concepts out of the
+searches is next. The names and rules are D13's and D40's, and selection has honored both since then.
+
+**Decided (Andy, 2026-12-24):**
+
+- **One icon button at the row's right,** beside the details icon, on hover or focus. A tag is applied or it
+  isn't, so a row needs only one: Pin, or Block.
+- **Only a concept with a chip can be blocked,** as D13 had it. A blocked one keeps its button, to undo it.
+- **Icon only.** What's pinned keeps its match's chip; what's blocked loses it. The row's tooltip says what
+  the mark means.
+- **The scheme's panel** respects marks as it stages, and shows none in this PR.
+
+**Followed, not asked:**
+
+- **Saved as they're set,** in the concepts' records, one after another, not in the document's draft. So
+  discarding the draft doesn't undo one, and a role without Publish access can't set one. It shows at once,
+  and is put back with a toast if it can't be saved.
+- **Set only in the drafts view.** A record holds one mark for a document's field, and a release's version of
+  the field has terms of its own. There, what's marked shows, with its button off.
+- **The field clears what a change makes stale** (D13), not the dialog: picking a term for a single reference
+  closes it. Never from a form that can't be edited, which may be showing an old version. A change made
+  before the dialog was first opened is caught when it opens.
+- **Blocked matches are left out as they're shown,** not as they're scored, so unblocking one brings its chip
+  back with no search.
+- **No calibration needed:** the marks are read on any scheme.
+- **`AccessDenied`** is Block's icon. `RemoveCircle` already means removing a concept, in the Tree View.
 
 ## 4. A short plan of pieces after the first
 

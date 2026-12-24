@@ -18,8 +18,14 @@
  *
  * Nothing else is inferred from a term added or removed by hand.
  *
+ * In the UI sticky is **Pinned** and excluded is **Blocked** (D40); a field's
+ * tree sets them (#306).
+ *
  * Pure.
  */
+
+import {isRoleRefusal, sentenceOf} from './errorText'
+import {CONCEPT_RECORD_TYPE, type MarkKind} from './records'
 
 /** One field's marks, by published concept id. */
 export type FieldMarks = {
@@ -43,5 +49,82 @@ export function staleMarks(
   return {
     sticky: [...marks.sticky].filter((concept) => !held.has(concept)),
     excluded: [...marks.excluded].filter((concept) => held.has(concept)),
+  }
+}
+
+/** #### With Field Mark: the marks with one concept's set, or cleared by `null`. It holds one. */
+export function withFieldMark(
+  marks: FieldMarks,
+  concept: string,
+  kind: MarkKind | null,
+): FieldMarks {
+  const sticky = new Set(marks.sticky)
+  const excluded = new Set(marks.excluded)
+  sticky.delete(concept)
+  excluded.delete(concept)
+  if (kind === 'sticky') sticky.add(concept)
+  if (kind === 'excluded') excluded.add(concept)
+  return {sticky, excluded}
+}
+
+/** What one row's button sets, and whether it's set. */
+export type RowMark = {kind: MarkKind; marked: boolean}
+
+/**
+ * #### Row Mark
+ * The one mark a concept's row in a field's tree can set (#306, Andy): Pin on
+ * a tag that's applied, or Block on a match that isn't. `null` for any other
+ * concept. What's blocked keeps its button, to undo it.
+ */
+export function rowMark({
+  concept,
+  applied,
+  matched,
+  marks,
+}: {
+  concept: string
+  applied: boolean
+  /** It has a chip. */
+  matched: boolean
+  marks: FieldMarks
+}): RowMark | null {
+  if (applied) return {kind: 'sticky', marked: marks.sticky.has(concept)}
+  const marked = marks.excluded.has(concept)
+  return marked || matched ? {kind: 'excluded', marked} : null
+}
+
+/** What a mark means, for its row's tooltip. */
+export const MARK_TIPS: Readonly<Record<MarkKind, string>> = {
+  sticky: 'Pinned: AutoTag won’t remove or replace this tag.',
+  excluded: 'Blocked: AutoTag won’t recommend this concept for this field.',
+}
+
+/** What a row's button does, for its own tooltip. */
+export const MARK_ACTIONS: Readonly<
+  Record<MarkKind, Readonly<Record<'set' | 'clear', {verb: string; tip: string}>>>
+> = {
+  sticky: {
+    set: {verb: 'Pin', tip: 'Pin: keep AutoTag from removing or replacing this tag'},
+    clear: {verb: 'Unpin', tip: 'Unpin: let AutoTag replace this tag with a better match'},
+  },
+  excluded: {
+    set: {verb: 'Block', tip: 'Block: keep AutoTag from recommending this concept for this field'},
+    clear: {verb: 'Unblock', tip: 'Unblock: let AutoTag recommend this concept for this field'},
+  },
+}
+
+/** #### Mark Failed: what to say when a mark couldn't be saved, and was put back as it was. */
+export function markFailed(
+  label: string,
+  kind: MarkKind,
+  setting: boolean,
+  error: unknown,
+): {title: string; text: string} {
+  const {verb} = MARK_ACTIONS[kind][setting ? 'set' : 'clear']
+  return {
+    title: `Couldn’t ${verb.toLowerCase()} “${label}”`,
+    text: isRoleRefusal(error)
+      ? `Your role can’t save pinned or blocked concepts. Ask an administrator to give it Publish access to ${CONCEPT_RECORD_TYPE} documents.`
+      : sentenceOf(error),
   }
 }

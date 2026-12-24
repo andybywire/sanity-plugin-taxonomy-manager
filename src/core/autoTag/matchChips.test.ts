@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 
-import {CHIP_TEXT, CHIP_TIPS, matchChips, matchCount} from './matchChips'
+import {CHIP_TEXT, CHIP_TIPS, matchChips, matchCount, withoutBlocked} from './matchChips'
 
 describe('matchChips', () => {
   it('has none before a search', () => {
@@ -82,5 +82,32 @@ describe('matchChips', () => {
     expect(CHIP_TIPS.unscored).toBe(
       'This matching concept couldn’t be scored accurately because it is new or has changed since the scheme’s matches were last refreshed. Review its descriptions to determine if it is a proper fit.',
     )
+  })
+})
+
+// #306: filtered as they're shown, so unblocking brings one straight back.
+describe('withoutBlocked', () => {
+  const blocked = new Set(['b'])
+
+  it('leaves out what the field has blocked, found, ranked or in doubt', () => {
+    expect(withoutBlocked({stage: 'found', concepts: ['a', 'b']}, blocked)).toEqual({
+      stage: 'found',
+      concepts: ['a'],
+    })
+    const match = (concept: string) => ({concept, score: 0.8, tier: 'strong' as const})
+    const doubt = (concept: string) => ({concept, reason: 'mixed' as const})
+    expect(
+      withoutBlocked(
+        {stage: 'refined', matches: [match('a'), match('b')], review: [doubt('b'), doubt('c')]},
+        blocked,
+      ),
+    ).toEqual({stage: 'refined', matches: [match('a')], review: [doubt('c')]})
+  })
+
+  it('changes nothing with none blocked, or none found', () => {
+    const found = {stage: 'found', concepts: ['a']} as const
+    const matches = {...found, concepts: [...found.concepts]}
+    expect(withoutBlocked(matches, new Set())).toBe(matches)
+    expect(withoutBlocked(null, blocked)).toBeNull()
   })
 })

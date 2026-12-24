@@ -321,7 +321,7 @@ describe('assembleRefine', () => {
     expect(at('permissive').matches.get('topics')?.[0].tier).toBe('strong')
   })
 
-  it('gives a branch’s field only its concepts, and a field none it has blocked', () => {
+  it('gives a branch’s field only its concepts, and leaves what’s blocked to whoever shows them', () => {
     const root = concept('root', {conceptId: 'br', hasNarrower: true})
     const child = {...CONCEPTS[1], broader: ['root']}
     const refined = assemble(
@@ -342,7 +342,7 @@ describe('assembleRefine', () => {
       },
     )
     const of = (field: string) => refined.matches.get(field)?.map((m) => m.concept)
-    expect(of('topics')).toEqual(['k1'])
+    expect(of('topics')).toEqual(['k0', 'k1'])
     expect(of('genre')).toEqual(['k1'])
   })
 

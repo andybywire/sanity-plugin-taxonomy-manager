@@ -105,16 +105,18 @@ describe('storedMatches', () => {
     expect(of(stored, 'topics')).toEqual([])
   })
 
-  it('leaves out one the field has blocked', () => {
+  // `withoutBlocked` takes it out as it's shown, so unblocking needs no search.
+  it('keeps the score of one the field has blocked', () => {
     const blocked = withMark(recorded(A, 7.4), {
       doc: 'd1',
       field: 'topics',
       kind: 'excluded',
       at: T0,
     })
-    expect(of(storedMatches(input({records: [blocked, recorded(B, 7.1)]})), 'topics')).toEqual([
-      'b good',
-    ])
+    const records = [blocked, recorded(B, 7.1)]
+    expect(of(storedMatches(input({records})), 'topics')).toEqual(
+      of(storedMatches(input({records: [recorded(A, 7.4), recorded(B, 7.1)]})), 'topics'),
+    )
   })
 })
 

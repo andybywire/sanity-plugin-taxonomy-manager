@@ -242,7 +242,7 @@ export type RefinedMatch = {concept: string; score: number; tier: 'strong' | 'go
 export type Refined = {
   /**
    * Each field's Strong and Good matches, best first: only its branch's, when
-   * it's filtered to one, and none it has blocked. By score alone, so more can
+   * it's filtered to one. By score alone, so more can
    * match than the field has room for.
    */
   matches: Map<string, RefinedMatch[]>
@@ -297,7 +297,8 @@ export function documentThresholds(input: RefineInput, own?: number): Thresholds
 /**
  * #### Tiered Matches
  * Each of a document's fields' Strong and Good matches, best first, from what a
- * run assembled for it: none a field has blocked.
+ * run assembled for it. One the field has blocked is among them: whoever shows
+ * them leaves it out, by the marks as they stand (`withoutBlocked`).
  */
 export function tieredMatches(
   fields: RunFields,
@@ -305,12 +306,12 @@ export function tieredMatches(
   thresholds: Thresholds,
 ): Map<string, RefinedMatch[]> {
   return new Map(
-    [...(fields.get(document) ?? [])].map(([field, {candidates, state}]) => [
+    [...(fields.get(document) ?? [])].map(([field, {candidates}]) => [
       field,
       [...candidates]
         .sort((a, b) => b.score - a.score)
         .flatMap(({concept, score}): RefinedMatch[] =>
-          score < thresholds.good || state.excluded?.has(concept)
+          score < thresholds.good
             ? []
             : [{concept, score, tier: score >= thresholds.strong ? 'strong' : 'good'}],
         ),

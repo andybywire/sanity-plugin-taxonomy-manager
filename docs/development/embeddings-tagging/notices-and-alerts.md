@@ -88,6 +88,8 @@ The severities are first guesses, for Andy to settle.
 | Tune's help | Notice | Tooltip | In the panel |
 | Needs review | Caution | Tooltip | In the dialog |
 | A match's strength | Notice | Tooltip | In the dialog |
+| Pinned, and blocked | Notice | Tooltip | In the dialog, drafted |
+| A mark not saved | Error | Toast | In the dialog, drafted |
 | Tags not weighed | Notice | Tooltip | Engine only |
 | Concepts skipped | Caution | Details | In the panel, Concepts tile |
 | Documents not scored | Caution | Details | In the panel, Documents tile |
@@ -683,7 +685,7 @@ None stops a run.
 - **The chip:** needs review, yellow, on a concept in the tree's dialog after Rank matches, until the
   next search or a reload.
 - **The tooltip** is the row's own, under "Add …" (Andy, 2026-12-24): the chip is inside the button that
-  has it. Every chip is explained there, below, and Pin and Block (#306) will be.
+  has it. Every chip is explained there, below, and so are pins and blocks (#306).
 - **The two searches disagree:** This concept returned mixed results across matching algorithms and
   requires review to determine proper fit.
 - **It couldn't be scored,** the concept being new or edited since the scheme's last refresh: This
@@ -703,6 +705,29 @@ None stops a run.
   strength of fit. On a scheme that isn't calibrated, where there's no ranking, the first sentence alone.
 - **Purpose:** What each chip means, where it's met.
 - **Status:** In the dialog (`CHIP_TIPS`).
+
+### Pinned, and blocked · Notice · Tooltip
+
+*Drafted 2026-12-24, for Andy to tune* (`MARK_TIPS`, `MARK_ACTIONS`).
+
+- **In the row's tooltip,** under "Add …" or "Remove …", before its match: Pinned: AutoTag won’t remove or
+  replace this tag. · Blocked: AutoTag won’t recommend this concept for this field.
+- **On the row's button:** Pin: keep AutoTag from removing or replacing this tag · Unpin: let AutoTag
+  replace this tag with a better match · Block: keep AutoTag from recommending this concept for this
+  field · Unblock: let AutoTag recommend this concept for this field
+- **Purpose:** D13, #306: an author's own yes or no, which AutoTag never infers. In a release's view, where
+  they can't be set, the button is off and says what the mark means.
+- **Status:** In the dialog.
+
+### A mark not saved · Error · Toast
+
+*Drafted 2026-12-24, for Andy to tune* (`markFailed`).
+
+- **Title:** Couldn’t pin “{concept}”, or unpin, block or unblock
+- **Text:** {error} · Or, where the role can't: Your role can’t save pinned or blocked concepts. Ask an
+  administrator to give it Publish access to skosConceptAutoTag documents.
+- **Purpose:** The mark shows at once and is saved behind it, so one that wasn't is put back, and says so.
+- **Status:** In the dialog.
 
 ### Tags not weighed · Notice · Tooltip
 

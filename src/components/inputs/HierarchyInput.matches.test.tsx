@@ -4,6 +4,7 @@ import {useState} from 'react'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {withFilterOptions} from '../../core/autoTag/fieldOptions'
+import {MARK_TIPS} from '../../core/autoTag/marks'
 import {CHIP_TIPS} from '../../core/autoTag/matchChips'
 import {TaxonomyPortProvider} from '../../seams/TaxonomyPortContext'
 import {
@@ -301,5 +302,54 @@ describe('HierarchyInput, a document’s matches', () => {
     expect(screen.getByRole('button', {name: 'Details'})).toHaveFocus()
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(tree()).toBeNull())
+  })
+
+  // #306 (Andy): one button a row, Pin on what's applied and Block on a match that isn't.
+  describe('pinning and blocking', () => {
+    const action = (name: string) => screen.queryByRole('button', {name, hidden: true})
+
+    it('offers Block on a match, takes its chip away, and keeps Unblock in its place', async () => {
+      const port = await openTree('array', scored(mocks.document))
+      await waitFor(() => expect(chips()).toEqual(['strong match']))
+      expect(action('Block “Unmatched”')).toBeNull()
+      const block = action('Block “Matched”') as HTMLElement
+      // There for the keyboard, out of sight until its row is hovered or it has the focus.
+      expect(block).toHaveStyle({opacity: 0})
+      act(() => block.focus())
+      expect(block).toHaveStyle({opacity: 1})
+      fireEvent.click(block)
+      expect(chips()).toEqual([])
+      expect(action('Unblock “Matched”')).toHaveStyle({opacity: 1})
+      expect(row('Matched')).toHaveAccessibleDescription(MARK_TIPS.excluded)
+      await waitFor(() => expect(port.recordWrites).toHaveLength(1))
+      fireEvent.click(action('Unblock “Matched”') as HTMLElement)
+      expect(chips()).toEqual(['strong match'])
+    })
+
+    it('offers Pin once the match is applied, and keeps its chip', async () => {
+      await openTree('array', scored(mocks.document))
+      await waitFor(() => expect(chips()).toEqual(['strong match']))
+      fireEvent.click(row('Matched'))
+      await waitFor(() => expect(action('Pin “Matched”')).not.toBeNull())
+      expect(action('Block “Matched”')).toBeNull()
+      fireEvent.click(action('Pin “Matched”') as HTMLElement)
+      expect(action('Unpin “Matched”')).toHaveStyle({opacity: 1})
+      expect(chips()).toEqual(['strong match'])
+      expect(row('Matched')).toHaveAccessibleDescription(
+        `${MARK_TIPS.sticky} strong match. ${CHIP_TIPS.strong}`,
+      )
+    })
+
+    it('clears a block when the concept is picked, though a single reference’s dialog closes', async () => {
+      const port = await openTree('reference', scored(mocks.document))
+      await waitFor(() => expect(chips()).toEqual(['strong match']))
+      fireEvent.click(action('Block “Matched”') as HTMLElement)
+      await waitFor(() => expect(port.recordWrites).toHaveLength(1))
+      fireEvent.click(row('Matched'))
+      await waitFor(() => expect(port.recordWrites).toHaveLength(2))
+      expect(screen.queryByRole('dialog')).toBeNull()
+      await browse()
+      await waitFor(() => expect(action('Pin “Matched”')).not.toBeNull())
+    })
   })
 })

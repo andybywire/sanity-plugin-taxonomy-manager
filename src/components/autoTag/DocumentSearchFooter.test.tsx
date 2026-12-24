@@ -56,7 +56,14 @@ function show(port: TaxonomyDataPort, field = 'topics') {
       <TaxonomyPortProvider port={port}>
         <SchemeRunProvider autoTag={AUTO_TAG}>
           <DocumentMatchProvider>
-            <DocumentWatch scheme="scheme" schemeId="sch1" perspective={undefined} />
+            <DocumentWatch
+              scheme="scheme"
+              schemeId="sch1"
+              perspective={undefined}
+              field={field}
+              terms={NO_TERMS}
+              readOnly={false}
+            />
             {open ? (
               <DocumentSearch scheme="scheme" schemeId="sch1" field={field} perspective={undefined}>
                 <DocumentSearchFooter />
@@ -85,6 +92,7 @@ function heldSearch() {
   return {fake, port, release: () => act(async () => release())}
 }
 
+const NO_TERMS = new Set<string>()
 const button = (name: string) => screen.getByRole('button', {name})
 const says = (text: string | RegExp) => screen.findByText(text, {ignore: '[role="status"]'})
 const press = (name: string) => act(async () => void fireEvent.click(button(name)))

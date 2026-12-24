@@ -302,7 +302,14 @@ export function HierarchyInput({
           })
         : props.renderDefault(props)}
 
-      {searched ? <DocumentWatch {...searched} /> : null}
+      {searched ? (
+        <DocumentWatch
+          {...searched}
+          field={props.name}
+          terms={selectedIds}
+          readOnly={Boolean(readOnly)}
+        />
+      ) : null}
 
       {/* No scheme, no tree: the notice says why rather than offering a
           button that would open onto nothing. */}
