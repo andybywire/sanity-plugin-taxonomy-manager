@@ -31,6 +31,7 @@ export function MatchChip({chip}: {chip: Chip}) {
   const badge = color.badge.positive
   const strong = color.button.default.positive.enabled
   const deep = color.button.bleed.positive.hovered.fg
+  const found = {bg: color.bg, fg: badge.fg, border: color.selectable.positive.hovered.border}
   const review = {bg: color.badge.caution.bg, fg: color.badge.caution.fg, border: null}
   const {bg, fg, border} = {
     strong: {
@@ -39,7 +40,8 @@ export function MatchChip({chip}: {chip: Chip}) {
       border: null,
     },
     good: {bg: badge.bg, fg: badge.fg, border: null},
-    match: {bg: color.bg, fg: badge.fg, border: color.selectable.positive.hovered.border},
+    match: found,
+    unranked: found,
     mixed: review,
     unscored: review,
   }[chip]

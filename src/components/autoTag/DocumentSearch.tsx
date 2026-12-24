@@ -45,8 +45,11 @@ function Search({
   ...searched
 }: SearchedField & {document: FormDocument; children: ReactNode}) {
   const search = useDocumentMatches(searched)
-  const {matches, arrival} = search
-  const field = useMemo(() => ({chips: matchChips(matches), arrival}), [matches, arrival])
+  const {matches, arrival, calibrated} = search
+  const field = useMemo(
+    () => ({chips: matchChips(matches, calibrated), arrival}),
+    [matches, arrival, calibrated],
+  )
   return (
     <DocumentSearchContext.Provider value={search}>
       <FieldMatchesContext.Provider value={field}>{children}</FieldMatchesContext.Provider>

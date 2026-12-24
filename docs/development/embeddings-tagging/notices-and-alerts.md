@@ -699,7 +699,8 @@ None stops a run.
 
 - **strong match:** AutoTag ranks this concept as one of the best matches for this document.
 - **good match:** AutoTag ranks this concept as a better than average match for this document.
-- **match:** AutoTag ranks this concept as an accurate match for this document.
+- **match:** AutoTag matched this concept to the document’s text. Rank matches to determine the
+  strength of fit. On a scheme that isn't calibrated, where there's no ranking, the first sentence alone.
 - **Purpose:** What each chip means, where it's met.
 - **Status:** In the dialog (`CHIP_TIPS`).
 

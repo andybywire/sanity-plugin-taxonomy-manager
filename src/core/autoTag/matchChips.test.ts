@@ -4,24 +4,32 @@ import {CHIP_TEXT, CHIP_TIPS, matchChips, matchCount} from './matchChips'
 
 describe('matchChips', () => {
   it('has none before a search', () => {
-    expect(matchChips(null).size).toBe(0)
+    expect(matchChips(null, true).size).toBe(0)
   })
 
   it('marks what Find matches found, with no strength to say', () => {
-    expect([...matchChips({stage: 'found', concepts: ['a', 'b']})]).toEqual([
+    expect([...matchChips({stage: 'found', concepts: ['a', 'b']}, true)]).toEqual([
       ['a', 'match'],
       ['b', 'match'],
     ])
   })
 
+  // Its tooltip can't send an author to a button that isn't there.
+  it('tells apart what can’t be ranked, on a scheme with no calibration', () => {
+    expect([...matchChips({stage: 'found', concepts: ['a']}, false)]).toEqual([['a', 'unranked']])
+  })
+
   it('marks what Rank matches scored by its strength', () => {
-    const chips = matchChips({
-      stage: 'refined',
-      matches: [
-        {concept: 'a', score: 0.8, tier: 'strong'},
-        {concept: 'b', score: 0.5, tier: 'good'},
-      ],
-    })
+    const chips = matchChips(
+      {
+        stage: 'refined',
+        matches: [
+          {concept: 'a', score: 0.8, tier: 'strong'},
+          {concept: 'b', score: 0.5, tier: 'good'},
+        ],
+      },
+      true,
+    )
     expect([...chips]).toEqual([
       ['a', 'strong'],
       ['b', 'good'],
@@ -29,15 +37,18 @@ describe('matchChips', () => {
   })
 
   it('marks what needs review, but never over a strength', () => {
-    const chips = matchChips({
-      stage: 'refined',
-      matches: [{concept: 'a', score: 0.8, tier: 'strong'}],
-      review: [
-        {concept: 'a', reason: 'unscored'},
-        {concept: 'b', reason: 'mixed'},
-        {concept: 'c', reason: 'unscored'},
-      ],
-    })
+    const chips = matchChips(
+      {
+        stage: 'refined',
+        matches: [{concept: 'a', score: 0.8, tier: 'strong'}],
+        review: [
+          {concept: 'a', reason: 'unscored'},
+          {concept: 'b', reason: 'mixed'},
+          {concept: 'c', reason: 'unscored'},
+        ],
+      },
+      true,
+    )
     expect(Object.fromEntries(chips)).toEqual({a: 'strong', b: 'mixed', c: 'unscored'})
   })
 
@@ -51,6 +62,7 @@ describe('matchChips', () => {
       strong: 'strong match',
       good: 'good match',
       match: 'match',
+      unranked: 'match',
       mixed: 'needs review',
       unscored: 'needs review',
     })
@@ -60,7 +72,9 @@ describe('matchChips', () => {
     expect(CHIP_TIPS).toMatchObject({
       strong: 'AutoTag ranks this concept as one of the best matches for this document.',
       good: 'AutoTag ranks this concept as a better than average match for this document.',
-      match: 'AutoTag ranks this concept as an accurate match for this document.',
+      match:
+        'AutoTag matched this concept to the document’s text. Rank matches to determine the strength of fit.',
+      unranked: 'AutoTag matched this concept to the document’s text.',
     })
     expect(CHIP_TIPS.mixed).toBe(
       'This concept returned mixed results across matching algorithms and requires review to determine proper fit.',

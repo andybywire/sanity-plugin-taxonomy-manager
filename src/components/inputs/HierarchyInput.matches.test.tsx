@@ -13,6 +13,7 @@ import {
   formDocument,
   SCHEMA_TYPES,
   scored,
+  uncalibrated,
 } from '../../test/documentMatches'
 import {createFakeDataPort} from '../../test/FakeDataPort'
 import {
@@ -222,6 +223,14 @@ describe('HierarchyInput, a document’s matches', () => {
     expect(row('Matched')).toHaveAttribute('aria-pressed', 'true')
     expect(carets()).toEqual(['true', 'true', 'false'])
     expect(port.chunkSearches).toHaveLength(1)
+  })
+
+  it('doesn’t suggest ranking on a scheme that can’t', async () => {
+    await openTree('array', {records: uncalibrated()})
+    await press('Find matches')
+    await waitFor(() =>
+      expect(row('Matched')).toHaveAccessibleDescription(`match. ${CHIP_TIPS.unranked}`),
+    )
   })
 
   // #305: one tooltip, since the chip is inside the button that has it.
