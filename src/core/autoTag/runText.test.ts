@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest'
 
 import {
+  CONCEPTS_NOT_PROJECTED,
   costText,
   longRunText,
   minutesFor,
@@ -25,6 +26,8 @@ describe('problemMessage', () => {
       ),
     })
     expect(problemMessage('concepts-not-projected').title).toBe('Concepts aren’t embedded')
+    // The fields a match reads (`./query`), and no scope note (#315).
+    expect(CONCEPTS_NOT_PROJECTED).toMatch(/with its prefLabel, definition and example\.$/)
     expect(problemMessage('embeddings-error').title).toBe('The embeddings index has an error')
     // The field rows' safeguard has no title (notices-and-alerts.md).
     expect(problemMessage('no-fields')).not.toHaveProperty('title')

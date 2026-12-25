@@ -46,6 +46,7 @@ user must be asked, what must be checked first, and what is shown.
   label, with poorer results expected. A later **Scheme Health** panel will encourage richer
   definitions. (The research combined all four into a single query, where order may not matter;
   check whether it does.)
+  *Superseded 2026-12-24 (`session-1-decisions.md`, D103): the scope note isn't matched on.*
 - **Content fields are set in the field component's config,** defaulting to `body`. Forward
   scoring doesn't need them, since Sanity's index covers the whole document; the chunker does.
 

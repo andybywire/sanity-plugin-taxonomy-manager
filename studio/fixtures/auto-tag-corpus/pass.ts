@@ -38,7 +38,7 @@ import {DEFAULT_SEARCH_CAP} from '../../../src/core/autoTag/config'
 import {parseEmbeddingsSettings} from '../../../src/core/autoTag/coverage'
 import {conceptFingerprint, documentFingerprint} from '../../../src/core/autoTag/fingerprint'
 import {tagMatrix, type ScoreMatrix} from '../../../src/core/autoTag/matrix'
-import {conceptQueryText} from '../../../src/core/autoTag/query'
+import {conceptQueryText, QUERY_FIELDS} from '../../../src/core/autoTag/query'
 import {
   calibrationWrite,
   scoresWrite,
@@ -93,7 +93,6 @@ type ConceptDoc = {
   _id: string
   prefLabel: string
   definition?: string | null
-  scopeNote?: string | null
   example?: string | null
   broader: string[] | null
 }
@@ -107,7 +106,7 @@ const scheme = await client.fetch<{_id: string; top: string[] | null; concepts: 
 )
 const top = new Set(scheme.top ?? [])
 const conceptDocs = await client.fetch<ConceptDoc[]>(
-  `*[_id in $ids]{_id, prefLabel, definition, scopeNote, example, "broader": broader[]._ref}`,
+  `*[_id in $ids]{_id, prefLabel, definition, example, "broader": broader[]._ref}`,
   {ids: [...(scheme.top ?? []), ...(scheme.concepts ?? [])]},
   {perspective: 'published'},
 )
@@ -254,7 +253,7 @@ writeFileSync(
       dataset: DATASET,
       scheme: scheme._id,
       takenAt,
-      queryFields: ['prefLabel', 'definition', 'scopeNote', 'example'],
+      queryFields: QUERY_FIELDS,
       summary,
       docs: articles.map((a) => ({
         _id: a._id,

@@ -20,7 +20,7 @@ describe('SCHEME_CONCEPTS_QUERY', () => {
     expect(SCHEME_CONCEPTS_QUERY).toContain(
       '"ids": coalesce(topConcepts[]._ref, []) + coalesce(concepts[]._ref, [])',
     )
-    expect(SCHEME_CONCEPTS_QUERY).toContain('prefLabel, definition, scopeNote, example')
+    expect(SCHEME_CONCEPTS_QUERY).toContain('prefLabel, definition, example, "broader"')
     // #256: a branch filter names its branch by the concept's conceptId.
     expect(SCHEME_CONCEPTS_QUERY).toContain('conceptId')
   })

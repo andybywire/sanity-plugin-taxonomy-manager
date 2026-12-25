@@ -85,8 +85,8 @@ export function TuneSection({panel}: {panel: Panel}) {
           <StateCard title="Tuning controls will appear here after the first matching run">
             <Text size={1} muted>
               The first matching run will calibrate AutoTag’s algorithm based on your document
-              embeddings and concept examples, titles, descriptions, and scope notes. You’ll be able
-              to fine-tune that calibration here.
+              embeddings and concept examples, titles, and descriptions. You’ll be able to fine-tune
+              that calibration here.
             </Text>
             <OutLink href={AUTO_TAG_DOCS.tune} text="AutoTag documentation" />
           </StateCard>
