@@ -1,4 +1,5 @@
 import type {DemoPackage} from '../registry.ts'
+import type {FieldKind} from './values.ts'
 
 /**
  * #### Demo Manifest
@@ -18,5 +19,16 @@ export type DemoManifest = {
     labelOnly?: readonly string[]
   }[]
   /** Folders of Markdown in `content/`, one document a file. */
-  content: {folder: string; type: string; idPrefix: string}[]
+  content: {
+    folder: string
+    type: string
+    idPrefix: string
+    /**
+     * The front matter keys that name intended tags, each with the scheme its labels come from. It
+     * has the name of the field it plans for, or `intent` for a type's fields together.
+     */
+    intent: Record<string, string>
+    /** Other front matter keys, and what each one's value is. */
+    fields?: Record<string, FieldKind>
+  }[]
 }

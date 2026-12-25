@@ -6,6 +6,7 @@ import {parseContent} from './content.ts'
 import {parseCsv, parseTable, toCsv} from './csv.ts'
 import {sharedPhrases} from './phrases.ts'
 import {buildTaxonomy, COLUMNS} from './taxonomy.ts'
+import {fieldValue} from './values.ts'
 
 describe('csv', () => {
   it('reads quoted commas, quotes and line breaks, and a spreadsheet’s BOM and CRLF', () => {
@@ -156,6 +157,11 @@ describe('taxonomy', () => {
     ),
     /level 7/,
   )
+  reports(
+    'an identifier a spreadsheet would change',
+    [row({id: 'a', conceptId: '12E456', prefLabel: 'A', ...full})],
+    /as a number/,
+  )
   it('allows a listed label-only concept', () => {
     assert.deepEqual(
       taxonomy([row({id: 'a', conceptId: 'bbbbbb', prefLabel: 'A'})], ['A']).problems,
@@ -165,14 +171,14 @@ describe('taxonomy', () => {
 })
 
 const page = (body: string, front = 'title: T: a tale\nshortDescription: S\nintent: A | B') =>
-  parseContent('p.md', `---\n${front}\n---\n\n${body}\n`)
+  parseContent('p.md', `---\n${front}\n---\n\n${body}\n`, {intent: ['intent'], fields: ['country']})
 
 describe('content', () => {
   it('reads front matter, headings, paragraphs and bullets, with keys fixed by position', () => {
     const {fields, intent, body, problems} = page('One.\n\n## Two\n\n- three\n- four')
     assert.deepEqual(problems, [])
     assert.equal(fields.title, 'T: a tale')
-    assert.deepEqual(intent, ['A', 'B'])
+    assert.deepEqual(intent, {intent: ['A', 'B']})
     assert.deepEqual(
       body.map((b) => [b._key, b.style, b.listItem ?? null, b.children[0].text]),
       [
@@ -188,6 +194,29 @@ describe('content', () => {
     assert.match(page('Some *emphasis*.').problems[0], /inline markup/)
     assert.match(page('One\ntwo').problems[0], /second line/)
     assert.match(page('One.', 'title: T').problems[0], /shortDescription/)
+  })
+})
+
+describe('front matter fields', () => {
+  it('takes the folder’s own keys, may miss them, and reports any other', () => {
+    const base = 'title: T\nshortDescription: S\nintent:'
+    assert.deepEqual(page('One.', base).problems, [])
+    assert.deepEqual(page('One.', `${base}\ncountry: Peru`).problems, [])
+    assert.match(page('One.', `${base}\ncuntry: Peru`).problems[0], /unknown front matter key/)
+  })
+  it('reads dates, places and references, and reports what isn’t one', () => {
+    assert.deepEqual(fieldValue('place', '38.57, -7.91'), {
+      value: {_type: 'geopoint', lat: 38.57, lng: -7.91},
+    })
+    assert.deepEqual(fieldValue({references: 'g-'}, 'one | two'), {
+      value: [
+        {_key: 'one', _type: 'reference', _ref: 'g-one'},
+        {_key: 'two', _type: 'reference', _ref: 'g-two'},
+      ],
+    })
+    assert.ok('problem' in fieldValue('place', '91, 0'))
+    assert.ok('problem' in fieldValue('place', '12'))
+    assert.ok('problem' in fieldValue('date', 'May 2026'))
   })
 })
 

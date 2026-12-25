@@ -4,6 +4,7 @@
  *   pnpm demo:build <package>           write states/untagged.ndjson
  *   pnpm demo:build <package> --check   write nothing; exit 1 if it's out of date
  *   pnpm demo:build <package> --stats   also print how many documents intend each concept
+ *   pnpm demo:build <package> --taxonomies   check only its taxonomies, before it has documents
  *
  * A package with a problem isn't written. Reads and writes files only: it never touches a dataset.
  */
@@ -16,10 +17,15 @@ import {parseContent} from './content.ts'
 import type {DemoManifest} from './manifest.ts'
 import {sharedPhrases, type Text} from './phrases.ts'
 import {buildTaxonomy} from './taxonomy.ts'
+import {fieldValue} from './values.ts'
 
 const {values: flags, positionals} = parseArgs({
   allowPositionals: true,
-  options: {check: {type: 'boolean'}, stats: {type: 'boolean'}},
+  options: {
+    check: {type: 'boolean'},
+    stats: {type: 'boolean'},
+    taxonomies: {type: 'boolean'},
+  },
 })
 const fail = (message: string): never => {
   console.error(message)
@@ -45,46 +51,81 @@ const taxonomies = manifest.taxonomies.map(({file, schemeId, labelOnly = [], ...
   return buildTaxonomy({where: file, csv, scheme, baseIri, labelOnly, ...rest})
 })
 problems.push(...taxonomies.flatMap((taxonomy) => taxonomy.problems))
-const labels = new Set(taxonomies.flatMap((taxonomy) => taxonomy.labels))
+const labelsOf = new Map(
+  manifest.taxonomies.map(({schemeId}, i) => [schemeId, new Set(taxonomies[i].labels)]),
+)
+
+if (flags.taxonomies) {
+  if (problems.length > 0) fail(problems.join('\n'))
+  for (const [i, {documents, candidates}] of taxonomies.entries())
+    console.log(
+      `${manifest.taxonomies[i].file}: ${documents.length - 1} concepts, ` +
+        `${candidates.length} of them can be tags. No problems.`,
+    )
+  process.exit(0)
+}
 
 // --- Content ---------------------------------------------------------------------------------
 
-const pages = manifest.content.flatMap(({folder: source, type, idPrefix}) => {
-  if (!types.some((known) => known.name === type)) fail(`the registry has no type ${type}`)
-  return readdirSync(join(folder, 'content', source))
-    .filter((file) => file.endsWith('.md'))
-    .sort()
-    .map((file) => {
-      const slug = file.slice(0, -'.md'.length)
-      const where = `${source}/${file}`
-      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))
-        problems.push(`${where}: a file name must be lowercase words and hyphens`)
-      const text = readFileSync(join(folder, 'content', source, file), 'utf8')
-      const {fields, intent, body, problems: found} = parseContent(where, text)
-      problems.push(...found)
-      for (const label of intent)
-        if (!labels.has(label))
-          problems.push(`${where}: intent names an unknown concept "${label}"`)
-      const {title, shortDescription} = fields
-      return {
-        where,
-        type,
-        intent,
-        text: {
-          id: where,
-          paragraphs: [title, shortDescription, ...body.map((block) => block.children[0].text)],
-        } satisfies Text,
-        document: {
-          _id: idPrefix + slug,
-          _type: type,
-          title,
-          slug: {_type: 'slug', current: slug},
-          shortDescription,
+const pages = manifest.content.flatMap(
+  ({folder: source, type, idPrefix, intent: plans, fields: kinds = {}}) => {
+    if (!types.some((known) => known.name === type)) fail(`the registry has no type ${type}`)
+    const from = join(folder, 'content', source)
+    if (!existsSync(from)) return []
+    return readdirSync(from)
+      .filter((file) => file.endsWith('.md'))
+      .sort()
+      .map((file) => {
+        const slug = file.slice(0, -'.md'.length)
+        const where = `${source}/${file}`
+        if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))
+          problems.push(`${where}: a file name must be lowercase words and hyphens`)
+        const text = readFileSync(join(from, file), 'utf8')
+        const {
+          fields,
+          intent,
           body,
-        },
-      }
-    })
-})
+          problems: found,
+        } = parseContent(where, text, {
+          intent: Object.keys(plans),
+          fields: Object.keys(kinds),
+        })
+        problems.push(...found)
+        for (const [key, names] of Object.entries(intent))
+          for (const label of names)
+            if (!labelsOf.get(plans[key])?.has(label))
+              problems.push(`${where}: ${key} names an unknown concept "${label}"`)
+        const {title, shortDescription} = fields
+        const values: Record<string, unknown> = {}
+        for (const [key, kind] of Object.entries(kinds)) {
+          if (!fields[key]) continue
+          const read = fieldValue(kind, fields[key])
+          if ('problem' in read) problems.push(`${where}: ${key} ${read.problem}`)
+          else values[key] = read.value
+        }
+        return {
+          where,
+          type,
+          intent: Object.values(intent).flat(),
+          // The most central of each field's, for `--stats`.
+          first: Object.values(intent).flatMap((names) => names.slice(0, 1)),
+          text: {
+            id: where,
+            paragraphs: [title, shortDescription, ...body.map((block) => block.children[0].text)],
+          } satisfies Text,
+          document: {
+            _id: idPrefix + slug,
+            _type: type,
+            title,
+            slug: {_type: 'slug', current: slug},
+            shortDescription,
+            body,
+            ...values,
+          },
+        }
+      })
+  },
+)
 
 // --- Checks across the package ---------------------------------------------------------------
 
@@ -98,6 +139,12 @@ for (const {_id} of documents) {
   if (!_id.startsWith(packagePrefix)) problems.push(`${_id} doesn't start with ${packagePrefix}`)
   ids.add(_id)
 }
+
+// A reference to nothing would fail the import.
+for (const {where, document} of pages)
+  for (const value of Object.values<unknown>(document))
+    for (const {_type, _ref} of Array.isArray(value) ? value : [])
+      if (_type === 'reference' && !ids.has(_ref)) problems.push(`${where}: no document ${_ref}`)
 
 const intended = new Set(pages.flatMap((page) => page.intent))
 for (const label of taxonomies.flatMap((taxonomy) => taxonomy.candidates))
@@ -133,9 +180,9 @@ if (flags.check) {
 
 if (flags.stats) {
   console.log('\nDocuments intending each concept: as the first / as another')
-  for (const label of labels) {
-    const main = pages.filter((page) => page.intent[0] === label).length
-    const other = pages.filter((page) => page.intent.slice(1).includes(label)).length
+  for (const label of taxonomies.flatMap((taxonomy) => taxonomy.labels)) {
+    const main = pages.filter((page) => page.first.includes(label)).length
+    const other = pages.filter((page) => page.intent.includes(label)).length - main
     console.log(`${String(main).padStart(4)} / ${String(other).padEnd(4)} ${label}`)
   }
   const none = pages.filter((page) => page.intent.length === 0).map((page) => page.where)

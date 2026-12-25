@@ -8,15 +8,27 @@ export type Block = {
   children: {_key: string; _type: 'span'; marks: never[]; text: string}[]
 }
 
+/** What a folder's front matter holds beside `title` and `shortDescription`, which all have. */
+export type FrontMatter = {
+  /** The keys naming the tags the writer had in mind. Every document has them, empty or not. */
+  intent: readonly string[]
+  /** Other keys, imported as fields. A document may leave one out. */
+  fields?: readonly string[]
+}
+
 export type Content = {
   fields: Record<string, string>
-  /** The tags the writer had in mind. Never imported: it's there to judge results by. */
-  intent: string[]
+  /** The tags the writer had in mind, by key. Never imported: they're there to judge results by. */
+  intent: Record<string, string[]>
   body: Block[]
   problems: string[]
 }
 
-const FRONT_MATTER = ['title', 'shortDescription', 'intent']
+const several = (value: string) =>
+  value
+    .split('|')
+    .map((item) => item.trim())
+    .filter(Boolean)
 
 /**
  * #### Parse Content
@@ -24,14 +36,19 @@ const FRONT_MATTER = ['title', 'shortDescription', 'intent']
  * bullets, one per line. The format is narrow on purpose, and anything else is reported rather
  * than guessed at. Block keys come from position, so unchanged text always builds the same.
  */
-export function parseContent(where: string, source: string): Content {
+export function parseContent(
+  where: string,
+  source: string,
+  {intent: intentKeys, fields: fieldKeys = []}: FrontMatter,
+): Content {
+  const required = ['title', 'shortDescription', ...intentKeys]
   const problems: string[] = []
   const lines = source.split('\n')
   const end = lines.indexOf('---', 1)
   if (lines[0] !== '---' || end < 0) {
     return {
       fields: {},
-      intent: [],
+      intent: {},
       body: [],
       problems: [`${where}: no front matter between --- lines`],
     }
@@ -43,10 +60,11 @@ export function parseContent(where: string, source: string): Content {
     if (colon < 0) problems.push(`${where}: front matter line has no key: "${line}"`)
     else fields[line.slice(0, colon).trim()] = line.slice(colon + 1).trim()
   }
-  for (const key of FRONT_MATTER)
+  for (const key of required)
     if (!(key in fields)) problems.push(`${where}: front matter has no ${key}`)
   for (const key of Object.keys(fields))
-    if (!FRONT_MATTER.includes(key)) problems.push(`${where}: unknown front matter key "${key}"`)
+    if (!required.includes(key) && !fieldKeys.includes(key))
+      problems.push(`${where}: unknown front matter key "${key}"`)
   for (const key of ['title', 'shortDescription'])
     if (fields[key] === '') problems.push(`${where}: ${key} is empty`)
 
@@ -80,9 +98,6 @@ export function parseContent(where: string, source: string): Content {
   })
   if (body.length === 0) problems.push(`${where}: no body`)
 
-  const intent = (fields.intent ?? '')
-    .split('|')
-    .map((label) => label.trim())
-    .filter(Boolean)
+  const intent = Object.fromEntries(intentKeys.map((key) => [key, several(fields[key] ?? '')]))
   return {fields, intent, body, problems}
 }

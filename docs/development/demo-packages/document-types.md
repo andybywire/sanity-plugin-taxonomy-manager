@@ -99,7 +99,7 @@ Taxonomy: **Collection Themes**, about 80 concepts, 3 levels.
 
 ```groq
 {
-  _type == "skosConcept" => { prefLabel, definition, scopeNote, example },
+  _type == "skosConcept" => { prefLabel, definition, example },
   _type == "pastArticle" => { title, shortDescription, body },
   _type == "pastPost" => { title, shortDescription, body },
   _type == "pastPage" => { title, shortDescription, body },

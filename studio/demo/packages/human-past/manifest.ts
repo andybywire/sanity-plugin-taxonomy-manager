@@ -1,6 +1,8 @@
 import {humanPast} from '../../registry.ts'
 import type {DemoManifest} from '../../tools/manifest.ts'
 
+const intent = {intent: humanPast.schemes[0].schemeId}
+
 export const manifest: DemoManifest = {
   package: humanPast,
   taxonomies: [
@@ -14,8 +16,8 @@ export const manifest: DemoManifest = {
     },
   ],
   content: [
-    {folder: 'articles', type: 'pastArticle', idPrefix: 'past-article-'},
-    {folder: 'posts', type: 'pastPost', idPrefix: 'past-post-'},
-    {folder: 'pages', type: 'pastPage', idPrefix: 'past-page-'},
+    {folder: 'articles', type: 'pastArticle', idPrefix: 'past-article-', intent},
+    {folder: 'posts', type: 'pastPost', idPrefix: 'past-post-', intent},
+    {folder: 'pages', type: 'pastPage', idPrefix: 'past-page-', intent},
   ],
 }

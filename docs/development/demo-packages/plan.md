@@ -157,6 +157,9 @@ The build fails if a package breaks one of these:
 2. **One dataset has one projection, shared by all six packages.** Changing it later can move every
    package's scores (D82). So all six packages' types and text fields are settled in the first phase,
    before any scores are saved.
+   - *Changed once, before any scores were saved:* #315 took scope notes out of what AutoTag matches
+     on, and out of the projection. On `autotag`, the concepts whose text hadn't changed kept their
+     scores to within 0.006 (D103), so a change may cost less than feared.
 3. **Document types can't be shared.** A run scores every document of a type, so two packages with an
    `article` type would be scored together. Each package's types get their own names: `travelGuide`,
    `museumObject` and so on.

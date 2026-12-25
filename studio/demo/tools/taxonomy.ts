@@ -19,11 +19,13 @@ export const COLUMNS = [
 
 /** The Taxonomy tool's tree stops here (`MAX_TREE_DEPTH` in `src/core/queries.ts`). */
 const MAX_LEVELS = 6
-/** A concept's text past about this isn't read by a semantic query. */
+/** What AutoTag matches on, past about this, isn't read. Scope notes don't count (#315). */
 const MAX_TEXT = 2500
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const IDENTIFIER = /^[0-9A-Za-z]{6}$/
+/** What a spreadsheet would read as a number, and save back as another: `123456`, `12E456`. */
+const NUMBER = /^\d+(?:e\d+)?$/i
 
 const reference = (id: string, key: string) => ({_key: key, _ref: id, _type: 'reference'})
 const several = (cell: string) =>
@@ -78,9 +80,11 @@ export function buildTaxonomy(source: TaxonomySource): Taxonomy {
   const labels = new Set<string>()
   const identifiers = new Set([scheme.schemeId])
   for (const concept of concepts) {
-    const {at, id, conceptId, prefLabel, definition, scopeNote, example} = concept
+    const {at, id, conceptId, prefLabel, definition, example} = concept
     if (!SLUG.test(id)) problems.push(`${at}: id "${id}" must be lowercase words and hyphens`)
     if (!IDENTIFIER.test(conceptId)) problems.push(`${at}: conceptId isn't 6 letters or digits`)
+    if (NUMBER.test(conceptId))
+      problems.push(`${at}: a spreadsheet would read conceptId ${conceptId} as a number`)
     if (!prefLabel) problems.push(`${at}: no prefLabel`)
     unique('id', id, ids, at)
     unique('conceptId', conceptId, identifiers, at)
@@ -93,7 +97,7 @@ export function buildTaxonomy(source: TaxonomySource): Taxonomy {
       if (!definition) problems.push(`${at}: "${prefLabel}" has no definition`)
       if (!example) problems.push(`${at}: "${prefLabel}" has no example`)
     }
-    if ([prefLabel, definition, scopeNote, example].join(' ').length > MAX_TEXT)
+    if ([prefLabel, definition, example].join(' ').length > MAX_TEXT)
       problems.push(`${at}: "${prefLabel}" has more than about 2,500 characters of text`)
   }
   for (const label of source.labelOnly)
@@ -155,9 +159,9 @@ export function buildTaxonomy(source: TaxonomySource): Taxonomy {
     candidates: concepts
       .filter((concept) => !isTop(concept) || !parents.has(concept.id))
       .map(({prefLabel}) => prefLabel),
-    texts: concepts.map(({prefLabel, definition, scopeNote, example}) => ({
+    texts: concepts.map(({prefLabel, definition, example}) => ({
       id: `concept "${prefLabel}"`,
-      paragraphs: [definition, scopeNote, example].filter(Boolean),
+      paragraphs: [definition, example].filter(Boolean),
       concept: true,
     })),
     problems,
