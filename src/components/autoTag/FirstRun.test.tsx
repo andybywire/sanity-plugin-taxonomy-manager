@@ -177,6 +177,7 @@ describe('The first run', () => {
     fireEvent.click(tune.getByRole('button', {name: 'Tune'}))
     fireEvent.click(tag.getByRole('button', {name: 'Tag'}))
     expect(tune.getByText(/^Tuning controls will appear here/)).toBeInTheDocument()
+    expect(tune.getByText(/concept examples, titles, and descriptions\./)).toBeInTheDocument()
     expect(tag.getByText(/^Tagging controls will appear here/)).toBeInTheDocument()
     expect(tune.queryByRole('radiogroup')).toBeNull()
     expect(tag.queryByRole('checkbox')).toBeNull()

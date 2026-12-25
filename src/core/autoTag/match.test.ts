@@ -196,6 +196,16 @@ describe('matchTiles', () => {
     expect(error.messages.map((m) => m.icon)).toEqual(['error', 'warning', 'refresh'])
   })
 
+  it('counts the concepts whose text is too long to be read whole', () => {
+    const counts = {total: 42, canTag: 36, grouping: 6, noDefinition: 0, noExample: 0, tooLong: 2}
+    const {messages} = tiles({status: status({concepts: counts})}).concepts
+    expect(messages.map((m) => m.items)).toEqual([
+      [
+        '2 of 36 concepts run past about 2,500 characters of label, definition and example, and the rest isn’t read.',
+      ],
+    ])
+  })
+
   it('warns about concepts whose text or embedding costs them results', () => {
     const {concepts} = tiles({
       status: status({

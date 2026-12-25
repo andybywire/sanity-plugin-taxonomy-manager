@@ -3,11 +3,13 @@
  * What a concept says when it is the query: one semantic search per concept,
  * scoring every document at once (`auto-tag-direction.md` → Matching).
  *
- * The research's `combined` recipe: the concept's label, definition, scope
- * note and example, in that order, joined by blank lines. v5's matrix was
- * scored with it. Andy's preferred order puts the example first; whether order
- * matters in one combined query is unmeasured, so the research's order stands
- * until the dev corpus measures his against it (Andy, 2026-12-06).
+ * The concept's label, definition and example, in that order, joined by blank
+ * lines. That's the research's `combined` recipe, which v5's matrix was scored
+ * with, less its scope note (#315): a scope note often says what a concept
+ * isn't, which pulls the wrong documents in. Andy's preferred order puts the
+ * example first; whether order matters in one combined query is unmeasured, so
+ * the research's order stands until the dev corpus measures his against it
+ * (Andy, 2026-12-06).
  *
  * Only `prefLabel` is required, as it already is. A concept with only a label
  * still tags, with poorer results expected: the research found genus–
@@ -17,8 +19,12 @@
  * Pure.
  */
 
-/** The fields joined into a concept's query, in order. */
-export const QUERY_FIELDS = ['prefLabel', 'definition', 'scopeNote', 'example'] as const
+/**
+ * The fields joined into a concept's query, in order. The projection AutoTag
+ * suggests (`./configuration`) embeds the same ones: a concept's own document,
+ * scored against its query, is what every match is measured from.
+ */
+export const QUERY_FIELDS = ['prefLabel', 'definition', 'example'] as const
 
 /** About as far as a semantic query is read, in characters (measured by the research, 2026-10-27). */
 export const QUERY_READ_CHARS = 2500

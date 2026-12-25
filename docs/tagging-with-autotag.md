@@ -2,7 +2,7 @@
 
 <p class='large'>Use AutoTag from a concept scheme to tag a whole collection, or from a document to find the best terms for one field.</p>
 
-Both ways use the same matches. AutoTag compares a document's text with each concept's label, definition, scope note, and example, and scores how well they fit. If you haven't turned it on yet, start with [Setting Up AutoTag](/setting-up-autotag).
+Both ways use the same matches. AutoTag compares a document's text with each concept's label, definition, and example, and scores how well they fit. If you haven't turned it on yet, start with [Setting Up AutoTag](/setting-up-autotag).
 
 ## Tag from a Scheme
 

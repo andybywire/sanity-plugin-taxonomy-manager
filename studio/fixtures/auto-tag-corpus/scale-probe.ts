@@ -152,7 +152,7 @@ const round = (n: number) => Math.round(n * 10000) / 10000
 
 async function measure() {
   const concept = await client.fetch<Record<string, string | null>>(
-    `*[_id == $id][0]{prefLabel, definition, scopeNote, example}`,
+    `*[_id == $id][0]{prefLabel, definition, example}`,
     {id: CONCEPT},
     published,
   )
@@ -263,7 +263,7 @@ async function measure() {
  */
 async function narrow(n: number) {
   const concept = await client.fetch<Record<string, string | null>>(
-    `*[_id == $id][0]{prefLabel, definition, scopeNote, example}`,
+    `*[_id == $id][0]{prefLabel, definition, example}`,
     {id: CONCEPT},
     published,
   )
@@ -303,7 +303,7 @@ async function narrow(n: number) {
  */
 async function grouped() {
   const concept = await client.fetch<Record<string, string | null>>(
-    `*[_id == $id][0]{prefLabel, definition, scopeNote, example}`,
+    `*[_id == $id][0]{prefLabel, definition, example}`,
     {id: CONCEPT},
     published,
   )

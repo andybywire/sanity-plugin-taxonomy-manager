@@ -42,11 +42,11 @@ AutoTag's results than any setting.
   with `pnpm --filter studio exec`):
 
   ```bash
-  sanity datasets embeddings enable <dataset> --projection '{ _type == "skosConcept" => { prefLabel, definition, scopeNote, example }, _type == "article" => { title, shortDescription, body } }' --wait
+  sanity datasets embeddings enable <dataset> --projection '{ _type == "skosConcept" => { prefLabel, definition, example }, _type == "article" => { title, shortDescription, body } }' --wait
   ```
 
-  - *Naming:* one branch per type: the concepts, with exactly their four text fields, and each
-    type AutoTag tags, with the fields that carry its text and never its tag fields (below).
+  - *Naming:* one branch per type: the concepts, with exactly the three fields matching reads, and
+    each type AutoTag tags, with the fields that carry its text and never its tag fields (below).
   - *On a dataset that already has embeddings,* `enable` replaces the projection. Re-embedding is
     free (`embeddings-writes`), and every document of a changed type is embedded again.
   - *`--wait`* returns only once processing is done. Without it, wait a few minutes: the status
@@ -62,7 +62,7 @@ AutoTag's results than any setting.
 
 - **Use a projection, and make it one type-conditional object projection.**
   - *Check:* the settings' `projection` is set, and is a single `{ … }`, such as
-    `{ _type == "skosConcept" => { prefLabel, definition, scopeNote, example }, _type == "article" => { title, shortDescription, body } }`.
+    `{ _type == "skosConcept" => { prefLabel, definition, example }, _type == "article" => { title, shortDescription, body } }`.
   - *Why:* with no projection, every document is embedded whole: system fields, references, tag
     fields and all, which weakens matches (`no-projection`). AutoTag refuses a projection that
     isn't one object projection rather than build a query around it.
@@ -72,11 +72,19 @@ AutoTag's results than any setting.
     calibrate from. D19 had measured the opposite on `autotag`, where a left-out type was scored
     by its own text, perhaps because those documents were written after embeddings were turned
     on; it can't be relied on. Since D74 a tagged type left out stops a run (`types-not-projected`).
-- **Name the concepts, with exactly their text fields:** `prefLabel`, `definition`, `scopeNote`,
+- **Name the concepts, with exactly the fields matching reads:** `prefLabel`, `definition`,
   `example`.
-  - *Why:* each concept's query is its label, definition, scope note and example, in that order,
-    and its own document's score against that query anchors every score of it (`./scale`).
-    Concepts left out stop a run (`concepts-not-projected`, D74), for the same reason as a type.
+  - *Why:* each concept's query is its label, definition and example, in that order, and its own
+    document's score against that query anchors every score of it (`./scale`). Concepts left out
+    stop a run (`concepts-not-projected`, D74), for the same reason as a type.
+- **Leave scope notes out of the projection.** AutoTag doesn't search with them (D103).
+  - *Why:* a scope note often says what a concept isn't. Embedded, it lets a document's own text
+    find the wrong concept, in Find matches and in a refresh's shortlist. It also adds text to the
+    concept's document that its query doesn't have, so its score against itself isn't like for like.
+  - *What it costs to leave one in:* a projection with `scopeNote` still runs. Only concepts that
+    have a scope note are affected.
+  - ***Measured* on `autotag` (D103):** without them, 166 of Human Past's 167 tags stayed. Its scope
+    notes all say what a concept includes, so what's gained where one says what it isn't is unmeasured.
 - **Keep tag fields out of the projection.**
   - *Check:* no field AutoTag writes appears in what the projection outputs for its type, under
     its own name or renamed. **Documented** (read 2026-12-24): a projection can't expand references, so
@@ -92,7 +100,7 @@ AutoTag's results than any setting.
   - *Why:* AutoTag fingerprints what the index embeds of each document, so a new projection makes
     every document of the changed types look edited. Changing it for many types at once can cost
     a full pass: one search per concept.
-- **Expect a projection change to move scores, even for types it didn't change.**
+- **A projection change can move scores, even for types it didn't change.**
   - ***Measured* on `autotag` (D82):** re-enabling the projection to add posts and pages left the
     articles' branch as it was, yet the refresh after it found 30 of 36 concepts' scores against
     their own documents moved, by a median of 0.053, and the articles' scores with them (Benin
@@ -100,7 +108,11 @@ AutoTag's results than any setting.
     on Sanity's side in the same window: nothing measured tells them apart.
   - *What AutoTag does:* its model check (D59) holds the change and advises Recalibrate, a full
     pass. Until then, matching runs on the old calibration against the new scores.
-  - *Fix:* recalibrate after a projection change once the panel advises it, at a full pass's cost.
+  - ***Measured* again on `autotag` (D103):** taking `scopeNote` out left the 29 concepts whose text
+    hadn't changed within 0.006 of their scores against their own documents, under the model check's
+    0.01. So embedding everything again doesn't always move them.
+  - *Fix:* recalibrate after a projection change once the panel advises it, at a full pass's cost. A
+    refresh that searches only new or edited concepts can't tell, since it compares none of the rest.
 - **Open question:** AutoTag's own records (`skosConceptAutoTag`, `skosConceptSchemeAutoTag`)
   may be embedded whole by the fallback D19 saw on `autotag`, which `dev` doesn't show (D74).
   They never touch AutoTag's results, which are always filtered by type or id, but an unfiltered
@@ -123,8 +135,8 @@ AutoTag's results than any setting.
   - ***Measured* on `autotag` (D96):** searched from the document's side, a concept with only a label
     tends to match everything a little. Dendrochronology, label only, came in the top five for 13 of
     19 articles and was meant for one. To be measured again once it has a definition and example.
-- **Keep each concept's label, definition, scope note and example under about 2,500 characters
-  together.**
+- **Keep each concept's label, definition and example under about 2,500 characters together.**
+  Scope notes don't count: they aren't matched on, so they can be written for people (D103).
   - *Why:* a semantic query is read to about that length (the research); the rest is ignored
     (`too-long`).
 - **Decide what top concepts are.**

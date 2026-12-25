@@ -62,12 +62,12 @@ This command turns embeddings on and sets the projection. Run it from your Studi
 
 ```bash
 sanity datasets embeddings enable production --wait --projection='{
-  _type == "skosConcept" => { prefLabel, definition, scopeNote, example },
+  _type == "skosConcept" => { prefLabel, definition, example },
   _type == "article" => { title, summary, body }
 }'
 ```
 
-- **Include your concepts**, with the four fields shown.
+- **Include your concepts**, with the three fields shown. Leave out scope notes, which often say what a concept isn't.
 - **Include every document type AutoTag tags.** Sanity doesn't embed a type the projection leaves out, so AutoTag can't match it.
 - **Put the most telling text first**, such as a title and a summary. Sanity embeds only the start of very long documents.
 - **Leave out the fields AutoTag tags.** Otherwise every new tag counts as an edit, and a document's own tags influence its matches.
@@ -79,11 +79,12 @@ Embedding is free, and takes a few minutes for a larger dataset. With `--wait`, 
 
 ## 3. Prepare Your Concepts
 
-AutoTag matches on a concept's preferred label, definition, scope note, and example. A label alone works, but not as well: concepts with only a label tend to match a little of everything.
+AutoTag matches on a concept's preferred label, definition, and example. A label alone works, but not as well: concepts with only a label tend to match a little of everything.
 
 - **Write a definition** that says what kind of thing the concept is, and what sets it apart: "A dating method that counts the growth rings in wood."
 - **Add a short, typical example.**
-- **Keep the four fields under about 2,500 characters in all.** Text past that isn't read.
+- **Keep the three fields under about 2,500 characters in all.** Text past that isn't read.
+- **Write scope notes for people.** AutoTag doesn't match on them, so say whatever helps people choose the right concept.
 - **Publish your changes.** AutoTag uses the published version of a concept until you do.
 
 ## 4. Check Your Setup
