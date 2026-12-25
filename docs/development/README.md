@@ -14,6 +14,11 @@ but are kept out of the site navigation (`_navbar.md`).
   at the scheme, concept and resource levels, with the research it rests on, the site's prototype
   and the v5 golden reference. Moved from the consulting site's repository on 2026-11-24.
 
+## Releasing
+
+- [Beta releases](beta-releases.md) — the checklist for publishing a beta under `@beta`, fixing a
+  bad one, and going stable.
+
 ## Decision records
 
 Architecture Decision Records — one per major architectural axis. Each captures the context, the decision
