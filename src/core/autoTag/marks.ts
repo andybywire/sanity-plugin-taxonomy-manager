@@ -4,22 +4,21 @@
  * that keeps them true to the field (D13 in `session-1-decisions.md`, Andy,
  * 2026-12-06).
  *
- * - **Sticky**, on a term the field holds: Auto Tag never bumps it.
- * - **Excluded**, on a term the field doesn't hold: Auto Tag never proposes it.
+ * - **Pinned**, on a term the field holds: Auto Tag never bumps it.
+ * - **Blocked**, on a term the field doesn't hold: Auto Tag never proposes it.
  *
  * Each describes the field as it stands, so changing the field can make one
  * stale, and the write that changes the field clears it:
  *
- * - **Removing a sticky term clears its sticky mark.** Re-adding the term later
- *   starts it unmarked.
- * - **Applying an excluded term clears its exclusion,** so a field never holds
- *   an excluded term. The term is not made sticky; an author marks it so if
- *   they want to.
+ * - **Removing a pinned term unpins it.** Re-adding the term later starts it
+ *   unmarked.
+ * - **Applying a blocked term unblocks it,** so a field never holds a blocked
+ *   term. That doesn't pin it: an author does, if they want to.
  *
  * Nothing else is inferred from a term added or removed by hand.
  *
- * In the UI sticky is **Pinned** and excluded is **Blocked** (D40); a field's
- * tree sets them (#306).
+ * A field's tree sets them (#306). The decisions before D40 call them sticky
+ * and excluded.
  *
  * Pure.
  */
@@ -29,26 +28,26 @@ import {CONCEPT_RECORD_TYPE, type MarkKind} from './records'
 
 /** One field's marks, by published concept id. */
 export type FieldMarks = {
-  sticky: ReadonlySet<string>
-  excluded: ReadonlySet<string>
+  pinned: ReadonlySet<string>
+  blocked: ReadonlySet<string>
 }
 
 /**
  * #### Stale Marks
  * The marks that no longer agree with a field's terms, for the write that
- * changed them to clear: sticky marks on terms the field doesn't hold, and
- * exclusions on terms it does. Each list keeps the order its marks were given.
+ * changed them to clear: pins on terms the field doesn't hold, and blocks on
+ * terms it does. Each list keeps the order its marks were given.
  *
  * @param terms - the field's terms after the change, by published id
  */
 export function staleMarks(
   terms: readonly string[],
   marks: FieldMarks,
-): {sticky: string[]; excluded: string[]} {
+): {pinned: string[]; blocked: string[]} {
   const held = new Set(terms)
   return {
-    sticky: [...marks.sticky].filter((concept) => !held.has(concept)),
-    excluded: [...marks.excluded].filter((concept) => held.has(concept)),
+    pinned: [...marks.pinned].filter((concept) => !held.has(concept)),
+    blocked: [...marks.blocked].filter((concept) => held.has(concept)),
   }
 }
 
@@ -63,8 +62,8 @@ export function staleMarks(
 export function settledTerms(terms: Iterable<string>, marks: FieldMarks): Set<string> {
   const held = new Set(terms)
   return new Set([
-    ...[...marks.sticky].filter((concept) => held.has(concept)),
-    ...[...marks.excluded].filter((concept) => !held.has(concept)),
+    ...[...marks.pinned].filter((concept) => held.has(concept)),
+    ...[...marks.blocked].filter((concept) => !held.has(concept)),
   ])
 }
 
@@ -74,13 +73,13 @@ export function withFieldMark(
   concept: string,
   kind: MarkKind | null,
 ): FieldMarks {
-  const sticky = new Set(marks.sticky)
-  const excluded = new Set(marks.excluded)
-  sticky.delete(concept)
-  excluded.delete(concept)
-  if (kind === 'sticky') sticky.add(concept)
-  if (kind === 'excluded') excluded.add(concept)
-  return {sticky, excluded}
+  const pinned = new Set(marks.pinned)
+  const blocked = new Set(marks.blocked)
+  pinned.delete(concept)
+  blocked.delete(concept)
+  if (kind === 'pinned') pinned.add(concept)
+  if (kind === 'blocked') blocked.add(concept)
+  return {pinned, blocked}
 }
 
 /** What one row's button sets, and whether it's set. */
@@ -104,15 +103,15 @@ export function rowMark({
   matched: boolean
   marks: FieldMarks
 }): RowMark | null {
-  if (applied) return {kind: 'sticky', marked: marks.sticky.has(concept)}
-  const marked = marks.excluded.has(concept)
-  return marked || matched ? {kind: 'excluded', marked} : null
+  if (applied) return {kind: 'pinned', marked: marks.pinned.has(concept)}
+  const marked = marks.blocked.has(concept)
+  return marked || matched ? {kind: 'blocked', marked} : null
 }
 
 /** What a row's button does, by whether it sets the mark or clears it. */
 export const MARK_VERBS: Readonly<Record<MarkKind, {set: string; clear: string}>> = {
-  sticky: {set: 'Pin', clear: 'Unpin'},
-  excluded: {set: 'Block', clear: 'Unblock'},
+  pinned: {set: 'Pin', clear: 'Unpin'},
+  blocked: {set: 'Block', clear: 'Unblock'},
 }
 
 const PINNED = 'This concept is pinned. AutoTag won’t remove or replace this tag.'
@@ -126,12 +125,12 @@ const BLOCKED = 'This concept is blocked. AutoTag won’t recommend this concept
 export const MARK_TIPS: Readonly<
   Record<MarkKind, {available: string; marked: string; fixed: string}>
 > = {
-  sticky: {
+  pinned: {
     available: 'Pin this concept to keep AutoTag from removing or replacing this tag.',
     marked: `${PINNED} Unpin to let AutoTag replace this tag with a better match if one is found.`,
     fixed: PINNED,
   },
-  excluded: {
+  blocked: {
     available: 'Block this concept to keep AutoTag from recommending this concept for this field.',
     marked: `${BLOCKED} Unblock to let AutoTag recommend this concept for this field if a match is found.`,
     fixed: BLOCKED,

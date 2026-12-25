@@ -1216,7 +1216,7 @@ function assemble(input: RunInput & {now: string}, plan: RunPlan, results: RunRe
       for (const concept of field.existing) {
         if (scored.has(concept)) keep.add(concept)
         // A pinned one stays whatever it would score (#306).
-        else if (canScore.has(concept) && !marksOf.get(field.field)?.sticky.has(concept))
+        else if (canScore.has(concept) && !marksOf.get(field.field)?.pinned.has(concept))
           unweighed.push({document: document.id, field: field.field, concept})
       }
     }
@@ -1232,8 +1232,8 @@ function assemble(input: RunInput & {now: string}, plan: RunPlan, results: RunRe
           const marks = marksOf.get(field.field)
           const state: FieldState = {
             existing: field.existing,
-            sticky: marks?.sticky,
-            excluded: marks?.excluded,
+            pinned: marks?.pinned,
+            blocked: marks?.blocked,
             limit: field.limit,
           }
           const branch = field.branchId ? membersOf(field.branchId) : null

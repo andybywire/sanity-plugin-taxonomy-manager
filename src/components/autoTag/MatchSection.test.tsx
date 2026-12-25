@@ -2,6 +2,7 @@ import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/
 import {describe, expect, it, vi} from 'vitest'
 
 import type {AutoTagConfig} from '../../core/autoTag/config'
+import {AUTO_TAG_DOCS} from '../../core/autoTag/docs'
 import {withFilterOptions} from '../../core/autoTag/fieldOptions'
 import {conceptFingerprint} from '../../core/autoTag/fingerprint'
 import {
@@ -202,6 +203,10 @@ describe('Match (#286)', () => {
     expect(
       within(details).getByText('Every document in scope has its matches.'),
     ).toBeInTheDocument()
+    expect(within(details).getByRole('link', {name: 'AutoTag docs', hidden: true})).toHaveAttribute(
+      'href',
+      AUTO_TAG_DOCS.current,
+    )
   })
 
   it('advises a refresh when a document is new: its cost, and a Refresh matches that runs it', async () => {

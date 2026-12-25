@@ -3,6 +3,7 @@ import {RemoveCircleIcon} from '@sanity/icons/RemoveCircle'
 import {Box, Button, Card, Flex, Heading, Radio, Select, Stack, Text} from '@sanity/ui'
 import {useId} from 'react'
 
+import {AUTO_TAG_DOCS} from '../../core/autoTag/docs'
 import type {Matches} from '../../core/autoTag/selection'
 import {
   isDefaultSettings,
@@ -16,6 +17,7 @@ import {CollapsiblePanel} from './CollapsiblePanel'
 import {InfoLabel} from './InfoLabel'
 import {StateCard} from './RunControls'
 import {TagsPerDocumentChart} from './TagsPerDocumentChart'
+import {OutLink} from './OutLink'
 import {STUDIO_BUTTON} from './studioButton'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
@@ -86,6 +88,7 @@ export function TuneSection({panel}: {panel: Panel}) {
               embeddings and concept examples, titles, descriptions, and scope notes. You’ll be able
               to fine-tune that calibration here.
             </Text>
+            <OutLink href={AUTO_TAG_DOCS.tune} text="AutoTag documentation" />
           </StateCard>
         ) : tune ? (
           <TuneControls panel={panel} tune={tune} />

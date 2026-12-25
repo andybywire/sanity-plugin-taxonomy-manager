@@ -479,78 +479,78 @@ describe('planField', () => {
     })
   })
 
-  describe('sticky marks', () => {
-    it('keeps a sticky tag however weak, first, and bumps others instead', () => {
+  describe('pinned marks', () => {
+    it('keeps a pinned tag however weak, first, and bumps others instead', () => {
       const plan = planField(
         [candidate('S', 0.1), candidate('E', 0.3), candidate('A', 0.8), candidate('B', 0.7)],
         context(),
-        field(['S', 'E'], {limit: 2, sticky: new Set(['S'])}),
+        field(['S', 'E'], {limit: 2, pinned: new Set(['S'])}),
       )
       expect(outcome(plan)).toEqual({
-        tags: ['S:kept:sticky', 'A:added:band 1'],
+        tags: ['S:kept:pinned', 'A:added:band 1'],
         removed: ['E:field-full'],
         overLimit: false,
       })
     })
 
-    it('drops an existing tag that sits beside a sticky one', () => {
+    it('drops an existing tag that sits beside a pinned one', () => {
       const plan = planField(
         [candidate('S', 0.6), candidate('C', 0.5)],
         context({C: ['S']}),
-        field(['S', 'C'], {sticky: new Set(['S'])}),
+        field(['S', 'C'], {pinned: new Set(['S'])}),
       )
       expect(outcome(plan)).toEqual({
-        tags: ['S:kept:sticky'],
+        tags: ['S:kept:pinned'],
         removed: ['C:specificity:S'],
         overLimit: false,
       })
     })
 
-    it('never proposes a concept beside a sticky tag', () => {
+    it('never proposes a concept beside a pinned tag', () => {
       const plan = planField(
         [candidate('S', 0.3), candidate('C', 0.9)],
         context({C: ['S']}),
-        field(['S'], {sticky: new Set(['S'])}),
+        field(['S'], {pinned: new Set(['S'])}),
       )
-      expect(outcome(plan).tags).toEqual(['S:kept:sticky'])
+      expect(outcome(plan).tags).toEqual(['S:kept:pinned'])
     })
 
-    it('ignores a sticky mark on a term the field no longer holds', () => {
-      const plan = planField([candidate('X', 0.8)], context(), field([], {sticky: new Set(['X'])}))
+    it('ignores a pinned mark on a term the field no longer holds', () => {
+      const plan = planField([candidate('X', 0.8)], context(), field([], {pinned: new Set(['X'])}))
       expect(outcome(plan).tags).toEqual(['X:added:band 1'])
     })
 
-    it('adds nothing when sticky tags alone fill the field, and removes nothing', () => {
+    it('adds nothing when pinned tags alone fill the field, and removes nothing', () => {
       const plan = planField(
         [candidate('S1', 0.2), candidate('S2', 0.2), candidate('A', 0.9)],
         context(),
-        field(['S1', 'S2'], {limit: 1, sticky: new Set(['S1', 'S2'])}),
+        field(['S1', 'S2'], {limit: 1, pinned: new Set(['S1', 'S2'])}),
       )
       expect(outcome(plan)).toEqual({
-        tags: ['S1:kept:sticky', 'S2:kept:sticky'],
+        tags: ['S1:kept:pinned', 'S2:kept:pinned'],
         removed: [],
         overLimit: true,
       })
     })
   })
 
-  describe('excluded marks', () => {
-    it('never proposes an excluded term, not even as the minimum tag', () => {
+  describe('blocked marks', () => {
+    it('never proposes a blocked term, not even as the minimum tag', () => {
       const plan = planField(
         [candidate('A', 0.9), candidate('B', 0.3)],
         context(),
-        field([], {excluded: new Set(['A'])}),
+        field([], {blocked: new Set(['A'])}),
       )
       expect(outcome(plan).tags).toEqual(['B:added:minimum'])
     })
 
-    // Applying an excluded term clears its exclusion (`./marks`), so a field
+    // Applying a blocked term unblocks it (`./marks`), so a field
     // shouldn't hold one. If a stale mark survives, it changes nothing.
-    it('ignores a stale exclusion on a term the field holds', () => {
+    it('ignores a stale block on a term the field holds', () => {
       const plan = planField(
         [candidate('A', 0.9)],
         context(),
-        field(['A'], {excluded: new Set(['A'])}),
+        field(['A'], {blocked: new Set(['A'])}),
       )
       expect(outcome(plan).tags).toEqual(['A:kept:existing'])
     })
@@ -796,8 +796,8 @@ describe('filling by room', () => {
   it('never replaces a pinned tag: it holds its room first', () => {
     const one = {bands: [{count: 1, min: 0.54}]}
     expect(
-      plan([candidate('E', 0.3), candidate('A', 0.7)], field(['E'], {sticky: new Set(['E'])}), one),
-    ).toEqual({tags: ['E:kept:sticky'], removed: [], overLimit: false})
+      plan([candidate('E', 0.3), candidate('A', 0.7)], field(['E'], {pinned: new Set(['E'])}), one),
+    ).toEqual({tags: ['E:kept:pinned'], removed: [], overLimit: false})
   })
 
   it('tops a field up to a minimum above its slots, within the field limit', () => {

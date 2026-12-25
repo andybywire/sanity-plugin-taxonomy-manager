@@ -328,7 +328,7 @@ describe('HierarchyInput, a document’s matches', () => {
       expect(chips()).toEqual([])
       expect(action('Unblock “Matched”')).toHaveStyle({opacity: 1})
       // The icon says all of it (Andy): the row says only what a click does, and its match.
-      expect(action('Unblock “Matched”')).toHaveAccessibleDescription(MARK_TIPS.excluded.marked)
+      expect(action('Unblock “Matched”')).toHaveAccessibleDescription(MARK_TIPS.blocked.marked)
       expect(row('Matched')).not.toHaveAccessibleDescription()
       await waitFor(() => expect(port.recordWrites).toHaveLength(1))
       fireEvent.click(action('Unblock “Matched”') as HTMLElement)
@@ -344,7 +344,7 @@ describe('HierarchyInput, a document’s matches', () => {
       fireEvent.click(action('Pin “Matched”') as HTMLElement)
       expect(action('Unpin “Matched”')).toHaveStyle({opacity: 1})
       expect(chips()).toEqual(['strong match'])
-      expect(action('Unpin “Matched”')).toHaveAccessibleDescription(MARK_TIPS.sticky.marked)
+      expect(action('Unpin “Matched”')).toHaveAccessibleDescription(MARK_TIPS.pinned.marked)
       expect(row('Matched')).toHaveAccessibleDescription(`strong match. ${CHIP_TIPS.strong}`)
     })
 

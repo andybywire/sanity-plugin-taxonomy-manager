@@ -220,7 +220,7 @@ describe('withScores', () => {
     const marked = withMark(emptyConceptRecord('c1'), {
       doc: 'd1',
       field: 'topics',
-      kind: 'sticky',
+      kind: 'pinned',
       at: 't',
     })
     expect(withScores(marked, run()).marks).toEqual(marked.marks)
@@ -274,38 +274,38 @@ describe('currentScores', () => {
 })
 
 describe('marks', () => {
-  const sticky = {doc: 'd1', field: 'topics', kind: 'sticky' as const, at: 't1'}
+  const pinned = {doc: 'd1', field: 'topics', kind: 'pinned' as const, at: 't1'}
 
   it('sets one mark per document and field, replacing the one before', () => {
-    const once = withMark(emptyConceptRecord('c1'), sticky)
-    expect(once.marks).toEqual([{_key: hashText('d1\ntopics'), ...sticky}])
-    const changed = withMark(once, {...sticky, kind: 'excluded', at: 't2'})
+    const once = withMark(emptyConceptRecord('c1'), pinned)
+    expect(once.marks).toEqual([{_key: hashText('d1\ntopics'), ...pinned}])
+    const changed = withMark(once, {...pinned, kind: 'blocked', at: 't2'})
     expect(changed.marks).toEqual([
-      {_key: hashText('d1\ntopics'), doc: 'd1', field: 'topics', kind: 'excluded', at: 't2'},
+      {_key: hashText('d1\ntopics'), doc: 'd1', field: 'topics', kind: 'blocked', at: 't2'},
     ])
   })
 
   it('keeps marks on other fields of the same document apart', () => {
-    const both = withMark(withMark(emptyConceptRecord('c1'), sticky), {...sticky, field: 'primary'})
+    const both = withMark(withMark(emptyConceptRecord('c1'), pinned), {...pinned, field: 'primary'})
     expect(both.marks.map((m) => m.field)).toEqual(['topics', 'primary'])
   })
 
   it('clears a mark', () => {
-    const marked = withMark(emptyConceptRecord('c1'), sticky)
+    const marked = withMark(emptyConceptRecord('c1'), pinned)
     expect(withoutMark(marked, {doc: 'd1', field: 'topics'}).marks).toEqual([])
     expect(withoutMark(marked, {doc: 'd1', field: 'primary'}).marks).toEqual(marked.marks)
   })
 
   it("collects one field's marks across the concepts' records", () => {
     const records: ConceptRecord[] = [
-      withMark(emptyConceptRecord('a'), sticky),
-      withMark(emptyConceptRecord('b'), {...sticky, kind: 'excluded'}),
-      withMark(emptyConceptRecord('c'), {...sticky, field: 'primary'}),
-      withMark(emptyConceptRecord('d'), {...sticky, doc: 'd2'}),
+      withMark(emptyConceptRecord('a'), pinned),
+      withMark(emptyConceptRecord('b'), {...pinned, kind: 'blocked'}),
+      withMark(emptyConceptRecord('c'), {...pinned, field: 'primary'}),
+      withMark(emptyConceptRecord('d'), {...pinned, doc: 'd2'}),
     ]
     expect(fieldMarks(records, 'd1', 'topics')).toEqual({
-      sticky: new Set(['a']),
-      excluded: new Set(['b']),
+      pinned: new Set(['a']),
+      blocked: new Set(['b']),
     })
   })
 })

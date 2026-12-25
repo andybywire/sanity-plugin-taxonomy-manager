@@ -64,7 +64,7 @@ export function ConceptMarkAction({
   const {kind, marked} = action
   const verb = MARK_VERBS[kind][marked ? 'clear' : 'set']
   const tip = MARK_TIPS[kind][marked ? (field.canMark ? 'marked' : 'fixed') : 'available']
-  const icon = kind === 'excluded' ? AccessDeniedIcon : marked ? PinFilledIcon : PinIcon
+  const icon = kind === 'blocked' ? AccessDeniedIcon : marked ? PinFilledIcon : PinIcon
   const shown = marked || rowHovered || focused || touch
   return (
     <Tooltip

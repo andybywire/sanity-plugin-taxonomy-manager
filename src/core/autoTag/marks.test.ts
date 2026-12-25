@@ -2,33 +2,33 @@ import {describe, expect, it} from 'vitest'
 
 import {markFailed, rowMark, settledTerms, staleMarks, withFieldMark} from './marks'
 
-const marks = (sticky: string[] = [], excluded: string[] = []) => ({
-  sticky: new Set(sticky),
-  excluded: new Set(excluded),
+const marks = (pinned: string[] = [], blocked: string[] = []) => ({
+  pinned: new Set(pinned),
+  blocked: new Set(blocked),
 })
 
 describe('staleMarks', () => {
   it('finds nothing stale when every mark agrees with the field', () => {
-    expect(staleMarks(['A', 'B'], marks(['A'], ['X']))).toEqual({sticky: [], excluded: []})
+    expect(staleMarks(['A', 'B'], marks(['A'], ['X']))).toEqual({pinned: [], blocked: []})
   })
 
-  it('clears the sticky mark of a term removed from the field', () => {
-    expect(staleMarks(['B'], marks(['A', 'B']))).toEqual({sticky: ['A'], excluded: []})
+  it('clears the pinned mark of a term removed from the field', () => {
+    expect(staleMarks(['B'], marks(['A', 'B']))).toEqual({pinned: ['A'], blocked: []})
   })
 
-  it('clears the exclusion of a term applied to the field, and makes it nothing else', () => {
-    expect(staleMarks(['A', 'X'], marks([], ['X', 'Y']))).toEqual({sticky: [], excluded: ['X']})
+  it('clears the block of a term applied to the field, and makes it nothing else', () => {
+    expect(staleMarks(['A', 'X'], marks([], ['X', 'Y']))).toEqual({pinned: [], blocked: ['X']})
   })
 
   it('finds both at once, each in the order its marks were given', () => {
     expect(staleMarks(['X', 'Z'], marks(['B', 'A', 'Z'], ['Z', 'X', 'Y']))).toEqual({
-      sticky: ['B', 'A'],
-      excluded: ['Z', 'X'],
+      pinned: ['B', 'A'],
+      blocked: ['Z', 'X'],
     })
   })
 
   it('reads an empty field as holding nothing', () => {
-    expect(staleMarks([], marks(['A'], ['X']))).toEqual({sticky: ['A'], excluded: []})
+    expect(staleMarks([], marks(['A'], ['X']))).toEqual({pinned: ['A'], blocked: []})
   })
 })
 
@@ -46,14 +46,14 @@ describe('settledTerms', () => {
 describe('withFieldMark', () => {
   it('sets one, clears either, and leaves the marks it was given alone', () => {
     const before = marks(['A'], ['X'])
-    expect(withFieldMark(before, 'B', 'sticky')).toEqual(marks(['A', 'B'], ['X']))
-    expect(withFieldMark(before, 'Y', 'excluded')).toEqual(marks(['A'], ['X', 'Y']))
+    expect(withFieldMark(before, 'B', 'pinned')).toEqual(marks(['A', 'B'], ['X']))
+    expect(withFieldMark(before, 'Y', 'blocked')).toEqual(marks(['A'], ['X', 'Y']))
     expect(withFieldMark(before, 'X', null)).toEqual(marks(['A']))
     expect(before).toEqual(marks(['A'], ['X']))
   })
 
   it('holds one mark a concept: the last', () => {
-    expect(withFieldMark(marks(['A']), 'A', 'excluded')).toEqual(marks([], ['A']))
+    expect(withFieldMark(marks(['A']), 'A', 'blocked')).toEqual(marks([], ['A']))
   })
 })
 
@@ -63,36 +63,36 @@ describe('rowMark', () => {
     rowMark({concept: 'A', applied: false, matched: false, marks: marks(), ...over})
 
   it('offers Pin on a tag that’s applied, matched or not', () => {
-    expect(row({applied: true})).toEqual({kind: 'sticky', marked: false})
+    expect(row({applied: true})).toEqual({kind: 'pinned', marked: false})
     expect(row({applied: true, matched: true, marks: marks(['A'])})).toEqual({
-      kind: 'sticky',
+      kind: 'pinned',
       marked: true,
     })
   })
 
   it('offers Block on a match that isn’t applied, and on nothing else', () => {
-    expect(row({matched: true})).toEqual({kind: 'excluded', marked: false})
+    expect(row({matched: true})).toEqual({kind: 'blocked', marked: false})
     expect(row({})).toBeNull()
   })
 
   it('keeps Unblock on what’s blocked, which has no chip left to go by', () => {
-    expect(row({marks: marks([], ['A'])})).toEqual({kind: 'excluded', marked: true})
+    expect(row({marks: marks([], ['A'])})).toEqual({kind: 'blocked', marked: true})
   })
 
   // For the moment before the change clears it (`staleMarks`).
   it('reads nothing into a mark the field has outgrown', () => {
-    expect(row({applied: true, marks: marks([], ['A'])})).toEqual({kind: 'sticky', marked: false})
+    expect(row({applied: true, marks: marks([], ['A'])})).toEqual({kind: 'pinned', marked: false})
     expect(row({marks: marks(['A'])})).toBeNull()
   })
 })
 
 describe('markFailed', () => {
   it('says which one didn’t work, and why', () => {
-    expect(markFailed('Themes', 'sticky', true, new Error('Failed to fetch'))).toEqual({
+    expect(markFailed('Themes', 'pinned', true, new Error('Failed to fetch'))).toEqual({
       title: 'Couldn’t pin “Themes”',
       text: 'Failed to fetch.',
     })
-    expect(markFailed('Themes', 'excluded', false, new Error('No.')).title).toBe(
+    expect(markFailed('Themes', 'blocked', false, new Error('No.')).title).toBe(
       'Couldn’t unblock “Themes”',
     )
   })
@@ -101,7 +101,7 @@ describe('markFailed', () => {
     const refusal = Object.assign(new Error('No.'), {
       details: {type: 'insufficientPermissionsError'},
     })
-    expect(markFailed('Themes', 'excluded', true, refusal).text).toBe(
+    expect(markFailed('Themes', 'blocked', true, refusal).text).toBe(
       'Your role can’t save pinned or blocked concepts. Ask an administrator to give it Publish access to skosConceptAutoTag documents.',
     )
   })

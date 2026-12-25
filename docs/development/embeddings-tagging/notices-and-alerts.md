@@ -37,7 +37,7 @@ The severities are first guesses, for Andy to settle.
 - **Tooltip:** a label underlined with dots, with the message on hover: information with nothing to
   act on (#308, D97).
 - **Details:** a status icon, or one of Match's whole tiles, that opens a box by it on a click (#308,
-  D97): a warning, an error, or anything that will link to the docs. It can hold several messages.
+  D97): a warning, an error, or anything that links to the docs. It can hold several messages.
 - **Toast:** Studio's toast, after an action.
 - **Card:** a box with an action, such as the refresh cost card (D46).
 - **Modal:** a dialog that asks before acting.
@@ -324,7 +324,7 @@ Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag
   Andy): a warning is outlined in the caution icon color; can't be tagged is filled, in the text
   color. One icon a row, the most serious reason's (`rowStatus`).
 - **Its details list every reason,** most serious first, each a title with its icon, and its text, the
-  notices above. They'll link to the docs once those exist (#309).
+  notices above. Each tile links to the docs (`AUTO_TAG_DOCS`, #309).
 - **A note with nothing to act on** is the document count's own tooltip, "73 documents" underlined with
   dots, and no icon.
 - **A row with nothing to say has neither** (D78): its summary is in plain text beneath its bar,
@@ -447,7 +447,7 @@ None stops a run.
 - **In Tune once calibrated, with nothing to tune from yet,** muted, a draft: Tuning controls appear
   here once AutoTag has read this scheme’s matches. Or: There’s nothing to tune until a field has
   AutoTag on.
-- **Purpose:** D97: say what will be there. Figma's copy; its docs link waits for the page (#309).
+- **Purpose:** D97: say what will be there. Figma's copy, and its link, "AutoTag documentation" (#309).
 - **Status:** In the panel (#308).
 
 ### First run's cost · Notice · Card

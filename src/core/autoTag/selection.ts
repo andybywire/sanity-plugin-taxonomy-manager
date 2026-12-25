@@ -43,10 +43,10 @@
  * tag an author added or removed by hand. Two explicit marks, per document and
  * field, carry intent:
  *
- * - **Sticky**, on an applied tag: kept, first, and never bumped.
- * - **Excluded**, on a term the field doesn't hold: never a candidate, not even
- *   for the minimum. Applying an excluded term clears its exclusion
- *   (`./marks`), so a field never holds one; a stale exclusion on a held term
+ * - **Pinned**, on an applied tag: kept, first, and never bumped.
+ * - **Blocked**, on a term the field doesn't hold: never a candidate, not even
+ *   for the minimum. Applying a blocked term unblocks it (`./marks`), so a
+ *   field never holds one; a stale block on a held term
  *   is ignored here.
  *
  * Every other existing tag faces every rule except the band thresholds. It
@@ -162,7 +162,7 @@ export const DEFAULT_SELECTION_RULES: Readonly<SelectionRules> = Object.freeze({
 /**
  * What happens to a field's existing tags.
  *
- * - `reevaluate`: existing tags that aren't sticky can be bumped by stronger
+ * - `reevaluate`: existing tags that aren't pinned can be bumped by stronger
  *   matches, or replaced by their narrower concept.
  * - `keep`: every existing tag stays; new tags only fill free room.
  */
@@ -215,14 +215,14 @@ export type SelectionContext = {
 export type FieldState = {
   /** The concepts the field holds, by published id, in field order. */
   existing: readonly string[]
-  /** Concepts marked sticky on this field. A mark on a concept the field doesn't hold is ignored. */
-  sticky?: ReadonlySet<string>
+  /** Concepts pinned in this field. A pin on a concept the field doesn't hold is ignored. */
+  pinned?: ReadonlySet<string>
   /**
-   * Concepts excluded on this field: never proposed. Applying one clears its
-   * exclusion (`./marks`), so a held concept can't be excluded; a stale mark
-   * on one is ignored.
+   * Concepts blocked in this field: never proposed. Applying one unblocks it
+   * (`./marks`), so a held concept can't be blocked; a stale block on one is
+   * ignored.
    */
-  excluded?: ReadonlySet<string>
+  blocked?: ReadonlySet<string>
   /**
    * The most tags the field may hold, from its `Rule.max`; 1 for a single
    * reference. `null` when no limit could be read, and the bands' slots cap
@@ -242,8 +242,8 @@ export type FieldTag = {
   concept: string
   /** Its anchored score in this run; `null` for an existing tag the run didn't score. */
   score: number | null
-  /** A slot it earned, or `sticky` or `existing` for a tag the field already held. */
-  slot: Slot | {kind: 'sticky'} | {kind: 'existing'}
+  /** A slot it earned, or `pinned` or `existing` for a tag the field already held. */
+  slot: Slot | {kind: 'pinned'} | {kind: 'existing'}
   status: 'kept' | 'added'
 }
 
@@ -256,7 +256,7 @@ export type RemovedTag = {
    *   (#258).
    * - `field-full`: stronger matches needed the field's last places.
    * - `specificity`: it sits beside the concept `by` (its narrower concept, or
-   *   a sticky tag).
+   *   a pinned tag).
    */
   reason: 'replaced' | 'field-full' | 'specificity'
   by: string | null
@@ -368,7 +368,7 @@ type Entry = {concept: string; score: number; existing: boolean}
  *
  * How the fill treats each kind of concept:
  *
- * 1. **Protected tags keep their places, first:** sticky tags, existing tags
+ * 1. **Protected tags keep their places, first:** pinned tags, existing tags
  *    the run has no score for, and with `existingTags: 'keep'` every existing
  *    tag. No other tag may sit beside one, so an existing tag beside a
  *    protected one is removed, and a candidate beside one is left out.
@@ -444,7 +444,7 @@ export function planField(
   const present = [...new Set(field.existing)]
   const held = new Set(present)
   const isProtected = (concept: string) =>
-    options.existingTags === 'keep' || !scores.has(concept) || (field.sticky?.has(concept) ?? false)
+    options.existingTags === 'keep' || !scores.has(concept) || (field.pinned?.has(concept) ?? false)
   const protectedTags = present.filter(isProtected)
 
   const removed: RemovedTag[] = []
@@ -462,7 +462,7 @@ export function planField(
     else open.push({concept, score: scores.get(concept) as number, existing: true})
   }
   const newcomers: Entry[] = candidates
-    .filter((c) => !held.has(c.concept) && !field.excluded?.has(c.concept))
+    .filter((c) => !held.has(c.concept) && !field.blocked?.has(c.concept))
     .filter((c) => !besideProtected(c.concept))
     .map((c) => ({...c, existing: false}))
 
@@ -566,7 +566,7 @@ export function planField(
       .map((concept): FieldTag => ({
         concept,
         score: scores.get(concept) ?? null,
-        slot: field.sticky?.has(concept) ? {kind: 'sticky'} : {kind: 'existing'},
+        slot: field.pinned?.has(concept) ? {kind: 'pinned'} : {kind: 'existing'},
         status: 'kept',
       })),
     ...added.map((e): FieldTag => ({
@@ -623,7 +623,7 @@ export function selectTags(
   return planField(candidates, context, FRESH_FIELD, rules).tags.map((tag) => {
     // A field that held nothing only gains tags, each from a scored candidate
     // in a band or the minimum.
-    if (tag.score === null || tag.slot.kind === 'sticky' || tag.slot.kind === 'existing') {
+    if (tag.score === null || tag.slot.kind === 'pinned' || tag.slot.kind === 'existing') {
       throw new Error(`[autoTag] a fresh selection kept ${tag.concept}, which it cannot hold`)
     }
     return {concept: tag.concept, score: tag.score, slot: tag.slot}

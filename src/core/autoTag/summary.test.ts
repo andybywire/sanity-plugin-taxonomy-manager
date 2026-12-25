@@ -26,11 +26,11 @@ const selection = (plans: Record<string, Record<string, FieldPlan>>): RunSelecti
   new Map(Object.entries(plans).map(([doc, fields]) => [doc, new Map(Object.entries(fields))]))
 
 const kept: FieldTag = {concept: 'x', score: null, slot: {kind: 'existing'}, status: 'kept'}
-const sticky: FieldTag = {concept: 's', score: 0.3, slot: {kind: 'sticky'}, status: 'kept'}
+const pinned: FieldTag = {concept: 's', score: 0.3, slot: {kind: 'pinned'}, status: 'kept'}
 const bumped = {concept: 'y', score: 0.2, reason: 'field-full' as const, by: 'a'}
-const besideSticky = {concept: 'p', score: 0.5, reason: 'specificity' as const, by: 's'}
+const besidePinned = {concept: 'p', score: 0.5, reason: 'specificity' as const, by: 's'}
 
-/** d3 keeps the tag it has; d4 loses the broader tag beside its sticky one, and gains nothing. */
+/** d3 keeps the tag it has; d4 loses the broader tag beside its pinned one, and gains nothing. */
 const d3: Record<string, FieldPlan> = {
   topics: {
     tags: [{concept: 'b', score: 0.42, slot: {kind: 'band', band: 1}, status: 'kept'}],
@@ -39,7 +39,7 @@ const d3: Record<string, FieldPlan> = {
   },
 }
 const d4: Record<string, FieldPlan> = {
-  topics: {tags: [sticky], removed: [besideSticky], overLimit: false},
+  topics: {tags: [pinned], removed: [besidePinned], overLimit: false},
 }
 
 /** Every field: d1 gains two and loses one, and d2 gets its minimum tag. */

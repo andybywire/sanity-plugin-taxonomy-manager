@@ -135,7 +135,7 @@ describe('scoresAppend', () => {
 describe('markWrite', () => {
   it('replaces any mark for the document and field by its key, then appends the new one', () => {
     const key = markKey('d1', 'topics')
-    const mutations = markWrite('c1', {doc: 'd1', field: 'topics', kind: 'sticky', at: 't1'})
+    const mutations = markWrite('c1', {doc: 'd1', field: 'topics', kind: 'pinned', at: 't1'})
     expect(mutations).toEqual([
       {createIfNotExists: expect.objectContaining({_id: 'autoTag.c1', marks: []})},
       {patch: {id: 'autoTag.c1', unset: [`marks[_key=="${key}"]`]}},
@@ -145,7 +145,7 @@ describe('markWrite', () => {
           setIfMissing: {marks: []},
           insert: {
             after: 'marks[-1]',
-            items: [{_key: key, doc: 'd1', field: 'topics', kind: 'sticky', at: 't1'}],
+            items: [{_key: key, doc: 'd1', field: 'topics', kind: 'pinned', at: 't1'}],
           },
         },
       },

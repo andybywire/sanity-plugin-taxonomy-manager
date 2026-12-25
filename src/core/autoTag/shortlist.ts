@@ -105,7 +105,7 @@ export type ScoringPlan = {mode: 'shortlist' | 'forward-all'; searches: number}
  *
  * @param counts.chunks - the document's chunks
  * @param counts.concepts - the concepts in play: the scheme's candidates,
- *   less the field's exclusions
+ *   less those the field has blocked
  * @param counts.existing - the field's existing tags in play
  * @param counts.shortlistSize - from the rules
  */
