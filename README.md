@@ -13,6 +13,7 @@
 - Hierarchical field components for content tagging
 - Drag-and-drop hierarchy editing
 - Stats view for term use reporting and governance
+- AutoTag, for tagging content by meaning with Sanity's dataset embeddings
 - Support for preferred, alternative, and hidden labels
 - Support for scope notes, examples, and history and documentation notes
 - Support for custom fields for both concepts and schemes

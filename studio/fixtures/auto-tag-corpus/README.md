@@ -161,6 +161,9 @@ fixtures (Deep Scheme, Empty Scheme, the #173 releases) stay as they are.
 pnpm --filter studio exec sanity datasets create autotag --visibility private --embeddings --embeddings-projection '{ _type == "skosConcept" => { prefLabel, definition, scopeNote, example }, _type == "article" => { title, shortDescription, body } }'
 ```
 
+AutoTag has since stopped matching on scope notes (#315, D103), so a projection set now leaves
+`scopeNote` out, as the one below does.
+
 The dev Studio opens it as a second workspace, at `/autotag`, whose `article` has the content
 fields and `themes` and nothing else (`studio/schemaTypes.tsx`, `corpusSchemaTypes`).
 
@@ -188,10 +191,10 @@ pnpm --filter studio exec sanity datasets import fixtures/auto-tag-corpus/corpus
 
 1. **Name them in the projection,** before anything is imported. AutoTag stops a run on a tagged
    type the projection leaves out (D74), so without this every run on Human Past would stop at
-   `post`. Re-embedding is free, and the articles' and concepts' branches are unchanged:
+   `post`. Re-embedding is free, and the articles' branch is unchanged:
 
    ```bash
-   pnpm --filter studio exec sanity datasets embeddings enable autotag --projection '{ _type == "skosConcept" => { prefLabel, definition, scopeNote, example }, _type == "article" => { title, shortDescription, body }, _type == "post" => { title, shortDescription, body }, _type == "page" => { title, shortDescription, body } }' --wait
+   pnpm --filter studio exec sanity datasets embeddings enable autotag --projection '{ _type == "skosConcept" => { prefLabel, definition, example }, _type == "article" => { title, shortDescription, body }, _type == "post" => { title, shortDescription, body }, _type == "page" => { title, shortDescription, body } }' --wait
    ```
 
 2. **Import with `--missing`,** which skips documents that already exist, so the articles keep any

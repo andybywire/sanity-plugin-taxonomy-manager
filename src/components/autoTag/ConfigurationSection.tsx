@@ -15,10 +15,12 @@ import {
   type LabelPart,
   type SetupItem,
 } from '../../core/autoTag/configuration'
+import {AUTO_TAG_DOCS} from '../../core/autoTag/docs'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
 import {CollapsiblePanel} from './CollapsiblePanel'
 import {InfoLabel} from './InfoLabel'
+import {OutLink} from './OutLink'
 import {STUDIO_BUTTON} from './studioButton'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
@@ -92,6 +94,10 @@ export function ConfigurationSection({
               onClick={() => void copy()}
             />
           </Flex>
+          <OutLink
+            href={AUTO_TAG_DOCS.configuration}
+            text="Read more about AutoTag configuration"
+          />
         </Stack>
         <Checklist
           title="Required configuration"

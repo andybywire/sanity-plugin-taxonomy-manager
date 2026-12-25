@@ -197,7 +197,7 @@ describe('configurationPrompt', () => {
       field({documentType: 'page', autoTag: null}),
     ])
     expect(text).toContain(
-      `sanity datasets embeddings enable <dataset> --projection '{ _type == "skosConcept" => { prefLabel, definition, scopeNote, example }, _type == "article" => { title, body }, _type == "post" => { summary } }' --wait`,
+      `sanity datasets embeddings enable <dataset> --projection '{ _type == "skosConcept" => { prefLabel, definition, example }, _type == "article" => { title, body }, _type == "post" => { summary } }' --wait`,
     )
   })
 

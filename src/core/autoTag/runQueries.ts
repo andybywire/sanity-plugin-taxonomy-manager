@@ -23,6 +23,7 @@ import type {HierarchyFieldKind} from '../hierarchyField'
 import {chunkContent} from './chunks'
 import {isObjectProjection} from './coverage'
 import {documentFingerprint} from './fingerprint'
+import {QUERY_FIELDS} from './query'
 import type {ReadOnlyChecks} from './readOnly'
 import type {RunConcept, RunDocument} from './run'
 
@@ -35,7 +36,7 @@ export const SCHEME_CONCEPTS_QUERY = `*[_type == "skosConceptScheme" && _id == $
   "top": coalesce(topConcepts[]._ref, []),
   "ids": coalesce(topConcepts[]._ref, []) + coalesce(concepts[]._ref, []),
   "concepts": *[_type == "skosConcept" && _id in coalesce(^.topConcepts[]._ref, []) + coalesce(^.concepts[]._ref, [])]{
-    _id, conceptId, prefLabel, definition, scopeNote, example, "broader": coalesce(broader[]._ref, [])
+    _id, conceptId, ${QUERY_FIELDS.join(', ')}, "broader": coalesce(broader[]._ref, [])
   }
 }`
 
@@ -48,7 +49,6 @@ export type SchemeConceptsResult = {
     conceptId?: string | null
     prefLabel: string
     definition?: string | null
-    scopeNote?: string | null
     example?: string | null
     broader: string[]
   }[]

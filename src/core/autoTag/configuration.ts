@@ -9,6 +9,7 @@
  */
 
 import {isTaggable} from './fields'
+import {QUERY_FIELDS} from './query'
 import type {ReadinessReport} from './readiness'
 import {CONCEPTS_NOT_PROJECTED, lacking, listed, NO_FIELDS, typesNotProjected} from './runText'
 import type {ConceptCounts, FieldStatus} from './status'
@@ -202,7 +203,7 @@ function suggestedProjection(fields: readonly FieldStatus[]): string {
     types.set(field.documentType, names)
   }
   const branches = [
-    '_type == "skosConcept" => { prefLabel, definition, scopeNote, example }',
+    `_type == "skosConcept" => { ${QUERY_FIELDS.join(', ')} }`,
     ...[...types].map(([type, names]) => `_type == "${type}" => { ${[...names].join(', ')} }`),
   ]
   return `{ ${branches.join(', ')} }`

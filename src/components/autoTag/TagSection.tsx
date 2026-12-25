@@ -4,6 +4,7 @@ import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
 import {Box, Checkbox, Flex, Heading, Stack, Text} from '@sanity/ui'
 import {useCallback, useEffect, useId, useState, type ReactElement} from 'react'
 
+import {AUTO_TAG_DOCS} from '../../core/autoTag/docs'
 import type {FieldSummary} from '../../core/autoTag/overview'
 import {PARTS} from '../../core/autoTag/overview'
 import {changesOfType, type TypeGroup} from '../../core/autoTag/panelSelection'
@@ -23,6 +24,7 @@ import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
 import {AutoTagMessage} from './AutoTagMessage'
 import {CollapsiblePanel} from './CollapsiblePanel'
+import {OutLink} from './OutLink'
 import {BAR_PARTS, FieldBar, useKeptGray} from './FieldBar'
 import {DetailsIcon} from './DetailsPopover'
 import {InfoLabel} from './InfoLabel'
@@ -126,6 +128,7 @@ export function TagSection({panel}: {panel: Panel}) {
               embeddings and recommend tags for selected documents. You’ll be able to select
               document types, create tagged drafts, and publish tagged documents here.
             </Text>
+            <OutLink href={AUTO_TAG_DOCS.tag} text="AutoTag documentation" />
           </StateCard>
         ) : null}
         {nothingToTag && !panel.firstRun ? (
@@ -198,6 +201,7 @@ function StatusIcon({label, status}: {label: string; status: RowStatus}) {
       color={color}
       name={`${label}: ${word}`}
       label={label}
+      link={{href: AUTO_TAG_DOCS.weak, text: 'AutoTag docs'}}
       messages={status.notes.map((note) => ({
         icon: LEVELS[note.level].icon,
         color: LEVELS[note.level].color,

@@ -26,7 +26,7 @@ export const typesNotProjected = (names: readonly string[]) =>
 
 /** The concepts left out of the projection (#290): they can't anchor a match. */
 export const CONCEPTS_NOT_PROJECTED =
-  'The dataset’s embeddings projection leaves out concepts, so they aren’t embedded and AutoTag can’t measure a match against them. Add skosConcept to the projection, with its prefLabel, definition, scopeNote and example.'
+  'The dataset’s embeddings projection leaves out concepts, so they aren’t embedded and AutoTag can’t measure a match against them. Add skosConcept to the projection, with its prefLabel, definition and example.'
 
 /** "3 of 36 concepts have no definition.": the noun follows the total, the verb the count. */
 export const lacking = (n: number, of: number, what: string) =>

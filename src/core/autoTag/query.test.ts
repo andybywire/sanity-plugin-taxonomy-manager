@@ -3,20 +3,25 @@ import {describe, expect, it} from 'vitest'
 import {QUERY_FIELDS, QUERY_READ_CHARS, conceptQueryText, conceptTextNotes} from './query'
 
 describe('conceptQueryText', () => {
-  it("joins the research's fields, in its order, by blank lines", () => {
-    expect(QUERY_FIELDS).toEqual(['prefLabel', 'definition', 'scopeNote', 'example'])
+  it('joins the label, definition and example, in that order, by blank lines', () => {
+    expect(QUERY_FIELDS).toEqual(['prefLabel', 'definition', 'example'])
     expect(
       conceptQueryText({
         example: 'An example.',
-        scopeNote: 'A scope note.',
         definition: 'A definition.',
         prefLabel: 'Label',
       }),
-    ).toBe('Label\n\nA definition.\n\nA scope note.\n\nAn example.')
+    ).toBe('Label\n\nA definition.\n\nAn example.')
+  })
+
+  // #315: a scope note often says what a concept isn't.
+  it('never reads a scope note', () => {
+    const concept = {prefLabel: 'Label', scopeNote: 'For farms, use Farm Visits.'}
+    expect(conceptQueryText(concept)).toBe('Label')
   })
 
   it('leaves out empty fields, so a label alone is a query', () => {
-    expect(conceptQueryText({prefLabel: ' Label ', definition: '', scopeNote: null})).toBe('Label')
+    expect(conceptQueryText({prefLabel: ' Label ', definition: '', example: null})).toBe('Label')
     expect(conceptQueryText({prefLabel: 'Label', example: 'An example.'})).toBe(
       'Label\n\nAn example.',
     )
@@ -39,5 +44,12 @@ describe('conceptTextNotes', () => {
     expect(QUERY_READ_CHARS).toBe(2500)
     const long = {prefLabel: 'Label', definition: 'd'.repeat(2490), example: 'An example.'}
     expect(conceptTextNotes(long)).toEqual(['too-long'])
+    const longNote = {
+      prefLabel: 'Label',
+      definition: 'A definition.',
+      scopeNote: 's'.repeat(2500),
+      example: 'An example.',
+    }
+    expect(conceptTextNotes(longNote)).toEqual([])
   })
 })

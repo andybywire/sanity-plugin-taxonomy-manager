@@ -113,6 +113,8 @@ own section has been updated to match.*
 | D99. Stored matches in the dialog (2026-12-24) | **A document's saved scores show when its dialog opens, reversing D98's "none until a search"**; **nothing to search for while they're of its text**; **refining one document searches at most 8 concepts, and stops after 3 misses in a row** |
 | D100. The recalibration's cost, and tiles that stay put (2026-12-24) | **Checking Recalibrate shows its card at once, and the card replaces the confirmation**; **Match's tiles keep their line while the changes are worked out** |
 | D101. Pin and Block in the tree's dialog (2026-12-24) | **One icon button a row: Pin on a tag that's applied, Block on a match that isn't**; **only concepts with a chip can be blocked**; **the icon stays, with no chip of its own**; **the scheme's panel respects marks and doesn't show them yet** |
+| D102. The docs pages, and the panel's links to them (2026-12-24) | **Three pages: Setting Up AutoTag, Tagging with AutoTag, Costs and Limits**; **links where Figma has them, and on Tag's status icons**; **a test holds each link to a heading that exists** |
+| D103. Scope notes aren't matched on (2026-12-24) | **A concept's query, and the projection AutoTag suggests, are its label, definition and example, amending D16**; **both change together**; **scope notes stay where people read them**; **a projection that still has them runs as before** |
 
 ## Where things stand
 
@@ -5503,6 +5505,64 @@ pinned or blocked.
 **Limits:** a concept unblocked after a ranking that left it out has no chip until the next. And a document
 whose best match is pinned counts by its next best where the thresholds are worked out (D92), which moves
 them a little.
+
+### D102. The docs pages, and the panel's links to them (2026-12-24)
+
+**Decided (Andy): three pages** (#309), one a reader: `docs/setting-up-autotag.md` for developers,
+`docs/tagging-with-autotag.md` for taxonomists and authors, and `docs/autotag-costs.md` for whoever plans
+it. `autoTag` is on Getting Started and Configuring Fields too, each pointing to the first.
+
+- **The panel's links are Figma's,** in its words: "Read more about AutoTag configuration", "Read more about
+  AutoTag calibration", "AutoTag documentation" in Tune and Tag before a first run, and "AutoTag docs" in a
+  tile's details. Tag's status icons have the last one too, as D97 planned.
+- **`core/autoTag/docs` has every address,** and its test reads the pages, so renaming a heading fails there.
+- **They go to the public site, which publishes from `main`:** until the pages are there, they lead to
+  nothing. A beta that shows the panel to others needs the pages out first.
+- **Screenshots are placeholders,** six dashed boxes that say what to capture (`image-placeholder`). None
+  should reach `main`.
+
+**A test that hung, found on the way:** `TagSection`'s helper clicked inside a `waitFor`. Each click changes
+the page, and each change tries again, so text that never matches looped for good rather than failing.
+
+### D103. Scope notes aren't matched on (2026-12-24)
+
+**Decided (Andy, #315), amending D16:** a concept's query is its label, definition and example, in that
+order. A scope note is written for people, and often says what a concept *isn't*: "For visits to working
+farms and vineyards, use Farm Visits." As search text, that brings farms and vineyards to the wrong concept.
+Taxonomists shouldn't have to write scope notes to suit AutoTag.
+
+- **The suggested projection changes with it,** to `{ prefLabel, definition, example }`. A concept's own
+  document, scored against its own query, is what every match is measured from. Both now read
+  `QUERY_FIELDS`, so they can't part.
+- **Scope notes stay where people read them:** the concept's form, and the details in the Tree View and the
+  inputs. AutoTag no longer reads the field at all.
+- **Only a concept with a scope note is searched again.** A missing field was never part of the query, so
+  every other concept keeps its fingerprint, which a test pins. In Human Past that's 6 of 36 candidates.
+- **Editing a scope note costs nothing now:** it isn't a change to the concept's text.
+
+**Followed, not asked:**
+
+- **A projection that still includes `scopeNote` runs as before,** and the panel says nothing about it. It
+  weakens two things, for concepts with a scope note only: their score against their own text, and what a
+  document's own text finds, since that search reads the concepts' embeddings. The docs say to leave it out.
+- **The corpus's scripts follow:** `pass.ts` records the fields it queried with from `QUERY_FIELDS`.
+
+**Measured on Human Past, before and after** (36 searches, Andy's recalibration): `themes` on its 78 articles
+and posts, as if every field were empty, on the default settings.
+
+- **Almost nothing is lost:** 166 of 167 tags stayed, 65 documents had the same tags, and no strong match went.
+  Bioarchaeology left Çatalhöyük at nearly the same score, passed by two others in a field that holds four.
+- **15 tags were added, most of them borderline:** five from scores that rose, ten only because the good
+  threshold fell from 0.428 to 0.418. Of the four that rose on a concept with a scope note, one is in its
+  article's `intent`.
+- **What it can't say:** why the threshold fell, since the article it rests on and its best match, Oral
+  History, were both edited the same day. Nor what's gained: all six scope notes say what a concept
+  *includes*, never what it isn't. The golden test scores the research's stored matrix, so it doesn't move.
+
+**Changing a projection in use:** embedding everything again didn't move the rest this time. The 29 concepts
+whose text hadn't changed kept their scores against their own text to within 0.006, under the model check's
+0.01 (D59), where D82 had seen 30 of 36 move. So it needn't mean recalibrating. But a refresh that searches
+only changed concepts compares none of the others, so it can't say whether they moved.
 
 ## 4. A short plan of pieces after the first
 

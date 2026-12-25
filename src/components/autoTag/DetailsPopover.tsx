@@ -1,4 +1,3 @@
-import {LaunchIcon} from '@sanity/icons/Launch'
 import {Button, Flex, Stack, Text, useClickOutsideEvent, type Placement} from '@sanity/ui'
 import {Popover} from '@sanity/ui/popover'
 import {
@@ -15,6 +14,7 @@ import {
 } from 'react'
 
 import {MessageList} from './AutoTagMessage'
+import {OutLink} from './OutLink'
 
 /** Figma's details box, 280px wide. */
 const WIDTH = 280
@@ -242,18 +242,7 @@ function Details({
             {items.length > 0 ? <MessageList items={items} /> : null}
           </Stack>
         ))}
-        {link ? (
-          <Flex align="center" gap={2}>
-            <Text size={1} weight="medium">
-              <a href={link.href} target="_blank" rel="noreferrer">
-                {link.text}
-              </a>
-            </Text>
-            <Text size={0} muted aria-hidden>
-              <LaunchIcon />
-            </Text>
-          </Flex>
-        ) : null}
+        {link ? <OutLink {...link} muted /> : null}
       </Stack>
     </div>
   )

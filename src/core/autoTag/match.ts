@@ -214,7 +214,7 @@ export function matchTiles(input: {
   }
   if (counts.tooLong > 0) {
     issues.push(
-      `${counts.tooLong} of ${counts.canTag} concepts run past about 2,500 characters of label, definition, scope note and example, and the rest isn’t read.`,
+      `${counts.tooLong} of ${counts.canTag} concepts run past about 2,500 characters of label, definition and example, and the rest isn’t read.`,
     )
   }
   const skipped = outcome?.skipped.length ?? 0

@@ -2,12 +2,14 @@ import {SearchIcon} from '@sanity/icons/Search'
 import {Button, Flex, Heading, Stack, Text} from '@sanity/ui'
 import {useState} from 'react'
 
+import {AUTO_TAG_DOCS} from '../../core/autoTag/docs'
 import {FIRST_RUN_TITLE} from '../../core/autoTag/match'
 import {UNEVALUATED_CONFIRM_TITLE, unevaluatedText} from '../../core/autoTag/published'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
 import {ConfirmRun} from './ConfirmRun'
 import {CostNote, RunMessages, RunProgress} from './RunControls'
+import {OutLink} from './OutLink'
 import {STUDIO_BUTTON} from './studioButton'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
@@ -25,8 +27,6 @@ type Panel = ReturnType<typeof useAutoTagPanel>
  *   progress.
  * - **The cost** shows once the plan is made: preparing is free (D24), and
  *   the panel prepares on open.
- *
- * Figma's "Read more about AutoTag calibration" waits for its page (#309).
  */
 export function FirstRun({panel}: {panel: Panel}) {
   const {run, status} = panel
@@ -52,6 +52,7 @@ export function FirstRun({panel}: {panel: Panel}) {
             will appear here. AutoTag will monitor your schema and content collection and will
             recommend recalibration as needed.
           </Text>
+          <OutLink href={AUTO_TAG_DOCS.firstRun} text="Read more about AutoTag calibration" />
         </Stack>
         <RunMessages
           problems={problems}

@@ -37,7 +37,7 @@ The severities are first guesses, for Andy to settle.
 - **Tooltip:** a label underlined with dots, with the message on hover: information with nothing to
   act on (#308, D97).
 - **Details:** a status icon, or one of Match's whole tiles, that opens a box by it on a click (#308,
-  D97): a warning, an error, or anything that will link to the docs. It can hold several messages.
+  D97): a warning, an error, or anything that links to the docs. It can hold several messages.
 - **Toast:** Studio's toast, after an action.
 - **Card:** a box with an action, such as the refresh cost card (D46).
 - **Modal:** a dialog that asks before acting.
@@ -224,7 +224,7 @@ Raised by `readinessReport` as `warnings`. A run goes on.
 - **Title:** Concepts aren’t embedded
 - **Text:** The dataset’s embeddings projection leaves out concepts, so they aren’t embedded and
   AutoTag can’t measure a match against them. Add skosConcept to the projection, with its
-  prefLabel, definition, scopeNote and example.
+  prefLabel, definition and example.
 - **Purpose:** A concept's own document anchors every score (`./scale`). Left out of the
   projection it isn't embedded (D74), so it stops a run, where D19 had it only warn.
 - **Status:** In the panel, in the Concepts tile's details (#286), with the error icon (#308).
@@ -324,7 +324,7 @@ Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag
   Andy): a warning is outlined in the caution icon color; can't be tagged is filled, in the text
   color. One icon a row, the most serious reason's (`rowStatus`).
 - **Its details list every reason,** most serious first, each a title with its icon, and its text, the
-  notices above. They'll link to the docs once those exist (#309).
+  notices above. Each tile links to the docs (`AUTO_TAG_DOCS`, #309).
 - **A note with nothing to act on** is the document count's own tooltip, "73 documents" underlined with
   dots, and no icon.
 - **A row with nothing to say has neither** (D78): its summary is in plain text beneath its bar,
@@ -375,8 +375,8 @@ None stops a run.
   - {concept} has no definition. A short definition, the kind of thing it is and what sets it
     apart, improves its matches more than any setting.
   - {concept} has no example. A short, typical example improves its matches.
-  - {concept}'s label, definition, scope note and example run past about 2,500 characters, and
-    the rest isn't read. Shorten them.
+  - {concept}'s label, definition and example run past about 2,500 characters, and the rest isn't
+    read. Shorten them.
 - **Purpose:** The research found definitions and examples moved results more than any ranking
   rule.
 - **On the Concepts tile,** counted, as items under the title Concept issues, from Figma's Match
@@ -385,8 +385,8 @@ None stops a run.
     match accuracy.
   - {n} of {canTag} concepts have no example. Providing examples for all concepts significantly
     improves match accuracy.
-  - {n} of {canTag} concepts run past about 2,500 characters of label, definition, scope note and
-    example, and the rest isn’t read.
+  - {n} of {canTag} concepts run past about 2,500 characters of label, definition and example,
+    and the rest isn’t read.
 - **Status:** Counted in the setup checklist (#285), below, and in the Concepts tile's details. Not
   shown per concept yet.
 
@@ -439,7 +439,7 @@ None stops a run.
 
 - **In Tune,** title: Tuning controls will appear here after the first matching run. Text: The first
   matching run will calibrate AutoTag’s algorithm based on your document embeddings and concept
-  examples, titles, descriptions, and scope notes. You’ll be able to fine-tune that calibration here.
+  examples, titles, and descriptions. You’ll be able to fine-tune that calibration here.
 - **In Tag,** title: Tagging controls will appear here after the first matching run. Text: The first
   matching run will calibrate AutoTag’s algorithm based on your document embeddings and recommend tags
   for selected documents. You’ll be able to select document types, create tagged drafts, and publish
@@ -447,7 +447,7 @@ None stops a run.
 - **In Tune once calibrated, with nothing to tune from yet,** muted, a draft: Tuning controls appear
   here once AutoTag has read this scheme’s matches. Or: There’s nothing to tune until a field has
   AutoTag on.
-- **Purpose:** D97: say what will be there. Figma's copy; its docs link waits for the page (#309).
+- **Purpose:** D97: say what will be there. Figma's copy, and its link, "AutoTag documentation" (#309).
 - **Status:** In the panel (#308).
 
 ### First run's cost · Notice · Card

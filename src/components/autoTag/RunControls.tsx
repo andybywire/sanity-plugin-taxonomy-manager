@@ -1,5 +1,4 @@
 import {InfoOutlineIcon} from '@sanity/icons/InfoOutline'
-import {LaunchIcon} from '@sanity/icons/Launch'
 import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
 import {Box, Button, Card, Flex, Stack, Text} from '@sanity/ui'
 import type {ReactNode} from 'react'
@@ -17,6 +16,7 @@ import type {RunPlan} from '../../core/autoTag/run'
 import type {SchemeRunState} from '../../hooks/useSchemeRun'
 
 import {AutoTagMessage} from './AutoTagMessage'
+import {OutLink} from './OutLink'
 import {STUDIO_BUTTON} from './studioButton'
 
 /** Where the cost note's link goes: the plans and the searches they include. */
@@ -120,16 +120,7 @@ export function CostNote({
             {long}
           </Text>
         ) : null}
-        <Flex align="center" gap={2}>
-          <Text size={1} weight="medium">
-            <a href={PLAN_QUERIES_URL} target="_blank" rel="noreferrer">
-              Included plan queries
-            </a>
-          </Text>
-          <Text size={0}>
-            <LaunchIcon />
-          </Text>
-        </Flex>
+        <OutLink href={PLAN_QUERIES_URL} text="Included plan queries" />
       </Stack>
     </StateCard>
   )
