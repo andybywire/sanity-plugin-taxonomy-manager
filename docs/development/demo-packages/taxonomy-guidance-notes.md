@@ -1,0 +1,94 @@
+# Taxonomy guidance: notes
+
+*Started 2026-12-24, with the travel pilot. Raw notes for the agent prompts (#310), for a Sanity
+developer handing taxonomy work to an agent. Not documentation yet. Each note says how we know:
+**measured**, **from the code**, or **judgment**, to be tested as the packages are scored.*
+
+## Before an agent starts
+
+An agent can draft structure, definitions and examples quickly. It can't know what an organization's
+content covers, what its people call things, or what its audience looks for. The tasks that find out:
+
+- **Content discovery:** what's there, and what it's about.
+- **Stakeholder interviews and review:** the words people use, and the distinctions they need.
+- **Usability and tree testing:** whether the audience finds things where the taxonomy puts them.
+- **A governance plan:** who can add or change a term, and when it's looked at again.
+
+## What to tag, and what not to
+
+- **Don't auto-tag a fact that has to be right.** AutoTag judges what text is *about*. A certification,
+  a price band or a legal status is a field someone fills in. *(judgment)*
+- **One question per taxonomy.** Interests answer "what would I go for?" and practices answer "what's
+  done responsibly here?" The same guide can be Train Journeys in one and Lower-Carbon Transport in the
+  other. Mixed into one list, they'd compete for the same few tags. *(judgment)*
+- **Leave out audiences and formats.** "Family travel" says who, not what. *(judgment)*
+
+## Writing a concept
+
+- **Write for people first.** Every note a concept carries should read well to an editor choosing a tag.
+  Where that and AutoTag disagree, AutoTag should change (Andy). *(decided)*
+- **AutoTag reads the label, definition and example.** It doesn't read scope notes (#315) or alternate
+  labels. *(from the code)*
+- **Define by kind and difference:** "a kind of X that Y." *(measured: it improved matches)*
+- **In a flat taxonomy, say what kind of thing each concept really is.** With a parent, the parent is
+  the X. Without one, starting every definition "a travel interest in…" gives them all the same
+  opening and tells them apart less. Interests here start with their own kind: "travel on foot,"
+  "recurring public celebrations." *(judgment: Responsible Practices mostly uses "the practice of…",
+  so the two can be compared)*
+- **A scope note settles what belongs.** What's included, what isn't, and which concept to use instead:
+  "For visits to the place food is grown, use Farm Visits." *(standard practice)*
+- **An example is a scene, and it names its subject.** It describes something a document about the
+  concept might, with no real names. Someone reading it alone should be able to tell which concept it
+  belongs to. *(Andy; and the research built its examples from each definition's own terms)*
+- **Use the example for the words people really use,** alternate terms included: "bike tour,"
+  "paddleboards." AutoTag doesn't read alternate labels, so this is where it meets them. *(from the
+  code)*
+- **Keep neighbors' terms out of it.** In the research, two sibling methods with similar examples pulled
+  each other onto the same pieces. *(observed)*
+- **Keep it to about 400 characters.** Examples of about 1,200 separated content worse. *(measured)*
+- **Labels name one thing.** "Hiking," with "Walking" as an alternate label, not "Hiking and Walking."
+  *(judgment)*
+- **Don't copy sentences from the content.** A document would then match its own words. Using the same
+  *terms* is fine, and is the point. *(the research's rule: no run of six words shared)*
+
+## Checking a draft
+
+- **Write the boundary for each pair that could be confused,** in both scope notes. If you can't say it
+  in a sentence, the two are probably one concept. *(judgment)*
+- **Check the idiom as well as the spelling.** The first draft here was spelled the American way and
+  still said "rota" and "round by the bins." *(found in the pilot)*
+
+- **Have someone tag a sample without seeing the intended tags, before spending searches.** An agent did it
+  for travel's 60 documents: 169 of 173 intended tags matched. The misses showed where the plan was too
+  generous. Its list of definitions it found unclear was worth more than the score. *(done once; the same
+  model wrote and tagged, so agreement is flattering)*
+- **Watch for one-way pairs.** Waste Reduction sends "litter on a trail" to Trail Care, and Trail Care never
+  mentions litter. *(found by the blind tagger)*
+- **"Use X" or "use X as well"?** Say which, since a tagger reads the first as either/or. *(found by the blind
+  tagger)*
+- **Look for cases on the edge of a definition.** Limiting visitors by price, or tourism a park and a
+  community run together: each needed a line saying it counts. *(found by the blind tagger)*
+
+## Content written by agents
+
+- **Have a different agent check the facts.** Of 60 documents, 45 needed a correction after a careful first
+  draft. The worst were about access, safety, and words put in a real community's mouth. *(measured, once)*
+
+## From Andy's edits
+
+**Travel, first pass (2026-12-24).** Both structures, and every label, definition and scope note, stood
+as drafted. Three examples changed, all for the same reason: read alone, they could have been about
+something else.
+
+| Concept | Added |
+|---|---|
+| Cycling | "the *bike tour* group" |
+| Train Journeys | "the *train* carriages" |
+| Water Activities | paddleboards and snorkelers, seen closer to shore |
+
+Four more had the same gap and were changed to match: Festivals ("carnival"), Sacred Places ("temple,"
+"pilgrims"), Hiking ("trail," "hiker") and Trail Care ("hikers," "trail").
+
+**The draft had left the terms out on purpose,** on a rule that turned out to have nothing behind it: that
+an example shouldn't lean on its label. It had confused two things. Copying a document's *sentences*
+makes a false match; using a concept's *terms* doesn't.
