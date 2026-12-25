@@ -163,3 +163,19 @@ taxonomyManager({
   ],
 })
 ```
+
+### autoTag
+
+- Type: `boolean | object`
+- Default: `false`
+
+Turns on AutoTag, which recommends terms by matching your content with your concepts. It uses Sanity's dataset embeddings, and also has to be turned on for each field.
+
+```js
+// sanity.config.ts
+taxonomyManager({
+  autoTag: true,
+})
+```
+
+See [Setting Up AutoTag](/setting-up-autotag) for the steps, and for its [options](/setting-up-autotag?id=options).

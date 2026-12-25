@@ -4,9 +4,13 @@
 
 Both ways use the same matches. AutoTag compares a document's text with each concept's label, definition, scope note, and example, and scores how well they fit. If you haven't turned it on yet, start with [Setting Up AutoTag](/setting-up-autotag).
 
-## Tag from a Concept Scheme
+## Tag from a Scheme
 
 In the Taxonomy tool, open a concept scheme and choose the **AutoTag** tab. You'll work down through three panels: **Match**, **Tune**, and **Tag**.
+
+<!-- IMAGE TO COME. Save it as docs/_images/autotagScheme.png and replace this block with:
+![The AutoTag tab on a concept scheme, with the Match and Tune panels open](_images/autotagScheme.png) -->
+<div class="image-placeholder"><strong>Screenshot: autotagScheme.png</strong><br>A scheme that’s already been matched. Show <strong>Match</strong> with its three tiles and <strong>Tune</strong> with the tag overview and chart. Close Configuration and Tag.</div>
 
 ### Match
 
@@ -35,6 +39,10 @@ Finding matches doesn't change your documents.
 4. Review the drafts or the release, and make any changes you'd like.
 5. Publish. Drafts can be published together from the panel. A release is published from Studio's Releases tool.
 
+<!-- IMAGE TO COME. Save it as docs/_images/autotagPreview.png and replace this block with:
+![Previewing the recommended tags for each document](_images/autotagPreview.png) -->
+<div class="image-placeholder"><strong>Screenshot: autotagPreview.png</strong><br>The <strong>Tag</strong> panel with one field’s <strong>Preview</strong> open, showing a few documents and their recommended tags, with Filter and sort and the “Create draft documents” button below.</div>
+
 Changed your mind? Before you publish, **Discard draft documents** removes AutoTag's tags and leaves other unpublished edits in place. For a release, **Clear staged documents** deletes the release and everything staged in it.
 
 A scheme can have one batch waiting at a time. Publish or discard it to start the next.
@@ -58,6 +66,10 @@ If you haven't edited the document in the last minute, **Find matches** does bot
 
 Select a concept to apply it, matched or not. AutoTag never applies one for you here.
 
+<!-- IMAGE TO COME. Save it as docs/_images/autotagDocument.png and replace this block with:
+![Matches marked in the hierarchy tree for one document](_images/autotagDocument.png) -->
+<div class="image-placeholder"><strong>Screenshot: autotagDocument.png</strong><br>The tree dialog open from a document, after ranking. Show strong, good, and needs review labels, one applied tag, and the bar at the bottom.</div>
+
 ### What the Labels Mean
 
 | Label | Meaning |
@@ -72,6 +84,10 @@ A *needs review* label lasts until you search again or reload Studio.
 ### Pin and Block
 
 Point to a row to pin or block its concept.
+
+<!-- IMAGE TO COME. Save it as docs/_images/autotagPin.png and replace this block with:
+![A pinned tag and a blocked concept in the hierarchy tree](_images/autotagPin.png) -->
+<div class="image-placeholder"><strong>Screenshot: autotagPin.png</strong><br>A close crop of the tree dialog with one <strong>pinned</strong> tag and one <strong>blocked</strong> concept. Hover the pin so its tooltip shows.</div>
 
 - **Pin** a tag you've applied, so AutoTag won't remove or replace it.
 - **Block** a match you don't want, so AutoTag won't recommend it for that field again.

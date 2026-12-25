@@ -17,6 +17,10 @@ Semantic searches count against your Sanity organization's monthly quota, and ar
 
 AutoTag shows the cost before you start. *Up to* means it may stop early and use fewer. Searches already sent still count if you cancel, or if one fails.
 
+<!-- IMAGE TO COME. Save it as docs/_images/autotagCost.png and replace this block with:
+![The cost of a first matching run, shown before it starts](_images/autotagCost.png) -->
+<div class="image-placeholder"><strong>Screenshot: autotagCost.png</strong><br>A close crop of the <strong>Match</strong> panel before a scheme’s first run: the “First matching run” card with its cost, and the Find matches button.</div>
+
 ## Estimate a First Run
 
 A first run compares every concept with every document. That makes it the largest cost, and it grows with both.

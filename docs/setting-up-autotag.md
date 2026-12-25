@@ -90,6 +90,10 @@ AutoTag matches on a concept's preferred label, definition, scope note, and exam
 
 In the Taxonomy tool, open a concept scheme and choose the **AutoTag** tab. The **Configuration** panel lists what's required and what's recommended, and marks what's done. Hover an underlined item for the details.
 
+<!-- IMAGE TO COME. Save it as docs/_images/autotagConfiguration.png and replace this block with:
+![The Configuration panel, with its required and recommended steps](_images/autotagConfiguration.png) -->
+<div class="image-placeholder"><strong>Screenshot: autotagConfiguration.png</strong><br>The AutoTag tab with the <strong>Configuration</strong> panel open. Show a mix of done and not-done items, and the “Copy AutoTag configuration prompt” button.</div>
+
 To hand the rest to a coding agent, choose **Copy AutoTag configuration prompt**. It describes your scheme, what's already in place, and what's left to do.
 
 When everything required is marked done, you're ready for a [first matching run](/tagging-with-autotag).
@@ -135,3 +139,7 @@ schemeFilter({
 ```
 
 Text and Portable Text fields both work.
+
+## Upgrading
+
+AutoTag replaces the plugin's earlier semantic recommendations, which have been removed. If your field components use the `semanticSearch` prop, take it out, then follow the steps above.
