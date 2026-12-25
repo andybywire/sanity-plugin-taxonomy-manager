@@ -87,6 +87,27 @@ From travel's first run (`studio/demo/packages/travel/results/`).
 - **Trust strong matches first.** Strong tags were intended 80% and 62% of the time, good ones 27%.
   *(measured, once)*
 
+From the shop's first run (`studio/demo/packages/shop/results/`):
+
+- **Watch for concepts defined by an absence.** "Fragrance-Free" matched products full of essential oils: the
+  search sees the subject, not the "free." Keep these as a checkbox. *(measured, once)*
+- **If a field should often be empty, don't use a minimum of 1.** Minimum tags were intended 14% of the time.
+  *(measured, once)*
+- **A value that could fit anything separates nothing.** Waterless and Plastic-Free told their
+  documents from the rest least well of any (0.75, where 0.5 is chance and most concepts reach 0.9). *(measured, once)*
+- **Give short content a telling title.** With only a title to read, clear ones worked and clever ones failed.
+  *(ten products)*
+
+From the university's first run (`studio/demo/packages/university/results/`):
+
+- **Expect better results where concepts are far apart.** Strong tags were intended 97% of the time here, leaving
+  out related fields, against 80% and 62% for travel and 57% for the shop. *(measured, once each)*
+- **Two fields on one taxonomy will repeat each other,** a primary field in its related fields above all.
+  Check for it, or give each field its own branch or taxonomy. *(measured: 43 of 50 programs)*
+- **Types that read differently score differently, under one bar.** Profiles got too few tags beside programs
+  and courses. Look at each type's results on its own. *(measured, once)*
+- **Don't expect a tag for something mentioned once,** such as a method in a profile. *(measured, once)*
+
 ## Content written by agents
 
 - **Have a different agent check the facts.** Of 60 documents, 45 needed a correction after a careful first
