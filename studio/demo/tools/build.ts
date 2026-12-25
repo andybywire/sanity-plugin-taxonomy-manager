@@ -1,0 +1,143 @@
+/**
+ * Builds a demo package's import file from its sources, and checks both.
+ *
+ *   pnpm demo:build <package>           write states/untagged.ndjson
+ *   pnpm demo:build <package> --check   write nothing; exit 1 if it's out of date
+ *   pnpm demo:build <package> --stats   also print how many documents intend each concept
+ *
+ * A package with a problem isn't written. Reads and writes files only: it never touches a dataset.
+ */
+import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {parseArgs} from 'node:util'
+
+import {demoPackages} from '../registry.ts'
+import {parseContent} from './content.ts'
+import type {DemoManifest} from './manifest.ts'
+import {sharedPhrases, type Text} from './phrases.ts'
+import {buildTaxonomy} from './taxonomy.ts'
+
+const {values: flags, positionals} = parseArgs({
+  allowPositionals: true,
+  options: {check: {type: 'boolean'}, stats: {type: 'boolean'}},
+})
+const fail = (message: string): never => {
+  console.error(message)
+  process.exit(1)
+}
+
+const [name] = positionals
+const folder = join(import.meta.dirname, '..', 'packages', name ?? '')
+if (!name || !demoPackages.some((known) => known.name === name))
+  fail(`Name a package: ${demoPackages.map((known) => known.name).join(', ')}`)
+if (!existsSync(join(folder, 'manifest.ts'))) fail(`${name} has no content yet.`)
+
+const {manifest} = (await import(join(folder, 'manifest.ts'))) as {manifest: DemoManifest}
+const {baseIri, schemes, types, idPrefix: packagePrefix} = manifest.package
+const problems: string[] = []
+
+// --- Taxonomies ------------------------------------------------------------------------------
+
+const taxonomies = manifest.taxonomies.map(({file, schemeId, labelOnly = [], ...rest}) => {
+  const scheme = schemes.find((known) => known.schemeId === schemeId)
+  if (!scheme) return fail(`${file}: the registry has no scheme ${schemeId}`)
+  const csv = readFileSync(join(folder, 'taxonomies', file), 'utf8')
+  return buildTaxonomy({where: file, csv, scheme, baseIri, labelOnly, ...rest})
+})
+problems.push(...taxonomies.flatMap((taxonomy) => taxonomy.problems))
+const labels = new Set(taxonomies.flatMap((taxonomy) => taxonomy.labels))
+
+// --- Content ---------------------------------------------------------------------------------
+
+const pages = manifest.content.flatMap(({folder: source, type, idPrefix}) => {
+  if (!types.some((known) => known.name === type)) fail(`the registry has no type ${type}`)
+  return readdirSync(join(folder, 'content', source))
+    .filter((file) => file.endsWith('.md'))
+    .sort()
+    .map((file) => {
+      const slug = file.slice(0, -'.md'.length)
+      const where = `${source}/${file}`
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))
+        problems.push(`${where}: a file name must be lowercase words and hyphens`)
+      const text = readFileSync(join(folder, 'content', source, file), 'utf8')
+      const {fields, intent, body, problems: found} = parseContent(where, text)
+      problems.push(...found)
+      for (const label of intent)
+        if (!labels.has(label))
+          problems.push(`${where}: intent names an unknown concept "${label}"`)
+      const {title, shortDescription} = fields
+      return {
+        where,
+        type,
+        intent,
+        text: {
+          id: where,
+          paragraphs: [title, shortDescription, ...body.map((block) => block.children[0].text)],
+        } satisfies Text,
+        document: {
+          _id: idPrefix + slug,
+          _type: type,
+          title,
+          slug: {_type: 'slug', current: slug},
+          shortDescription,
+          body,
+        },
+      }
+    })
+})
+
+// --- Checks across the package ---------------------------------------------------------------
+
+const documents = [
+  ...taxonomies.flatMap((taxonomy) => taxonomy.documents),
+  ...pages.map((page) => page.document),
+]
+const ids = new Set<string>()
+for (const {_id} of documents) {
+  if (ids.has(_id)) problems.push(`duplicate document id ${_id}`)
+  if (!_id.startsWith(packagePrefix)) problems.push(`${_id} doesn't start with ${packagePrefix}`)
+  ids.add(_id)
+}
+
+const intended = new Set(pages.flatMap((page) => page.intent))
+for (const label of taxonomies.flatMap((taxonomy) => taxonomy.candidates))
+  if (!intended.has(label)) problems.push(`no document intends "${label}"`)
+
+const texts = [
+  ...taxonomies.flatMap((taxonomy) => taxonomy.texts),
+  ...pages.map((page) => page.text),
+]
+for (const {first, second, phrase} of sharedPhrases(texts))
+  problems.push(`${first} and ${second} share "${phrase}"`)
+
+if (problems.length > 0)
+  fail(`${name} has ${problems.length} problem(s):\n${problems.map((p) => `  ${p}`).join('\n')}`)
+
+// --- Output ----------------------------------------------------------------------------------
+
+const out = join(folder, 'states', 'untagged.ndjson')
+const ndjson = documents.map((document) => JSON.stringify(document) + '\n').join('')
+const counts = [...Map.groupBy(documents, (document) => document._type)]
+  .map(([type, list]) => `${list.length} ${type}`)
+  .join(', ')
+
+if (flags.check) {
+  if (!existsSync(out) || readFileSync(out, 'utf8') !== ndjson)
+    fail(`${name}: untagged.ndjson is out of date. Run pnpm demo:build ${name}`)
+  console.log(`${name} is current: ${counts}`)
+} else {
+  mkdirSync(join(folder, 'states'), {recursive: true})
+  writeFileSync(out, ndjson)
+  console.log(`Wrote ${name}/states/untagged.ndjson: ${counts}`)
+}
+
+if (flags.stats) {
+  console.log('\nDocuments intending each concept: as the first / as another')
+  for (const label of labels) {
+    const main = pages.filter((page) => page.intent[0] === label).length
+    const other = pages.filter((page) => page.intent.slice(1).includes(label)).length
+    console.log(`${String(main).padStart(4)} / ${String(other).padEnd(4)} ${label}`)
+  }
+  const none = pages.filter((page) => page.intent.length === 0).map((page) => page.where)
+  if (none.length > 0) console.log(`No intended concept: ${none.join(', ')}`)
+}

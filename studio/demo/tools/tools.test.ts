@@ -1,0 +1,230 @@
+/** Run with `pnpm demo:test`. Node's own runner: the studio is outside the plugin's test suite. */
+import assert from 'node:assert/strict'
+import {describe, it} from 'node:test'
+
+import {parseContent} from './content.ts'
+import {parseCsv, parseTable, toCsv} from './csv.ts'
+import {sharedPhrases} from './phrases.ts'
+import {buildTaxonomy, COLUMNS} from './taxonomy.ts'
+
+describe('csv', () => {
+  it('reads quoted commas, quotes and line breaks, and a spreadsheet’s BOM and CRLF', () => {
+    assert.deepEqual(parseCsv('\uFEFFa,b\r\n"x, y","say ""hi""\nthere"\r\n'), [
+      ['a', 'b'],
+      ['x, y', 'say "hi"\nthere'],
+    ])
+  })
+  it('writes what it reads back the same', () => {
+    const rows = [
+      ['a', 'b'],
+      ['x, y', 'say "hi"'],
+      ['', 'line\nbreak'],
+    ]
+    assert.deepEqual(parseCsv(toCsv(rows)), rows)
+  })
+  it('refuses an unclosed quote', () => {
+    assert.throws(() => parseCsv('a\n"open'), /never closes/)
+  })
+  it('reports a wrong header and a short row', () => {
+    assert.match(parseTable('a,c\n1,2\n', ['a', 'b']).problems[0], /columns must be a, b/)
+    const {problems} = parseTable('a,b\n1\n', ['a', 'b'])
+    assert.match(problems[0], /row 2 has 1 cell/)
+  })
+})
+
+const row = (cells: Partial<Record<(typeof COLUMNS)[number], string>>) =>
+  COLUMNS.map((column) => cells[column] ?? '')
+const full = {definition: 'A kind of thing.', example: 'A scene.'}
+const taxonomy = (rows: string[][], labelOnly: string[] = []) =>
+  buildTaxonomy({
+    where: 't.csv',
+    csv: toCsv([[...COLUMNS], ...rows]),
+    scheme: {id: 'x-scheme', schemeId: 'aaaaaa', title: 'X'},
+    description: 'About X.',
+    baseIri: 'https://example.com/x/',
+    idPrefix: 'x-concept-',
+    labelOnly,
+  })
+
+describe('taxonomy', () => {
+  it('builds the scheme and its concepts, with top concepts apart', () => {
+    const {documents, problems} = taxonomy([
+      row({id: 'top', conceptId: 'bbbbbb', prefLabel: 'Top', ...full}),
+      row({id: 'low', conceptId: 'cccccc', prefLabel: 'Low', broader: 'top', ...full}),
+    ])
+    assert.deepEqual(problems, [])
+    const [scheme, top, low] = documents
+    assert.deepEqual(scheme.topConcepts, [
+      {_key: 'bbbbbb', _ref: 'x-concept-top', _type: 'reference'},
+    ])
+    assert.deepEqual(scheme.concepts, [{_key: 'cccccc', _ref: 'x-concept-low', _type: 'reference'}])
+    assert.deepEqual(top.broader, [])
+    assert.deepEqual(low.broader, [{_key: 'bbbbbb', _ref: 'x-concept-top', _type: 'reference'}])
+    assert.equal('altLabel' in low, false)
+  })
+  it('takes several broader concepts and alternate labels, split at |', () => {
+    const {documents} = taxonomy([
+      row({id: 'a', conceptId: 'bbbbbb', prefLabel: 'A', ...full}),
+      row({id: 'b', conceptId: 'cccccc', prefLabel: 'B', ...full}),
+      row({
+        id: 'c',
+        conceptId: 'dddddd',
+        prefLabel: 'C',
+        broader: 'a | b',
+        altLabel: 'See | Sea',
+        ...full,
+      }),
+    ])
+    assert.equal(documents[3].broader.length, 2)
+    assert.deepEqual(documents[3].altLabel, ['See', 'Sea'])
+  })
+  it('says which concepts can be tags: not a top concept with narrower ones', () => {
+    const {candidates} = taxonomy([
+      row({id: 'top', conceptId: 'bbbbbb', prefLabel: 'Top', ...full}),
+      row({id: 'low', conceptId: 'cccccc', prefLabel: 'Low', broader: 'top', ...full}),
+      row({id: 'flat', conceptId: 'dddddd', prefLabel: 'Flat', ...full}),
+    ])
+    assert.deepEqual(candidates, ['Low', 'Flat'])
+  })
+  const reports = (name: string, rows: string[][], pattern: RegExp, labelOnly?: string[]) =>
+    it(`reports ${name}`, () => {
+      const {problems} = taxonomy(rows, labelOnly)
+      assert.ok(
+        problems.some((problem) => pattern.test(problem)),
+        problems.join('\n') || 'no problems',
+      )
+    })
+  const a = row({id: 'a', conceptId: 'bbbbbb', prefLabel: 'A', ...full})
+  reports(
+    'a repeated id',
+    [a, row({id: 'a', conceptId: 'c1c1c1', prefLabel: 'B', ...full})],
+    /duplicate id/,
+  )
+  reports(
+    'a repeated label',
+    [a, row({id: 'b', conceptId: 'cccccc', prefLabel: 'a', ...full})],
+    /duplicate label/,
+  )
+  reports(
+    'a repeated identifier',
+    [a, row({id: 'b', conceptId: 'bbbbbb', prefLabel: 'B', ...full})],
+    /duplicate conceptId/,
+  )
+  reports(
+    'an unknown broader',
+    [row({id: 'a', conceptId: 'bbbbbb', prefLabel: 'A', broader: 'zz', ...full})],
+    /unknown broader "zz"/,
+  )
+  reports(
+    'no example',
+    [row({id: 'a', conceptId: 'bbbbbb', prefLabel: 'A', definition: 'D.'})],
+    /no example/,
+  )
+  reports('a listed exception that has text', [a], /listed as label-only/, ['A'])
+  reports('a listed exception that is not there', [a], /no concept "Gone"/, ['Gone'])
+  reports(
+    'text too long for one query',
+    [
+      row({
+        id: 'a',
+        conceptId: 'bbbbbb',
+        prefLabel: 'A',
+        definition: 'x'.repeat(2600),
+        example: 'E.',
+      }),
+    ],
+    /2,500/,
+  )
+  reports(
+    'a loop',
+    [
+      row({id: 'a', conceptId: 'bbbbbb', prefLabel: 'A', broader: 'b', ...full}),
+      row({id: 'b', conceptId: 'cccccc', prefLabel: 'B', broader: 'a', ...full}),
+    ],
+    /loops/,
+  )
+  reports(
+    'a seventh level',
+    'abcdefg'.split('').map((id, i) =>
+      row({
+        id,
+        conceptId: id.repeat(6),
+        prefLabel: id,
+        broader: i ? 'abcdefg'[i - 1] : '',
+        ...full,
+      }),
+    ),
+    /level 7/,
+  )
+  it('allows a listed label-only concept', () => {
+    assert.deepEqual(
+      taxonomy([row({id: 'a', conceptId: 'bbbbbb', prefLabel: 'A'})], ['A']).problems,
+      [],
+    )
+  })
+})
+
+const page = (body: string, front = 'title: T: a tale\nshortDescription: S\nintent: A | B') =>
+  parseContent('p.md', `---\n${front}\n---\n\n${body}\n`)
+
+describe('content', () => {
+  it('reads front matter, headings, paragraphs and bullets, with keys fixed by position', () => {
+    const {fields, intent, body, problems} = page('One.\n\n## Two\n\n- three\n- four')
+    assert.deepEqual(problems, [])
+    assert.equal(fields.title, 'T: a tale')
+    assert.deepEqual(intent, ['A', 'B'])
+    assert.deepEqual(
+      body.map((b) => [b._key, b.style, b.listItem ?? null, b.children[0].text]),
+      [
+        ['b0', 'normal', null, 'One.'],
+        ['b1', 'h2', null, 'Two'],
+        ['b2', 'normal', 'bullet', 'three'],
+        ['b3', 'normal', 'bullet', 'four'],
+      ],
+    )
+  })
+  it('reports what it would have to guess at', () => {
+    assert.match(page('1. one').problems[0], /p\.md:7: unsupported/)
+    assert.match(page('Some *emphasis*.').problems[0], /inline markup/)
+    assert.match(page('One\ntwo').problems[0], /second line/)
+    assert.match(page('One.', 'title: T').problems[0], /shortDescription/)
+  })
+})
+
+describe('shared phrases', () => {
+  const text = (id: string, ...paragraphs: string[]) => ({id, paragraphs})
+  it('finds the longest run of six words or more, whatever the case and punctuation', () => {
+    assert.deepEqual(
+      sharedPhrases([
+        text('a', 'We saw the old mill, by the slow river, at dusk.'),
+        text('b', 'She drew The old mill by the slow river too.'),
+      ]),
+      [{first: 'a', second: 'b', phrase: 'the old mill by the slow river'}],
+    )
+  })
+  it('allows two concepts to share a definition’s form, but not a concept and a document', () => {
+    const shared = 'is a form of social organization that'
+    const found = sharedPhrases([
+      {...text('kinship', shared), concept: true},
+      {...text('hierarchy', shared), concept: true},
+      text('page', shared),
+    ])
+    assert.deepEqual(
+      found.map(({first, second}) => [first, second]),
+      [
+        ['kinship', 'page'],
+        ['hierarchy', 'page'],
+      ],
+    )
+  })
+  it('allows five words, a run across paragraphs, and a text repeating itself', () => {
+    assert.deepEqual(
+      sharedPhrases([
+        text('a', 'the old mill by the', 'slow river', 'one two three four five six'),
+        text('b', 'the old mill by the slow river'),
+        text('c', 'x y z p q r', 'x y z p q r'),
+      ]),
+      [],
+    )
+  })
+})
