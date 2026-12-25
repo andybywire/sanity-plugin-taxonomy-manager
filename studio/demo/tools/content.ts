@@ -14,6 +14,8 @@ export type FrontMatter = {
   intent: readonly string[]
   /** Other keys, imported as fields. A document may leave one out. */
   fields?: readonly string[]
+  /** The short description and body may be missing, as in a product with only its store's copy. */
+  thin?: boolean
 }
 
 export type Content = {
@@ -30,6 +32,15 @@ const several = (value: string) =>
     .map((item) => item.trim())
     .filter(Boolean)
 
+/** A paragraph as a Portable Text block, with keys fixed by its position. */
+export const paragraphBlock = (text: string, index: number): Block => ({
+  _key: `b${index}`,
+  _type: 'block',
+  style: 'normal',
+  markDefs: [],
+  children: [{_key: `b${index}s0`, _type: 'span', marks: [], text}],
+})
+
 /**
  * #### Parse Content
  * One document's Markdown: front matter, then paragraphs, `##` and `###` headings and `- `
@@ -39,9 +50,9 @@ const several = (value: string) =>
 export function parseContent(
   where: string,
   source: string,
-  {intent: intentKeys, fields: fieldKeys = []}: FrontMatter,
+  {intent: intentKeys, fields: fieldKeys = [], thin = false}: FrontMatter,
 ): Content {
-  const required = ['title', 'shortDescription', ...intentKeys]
+  const required = ['title', ...(thin ? [] : ['shortDescription']), ...intentKeys]
   const problems: string[] = []
   const lines = source.split('\n')
   const end = lines.indexOf('---', 1)
@@ -63,9 +74,9 @@ export function parseContent(
   for (const key of required)
     if (!(key in fields)) problems.push(`${where}: front matter has no ${key}`)
   for (const key of Object.keys(fields))
-    if (!required.includes(key) && !fieldKeys.includes(key))
+    if (![...required, 'shortDescription', ...fieldKeys].includes(key))
       problems.push(`${where}: unknown front matter key "${key}"`)
-  for (const key of ['title', 'shortDescription'])
+  for (const key of thin ? ['title'] : ['title', 'shortDescription'])
     if (fields[key] === '') problems.push(`${where}: ${key} is empty`)
 
   const body: Block[] = []
@@ -96,7 +107,7 @@ export function parseContent(
       children: [{_key: `${key}s0`, _type: 'span', marks: [], text: text.trim()}],
     })
   })
-  if (body.length === 0) problems.push(`${where}: no body`)
+  if (body.length === 0 && !thin) problems.push(`${where}: no body`)
 
   const intent = Object.fromEntries(intentKeys.map((key) => [key, several(fields[key] ?? '')]))
   return {fields, intent, body, problems}

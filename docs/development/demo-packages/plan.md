@@ -2,11 +2,21 @@
 
 *Drafted 2026-12-24 and accepted the same day.*
 
-**Status, 2026-12-24.** Phase 1 is built but for its last test: the types, the six workspaces, the build
-and load tools, and Human Past, which is loaded in `demo` untagged. `demo`'s old documents are deleted,
-and its embeddings are on with the shared projection. A reset was tested on edits, tags, a draft,
-handmade documents and an AutoTag record, and put back all 124 documents as they were. Still to do: the
-`scored` and `tagged` states with `demo:capture`, and the test of risk 1, which spends searches.
+**Status, 2026-12-24.** All six packages are written and build. Human Past and travel are loaded in `demo`,
+and travel has had its first run (`studio/demo/packages/travel/results/`). Shop, university, health and museum
+are first drafts, not loaded or scored, and Andy hasn't reviewed them.
+
+| Package | Documents tagged | Concepts | Searches for a full run |
+|---|---|---|---|
+| Human Past | 78 | 42 | 36 |
+| Travel | 60 | 26 | 26 |
+| Shop | 150 | 71 | 63 |
+| University | 190 | 91 | 82 |
+| Health | 150 | 316 | 305 |
+| Museum | 1,100 | 88 | 480 |
+
+**Next:** review and load the four; run each; compare with the intended tags as for travel. Then
+`demo:capture` for the scored and tagged states, the test of risk 1, images, and the size stress test.
 
 Six self-contained sets of content and taxonomies for testing AutoTag, demonstrating it, and
 documenting it. Each can be loaded, tagged and reset as often as needed, and each could later stand

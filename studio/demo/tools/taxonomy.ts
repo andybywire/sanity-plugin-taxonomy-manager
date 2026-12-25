@@ -1,5 +1,6 @@
 import type {DemoScheme} from '../registry.ts'
 import {parseTable} from './csv.ts'
+import type {ImportDocument} from './manifest.ts'
 import type {Text} from './phrases.ts'
 
 /**
@@ -45,9 +46,6 @@ export type TaxonomySource = {
   /** Edge cases: the concepts meant to have only a label, by `prefLabel`. */
   labelOnly: readonly string[]
 }
-
-// Built for an import file, so the shape is checked by the tests, not by a type.
-type ImportDocument = {_id: string; _type: string; [field: string]: any}
 
 export type Taxonomy = {
   documents: ImportDocument[]
@@ -162,7 +160,7 @@ export function buildTaxonomy(source: TaxonomySource): Taxonomy {
     texts: concepts.map(({prefLabel, definition, example}) => ({
       id: `concept "${prefLabel}"`,
       paragraphs: [definition, example].filter(Boolean),
-      concept: true,
+      group: 'concepts',
     })),
     problems,
   }

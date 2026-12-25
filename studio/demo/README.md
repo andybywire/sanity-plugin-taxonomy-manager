@@ -9,6 +9,7 @@ with its own Studio workspace at `/demo-<name>`. The plan is in
 | `pnpm demo:build <package>` | Checks a package's sources and builds its import file. Touches no dataset |
 | `pnpm demo:load <package>` | Says what a load would delete and import. Writes nothing |
 | `pnpm demo:load <package> --run` | **Deletes everything the package has in `demo`, then imports it fresh** |
+| `pnpm demo:ids <package>` | Gives new concepts an identifier: leave `conceptId` blank, then run this |
 | `pnpm demo:test` | Tests the tools |
 
 They need Node 22.18 or later, and loading needs `sanity login`.

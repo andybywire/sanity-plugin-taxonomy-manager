@@ -30,5 +30,29 @@ export type DemoManifest = {
     intent: Record<string, string>
     /** Other front matter keys, and what each one's value is. */
     fields?: Record<string, FieldKind>
+    /** Documents may have no short description or body. */
+    thin?: boolean
+    /** Documents may repeat each other's wording, as safety advice should. */
+    repeats?: boolean
+    /** Fields every document has, with the same value. */
+    constants?: Record<string, unknown>
+    /** The documents one file becomes, where that isn't one with the same fields. */
+    expand?: (document: ImportDocument) => ImportDocument[]
   }[]
+  /**
+   * Records from outside, one JSON object a line in `data/`: `slug`, `title`, `shortDescription`,
+   * `paragraphs`, and `intent` for those judged by hand. `fields` are imported as they are.
+   */
+  records?: {file: string; type: string; idPrefix: string; intentScheme: string}
+  /** Types whose ids aren't ours to choose, such as Shopify's. */
+  foreignIds?: readonly string[]
+  /** `report` counts the concepts no document intends. `every`, the default, fails on one. */
+  coverage?: 'every' | 'report'
+  /**
+   * `report` counts the runs of words shared with the taxonomy or between documents. `never`, the
+   * default, fails on one. For a field with standard phrases, such as health.
+   */
+  sharedWording?: 'never' | 'report'
 }
+
+export type ImportDocument = {_id: string; _type: string; [field: string]: any}

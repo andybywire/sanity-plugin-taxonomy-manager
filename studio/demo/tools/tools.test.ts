@@ -214,6 +214,18 @@ describe('front matter fields', () => {
         {_key: 'two', _type: 'reference', _ref: 'g-two'},
       ],
     })
+    assert.deepEqual(fieldValue('number', '12.5'), {value: 12.5})
+    assert.deepEqual(fieldValue('list', 'Teens | Parents'), {value: ['Teens', 'Parents']})
+    assert.deepEqual(fieldValue('links', 'Asthma <https://medlineplus.gov/asthma.html>'), {
+      value: [
+        {_key: 'l0', _type: 'source', title: 'Asthma', url: 'https://medlineplus.gov/asthma.html'},
+      ],
+    })
+    assert.deepEqual(fieldValue({references: (slug) => `made-${slug}`}, 'one'), {
+      value: [{_key: 'one', _type: 'reference', _ref: 'made-one'}],
+    })
+    assert.ok('problem' in fieldValue('number', 'ten'))
+    assert.ok('problem' in fieldValue('links', 'Asthma'))
     assert.ok('problem' in fieldValue('place', '91, 0'))
     assert.ok('problem' in fieldValue('place', '12'))
     assert.ok('problem' in fieldValue('date', 'May 2026'))
@@ -234,8 +246,8 @@ describe('shared phrases', () => {
   it('allows two concepts to share a definition’s form, but not a concept and a document', () => {
     const shared = 'is a form of social organization that'
     const found = sharedPhrases([
-      {...text('kinship', shared), concept: true},
-      {...text('hierarchy', shared), concept: true},
+      {...text('kinship', shared), group: 'concepts'},
+      {...text('hierarchy', shared), group: 'concepts'},
       text('page', shared),
     ])
     assert.deepEqual(
@@ -244,6 +256,15 @@ describe('shared phrases', () => {
         ['kinship', 'page'],
         ['hierarchy', 'page'],
       ],
+    )
+  })
+  it('allows a run of ordinary words that says nothing', () => {
+    assert.deepEqual(
+      sharedPhrases([
+        text('a', 'A gold line runs at the top of the page.'),
+        text('b', 'Look at the top of the page for it.'),
+      ]),
+      [],
     )
   })
   it('allows five words, a run across paragraphs, and a text repeating itself', () => {

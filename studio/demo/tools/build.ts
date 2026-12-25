@@ -13,8 +13,8 @@ import {join} from 'node:path'
 import {parseArgs} from 'node:util'
 
 import {demoPackages} from '../registry.ts'
-import {parseContent} from './content.ts'
-import type {DemoManifest} from './manifest.ts'
+import {paragraphBlock, parseContent} from './content.ts'
+import type {DemoManifest, ImportDocument} from './manifest.ts'
 import {sharedPhrases, type Text} from './phrases.ts'
 import {buildTaxonomy} from './taxonomy.ts'
 import {fieldValue} from './values.ts'
@@ -68,7 +68,17 @@ if (flags.taxonomies) {
 // --- Content ---------------------------------------------------------------------------------
 
 const pages = manifest.content.flatMap(
-  ({folder: source, type, idPrefix, intent: plans, fields: kinds = {}}) => {
+  ({
+    folder: source,
+    type,
+    idPrefix,
+    intent: plans,
+    fields: kinds = {},
+    thin = false,
+    repeats = false,
+    constants = {},
+    expand = (document) => [document],
+  }) => {
     if (!types.some((known) => known.name === type)) fail(`the registry has no type ${type}`)
     const from = join(folder, 'content', source)
     if (!existsSync(from)) return []
@@ -89,6 +99,7 @@ const pages = manifest.content.flatMap(
         } = parseContent(where, text, {
           intent: Object.keys(plans),
           fields: Object.keys(kinds),
+          thin,
         })
         problems.push(...found)
         for (const [key, names] of Object.entries(intent))
@@ -111,51 +122,120 @@ const pages = manifest.content.flatMap(
           first: Object.values(intent).flatMap((names) => names.slice(0, 1)),
           text: {
             id: where,
-            paragraphs: [title, shortDescription, ...body.map((block) => block.children[0].text)],
+            ...(repeats ? {group: type} : {}),
+            paragraphs: [
+              title,
+              shortDescription ?? '',
+              ...body.map((block) => block.children[0].text),
+            ],
           } satisfies Text,
-          document: {
+          documents: expand({
             _id: idPrefix + slug,
             _type: type,
             title,
             slug: {_type: 'slug', current: slug},
-            shortDescription,
-            body,
+            ...(shortDescription ? {shortDescription} : {}),
+            ...(body.length > 0 ? {body} : {}),
+            ...constants,
             ...values,
-          },
+          }),
         }
       })
   },
 )
 
+// --- Records ---------------------------------------------------------------------------------
+
+type Entry = {
+  slug: string
+  title: string
+  shortDescription: string
+  paragraphs: string[]
+  fields?: Record<string, unknown>
+  intent?: string[]
+}
+
+const recordsOf = ({file, type, idPrefix, intentScheme}: NonNullable<DemoManifest['records']>) =>
+  readFileSync(join(folder, 'data', file), 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => {
+      const {
+        slug,
+        title,
+        shortDescription,
+        paragraphs,
+        fields,
+        intent = [],
+      } = JSON.parse(line) as Entry
+      const where = `${file} ${slug}`
+      for (const label of intent)
+        if (!labelsOf.get(intentScheme)?.has(label))
+          problems.push(`${where}: intent names an unknown concept "${label}"`)
+      return {
+        where,
+        type,
+        intent,
+        first: intent.slice(0, 1),
+        // A title is left out: a page about the record has every reason to repeat it.
+        text: {id: where, paragraphs, group: 'records'} satisfies Text,
+        documents: [
+          {
+            _id: idPrefix + slug,
+            _type: type,
+            title,
+            slug: {_type: 'slug', current: slug},
+            shortDescription,
+            body: paragraphs.map((paragraph, i) => paragraphBlock(paragraph, i)),
+            ...fields,
+          } as ImportDocument,
+        ],
+      }
+    })
+const entries = [...pages, ...(manifest.records ? recordsOf(manifest.records) : [])]
+
 // --- Checks across the package ---------------------------------------------------------------
 
 const documents = [
   ...taxonomies.flatMap((taxonomy) => taxonomy.documents),
-  ...pages.map((page) => page.document),
+  ...entries.flatMap((page) => page.documents),
 ]
 const ids = new Set<string>()
-for (const {_id} of documents) {
+for (const {_id, _type} of documents) {
   if (ids.has(_id)) problems.push(`duplicate document id ${_id}`)
-  if (!_id.startsWith(packagePrefix)) problems.push(`${_id} doesn't start with ${packagePrefix}`)
+  if (!_id.startsWith(packagePrefix) && !manifest.foreignIds?.includes(_type))
+    problems.push(`${_id} doesn't start with ${packagePrefix}`)
   ids.add(_id)
 }
 
 // A reference to nothing would fail the import.
-for (const {where, document} of pages)
-  for (const value of Object.values<unknown>(document))
-    for (const {_type, _ref} of Array.isArray(value) ? value : [])
-      if (_type === 'reference' && !ids.has(_ref)) problems.push(`${where}: no document ${_ref}`)
+for (const {where, documents: made} of entries)
+  for (const document of made)
+    for (const value of Object.values<unknown>(document))
+      for (const {_type, _ref} of Array.isArray(value) ? value : [])
+        if (_type === 'reference' && !ids.has(_ref)) problems.push(`${where}: no document ${_ref}`)
 
-const intended = new Set(pages.flatMap((page) => page.intent))
-for (const label of taxonomies.flatMap((taxonomy) => taxonomy.candidates))
-  if (!intended.has(label)) problems.push(`no document intends "${label}"`)
+const intended = new Set(entries.flatMap((page) => page.intent))
+const unintended = taxonomies
+  .flatMap((taxonomy) => taxonomy.candidates)
+  .filter((label) => !intended.has(label))
+if (manifest.coverage === 'report') {
+  if (unintended.length > 0)
+    console.log(
+      `${unintended.length} concepts that no document intends${flags.stats ? `: ${unintended.join(', ')}` : ''}`,
+    )
+} else for (const label of unintended) problems.push(`no document intends "${label}"`)
 
 const texts = [
   ...taxonomies.flatMap((taxonomy) => taxonomy.texts),
-  ...pages.map((page) => page.text),
+  ...entries.map((page) => page.text),
 ]
-for (const {first, second, phrase} of sharedPhrases(texts))
-  problems.push(`${first} and ${second} share "${phrase}"`)
+const shared = sharedPhrases(texts).map(
+  ({first, second, phrase}) => `${first} and ${second} share "${phrase}"`,
+)
+if (manifest.sharedWording === 'report') {
+  if (shared.length > 0) console.log(`${shared.length} runs of shared wording`)
+} else problems.push(...shared)
 
 if (problems.length > 0)
   fail(`${name} has ${problems.length} problem(s):\n${problems.map((p) => `  ${p}`).join('\n')}`)
@@ -181,10 +261,10 @@ if (flags.check) {
 if (flags.stats) {
   console.log('\nDocuments intending each concept: as the first / as another')
   for (const label of taxonomies.flatMap((taxonomy) => taxonomy.labels)) {
-    const main = pages.filter((page) => page.first.includes(label)).length
-    const other = pages.filter((page) => page.intent.includes(label)).length - main
+    const main = entries.filter((page) => page.first.includes(label)).length
+    const other = entries.filter((page) => page.intent.includes(label)).length - main
     console.log(`${String(main).padStart(4)} / ${String(other).padEnd(4)} ${label}`)
   }
-  const none = pages.filter((page) => page.intent.length === 0).map((page) => page.where)
+  const none = entries.filter((page) => page.intent.length === 0).map((page) => page.where)
   if (none.length > 0) console.log(`No intended concept: ${none.join(', ')}`)
 }
