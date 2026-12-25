@@ -82,7 +82,9 @@ AutoTag's results than any setting.
     find the wrong concept, in Find matches and in a refresh's shortlist. It also adds text to the
     concept's document that its query doesn't have, so its score against itself isn't like for like.
   - *What it costs to leave one in:* a projection with `scopeNote` still runs. Only concepts that
-    have a scope note are affected, and by how much isn't measured.
+    have a scope note are affected.
+  - ***Measured* on `autotag` (D103):** without them, 166 of Human Past's 167 tags stayed. Its scope
+    notes all say what a concept includes, so what's gained where one says what it isn't is unmeasured.
 - **Keep tag fields out of the projection.**
   - *Check:* no field AutoTag writes appears in what the projection outputs for its type, under
     its own name or renamed. **Documented** (read 2026-12-24): a projection can't expand references, so
@@ -98,7 +100,7 @@ AutoTag's results than any setting.
   - *Why:* AutoTag fingerprints what the index embeds of each document, so a new projection makes
     every document of the changed types look edited. Changing it for many types at once can cost
     a full pass: one search per concept.
-- **Expect a projection change to move scores, even for types it didn't change.**
+- **A projection change can move scores, even for types it didn't change.**
   - ***Measured* on `autotag` (D82):** re-enabling the projection to add posts and pages left the
     articles' branch as it was, yet the refresh after it found 30 of 36 concepts' scores against
     their own documents moved, by a median of 0.053, and the articles' scores with them (Benin
@@ -106,7 +108,11 @@ AutoTag's results than any setting.
     on Sanity's side in the same window: nothing measured tells them apart.
   - *What AutoTag does:* its model check (D59) holds the change and advises Recalibrate, a full
     pass. Until then, matching runs on the old calibration against the new scores.
-  - *Fix:* recalibrate after a projection change once the panel advises it, at a full pass's cost.
+  - ***Measured* again on `autotag` (D103):** taking `scopeNote` out left the 29 concepts whose text
+    hadn't changed within 0.006 of their scores against their own documents, under the model check's
+    0.01. So embedding everything again doesn't always move them.
+  - *Fix:* recalibrate after a projection change once the panel advises it, at a full pass's cost. A
+    refresh that searches only new or edited concepts can't tell, since it compares none of the rest.
 - **Open question:** AutoTag's own records (`skosConceptAutoTag`, `skosConceptSchemeAutoTag`)
   may be embedded whole by the fallback D19 saw on `autotag`, which `dev` doesn't show (D74).
   They never touch AutoTag's results, which are always filtered by type or id, but an unfiltered

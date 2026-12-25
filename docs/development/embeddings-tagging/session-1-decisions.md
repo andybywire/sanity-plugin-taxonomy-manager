@@ -5547,13 +5547,22 @@ Taxonomists shouldn't have to write scope notes to suit AutoTag.
   document's own text finds, since that search reads the concepts' embeddings. The docs say to leave it out.
 - **The corpus's scripts follow:** `pass.ts` records the fields it queried with from `QUERY_FIELDS`.
 
-**Not measured:** the scope note's own effect. The research scored all four fields as one query, and the
-golden test scores that stored matrix, so it doesn't move. Human Past can show what's lost, not what's
-gained: all six of its scope notes say what a concept *includes*.
+**Measured on Human Past, before and after** (36 searches, Andy's recalibration): `themes` on its 78 articles
+and posts, as if every field were empty, on the default settings.
 
-**A limit, for changing a projection in use:** the model check (D59) compares only concepts whose text is
-unchanged, so a refresh that searches just the ones with scope notes can't see that embedding everything
-again moved the rest (D82). Recalibrate after the projection changes, whether or not it's advised.
+- **Almost nothing is lost:** 166 of 167 tags stayed, 65 documents had the same tags, and no strong match went.
+  Bioarchaeology left Çatalhöyük at nearly the same score, passed by two others in a field that holds four.
+- **15 tags were added, most of them borderline:** five from scores that rose, ten only because the good
+  threshold fell from 0.428 to 0.418. Of the four that rose on a concept with a scope note, one is in its
+  article's `intent`.
+- **What it can't say:** why the threshold fell, since the article it rests on and its best match, Oral
+  History, were both edited the same day. Nor what's gained: all six scope notes say what a concept
+  *includes*, never what it isn't. The golden test scores the research's stored matrix, so it doesn't move.
+
+**Changing a projection in use:** embedding everything again didn't move the rest this time. The 29 concepts
+whose text hadn't changed kept their scores against their own text to within 0.006, under the model check's
+0.01 (D59), where D82 had seen 30 of 36 move. So it needn't mean recalibrating. But a refresh that searches
+only changed concepts compares none of the others, so it can't say whether they moved.
 
 ## 4. A short plan of pieces after the first
 
