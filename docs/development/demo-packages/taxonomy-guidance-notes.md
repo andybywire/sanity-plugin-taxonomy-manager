@@ -69,10 +69,43 @@ content covers, what its people call things, or what its audience looks for. The
 - **Look for cases on the edge of a definition.** Limiting visitors by price, or tourism a park and a
   community run together: each needed a line saying it counts. *(found by the blind tagger)*
 
+## After the first run
+
+From travel's first run (`studio/demo/packages/travel/results/`).
+
+- **Check which concepts tag far more than you expected, and which tag nothing.** A few concepts gave about
+  half of the unintended tags. One matched none of its ten documents. *(measured, once)*
+- **Say in the definition or the example every main way a concept shows up in the content.** Local Spending
+  described hotels and guides, and the documents were about buying from makers. A scope note doesn't help
+  here: AutoTag doesn't read it. *(measured that it failed; the cause is judgment)*
+- **Keep the examples.** We suspected travel's scenes, full of guides and villages, of matching everything.
+  Without them, just as many tags were wrong, only different ones, and the strongest matches got a little
+  worse. *(measured, once)*
+- **But read an example against the content.** One set somewhere the content never goes can pull a concept
+  away from its documents: Local Spending found 2 of its 10 without its example, and none with it. *(measured,
+  once)*
+- **Trust strong matches first.** Strong tags were intended 80% and 62% of the time, good ones 27%.
+  *(measured, once)*
+
 ## Content written by agents
 
 - **Have a different agent check the facts.** Of 60 documents, 45 needed a correction after a careful first
   draft. The worst were about access, safety, and words put in a real community's mouth. *(measured, once)*
+
+## Where this is going
+
+Users' definitions and examples will be of every quality, so the guidance is mostly for **finding and fixing
+problems**, not for writing perfect concepts (Andy, 2026-12-24). No recommendation, and no change to the tool's
+logic, is settled until all six packages have been scored.
+
+Questions raised by the four new packages, to check against their first runs:
+
+- **Shop:** does a value that could fit anything, such as Waterless, tag everything? What happens to a product
+  with only a title? Is a field's own small taxonomy easier or harder than a branch of a big one?
+- **University:** do oblique titles hurt? Do a field and its method (Anthropology, Ethnography) pull each other in?
+- **Health:** does a deep taxonomy spread tags across parents and children? Do 316 concepts slow the panel?
+- **Museum:** do short texts score lower than long ones? Does a concept's rank hold across six groups of searches?
+- **All:** how do the shares of strong and good matches that were intended compare with travel's 80% and 27%?
 
 ## From Andy's edits
 
