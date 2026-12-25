@@ -108,6 +108,12 @@ From the university's first run (`studio/demo/packages/university/results/`):
   and courses. Look at each type's results on its own. *(measured, once)*
 - **Don't expect a tag for something mentioned once,** such as a method in a profile. *(measured, once)*
 
+From the label-and-example experiment (`query-text-experiment.md`):
+
+- **A concept needs both its definition and its example.** The example finds content like itself. The definition
+  helps choose between concepts that could all fit. Without definitions, precision and recall both fell in
+  three packages. *(measured, 171 searches)*
+
 ## Content written by agents
 
 - **Have a different agent check the facts.** Of 60 documents, 45 needed a correction after a careful first
