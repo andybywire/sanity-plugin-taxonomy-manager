@@ -2,6 +2,7 @@ import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/
 import {describe, expect, it, vi} from 'vitest'
 
 import type {AutoTagConfig} from '../../core/autoTag/config'
+import {AUTO_TAG_DOCS} from '../../core/autoTag/docs'
 import {withFilterOptions} from '../../core/autoTag/fieldOptions'
 import {emptySchemeRecord} from '../../core/autoTag/records'
 import type {RunConcept, RunDocument} from '../../core/autoTag/run'
@@ -152,6 +153,10 @@ describe('The first run', () => {
       'href',
       'https://www.sanity.io/pricing',
     )
+    // #309: in Figma's words, each to its own section.
+    const docs = (name: string) =>
+      screen.getAllByRole('link', {name}).map((a) => a.getAttribute('href'))
+    expect(docs('Read more about AutoTag calibration')).toEqual([AUTO_TAG_DOCS.firstRun])
     // No tiles, and nothing to recalibrate, until it's calibrated.
     expect(screen.queryByTestId('tile-calibration')).toBeNull()
     expect(screen.queryByLabelText('Recalibrate scheme')).toBeNull()

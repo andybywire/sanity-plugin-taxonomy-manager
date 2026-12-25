@@ -1,6 +1,7 @@
 import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 
+import {AUTO_TAG_DOCS} from '../../core/autoTag/docs'
 import type {AutoTagConfig} from '../../core/autoTag/config'
 import {withFilterOptions} from '../../core/autoTag/fieldOptions'
 import {conceptFingerprint} from '../../core/autoTag/fingerprint'
@@ -162,14 +163,22 @@ const tag = () => within(screen.getByTestId('tag'))
 /** A row's status icon: a button named for the row and what it says (#295). */
 const status = (name: string) => screen.getByRole('button', {name})
 /**
- * What a status icon's details say, opened by a click (#308, Andy). Read by presence: jsdom has
- * no layout, so the popover hides itself (D83).
+ * Opens a status icon's details with a click, waits for what they say, and closes them (#308,
+ * Andy). Read by presence: jsdom has no layout, so the popover hides itself (D83). Never click
+ * inside a `waitFor`: each click changes the page, which has it try again, for good if it's wrong.
  */
-const detailsOf = (name: string) => {
+const expectDetails = async (name: string, said: string | RegExp) => {
+  fireEvent.click(await screen.findByRole('button', {name}))
+  const DOCS_LINK = 'AutoTag docs'
+  await waitFor(() => {
+    const box = screen.getByRole('dialog', {hidden: true})
+    const link = within(box).getByRole('link', {name: DOCS_LINK, hidden: true})
+    expect(link).toHaveAttribute('href', AUTO_TAG_DOCS.weak)
+    const text = box.textContent?.replace(new RegExp(`${DOCS_LINK}$`), '')
+    if (typeof said === 'string') expect(text).toBe(said)
+    else expect(text).toMatch(said)
+  })
   fireEvent.click(status(name))
-  const text = screen.getByRole('dialog', {hidden: true}).textContent
-  fireEvent.click(status(name))
-  return text
 }
 
 describe('Tag', () => {
@@ -207,10 +216,8 @@ describe('Tag', () => {
     expect(checkbox('Page').disabled).toBe(true)
     expect(checkbox('Post: Topics').disabled).toBe(true)
     expect(screen.queryByText('AutoTag disabled')).toBeNull()
-    expect(detailsOf('Page: can’t be tagged')).toMatch(
-      /^AutoTag disabled.*AutoTag is off for this field/,
-    )
-    expect(detailsOf('Post Topics: can’t be tagged')).toMatch(/^AutoTag disabled/)
+    await expectDetails('Page: can’t be tagged', /^AutoTag disabled.*AutoTag is off for this field/)
+    await expectDetails('Post Topics: can’t be tagged', /^AutoTag disabled/)
     // A row with nothing to say has no icon (D78): its summary is beneath its bar.
     expect(screen.queryByRole('button', {name: /^Post Subject:/})).toBeNull()
     expect(screen.queryByRole('button', {name: /^Article:/})).toBeNull()
@@ -237,10 +244,9 @@ describe('Tag', () => {
     )
     // Configuration is missing, so the panel starts closed (#308, D97).
     fireEvent.click(within(await screen.findByTestId('tag')).getByRole('button', {name: 'Tag'}))
-    await waitFor(() =>
-      expect(detailsOf('Article: can’t be tagged')).toMatch(
-        /^Not embedded.*“Article” isn’t in the embeddings projection/,
-      ),
+    await expectDetails(
+      'Article: can’t be tagged',
+      /^Not embedded.*“Article” isn’t in the embeddings projection/,
     )
   })
 
@@ -258,10 +264,9 @@ describe('Tag', () => {
       ),
     )
     await screen.findByTestId('tag')
-    await waitFor(() =>
-      expect(detailsOf('Article: warning')).toBe(
-        'Document embedded wholeWith no embeddings projection, “Article” is embedded whole. Expect weaker matches.',
-      ),
+    await expectDetails(
+      'Article: warning',
+      'Document embedded wholeWith no embeddings projection, “Article” is embedded whole. Expect weaker matches.',
     )
   })
 
@@ -374,10 +379,9 @@ describe('Tag: a field’s bar', () => {
       }),
       ARTICLE,
     )
-    await waitFor(() =>
-      expect(detailsOf('Article: warning')).toBe(
-        'New since the last refresh2 new documents have no matches yet. They’re left out until the matches are refreshed.',
-      ),
+    await expectDetails(
+      'Article: warning',
+      'New since the last refresh2 new documents have no matches yet. They’re left out until the matches are refreshed.',
     )
     expect(screen.queryByText('Changes since last matching run')).toBeNull()
   })
@@ -890,7 +894,8 @@ describe('Tag: the Staging Preview', () => {
       const live = {article: {...SCHEMA.article, liveEdit: true}}
       renderPanel(createFakeDataPort({...scored(ARTICLES), ...DRAFTS}), live)
       await waitFor(() => expect(checkbox('Article').disabled).toBe(true))
-      expect(detailsOf('Article: can’t be tagged')).toBe(
+      await expectDetails(
+        'Article: can’t be tagged',
         'Publishes on edit“Article” publishes on edit, so its changes can’t be staged as drafts.',
       )
       // Nothing chosen, so nothing to stage.

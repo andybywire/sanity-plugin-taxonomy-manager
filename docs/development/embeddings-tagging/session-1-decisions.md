@@ -113,6 +113,7 @@ own section has been updated to match.*
 | D99. Stored matches in the dialog (2026-12-24) | **A document's saved scores show when its dialog opens, reversing D98's "none until a search"**; **nothing to search for while they're of its text**; **refining one document searches at most 8 concepts, and stops after 3 misses in a row** |
 | D100. The recalibration's cost, and tiles that stay put (2026-12-24) | **Checking Recalibrate shows its card at once, and the card replaces the confirmation**; **Match's tiles keep their line while the changes are worked out** |
 | D101. Pin and Block in the tree's dialog (2026-12-24) | **One icon button a row: Pin on a tag that's applied, Block on a match that isn't**; **only concepts with a chip can be blocked**; **the icon stays, with no chip of its own**; **the scheme's panel respects marks and doesn't show them yet** |
+| D102. The docs pages, and the panel's links to them (2026-12-24) | **Three pages: Setting Up AutoTag, Tagging with AutoTag, Costs and Limits**; **links where Figma has them, and on Tag's status icons**; **a test holds each link to a heading that exists** |
 
 ## Where things stand
 
@@ -5503,6 +5504,24 @@ pinned or blocked.
 **Limits:** a concept unblocked after a ranking that left it out has no chip until the next. And a document
 whose best match is pinned counts by its next best where the thresholds are worked out (D92), which moves
 them a little.
+
+### D102. The docs pages, and the panel's links to them (2026-12-24)
+
+**Decided (Andy): three pages** (#309), one a reader: `docs/setting-up-autotag.md` for developers,
+`docs/tagging-with-autotag.md` for taxonomists and authors, and `docs/autotag-costs.md` for whoever plans
+it. `autoTag` is on Getting Started and Configuring Fields too, each pointing to the first.
+
+- **The panel's links are Figma's,** in its words: "Read more about AutoTag configuration", "Read more about
+  AutoTag calibration", "AutoTag documentation" in Tune and Tag before a first run, and "AutoTag docs" in a
+  tile's details. Tag's status icons have the last one too, as D97 planned.
+- **`core/autoTag/docs` has every address,** and its test reads the pages, so renaming a heading fails there.
+- **They go to the public site, which publishes from `main`:** until the pages are there, they lead to
+  nothing. A beta that shows the panel to others needs the pages out first.
+- **Screenshots are placeholders,** six dashed boxes that say what to capture (`image-placeholder`). None
+  should reach `main`.
+
+**A test that hung, found on the way:** `TagSection`'s helper clicked inside a `waitFor`. Each click changes
+the page, and each change tries again, so text that never matches looped for good rather than failing.
 
 ## 4. A short plan of pieces after the first
 

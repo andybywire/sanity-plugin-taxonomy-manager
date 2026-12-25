@@ -17,6 +17,7 @@ import {
   type MatchTile,
   type TileIcon,
 } from '../../core/autoTag/match'
+import {AUTO_TAG_DOCS} from '../../core/autoTag/docs'
 import {UNEVALUATED_CONFIRM_TITLE, unevaluatedText} from '../../core/autoTag/published'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
@@ -158,9 +159,9 @@ function Matches({panel}: {panel: Panel}) {
       <Stack gap={6}>
         <Stack gap={5}>
           <Flex gap={3}>
-            <Tile tile={tiles.calibration} />
-            <Tile tile={tiles.concepts} />
-            <Tile tile={tiles.documents} />
+            <Tile tile={tiles.calibration} docs={AUTO_TAG_DOCS.current} />
+            <Tile tile={tiles.concepts} docs={AUTO_TAG_DOCS.weak} />
+            <Tile tile={tiles.documents} docs={AUTO_TAG_DOCS.current} />
           </Flex>
           <RunMessages
             problems={shown}
@@ -240,9 +241,10 @@ function Matches({panel}: {panel: Panel}) {
 /**
  * One status tile, as Figma draws it: its label and icon, its value in
  * semibold, and its note, in a bordered card padded 3. The whole tile opens
- * its details below it (#308, D97, Andy), which say why its icon shows.
+ * its details below it (#308, D97, Andy), which say why its icon shows and link
+ * to the docs.
  */
-function Tile({tile}: {tile: MatchTile}) {
+function Tile({tile, docs}: {tile: MatchTile; docs: string}) {
   const {icon, color, label} = ICONS[tile.icon]
   const iconStyle: CSSProperties & Record<'--card-icon-color', string> = {
     '--card-icon-color': color,
@@ -254,6 +256,7 @@ function Tile({tile}: {tile: MatchTile}) {
       <DetailsPopover
         label={tile.label}
         opens="below"
+        link={{href: docs, text: 'AutoTag docs'}}
         messages={tile.messages.map((message) => ({
           ...message,
           icon: ICONS[message.icon].icon,
