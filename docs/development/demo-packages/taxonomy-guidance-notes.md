@@ -114,6 +114,18 @@ From the label-and-example experiment (`query-text-experiment.md`):
   helps choose between concepts that could all fit. Without definitions, precision and recall both fell in
   three packages. *(measured, 171 searches)*
 
+From the document-side experiment (`document-side-experiment.md`):
+
+- **A topic that gets one section of a longer piece can be missed by a scheme's run.** The whole piece is
+  embedded together. Searching from the document reads it section by section, and can bring the topic back.
+  *(measured, eight documents)*
+- **Treat Needs review as a lead, not a doubt.** It marks a term the document's own text points to and the run
+  scored low, which is what a missed section looks like. *(measured: right 4 times in 7, on eight documents)*
+- **Don't expect Rank matches to take away a run's wrong tags.** It scores them the same way the run did. Remove or
+  block those by hand. *(from the code, and measured)*
+- **Headings help.** The document side splits at them, so a section with a heading is read on its own. *(from the
+  code)*
+
 ## Content written by agents
 
 - **Have a different agent check the facts.** Of 60 documents, 45 needed a correction after a careful first
