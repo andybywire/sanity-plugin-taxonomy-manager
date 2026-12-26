@@ -5613,12 +5613,13 @@ At D104's threshold, from the survey's list and Andy's choice on the Staging Pre
 
 - **A type's document count, with its status icon, goes under its title.** Beside a long title both were
   pushed out of the panel.
-- **A field's bar takes the whole width,** with Preview under it at the right, and its summary is two lines with
-  no rule between them. At 320px a bar had been about 50px, its ticks run together. The fields of a type with
-  several are indented 12px in place of 32, for their bars' sake.
-- **In the Staging Preview each document's bar goes under its title,** no wider than the row. The list keeps its
-  height, so about three documents show at once in place of five (Andy). Beside the bar, a title had no room
-  at all at 320px.
+- **Preview stays beside its field's bar,** down to 320px. It first went under the bar, to give the bar the whole
+  width; but every bar shares a scale of ten tags to a full row (D79), so a max of 4 never used the room, and the
+  button dropped for nothing (Andy's review). The summary is two lines, with no rule between them. The fields of
+  a type with several are indented 12px in place of 32, which keeps their ticks apart at 320px.
+- **In the Staging Preview each document's bar goes under its title, starting where the title does,** clear of
+  its icon (Andy's review: at the row's edge it read as the icon's). The list keeps its height, so about three
+  documents show at once in place of five (Andy). Beside the bar, a title had no room at all at 320px.
 - **In Tagged drafts the "unpublished edits" pill goes under the title.** Publish and Open release stay at the
   right when they're on a line of their own.
 - **A run's progress** has its count under its title. The dialog's footer draws the same bar, and stays as it

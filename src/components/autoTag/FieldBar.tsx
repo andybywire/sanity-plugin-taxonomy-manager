@@ -162,8 +162,8 @@ export function BarTicks({scale, cap, testId}: {scale: BarScale; cap: number; te
  * of the bar, which narrows by it; open, the Preview, `preview`, sits directly
  * under the bar, and the summary moves below it.
  *
- * **In a narrow pane (D106)** the bar takes the whole width, with `action` under
- * it at the right, and the summary's halves are a line each, with no rule.
+ * **In a narrow pane (D106)** the summary's halves are a line each, with no rule.
+ * `action` stays beside the bar, whose scale rarely takes its full width.
  */
 export function FieldBar({
   summary,
@@ -189,12 +189,11 @@ export function FieldBar({
   return (
     <Stack gap={2} data-testid={`bar-${summary.documentType}-${summary.field}`}>
       <Flex
-        direction={narrow ? 'column' : 'row'}
         gap={3}
-        align={narrow ? 'stretch' : 'flex-start'}
+        align="flex-start"
         data-testid={`bar-head-${summary.documentType}-${summary.field}`}
       >
-        <Stack flex={narrow ? undefined : 1} gap={2}>
+        <Stack flex={1} gap={2}>
           <BarPieces
             counts={averages}
             scale={scale}
@@ -209,11 +208,7 @@ export function FieldBar({
             testId={`ticks-${summary.documentType}-${summary.field}`}
           />
         </Stack>
-        {action ? (
-          <Box flex="none" style={narrow ? {alignSelf: 'flex-end'} : undefined}>
-            {action}
-          </Box>
-        ) : null}
+        {action ? <Box flex="none">{action}</Box> : null}
       </Flex>
       {preview}
       <Flex

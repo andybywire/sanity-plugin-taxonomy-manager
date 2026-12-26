@@ -16,7 +16,7 @@ import {
 } from '../../core/autoTag/rounds'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 import type {SchemaType} from '../../types'
-import {ConceptUseRow} from '../../views/ConceptUseRow'
+import {ConceptUseRow, TITLE_INSET} from '../../views/ConceptUseRow'
 
 import {AutoTagMessage} from './AutoTagMessage'
 import {useOpenDocument, useRowFill} from './StagingPreview'
@@ -101,9 +101,6 @@ export function TaggedDrafts({panel, drafts}: {panel: Panel; drafts: Drafts}) {
     </Stack>
   )
 }
-
-/** Where a row's title starts, after its type's 33px icon box and an 8px gap (`ConceptUseRow`). */
-const TITLE_INSET = 41
 
 /**
  * One draft: its type's icon and title, opening it to the right, with its pill at

@@ -1262,27 +1262,42 @@ describe('Tag: the Staging Preview', () => {
     const NARROW = AUTO_TAG_NARROW_WIDTH - 1
     const WIDE = AUTO_TAG_NARROW_WIDTH
     const previewButton = () => screen.getByRole('button', {name: /review (of )?Article, Themes$/})
-    const directions = () =>
-      [
-        screen.getByTestId('type-head-article'),
-        screen.getByTestId('bar-head-article-themes'),
-        within(list('Documents that change')).getAllByRole('listitem')[0],
-      ].map((element) => getComputedStyle(element).flexDirection)
+    const rows = () => within(list('Documents that change')).getAllByRole('listitem')
+    const direction = (element: HTMLElement) => getComputedStyle(element).flexDirection
     const open = async (width: number) => {
       renderPanel(createFakeDataPort(scored(ARTICLES)), {article: SCHEMA.article})
       fireEvent.click(await screen.findByRole('button', {name: 'Preview Article, Themes'}))
       reportPaneWidth(width)
     }
 
-    it('sets the count under the title, Preview under the bar, and each row’s bar under its title', async () => {
+    it('sets the count under the title, and each document’s bar under its title', async () => {
       await open(NARROW)
-      expect(directions()).toEqual(['column', 'column', 'column'])
+      expect(direction(screen.getByTestId('type-head-article'))).toBe('column')
+      expect(direction(rows()[0])).toBe('column')
       expect(await axeViolations(screen.getByTestId('tag'))).toEqual([])
     })
 
     it('keeps them in rows in a wide one', async () => {
       await open(WIDE)
-      expect(directions()).toEqual(['row', 'row', 'row'])
+      expect(direction(screen.getByTestId('type-head-article'))).toBe('row')
+      expect(direction(rows()[0])).toBe('row')
+    })
+
+    // Andy's review: past the row's 8px padding, its 33px icon and an 8px gap.
+    it('starts a document’s bar where its title does, clear of its icon', async () => {
+      await open(NARROW)
+      const bar = within(rows()[0]).getByTestId('preview-bar')
+      expect(bar).toHaveStyle({paddingLeft: '49px'})
+      reportPaneWidth(WIDE)
+      expect(bar).not.toHaveStyle({paddingLeft: '49px'})
+    })
+
+    // Andy's review: the bar never uses the room the button would leave.
+    it('keeps Preview beside the bar at any width', async () => {
+      await open(NARROW)
+      const head = screen.getByTestId('bar-head-article-themes')
+      expect(head).toContainElement(previewButton())
+      expect(direction(head)).toBe('row')
     })
 
     it('keeps the Preview open, and the focus, as the pane is dragged', async () => {

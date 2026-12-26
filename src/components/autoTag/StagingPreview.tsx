@@ -27,7 +27,7 @@ import {
 } from '../../core/autoTag/preview'
 import type {BarScale} from '../../core/autoTag/tagRows'
 import type {SchemaType} from '../../types'
-import {ConceptUseRow} from '../../views/ConceptUseRow'
+import {ConceptUseRow, TITLE_INSET} from '../../views/ConceptUseRow'
 import {useSelectedStyle} from '../interactions/useSelectedStyle'
 
 import {BAR_PARTS, BarPieces, BarTicks} from './FieldBar'
@@ -320,7 +320,7 @@ export function StagingPreview({
 
 /**
  * One document of the Preview: its title, opening it, and its bar beside it; in a
- * narrow pane under it (D106), no wider than the row, since beside it the title
+ * narrow pane under it (D106), starting where the title does, since beside it the title
  * had no room at all at 320px.
  */
 function PreviewRow({
@@ -401,7 +401,12 @@ function PreviewRow({
           {description}
         </span>
       </Box>
-      <Box flex="none" paddingX={narrow ? 2 : 0}>
+      <Box
+        flex="none"
+        // Under the title, past the row button's own 8px padding.
+        style={narrow ? {paddingLeft: 8 + TITLE_INSET, paddingRight: 8} : undefined}
+        data-testid="preview-bar"
+      >
         <Stack
           gap={2}
           style={{width: scale.span * PREVIEW_TAG_WIDTH, maxWidth: '100%'}}
