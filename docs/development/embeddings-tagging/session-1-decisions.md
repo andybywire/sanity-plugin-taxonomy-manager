@@ -5564,6 +5564,34 @@ whose text hadn't changed kept their scores against their own text to within 0.0
 0.01 (D59), where D82 had seen 30 of 36 move. So it needn't mean recalibrating. But a refresh that searches
 only changed concepts compares none of the others, so it can't say whether they moved.
 
+### D104. AutoTag's narrow layout, from 320px (2026-12-26)
+
+Andy found AutoTag's views break in narrow panes, and wants them fixed before the beta. The choices made, from a
+survey of every view on fake data, 280 to 900px wide:
+
+- **320px is the narrowest width supported:** the least Studio lets a document pane be dragged to. It opens
+  them at 600 or wider.
+- **AutoTag's panel turns narrow in a pane under 600px,** at a threshold of its own, `AUTO_TAG_NARROW_WIDTH`
+  in `core/paneLayout`. At the trees' 500 its steppers had already collided. It's 560 in the code, since it's
+  measured inside the view's 20px sides, as the trees' is; so a scrollbar that takes room counts against it,
+  and the panel then turns narrow in a pane of about 615.
+- **The panel measures itself once,** with `useNarrowPane`, and its sections read `NarrowPaneContext`, as the
+  trees' rows do.
+
+**2. Tune, narrow:**
+
+- **Precision's choices** are a column, and Existing tags sits above the two counts, which are side by side
+  where they fit. − and + become 25px targets, from 17.
+- **The Tag overview's cards** are stacked, their counts sharing three columns. Its select goes under the
+  heading where the two don't fit.
+- **The chart's** columns give up width to keep their gaps, and its totals are 10px. With a max of 8, columns
+  touched below about 440px, which the survey had missed.
+- **The same elements at every width,** so dragging a pane across the threshold loses neither the focus nor a
+  setting. A wide pane is drawn as before.
+
+**A limit:** at 320px with a max of 8, a column is 17px, and a four-digit total is wider than that: two such
+totals side by side at nearly the same height would touch. The column's tooltip and the table have them.
+
 ## 4. A short plan of pieces after the first
 
 This follows the phases in `auto-tag-direction.md`. The one change: its phase 1 is split, so the
