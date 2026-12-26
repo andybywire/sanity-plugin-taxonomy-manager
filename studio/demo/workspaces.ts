@@ -26,6 +26,10 @@ const packages: [DemoPackage, SchemaTypeDefinition[]][] = [
   [museum, museumTypes],
 ]
 
+/** #### Demo Types: a package's document types, as its workspace has them. */
+export const demoTypes = (name: string): SchemaTypeDefinition[] =>
+  packages.find(([known]) => known.name === name)?.[1] ?? []
+
 /**
  * #### Demo Workspaces
  * One workspace per demo package, at `/demo-<name>`, all on the one `demo` dataset. Each shows

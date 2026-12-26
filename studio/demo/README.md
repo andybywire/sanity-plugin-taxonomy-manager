@@ -10,9 +10,10 @@ with its own Studio workspace at `/demo-<name>`. The plan is in
 | `pnpm demo:load <package>` | Says what a load would delete and import. Writes nothing |
 | `pnpm demo:load <package> --run` | **Deletes everything the package has in `demo`, then imports it fresh** |
 | `pnpm demo:ids <package>` | Gives new concepts an identifier: leave `conceptId` blank, then run this |
+| `pnpm demo:compare <package>` | Compares its AutoTag run with the tags its documents were written to have, and writes `results/first-run.json`. Reads `demo`, writes nothing to it, and spends no searches. `--check` only prints |
 | `pnpm demo:test` | Tests the tools |
 
-They need Node 22.18 or later, and loading needs `sanity login`.
+They need Node 22.18 or later. Loading and comparing need `sanity login`.
 
 **What a load deletes:** every document of the package's types, its schemes and concepts, drafts of any
 of them, and AutoTag's records for them, whether a load put them there or you made them in Studio. It
@@ -20,6 +21,10 @@ can't be undone.
 
 **What it leaves:** the other packages, uploaded images, and anything that belongs to no package. If a
 document outside the package refers to one inside it, the load stops before deleting anything.
+
+**How a comparison gets the tags:** from the stored scores, with the plugin's own selection code at its default
+settings. If the run was staged, every field must hold exactly those tags, or it stops and lists the ones that don't.
+So it can't be used once someone has edited tags by hand, or edited a concept or document since the run.
 
 **By hand:** `packages/<name>/states/untagged.ndjson` is an ordinary import file, so
 `sanity datasets import` takes it too. That replaces documents, but clears nothing else.
