@@ -1,5 +1,5 @@
 import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react'
-import {describe, expect, it, vi} from 'vitest'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import type {AutoTagConfig} from '../../core/autoTag/config'
 import {AUTO_TAG_DOCS} from '../../core/autoTag/docs'
@@ -15,6 +15,7 @@ import {RECALIBRATE, RECALIBRATION_INCLUDED} from '../../core/autoTag/match'
 import type {RunConcept, RunDocument} from '../../core/autoTag/run'
 import type {ForwardScores} from '../../core/autoTag/search'
 import {DEFAULT_SELECTION_RULES} from '../../core/autoTag/selection'
+import {AUTO_TAG_NARROW_WIDTH} from '../../core/paneLayout'
 import type {ForwardSearchParams, TaxonomyDataPort} from '../../core/ports'
 import {TaxonomyPortProvider} from '../../seams/TaxonomyPortContext'
 import {
@@ -23,6 +24,7 @@ import {
   type FakeDataPortConfig,
 } from '../../test/FakeDataPort'
 import {axeViolations} from '../../test/axe'
+import {installPaneObserver, reportPaneWidth, restorePaneObserver} from '../../test/paneWidth'
 import {UiProviders} from '../../test/renderWithUi'
 import {SchemeRunProvider} from '../SchemeRunProvider'
 
@@ -535,5 +537,23 @@ describe('Match (#286)', () => {
       await Promise.resolve()
     })
     await waitFor(() => expect(match().queryByRole('progressbar')).not.toBeInTheDocument())
+  })
+})
+
+// D105: how it looks is Andy's to check; this pins what switches.
+describe('Match, in a narrow pane', () => {
+  beforeEach(installPaneObserver)
+  afterEach(restorePaneObserver)
+
+  it('stacks its tiles, the same ones, and sets them in a row again in a wide one', async () => {
+    renderPanel(createFakeDataPort(config()))
+    const tile = await screen.findByTestId('tile-concepts')
+    const direction = () => getComputedStyle(screen.getByTestId('match-tiles')).flexDirection
+    expect(direction()).toBe('row')
+    reportPaneWidth(AUTO_TAG_NARROW_WIDTH - 1)
+    expect(direction()).toBe('column')
+    expect(screen.getByTestId('tile-concepts')).toBe(tile)
+    reportPaneWidth(AUTO_TAG_NARROW_WIDTH)
+    expect(direction()).toBe('row')
   })
 })

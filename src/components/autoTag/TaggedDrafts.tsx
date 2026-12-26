@@ -3,9 +3,10 @@ import {ChevronUpIcon} from '@sanity/icons/ChevronUp'
 import {PublishIcon} from '@sanity/icons/Publish'
 import {ResetIcon} from '@sanity/icons/Reset'
 import {Badge, Box, Button, Card, Dialog, Flex, Heading, Stack, Text} from '@sanity/ui'
-import {useId, useState, type CSSProperties} from 'react'
+import {useContext, useId, useState, type CSSProperties} from 'react'
 import {useSchema} from 'sanity'
 
+import {NarrowPaneContext} from '../../context'
 import {isActiveConcept} from '../../core/activeConcept'
 import {
   onlyEditsLeft,
@@ -15,7 +16,7 @@ import {
 } from '../../core/autoTag/rounds'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 import type {SchemaType} from '../../types'
-import {ConceptUseRow} from '../../views/ConceptUseRow'
+import {ConceptUseRow, TITLE_INSET} from '../../views/ConceptUseRow'
 
 import {AutoTagMessage} from './AutoTagMessage'
 import {useOpenDocument, useRowFill} from './StagingPreview'
@@ -27,6 +28,9 @@ type Panel = ReturnType<typeof useAutoTagPanel>
 const COLLAPSED_ROWS = 4
 
 const LIST_RESET: CSSProperties = {listStyle: 'none', margin: 0, padding: 0}
+
+/** On a line of its own too, where the two buttons don't fit on one (D106). */
+const AT_THE_RIGHT: CSSProperties = {marginLeft: 'auto'}
 
 const documents = (n: number) => `${n} ${n === 1 ? 'document' : 'documents'}`
 
@@ -98,7 +102,10 @@ export function TaggedDrafts({panel, drafts}: {panel: Panel; drafts: Drafts}) {
   )
 }
 
-/** One draft: its type's icon and title, opening it to the right. */
+/**
+ * One draft: its type's icon and title, opening it to the right, with its pill at
+ * the end, or in a narrow pane under the title (D106).
+ */
 function DraftRow({
   document,
   type,
@@ -114,15 +121,25 @@ function DraftRow({
   active: boolean
   onOpen: () => void
 }) {
+  const narrow = useContext(NarrowPaneContext)
   const fill = useRowFill(active)
   const row = {_id: document, _type: type}
   const content = (
-    <Flex align="center" gap={3}>
-      <Box flex={1} style={{minWidth: 0}}>
+    <Flex
+      direction={narrow ? 'column' : 'row'}
+      align={narrow ? 'stretch' : 'center'}
+      gap={narrow ? 1 : 3}
+      data-testid="draft-content"
+    >
+      <Box flex={narrow ? undefined : 1} style={{minWidth: 0}}>
         <ConceptUseRow document={row} schemaType={schemaType} />
       </Box>
       {edited ? (
-        <Badge tone="caution" fontSize={0} style={{flexShrink: 0}}>
+        <Badge
+          tone="caution"
+          fontSize={0}
+          style={narrow ? {alignSelf: 'flex-start', marginLeft: TITLE_INSET} : {flexShrink: 0}}
+        >
           unpublished edits
         </Badge>
       ) : null}
@@ -225,6 +242,7 @@ export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
           <Button
             {...STUDIO_BUTTON}
             text="Clear draft documents"
+            style={AT_THE_RIGHT}
             disabled={settling}
             onClick={() => void settle(panel.clearDrafts)}
           />
@@ -233,6 +251,7 @@ export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
             icon={PublishIcon}
             {...STUDIO_BUTTON}
             text={`Publish ${documents(drafts.publishable)}`}
+            style={AT_THE_RIGHT}
             disabled={settling || drafts.publishable === 0}
             onClick={() => void settle(panel.publishDrafts)}
           />

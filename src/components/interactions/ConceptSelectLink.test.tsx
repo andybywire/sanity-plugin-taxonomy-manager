@@ -2,7 +2,7 @@ import {screen} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {describe, expect, it, vi} from 'vitest'
 
-import {InputSelectionContext} from '../../context'
+import {InputSelectionContext, NarrowPaneContext} from '../../context'
 import {renderWithUi} from '../../test/renderWithUi'
 import type {ChildConceptTerm} from '../../types'
 
@@ -115,5 +115,19 @@ describe('ConceptSelectLink (badge and label)', () => {
 
     expect(labelText().style.minWidth).toBe('0px')
     expect(badge.style.flexShrink).toBe('0')
+  })
+})
+
+// D107: Tree View provides its own narrow pane to the Move dialog inside it, whose rows don't change.
+describe('ConceptSelectLink (narrow)', () => {
+  it('keeps the top concept badge in the move picker', () => {
+    renderWithUi(
+      <NarrowPaneContext.Provider value>
+        <ConceptSelectLink concept={concept()} topConcept selectConcept={vi.fn()} />
+      </NarrowPaneContext.Provider>,
+    )
+    expect(
+      screen.getByRole('button', {name: /Mathematics/}).querySelector('[data-ui="Badge"]'),
+    ).toHaveTextContent('top concept')
   })
 })

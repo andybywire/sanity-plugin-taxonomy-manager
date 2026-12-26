@@ -1,5 +1,5 @@
 import {fireEvent, render, screen, waitFor, within} from '@testing-library/react'
-import {describe, expect, it, vi} from 'vitest'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import type {AutoTagConfig} from '../../core/autoTag/config'
 import {withFilterOptions} from '../../core/autoTag/fieldOptions'
@@ -13,10 +13,12 @@ import {
 import type {RunConcept, RunDocument} from '../../core/autoTag/run'
 import {DEFAULT_SELECTION_RULES} from '../../core/autoTag/selection'
 import {DEFAULT_SELECTION_SETTINGS} from '../../core/autoTag/settings'
+import {AUTO_TAG_NARROW_WIDTH} from '../../core/paneLayout'
 import type {TaxonomyDataPort} from '../../core/ports'
 import {TaxonomyPortProvider} from '../../seams/TaxonomyPortContext'
 import {createFakeDataPort, type FakeDataPortConfig} from '../../test/FakeDataPort'
 import {axeViolations} from '../../test/axe'
+import {installPaneObserver, reportPaneWidth, restorePaneObserver} from '../../test/paneWidth'
 import {UiProviders} from '../../test/renderWithUi'
 import {SchemeRunProvider} from '../SchemeRunProvider'
 
@@ -292,6 +294,60 @@ describe('Tune (#288)', () => {
       return rows
     }
     expect(await text(matching)).toBe(await text())
+  })
+})
+
+// D104: how it looks is Andy's to check; these pin what switches, and that nothing is lost.
+describe('Tune, in a narrow pane', () => {
+  beforeEach(installPaneObserver)
+  afterEach(restorePaneObserver)
+
+  const NARROW = AUTO_TAG_NARROW_WIDTH - 1
+  const WIDE = AUTO_TAG_NARROW_WIDTH
+  const open = async (width: number) => {
+    renderPanel(createFakeDataPort(config()))
+    await screen.findByLabelText('Permissive')
+    reportPaneWidth(width)
+  }
+  const layout = () => [
+    tune().getByRole('radiogroup', {name: 'Precision'}),
+    screen.getByTestId('tag-settings'),
+    screen.getByTestId('tag-counts'),
+  ]
+  const directions = () => layout().map((element) => getComputedStyle(element).flexDirection)
+  /** The space around a stepper's icon, which makes its target. */
+  const target = () => getComputedStyle(more('Max tag count').querySelector('span')!).padding
+
+  it('sets the choices, the counts and the steppers one under another', async () => {
+    await open(NARROW)
+    expect(directions()).toEqual(['column', 'column', 'column'])
+  })
+
+  it('keeps them in rows in a wide one', async () => {
+    await open(WIDE)
+    expect(directions()).toEqual(['row', 'row', 'row'])
+  })
+
+  it('gives the steppers a bigger target', async () => {
+    await open(WIDE)
+    const wide = target()
+    reportPaneWidth(NARROW)
+    expect(parseFloat(target())).toBeGreaterThan(parseFloat(wide))
+  })
+
+  // A pane dragged across the threshold redraws the same controls, so none loses the focus.
+  it('keeps every control, and the focus, as the pane is dragged', async () => {
+    await open(WIDE)
+    const button = more('Max tag count')
+    button.focus()
+    fireEvent.click(button)
+    reportPaneWidth(NARROW)
+    expect(more('Max tag count')).toBe(button)
+    expect(document.activeElement).toBe(button)
+    expect(stepperValue('Max tag count')).toBe('5')
+    expect(tune().getAllByRole('radio')).toHaveLength(6)
+    expect(tune().getByLabelText('Matches to stage')).toBeInTheDocument()
+    expect(await axeViolations(screen.getByTestId('tune'))).toEqual([])
   })
 })
 

@@ -1,7 +1,8 @@
 import {Box, Flex, Stack, Text, useRootTheme} from '@sanity/ui'
 import {Tooltip} from '@sanity/ui/tooltip'
-import type {CSSProperties, ReactNode} from 'react'
+import {useContext, type CSSProperties, type ReactNode} from 'react'
 
+import {NarrowPaneContext} from '../../context'
 import type {FieldSummary, Part, PartCounts} from '../../core/autoTag/overview'
 import {PARTS} from '../../core/autoTag/overview'
 import {barSegments, barTicks, summaryLines, type BarScale} from '../../core/autoTag/tagRows'
@@ -160,6 +161,9 @@ export function BarTicks({scale, cap, testId}: {scale: BarScale; cap: number; te
  * **The Staging Preview (#297, D82):** its button, `action`, sits to the right
  * of the bar, which narrows by it; open, the Preview, `preview`, sits directly
  * under the bar, and the summary moves below it.
+ *
+ * **In a narrow pane (D106)** the summary's halves are a line each, with no rule.
+ * `action` stays beside the bar, whose scale rarely takes its full width.
  */
 export function FieldBar({
   summary,
@@ -180,10 +184,15 @@ export function FieldBar({
 }) {
   const {cap, averages, totals} = summary
   const lines = summaryLines(summary)
+  const narrow = useContext(NarrowPaneContext)
 
   return (
     <Stack gap={2} data-testid={`bar-${summary.documentType}-${summary.field}`}>
-      <Flex gap={3} align="flex-start">
+      <Flex
+        gap={3}
+        align="flex-start"
+        data-testid={`bar-head-${summary.documentType}-${summary.field}`}
+      >
         <Stack flex={1} gap={2}>
           <BarPieces
             counts={averages}
@@ -202,11 +211,22 @@ export function FieldBar({
         {action ? <Box flex="none">{action}</Box> : null}
       </Flex>
       {preview}
-      <Flex wrap="wrap" align="center" style={{columnGap: 10, rowGap: 4}} paddingTop={1}>
+      <Flex
+        direction={narrow ? 'column' : 'row'}
+        wrap={narrow ? undefined : 'wrap'}
+        align={narrow ? 'flex-start' : 'center'}
+        style={{columnGap: 10, rowGap: narrow ? 8 : 4}}
+        paddingTop={1}
+      >
         <Text size={1} muted>
           {lines.tags}
         </Text>
-        <span aria-hidden style={{width: 1, height: 12, background: 'var(--card-border-color)'}} />
+        {narrow ? null : (
+          <span
+            aria-hidden
+            style={{width: 1, height: 12, background: 'var(--card-border-color)'}}
+          />
+        )}
         <Text size={1} muted>
           {lines.documents}
         </Text>

@@ -6,6 +6,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {withFilterOptions} from '../../core/autoTag/fieldOptions'
 import {MARK_TIPS} from '../../core/autoTag/marks'
 import {CHIP_TIPS} from '../../core/autoTag/matchChips'
+import {AUTO_TAG_NARROW_DIALOG_WIDTH} from '../../core/paneLayout'
 import {TaxonomyPortProvider} from '../../seams/TaxonomyPortContext'
 import {
   agoISO,
@@ -23,6 +24,7 @@ import {
   filterFor,
   referenceFieldProps,
 } from '../../test/inputHarness'
+import {installPaneObserver, reportPaneWidth, restorePaneObserver} from '../../test/paneWidth'
 import {UiProviders} from '../../test/renderWithUi'
 import type {DocumentConcepts} from '../../types'
 import {DocumentMatchProvider} from '../DocumentMatchProvider'
@@ -387,6 +389,46 @@ describe('HierarchyInput, a document’s matches', () => {
       expect(screen.queryByRole('dialog')).toBeNull()
       await browse()
       await waitFor(() => expect(action('Pin “Matched”')).not.toBeNull())
+    })
+  })
+
+  // D107: at 320px a chip and a badge beside the name left one letter of it.
+  describe('in a narrow dialog', () => {
+    beforeEach(installPaneObserver)
+    afterEach(restorePaneObserver)
+
+    const NARROW = AUTO_TAG_NARROW_DIALOG_WIDTH - 1
+    const WIDE = AUTO_TAG_NARROW_DIALOG_WIDTH
+    const chip = () => document.querySelector<HTMLElement>('[data-match-chip]')!
+    const direction = (element: HTMLElement) => getComputedStyle(element).flexDirection
+    const badge = () => row('Outer top concept').querySelector('[data-ui="Badge"]')
+
+    it('sets a chip under its name, and beside it again in a wide one', async () => {
+      await openTree('array', scored(mocks.document))
+      await waitFor(() => expect(chip()).not.toBeNull())
+      const button = row('Matched')
+      reportPaneWidth(NARROW)
+      expect(direction(chip().parentElement!)).toBe('column')
+      reportPaneWidth(WIDE)
+      expect(direction(chip().parentElement!)).toBe('row')
+      expect(row('Matched')).toBe(button)
+    })
+
+    it('takes the top concept badge off, and keeps it in the row’s name', async () => {
+      await openTree('array', scored(mocks.document))
+      expect(badge()).not.toBeNull()
+      reportPaneWidth(NARROW)
+      expect(badge()).toBeNull()
+      expect(row('Outer top concept')).toBeInTheDocument()
+    })
+
+    it('sets the footer’s button under its line', async () => {
+      await openTree()
+      await waitFor(() => expect(screen.getByRole('button', {name: 'Find matches'})).toBeEnabled())
+      const footer = screen.getByTestId('document-search-action')
+      expect(direction(footer)).toBe('row')
+      reportPaneWidth(NARROW)
+      expect(direction(footer)).toBe('column')
     })
   })
 })
