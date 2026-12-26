@@ -118,6 +118,7 @@ own section has been updated to match.*
 | D110. A minimum under every matches option, and Strong matches by default (2026-12-26) | **The minimum applies under every matches option, amending D31 and D46**; **Strong matches, min 1 is the default**; **settings already saved stay as they are**; **All matches is now the same as Strong and good matches**; **a tag there only for the minimum is next best** |
 | D111. A document's matches rank by its best section (2026-12-26) | **A concept scores its best section, not the mean of its best two, amending D96**; **"needs review" covers Find's best match even where nothing stood out**; **the match threshold stays at 1.5** |
 | D112. The minimum and two matches options in the panel (2026-12-26) | **Min tag count is always on**; **All matches is no longer offered, and a scheme saved under it opens on Strong and good matches**; **a Staging Preview row says a next best tag is there to reach the minimum** |
+| D113. Saying when Precision levels give the same tags (2026-12-26) | **A line under Precision names the levels the strong floor makes the same, and what to change instead**; **it stays whichever is chosen**; **only where the floor is the cause** |
 
 ## Where things stand
 
@@ -5744,6 +5745,22 @@ matches runs, and a concept outside a document's best 12 counts as below Good.
 - **"Next best" stays the label** in the counts, the bars and the legend. A Staging Preview row adds why: "New next
   best, to reach the minimum: …". Under Strong matches it's often the field's best match, so the label alone
   could mislead.
+
+### D113. Saying when Precision levels give the same tags (2026-12-26)
+
+**Decided (#320).** Where the strong floor sets a level's threshold, no looser level can add a tag. A line under
+Precision names the levels that are the same, says why, and points to what does work: the max tag count, and which
+matches to use. The floors stay, since they keep out chance matches (D41).
+
+- **It stays whichever level is chosen,** where the issue had it only once one that makes no difference was. So it's
+  known before trying them, and choosing one never moves the chart.
+- **Only where the floor is the cause.** In a very small collection, two levels' shares can come to the same document,
+  above the floor. That passes as documents are added, and the reason given wouldn't be true.
+
+**On the demo packages' ten schemes,** no searches: it shows in all six of 22 concepts or fewer, and in none of the
+four of 36 or more. Two of the six
+have it from Strict, the default, and Product Values, of 11, at all four levels. The levels it names give the same
+tags on every field, under both matches options.
 
 ## 4. A short plan of pieces after the first
 

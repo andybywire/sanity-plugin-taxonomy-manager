@@ -651,6 +651,16 @@ None stops a run.
 - **Status:** In the panel, on Tune's labels, underlined with dots (`TUNE_HELP`, #308).
 
 
+### Precision levels that give the same tags · Notice · Inline
+
+- **Under Precision's choices,** whichever is chosen, while two or more levels give the same tags:
+  Acceptable and Permissive give the same tags in this scheme, since anything looser would match by
+  chance. To change what’s tagged, adjust the max tag count or which matches to use.
+- **Three levels** are listed: "Strict, Acceptable and Permissive give…". All of them: "All four
+  levels give…".
+- **Purpose:** #320, D113: in a small taxonomy, Precision does little, and nothing said why.
+- **Status:** In the panel (`sameLevelsNote`). Wording is a draft.
+
 ### Filter and sort's help · Notice · Tooltip
 
 - **Filter and sort:** Stage smaller batches of documents to keep each review manageable. Sort

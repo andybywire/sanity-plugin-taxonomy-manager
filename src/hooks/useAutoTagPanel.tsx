@@ -18,6 +18,7 @@ import {
   DEFAULT_SELECTION_SETTINGS,
   panelSettings,
   selectWithSettings,
+  flooredLevels,
   thresholdsFor,
   type SelectionSettings,
 } from '../core/autoTag/settings'
@@ -286,6 +287,7 @@ export function useAutoTagPanel({
       outcome,
       rules,
       thresholds,
+      flooredLevels: flooredLevels(outcome),
       selection,
       overview: overviewOf(outcome, selection, thresholds, settings.max),
     }

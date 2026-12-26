@@ -8,6 +8,7 @@ import {
   overLimitText,
   problemMessage,
   progressText,
+  sameLevelsNote,
 } from './runText'
 describe('problemMessage', () => {
   it('words each problem that stops a run as notices-and-alerts.md drafts it', () => {
@@ -75,5 +76,24 @@ describe('the cost and how long it takes', () => {
     expect(progressText({spent: 100, estimate: 936}, true).note).toMatch(/^About 5 minutes left\. /)
     expect(progressText({spent: 2, estimate: 17}, false).count).toBe('2 of up to 17 searches')
     expect(progressText({spent: 0, estimate: 1}, true).count).toBe('0 of 1 search')
+  })
+})
+
+// #320, D113.
+describe('sameLevelsNote', () => {
+  it('names the levels, and what does change the tags', () => {
+    expect(sameLevelsNote(['acceptable', 'permissive'])).toBe(
+      'Acceptable and Permissive give the same tags in this scheme, since anything looser would match by chance. To change what’s tagged, adjust the max tag count or which matches to use.',
+    )
+    expect(sameLevelsNote(['strict', 'acceptable', 'permissive'])).toMatch(
+      /^Strict, Acceptable and Permissive give the same tags/,
+    )
+    expect(sameLevelsNote(['rigorous', 'strict', 'acceptable', 'permissive'])).toMatch(
+      /^All four levels give the same tags/,
+    )
+  })
+
+  it('says nothing where none do', () => {
+    expect(sameLevelsNote([])).toBeNull()
   })
 })

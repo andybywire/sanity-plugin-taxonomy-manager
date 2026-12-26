@@ -5,13 +5,9 @@ import {useContext, useId} from 'react'
 
 import {NarrowPaneContext} from '../../context'
 import {AUTO_TAG_DOCS} from '../../core/autoTag/docs'
+import {PRECISION_LABELS, sameLevelsNote} from '../../core/autoTag/runText'
 import type {Matches} from '../../core/autoTag/selection'
-import {
-  isDefaultSettings,
-  MAX_TAG_COUNT,
-  PRECISIONS,
-  type Precision,
-} from '../../core/autoTag/settings'
+import {isDefaultSettings, MAX_TAG_COUNT, PRECISIONS} from '../../core/autoTag/settings'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
 import {CollapsiblePanel} from './CollapsiblePanel'
@@ -22,13 +18,6 @@ import {OutLink} from './OutLink'
 import {STUDIO_BUTTON} from './studioButton'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
-
-const PRECISION_LABELS: Record<Precision, string> = {
-  rigorous: 'Rigorous',
-  strict: 'Strict',
-  acceptable: 'Acceptable',
-  permissive: 'Permissive',
-}
 
 /** The matches options, as the dropdown names and orders them (D97, D112). */
 const MATCHES_OPTIONS: readonly {value: Matches; label: string}[] = [
@@ -55,6 +44,9 @@ export const TUNE_HELP = {
  * - **Precision, existing tags, min and max** set the selection; the max is
  *   capped at {@link MAX_TAG_COUNT}, and the min applies whichever matches are
  *   chosen (#318, D110).
+ * - **Where levels give the same tags,** a line under Precision says which, and
+ *   what else to change (#320, D113). It stays whichever is chosen, so choosing
+ *   one never moves the chart.
  * - **The Tag overview:** the matches option, new and existing tags and
  *   documents, and tags per document (`TagsPerDocumentChart`).
  * - **Thresholds follow the matches:** refreshing them settles the level's
@@ -112,6 +104,8 @@ function TuneControls({panel, tune}: {panel: Panel; tune: NonNullable<Panel['tun
   const {settings, setSettings, resetSettings} = panel
   const {overview} = tune.overview
   const narrow = useContext(NarrowPaneContext)
+  const sameLevels = sameLevelsNote(tune.flooredLevels)
+  const sameLevelsId = useId()
 
   return (
     <Stack gap={6}>
@@ -129,6 +123,7 @@ function TuneControls({panel, tune}: {panel: Panel; tune: NonNullable<Panel['tun
             paddingLeft={3}
             role="radiogroup"
             aria-label="Precision"
+            aria-describedby={sameLevels ? sameLevelsId : undefined}
           >
             {PRECISIONS.map((precision) => (
               <Choice
@@ -140,6 +135,11 @@ function TuneControls({panel, tune}: {panel: Panel; tune: NonNullable<Panel['tun
               />
             ))}
           </Flex>
+          {sameLevels ? (
+            <Text id={sameLevelsId} size={1} muted>
+              {sameLevels}
+            </Text>
+          ) : null}
         </Stack>
 
         <Flex direction={narrow ? 'column' : 'row'} gap={5} data-testid="tag-settings">

@@ -229,8 +229,28 @@ export function thresholdsFor(
   outcome: Pick<RunOutcome, 'best' | 'calibration' | 'floors'>,
   precision: Precision,
 ): Thresholds {
-  const floors = outcome.floors ?? calibratedThresholds(outcome.calibration)
-  return levelThresholds(outcome.best.values(), precision, floors)
+  return levelThresholds(outcome.best.values(), precision, floorsOf(outcome))
+}
+
+const floorsOf = (outcome: Pick<RunOutcome, 'calibration' | 'floors'>): Thresholds =>
+  outcome.floors ?? calibratedThresholds(outcome.calibration)
+
+/**
+ * #### Floored Levels
+ * The precision levels that give the same tags because the strong floor sets
+ * their threshold, not the level (#320, D113), strictest first; none where
+ * fewer than two do. In a taxonomy of about 20 concepts or fewer, the floor's
+ * 8% of all pairs is so few tags a document that the looser levels reach it.
+ * Levels that agree above the floor, as in a very small collection, aren't
+ * among them: more documents would part those.
+ */
+export function flooredLevels(
+  outcome: Pick<RunOutcome, 'best' | 'calibration' | 'floors'>,
+): Precision[] {
+  if (outcome.best.size === 0) return []
+  const floor = floorsOf(outcome).strong
+  const levels = PRECISIONS.filter((level) => thresholdsFor(outcome, level).strong === floor)
+  return levels.length > 1 ? levels : []
 }
 
 /**

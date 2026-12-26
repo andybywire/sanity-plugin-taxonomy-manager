@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest'
 
+import type {RunOutcome} from './run'
 import {
   DEFAULT_SELECTION_RULES,
   MATCHES,
@@ -11,6 +12,7 @@ import {
 } from './selection'
 import {
   calibratedThresholds,
+  flooredLevels,
   DEFAULT_SELECTION_SETTINGS,
   isDefaultSettings,
   MAX_TAG_COUNT,
@@ -20,6 +22,7 @@ import {
   PRECISION_SHARES,
   PRECISIONS,
   settingsRules,
+  thresholdsFor,
   type SelectionSettings,
 } from './settings'
 
@@ -141,6 +144,50 @@ describe('levelThresholds', () => {
 
   it('refuses floors with good above strong', () => {
     expect(() => levelThresholds(best, 'strict', {strong: 0.3, good: 0.4})).toThrow(RangeError)
+  })
+})
+
+// #320: where the floor sets strong, not the level, a looser level can't add a tag.
+describe('flooredLevels', () => {
+  const outcome = (strong: number, best = [0.5, 0.9, 0.4, 0.7, 0.8, 0.6]) => ({
+    best: new Map(best.map((score, i) => [`d${i}`, score])),
+    floors: {strong, good: 0.1},
+    calibration: {mins: [0.2, 0.3]} as RunOutcome['calibration'],
+  })
+
+  it('names the levels the floor holds at one threshold, strictest first', () => {
+    // Unfloored, the levels' strong thresholds are 0.7, 0.6, 0.5 and 0.4.
+    expect(flooredLevels(outcome(0.55))).toEqual(['acceptable', 'permissive'])
+    expect(flooredLevels(outcome(0.65))).toEqual(['strict', 'acceptable', 'permissive'])
+    expect(flooredLevels(outcome(0.95))).toEqual([...PRECISIONS])
+  })
+
+  it('names none where each level sets its own, or the floor holds only the loosest', () => {
+    expect(flooredLevels(outcome(0.3))).toEqual([])
+    expect(flooredLevels(outcome(0.45))).toEqual([])
+  })
+
+  it('gives the levels it names the same thresholds', () => {
+    const run = outcome(0.65)
+    const at = flooredLevels(run).map((level) => thresholdsFor(run, level))
+    expect(at).toEqual([at[0], at[0], at[0]])
+  })
+
+  // Too few documents to tell two levels' shares apart isn't the floor's doing.
+  it('names none for levels that agree above the floor', () => {
+    const three = outcome(0.1, [0.9, 0.8, 0.7])
+    expect(thresholdsFor(three, 'acceptable')).toEqual(thresholdsFor(three, 'permissive'))
+    expect(flooredLevels(three)).toEqual([])
+  })
+
+  it('goes by the held calibration where no floors were measured, and names none with no documents', () => {
+    const unmeasured = {
+      ...outcome(0),
+      floors: null,
+      calibration: {mins: [0.2, 0.55]} as RunOutcome['calibration'],
+    }
+    expect(flooredLevels(unmeasured)).toEqual(['acceptable', 'permissive'])
+    expect(flooredLevels(outcome(0.5, []))).toEqual([])
   })
 })
 

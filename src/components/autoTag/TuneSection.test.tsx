@@ -295,6 +295,27 @@ describe('Tune (#288)', () => {
     expect(counted).toBe(4)
   })
 
+  // #320, D113: a small scheme's floor can hold several levels at one threshold.
+  it('says which levels give the same tags, whichever is chosen, and only where some do', async () => {
+    const floored = records()
+    floored.schemes[0] = {...floored.schemes[0], floors: {strong: 0.99, good: 0.5, at: 't0'}}
+    const {unmount} = renderPanel(createFakeDataPort(config({records: floored})))
+    await screen.findByLabelText('Permissive')
+    const note = /^All four levels give the same tags in this scheme/
+    expect(tune().getByText(note)).toBeInTheDocument()
+    expect(tune().getByRole('radiogroup', {name: 'Precision'})).toHaveAccessibleDescription(note)
+    fireEvent.click(radio('Rigorous'))
+    expect(tune().getByText(note)).toBeInTheDocument()
+    unmount()
+
+    renderPanel(createFakeDataPort(config()))
+    await screen.findByLabelText('Permissive')
+    expect(tune().queryByText(/the same tags in this scheme/)).toBeNull()
+    expect(tune().getByRole('radiogroup', {name: 'Precision'})).not.toHaveAttribute(
+      'aria-describedby',
+    )
+  })
+
   // Andy (D92): matching settles the thresholds, with nothing to apply again.
   it('selects at the level’s fresh thresholds, whatever was staged under before', async () => {
     const matching: SchemeRecord['matching'] = {

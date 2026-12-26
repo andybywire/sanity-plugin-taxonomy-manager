@@ -9,6 +9,7 @@
 
 import type {ReadinessProblem, ReadinessReport} from './readiness'
 import type {RunPlan} from './run'
+import {PRECISIONS, type Precision} from './settings'
 
 const EMBEDDINGS_OFF =
   'AutoTag matches with the dataset’s embeddings. Turn embeddings on for this dataset in the project’s settings, then come back.'
@@ -19,6 +20,29 @@ export const listed = (names: readonly string[]) =>
   names.length <= 1
     ? (names[0] ?? '')
     : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+
+/** Each precision level's name. */
+export const PRECISION_LABELS: Readonly<Record<Precision, string>> = Object.freeze({
+  rigorous: 'Rigorous',
+  strict: 'Strict',
+  acceptable: 'Acceptable',
+  permissive: 'Permissive',
+})
+
+/**
+ * #### Same Levels Note
+ * What Tune says under Precision where levels give the same tags (#320, D113).
+ *
+ * @param levels - from `flooredLevels`
+ */
+export function sameLevelsNote(levels: readonly Precision[]): string | null {
+  if (levels.length === 0) return null
+  const named =
+    levels.length === PRECISIONS.length
+      ? 'All four levels'
+      : listed(levels.map((level) => PRECISION_LABELS[level]))
+  return `${named} give the same tags in this scheme, since anything looser would match by chance. To change what’s tagged, adjust the max tag count or which matches to use.`
+}
 
 /** A tagged type left out of the projection (#290): its documents aren't embedded. */
 export const typesNotProjected = (names: readonly string[]) =>
