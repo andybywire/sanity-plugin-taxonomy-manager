@@ -153,8 +153,9 @@ describe('HierarchyInput, a document’s matches', () => {
     const port = await openTree('array', scored(mocks.document))
     await waitFor(() => expect(chips()).toEqual(['strong match']))
     expect(carets()).toEqual(['true', 'true', 'false'])
+    // The chips can come first: the footer also waits to hear whether the text has changed.
     expect(
-      screen.getByText('Tag recommendations are up to date.', {ignore: '[role="status"]'}),
+      await screen.findByText('Tag recommendations are up to date.', {ignore: '[role="status"]'}),
     ).toBeVisible()
     expect(screen.queryByRole('button', {name: 'Find matches'})).toBeNull()
     expect(port.chunkSearches).toEqual([])
