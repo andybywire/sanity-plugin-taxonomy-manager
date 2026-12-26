@@ -115,6 +115,9 @@ own section has been updated to match.*
 | D101. Pin and Block in the tree's dialog (2026-12-24) | **One icon button a row: Pin on a tag that's applied, Block on a match that isn't**; **only concepts with a chip can be blocked**; **the icon stays, with no chip of its own**; **the scheme's panel respects marks and doesn't show them yet** |
 | D102. The docs pages, and the panel's links to them (2026-12-24) | **Three pages: Setting Up AutoTag, Tagging with AutoTag, Costs and Limits**; **links where Figma has them, and on Tag's status icons**; **a test holds each link to a heading that exists** |
 | D103. Scope notes aren't matched on (2026-12-24) | **A concept's query, and the projection AutoTag suggests, are its label, definition and example, amending D16**; **both change together**; **scope notes stay where people read them**; **a projection that still has them runs as before** |
+| D110. A minimum under every matches option: tried, and set aside (2026-12-26) | **The three matches options stay as D31 and D46 have them, with the minimum under All matches alone, and that the default**; **the other model hid too much for a casual user, though it raised precision**; **to come back to once others have used it** |
+| D111. A document's matches rank by its best section (2026-12-26) | **A concept scores its best section, not the mean of its best two, amending D96**; **"needs review" covers Find's best match even where nothing stood out**; **the match threshold stays at 1.5** |
+| D112. Precision levels that give the same tags: a message tried, and set aside (2026-12-26) | **Tune doesn't say when Precision levels give the same tags**: other controls stop mattering past some point too, and the display stays simple |
 
 ## Where things stand
 
@@ -4850,6 +4853,8 @@ content did (D41). A small scheme now does that on most refreshes; a large one, 
 
 ### D96. Scoring one document from its input (2026-12-23, design)
 
+*Amended by D111: concepts rank by their best section, and "Needs review" covers Find's best match always.*
+
 **In progress (#304).** Andy's design, with what checking it found.
 
 **Decided (Andy, 2026-12-23):**
@@ -5324,7 +5329,7 @@ the text's searches and the ranking of the same session.
 **Followed, not asked:**
 
 - **"Past the threshold" is held to:** the best match of a text where nothing stood out shows as a match,
-  but isn't in doubt when it ranks low. Nor is any in a scheme of under 10 concepts.
+  but isn't in doubt when it ranks low. Nor is any in a scheme of under 10 concepts. *(Reversed by D111.)*
 - **Any match found that's too new to rank is marked,** not only the first two.
 - **It isn't counted as a match,** so a field with only these still says "No strong or good matches for
   this field."
@@ -5646,6 +5651,85 @@ pane, and on a small one in the window.
 **Checked against the branch before D104,** by the place of every text, icon and control on fake data: nothing
 moved in the Tree View, Stats or the Move dialog at 320 and 900px, nor in AutoTag's panel or the field's dialog
 at their wide layouts.
+
+### D110. A minimum under every matches option: tried, and set aside (2026-12-26)
+
+**Settled for now (Andy, #318): the three matches options stay as D31 and D46 have them.** The minimum applies under
+All matches alone, and is off under the other two. All matches, min 1 is the default. #318 was built, core and panel,
+and taken out again before it was pushed. The code is
+on a local branch, `claude/318-minimum-under-strong`.
+
+**What was tried:** the minimum under every option, Strong matches with a minimum of 1 as the default, and two options
+in the panel, since All matches then gave the same tags as Strong and good matches.
+
+**Why it was set aside:** using it, Andy found it hid too much for a casual user to decode. What a field got came from
+two controls working together, neither saying so. With three options, each says what it does.
+
+**What it would gain,** on the six demo packages' stored scores, no searches. Precision, recall, in percent:
+
+| | Travel | Shop | University | Human Past | Health | Museum |
+|---|---|---|---|---|---|---|
+| **Kept: All matches, min 1** | 48, 66 | 39, 71 | 63, 57 | 50, 51 | 90, 52 | 21, 45 |
+| Tried: Strong matches, min 1 | 66, 60 | 47, 61 | 72, 50 | 65, 39 | 93, 49 | 39, 40 |
+
+**To come back to** once others have used it. If it does come back:
+
+- **An option's name could carry the minimum,** as in "Strong matches, at least one per field", so that no one has to
+  work out two controls.
+- **Settings already saved on a scheme** need care: a minimum saved under Strong matches does nothing now, and would
+  start to.
+- **"Next best" can mislead** under Strong matches, where the tag there for the minimum is often the field's best: 334
+  of the 574 on the demo packages scored as good matches.
+
+### D111. A document's matches rank by its best section (2026-12-26)
+
+**Decided (Andy, #319).** It amends D96, and one of D98's "Followed, not asked".
+
+- **A concept scores its best section, not the mean of its best two** (`rankConcepts`). The mean pulls down a
+  concept that one section is about. Find matches, the concepts Rank matches searches, and a refresh's shortlist
+  all follow it.
+- **"Needs review" covers the first or second match Find showed,** even where nothing stood out, as in a scheme of
+  under 10 concepts. D98 had left that one out, so it could vanish after ranking without a word.
+- **`MATCH_SPREAD` stays at 1.5.** It was tuned for the mean of two, and could be measured again.
+
+**The research chose the mean of two** for reproducing v5's tags on 72 of 73 documents with a shortlist of 20,
+against 69. Two things have changed. The plugin's shortlist is 15, where the two tied at 68. And v5's tags were made
+from the concept's side, which misses the same single sections.
+
+**Measured through this code, no new searches:** 90 documents picked at random from three demo packages, whose 213
+searches are saved in each package's `results/document-side-random.json`. 136 fields.
+
+| | Before | Now |
+|---|---|---|
+| Intended concepts that Find matches shows | 69% | 74% |
+| Shown concepts that were intended | 48% | 50% |
+| Intended concepts among the 8 Rank matches takes | 86% | 89% |
+| Intended concepts among a refresh's 15 | 93% | 94% |
+| Best match that vanishes after ranking | 5 of 136 | 0 of 136 |
+| "Needs review" marks, and how many were intended | 58, 55% | 78, 56% |
+
+**More is marked for review,** nearly all of it from the new ranking: a concept one section is about now comes
+first or second in the text, and can still score low against the whole document. About the same share are worth it.
+And a field with no strong or good match now always has one mark, its best, even in a branch the document isn't
+about.
+
+**Costs no more searches,** and a document with one section ranks as before.
+
+**Limits:** one model wrote all 90 documents. Ranking was read from the scheme's saved scores, not from new Rank
+matches runs, and a concept outside a document's best 12 counts as below Good.
+
+### D112. Precision levels that give the same tags: a message tried, and set aside (2026-12-26)
+
+**Settled (Andy, #320): Tune doesn't say when Precision levels give the same tags.** A line under Precision was built
+and taken out again before it was pushed.
+
+- **Other controls stop making a difference too,** past some point, such as the max. Saying so for one makes its
+  absence on the others look like an oversight.
+- **The display stays as simple as possible.**
+
+**What it would have said, still true:** in all six demo taxonomies of 22 concepts or fewer, Acceptable and Permissive
+give the same tags, and in the one with the fewest, 11, all four levels do. There the strong floor sets the threshold,
+not the level (D41). The floors stay, since they keep out chance matches.
 
 ## 4. A short plan of pieces after the first
 

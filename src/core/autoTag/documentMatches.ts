@@ -18,7 +18,9 @@ export const MATCH_MAX = 6
  * How far above the document's median score a concept has to be to match, in
  * standard deviations of its scores. Measured on 19 of the dev corpus's articles
  * (D96): it shows 2.8 on average, 56% of them intended, and finds 70% of what
- * was. At 1.25 it shows 3.9 and finds 81%, but only 47% are intended.
+ * was. At 1.25 it shows 3.9 and finds 81%, but only 47% are intended. Those were
+ * ranked by the mean of their best two chunks; it was kept for the best one, where
+ * 90 other documents had 74% found and 50% intended (#319, D111).
  */
 export const MATCH_SPREAD = 1.5
 
@@ -43,29 +45,12 @@ export function documentMatches(
   chunks: readonly (readonly ChunkScore[])[],
   among?: ReadonlySet<string>,
 ): RankedConcept[] {
-  const {best, standouts} = ranking(chunks, among)
-  return best ? [best, ...standouts.filter((c) => c !== best)].slice(0, MATCH_MAX) : []
-}
-
-/**
- * #### Standout Matches
- * The matches that stood out, best first: not the best of a text where nothing
- * did, nor any in a scheme too small to say.
- */
-export const standoutMatches = (
-  chunks: readonly (readonly ChunkScore[])[],
-  among?: ReadonlySet<string>,
-): RankedConcept[] => ranking(chunks, among).standouts
-
-function ranking(
-  chunks: readonly (readonly ChunkScore[])[],
-  among?: ReadonlySet<string>,
-): {best: RankedConcept | undefined; standouts: RankedConcept[]} {
   const ranked = rankConcepts(chunks)
   const offered = among ? ranked.filter((c) => among.has(c.concept)) : ranked
-  if (ranked.length < MATCH_MIN_CONCEPTS) return {best: offered[0], standouts: []}
+  // Too few to say what stands out.
+  if (ranked.length < MATCH_MIN_CONCEPTS) return offered.slice(0, 1)
   const threshold = matchThreshold(ranked.map((c) => c.score))
-  return {best: offered[0], standouts: offered.filter((c) => c.score > threshold)}
+  return offered.filter((c, i) => i === 0 || c.score > threshold).slice(0, MATCH_MAX)
 }
 
 /** The score to pass: the median, plus the spread. `scores` run from high to low. */

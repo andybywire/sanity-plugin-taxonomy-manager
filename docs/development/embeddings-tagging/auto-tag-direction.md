@@ -34,7 +34,8 @@ user must be asked, what must be checked first, and what is shown.
   five rounds.
 - **Body chunks build a shortlist,** and forward scoring decides among it. Chunks follow heading
   seams, split at paragraph breaks, pack short neighbors, and stay at or under 2,000 characters a
-  query. A document's best concepts are ranked by the mean of its best two chunks; the top ~15 are
+  query. A document's best concepts are ranked by its best chunk (D111; the research used the mean of
+  its best two); the top ~15 are
   then scored forward, narrowed to the document. Reverse scores alone matched v5 on 9 of 37
   documents; the shortlist, scored forward, on 68 of 73.
 - **Don't over-query.** A long body against a short vocabulary can cost more to shortlist than to

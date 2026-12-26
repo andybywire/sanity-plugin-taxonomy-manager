@@ -195,10 +195,13 @@ describe('useDocumentMatches', () => {
       stage: 'refined',
       matches: [{concept: 'k0', score: 0.75, tier: 'strong'}],
     })
-    expect(result.current.genre.matches).toEqual({stage: 'refined', matches: []})
+    // Its best didn't stand out in the text, but it's what Find shows: ranked low, it's in doubt.
+    expect(result.current.genre.matches).toEqual({
+      stage: 'refined',
+      matches: [],
+      review: [{concept: 'g1', reason: 'mixed'}],
+    })
     expect(result.current.genre.action).toEqual({action: 'none'})
-    // Its best didn't stand out in the text, so ranking it low leaves nothing in doubt.
-    expect(result.current.genre.matches).toEqual({stage: 'refined', matches: []})
     // Only this document's entries are saved, and only this document was read.
     expect(port.lastRunDocumentsParams?.ids).toEqual(['d1'])
     expect(JSON.stringify(port.recordWrites)).toContain('"doc":"d1"')

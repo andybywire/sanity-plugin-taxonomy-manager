@@ -198,7 +198,7 @@ function TuneControls({panel, tune}: {panel: Panel; tune: NonNullable<Panel['tun
             <Heading as="h3" size={0}>
               Tag overview
             </Heading>
-            <Box style={{width: 190}}>
+            <Box style={{width: 200}}>
               <Select
                 aria-label="Matches to stage"
                 fontSize={1}
