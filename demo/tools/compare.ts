@@ -19,8 +19,8 @@ import {parseArgs} from 'node:util'
 import {createSchema, type SchemaTypeDefinition} from 'sanity'
 import {getCliClient} from 'sanity/cli'
 
-import {schemeFields, type SchemaTypeLike} from '../../../src/core/autoTag/fields'
-import {recordId, type ConceptRecord, type SchemeRecord} from '../../../src/core/autoTag/records'
+import {schemeFields, type SchemaTypeLike} from '../../src/core/autoTag/fields'
+import {recordId, type ConceptRecord, type SchemeRecord} from '../../src/core/autoTag/records'
 import {
   runConceptsFrom,
   runDocumentsFrom,
@@ -28,8 +28,8 @@ import {
   SCHEME_CONCEPTS_QUERY,
   type RunDocumentRow,
   type SchemeConceptsResult,
-} from '../../../src/core/autoTag/runQueries'
-import {runSpecs} from '../../../src/core/autoTag/status'
+} from '../../src/core/autoTag/runQueries'
+import {runSpecs} from '../../src/core/autoTag/status'
 import {demoProjection} from '../projection.ts'
 import {DEMO_DATASET, demoPackages} from '../registry.ts'
 import {demoTypes} from '../workspaces'
@@ -317,6 +317,6 @@ if (!flags.check) {
   }
   writeFileSync(file, `${JSON.stringify(kept, null, 2)}\n`)
   // As the commit hook would leave it, so comparing again shows only what changed.
-  spawnSync('pnpm', ['exec', 'prettier', '--write', file], {cwd: join(folder, '../../../..')})
+  spawnSync('pnpm', ['exec', 'prettier', '--write', file], {cwd: join(folder, '../../..')})
   console.log(`\nWrote packages/${target.name}/results/first-run.json`)
 }

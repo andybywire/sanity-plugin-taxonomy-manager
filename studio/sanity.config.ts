@@ -3,7 +3,7 @@ import {defineConfig} from 'sanity'
 import {structureTool} from 'sanity/structure'
 import {taxonomyManager} from 'sanity-plugin-taxonomy-manager'
 
-import {demoWorkspaces} from './demo/workspaces'
+import {demoWorkspaces} from '../demo/workspaces'
 import {corpusSchemaTypes, schemaTypes} from './schemaTypes'
 
 /** Each workspace gets its own plugin instances. */
@@ -27,7 +27,7 @@ const plugins = (baseUri = 'https://example.com/') => [
  *   kept apart so a full pass scores exactly the corpus. Its embeddings
  *   projection embeds concepts and articles and leaves out the tag fields.
  * - `/demo-<package>`, the `demo` dataset: the demo packages, one workspace
- *   each (`./demo`, `docs/development/demo-packages/plan.md`).
+ *   each (`../demo`, `docs/development/demo-packages/plan.md`).
  */
 export default defineConfig([
   {
