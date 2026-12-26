@@ -138,7 +138,7 @@ console.log(`\nDeleted ${deleting.length}. Importing…`)
 const imported = spawnSync(
   'pnpm',
   ['exec', 'sanity', 'datasets', 'import', file, '--dataset', DEMO_DATASET, '--replace'],
-  {cwd: pathOf('../..'), stdio: 'inherit'},
+  {cwd: pathOf('../../studio'), stdio: 'inherit'},
 )
 if (imported.status !== 0)
   fail(`The import failed, so ${target.name} is missing or incomplete. Run this again.`)

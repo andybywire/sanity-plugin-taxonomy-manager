@@ -2,7 +2,7 @@
  * Makes `data/objects.jsonl` from the Cleveland Museum of Art's open access API: records and
  * images it has released under CC0 (https://www.clevelandart.org/open-access).
  *
- *   node studio/demo/packages/museum/fetch-objects.ts
+ *   node demo/packages/museum/fetch-objects.ts
  *
  * Run once: the file it wrote is kept, since the museum's records change daily and intended tags are
  * added to it by hand. It picks 1,085 objects with a real description, spread across departments.
