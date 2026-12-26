@@ -118,6 +118,10 @@ own section has been updated to match.*
 | D110. A minimum under every matches option: tried, and set aside (2026-12-26) | **The three matches options stay as D31 and D46 have them, with the minimum under All matches alone, and that the default**; **the other model hid too much for a casual user, though it raised precision**; **to come back to once others have used it** |
 | D111. A document's matches rank by its best section (2026-12-26) | **A concept scores its best section, not the mean of its best two, amending D96**; **"needs review" covers Find's best match even where nothing stood out**; **the match threshold stays at 1.5** |
 | D112. Precision levels that give the same tags: a message tried, and set aside (2026-12-26) | **Tune doesn't say when Precision levels give the same tags**: other controls stop mattering past some point too, and the display stays simple |
+| D113. Publish leaves a draft that's out of date (2026-12-26) | **Publish guards the published document's revision as well as the draft's**; **a draft whose published document has changed since is left, and said**: discard it, then tag the document again |
+| D114. Drafts are checked just before they're discarded or published (2026-12-26) | **Ten at a time, read and then sent**, since Sanity can't guard a discard by revision; **a read that fails stops there, the rest still listed**; **a record that can't be saved no longer reads as "Nothing was changed"** |
+| D115. Staging keeps what authors changed since the plan (2026-12-26) | **Each ten documents, and their marks, are read just before they're written**; **a tag added since is kept beside AutoTag's**; **a field that can't be merged is skipped and counted, and the panel plans again** |
+| D116. Drafts are recorded as they're written (2026-12-26) | **After every ten, not once the batch is done**, so a closed tab leaves drafts AutoTag can still publish or discard |
 
 ## Where things stand
 
@@ -5730,6 +5734,45 @@ and taken out again before it was pushed.
 **What it would have said, still true:** in all six demo taxonomies of 22 concepts or fewer, Acceptable and Permissive
 give the same tags, and in the one with the fewest, 11, all four levels do. There the strong floor sets the threshold,
 not the level (D41). The floors stay, since they keep out chance matches.
+
+### D113 to D116. Review pass 1: what authors do while AutoTag works (2026-12-26)
+
+The first pass of the review before the beta covered saved data, writes and options, and found five ways to lose or
+misreport someone's work. Andy asked for them to be fixed. None changes matching or scores.
+
+**D113. Publish leaves a draft that's out of date.** AutoTag's draft holds its document as it was when it was tagged.
+Publish guarded the draft's revision (D55) but not the published document's, so one changed since by a release, a
+script or a sync was put back as it was. The record already held the published revision (D92). Publish now sends it as
+`ifPublishedRevisionId`, and reads the published versions first, so it can say which drafts are out of date.
+
+**D114. Drafts are checked just before they're discarded or published.** All were read once, then up to 1,000 requests
+sent, so an edit made meanwhile went with its draft. The Actions API has no revision guard for a discard, or for an
+edit. So drafts go ten at a time (`WRITE_GROUP`), read and then sent. **An edit in the second or so between can still be
+lost.**
+
+- A read that fails partway stops there. The rest stay listed, and the toast says how many weren't tried.
+- When only the record couldn't be saved, it said "Nothing was changed" after discarding or publishing. It now says
+  what it did, and that the list may be out of date.
+
+**D115. Staging keeps what authors changed since the plan.** The panel plans when it opens, and a round read its
+documents once and could take minutes. Each ten documents, with their pins and blocks, are now read just before
+they're written (`core/autoTag/changedSince`).
+
+- **Merged where it can be:** a tag added to an array since is kept beside AutoTag's.
+- **Skipped, field by field, where it can't:** a single reference chosen since; an array that would go past the
+  field's own maximum; a tag pinned since that the plan takes out; a concept blocked since that it adds.
+- **Any other change isn't a reason to skip.** Skipping whatever had changed at all was considered. It would leave out
+  documents whose change does no harm, and, with the panel in the published view, any whose draft has other tags.
+- **The tag count can pass the panel's max** when an author has added tags since, but never the field's own.
+- Staging to drafts and to a release now share one loop, and a group is one more read for every ten writes.
+
+**D116. Drafts are recorded as they're written.** The record that Publish and Discard work from (D55) was saved once a
+whole batch had been staged, so a tab that closed or crashed partway left up to 1,000 drafts AutoTag knew nothing
+about. Now it's saved after every ten. At most the last ten can go unrecorded.
+
+**Checked:** each new test was seen to fail against the old code. The query staging now sends was run through GROQ's
+own JavaScript engine. **Not checked:** any of it against a real dataset, and staging to a release in a real Studio at
+all (D90).
 
 ## 4. A short plan of pieces after the first
 

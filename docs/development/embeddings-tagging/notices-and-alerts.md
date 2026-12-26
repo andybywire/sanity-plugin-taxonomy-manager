@@ -905,15 +905,16 @@ leaves some: past Filter and sort's batch size, or past a round's 1,000 (D56, D8
 
 - **Title:** Matches partly staged · Matches partly written to drafts
 - **Text:** {n} documents {verb}, {n} failed, {n} with read-only fields skipped, {n} that
-  publishes on edit skipped.{later}
-- **Purpose:** D35, D54: read-only fields and `liveEdit` types are skipped, and said.
+  publishes on edit skipped, {n} skipped because their tags or pins have changed since.{later}
+- **Purpose:** D35, D54, D115: read-only fields, `liveEdit` types, and what an author changed since
+  the plan are skipped, and said. The last is drafted.
 
 ### Written to drafts, no undo · Warning · Toast
 
 - **Title:** Matches written to drafts
-- **Text:** {n} documents written to drafts. Undo won’t cover them: the record of what changed
-  couldn’t be saved.
-- **Purpose:** D55.
+- **Text:** {n} documents written to drafts. Discard and Publish may not cover them all: the record
+  of what changed couldn’t be saved.
+- **Purpose:** D55, D116. Drafted: it said "Undo won’t cover them", a button the panel doesn't have.
 
 ### Written to drafts · Notice · Toast
 
@@ -999,14 +1000,24 @@ All in the panel (`SchemeRunProvider`), as toasts.
 - **Published** (Andy, D91): {n} documents published. {n} documents with unpublished changes
   outside of AutoTag remain in the draft state. The second sentence only when there are some;
   ", {n} failed" ends the first when any did.
+- **Out of date** (drafted for D113), added to Published: 1 draft is out of date: its published
+  document has changed since AutoTag tagged it. Discard the draft, then tag the document again. / {n}
+  drafts are out of date: their published documents have changed since AutoTag tagged them. Discard
+  the drafts, then tag the documents again.
+- **Stopped partway** (drafted for D114): titled "Drafts partly undone" or "Drafts partly
+  published", it adds: {n} documents not tried: {error}
+- **Its record not saved** (drafted for D114), added to either: AutoTag couldn’t update its list, so
+  they may still show here. Discard again to clear them. For Publish: …so they may still show here
+  for now. Then {error}
 - **Cleared** (drafted for D92): {n} documents with unpublished changes remain in the draft state.
-- **Purpose:** D55, D91. A warning when any failed.
+- **Purpose:** D55, D91, D113, D114. A warning when any failed, or any of the last three apply.
 
 ### Couldn't undo or publish · Error · Toast
 
 - **Title:** Couldn’t undo the drafts · Couldn’t publish the drafts · Couldn’t clear the
   drafts
 - **Text:** Nothing was changed. {error}
+- **Purpose:** Only when nothing was (D114).
 
 ### Release can't be cleared here · Caution · Toast
 
