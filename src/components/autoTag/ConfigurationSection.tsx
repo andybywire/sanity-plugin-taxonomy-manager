@@ -6,14 +6,17 @@ import {LaunchIcon} from '@sanity/icons/Launch'
 import {Progress50Icon} from '@sanity/icons/Progress50'
 import {Box, Button, Flex, Heading, Stack, Text} from '@sanity/ui'
 import {useToast} from '@sanity/ui/toast'
-import type {CSSProperties} from 'react'
+import {useContext, type CSSProperties} from 'react'
 
+import {NarrowPaneContext} from '../../context'
 import {
   configurationPrompt,
   SETTINGS_UNKNOWN,
   setupSummary,
   type LabelPart,
+  type SetupChecklist,
   type SetupItem,
+  type SetupState,
 } from '../../core/autoTag/configuration'
 import {AUTO_TAG_DOCS} from '../../core/autoTag/docs'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
@@ -36,7 +39,8 @@ type Panel = ReturnType<typeof useAutoTagPanel>
  *   Sanity's docs, underlined and marked as one.
  * - **What couldn't be read** says so at the item's end, since its icon alone
  *   can't.
- * - **Closed,** the header shows every item's icon; open, it doesn't.
+ * - **Closed,** the header shows every item's icon, or in a narrow pane one for
+ *   them all (D105); open, it doesn't.
  *
  * Figma's "Read more about AutoTag configuration" waits for the page it would
  * open (#309).
@@ -75,7 +79,7 @@ export function ConfigurationSection({
       title="Configuration"
       open={panel.panels.open.configuration}
       onToggle={() => panel.panels.toggle('configuration')}
-      closedAside={<SetupIcons required={required} recommended={recommended} />}
+      closedAside={<SetupIcons {...checklist} />}
       data-testid="configuration"
     >
       {/* Figma gives this body 20px above and 32px below, where the others have 12 and 20. */}
@@ -86,13 +90,22 @@ export function ConfigurationSection({
             you.
           </Text>
           <Flex>
+            {/* `Button`'s own `text` never wraps, and this one is wider than a 320px pane (D105). */}
             <Button
               mode="ghost"
-              icon={CopyIcon}
-              {...STUDIO_BUTTON}
-              text="Copy AutoTag configuration prompt"
+              padding={STUDIO_BUTTON.padding}
+              style={{whiteSpace: 'normal', textAlign: 'left'}}
               onClick={() => void copy()}
-            />
+            >
+              <Flex as="span" gap={STUDIO_BUTTON.gap}>
+                <Text as="span" size={STUDIO_BUTTON.fontSize}>
+                  <CopyIcon aria-hidden />
+                </Text>
+                <Text as="span" size={STUDIO_BUTTON.fontSize} weight="medium">
+                  Copy AutoTag configuration prompt
+                </Text>
+              </Flex>
+            </Button>
           </Flex>
           <OutLink
             href={AUTO_TAG_DOCS.configuration}
@@ -145,7 +158,7 @@ function Checklist({
             data-setup={item.key}
             data-state={item.state}
           >
-            <SetupIcon item={item} required={required} />
+            <SetupIcon state={item.state} required={required} />
             {/* 6px centers the first line on the 21px icon, however many lines there are. */}
             <Box flex={1} style={{paddingTop: 6, paddingBottom: 6}}>
               <Text size={1}>
@@ -194,10 +207,10 @@ const STATES = {done: 'Done', partial: 'Partly done', todo: 'To do', unknown: 'U
  * circle when it's partly done, an exclamation mark for something required
  * that's missing, and an empty circle otherwise.
  */
-function SetupIcon({item, required}: {item: SetupItem; required: boolean}) {
-  const missing = required && item.state === 'todo'
-  const label = missing ? 'Missing' : STATES[item.state]
-  if (item.state === 'done') {
+function SetupIcon({state, required}: {state: SetupState; required: boolean}) {
+  const missing = required && state === 'todo'
+  const label = missing ? 'Missing' : STATES[state]
+  if (state === 'done') {
     return (
       <Flex
         flex="none"
@@ -221,7 +234,7 @@ function SetupIcon({item, required}: {item: SetupItem; required: boolean}) {
       </Flex>
     )
   }
-  const Icon = item.state === 'partial' ? Progress50Icon : missing ? ErrorOutlineIcon : CircleIcon
+  const Icon = state === 'partial' ? Progress50Icon : missing ? ErrorOutlineIcon : CircleIcon
   return (
     <Flex flex="none" role="img" aria-label={label} style={{color: 'var(--card-icon-color)'}}>
       <Icon aria-hidden style={ICON} />
@@ -229,23 +242,39 @@ function SetupIcon({item, required}: {item: SetupItem; required: boolean}) {
   )
 }
 
-/** Every item's icon, for the closed header: one image to a screen reader, said in words. */
-function SetupIcons({
-  required,
-  recommended,
-}: {
-  required: readonly SetupItem[]
-  recommended: readonly SetupItem[]
-}) {
+/**
+ * The checklist as one state (D105): `missing` while something required is to do,
+ * `done` only when everything is, and `partial` otherwise, as when something
+ * couldn't be read.
+ */
+function overallSetup({required, recommended}: SetupChecklist): 'missing' | 'partial' | 'done' {
+  if (required.some((item) => item.state === 'todo')) return 'missing'
+  return [...required, ...recommended].every((item) => item.state === 'done') ? 'done' : 'partial'
+}
+
+/**
+ * Every item's icon, for the closed header: one image to a screen reader, said in
+ * words. In a narrow pane they'd run over the title, so one stands for them all (D105).
+ */
+function SetupIcons(checklist: SetupChecklist) {
+  const {required, recommended} = checklist
+  const narrow = useContext(NarrowPaneContext)
+  const overall = overallSetup(checklist)
   return (
     <div role="img" aria-label={setupSummary([...required, ...recommended])}>
       <Flex gap={1} aria-hidden>
-        {required.map((item) => (
-          <SetupIcon key={item.key} item={item} required />
-        ))}
-        {recommended.map((item) => (
-          <SetupIcon key={item.key} item={item} required={false} />
-        ))}
+        {narrow ? (
+          <SetupIcon state={overall === 'missing' ? 'todo' : overall} required />
+        ) : (
+          <>
+            {required.map((item) => (
+              <SetupIcon key={item.key} state={item.state} required />
+            ))}
+            {recommended.map((item) => (
+              <SetupIcon key={item.key} state={item.state} required={false} />
+            ))}
+          </>
+        )}
       </Flex>
     </div>
   )

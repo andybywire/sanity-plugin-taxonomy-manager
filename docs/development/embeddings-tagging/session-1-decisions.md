@@ -5592,6 +5592,20 @@ survey of every view on fake data, 280 to 900px wide:
 **A limit:** at 320px with a max of 8, a column is 17px, and a four-digit total is wider than that: two such
 totals side by side at nearly the same height would touch. The column's tooltip and the table have them.
 
+### D105. Match and Configuration in a narrow pane (2026-12-26)
+
+At D104's threshold, both approved by Andy in the survey's list:
+
+- **Match's three tiles stack.** Side by side, their icons spilled out below 460px and their text ran together
+  by 340.
+- **Refresh matches goes under Recalibrate scheme** where the two don't fit on a line, about 400px and below. It
+  stays at the right, as the panel's other actions are.
+- **A closed Configuration shows one icon for its six,** which ran over the title at 320px: missing
+  while something required is to do, done when everything is, and partly done otherwise. A screen reader hears
+  the same words at either width, "4 of 6 done, 2 partly done".
+- **"Copy AutoTag configuration prompt" wraps** at 320px. `@sanity/ui`'s `Button` keeps its own `text` on one
+  line, whatever its style says, so the button draws its icon and words itself, at the same size.
+
 ## 4. A short plan of pieces after the first
 
 This follows the phases in `auto-tag-direction.md`. The one change: its phase 1 is split, so the
