@@ -6,9 +6,9 @@
  *
  * From the research (`research/plan.md` → "The reverse direction"): a query
  * from the document is good for recall and unreliable for scores. Reverse
- * scores alone gave v5's exact tags on 9 of 37 documents; the top 15 concepts
- * by the mean of each document's best two chunks, scored forward, reproduced
- * v5 on 68 of 73. So the chunks pick, and forward scoring decides.
+ * scores alone gave v5's exact tags on 9 of 37 documents; the top 15 concepts,
+ * scored forward, reproduced v5 on 68 of 73, whether ranked by their best chunk
+ * or the mean of their best two. So the chunks pick, and forward scoring decides.
  *
  * Pure.
  */
@@ -23,31 +23,27 @@ export type RankedConcept = {concept: string; score: number}
 
 /**
  * #### Rank Concepts
- * Every concept the chunks scored, by the mean of its best two chunk scores,
- * best first. A concept with one chunk score uses it alone. Ties keep the
- * order the concepts were first seen in.
+ * Every concept the chunks scored, by its best chunk score, best first. Ties
+ * keep the order the concepts were first seen in.
  *
- * Mean of the best two, rather than the best chunk or the mean of all: in the
- * research it placed v5's deepest tag highest, and reproduced v5 on 72 of 73
- * documents at 20, against 69 for either alternative.
+ * The best chunk, rather than the mean of the best two (#319, D111), which pulls
+ * down a concept that one section is about. The research chose the mean, for
+ * reproducing v5 on 72 of 73 documents at 20 against 69. But v5's tags were made
+ * from the concept's side, which misses those same concepts, and at the 15 used
+ * here the two tied. Against the concepts 90 documents were written to have, the
+ * best chunk finds more of them in what Find matches shows: 74%, not 69%.
  *
  * @param chunks - each chunk query's raw scores
  */
 export function rankConcepts(chunks: readonly (readonly ChunkScore[])[]): RankedConcept[] {
-  const scores = new Map<string, number[]>()
+  const best = new Map<string, number>()
   for (const results of chunks) {
     for (const {concept, score} of results) {
-      const list = scores.get(concept)
-      if (list) list.push(score)
-      else scores.set(concept, [score])
+      best.set(concept, Math.max(score, best.get(concept) ?? -Infinity))
     }
   }
-  const ranked = [...scores].map(([concept, list]) => {
-    const best = [...list].sort((a, b) => b - a).slice(0, 2)
-    return {concept, score: best.reduce((sum, score) => sum + score, 0) / best.length}
-  })
   // A stable sort, so ties keep the order first seen.
-  return ranked.sort((a, b) => b.score - a.score)
+  return [...best].map(([concept, score]) => ({concept, score})).sort((a, b) => b.score - a.score)
 }
 
 /**

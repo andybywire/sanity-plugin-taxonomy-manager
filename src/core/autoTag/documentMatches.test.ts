@@ -35,9 +35,12 @@ describe('documentMatches', () => {
     expect(documentMatches([chunk(shifted)]).map((m) => m.concept)).toEqual(['a', 'b'])
   })
 
-  it('ranks by the mean of each concept’s best two chunks, as the shortlist does', () => {
+  it('ranks by each concept’s best chunk, as the shortlist does (#319)', () => {
     const chunks = [chunk({...rest, a: 9, b: 7.5}), chunk({...rest, a: 5, b: 7.5})]
-    expect(documentMatches(chunks)[0]).toMatchObject({concept: 'b', score: 7.5})
+    expect(documentMatches(chunks)).toEqual([
+      {concept: 'a', score: 9},
+      {concept: 'b', score: 7.5},
+    ])
   })
 
   // A branch's concepts are few and alike: judged by the whole scheme's scores, not their own.

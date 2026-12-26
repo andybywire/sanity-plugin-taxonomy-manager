@@ -1,16 +1,28 @@
 import {describe, expect, it} from 'vitest'
 
-import {forwardConcepts, planScoring, shortlistConcepts} from './shortlist'
+import {forwardConcepts, planScoring, rankConcepts, shortlistConcepts} from './shortlist'
 
 /** One chunk query's results: raw scores by concept. */
 const chunk = (scores: Record<string, number>) =>
   Object.entries(scores).map(([concept, score]) => ({concept, score}))
 
+// #319, D111.
+describe('rankConcepts', () => {
+  it('scores a concept by its best chunk, wherever that is, best first', () => {
+    // B matches throughout; A is what one section is about.
+    const chunks = [chunk({A: 1, B: 7}), chunk({A: 9, B: 7}), chunk({A: 1, B: 6, C: 3})]
+    expect(rankConcepts(chunks)).toEqual([
+      {concept: 'A', score: 9},
+      {concept: 'B', score: 7},
+      {concept: 'C', score: 3},
+    ])
+  })
+})
+
 describe('shortlistConcepts', () => {
-  it('ranks concepts by the mean of their best two chunk scores, not their best one', () => {
-    // A has the single best chunk (9), but B matches throughout.
+  it('ranks concepts by their best chunk score', () => {
     const chunks = [chunk({A: 9, B: 7}), chunk({A: 1, B: 7}), chunk({A: 1, B: 7})]
-    expect(shortlistConcepts(chunks, 2)).toEqual(['B', 'A'])
+    expect(shortlistConcepts(chunks, 2)).toEqual(['A', 'B'])
   })
 
   it("uses a one-chunk document's only score", () => {
