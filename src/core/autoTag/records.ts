@@ -385,7 +385,7 @@ export function withoutMark(
  * (`./selection`), and what `staleMarks` checks against the field (`./marks`).
  */
 export function fieldMarks(
-  records: readonly ConceptRecord[],
+  records: readonly Pick<ConceptRecord, 'concept' | 'marks'>[],
   doc: string,
   field: string,
 ): FieldMarks {

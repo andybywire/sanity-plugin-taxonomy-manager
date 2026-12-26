@@ -27,14 +27,19 @@ vi.mock('sanity', () => ({
 }))
 
 import {documentFingerprint} from '../core/autoTag/fingerprint'
+import {WRITE_GROUP} from '../core/autoTag/rounds'
 import {studioDataAdapter} from './StudioDataAdapter'
 
 const PROJECTION = '{ _type == "skosConcept" => { prefLabel }, _type == "article" => { title } }'
 
 beforeEach(() => {
-  vi.clearAllMocks()
+  vi.resetAllMocks()
   mocks.workspace.releases = undefined
 })
+
+/** What staging reads: which added concepts are published, then a group's seeds and marks (D115). */
+const stagingReads = (seeds: unknown[], marked: unknown[] = []) =>
+  mocks.client.fetch.mockResolvedValueOnce(['c3']).mockResolvedValueOnce({seeds, marked})
 
 // #291: one-shot reads, so the panel can read them again without a Studio reload.
 describe('StudioDataAdapter — embeddings settings', () => {
@@ -347,7 +352,7 @@ describe('StudioDataAdapter — staging to a release (D7, D27)', () => {
     )
 
   it('creates a new release in its own request, then stages each document in a request of its own', async () => {
-    mocks.client.fetch.mockResolvedValueOnce(seeds).mockResolvedValueOnce(['c3'])
+    stagingReads(seeds)
     mocks.client.request.mockResolvedValue({})
     const progress: [number, number][] = []
     const {result} = renderHook(() => studioDataAdapter.useStageToRelease())
@@ -359,10 +364,12 @@ describe('StudioDataAdapter — staging to a release (D7, D27)', () => {
       onProgress: (done, total) => progress.push([done, total]),
     })
 
-    expect(mocks.client.fetch.mock.calls[0][1]).toEqual({
+    expect(mocks.client.fetch.mock.calls[1][1]).toEqual({
       ids: ['d1', 'drafts.d1', 'versions.rTag.d1', 'd2', 'drafts.d2', 'versions.rTag.d2'],
+      records: ['autoTag.c3', 'autoTag.c1'],
+      documents: ['d1', 'd2'],
     })
-    expect(mocks.client.fetch.mock.calls[0][2]).toEqual({perspective: 'raw'})
+    expect(mocks.client.fetch.mock.calls[1][2]).toEqual({perspective: 'raw'})
     expect(mocks.client.request.mock.calls[0][0]).toMatchObject({
       url: '/data/actions/autotag',
       method: 'POST',
@@ -386,7 +393,7 @@ describe('StudioDataAdapter — staging to a release (D7, D27)', () => {
   })
 
   it('keeps going past a document that fails, and names it', async () => {
-    mocks.client.fetch.mockResolvedValueOnce(seeds).mockResolvedValueOnce(['c3'])
+    stagingReads(seeds)
     const error = new Error('409 revision changed')
     mocks.client.request.mockRejectedValueOnce(error).mockResolvedValueOnce({})
     const {result} = renderHook(() => studioDataAdapter.useStageToRelease())
@@ -397,7 +404,7 @@ describe('StudioDataAdapter — staging to a release (D7, D27)', () => {
   })
 
   it('reports a document with no version left as failed, and sends nothing for it', async () => {
-    mocks.client.fetch.mockResolvedValueOnce([seeds[1]]).mockResolvedValueOnce(['c3'])
+    stagingReads([seeds[1]])
     mocks.client.request.mockResolvedValue({})
     const {result} = renderHook(() => studioDataAdapter.useStageToRelease())
     const outcome = await result.current({release: 'rTag', changes, specs})
@@ -419,12 +426,12 @@ describe('StudioDataAdapter — staging to a release (D7, D27)', () => {
       {...seeds[0], locked: true, body: []},
       {...seeds[1], locked: false},
     ]
-    mocks.client.fetch.mockResolvedValueOnce(whole).mockResolvedValueOnce(['c3'])
+    stagingReads(whole)
     mocks.client.request.mockResolvedValue({})
     const {result} = renderHook(() => studioDataAdapter.useStageToRelease())
     const outcome = await result.current({release: 'rTag', changes, specs: checked})
 
-    expect(mocks.client.fetch.mock.calls[0][0]).toBe('*[_id in $ids]')
+    expect(mocks.client.fetch.mock.calls[1][0]).toContain('"seeds": *[_id in $ids], ')
     expect(asked).toEqual([mocks.user, mocks.user])
     expect(sent()).toHaveLength(1)
     expect(outcome).toEqual({
@@ -479,7 +486,7 @@ describe('StudioDataAdapter — staging to drafts', () => {
     )
 
   it("edits each document's draft in a request of its own, from its draft or published fields", async () => {
-    mocks.client.fetch.mockResolvedValueOnce(seeds).mockResolvedValueOnce(['c3'])
+    stagingReads(seeds)
     mocks.client.request.mockResolvedValueOnce({transactionId: 'tx1'}).mockResolvedValueOnce({
       transactionId: 'tx2',
     })
@@ -491,10 +498,12 @@ describe('StudioDataAdapter — staging to drafts', () => {
       onProgress: (done, total) => progress.push([done, total]),
     })
 
-    expect(mocks.client.fetch.mock.calls[0][1]).toEqual({
+    expect(mocks.client.fetch.mock.calls[1][1]).toEqual({
       ids: ['d1', 'drafts.d1', 'd2', 'drafts.d2'],
+      records: ['autoTag.c3', 'autoTag.c1'],
+      documents: ['d1', 'd2'],
     })
-    expect(mocks.client.fetch.mock.calls[0][2]).toEqual({perspective: 'raw'})
+    expect(mocks.client.fetch.mock.calls[1][2]).toEqual({perspective: 'raw'})
     expect(sent().map((actions) => actions.map((a) => [a.actionType, a.draftId]))).toEqual([
       [['sanity.action.document.edit', 'drafts.d1']],
       [['sanity.action.document.edit', 'drafts.d2']],
@@ -536,9 +545,7 @@ describe('StudioDataAdapter — staging to drafts', () => {
 
   it('skips a document whose type publishes on edit, saying why, and sends nothing for it', async () => {
     const note = {...article, documentType: 'note', liveEdit: true as const}
-    mocks.client.fetch
-      .mockResolvedValueOnce([{_id: 'd1', _rev: 'p1', _type: 'note', themes: []}, seeds[2]])
-      .mockResolvedValueOnce(['c3'])
+    stagingReads([{_id: 'd1', _rev: 'p1', _type: 'note', themes: []}, seeds[2]])
     mocks.client.request.mockResolvedValue({})
     const {result} = renderHook(() => studioDataAdapter.useStageToDrafts())
     const outcome = await result.current({changes, specs: [article, note]})
@@ -553,7 +560,7 @@ describe('StudioDataAdapter — staging to drafts', () => {
   })
 
   it('keeps going past a document that fails, and names one that no longer exists', async () => {
-    mocks.client.fetch.mockResolvedValueOnce([seeds[2]]).mockResolvedValueOnce(['c3'])
+    stagingReads([seeds[2]])
     const error = new Error('Forbidden')
     mocks.client.request.mockRejectedValueOnce(error)
     const {result} = renderHook(() => studioDataAdapter.useStageToDrafts())
@@ -562,6 +569,107 @@ describe('StudioDataAdapter — staging to drafts', () => {
     expect(outcome.staged).toEqual([])
     expect(outcome.failed.map((f) => f.document)).toEqual(['d1', 'd2'])
     expect(outcome.failed[1].error).toBe(error)
+  })
+})
+
+// D115: a round can take minutes, and Sanity can't guard a draft's edit by revision.
+describe('StudioDataAdapter — staging what authors are working on', () => {
+  const spec = {
+    documentType: 'article',
+    field: 'themes',
+    kind: 'array' as const,
+    limit: 2,
+    contentFields: ['body'],
+  }
+  const docs = Array.from({length: WRITE_GROUP + 2}, (_, i) => `d${i}`)
+  const last = docs[docs.length - 1]
+  const changes = docs.map((document) => ({
+    document,
+    fields: [{field: 'themes', add: ['c3'], remove: ['c1']}],
+  }))
+  const ref = (id: string) => ({_type: 'reference', _ref: id, _key: id})
+  /** Answers each read from the documents as they stand when it's made. */
+  const serve = (
+    themes: Map<string, string[]>,
+    marked: () => unknown[] = () => [],
+    reads: {fail?: number} = {},
+  ) => {
+    let n = 0
+    mocks.client.fetch.mockImplementation((_query: string, params: {documents?: string[]}) => {
+      if (!params.documents) return Promise.resolve(['c3'])
+      if (++n === reads.fail) return Promise.reject(new Error('Network'))
+      return Promise.resolve({
+        seeds: params.documents.map((d) => ({
+          _id: d,
+          _rev: `r-${d}`,
+          _type: 'article',
+          themes: (themes.get(d) ?? ['c1']).map(ref),
+        })),
+        marked: marked(),
+      })
+    })
+  }
+  const refsSent = () =>
+    mocks.client.request.mock.calls.map(([req]) => {
+      const [{patch}] = (req as {body: {actions: {patch: {set: {themes: {_ref: string}[]}}}[]}})
+        .body.actions
+      return patch.set.themes.map((t) => t._ref)
+    })
+
+  it('keeps a tag an author adds while earlier documents are being staged', async () => {
+    const themes = new Map<string, string[]>()
+    serve(themes)
+    mocks.client.request.mockImplementation(() => {
+      themes.set(last, ['c1', 'mine'])
+      return Promise.resolve({transactionId: 't'})
+    })
+    const {result} = renderHook(() => studioDataAdapter.useStageToDrafts())
+    const outcome = await result.current({changes, specs: [spec]})
+
+    expect(outcome.staged).toEqual(docs)
+    expect(refsSent().at(0)).toEqual(['c3'])
+    expect(refsSent().at(-1)).toEqual(['mine', 'c3'])
+  })
+
+  it.each(['drafts', 'a release'])(
+    'skips what its author has changed since, staging the rest to %s',
+    async (target) => {
+      // Full since, and a tag pinned since.
+      serve(new Map([['d0', ['x', 'y']]]), () => [
+        {concept: 'c1', marks: [{doc: 'd1', field: 'themes', kind: 'pinned'}]},
+      ])
+      mocks.client.request.mockResolvedValue({transactionId: 't'})
+      const toDrafts = renderHook(() => studioDataAdapter.useStageToDrafts()).result.current
+      const toRelease = renderHook(() => studioDataAdapter.useStageToRelease()).result.current
+      const params = {changes, specs: [spec]}
+      const outcome = await (target === 'drafts'
+        ? toDrafts(params)
+        : toRelease({...params, release: 'rTag'}))
+
+      expect(outcome.staged).toEqual(docs.slice(2))
+      expect(outcome.skipped).toEqual([
+        {document: 'd0', fields: ['themes'], reason: 'changed'},
+        {document: 'd1', fields: ['themes'], reason: 'changed'},
+      ])
+    },
+  )
+
+  it('fails the documents it can’t read, and keeps what it staged', async () => {
+    serve(new Map(), undefined, {fail: 2})
+    mocks.client.request.mockResolvedValue({transactionId: 't'})
+    const {result} = renderHook(() => studioDataAdapter.useStageToDrafts())
+    const outcome = await result.current({changes, specs: [spec]})
+
+    expect(outcome.staged).toEqual(docs.slice(0, WRITE_GROUP))
+    expect(outcome.drafted).toHaveLength(WRITE_GROUP)
+    expect(outcome.failed.map((f) => f.document)).toEqual(docs.slice(WRITE_GROUP))
+  })
+
+  it('throws when it can’t read the first ones, with nothing staged', async () => {
+    serve(new Map(), undefined, {fail: 1})
+    const {result} = renderHook(() => studioDataAdapter.useStageToDrafts())
+    await expect(result.current({changes, specs: [spec]})).rejects.toThrow('Network')
+    expect(mocks.client.request).not.toHaveBeenCalled()
   })
 })
 
@@ -583,7 +691,7 @@ describe('StudioDataAdapter — stopping a round', () => {
   const quota = new Error('Document limit exceeded')
 
   it('stops staging to drafts after the same error five times in a row, naming the rest untried', async () => {
-    mocks.client.fetch.mockResolvedValueOnce(seeds).mockResolvedValueOnce(['c3'])
+    stagingReads(seeds)
     mocks.client.request.mockRejectedValue(quota)
     const {result} = renderHook(() => studioDataAdapter.useStageToDrafts())
     const outcome = await result.current({changes, specs: [spec]})
@@ -594,7 +702,7 @@ describe('StudioDataAdapter — stopping a round', () => {
   })
 
   it('stops staging to a release the same way', async () => {
-    mocks.client.fetch.mockResolvedValueOnce(seeds).mockResolvedValueOnce(['c3'])
+    stagingReads(seeds)
     mocks.client.request.mockRejectedValue(quota)
     const {result} = renderHook(() => studioDataAdapter.useStageToRelease())
     const outcome = await result.current({release: 'rTag', changes, specs: [spec]})
@@ -604,7 +712,7 @@ describe('StudioDataAdapter — stopping a round', () => {
   })
 
   it('goes on when the errors differ, or a document between them succeeds', async () => {
-    mocks.client.fetch.mockResolvedValueOnce(seeds).mockResolvedValueOnce(['c3'])
+    stagingReads(seeds)
     mocks.client.request
       .mockRejectedValueOnce(quota)
       .mockRejectedValueOnce(quota)

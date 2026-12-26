@@ -175,7 +175,9 @@ export function useAutoTagPanel({
   useEffect(() => {
     if (!applied || applied === seenApplied.current) return
     seenApplied.current = applied
-    if (applied.staged.length > 0) setSettles((n) => n + 1)
+    // Or skipping what an author changed since the plan (D115): it no longer says what's there.
+    const outdated = applied.skipped.some((s) => s.reason === 'changed')
+    if (applied.staged.length > 0 || outdated) setSettles((n) => n + 1)
   }, [applied])
   // A run that recalibrated has answered the choice: the box goes back to following the advice.
   const calibratedRun =

@@ -110,7 +110,8 @@ export type ApplyRequest = {
 
 /**
  * How applying went. `release` is `null` when nothing changed, so none was
- * created. `skipped` lists the fields the current user couldn't edit (D35).
+ * created. `skipped` lists the fields the current user couldn't edit (D35), and
+ * those changed since in a way staging would undo (D115).
  * `error` is set when staging stopped before any document, as a refused
  * release does.
  */
@@ -811,8 +812,14 @@ export function SchemeRunProvider({
         if (applied.failed.length > 0) parts.push(`${applied.failed.length} failed`)
         const readOnly = applied.skipped.filter((s) => s.reason === 'read-only').length
         const live = applied.skipped.filter((s) => s.reason === 'live-edit').length
+        const changed = applied.skipped.filter((s) => s.reason === 'changed').length
         if (readOnly > 0) parts.push(`${readOnly} with read-only fields skipped`)
         if (live > 0) parts.push(`${live} that publishes on edit skipped`)
+        if (changed > 0) {
+          parts.push(
+            `${changed} skipped because ${changed === 1 ? 'its' : 'their'} tags or pins have changed since`,
+          )
+        }
         toast.push({
           status: 'warning',
           title:
@@ -1291,7 +1298,11 @@ export function SchemeRunProvider({
         const restored = new Map(
           draftedEntries(result?.drafted ?? []).map((entry) => [entry.document, entry]),
         )
-        const failed = new Set(result?.failed.map((f) => f.document))
+        // Not tried counts as failed: it stays recorded, to be put back next time.
+        const failed = new Set([
+          ...(result?.failed.map((f) => f.document) ?? []),
+          ...(result?.stopped?.untried ?? []),
+        ])
         const dropped = new Set([...gone, ...restage.map((c) => c.document)])
         await writeRecords(
           draftedWrite(

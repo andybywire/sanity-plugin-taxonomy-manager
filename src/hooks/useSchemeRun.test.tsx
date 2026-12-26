@@ -1186,6 +1186,25 @@ describe('applying a run (D7, D27, D30)', () => {
     })
   })
 
+  // D115: what an author has done since the plan is skipped, and said.
+  it('says how many it skipped because they have changed since', async () => {
+    const fake = createFakeDataPort(corpus())
+    const port: TaxonomyDataPort = {
+      ...fake,
+      useStageToRelease: () => (params) =>
+        Promise.resolve({
+          staged: params.changes.slice(1).map((c) => c.document),
+          failed: [],
+          skipped: [{document: params.changes[0].document, fields: ['topics'], reason: 'changed'}],
+        }),
+    }
+    const {p} = await finishedRun(port)
+    await act(() => p.read().apply({...DEFAULTS, release: {title: 'AutoTag'}}))
+    expect(
+      await screen.findByText(/1 skipped because its tags or pins have changed since\./),
+    ).toBeInTheDocument()
+  })
+
   // #272: what staging to drafts changed is recorded, to undo it or publish what AutoTag made.
   describe('recorded drafts', () => {
     const noReleases = {features: ['singleDocRelease'], releasesEnabled: true}

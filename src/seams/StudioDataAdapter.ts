@@ -55,10 +55,11 @@ import {
   type SchemeMembers,
 } from '../core/autoTag/published'
 import type {Coverage, EmbeddingsSettings} from '../core/autoTag/readiness'
-import {failureStreak} from '../core/autoTag/rounds'
+import {fieldLimits, splitChanged} from '../core/autoTag/changedSince'
+import {failureStreak, groupsOf} from '../core/autoTag/rounds'
 import {parseFeatures} from '../core/autoTag/target'
 import type {RecordMutation} from '../core/autoTag/recordWrites'
-import {recordId, type ConceptRecord, type SchemeRecord} from '../core/autoTag/records'
+import {fieldMarks, recordId, type ConceptRecord, type SchemeRecord} from '../core/autoTag/records'
 import {
   chunkScoresFrom,
   chunkSearch,
@@ -89,7 +90,9 @@ import {
   seedFor,
   seedIds,
   stagingActions,
-  stagingSeedsQuery,
+  stagingGroupQuery,
+  type StagingContext,
+  type StagingGroup,
   type DocumentChange,
   taggedConcepts,
   taggedVersionsQuery,
@@ -705,11 +708,8 @@ function useReadRunDocuments(): (params: ReadRunDocumentsParams) => Promise<RunD
  * - **A new release** is created first, in its own request: release and
  *   document actions can't share one. Whether a project can use Releases
  *   can't be asked, so a refusal here throws before any document is touched.
- * - **The seeds** are read in one query under `raw`, every version a seed
- *   could be, and the concepts being added are checked for a published
- *   version, which decides whether their references are weak.
- * - **One atomic request per document.** A document that fails, or no longer
- *   exists, is named and the rest go on.
+ * - **The documents** are read and staged a few at a time ({@link stageInGroups}),
+ *   each in one atomic request.
  */
 type StudioClient = ReturnType<typeof useClient>
 
@@ -723,31 +723,151 @@ const actionsPoster =
       body: {actions},
     })
 
+/** How one way of staging differs: to a release, or to each document's draft. */
+type StagingWay<Seed extends {seed: SeedDocument}> = {
+  /** Every version a group's seeds could be. */
+  ids: (group: readonly DocumentChange[]) => string[]
+  seedOf: (document: string, found: ReadonlyMap<string, SeedDocument>) => Seed | null
+  /** The types it can't hold a change to, whose documents are skipped (#271). */
+  live?: ReadonlySet<string>
+  actionsOf: (seed: Seed, change: DocumentChange, context: StagingContext) => StagingAction[]
+  /** After a document's request went through. */
+  written?: (edit: {
+    seed: Seed
+    change: DocumentChange
+    found: ReadonlyMap<string, SeedDocument>
+    actions: StagingAction[]
+    answer: unknown
+  }) => void
+}
+
 /**
- * What staging reads before it writes, either way (D27, #271): the seeds,
- * under `raw`; which added concepts are published, for their references'
- * strength; and each field's kind and `readOnly` checks.
+ * Stages a round's changes, a few documents at a time (D115).
+ *
+ * - **Each group is read just before it's written:** its seeds, under `raw`, and
+ *   its documents' marks. A round can take minutes, and the edits aren't guarded
+ *   by revision, so one read at the start would write over what authors did in
+ *   the meantime. What they changed since the plan is merged, or skipped
+ *   (`core/autoTag/changedSince`).
+ * - **One request per document.** One that fails, or no longer exists, is named and
+ *   the rest go on. The same error over and over stops the round (#273). A group
+ *   that can't be read fails its documents; if it's the first, it throws, since
+ *   nothing has been staged.
  */
-async function stagingReads(
+async function stageInGroups<Seed extends {seed: SeedDocument}>(
   client: StudioClient,
-  params: {changes: readonly DocumentChange[]; specs: readonly RunFieldSpec[]},
-  ids: string[],
-) {
-  const seeds = await client.fetch<SeedDocument[]>(
-    stagingSeedsQuery(params.specs),
-    {ids},
-    {perspective: 'raw'},
-  )
-  const adding = [...new Set(params.changes.flatMap((c) => c.fields.flatMap((f) => f.add)))]
-  const published = new Set(
-    await client.fetch<string[]>('*[_id in $ids]._id', {ids: adding}, {perspective: 'raw'}),
-  )
-  return {
-    found: new Map(seeds.map((seed) => [seed._id, seed])),
-    published,
-    kindOf: fieldKinds(params.specs),
-    checksOf: readOnlyChecksOf(params.specs),
+  currentUser: unknown,
+  params: {
+    changes: readonly DocumentChange[]
+    specs: readonly RunFieldSpec[]
+    onProgress?: (done: number, total: number) => void
+  },
+  way: StagingWay<Seed>,
+): Promise<StageResult> {
+  const {changes, specs, onProgress} = params
+  const post = actionsPoster(client)
+  const raw = {perspective: 'raw' as const}
+  // Which concepts being added are published decides whether their references are weak.
+  const adding = [...new Set(changes.flatMap((c) => c.fields.flatMap((f) => f.add)))]
+  const published = new Set(await client.fetch<string[]>('*[_id in $ids]._id', {ids: adding}, raw))
+  const query = stagingGroupQuery(specs)
+  const kindOf = fieldKinds(specs)
+  const limitOf = fieldLimits(specs)
+  const checksOf = readOnlyChecksOf(specs)
+  const read = async (group: readonly DocumentChange[]) => {
+    const concepts = new Set(group.flatMap((c) => c.fields.flatMap((f) => [...f.add, ...f.remove])))
+    const {seeds, marked} = await client.fetch<StagingGroup>(
+      query,
+      {
+        ids: way.ids(group),
+        records: [...concepts].map(recordId),
+        documents: group.map((c) => c.document),
+      },
+      raw,
+    )
+    return {found: new Map(seeds.map((seed) => [seed._id, seed])), marked}
   }
+
+  const staged: string[] = []
+  const failed: StageResult['failed'] = []
+  const skipped: StageResult['skipped'] = []
+  const streak = failureStreak()
+  let stopped: StageResult['stopped']
+  let tried = 0
+  /** Whether the same error has now stopped the round. */
+  const fail = (document: string, error: unknown) => {
+    failed.push({document, error})
+    return streak.fail(error)
+  }
+
+  /** One document; the error to stop the round with, if it's the last of a streak. */
+  const stage = async (
+    change: DocumentChange,
+    {found, marked}: Awaited<ReturnType<typeof read>>,
+  ): Promise<{error: unknown} | null> => {
+    const {document} = change
+    const seed = way.seedOf(document, found)
+    if (!seed) {
+      const error = new Error(`[autoTag] ${document} has no version left to stage`)
+      failed.push({document, error})
+      return null
+    }
+    if (way.live?.has(seed.seed._type)) {
+      skipped.push({document, fields: change.fields.map((f) => f.field), reason: 'live-edit'})
+      return null
+    }
+    const editable = splitReadOnly({seed: seed.seed, change, checksOf, currentUser})
+    if (editable.skipped) skipped.push({document, ...editable.skipped, reason: 'read-only'})
+    if (!editable.writable) return null
+    const current = splitChanged({
+      seed: seed.seed,
+      change: editable.writable,
+      kindOf,
+      limitOf,
+      marksOf: (id, field) => fieldMarks(marked, id, field),
+    })
+    if (current.skipped.length > 0) {
+      skipped.push({document, fields: current.skipped, reason: 'changed'})
+    }
+    if (!current.writable) return null
+    try {
+      const actions = way.actionsOf(seed, current.writable, {published, newKey: () => nanoid(12)})
+      const answer = await post(actions)
+      staged.push(document)
+      way.written?.({seed, change: current.writable, found, actions, answer})
+      streak.succeed()
+      return null
+    } catch (error) {
+      return fail(document, error) ? {error} : null
+    }
+  }
+
+  for (const group of groupsOf(changes)) {
+    let answer: Awaited<ReturnType<typeof read>> | null = null
+    let unread: unknown = null
+    try {
+      answer = await read(group)
+    } catch (error) {
+      if (tried === 0) throw error
+      unread = error
+    }
+    for (const change of group) {
+      const stop = answer
+        ? await stage(change, answer)
+        : fail(change.document, unread)
+          ? {error: unread}
+          : null
+      tried += 1
+      onProgress?.(tried, changes.length)
+      if (stop) {
+        // The same error over and over: stop the round, and say what's left (#273).
+        stopped = {error: stop.error, untried: changes.slice(tried).map((c) => c.document)}
+        break
+      }
+    }
+    if (stopped) break
+  }
+  return {staged, failed, skipped, ...(stopped ? {stopped} : {})}
 }
 
 function useStageToRelease(): (params: StageToReleaseParams) => Promise<StageResult> {
@@ -756,59 +876,15 @@ function useStageToRelease(): (params: StageToReleaseParams) => Promise<StageRes
   const currentUser = useCurrentUser()
   return useCallback(
     async (params: StageToReleaseParams): Promise<StageResult> => {
-      const post = actionsPoster(client)
-      if (params.create) await post([releaseCreateAction(params.release, params.create.title)])
-
-      const {found, published, kindOf, checksOf} = await stagingReads(
-        client,
-        params,
-        seedIds(params.changes, params.release),
-      )
-
-      const staged: string[] = []
-      const failed: StageResult['failed'] = []
-      const skipped: StageResult['skipped'] = []
-      const streak = failureStreak()
-      let stopped: StageResult['stopped']
-      for (const [i, change] of params.changes.entries()) {
-        const seed = seedFor(change.document, params.release, found)
-        if (!seed) {
-          failed.push({
-            document: change.document,
-            error: new Error(`[autoTag] ${change.document} has no version left to stage`),
-          })
-        } else {
-          const split = splitReadOnly({seed: seed.seed, change, checksOf, currentUser})
-          if (split.skipped) {
-            skipped.push({document: change.document, ...split.skipped, reason: 'read-only'})
-          }
-          if (split.writable) {
-            try {
-              await post(
-                stagingActions({
-                  release: params.release,
-                  ...seed,
-                  change: split.writable,
-                  kindOf,
-                  published,
-                  newKey: () => nanoid(12),
-                }),
-              )
-              staged.push(change.document)
-              streak.succeed()
-            } catch (error) {
-              failed.push({document: change.document, error})
-              // The same error over and over: stop the round, and say what's left (#273).
-              if (streak.fail(error)) {
-                stopped = {error, untried: params.changes.slice(i + 1).map((c) => c.document)}
-              }
-            }
-          }
-        }
-        params.onProgress?.(i + 1, params.changes.length)
-        if (stopped) break
-      }
-      return {staged, failed, skipped, ...(stopped ? {stopped} : {})}
+      const {release, create, specs} = params
+      if (create) await actionsPoster(client)([releaseCreateAction(release, create.title)])
+      const kindOf = fieldKinds(specs)
+      return stageInGroups(client, currentUser, params, {
+        ids: (group) => seedIds(group, release),
+        seedOf: (document, found) => seedFor(document, release, found),
+        actionsOf: (seed, change, context) =>
+          stagingActions({release, ...seed, change, kindOf, ...context}),
+      })
     },
     [client, currentUser],
   )
@@ -826,78 +902,31 @@ function useStageToDrafts(): (params: StageToDraftsParams) => Promise<StageToDra
   const currentUser = useCurrentUser()
   return useCallback(
     async (params: StageToDraftsParams): Promise<StageToDraftsResult> => {
-      const post = actionsPoster(client)
-      const {found, published, kindOf, checksOf} = await stagingReads(
-        client,
-        params,
-        draftSeedIds(params.changes),
-      )
-      const live = liveEditTypes(params.specs)
-
-      const staged: string[] = []
-      const failed: StageResult['failed'] = []
-      const skipped: StageResult['skipped'] = []
+      const {specs} = params
+      const kindOf = fieldKinds(specs)
       const drafted: StageToDraftsResult['drafted'] = []
-      const streak = failureStreak()
-      let stopped: StageResult['stopped']
-      for (const [i, change] of params.changes.entries()) {
-        const seed = draftSeedFor(change.document, found)
-        if (!seed) {
-          failed.push({
+      const result = await stageInGroups(client, currentUser, params, {
+        ids: draftSeedIds,
+        seedOf: draftSeedFor,
+        live: liveEditTypes(specs),
+        actionsOf: ({seed}, change, context) => draftActions({seed, change, kindOf, ...context}),
+        written: ({seed: {seed, hasDraft}, change, found, actions, answer}) => {
+          const {set} = actions[0].patch as {set?: Record<string, unknown>}
+          // The draft's revision after the edit is the request's transaction (#272).
+          const {transactionId} = (answer ?? {}) as {transactionId?: unknown}
+          drafted.push({
             document: change.document,
-            error: new Error(`[autoTag] ${change.document} has no version left to stage`),
+            hadDraft: hasDraft,
+            rev: typeof transactionId === 'string' ? transactionId : null,
+            publishedRev: found.get(change.document)?._rev ?? null,
+            before: Object.fromEntries(change.fields.map((f) => [f.field, seed[f.field] ?? null])),
+            after: Object.fromEntries(
+              change.fields.map((f) => [f.field, taggedConcepts(set?.[f.field])]),
+            ),
           })
-        } else if (live.has(seed.seed._type)) {
-          skipped.push({
-            document: change.document,
-            fields: change.fields.map((f) => f.field),
-            reason: 'live-edit',
-          })
-        } else {
-          const split = splitReadOnly({seed: seed.seed, change, checksOf, currentUser})
-          if (split.skipped) {
-            skipped.push({document: change.document, ...split.skipped, reason: 'read-only'})
-          }
-          const {writable} = split
-          if (writable) {
-            try {
-              const actions = draftActions({
-                seed: seed.seed,
-                change: writable,
-                kindOf,
-                published,
-                newKey: () => nanoid(12),
-              })
-              const {set} = actions[0].patch as {set?: Record<string, unknown>}
-              const answer = (await post(actions)) as {transactionId?: unknown} | null
-              staged.push(change.document)
-              // The draft's revision after the edit is the request's transaction (#272).
-              const rev = typeof answer?.transactionId === 'string' ? answer.transactionId : null
-              drafted.push({
-                document: change.document,
-                hadDraft: seed.hasDraft,
-                rev,
-                publishedRev: found.get(change.document)?._rev ?? null,
-                before: Object.fromEntries(
-                  writable.fields.map((f) => [f.field, seed.seed[f.field] ?? null]),
-                ),
-                after: Object.fromEntries(
-                  writable.fields.map((f) => [f.field, taggedConcepts(set?.[f.field])]),
-                ),
-              })
-              streak.succeed()
-            } catch (error) {
-              failed.push({document: change.document, error})
-              if (streak.fail(error)) {
-                stopped = {error, untried: params.changes.slice(i + 1).map((c) => c.document)}
-              }
-            }
-          }
-        }
-        params.onProgress?.(i + 1, params.changes.length)
-        if (stopped) break
-      }
-      return {staged, failed, skipped, drafted, ...(stopped ? {stopped} : {})}
+        },
+      })
+      return {...result, drafted}
     },
     [client, currentUser],
   )

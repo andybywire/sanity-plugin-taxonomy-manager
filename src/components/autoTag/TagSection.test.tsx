@@ -862,6 +862,28 @@ describe('Tag: the Staging Preview', () => {
         expect(stageButton()).toBeEnabled()
       })
 
+      // D115: the plan is what was out of date, so the documents are read again for the next.
+      it('plans again after skipping documents changed since', async () => {
+        const fake = createFakeDataPort(stale(edited))
+        const skipping: ReturnType<TaxonomyDataPort['useStageToDrafts']> = ({changes}) =>
+          Promise.resolve({
+            staged: [],
+            failed: [],
+            drafted: [],
+            skipped: changes.map((c) => ({
+              document: c.document,
+              fields: ['themes'],
+              reason: 'changed',
+            })),
+          })
+        renderPanel({...fake, useStageToDrafts: () => skipping}, {article: SCHEMA.article})
+        await waitFor(() => expect(stageButton()).toBeEnabled())
+        const reads = fake.runDocumentsReads
+        fireEvent.click(stageButton())
+        expect(await screen.findByText(/tags or pins have changed since/)).toBeInTheDocument()
+        await waitFor(() => expect(fake.runDocumentsReads).toBe(reads + 1))
+      })
+
       it('counts new documents only of the types chosen', async () => {
         renderPanel(createFakeDataPort(stale([...ARTICLES, ...NEW])), {article: SCHEMA.article})
         await screen.findByText(LEFT_OUT)

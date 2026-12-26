@@ -395,9 +395,10 @@ export type DraftRequestsResult = {done: string[]; failed: {document: string; er
 
 /**
  * Which documents were staged, which failed, with why, and the fields skipped,
- * with why: `read-only`, the current user can't edit them (D35), or
- * `live-edit`, their type publishes on edit, so a draft can't hold them
- * (#271). A document can be staged and have a field skipped; one whose every
+ * with why: `read-only`, the current user can't edit them (D35); `live-edit`,
+ * their type publishes on edit, so a draft can't hold them (#271); or
+ * `changed`, their tags or marks have changed since the plan in a way it would
+ * undo (D115). A document can be staged and have a field skipped; one whose every
  * changed field was skipped isn't staged. `error` is the first error a
  * `readOnly` function threw.
  */
@@ -412,7 +413,7 @@ export type StageResult = {
   skipped: {
     document: string
     fields: string[]
-    reason: 'read-only' | 'live-edit'
+    reason: 'read-only' | 'live-edit' | 'changed'
     error?: unknown
   }[]
 }
