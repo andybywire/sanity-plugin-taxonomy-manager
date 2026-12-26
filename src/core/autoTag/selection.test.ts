@@ -5,6 +5,7 @@ import {
   DEFAULT_SELECTION_RULES,
   fieldCap,
   isCandidateConcept,
+  MATCHES,
   planField,
   selectionRulesProblems,
   selectTags,
@@ -583,8 +584,9 @@ describe('planField', () => {
       ])
     })
 
-    it("adds only Strong matches with 'strong', and no minimum tag", () => {
+    it("adds only Strong matches with 'strong', and leaves a field empty with a minimum of 0", () => {
       const strong = options({matches: 'strong'})
+      const noMinimum = rules({minimum: 0})
       const some = planField(
         [candidate('A', 0.6), candidate('B', 0.5)],
         context(),
@@ -598,13 +600,13 @@ describe('planField', () => {
         [candidate('B', 0.5), candidate('C', 0.3)],
         context(),
         field(),
-        DEFAULT_SELECTION_RULES,
+        noMinimum,
         strong,
       )
       expect(none.tags).toEqual([])
     })
 
-    it("fills the band slots with 'strong-and-good', but adds no minimum tag", () => {
+    it("fills the band slots with 'strong-and-good', and adds nothing weaker with a minimum of 0", () => {
       const strongAndGood = options({matches: 'strong-and-good'})
       const some = planField(
         [candidate('A', 0.6), candidate('B', 0.5), candidate('C', 0.3)],
@@ -619,20 +621,67 @@ describe('planField', () => {
         [candidate('C', 0.3)],
         context(),
         field(),
-        DEFAULT_SELECTION_RULES,
+        rules({minimum: 0}),
         strongAndGood,
       )
       expect(none.tags).toEqual([])
     })
 
-    it("tops a field up to the minimum with 'every-field' alone", () => {
-      const candidates = [candidate('C', 0.3), candidate('D', 0.2)]
-      const topUp = rules({minimum: 2})
-      const plan = (matches: SelectionOptions['matches']) =>
-        outcome(planField(candidates, context(), field(), topUp, options({matches}))).tags
-      expect(plan('every-field')).toEqual(['C:added:minimum', 'D:added:minimum'])
-      expect(plan('strong-and-good')).toEqual([])
-      expect(plan('strong')).toEqual([])
+    // #318, D110.
+    describe('the minimum, under every matches option', () => {
+      const plan = (
+        matches: SelectionOptions['matches'],
+        candidates: Candidate[],
+        {minimum = 1, held = field(), ctx = context()} = {},
+      ) => outcome(planField(candidates, ctx, held, rules({minimum}), options({matches}))).tags
+
+      it('tops a field up to it from the best of what is left', () => {
+        const weak = [candidate('D', 0.2), candidate('C', 0.3)]
+        for (const matches of MATCHES) {
+          expect(plan(matches, weak, {minimum: 2})).toEqual(['C:added:minimum', 'D:added:minimum'])
+        }
+      })
+
+      it("gives 'strong' its next best only where strong matches fall short of it", () => {
+        const mixed = [candidate('A', 0.6), candidate('B', 0.5), candidate('C', 0.3)]
+        expect(plan('strong', mixed)).toEqual(['A:added:band 1'])
+        expect(plan('strong', mixed, {minimum: 2})).toEqual(['A:added:band 1', 'B:added:minimum'])
+      })
+
+      // B clears the good band, and is there only for the minimum: the slot says so.
+      it("marks a good match as the minimum's under 'strong', not as the good band's", () => {
+        const good = [candidate('B', 0.5), candidate('C', 0.3)]
+        expect(plan('strong', good)).toEqual(['B:added:minimum'])
+        expect(plan('strong-and-good', good)).toEqual(['B:added:band 1'])
+      })
+
+      it('counts the tags the field already holds toward it', () => {
+        const candidates = [candidate('E', 0.1), candidate('C', 0.3)]
+        expect(plan('strong', candidates, {held: field(['E'])})).toEqual(['E:kept:existing'])
+      })
+
+      it('never tops up with a blocked concept, or one beside a tag', () => {
+        const blocked = field([], {blocked: new Set(['B'])})
+        const candidates = [candidate('B', 0.5), candidate('C', 0.3)]
+        expect(plan('strong', candidates, {held: blocked})).toEqual(['C:added:minimum'])
+        // B is broader than A, which has the field's strong place.
+        expect(
+          plan('strong', [candidate('A', 0.6), ...candidates], {
+            minimum: 2,
+            ctx: context({A: ['B']}),
+          }),
+        ).toEqual(['A:added:band 1', 'C:added:minimum'])
+      })
+
+      // A scheme staged under 'every-field' keeps its tags now that the panel needn't offer it.
+      it("makes 'every-field' and 'strong-and-good' the same", () => {
+        const candidates = [candidate('A', 0.6), candidate('B', 0.5), candidate('C', 0.3)]
+        for (const minimum of [0, 1, 3]) {
+          expect(plan('every-field', candidates, {minimum})).toEqual(
+            plan('strong-and-good', candidates, {minimum}),
+          )
+        }
+      })
     })
   })
 
@@ -670,27 +719,21 @@ describe('planField', () => {
       expect(outcome(plan).tags).toEqual(['E:kept:existing'])
     })
 
-    it("tags an empty field with its best match with 'every-field' only", () => {
-      const candidates = [candidate('A', 0.3)]
-      expect(outcome(planField(candidates, context(), single())).tags).toEqual(['A:added:minimum'])
-      expect(
-        planField(
-          candidates,
-          context(),
-          single(),
-          DEFAULT_SELECTION_RULES,
-          options({matches: 'strong'}),
-        ).tags,
-      ).toEqual([])
-      expect(
-        planField(
-          candidates,
-          context(),
-          single(),
-          DEFAULT_SELECTION_RULES,
-          options({matches: 'strong-and-good'}),
-        ).tags,
-      ).toEqual([])
+    it('tags an empty field with its best match however weak, unless the minimum is 0', () => {
+      const plan = (matches: SelectionOptions['matches'], minimum: number) =>
+        outcome(
+          planField(
+            [candidate('A', 0.3)],
+            context(),
+            single(),
+            rules({minimum}),
+            options({matches}),
+          ),
+        ).tags
+      for (const matches of MATCHES) {
+        expect(plan(matches, 1)).toEqual(['A:added:minimum'])
+        expect(plan(matches, 0)).toEqual([])
+      }
     })
   })
 

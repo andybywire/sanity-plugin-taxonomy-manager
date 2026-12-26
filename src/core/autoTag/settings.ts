@@ -6,8 +6,9 @@
  * thresholds they apply.
  *
  * A field fills with strong matches first, then good ones while it's under the
- * max, then, under `every-field` alone, next best ones up to the min. The
- * counts are totals per field, counting the tags already there (D41).
+ * max, unless it takes strong ones alone, then next best ones up to the min
+ * (#318, D110). The counts are totals per field, counting the tags already
+ * there (D41).
  *
  * {@link settingsRules} turns them into the rules and options `planField`
  * takes, so selection itself doesn't change: the strong band first, then the
@@ -79,7 +80,7 @@ export type SelectionSettings = {
   existingTags: ExistingTags
   /** `strong`, `strong-and-good` or `every-field`: the panel's Strong, Strong and good, and All matches. */
   matches: Matches
-  /** How many tags a field gets at least, under `every-field` alone. */
+  /** How many tags a field gets at least, from its next best matches if need be (D110). */
   min: number
   /** The most tags a field takes in all, below its own limit. */
   max: number
@@ -104,13 +105,16 @@ export function panelSettings(settings: Readonly<SelectionSettings>): SelectionS
 }
 
 /**
- * D46's defaults, which "Reset to default" restores: Strict, re-evaluate, all
- * matches, min 1, max 4.
+ * The defaults, which "Reset to default" restores: Strict, re-evaluate, strong
+ * matches, min 1, max 4. A scheme with no settings saved opens on them. Strong
+ * matches since D110 (#318), where D46 had all matches: on six demo packages it
+ * raised precision in each, by 3 to 18 points, and lowered recall by 3 to 12.
+ * Settings saved before then stay as they were (`heldMatching` in `./records`).
  */
 export const DEFAULT_SELECTION_SETTINGS: Readonly<SelectionSettings> = Object.freeze({
   precision: 'strict',
   existingTags: 'reevaluate',
-  matches: 'every-field',
+  matches: 'strong',
   min: 1,
   max: 4,
 })

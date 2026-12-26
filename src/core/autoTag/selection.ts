@@ -170,13 +170,14 @@ export type ExistingTags = 'reevaluate' | 'keep'
 
 /**
  * Which matches a field takes (D30, superseding D26's two). Candidates are
- * ranked by score, so strong matches come first in every option.
+ * ranked by score, so strong matches come first in every option. Under each, the
+ * best of what is left tops a field up to the rules' minimum, however weak; at a
+ * minimum of 0 a field may stay empty (#318, D110).
  *
- * - `strong`: only matches at or above the highest band's minimum. No minimum
- *   tag, so slots may stay empty.
- * - `strong-and-good`: a match in any band. No minimum tag.
- * - `every-field`: a match in any band, then the best of what is left tops a
- *   field up to the rules' minimum, however weak.
+ * - `strong`: only matches at or above the highest band's minimum.
+ * - `strong-and-good`: a match in any band.
+ * - `every-field`: the same as `strong-and-good`, since D110. Before it, this
+ *   alone took the minimum. Schemes staged under it still hold it.
  */
 export type Matches = 'strong' | 'strong-and-good' | 'every-field'
 
@@ -192,8 +193,7 @@ export const MATCHES: readonly Matches[] = Object.freeze([
 
 /**
  * The choices for every field a run tags (D13, D30), both made when staging.
- * On a single-reference field they decide whether to replace the held term,
- * and whether an empty field gets its best match however weak.
+ * On a single-reference field they decide whether to replace the held term.
  */
 export type SelectionOptions = {existingTags: ExistingTags; matches: Matches}
 
@@ -390,8 +390,9 @@ type Entry = {concept: string; score: number; existing: boolean}
  *    field takes the smaller of its own limit and the rules' max (#260); with
  *    no max, a field with no limit takes the bands' slots, or the minimum if
  *    larger.
- * 6. **The minimum** tops up a field left short, with `every-field` matches
- *    alone.
+ * 6. **The minimum** tops up a field left short, whichever matches it takes
+ *    (#318, D110). Its tags' slot is `minimum`, whatever they score: with
+ *    `strong`, one can be a good match.
  *
  * Ties keep the order given, existing tags ahead of candidates.
  *
@@ -433,7 +434,6 @@ export function planField(
       : fieldCap(field.limit, rules.max)
   const strongMin = Math.max(...rules.bands.map((band) => band.min))
   const strongOnly = options.matches === 'strong'
-  const topUp = options.matches === 'every-field'
 
   const isBroaderOf = (broader: string, narrower: string) =>
     context.broaderOf.get(narrower)?.includes(broader) ?? false
@@ -550,13 +550,11 @@ export function planField(
     ...added.map((e) => e.concept),
   ]
   const minimumTags: Entry[] = []
-  if (topUp) {
-    for (const entry of newcomers.slice().sort((a, b) => b.score - a.score)) {
-      if (tagged.length >= rules.minimum || tagged.length >= limit) break
-      if (tagged.some((t) => t === entry.concept || beside(t, entry.concept))) continue
-      tagged.push(entry.concept)
-      minimumTags.push(entry)
-    }
+  for (const entry of newcomers.slice().sort((a, b) => b.score - a.score)) {
+    if (tagged.length >= rules.minimum || tagged.length >= limit) break
+    if (tagged.some((t) => t === entry.concept || beside(t, entry.concept))) continue
+    tagged.push(entry.concept)
+    minimumTags.push(entry)
   }
 
   const keptConcepts = new Set([...protectedTags, ...keptOpen.map((e) => e.concept)])

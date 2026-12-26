@@ -372,7 +372,7 @@ describe('useSchemeRun', () => {
 
   // D46, #260: the settings are chosen after the run, and each selects from the same searches.
   it('holds the run and its rules, so any settings select from the same searches', async () => {
-    // d3 matches nothing well: all matches give it its minimum tag, the other options nothing.
+    // d3 matches nothing well: a minimum of 1 gives it its best match, and 0 nothing.
     const port = createFakeDataPort(
       corpus({
         runDocuments: [doc('d1'), doc('d2'), doc('d3')],
@@ -392,19 +392,19 @@ describe('useSchemeRun', () => {
     if (state.status !== 'done') throw new Error(state.status)
     expect(state.rules).toEqual(DEFAULT_AUTO_TAG_RULES)
     const thresholds = thresholdsFor(state.outcome, DEFAULT_SELECTION_SETTINGS.precision)
-    const overview = (matches: SelectionSettings['matches']) => {
-      const settings = {...DEFAULT_SELECTION_SETTINGS, matches}
+    const overview = (matches: SelectionSettings['matches'], min: number) => {
+      const settings = {...DEFAULT_SELECTION_SETTINGS, matches, min}
       return overviewOf(state.outcome, selected(state, settings), thresholds, settings.max)
     }
     const added = ({overview: {newTags}}: RunOverview) =>
       newTags.strong + newTags.good + newTags.nextBest
-    const everyField = overview('every-field')
-    const strongAndGood = overview('strong-and-good')
-    expect(added(everyField)).toBeGreaterThan(added(strongAndGood))
-    expect(added(strongAndGood)).toBeGreaterThanOrEqual(added(overview('strong')))
-    expect(everyField.overview.newTags.nextBest).toBeGreaterThan(0)
-    expect(everyField.fields[0].empty).toBe(0)
-    expect(strongAndGood.fields[0].empty).toBeGreaterThan(0)
+    const toppedUp = overview('strong-and-good', 1)
+    const noMinimum = overview('strong-and-good', 0)
+    expect(added(toppedUp)).toBeGreaterThan(added(noMinimum))
+    expect(added(noMinimum)).toBeGreaterThanOrEqual(added(overview('strong', 0)))
+    expect(toppedUp.overview.newTags.nextBest).toBeGreaterThan(0)
+    expect(toppedUp.fields[0].empty).toBe(0)
+    expect(noMinimum.fields[0].empty).toBeGreaterThan(0)
     const summary = summarizeRun(state.outcome, selected(state), {
       candidates: state.plan.candidates,
     })
@@ -1638,7 +1638,7 @@ describe('applying a run (D7, D27, D30)', () => {
     // On the held floor of 5, a scores 0.75 on d1 and b 0.75 on d2: nothing reaches 0.8.
     const fake = createFakeDataPort(corpus({records: current()}))
     const {p} = await finishedRun(fake)
-    const settings = {...DEFAULT_SELECTION_SETTINGS, matches: 'strong-and-good' as const}
+    const settings = {...DEFAULT_SELECTION_SETTINGS, min: 0}
     const thresholds = {strong: 0.8, good: 0.8}
     await act(() => p.read().apply({settings, thresholds, release: {title: 'AutoTag'}}))
     expect(fake.stagings).toEqual([])

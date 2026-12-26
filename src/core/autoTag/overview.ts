@@ -14,8 +14,9 @@
  * best matches.
  *
  * - **A new tag's strength** is its score against the thresholds the selection
- *   was made with. A field's minimum tag is always next best: it's there
- *   because the field had too few matches (D46).
+ *   was made with. A field's minimum tag is always next best, whatever it
+ *   scores: it's there only because the field had too few of the matches it
+ *   takes (D46). Under strong matches it can be a good one (D110).
  * - **Kept** counts every tag that stays, pinned ones included.
  * - **A document that both gains and loses a tag counts as losing one,** in the
  *   tags-per-document chart: removals are what an editor checks.

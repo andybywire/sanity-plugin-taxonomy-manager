@@ -2,6 +2,7 @@ import {describe, expect, it} from 'vitest'
 
 import {
   DEFAULT_SELECTION_RULES,
+  MATCHES,
   planField,
   selectionRulesProblems,
   type Candidate,
@@ -28,11 +29,11 @@ const settings = (over: Partial<SelectionSettings> = {}): SelectionSettings => (
 const thresholds = {strong: 0.48, good: 0.41}
 
 describe('DEFAULT_SELECTION_SETTINGS', () => {
-  it("holds D46's defaults: Strict, re-evaluate, all matches, min 1, max 4", () => {
+  it('holds the defaults: Strict, re-evaluate, strong matches, min 1, max 4 (D110)', () => {
     expect(DEFAULT_SELECTION_SETTINGS).toEqual({
       precision: 'strict',
       existingTags: 'reevaluate',
-      matches: 'every-field',
+      matches: 'strong',
       min: 1,
       max: 4,
     })
@@ -42,12 +43,13 @@ describe('DEFAULT_SELECTION_SETTINGS', () => {
 
 // #264, D41, D46: a precision level sets the share of documents that land a strong match.
 describe('isDefaultSettings', () => {
-  it('is true only when every setting is D46’s default', () => {
+  it('is true only when every setting is the default', () => {
     expect(isDefaultSettings({...DEFAULT_SELECTION_SETTINGS})).toBe(true)
     const changed = [
       {precision: 'rigorous' as const},
       {existingTags: 'keep' as const},
-      {matches: 'strong' as const},
+      {matches: 'every-field' as const},
+      {matches: 'strong-and-good' as const},
       {min: 0},
       {max: 5},
     ]
@@ -206,22 +208,28 @@ describe('settingsRules', () => {
     ]
 
     it('fills strong matches first, then good ones, up to the max', () => {
-      expect(pick(scores, {max: 3})).toEqual(['S1:band 1', 'S2:band 1', 'G1:band 2'])
-      expect(pick(scores)).toEqual(['S1:band 1', 'S2:band 1', 'G1:band 2', 'G2:band 2'])
+      const both = {matches: 'strong-and-good'} as const
+      expect(pick(scores, {...both, max: 3})).toEqual(['S1:band 1', 'S2:band 1', 'G1:band 2'])
+      expect(pick(scores, both)).toEqual(['S1:band 1', 'S2:band 1', 'G1:band 2', 'G2:band 2'])
     })
 
     it('tops a field with no strong or good match up to the min with next best ones', () => {
       expect(pick(scores.slice(4), {min: 2})).toEqual(['N1:minimum', 'N2:minimum'])
     })
 
-    it('applies the min only under all matches', () => {
-      const weak = scores.slice(4)
-      expect(pick(weak, {matches: 'strong-and-good'})).toEqual([])
-      expect(pick(weak, {matches: 'strong'})).toEqual([])
+    // #318, D110.
+    it('gives a field its strong matches by default, and its one best match when it has none', () => {
+      expect(pick(scores)).toEqual(['S1:band 1', 'S2:band 1'])
+      expect(pick(scores.slice(2))).toEqual(['G1:minimum'])
+      expect(pick(scores.slice(4))).toEqual(['N1:minimum'])
     })
 
-    it('takes strong matches alone under best matches', () => {
-      expect(pick(scores, {matches: 'strong'})).toEqual(['S1:band 1', 'S2:band 1'])
+    it('applies the min under every matches option, and leaves fields empty at 0', () => {
+      const weak = scores.slice(4)
+      for (const matches of MATCHES) {
+        expect(pick(weak, {matches})).toEqual(['N1:minimum'])
+        expect(pick(weak, {matches, min: 0})).toEqual([])
+      }
     })
   })
 })

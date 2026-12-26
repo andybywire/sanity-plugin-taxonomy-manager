@@ -619,7 +619,7 @@ describe('assembleRun', () => {
       MATCHES.map((matches) => {
         const selection = selectRun(
           outcome,
-          withCalibration(DEFAULT_SELECTION_RULES, outcome.calibration),
+          withCalibration({...DEFAULT_SELECTION_RULES, minimum: 0}, outcome.calibration),
           {existingTags, matches},
         )
         const tags = (d: string) =>
@@ -630,10 +630,10 @@ describe('assembleRun', () => {
     expect(table).toEqual([
       'reevaluate strong: d1 a; d2 ; d3 ',
       'reevaluate strong-and-good: d1 a; d2 a; d3 ',
-      'reevaluate every-field: d1 a; d2 a; d3 a',
+      'reevaluate every-field: d1 a; d2 a; d3 ',
       'keep strong: d1 c; d2 ; d3 ',
       'keep strong-and-good: d1 c; d2 a; d3 ',
-      'keep every-field: d1 c; d2 a; d3 a',
+      'keep every-field: d1 c; d2 a; d3 ',
     ])
   })
 
@@ -1779,7 +1779,8 @@ describe('selectRun', () => {
       max: 3,
     })
     expect(tags(selectRun(outcome, rules, options), 'd1')).toEqual(['a', 'b', 'c'])
-    expect(tags(selectRun(outcome, rules, {...options, matches: 'strong'}), 'd1')).toEqual(['a'])
+    const noMinimum = {...rules, minimum: 0}
+    expect(tags(selectRun(outcome, noMinimum, options), 'd1')).toEqual(['a'])
   })
 
   // D92, reversing D51: matching settles the thresholds, whatever was staged under before.

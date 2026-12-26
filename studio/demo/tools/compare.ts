@@ -6,8 +6,9 @@
  *   pnpm demo:compare <package> --save <file>  also keep everything it read, to work from offline
  *
  * The tags come from the stored scores, by the plugin's own selection code at its default settings.
- * Where the run was staged or published, they must be the tags the documents hold, or it stops: that
- * a run can be reproduced is what makes any other figure worth reading. Reads `demo` and nothing
+ * Where the run was staged or published, the settings it was staged under must give the tags the
+ * documents hold, or it stops: that a run can be reproduced is what makes any other figure worth
+ * reading. Reads `demo` and nothing
  * else, writes nothing to it, and spends no semantic search.
  */
 import {spawnSync} from 'node:child_process'
@@ -40,6 +41,7 @@ import {
   disagreements,
   fieldOffers,
   givenTags,
+  stagedSettings,
   whatsMissing,
   workOutTags,
   type StoredRun,
@@ -144,7 +146,7 @@ const worked = runs.map((run) => {
   const labels = new Map(run.concepts.map(({id, prefLabel}) => [id, prefLabel]))
   const label = (id: string) => labels.get(id) ?? id
   const list = (ids: readonly string[]) => ids.map(label).join(', ') || 'nothing'
-  const found = disagreements(run, out)
+  const found = disagreements(run, workOutTags(run, stagedSettings(run)))
   held += found.held
   for (const {document, field, holds, workedOut} of found.fields)
     differing.push(
@@ -224,7 +226,7 @@ const row = (title: string, results: readonly FieldResult[]) => {
 console.log(`${target.title}: ${fields} fields of ${documents.size} documents`)
 console.log(
   held > 0
-    ? `Every field holds exactly the tags its stored scores give.`
+    ? 'Every field holds exactly the tags its stored scores give, at the settings it was staged under.'
     : 'Not staged: no field holds a tag, so these are worked out from the stored scores.',
 )
 for (const {run, out} of worked) {
@@ -234,6 +236,9 @@ for (const {run, out} of worked) {
       `strong from ${out.thresholds.strong.toFixed(3)}, good from ${out.thresholds.good.toFixed(3)}`,
   )
 }
+const [{settings}] = worked.map(({out}) => out)
+const described = `${settings.precision}, ${settings.matches}, min ${settings.min}, max ${settings.max}`
+console.log(`  Below, the tags the default settings give: ${described}`)
 const table = (header: string[], rows: (string | number)[][]) =>
   [header, header.map(() => '---'), ...rows].map((cells) => `| ${cells.join(' | ')} |`).join('\n')
 
@@ -300,8 +305,8 @@ if (!flags.check) {
   const file = join(results, 'first-run.json')
   const kept = {
     ranAt: runs.map(({schemeRecord}) => schemeRecord.lastRun?.at ?? '').sort()[0],
-    settings: 'default: strict, all matches, min 1, max 4',
-    tags: held > 0 ? 'as staged' : 'worked out from the stored scores: never staged',
+    settings: `default: ${described}`,
+    tags: `worked out from the stored scores${held > 0 ? '' : ': never staged'}`,
     schemes: Object.fromEntries(
       worked.map(({run, out}) => [
         run.scheme.title,

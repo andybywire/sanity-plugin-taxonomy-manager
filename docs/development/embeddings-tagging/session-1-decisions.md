@@ -1375,6 +1375,8 @@ and behavior.
 
 ### D31. Both staging choices after the run (2026-12-11)
 
+*Amended by D110: the minimum applies under every matches option, and Strong matches is the default.*
+
 **Decided (Andy, as recommended),** the first engine piece of D30:
 
 - **The matches options are `strong`, `strong-and-good` and `every-field`,** named as the panel
@@ -2235,6 +2237,8 @@ bands by position, so reordering them waits for the strictness piece, which name
   applied it only to tags inside the targets, so it removed too few at low targets.
 
 ### D46. The panel's controls (2026-12-16)
+
+*Amended by D110: the minimum applies under every matches option, and Strong matches is the default.*
 
 **Decided (Andy), from his redesign in Figma** (file `oj9UKChycjNovpdObXgB0J`): "Auto Tag — New Use,
 Happy Path 3" (`555:10797`) and "5" (`578:16337`), and "Staging Preview" (`571:15474`). It replaces
@@ -5563,6 +5567,46 @@ and posts, as if every field were empty, on the default settings.
 whose text hadn't changed kept their scores against their own text to within 0.006, under the model check's
 0.01 (D59), where D82 had seen 30 of 36 move. So it needn't mean recalibrating. But a refresh that searches
 only changed concepts compares none of the others, so it can't say whether they moved.
+
+### D110. A minimum under every matches option, and Strong matches by default (2026-12-26)
+
+**Decided (Andy, #318).** It amends D31 and D46, where the minimum applied under All matches alone and All
+matches was the default. D104 to D109 are set aside for the narrow-panes work.
+
+- **The minimum applies whichever matches a field takes.** A field left short takes its next best matches up to
+  it. At 0, a field may stay empty.
+- **The defaults are Strict, Re-evaluate, Strong matches, min 1, max 4.** Precision comes before recall where they
+  conflict.
+- **All matches and Strong and good matches are now the same,** at any minimum. The minimum was all that set them
+  apart. So the panel will offer two options (step two), and selection still reads `every-field`, which every
+  scheme staged so far holds.
+- **A tag there only for the minimum is "next best", whatever it scores.** Under Strong matches it can be a good
+  match: 334 of the 574 on the demo packages were, and 53% of those were intended, against 35% of the weaker ones.
+  Its slot is `minimum`, and its score is kept, for the Staging Preview to say more if it should.
+
+**Which schemes the new default reaches:**
+
+- **None that has been staged.** Staging saves all five settings on the scheme's record, and they're used as saved.
+- **One with no saved settings,** never staged, opens on the new default, even if its matches have been found.
+- **A gap in saved settings** is filled from the old default, not the new one. Nothing writes one.
+- **A scheme saved under Strong matches with a minimum of 1** would now start topping up, where the minimum did
+  nothing before. None exists: all eight saved in `demo` and `autotag` are on All matches, and `dev` has none. So
+  nothing marks a record as older (Andy).
+
+**Measured on the six demo packages' stored scores, no searches.** Precision, recall, in percent, from
+`pnpm demo:compare`:
+
+| | Travel | Shop | University | Human Past | Health | Museum |
+|---|---|---|---|---|---|---|
+| Before: All matches, min 1 | 48, 66 | 39, 71 | 63, 57 | 50, 51 | 90, 52 | 21, 45 |
+| **Now: Strong matches, min 1** | 66, 60 | 47, 61 | 72, 50 | 65, 39 | 93, 49 | 39, 40 |
+
+The three staged packages still give the tags they hold, on all 950 fields, at the settings they were staged
+under. `demo:compare` checks them that way now, since the default is no longer what they were staged with.
+
+**Limit:** intended tags are a plan, and the model that wrote the taxonomies wrote most of the text.
+
+**Until step two,** the panel still turns the minimum off, and says it applies only under All matches.
 
 ## 4. A short plan of pieces after the first
 

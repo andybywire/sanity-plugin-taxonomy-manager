@@ -127,6 +127,14 @@ export function givenTags(
 export const fieldOffers = (run: StoredRun, {branchId}: RunFieldSpec): Set<string> | undefined =>
   branchId ? branchMembers(run.concepts, branchId) : undefined
 
+/**
+ * #### Staged Settings
+ * The settings a scheme was staged under, so its documents' tags can be checked against its scores
+ * whatever the panel's defaults have become since; the defaults for a run never staged.
+ */
+export const stagedSettings = ({schemeRecord}: StoredRun): SelectionSettings =>
+  heldMatching(schemeRecord)?.settings ?? DEFAULT_SELECTION_SETTINGS
+
 export type Disagreement = {document: string; field: string; holds: string[]; workedOut: string[]}
 
 /**

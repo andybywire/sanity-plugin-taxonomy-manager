@@ -8,6 +8,7 @@ import {after, describe, it} from 'node:test'
 import {conceptFingerprint} from '../../../src/core/autoTag/fingerprint'
 import {emptyConceptRecord, emptySchemeRecord} from '../../../src/core/autoTag/records'
 import type {RunConcept} from '../../../src/core/autoTag/run'
+import {DEFAULT_SELECTION_SETTINGS} from '../../../src/core/autoTag/settings'
 import {humanPast} from '../registry.ts'
 import {intendedFor, intendedTags} from './intended.ts'
 import type {DemoManifest} from './manifest.ts'
@@ -16,6 +17,7 @@ import {
   disagreements,
   fieldOffers,
   givenTags,
+  stagedSettings,
   whatsMissing,
   workOutTags,
   type StoredRun,
@@ -97,13 +99,22 @@ const THREE = {
 
 describe('stored run', () => {
   it('gives strong tags, then good ones, and the best of the rest to a field with neither', () => {
-    const out = workOutTags(run(THREE))
+    const out = workOutTags(run(THREE), {...DEFAULT_SELECTION_SETTINGS, matches: 'strong-and-good'})
     assert.equal(out.thresholds.strong, 0.8)
     const tagsOf = (id: string) =>
       givenTags(out, id, 'tags').map(({concept: given, tier}) => `${given} ${tier}`)
     assert.deepEqual(tagsOf('one'), ['a strong', 'b good'])
     assert.deepEqual(tagsOf('two'), ['b strong'])
     assert.deepEqual(tagsOf('three'), ['b minimum'])
+  })
+
+  it('checks a run at the settings it was staged under, or the defaults if it never was', () => {
+    const settings = {...DEFAULT_SELECTION_SETTINGS, matches: 'every-field' as const, max: 3}
+    const unstaged = run(THREE)
+    const matching = {settings, thresholds: {strong: 0.8, good: 0.68}, at: '2026-12-26T00:00:00Z'}
+    const staged = {...unstaged, schemeRecord: {...unstaged.schemeRecord, matching}}
+    assert.deepEqual(stagedSettings(staged), settings)
+    assert.deepEqual(stagedSettings(unstaged), DEFAULT_SELECTION_SETTINGS)
   })
 
   it('works them out as if no field held a tag, so staging a run doesn’t change the answer', () => {
@@ -114,10 +125,14 @@ describe('stored run', () => {
   })
 
   it('agrees with the tags held in any order, and names a field that holds others', () => {
-    const staged = run(THREE, {one: ['b', 'a'], two: ['b'], three: ['b']})
-    assert.deepEqual(disagreements(staged, workOutTags(staged)), {held: 4, fields: []})
+    const staged = run(THREE, {one: ['a'], two: ['b'], three: ['b']})
+    assert.deepEqual(disagreements(staged, workOutTags(staged)), {held: 3, fields: []})
 
-    const edited = run(THREE, {one: ['b', 'a'], two: ['b', 'c'], three: []})
+    const pair = {...DEFAULT_SELECTION_SETTINGS, matches: 'strong-and-good' as const}
+    const both = run(THREE, {one: ['b', 'a'], two: ['b'], three: ['b']})
+    assert.deepEqual(disagreements(both, workOutTags(both, pair)), {held: 4, fields: []})
+
+    const edited = run(THREE, {one: ['a'], two: ['b', 'c'], three: []})
     assert.deepEqual(disagreements(edited, workOutTags(edited)).fields, [
       {document: 'three', field: 'tags', holds: [], workedOut: ['b']},
       {document: 'two', field: 'tags', holds: ['b', 'c'], workedOut: ['b']},

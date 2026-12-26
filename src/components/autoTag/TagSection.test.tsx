@@ -608,10 +608,11 @@ describe('Tag: the Staging Preview', () => {
   it('lists the documents left with no tags after those that change, in the same scrolling field', async () => {
     const docs = [...ARTICLES, dated('d5', 'article', 7), dated('d6', 'article', 8)]
     renderPanel(createFakeDataPort(scored(docs, ['d5', 'd6'])), {article: SCHEMA.article})
-    // Best and good matches: no minimum, so the two below every good threshold get nothing.
+    // A minimum of 0, so the two below every good threshold get nothing.
     fireEvent.change(await screen.findByRole('combobox', {name: 'Matches to stage'}), {
-      target: {value: 'strong-and-good'},
+      target: {value: 'every-field'},
     })
+    fireEvent.click(screen.getByRole('button', {name: 'Fewer: Min tag count'}))
     fireEvent.click(screen.getByRole('button', {name: 'Preview Article, Themes'}))
     const untagged = within(list('Documents left with no tags'))
       .getAllByRole('button')

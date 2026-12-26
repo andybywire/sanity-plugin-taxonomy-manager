@@ -420,13 +420,39 @@ export function heldFloors(record: Pick<SchemeRecord, 'floors'> | null): Floors 
 export type HeldMatching = {settings: SelectionSettings; thresholds: Thresholds}
 
 /**
+ * What fills a gap in saved settings: the defaults before Strong matches became
+ * one (#318, D110), so a scheme already staged never changes with the default.
+ * Nothing writes settings with a gap.
+ */
+const EARLIER_SETTINGS: Readonly<SelectionSettings> = Object.freeze({
+  precision: 'strict',
+  existingTags: 'reevaluate',
+  matches: 'every-field',
+  min: 1,
+  max: 4,
+})
+
+/**
  * #### Held Matching
  * The settings and thresholds a scheme's record holds (#267), as a run takes
- * them; `null` for a record that holds none, or none.
+ * them; `null` for a record that holds none, or none, which is how a scheme
+ * that takes today's defaults is told from one with settings of its own (D110).
  */
 export function heldMatching(record: Pick<SchemeRecord, 'matching'> | null): HeldMatching | null {
   const matching = record?.matching
-  return matching ? {settings: matching.settings, thresholds: matching.thresholds} : null
+  if (!matching) return null
+  const saved: {[K in keyof SelectionSettings]?: SelectionSettings[K] | null} =
+    matching.settings ?? {}
+  return {
+    settings: {
+      precision: saved.precision ?? EARLIER_SETTINGS.precision,
+      existingTags: saved.existingTags ?? EARLIER_SETTINGS.existingTags,
+      matches: saved.matches ?? EARLIER_SETTINGS.matches,
+      min: saved.min ?? EARLIER_SETTINGS.min,
+      max: saved.max ?? EARLIER_SETTINGS.max,
+    },
+    thresholds: matching.thresholds,
+  }
 }
 
 /** A model change a run saw, with when (#276). */

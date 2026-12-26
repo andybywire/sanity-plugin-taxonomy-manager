@@ -23,7 +23,8 @@ can't be undone.
 document outside the package refers to one inside it, the load stops before deleting anything.
 
 **How a comparison gets the tags:** from the stored scores, with the plugin's own selection code at its default
-settings. If the run was staged, every field must hold exactly those tags, or it stops and lists the ones that don't.
+settings. If the run was staged, every field must hold exactly the tags that the settings it was staged under give, or
+it stops and lists the ones that don't.
 So it can't be used once someone has edited tags by hand, or edited a concept or document since the run.
 
 **By hand:** `packages/<name>/states/untagged.ndjson` is an ordinary import file, so

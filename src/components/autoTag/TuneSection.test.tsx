@@ -140,16 +140,14 @@ const more = (label: string) => tune().getByRole('button', {name: `More: ${label
 const fewer = (label: string) => tune().getByRole('button', {name: `Fewer: ${label}`})
 
 describe('Tune (#288)', () => {
-  it('opens on D46’s defaults, and counts what they select', async () => {
+  it('opens on the defaults, and counts what they select', async () => {
     renderPanel(createFakeDataPort(config()))
     await screen.findByLabelText('Permissive')
     expect(radio('Strict').checked).toBe(true)
     expect(radio('Re-evaluate existing tags').checked).toBe(true)
     expect(stepperValue('Min tag count')).toBe('1')
     expect(stepperValue('Max tag count')).toBe('4')
-    expect((tune().getByLabelText('Matches to stage') as HTMLSelectElement).value).toBe(
-      'every-field',
-    )
+    expect((tune().getByLabelText('Matches to stage') as HTMLSelectElement).value).toBe('strong')
     // Four documents, each in one of the chart's columns, in its table.
     const rows = within(screen.getByTestId('tags-per-document')).getAllByRole('row').slice(1)
     const counted = rows.reduce(
@@ -180,6 +178,7 @@ describe('Tune (#288)', () => {
   it('makes each control’s heading its own help, with no icon beside it', async () => {
     renderPanel(createFakeDataPort(config()))
     await screen.findByLabelText('Permissive')
+    fireEvent.change(tune().getByLabelText('Matches to stage'), {target: {value: 'every-field'}})
     const label = (name: string) =>
       within(tune().getByRole('heading', {level: 3, name})).getByRole('button', {name})
     expect(label('Precision')).toHaveAccessibleDescription(TUNE_HELP.precision)
@@ -216,7 +215,7 @@ describe('Tune (#288)', () => {
     ])
   })
 
-  it('resets to D46’s defaults', async () => {
+  it('resets to the defaults', async () => {
     renderPanel(createFakeDataPort(config()))
     await screen.findByLabelText('Permissive')
     const reset = tune().getByRole('button', {name: 'Reset to default'})

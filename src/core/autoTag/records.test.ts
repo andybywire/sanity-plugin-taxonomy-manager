@@ -23,6 +23,7 @@ import {
   withoutMark,
   withScores,
   type ConceptRecord,
+  type SchemeRecord,
 } from './records'
 
 const run = (over: Partial<Parameters<typeof withScores>[1]> = {}) => ({
@@ -376,6 +377,43 @@ describe('heldMatching', () => {
     expect(heldMatching(emptySchemeRecord('s1'))).toBeNull()
     expect(heldMatching({...emptySchemeRecord('s1'), matching: undefined})).toBeNull()
     expect(heldMatching(null)).toBeNull()
+  })
+
+  // #318, D110: the default changed, and what a scheme was staged under doesn't.
+  describe('settings saved before the default was Strong matches', () => {
+    const was = {
+      precision: 'strict' as const,
+      existingTags: 'reevaluate' as const,
+      matches: 'every-field' as const,
+      min: 1,
+      max: 4,
+    }
+    /** As a record might hold them: some missing, or `null` as GROQ gives a missing one. */
+    const saved = (held: unknown) =>
+      heldMatching({
+        ...emptySchemeRecord('s1'),
+        matching: {settings: held, thresholds, at: 't'} as unknown as SchemeRecord['matching'],
+      })?.settings
+
+    it('stay as they are', () => {
+      expect(saved(was)).toEqual(was)
+      expect(saved({...was, matches: 'strong', min: 0})).toEqual({
+        ...was,
+        matches: 'strong',
+        min: 0,
+      })
+    })
+
+    it('fill a missing one with the default they were saved under, not today’s', () => {
+      expect(saved({precision: 'rigorous', max: 6})).toEqual({
+        ...was,
+        precision: 'rigorous',
+        max: 6,
+      })
+      expect(saved({...was, matches: null, min: null})).toEqual(was)
+      expect(saved({min: 0})).toEqual({...was, min: 0})
+      expect(saved(undefined)).toEqual(was)
+    })
   })
 })
 
