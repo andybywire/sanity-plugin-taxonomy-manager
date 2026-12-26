@@ -1,7 +1,7 @@
 import {useElementSize} from '@sanity/ui'
 import {useState} from 'react'
 
-import {paneIsNarrow} from '../core/paneLayout'
+import {NARROW_PANE_WIDTH, paneIsNarrow} from '../core/paneLayout'
 
 /**
  * #### Narrow Pane
@@ -28,8 +28,11 @@ import {paneIsNarrow} from '../core/paneLayout'
  * through React context rather than a DOM query, so a hidden one very likely
  * keeps its place in the focus order. A menu's items are semantic. They should
  * differ, not be painted out.
+ *
+ * @param below - the width the view's layout turns narrow under: the trees' by
+ *   default, from `core/paneLayout`
  */
-export function useNarrowPane(): {
+export function useNarrowPane(below: number = NARROW_PANE_WIDTH): {
   /** Put this on the element whose width decides the layout. */
   paneRef: (element: HTMLDivElement | null) => void
   narrow: boolean
@@ -37,5 +40,5 @@ export function useNarrowPane(): {
   const [element, setElement] = useState<HTMLDivElement | null>(null)
   const size = useElementSize(element)
 
-  return {paneRef: setElement, narrow: paneIsNarrow(size?.content.width)}
+  return {paneRef: setElement, narrow: paneIsNarrow(size?.content.width, below)}
 }

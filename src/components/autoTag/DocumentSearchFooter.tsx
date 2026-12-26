@@ -10,6 +10,7 @@ import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
 import {Box, Button, Flex, Stack, Text} from '@sanity/ui'
 import {useContext, type CSSProperties} from 'react'
 
+import {NarrowPaneContext} from '../../context'
 import {
   documentFooter,
   footerAnnouncement,
@@ -59,10 +60,12 @@ const HIDDEN: CSSProperties = {
  * has got. `core/autoTag/documentFooter` words every state.
  *
  * It's the `Dialog`'s `footer`, outside the part that scrolls, and draws the
- * search `DocumentSearch` holds around the dialog.
+ * search `DocumentSearch` holds around the dialog. In a narrow dialog (D107) the
+ * button goes under its line, at the right.
  */
 export function DocumentSearchFooter() {
   const search = useContext(DocumentSearchContext)
+  const narrow = useContext(NarrowPaneContext)
   if (!search) return null
   const {matches, run, cancel, save, saveError, saving} = search
   const footer = documentFooter({
@@ -95,9 +98,20 @@ export function DocumentSearchFooter() {
       ) : footer.kind === 'line' ? (
         <Line line={footer.line} />
       ) : (
-        <Flex align="center" gap={5}>
-          <Box flex={1}>{footer.line ? <Line line={footer.line} /> : null}</Box>
-          <ActionButton button={footer.button} onClick={footer.button.saves ? save : run} />
+        <Flex
+          direction={narrow ? 'column' : 'row'}
+          align={narrow ? 'stretch' : 'center'}
+          gap={narrow ? 4 : 5}
+          data-testid="document-search-action"
+        >
+          {footer.line || !narrow ? (
+            <Box flex={narrow ? undefined : 1}>
+              {footer.line ? <Line line={footer.line} /> : null}
+            </Box>
+          ) : null}
+          <Flex flex="none" justify="flex-end">
+            <ActionButton button={footer.button} onClick={footer.button.saves ? save : run} />
+          </Flex>
         </Flex>
       )}
       <div role="status" style={HIDDEN}>

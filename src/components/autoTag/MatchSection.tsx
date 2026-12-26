@@ -4,8 +4,9 @@ import {ErrorOutlineIcon} from '@sanity/icons/ErrorOutline'
 import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
 import {Box, Button, Card, Checkbox, Flex, Stack, Text} from '@sanity/ui'
 import {Tooltip} from '@sanity/ui/tooltip'
-import {useId, useMemo, useState, type CSSProperties, type ReactElement} from 'react'
+import {useContext, useId, useMemo, useState, type CSSProperties, type ReactElement} from 'react'
 
+import {NarrowPaneContext} from '../../context'
 import {
   matchTiles,
   RECALIBRATE,
@@ -100,10 +101,13 @@ export function MatchSection({panel}: {panel: Panel}) {
  *   saying so.
  * - **While it refreshes:** the run's progress above the controls, Refresh
  *   disabled, as in the first run.
+ * - **In a narrow pane** (D105) the tiles stack, and Refresh matches goes under
+ *   Recalibrate where the two don't fit on a line.
  */
 function Matches({panel}: {panel: Panel}) {
   const {run, status, recalibrate, setRecalibrate, changes} = panel
   const {state, busy} = run
+  const narrow = useContext(NarrowPaneContext)
   const [confirming, setConfirming] = useState(false)
   const recalibrateId = useId()
   const recalibrateHelpId = useId()
@@ -158,7 +162,7 @@ function Matches({panel}: {panel: Panel}) {
     <>
       <Stack gap={6}>
         <Stack gap={5}>
-          <Flex gap={3}>
+          <Flex direction={narrow ? 'column' : 'row'} gap={3} data-testid="match-tiles">
             <Tile tile={tiles.calibration} docs={AUTO_TAG_DOCS.current} />
             <Tile tile={tiles.concepts} docs={AUTO_TAG_DOCS.weak} />
             <Tile tile={tiles.documents} docs={AUTO_TAG_DOCS.current} />
@@ -182,7 +186,7 @@ function Matches({panel}: {panel: Panel}) {
             />
           ) : null}
         </Stack>
-        <Flex align="center" justify="space-between" gap={3}>
+        <Flex align="center" justify="space-between" gap={4} wrap="wrap">
           <Flex align="center" gap={3}>
             <Checkbox
               id={recalibrateId}
@@ -201,22 +205,25 @@ function Matches({panel}: {panel: Panel}) {
               </InfoLabel>
             </Text>
           </Flex>
-          {upToDate && !running ? (
-            <Tooltip
-              content={
-                <Box padding={2}>
-                  <Text size={1}>{UP_TO_DATE}</Text>
-                </Box>
-              }
-              placement="top"
-              portal
-            >
-              {/* A disabled button takes no pointer events: the tooltip needs a wrapper. */}
-              <span>{refresh}</span>
-            </Tooltip>
-          ) : (
-            refresh
-          )}
+          {/* At the right on a line of its own too, as the panel's other actions are. */}
+          <Box flex="none" style={{marginLeft: 'auto'}}>
+            {upToDate && !running ? (
+              <Tooltip
+                content={
+                  <Box padding={2}>
+                    <Text size={1}>{UP_TO_DATE}</Text>
+                  </Box>
+                }
+                placement="top"
+                portal
+              >
+                {/* A disabled button takes no pointer events: the tooltip needs a wrapper. */}
+                <span>{refresh}</span>
+              </Tooltip>
+            ) : (
+              refresh
+            )}
+          </Box>
         </Flex>
       </Stack>
       {confirming && pending && unevaluated ? (

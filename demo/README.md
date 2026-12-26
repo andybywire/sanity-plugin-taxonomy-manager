@@ -2,7 +2,7 @@
 
 Sets of content and taxonomies for testing and demonstrating AutoTag, all in the `demo` dataset, each
 with its own Studio workspace at `/demo-<name>`. The plan is in
-[`docs/development/demo-packages/`](../../docs/development/demo-packages/plan.md).
+[`docs/development/demo-packages/`](../docs/development/demo-packages/plan.md).
 
 | Command, from the repository root | Does |
 |---|---|

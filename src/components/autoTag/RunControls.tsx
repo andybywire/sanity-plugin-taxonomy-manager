@@ -1,8 +1,9 @@
 import {InfoOutlineIcon} from '@sanity/icons/InfoOutline'
 import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
 import {Box, Button, Card, Flex, Stack, Text} from '@sanity/ui'
-import type {ReactNode} from 'react'
+import {useContext, type ReactNode} from 'react'
 
+import {NarrowPaneContext} from '../../context'
 import {OVER_LIMIT_TITLE} from '../../core/autoTag/match'
 import {
   costText,
@@ -130,7 +131,8 @@ export function CostNote({
  * #### Search Bar
  * How far a search has got: its title, the searches spent of the estimate, and
  * an 8px bar in the badge colors. The scheme panel's {@link RunProgress} and the
- * footer of the tree's dialog (D98) both draw it.
+ * footer of the tree's dialog (D98) both draw it. In a narrow pane the count goes
+ * under the title (D106).
  *
  * @param action - at the right of the title's row
  */
@@ -145,17 +147,25 @@ export function SearchBar({
   progress: {spent: number; estimate: number}
   action?: ReactNode
 }) {
+  const narrow = useContext(NarrowPaneContext)
   const share = progress.estimate > 0 ? Math.min(1, progress.spent / progress.estimate) : 0
   return (
     <Stack gap={3}>
       <Flex align="center" gap={3}>
-        <Text size={2} weight="medium">
-          {title}
-        </Text>
-        <Text size={1} muted>
-          {count}
-        </Text>
-        <Box flex={1} />
+        <Flex
+          flex={1}
+          direction={narrow ? 'column' : 'row'}
+          align={narrow ? 'flex-start' : 'center'}
+          gap={3}
+          data-testid="search-title"
+        >
+          <Text size={2} weight="medium">
+            {title}
+          </Text>
+          <Text size={1} muted>
+            {count}
+          </Text>
+        </Flex>
         {action}
       </Flex>
       <div

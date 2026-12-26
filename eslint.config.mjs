@@ -9,7 +9,15 @@ export default [
     // docs/development/embeddings-tagging/prototype/. eslint passes it, but it carries a
     // react-hooks warning that would sit in this repo's lint output, and fixing that would mean
     // editing copies kept byte-identical to their source.
-    ignores: ['dist/**', 'coverage/**', 'studio/**', '_local/**', 'v2-incompatible.js', 'docs/**'],
+    ignores: [
+      'dist/**',
+      'coverage/**',
+      'studio/**',
+      'demo/**',
+      '_local/**',
+      'v2-incompatible.js',
+      'docs/**',
+    ],
   },
   ...studio,
   prettier,

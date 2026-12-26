@@ -1,16 +1,12 @@
-import {branchMembers} from '../../../src/core/autoTag/branch'
-import {
-  DEFAULT_AUTO_TAG_RULES,
-  DEFAULT_SEARCH_CAP,
-  mergeRules,
-} from '../../../src/core/autoTag/config'
+import {branchMembers} from '../../src/core/autoTag/branch'
+import {DEFAULT_AUTO_TAG_RULES, DEFAULT_SEARCH_CAP, mergeRules} from '../../src/core/autoTag/config'
 import {
   heldFloors,
   heldMatching,
   heldModelShift,
   type ConceptRecord,
   type SchemeRecord,
-} from '../../../src/core/autoTag/records'
+} from '../../src/core/autoTag/records'
 import {
   planRun,
   storedOutcome,
@@ -19,15 +15,15 @@ import {
   type RunInput,
   type RunOutcome,
   type RunSelection,
-} from '../../../src/core/autoTag/run'
-import type {RunFieldSpec} from '../../../src/core/autoTag/runQueries'
+} from '../../src/core/autoTag/run'
+import type {RunFieldSpec} from '../../src/core/autoTag/runQueries'
 import {
   DEFAULT_SELECTION_SETTINGS,
   selectWithSettings,
   thresholdsFor,
   type SelectionSettings,
   type Thresholds,
-} from '../../../src/core/autoTag/settings'
+} from '../../src/core/autoTag/settings'
 import type {DemoScheme} from '../registry.ts'
 
 /** One scheme's run, as `demo` holds it: everything its tags can be worked out from. */

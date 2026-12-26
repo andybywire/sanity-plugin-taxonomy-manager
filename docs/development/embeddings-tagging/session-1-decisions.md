@@ -5572,10 +5572,93 @@ whose text hadn't changed kept their scores against their own text to within 0.0
 0.01 (D59), where D82 had seen 30 of 36 move. So it needn't mean recalibrating. But a refresh that searches
 only changed concepts compares none of the others, so it can't say whether they moved.
 
+### D104. AutoTag's narrow layout, from 320px (2026-12-26)
+
+Andy found AutoTag's views break in narrow panes, and wants them fixed before the beta. The choices made, from a
+survey of every view on fake data, 280 to 900px wide:
+
+- **320px is the narrowest width supported:** the least Studio lets a document pane be dragged to. It opens
+  them at 600 or wider.
+- **AutoTag's panel turns narrow in a pane under 600px,** at a threshold of its own, `AUTO_TAG_NARROW_WIDTH`
+  in `core/paneLayout`. At the trees' 500 its steppers had already collided. It's 560 in the code, since it's
+  measured inside the view's 20px sides, as the trees' is; so a scrollbar that takes room counts against it,
+  and the panel then turns narrow in a pane of about 615.
+- **The panel measures itself once,** with `useNarrowPane`, and its sections read `NarrowPaneContext`, as the
+  trees' rows do.
+
+**2. Tune, narrow:**
+
+- **Precision's choices** are a column, and Existing tags sits above the two counts, which are side by side
+  where they fit. − and + become 25px targets, from 17.
+- **The Tag overview's cards** are stacked, their counts sharing three columns. Its select goes under the
+  heading where the two don't fit.
+- **The chart's** columns give up width to keep their gaps, and its totals are 10px. With a max of 8, columns
+  touched below about 440px, which the survey had missed.
+- **The same elements at every width,** so dragging a pane across the threshold loses neither the focus nor a
+  setting. A wide pane is drawn as before.
+
+**A limit:** at 320px with a max of 8, a column is 17px, and a four-digit total is wider than that: two such
+totals side by side at nearly the same height would touch. The column's tooltip and the table have them.
+
+### D105. Match and Configuration in a narrow pane (2026-12-26)
+
+At D104's threshold, both approved by Andy in the survey's list:
+
+- **Match's three tiles stack.** Side by side, their icons spilled out below 460px and their text ran together
+  by 340.
+- **Refresh matches goes under Recalibrate scheme** where the two don't fit on a line, about 400px and below. It
+  stays at the right, as the panel's other actions are.
+- **A closed Configuration shows one icon for its six in a pane under 450px,** since at 320 they ran over its
+  title. The threshold is its own, `AUTO_TAG_NARROW_HEADER_WIDTH`: at the panel's 600 they collapsed too early
+  (Andy's review). The one icon is Missing's while something required is to do, Done's when everything is, and
+  Partly done's otherwise. A screen reader hears the same words at either width, "4 of 6 done, 2 partly done".
+- **"Copy AutoTag configuration prompt" wraps** at 320px. `@sanity/ui`'s `Button` keeps its own `text` on one
+  line, whatever its style says, so the button draws its icon and words itself, at the same size.
+
+### D106. Tag and a run's progress in a narrow pane (2026-12-26)
+
+At D104's threshold, from the survey's list and Andy's choice on the Staging Preview:
+
+- **A type's document count, with its status icon, goes under its title.** Beside a long title both were
+  pushed out of the panel.
+- **Preview stays beside its field's bar,** down to 320px. It first went under the bar, to give the bar the whole
+  width; but every bar shares a scale of ten tags to a full row (D79), so a max of 4 never used the room, and the
+  button dropped for nothing (Andy's review). The summary is two lines, with no rule between them. The fields of
+  a type with several are indented 12px in place of 32, which keeps their ticks apart at 320px.
+- **In the Staging Preview each document's bar goes under its title, starting where the title does,** clear of
+  its icon (Andy's review: at the row's edge it read as the icon's). The list keeps its height, so about three
+  documents show at once in place of five (Andy). Beside the bar, a title had no room at all at 320px.
+- **In Tagged drafts the "unpublished edits" pill goes under the title.** Publish and Open release stay at the
+  right when they're on a line of their own.
+- **A run's progress** has its count under its title. The dialog's footer draws the same bar, and stays as it
+  was until its own piece.
+
+### D107. The field's dialog in a narrow pane (2026-12-26)
+
+The last of the survey's pieces. The dialog turns narrow in a pane, or on a phone's screen, under 450px, at a
+threshold of its own, `AUTO_TAG_NARROW_DIALOG_WIDTH`. It measures itself: on a wide screen Studio draws it in its
+pane, and on a small one in the window.
+
+- **A match's chip goes under its concept's name** (Andy's choice, over shortening the chips' words). Beside it, a
+  third-level name was one letter long at 320px. Only a row with a chip is taller.
+- **The "top concept" badge comes off,** since the name's bold says as much. A screen reader still hears it.
+- **The footer's button goes under its line,** at the right. Beside it the line broke into as many as nine. A
+  search's count goes under its title, as in the panel (D106).
+
+**Followed, not asked:**
+
+- **Only a field with AutoTag on.** Its chips and its action's slot are what the dialog has no room for, so any other
+  field's dialog, already released, is as it was.
+- **Never the Move dialog,** which draws the same rows, and takes its narrow pane from the Tree View.
+
+**Checked against the branch before D104,** by the place of every text, icon and control on fake data: nothing
+moved in the Tree View, Stats or the Move dialog at 320 and 900px, nor in AutoTag's panel or the field's dialog
+at their wide layouts.
+
 ### D110. A minimum under every matches option, and Strong matches by default (2026-12-26)
 
 **Decided (Andy, #318).** It amends D31 and D46, where the minimum applied under All matches alone and All
-matches was the default. D104 to D109 are set aside for the narrow-panes work.
+matches was the default. D108 and D109 went unused.
 
 - **The minimum applies whichever matches a field takes.** A field left short takes its next best matches up to
   it. At 0, a field may stay empty.

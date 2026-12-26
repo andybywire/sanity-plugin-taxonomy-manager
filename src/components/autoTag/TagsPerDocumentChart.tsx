@@ -1,7 +1,8 @@
 import {Box, Flex, Stack, Text, useRootTheme} from '@sanity/ui'
 import {Tooltip} from '@sanity/ui/tooltip'
-import type {CSSProperties} from 'react'
+import {useContext, type CSSProperties} from 'react'
 
+import {NarrowPaneContext} from '../../context'
 import type {DocumentStatus, TagOverview} from '../../core/autoTag/overview'
 
 /**
@@ -81,7 +82,8 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
  * columns 24px wide, a 4px rounded top and a square base, a 2px gap between
  * segments, the total on each column's cap, hairline gridlines in the border
  * color, a legend above, titles on both axes (D81), a tooltip on each column,
- * and the numbers in a table for screen readers.
+ * and the numbers in a table for screen readers. In a narrow pane its totals are
+ * 10px, and a column gives up width to keep its gap from the next (D104).
  */
 export function TagsPerDocumentChart({
   tagsPerDocument,
@@ -216,6 +218,7 @@ function Column({
   colorOf: (series: (typeof SERIES)[number]) => string
   max: number
 }) {
+  const narrow = useContext(NarrowPaneContext)
   const sum = total(column.counts)
   const shown = SERIES.filter((series) => column.counts[series.status] > 0)
   const tags =
@@ -245,16 +248,19 @@ function Column({
           direction="column"
           justify="flex-end"
           align="center"
-          style={{height: '100%', width: 40}}
+          style={{height: '100%', width: 40, maxWidth: '100%'}}
         >
           {sum > 0 ? (
             <Box paddingBottom={1}>
-              <Text size={1} align="center">
+              <Text size={narrow ? 0 : 1} align="center">
                 {sum}
               </Text>
             </Box>
           ) : null}
-          <Flex direction="column-reverse" style={{width: COLUMN_WIDTH}}>
+          <Flex
+            direction="column-reverse"
+            style={{width: COLUMN_WIDTH, maxWidth: 'calc(100% - 4px)'}}
+          >
             {shown.map((series, i) => {
               const last = i === shown.length - 1
               return (

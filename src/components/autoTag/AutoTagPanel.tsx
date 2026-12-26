@@ -1,7 +1,10 @@
 import {Stack} from '@sanity/ui'
 
+import {NarrowPaneContext} from '../../context'
+import {AUTO_TAG_NARROW_WIDTH} from '../../core/paneLayout'
 import type {TaxonomyPerspective} from '../../core/ports'
 import {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
+import {useNarrowPane} from '../../hooks/useNarrowPane'
 import {DescriptionBlock} from '../DescriptionBlock'
 import {LoadingBlock} from '../LoadingBlock'
 
@@ -22,6 +25,8 @@ import {TuneSection} from './TuneSection'
  *   and refreshing its matches; **Tune** (#288); and **Tag** (#295).
  * - **Each opens and closes,** open on load by the scheme's state (D97,
  *   `useOpenPanels`): Configuration alone while something required is missing.
+ * - **It measures its own width once** (D104), and its sections read whether it's
+ *   narrow from `NarrowPaneContext`.
  *
  * @param scheme - the scheme document's published id
  * @param schemeId - the scheme's `schemeId` field, which the fields' filters name
@@ -43,27 +48,30 @@ export function AutoTagPanel({
   debounceMs?: number
 }) {
   const panel = useAutoTagPanel({scheme, schemeId, schemeTitle, perspective, debounceMs})
+  const {paneRef, narrow} = useNarrowPane(AUTO_TAG_NARROW_WIDTH)
 
   return (
-    <Stack gap={4}>
-      <DescriptionBlock
-        title="AutoTag"
-        body="Tag concepts in this scheme to selected documents using calibrated semantic matching based on dataset embeddings."
-      />
-      {panel.error ? (
-        <AutoTagMessage kind="caution" title="AutoTag couldn’t read this scheme’s status">
-          {panel.error instanceof Error ? panel.error.message : String(panel.error)}
-        </AutoTagMessage>
-      ) : panel.loading ? (
-        <LoadingBlock label="Reading this scheme’s fields…" />
-      ) : (
-        <Stack gap={3}>
-          <ConfigurationSection panel={panel} schemeId={schemeId} schemeTitle={schemeTitle} />
-          <MatchSection panel={panel} />
-          <TuneSection panel={panel} />
-          <TagSection panel={panel} />
-        </Stack>
-      )}
-    </Stack>
+    <NarrowPaneContext.Provider value={narrow}>
+      <Stack gap={4} ref={paneRef}>
+        <DescriptionBlock
+          title="AutoTag"
+          body="Tag concepts in this scheme to selected documents using calibrated semantic matching based on dataset embeddings."
+        />
+        {panel.error ? (
+          <AutoTagMessage kind="caution" title="AutoTag couldn’t read this scheme’s status">
+            {panel.error instanceof Error ? panel.error.message : String(panel.error)}
+          </AutoTagMessage>
+        ) : panel.loading ? (
+          <LoadingBlock label="Reading this scheme’s fields…" />
+        ) : (
+          <Stack gap={3}>
+            <ConfigurationSection panel={panel} schemeId={schemeId} schemeTitle={schemeTitle} />
+            <MatchSection panel={panel} />
+            <TuneSection panel={panel} />
+            <TagSection panel={panel} />
+          </Stack>
+        )}
+      </Stack>
+    </NarrowPaneContext.Provider>
   )
 }
