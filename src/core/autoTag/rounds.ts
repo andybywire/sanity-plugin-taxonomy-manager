@@ -156,12 +156,29 @@ export function unpublishedEditsNote(drafts: TaggedDrafts): string | null {
 /**
  * #### Published Line
  * The toast after Publish (Andy, D91): what was published, and what stays in
- * draft, left to its editors.
+ * draft, left to its editors; and which drafts are out of date (D113).
  */
-export function publishedLine(counts: {published: number; failed: number; left: number}): string {
+export function publishedLine(counts: {
+  published: number
+  failed: number
+  left: number
+  /** Drafts whose published document has changed since AutoTag staged them. */
+  outdated?: number
+}): string {
   const documents = (n: number) => `${n} ${n === 1 ? 'document' : 'documents'}`
-  const {published, failed, left} = counts
-  const done = `${documents(published)} published${failed > 0 ? `, ${failed} failed` : ''}.`
-  if (left === 0) return done
-  return `${done} ${documents(left)} with unpublished changes outside of AutoTag ${left === 1 ? 'remains' : 'remain'} in the draft state.`
+  const {published, failed, left, outdated = 0} = counts
+  const parts = [`${documents(published)} published${failed > 0 ? `, ${failed} failed` : ''}.`]
+  if (left > 0) {
+    parts.push(
+      `${documents(left)} with unpublished changes outside of AutoTag ${left === 1 ? 'remains' : 'remain'} in the draft state.`,
+    )
+  }
+  if (outdated > 0) {
+    parts.push(
+      outdated === 1
+        ? '1 draft is out of date: its published document has changed since AutoTag tagged it. Discard the draft, then tag the document again.'
+        : `${outdated} drafts are out of date: their published documents have changed since AutoTag tagged them. Discard the drafts, then tag the documents again.`,
+    )
+  }
+  return parts.join(' ')
 }

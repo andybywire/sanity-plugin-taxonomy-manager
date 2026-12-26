@@ -137,14 +137,16 @@ export type AppliedResult = {
 /**
  * What undo or publish did to the recorded drafts (#272): the documents
  * undone or published, the ones whose request failed, the ones left to their
- * editors (edited since, or, for publish, with a draft from before), and the
- * ones whose draft was gone.
+ * editors (edited since, or, for publish, with a draft from before), the ones
+ * publish left because their published document has changed since (D113), and
+ * the ones whose draft was gone.
  */
 export type DraftsSettled = {
   mode: 'undo' | 'publish' | 'clear'
   done: string[]
   failed: {document: string; error: unknown}[]
   left: string[]
+  outdated?: string[]
   gone: string[]
 }
 
@@ -1090,14 +1092,15 @@ export function SchemeRunProvider({
     ],
   )
 
-  // The tag fields of the drafts edited since, for undo to compare with what AutoTag wrote (D91).
+  // Recorded documents' drafts and published versions: for undo to compare a draft edited since with
+  // what AutoTag wrote (D91), and for publish to see whether the published one has moved (D113).
   const readVersions = useCallback(
-    (edited: readonly DraftedDocument[]) =>
-      edited.length === 0
+    (entries: readonly DraftedDocument[]) =>
+      entries.length === 0
         ? Promise.resolve(undefined)
         : readTaggedVersions(
-            edited.map((e) => e.document),
-            [...new Set(edited.flatMap((e) => e.before.map((b) => b.field)))],
+            entries.map((e) => e.document),
+            [...new Set(entries.flatMap((e) => e.before.map((b) => b.field)))],
           ),
     [readTaggedVersions],
   )
@@ -1117,7 +1120,11 @@ export function SchemeRunProvider({
         const steps: {document: string; outcome: string; actions?: StagingAction[]}[] =
           mode === 'undo'
             ? undoSteps(entries, revisions, await readVersions(editedSince(entries, revisions)))
-            : publishSteps(entries, revisions)
+            : publishSteps(
+                entries,
+                revisions,
+                mode === 'publish' ? await readVersions(entries) : undefined,
+              )
         // Said first, so a panel open in another Studio doesn't put these drafts back (D92).
         if (mode === 'undo' && entries.length > 0) {
           await writeRecords(
@@ -1142,10 +1149,11 @@ export function SchemeRunProvider({
         const left = steps
           .filter((s) => s.outcome === 'edited' || s.outcome === 'had-draft')
           .map((s) => s.document)
+        const outdated = steps.filter((s) => s.outcome === 'outdated').map((s) => s.document)
         const gone = steps.filter((s) => s.outcome === 'gone').map((s) => s.document)
         // Undo and Clear end the batch, but for requests that failed. Publish keeps the drafts it
         // left too, to publish by hand or clear (#299, D92).
-        const keep = new Set(mode === 'publish' ? [...failed, ...left] : failed)
+        const keep = new Set(mode === 'publish' ? [...failed, ...left, ...outdated] : failed)
         await writeRecords(
           draftedWrite(
             scheme,
@@ -1154,7 +1162,14 @@ export function SchemeRunProvider({
             record?.drafted?.eligible,
           ),
         )
-        const settled: DraftsSettled = {mode, done: sent.done, failed: sent.failed, left, gone}
+        const settled: DraftsSettled = {
+          mode,
+          done: sent.done,
+          failed: sent.failed,
+          left,
+          ...(outdated.length > 0 ? {outdated} : {}),
+          gone,
+        }
         if (mode === 'clear') {
           say(
             'success',
@@ -1167,7 +1182,7 @@ export function SchemeRunProvider({
         if (settled.failed.length > 0) parts.push(`${settled.failed.length} failed`)
         if (left.length > 0) parts.push(`${left.length} left to their editors`)
         say(
-          settled.failed.length > 0 ? 'warning' : 'success',
+          settled.failed.length + outdated.length > 0 ? 'warning' : 'success',
           mode === 'undo' ? 'Drafts undone' : 'Drafts published',
           mode === 'undo'
             ? `${parts.join(', ')}.`
@@ -1175,6 +1190,7 @@ export function SchemeRunProvider({
                 published: sent.done.length,
                 failed: sent.failed.length,
                 left: left.length,
+                outdated: outdated.length,
               }),
         )
         return settled

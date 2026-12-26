@@ -226,4 +226,32 @@ describe('publishSteps', () => {
       {document: 'gone', outcome: 'gone'},
     ])
   })
+
+  // D113: a draft holds its document as it was at staging, so publishing one over a newer
+  // published version would undo whatever a release, a script or a sync put there since.
+  describe('when the published document may have moved since staging', () => {
+    const staged = draftedEntries([{...edit('d'), publishedRev: 'p1'}])
+    const draft = drafts({d: 't-d'})
+    const published = (_rev: string) => new Map([['d', {_id: 'd', _rev, _type: 'article'}]])
+
+    it('guards the published revision too, where the record holds it', () => {
+      expect(publishSteps(staged, draft, published('p1'))[0]).toMatchObject({
+        outcome: 'publish',
+        actions: [{ifDraftRevisionId: 't-d', ifPublishedRevisionId: 'p1'}],
+      })
+    })
+
+    it('leaves one whose published version has changed, or is gone', () => {
+      const outdated = [{document: 'd', outcome: 'outdated'}]
+      expect(publishSteps(staged, draft, published('p2'))).toEqual(outdated)
+      expect(publishSteps(staged, draft, new Map())).toEqual(outdated)
+    })
+
+    it('still guards it when the published versions were not read', () => {
+      expect(publishSteps(staged, draft)[0]).toMatchObject({
+        outcome: 'publish',
+        actions: [{ifPublishedRevisionId: 'p1'}],
+      })
+    })
+  })
 })

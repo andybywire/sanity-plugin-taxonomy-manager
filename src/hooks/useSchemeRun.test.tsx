@@ -1330,6 +1330,40 @@ describe('applying a run (D7, D27, D30)', () => {
       ).toBeInTheDocument()
     })
 
+    // D113: publishing would put the document back as it was when AutoTag staged it.
+    it('leaves a draft whose published document has changed since, and says so', async () => {
+      const documents = draftedEntries(
+        ['same', 'moved'].map((document) => ({
+          document,
+          hadDraft: false,
+          rev: `t-${document}`,
+          publishedRev: 'p1',
+          before: {topics: null},
+        })),
+      )
+      const fake = createFakeDataPort(
+        withRecord({
+          records: {
+            ...current(),
+            schemes: [{...emptySchemeRecord('scheme'), drafted: {at: 't', documents}}],
+          },
+          draftRevisions: {same: 't-same', moved: 't-moved'},
+          taggedVersions: [
+            {_id: 'same', _rev: 'p1', _type: 'article'},
+            {_id: 'moved', _rev: 'p2', _type: 'article'},
+          ],
+        }),
+      )
+      const {p} = await finishedRun(fake)
+      await act(() => p.read().publish())
+
+      expect(sentFor(fake)).toEqual([['same', ['sanity.action.document.publish']]])
+      expect(fake.recordWrites.at(-1)).toEqual(
+        draftedWrite('scheme', [documents[1]], expect.any(String) as string),
+      )
+      expect(await screen.findByText(/1 draft is out of date/)).toBeInTheDocument()
+    })
+
     it('clears the batch, leaving its drafts as they are', async () => {
       const fake = createFakeDataPort(withRecord())
       const {p} = await finishedRun(fake)

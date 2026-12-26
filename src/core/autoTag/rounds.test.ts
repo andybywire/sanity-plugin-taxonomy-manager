@@ -195,6 +195,15 @@ describe('publishedLine', () => {
     )
   })
 
+  it('says which drafts are out of date, and what to do about them (D113)', () => {
+    expect(publishedLine({published: 5, failed: 0, left: 0, outdated: 1})).toBe(
+      '5 documents published. 1 draft is out of date: its published document has changed since AutoTag tagged it. Discard the draft, then tag the document again.',
+    )
+    expect(publishedLine({published: 0, failed: 0, left: 1, outdated: 2})).toBe(
+      '0 documents published. 1 document with unpublished changes outside of AutoTag remains in the draft state. 2 drafts are out of date: their published documents have changed since AutoTag tagged them. Discard the drafts, then tag the documents again.',
+    )
+  })
+
   it('leaves out what did not happen, and says when some failed', () => {
     expect(publishedLine({published: 7, failed: 0, left: 0})).toBe('7 documents published.')
     expect(publishedLine({published: 5, failed: 2, left: 0})).toBe(
