@@ -125,17 +125,17 @@ passing the plan limit spends money. American spelling and idiom.
 
 | Piece | State |
 |---|---|
-| A | Pull request open, `chore/demo-packages` into `feat/embeddings-tagging`. Andy merges it |
-| B | Waits for A. One branch and one PR, in two steps: the matching logic for #318 and #319, then the panel changes, which wait for the narrow-panes work to merge |
-| C | The move waits for A, and can run beside B. The load states wait for B and a search count |
+| A | **Done.** Merged 2026-12-26 in [#322](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/322), as `02a7748` |
+| B | **Step one done and checked:** #318's and #319's logic is committed on `claude/318-autotag-logic-783e1f`, unpushed, with `feat/embeddings-tagging` merged in. **Step two started,** with Andy's answers: #318 in the panel, then #320. One PR for both, in the session `autotag-logic` |
+| C | **The move is done.** Merged 2026-12-26 in [#323](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/323). `demo:capture` and the load states wait for B and a search count. The import step of `demo:load --run` is untested since the move |
 | D | Waits for B |
 | E | Ready whenever Andy has an hour |
 | F | Waits for C and E |
 
-**Two other sessions overlap with B:**
+**Two other sessions overlapped with B:**
 
-- **Narrow panes** (`claude/awesome-agnesi-7800b4`) fixes AutoTag's layout, including `TuneSection.tsx`, which #318 and
-  #320 also change. It has to land before the beta too.
+- **Narrow panes** is done. Merged 2026-12-26 in
+  [#324](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/324).
 - **The beta session** reviews the whole branch in four passes: saved data and API, matching logic, run state and
   field inputs, then the panel. It's been asked to hold passes 2 to 4 until B lands.
 
