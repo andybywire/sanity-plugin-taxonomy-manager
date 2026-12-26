@@ -104,10 +104,22 @@ Post again for each new beta, with what changed.
    its Beta labels removed. That publishes the stable version, with every change since the last one in its
    changelog.
 2. **Check it** as above. This time `latest` moves.
-3. **Tell testers to move to it.** npm's `beta` tag still points at the last beta, so anyone installing
-   `@beta` gets something older than stable until the next one. To move it now, add the `beta` tag to the
-   stable version, as above.
-4. **Delete the `beta` branch.** Now it's safe: the next beta has a new version number, and starts from
+3. **Retire the betas.** They stay on npm for good, as everyone's do, and a plain install never picks one.
+   But `@beta` keeps pointing at the last one, however old it gets. Remove the tag, so that asking for
+   `@beta` fails instead. The next beta puts it back:
+
+   ```bash
+   npm dist-tag rm sanity-plugin-taxonomy-manager beta
+   ```
+
+   Then deprecate the betas, so anyone still on one is told to move:
+
+   ```bash
+   npm deprecate "sanity-plugin-taxonomy-manager@>=7.0.0-beta.0 <7.0.0" "This was a beta. Use 7.0.0 or later."
+   ```
+
+4. **Tell testers to move to the stable version.**
+5. **Delete the `beta` branch.** Now it's safe: the next beta has a new version number, and starts from
    `main`.
 
 ## AutoTag's beta
