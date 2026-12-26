@@ -121,11 +121,22 @@ passing the plan limit spends money. American spelling and idiom.
 
 ## Status
 
+*Updated 2026-12-26. Andy approved this order the same day. Where it differs from section 3, follow this.*
+
 | Piece | State |
 |---|---|
-| A | Not started |
-| B | Not started |
-| C | Not started |
-| D | Not started |
-| E | Not started |
-| F | Not started |
+| A | Pull request open, `chore/demo-packages` into `feat/embeddings-tagging`. Andy merges it |
+| B | Waits for A. One branch and one PR, in two steps: the matching logic for #318 and #319, then the panel changes, which wait for the narrow-panes work to merge |
+| C | The move waits for A, and can run beside B. The load states wait for B and a search count |
+| D | Waits for B |
+| E | Ready whenever Andy has an hour |
+| F | Waits for C and E |
+
+**Two other sessions overlap with B:**
+
+- **Narrow panes** (`claude/awesome-agnesi-7800b4`) fixes AutoTag's layout, including `TuneSection.tsx`, which #318 and
+  #320 also change. It has to land before the beta too.
+- **The beta session** reviews the whole branch in four passes: saved data and API, matching logic, run state and
+  field inputs, then the panel. It's been asked to hold passes 2 to 4 until B lands.
+
+**Decision numbers:** D103 was the last one used. Narrow panes takes D104 to D109, and B starts at D110.
