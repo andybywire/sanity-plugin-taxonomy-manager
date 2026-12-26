@@ -654,6 +654,30 @@ describe('StudioDataAdapter — staging what authors are working on', () => {
     },
   )
 
+  // D116: so a tab that closes partway leaves drafts AutoTag knows about.
+  it('reports each group’s drafts before it writes the next', async () => {
+    serve(new Map())
+    mocks.client.request.mockResolvedValue({transactionId: 't'})
+    const reported: {documents: string[]; sent: number}[] = []
+    const {result} = renderHook(() => studioDataAdapter.useStageToDrafts())
+    const outcome = await result.current({
+      changes,
+      specs: [spec],
+      onDrafted: (edits) => {
+        reported.push({
+          documents: edits.map((e) => e.document),
+          sent: mocks.client.request.mock.calls.length,
+        })
+        return Promise.resolve()
+      },
+    })
+    expect(reported).toEqual([
+      {documents: docs.slice(0, WRITE_GROUP), sent: WRITE_GROUP},
+      {documents: docs.slice(WRITE_GROUP), sent: docs.length},
+    ])
+    expect(outcome.drafted.map((d) => d.document)).toEqual(docs)
+  })
+
   it('fails the documents it can’t read, and keeps what it staged', async () => {
     serve(new Map(), undefined, {fail: 2})
     mocks.client.request.mockResolvedValue({transactionId: 't'})

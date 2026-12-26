@@ -1,6 +1,7 @@
 import {useMemo, useSyncExternalStore} from 'react'
 
 import {NO_DRAFTS, type ConceptDrafts} from '../core/autoTag/published'
+import type {DraftedRecord} from '../core/autoTag/drafted'
 import type {SeedDocument} from '../core/autoTag/stage'
 import type {Coverage, EmbeddingsSettings} from '../core/autoTag/readiness'
 import type {EmbeddedText} from '../core/autoTag/embeddedText'
@@ -380,6 +381,25 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     // reads back what staging, publishing, discarding and clearing left; and its model change, so
     // it reads one answered (#303). Nothing else written is.
     for (const mutation of mutations) {
+      // Drafts added to the record as staging goes (D116).
+      if ('patch' in mutation && mutation.patch.insert?.after === 'drafted.documents[-1]') {
+        const {id, insert} = mutation.patch
+        const more = insert.items as DraftedRecord['documents']
+        config.records = {
+          ...config.records,
+          schemes: (config.records?.schemes ?? []).map((record) =>
+            recordId(record.scheme) === id && record.drafted
+              ? {
+                  ...record,
+                  drafted: {
+                    ...record.drafted,
+                    documents: [...record.drafted.documents, ...more],
+                  },
+                }
+              : record,
+          ),
+        }
+      }
       if (!('patch' in mutation) || !mutation.patch.set) continue
       const {id, set} = mutation.patch
       const kept = Object.fromEntries(

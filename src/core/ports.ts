@@ -378,6 +378,11 @@ export type StageToDraftsParams = {
   specs: readonly RunFieldSpec[]
   /** After each document, staged or not. */
   onProgress?: (done: number, total: number) => void
+  /**
+   * The drafts just written, a few at a time and waited for before the next
+   * are (D116), so they can be recorded as staging goes. It shouldn't throw.
+   */
+  onDrafted?: (edits: readonly DraftedEdit[]) => Promise<void>
 }
 
 /**

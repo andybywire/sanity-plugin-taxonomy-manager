@@ -739,6 +739,8 @@ type StagingWay<Seed extends {seed: SeedDocument}> = {
     actions: StagingAction[]
     answer: unknown
   }) => void
+  /** After each group, waited for before the next is read (D116). */
+  landed?: () => Promise<void>
 }
 
 /**
@@ -865,6 +867,7 @@ async function stageInGroups<Seed extends {seed: SeedDocument}>(
         break
       }
     }
+    await way.landed?.()
     if (stopped) break
   }
   return {staged, failed, skipped, ...(stopped ? {stopped} : {})}
@@ -905,6 +908,7 @@ function useStageToDrafts(): (params: StageToDraftsParams) => Promise<StageToDra
       const {specs} = params
       const kindOf = fieldKinds(specs)
       const drafted: StageToDraftsResult['drafted'] = []
+      let reported = 0
       const result = await stageInGroups(client, currentUser, params, {
         ids: draftSeedIds,
         seedOf: draftSeedFor,
@@ -924,6 +928,11 @@ function useStageToDrafts(): (params: StageToDraftsParams) => Promise<StageToDra
               change.fields.map((f) => [f.field, taggedConcepts(set?.[f.field])]),
             ),
           })
+        },
+        landed: async () => {
+          const edits = drafted.slice(reported)
+          reported = drafted.length
+          if (edits.length > 0) await params.onDrafted?.(edits)
         },
       })
       return {...result, drafted}

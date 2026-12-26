@@ -1261,6 +1261,76 @@ describe('applying a run (D7, D27, D30)', () => {
       expect(eligible).toBe(staged.length)
     })
 
+    // D116: it was recorded only once every draft was written, so a tab closed partway left up to
+    // 1,000 drafts that AutoTag couldn't publish or discard.
+    describe('as staging goes', () => {
+      const edits = ['x', 'y', 'z'].map((document) => ({
+        document,
+        hadDraft: false,
+        rev: `t-${document}`,
+        before: {topics: null},
+      }))
+      /** Stages one draft at a time. Never finishes, as in a tab that's closed, unless told to. */
+      const staging = async (finishes: boolean, failing: readonly number[] = []) => {
+        const fake = createFakeDataPort(corpus({releaseSupport: noReleases, records: current()}))
+        let saves = 0
+        const port: TaxonomyDataPort = {
+          ...fake,
+          useStageToDrafts:
+            () =>
+            async ({onDrafted}) => {
+              for (const edit of edits) await onDrafted?.([edit])
+              if (!finishes) await new Promise(() => {})
+              return {
+                staged: edits.map((e) => e.document),
+                failed: [],
+                skipped: [],
+                drafted: [...edits],
+              }
+            },
+          useWriteRecords: () => (mutations) => {
+            const drafts = mutations.some(
+              (m) => 'patch' in m && (m.patch.insert ?? m.patch.set?.drafted),
+            )
+            return drafts && failing.includes(++saves)
+              ? Promise.reject(new Error('Network'))
+              : fake.useWriteRecords()(mutations)
+          },
+        }
+        const {p} = await finishedRun(port)
+        await act(async () => {
+          void p.read().apply({...DEFAULTS, release: {title: 'AutoTag'}})
+          await new Promise((resolve) => setTimeout(resolve, 10))
+        })
+        const {schemes} = await fake.useReadRecords()({schemes: ['scheme']})
+        return {
+          p,
+          recorded: schemes[0].drafted?.documents.map((d) => d.document),
+          eligible: schemes[0].drafted?.eligible,
+        }
+      }
+
+      it('records each few drafts as they’re written', async () => {
+        const {p, recorded: documents, eligible} = await staging(false)
+        expect(p.read().state.status).toBe('staging')
+        expect(documents).toEqual(['x', 'y', 'z'])
+        expect(eligible).toBeGreaterThan(0)
+      })
+
+      it('makes up for a save that failed with the next, or once more at the end', async () => {
+        for (const failing of [[1], [2], [3]]) {
+          expect((await staging(true, failing)).recorded).toEqual(['x', 'y', 'z'])
+          expect(screen.queryByText(/may not cover them all/)).toBeNull()
+          cleanup()
+        }
+      })
+
+      it('says so when they can’t all be recorded', async () => {
+        await staging(true, [3, 4])
+        expect(await screen.findByText(/may not cover them all/)).toBeInTheDocument()
+      })
+    })
+
     // #299: a publish that fails keeps the count Tagged drafts' line reads.
     it('keeps the eligible count when what failed stays recorded', async () => {
       const fake = createFakeDataPort(

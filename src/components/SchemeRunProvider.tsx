@@ -21,6 +21,7 @@ import {
   publishSteps,
   undoSteps,
   type DraftedDocument,
+  type DraftedEdit,
 } from '../core/autoTag/drafted'
 import {
   draftsWaiting,
@@ -32,6 +33,7 @@ import {
 import {sentenceOf} from '../core/autoTag/errorText'
 import {heldFloors, heldMatching, heldModelShift, recordedDrafts} from '../core/autoTag/records'
 import {
+  draftedAppend,
   draftedWrite,
   lastRunWrite,
   recordBatches,
@@ -124,8 +126,8 @@ export type AppliedResult = {
   /** The release staged into; `null` for drafts, or when nothing was staged. */
   release: string | null
   /**
-   * Set when a drafts staging's record couldn't be saved (#272): the drafts
-   * stand, but undo and publish don't cover them.
+   * Set when a drafts staging's record couldn't all be saved (#272): the drafts
+   * stand, but undo and publish may not cover every one.
    */
   recordError?: unknown
   /**
@@ -833,7 +835,7 @@ export function SchemeRunProvider({
         toast.push({
           status: 'warning',
           title: 'Matches written to drafts',
-          description: `${documents(applied.staged.length)} written to drafts. Undo won’t cover them: the record of what changed couldn’t be saved.`,
+          description: `${documents(applied.staged.length)} written to drafts. Discard and Publish may not cover them all: the record of what changed couldn’t be saved.`,
           closable: true,
         })
       } else if (applied.target === 'drafts') {
@@ -998,25 +1000,44 @@ export function SchemeRunProvider({
               },
             })
           drafting(0)
+          // What it changes, for undo and publish (#272), in place of the last batch's: whatever
+          // that left is its editors' (#299, D91). Recorded as it goes (D116), so a tab that closes
+          // partway leaves drafts AutoTag can still publish or discard. A save that fails may have
+          // landed, so the next one sets the record whole.
+          const entries: DraftedDocument[] = []
+          let recordedCount = 0
+          let recordError: unknown = null
+          const record = async (edits: readonly DraftedEdit[]) => {
+            const more = draftedEntries(edits)
+            entries.push(...more)
+            const whole = recordedCount === 0
+            try {
+              await writeRecords(
+                whole
+                  ? // With how many were eligible, for Tagged drafts' line (#299, D88).
+                    draftedWrite(
+                      scheme,
+                      entries,
+                      new Date().toISOString(),
+                      changes.length + leftOut,
+                    )
+                  : draftedAppend(scheme, more),
+              )
+              recordedCount = entries.length
+              recordError = null
+            } catch (error) {
+              recordedCount = 0
+              recordError = error
+            }
+          }
           const {drafted, ...result} = await stageToDrafts({
             changes: round,
             specs,
             onProgress: (done) => drafting(done),
+            onDrafted: record,
           })
-          // What it changed, for undo and publish (#272), in place of the last batch's: whatever
-          // that left is its editors' (#299, D91).
-          let recordError: unknown = null
-          if (drafted.length > 0) {
-            try {
-              const entries = draftedEntries(drafted)
-              // With how many were eligible, for Tagged drafts' line (#299, D88).
-              await writeRecords(
-                draftedWrite(scheme, entries, new Date().toISOString(), changes.length + leftOut),
-              )
-            } catch (error) {
-              recordError = error
-            }
-          }
+          // Once more if the last save failed.
+          if (recordedCount < drafted.length) await record(drafted.slice(entries.length))
           finish({
             release: null,
             ...result,
