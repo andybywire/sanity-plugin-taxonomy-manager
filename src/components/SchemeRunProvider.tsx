@@ -22,7 +22,14 @@ import {
   undoSteps,
   type DraftedDocument,
 } from '../core/autoTag/drafted'
-import {draftsWaiting, nextRound, publishedLine} from '../core/autoTag/rounds'
+import {
+  draftsWaiting,
+  groupsOf,
+  nextRound,
+  publishedLine,
+  unsavedDraftsNote,
+} from '../core/autoTag/rounds'
+import {sentenceOf} from '../core/autoTag/errorText'
 import {heldFloors, heldMatching, heldModelShift, recordedDrafts} from '../core/autoTag/records'
 import {
   draftedWrite,
@@ -1116,15 +1123,6 @@ export function SchemeRunProvider({
         const records = await readRecords({schemes: [scheme]})
         const record = records.schemes.find((r) => r.scheme === scheme) ?? null
         const entries = recordedDrafts(record)
-        const revisions = await readDraftRevisions(entries.map((e) => e.document))
-        const steps: {document: string; outcome: string; actions?: StagingAction[]}[] =
-          mode === 'undo'
-            ? undoSteps(entries, revisions, await readVersions(editedSince(entries, revisions)))
-            : publishSteps(
-                entries,
-                revisions,
-                mode === 'publish' ? await readVersions(entries) : undefined,
-              )
         // Said first, so a panel open in another Studio doesn't put these drafts back (D92).
         if (mode === 'undo' && entries.length > 0) {
           await writeRecords(
@@ -1137,35 +1135,73 @@ export function SchemeRunProvider({
             ),
           )
         }
-        const sent =
-          mode === 'clear'
-            ? {done: [], failed: []}
-            : await sendDraftActions(
-                steps.flatMap((s) =>
+        // Each group is read just before it's sent, so an edit made meanwhile is kept (D114). A
+        // read that fails stops there: the rest stay recorded.
+        const steps: {document: string; outcome: string; actions?: StagingAction[]}[] = []
+        const done: string[] = []
+        const failures: DraftsSettled['failed'] = []
+        let stopped: {error: unknown; untried: string[]} | null = null
+        for (const group of mode === 'clear' ? [entries] : groupsOf(entries)) {
+          try {
+            const revisions = await readDraftRevisions(group.map((e) => e.document))
+            const next: typeof steps =
+              mode === 'undo'
+                ? undoSteps(group, revisions, await readVersions(editedSince(group, revisions)))
+                : publishSteps(
+                    group,
+                    revisions,
+                    mode === 'publish' ? await readVersions(group) : undefined,
+                  )
+            if (mode !== 'clear') {
+              const sent = await sendDraftActions(
+                next.flatMap((s) =>
                   s.actions ? [{document: s.document, actions: s.actions}] : [],
                 ),
               )
-        const failed = new Set(sent.failed.map((f) => f.document))
-        const left = steps
-          .filter((s) => s.outcome === 'edited' || s.outcome === 'had-draft')
-          .map((s) => s.document)
-        const outdated = steps.filter((s) => s.outcome === 'outdated').map((s) => s.document)
-        const gone = steps.filter((s) => s.outcome === 'gone').map((s) => s.document)
-        // Undo and Clear end the batch, but for requests that failed. Publish keeps the drafts it
-        // left too, to publish by hand or clear (#299, D92).
-        const keep = new Set(mode === 'publish' ? [...failed, ...left, ...outdated] : failed)
-        await writeRecords(
-          draftedWrite(
-            scheme,
-            entries.filter((e) => keep.has(e.document)),
-            new Date().toISOString(),
-            record?.drafted?.eligible,
-          ),
-        )
+              done.push(...sent.done)
+              failures.push(...sent.failed)
+            }
+            steps.push(...next)
+          } catch (error) {
+            const untried = entries.slice(steps.length).map((e) => e.document)
+            stopped = {error, untried}
+            break
+          }
+        }
+        const having = (...outcomes: string[]) =>
+          steps.filter((s) => outcomes.includes(s.outcome)).map((s) => s.document)
+        const left = having('edited', 'had-draft')
+        const outdated = having('outdated')
+        const gone = having('gone')
+        // Undo and Clear end the batch, but for requests that failed, or weren't tried. Publish keeps
+        // the drafts it left too, to publish by hand or clear (#299, D92).
+        const keep = new Set([
+          ...failures.map((f) => f.document),
+          ...(stopped?.untried ?? []),
+          ...(mode === 'publish' ? [...left, ...outdated] : []),
+        ])
+        let unsaved: {error: unknown} | null = null
+        try {
+          await writeRecords(
+            draftedWrite(
+              scheme,
+              entries.filter((e) => keep.has(e.document)),
+              new Date().toISOString(),
+              record?.drafted?.eligible,
+            ),
+          )
+        } catch (error) {
+          unsaved = {error}
+        }
+        // Nothing sent, and something stopped it: nothing changed, which is what's said below.
+        const nothingSent = done.length + failures.length === 0
+        const cause = stopped ?? unsaved
+        if (nothingSent && cause) throw cause.error
+
         const settled: DraftsSettled = {
           mode,
-          done: sent.done,
-          failed: sent.failed,
+          done,
+          failed: failures,
           left,
           ...(outdated.length > 0 ? {outdated} : {}),
           gone,
@@ -1178,20 +1214,32 @@ export function SchemeRunProvider({
           )
           return settled
         }
-        const parts = [`${documents(settled.done.length)} undone`]
-        if (settled.failed.length > 0) parts.push(`${settled.failed.length} failed`)
+        const parts = [`${documents(done.length)} undone`]
+        if (failures.length > 0) parts.push(`${failures.length} failed`)
         if (left.length > 0) parts.push(`${left.length} left to their editors`)
-        say(
-          settled.failed.length + outdated.length > 0 ? 'warning' : 'success',
-          mode === 'undo' ? 'Drafts undone' : 'Drafts published',
+        const line =
           mode === 'undo'
             ? `${parts.join(', ')}.`
             : publishedLine({
-                published: sent.done.length,
-                failed: sent.failed.length,
+                published: done.length,
+                failed: failures.length,
                 left: left.length,
                 outdated: outdated.length,
-              }),
+              })
+        const titles = {
+          undo: ['Drafts undone', 'Drafts partly undone'],
+          publish: ['Drafts published', 'Drafts partly published'],
+        }[mode]
+        say(
+          failures.length + outdated.length > 0 || cause ? 'warning' : 'success',
+          titles[stopped ? 1 : 0],
+          [
+            line,
+            ...(stopped
+              ? [`${documents(stopped.untried.length)} not tried: ${sentenceOf(stopped.error)}`]
+              : []),
+            ...(unsaved ? [unsavedDraftsNote(mode), sentenceOf(unsaved.error)] : []),
+          ].join(' '),
         )
         return settled
       } catch (error) {

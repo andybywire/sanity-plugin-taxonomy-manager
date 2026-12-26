@@ -1,4 +1,4 @@
-import {act, render, renderHook, screen, waitFor} from '@testing-library/react'
+import {act, cleanup, render, renderHook, screen, waitFor} from '@testing-library/react'
 import type {ReactNode} from 'react'
 import {describe, expect, it} from 'vitest'
 
@@ -18,6 +18,7 @@ import type {RunFieldSpec} from '../core/autoTag/runQueries'
 import type {ForwardScores} from '../core/autoTag/search'
 import {overviewOf, type RunOverview} from '../core/autoTag/overview'
 import {draftedEntries} from '../core/autoTag/drafted'
+import {WRITE_GROUP} from '../core/autoTag/rounds'
 import {
   draftedWrite,
   lastRunWrite,
@@ -1362,6 +1363,114 @@ describe('applying a run (D7, D27, D30)', () => {
         draftedWrite('scheme', [documents[1]], expect.any(String) as string),
       )
       expect(await screen.findByText(/1 draft is out of date/)).toBeInTheDocument()
+    })
+
+    // D114: Sanity can't guard a discard by revision, so the check has to come just before it.
+    describe('over more drafts than one group', () => {
+      const names = Array.from({length: WRITE_GROUP + 2}, (_, i) => `n${i}`)
+      const last = names[names.length - 1]
+      const documents = draftedEntries(
+        names.map((document) => ({
+          document,
+          hadDraft: false,
+          rev: `t-${document}`,
+          before: {topics: null},
+        })),
+      )
+      const many = () =>
+        createFakeDataPort(
+          withRecord({
+            records: {
+              ...current(),
+              schemes: [{...emptySchemeRecord('scheme'), drafted: {at: 't', documents}}],
+            },
+            draftRevisions: Object.fromEntries(names.map((n) => [n, `t-${n}`])),
+          }),
+        )
+
+      it('keeps a draft an editor changed while the ones before it were discarded', async () => {
+        const fake = many()
+        let calls = 0
+        const port: TaxonomyDataPort = {
+          ...fake,
+          useSendDraftActions: () => async (requests) => {
+            if (calls++ === 0) fake.editDraft(last, 'someone-else')
+            return fake.useSendDraftActions()(requests)
+          },
+        }
+        const {p} = await finishedRun(port)
+        await act(() => p.read().undo())
+        expect(fake.draftActionsSent.map((r) => r.document)).toEqual(names.slice(0, -1))
+      })
+
+      it('stops when the drafts can’t be read, keeping the rest recorded, and says how far it got', async () => {
+        const fake = many()
+        let reads = 0
+        const port: TaxonomyDataPort = {
+          ...fake,
+          useReadDraftRevisions: () => (asked) =>
+            reads++ === 0
+              ? fake.useReadDraftRevisions()(asked)
+              : Promise.reject(new Error('Network')),
+        }
+        const {p} = await finishedRun(port)
+        await act(() => p.read().undo())
+        expect(fake.draftActionsSent.map((r) => r.document)).toEqual(names.slice(0, WRITE_GROUP))
+        expect(fake.recordWrites.at(-1)).toEqual(
+          draftedWrite('scheme', documents.slice(WRITE_GROUP), expect.any(String) as string),
+        )
+        expect(await screen.findByText('Drafts partly undone')).toBeInTheDocument()
+        expect(
+          screen.getByText(`${WRITE_GROUP} documents undone. 2 documents not tried: Network.`),
+        ).toBeInTheDocument()
+      })
+    })
+
+    // D114: the drafts were gone, and it said nothing had changed.
+    it('says what it did when only its record can’t be saved', async () => {
+      for (const [mode, line] of [
+        [
+          'undo',
+          /^2 documents undone, 1 left to their editors\. AutoTag couldn’t update its list, so they may still show here\. Discard again to clear them\. Network\.$/,
+        ],
+        [
+          'publish',
+          /^1 document published\. .* AutoTag couldn’t update its list, so they may still show here for now\. Network\.$/,
+        ],
+      ] as const) {
+        const fake = createFakeDataPort(withRecord())
+        let sent = false
+        const port: TaxonomyDataPort = {
+          ...fake,
+          useSendDraftActions: () => (requests) => {
+            sent = true
+            return fake.useSendDraftActions()(requests)
+          },
+          useWriteRecords: () => (mutations) =>
+            sent ? Promise.reject(new Error('Network')) : fake.useWriteRecords()(mutations),
+        }
+        const {p} = await finishedRun(port)
+        await act(() => p.read()[mode]())
+        expect(await screen.findByText(line)).toBeInTheDocument()
+        expect(screen.queryByText(/Nothing was changed/)).toBeNull()
+        cleanup()
+      }
+    })
+
+    it('says nothing changed when nothing did', async () => {
+      const fake = createFakeDataPort(withRecord())
+      const port: TaxonomyDataPort = {
+        ...fake,
+        useReadDraftRevisions: () => () => Promise.reject(new Error('Network')),
+      }
+      const {p} = await finishedRun(port)
+      await act(() => p.read().undo())
+      expect(await screen.findByText('Couldn’t undo the drafts')).toBeInTheDocument()
+      expect(screen.getByText('Nothing was changed. Network')).toBeInTheDocument()
+      // Every draft is still recorded, and no longer said to be on its way out.
+      expect(fake.recordWrites.at(-1)).toEqual(
+        draftedWrite('scheme', recorded, expect.any(String) as string),
+      )
     })
 
     it('clears the batch, leaving its drafts as they are', async () => {
