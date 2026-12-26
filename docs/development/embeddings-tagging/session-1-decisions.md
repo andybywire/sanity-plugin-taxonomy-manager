@@ -5625,6 +5625,28 @@ At D104's threshold, from the survey's list and Andy's choice on the Staging Pre
 - **A run's progress** has its count under its title. The dialog's footer draws the same bar, and stays as it
   was until its own piece.
 
+### D107. The field's dialog in a narrow pane (2026-12-26)
+
+The last of the survey's pieces. The dialog turns narrow in a pane, or on a phone's screen, under 450px, at a
+threshold of its own, `AUTO_TAG_NARROW_DIALOG_WIDTH`. It measures itself: on a wide screen Studio draws it in its
+pane, and on a small one in the window.
+
+- **A match's chip goes under its concept's name** (Andy's choice, over shortening the chips' words). Beside it, a
+  third-level name was one letter long at 320px. Only a row with a chip is taller.
+- **The "top concept" badge comes off,** since the name's bold says as much. A screen reader still hears it.
+- **The footer's button goes under its line,** at the right. Beside it the line broke into as many as nine. A
+  search's count goes under its title, as in the panel (D106).
+
+**Followed, not asked:**
+
+- **Only a field with AutoTag on.** Its chips and its action's slot are what the dialog has no room for, so any other
+  field's dialog, already released, is as it was.
+- **Never the Move dialog,** which draws the same rows, and takes its narrow pane from the Tree View.
+
+**Checked against the branch before D104,** by the place of every text, icon and control on fake data: nothing
+moved in the Tree View, Stats or the Move dialog at 320 and 900px, nor in AutoTag's panel or the field's dialog
+at their wide layouts.
+
 ## 4. A short plan of pieces after the first
 
 This follows the phases in `auto-tag-direction.md`. The one change: its phase 1 is split, so the

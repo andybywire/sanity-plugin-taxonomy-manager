@@ -119,8 +119,8 @@ export const OptimisticTreeContext = createContext<OptimisticTreeContextType>({
  * Whether the pane a view is drawn in is too narrow for its full layout.
  *
  * Provided by each component that owns a pane — the Tree View, the governance
- * view, the hierarchy browser the inputs open, and AutoTag's panel, at a
- * threshold of its own (D104) — from `useNarrowPane`, which
+ * view, AutoTag's panel (D104) and the dialog of a field with AutoTag (D107),
+ * those two at thresholds of their own — from `useNarrowPane`, which
  * measures the element rather than the window: a pane is narrow on a phone and
  * it is narrow when an editor drags a column in on a wide screen.
  *

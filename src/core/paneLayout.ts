@@ -49,6 +49,14 @@ export const AUTO_TAG_NARROW_WIDTH = 560
 export const AUTO_TAG_NARROW_HEADER_WIDTH = 410
 
 /**
+ * The width, in pixels, below which the dialog of a field with AutoTag takes its
+ * narrow layout (D107): the dialog’s own in a 450px pane or window, measured
+ * inside its borders. The dialog follows its pane on a wide screen, and the
+ * window on a small one.
+ */
+export const AUTO_TAG_NARROW_DIALOG_WIDTH = 426
+
+/**
  * Whether a pane of this width takes the narrow layout.
  *
  * @param below - the view's threshold: the trees' by default
