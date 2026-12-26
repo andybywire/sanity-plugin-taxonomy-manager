@@ -1,0 +1,792 @@
+{
+  "products/aloe-cooling-mask": {
+    "concerns": ["Dry Skin", "Sensitive Skin"],
+    "ingredients": ["Aloe Vera", "Calendula"],
+    "values": ["Fragrance-Free"],
+    "routineStep": ["Mask"]
+  },
+  "products/aloe-curl-gel": {
+    "concerns": ["Frizz"],
+    "ingredients": ["Aloe Vera"],
+    "values": ["Refillable", "Biodegradable"],
+    "routineStep": ["Style"]
+  },
+  "products/aloe-gel-cleanser": {
+    "concerns": ["Sensitive Skin"],
+    "ingredients": ["Aloe Vera", "Coconut Surfactants"],
+    "values": ["Refillable"],
+    "routineStep": ["Cleanse"]
+  },
+  "products/aloe-shave-cream": {
+    "concerns": ["Razor Bumps"],
+    "ingredients": ["Aloe Vera", "Shea Butter"],
+    "values": ["Fragrance-Free"],
+    "routineStep": ["Shave"]
+  },
+  "products/argan-evening-face-oil": {
+    "concerns": ["Dry Skin", "Dull Skin"],
+    "ingredients": ["Argan Oil", "Chamomile"],
+    "values": [],
+    "routineStep": ["Moisturize"]
+  },
+  "products/argan-gloss-shampoo-bar": {
+    "concerns": ["Dry Hair"],
+    "ingredients": ["Argan Oil", "Shea Butter"],
+    "values": [],
+    "routineStep": ["Shampoo"]
+  },
+  "products/argan-slip-conditioner-bar": {
+    "concerns": ["Frizz"],
+    "ingredients": ["Argan Oil"],
+    "values": ["Waterless"],
+    "routineStep": ["Condition"]
+  },
+  "products/baking-soda-deodorant-stick": {
+    "concerns": ["Body Odor"],
+    "ingredients": ["Baking Soda", "Coconut Oil"],
+    "values": [],
+    "routineStep": ["Deodorize"]
+  },
+  "products/baking-soda-tooth-powder": {
+    "concerns": ["Surface Stains", "Plaque Buildup"],
+    "ingredients": ["Baking Soda", "Calcium Carbonate", "Sea Salt"],
+    "values": ["Refillable"],
+    "routineStep": ["Brush"]
+  },
+  "products/bamboo-toothbrush": {
+    "concerns": ["Plaque Buildup", "Sensitive Teeth"],
+    "ingredients": [],
+    "values": ["Biodegradable"],
+    "routineStep": ["Brush"]
+  },
+  "products/beard-and-ends-oil": {
+    "concerns": ["Dry Hair"],
+    "ingredients": ["Jojoba Oil", "Argan Oil"],
+    "values": [],
+    "routineStep": ["Style"]
+  },
+  "products/beechwood-wide-comb": {
+    "concerns": ["Dry Hair"],
+    "ingredients": [],
+    "values": ["Built to Last", "Biodegradable"],
+    "routineStep": ["Style"]
+  },
+  "products/birch-shaving-brush": {
+    "concerns": [],
+    "ingredients": [],
+    "values": ["Locally Made", "Built to Last"],
+    "routineStep": ["Shave"]
+  },
+  "products/brewers-grain-bar": {
+    "concerns": ["Rough Patches"],
+    "ingredients": [],
+    "values": ["Upcycled Ingredients", "Locally Made", "Small-Batch"],
+    "routineStep": ["Exfoliate"]
+  },
+  "products/calendula-after-shave-balm": {
+    "concerns": ["Razor Bumps"],
+    "ingredients": ["Calendula", "Aloe Vera"],
+    "values": [],
+    "routineStep": ["Shave"]
+  },
+  "products/calendula-hand-butter": {
+    "concerns": ["Rough Patches"],
+    "ingredients": ["Calendula", "Shea Butter"],
+    "values": ["Giving Back", "Locally Made"],
+    "routineStep": ["Moisturize"]
+  },
+  "products/calendula-quiet-bar": {
+    "concerns": ["Sensitive Skin"],
+    "ingredients": ["Calendula", "Olive Oil", "Castile Soap"],
+    "values": ["Fragrance-Free", "Locally Made"],
+    "routineStep": ["Cleanse"]
+  },
+  "products/calendula-rest-face-oil": {
+    "concerns": ["Sensitive Skin"],
+    "ingredients": ["Calendula", "Jojoba Oil"],
+    "values": ["Small-Batch", "Locally Made", "Fragrance-Free"],
+    "routineStep": ["Moisturize"]
+  },
+  "products/cedar-soap-dish": {
+    "concerns": [],
+    "ingredients": [],
+    "values": ["Locally Made", "Built to Last", "Upcycled Ingredients"],
+    "routineStep": []
+  },
+  "products/chalk-and-mint-toothpaste": {
+    "concerns": ["Bad Breath"],
+    "ingredients": ["Calcium Carbonate", "Peppermint"],
+    "values": ["Plastic-Free"],
+    "routineStep": ["Brush"]
+  },
+  "products/chamomile-light-shampoo-bar": {
+    "concerns": [],
+    "ingredients": ["Chamomile"],
+    "values": [],
+    "routineStep": ["Shampoo"]
+  },
+  "products/charcoal-clay-mask": {
+    "concerns": ["Breakouts", "Oily Skin"],
+    "ingredients": ["Activated Charcoal"],
+    "values": [],
+    "routineStep": ["Mask"]
+  },
+  "products/charcoal-tooth-powder": {
+    "concerns": ["Surface Stains"],
+    "ingredients": ["Activated Charcoal", "Baking Soda"],
+    "values": [],
+    "routineStep": ["Brush"]
+  },
+  "products/cocoa-detangling-conditioner-bar": {
+    "concerns": ["Dry Hair"],
+    "ingredients": ["Cocoa Butter", "Coconut Oil"],
+    "values": [],
+    "routineStep": ["Condition"]
+  },
+  "products/cocoa-lip-butter": {
+    "concerns": ["Chapped Lips"],
+    "ingredients": ["Cocoa Butter"],
+    "values": [],
+    "routineStep": ["Moisturize"]
+  },
+  "products/cocoa-night-body-butter": {
+    "concerns": ["Dry Skin"],
+    "ingredients": ["Cocoa Butter"],
+    "values": [],
+    "routineStep": ["Moisturize"]
+  },
+  "products/coconut-curl-shampoo-bar": {
+    "concerns": ["Frizz"],
+    "ingredients": ["Coconut Oil", "Shea Butter"],
+    "values": ["Plastic-Free"],
+    "routineStep": ["Shampoo"]
+  },
+  "products/coconut-deodorant-stick": {
+    "concerns": ["Body Odor"],
+    "ingredients": ["Coconut Oil", "Zinc Oxide"],
+    "values": ["Plastic-Free"],
+    "routineStep": ["Deodorize"]
+  },
+  "products/coconut-summer-body-butter": {
+    "concerns": ["Dry Skin"],
+    "ingredients": ["Coconut Oil", "Aloe Vera"],
+    "values": [],
+    "routineStep": ["Moisturize"]
+  },
+  "products/coffee-body-scrub": {
+    "concerns": ["Rough Patches", "Dull Skin"],
+    "ingredients": ["Coffee Grounds", "Coconut Oil"],
+    "values": ["Upcycled Ingredients"],
+    "routineStep": ["Exfoliate"]
+  },
+  "products/color-keeper-conditioner-bar": {
+    "concerns": ["Color Fading"],
+    "ingredients": ["Jojoba Oil"],
+    "values": [],
+    "routineStep": ["Condition"]
+  },
+  "products/color-keeper-shampoo-bar": {
+    "concerns": ["Color Fading"],
+    "ingredients": ["Coconut Surfactants"],
+    "values": [],
+    "routineStep": ["Shampoo"]
+  },
+  "products/creekstone-charcoal-bar": {
+    "concerns": ["Oily Skin"],
+    "ingredients": ["Activated Charcoal", "Coconut Oil"],
+    "values": [],
+    "routineStep": ["Cleanse"]
+  },
+  "products/double-edge-blades": {
+    "concerns": ["Razor Bumps"],
+    "ingredients": [],
+    "values": ["Plastic-Free"],
+    "routineStep": ["Shave"]
+  },
+  "products/elbow-and-heel-butter": {
+    "concerns": ["Rough Patches"],
+    "ingredients": ["Cocoa Butter", "Olive Oil"],
+    "values": ["Plastic-Free"],
+    "routineStep": ["Moisturize"]
+  },
+  "products/everyday-safety-razor": {
+    "concerns": ["Razor Bumps"],
+    "ingredients": [],
+    "values": ["Built to Last", "Plastic-Free"],
+    "routineStep": ["Shave"]
+  },
+  "products/everyday-unscented-shampoo-bar": {
+    "concerns": ["Flaky Scalp"],
+    "ingredients": ["Ground Oats", "Coconut Surfactants"],
+    "values": ["Fragrance-Free", "Plastic-Free"],
+    "routineStep": ["Shampoo"]
+  },
+  "products/featherweight-conditioner-bar": {
+    "concerns": ["Limp Hair"],
+    "ingredients": ["Aloe Vera"],
+    "values": [],
+    "routineStep": ["Condition"]
+  },
+  "products/fluoride-tooth-tablets": {
+    "concerns": ["Plaque Buildup"],
+    "ingredients": ["Calcium Carbonate", "Peppermint"],
+    "values": ["Refillable"],
+    "routineStep": ["Brush"]
+  },
+  "products/foot-and-shoe-powder": {
+    "concerns": ["Body Odor"],
+    "ingredients": ["Baking Soda", "Peppermint"],
+    "values": [],
+    "routineStep": []
+  },
+  "products/frizz-tamer-argan-drops": {
+    "concerns": ["Frizz"],
+    "ingredients": ["Argan Oil"],
+    "values": ["Traceable Sourcing"],
+    "routineStep": ["Style"]
+  },
+  "products/gardeners-hand-bar": {
+    "concerns": ["Rough Patches"],
+    "ingredients": ["Coffee Grounds", "Rosemary"],
+    "values": ["Giving Back", "Plastic-Free"],
+    "routineStep": ["Cleanse"]
+  },
+  "products/gentle-tooth-tablets": {
+    "concerns": ["Sensitive Teeth"],
+    "ingredients": ["Calcium Carbonate"],
+    "values": [],
+    "routineStep": ["Brush"]
+  },
+  "products/jojoba-melt-cleansing-balm": {
+    "concerns": ["Dry Skin"],
+    "ingredients": ["Jojoba Oil", "Cocoa Butter"],
+    "values": [],
+    "routineStep": ["Cleanse"]
+  },
+  "products/jojoba-pre-shave-oil": {
+    "concerns": ["Razor Bumps"],
+    "ingredients": ["Jojoba Oil", "Olive Oil"],
+    "values": [],
+    "routineStep": ["Shave"]
+  },
+  "products/jojoba-simple-face-oil": {
+    "concerns": ["Dry Skin", "Sensitive Skin"],
+    "ingredients": ["Jojoba Oil"],
+    "values": ["Fragrance-Free"],
+    "routineStep": ["Moisturize"]
+  },
+  "products/kaolin-lift-shampoo-bar": {
+    "concerns": ["Limp Hair"],
+    "ingredients": ["Kaolin Clay"],
+    "values": [],
+    "routineStep": ["Shampoo"]
+  },
+  "products/kaolin-rest-mask": {
+    "concerns": ["Oily Skin"],
+    "ingredients": ["Kaolin Clay", "Chamomile"],
+    "values": ["Waterless", "Refillable"],
+    "routineStep": ["Mask"]
+  },
+  "products/kaolin-shave-soap": {
+    "concerns": [],
+    "ingredients": ["Kaolin Clay", "Cocoa Butter"],
+    "values": ["Refillable", "Small-Batch"],
+    "routineStep": ["Shave"]
+  },
+  "products/keepsake-refillable-deodorant": {
+    "concerns": ["Body Odor"],
+    "ingredients": ["Zinc Oxide"],
+    "values": ["Refillable", "Built to Last", "Plastic-Free"],
+    "routineStep": ["Deodorize"]
+  },
+  "products/light-layer-face-oil": {
+    "concerns": ["Oily Skin", "Breakouts"],
+    "ingredients": ["Jojoba Oil", "Tea Tree Oil"],
+    "values": [],
+    "routineStep": ["Moisturize"]
+  },
+  "products/lip-sugar-scrub": {
+    "concerns": ["Chapped Lips"],
+    "ingredients": ["Coconut Oil", "Cocoa Butter"],
+    "values": [],
+    "routineStep": ["Exfoliate"]
+  },
+  "products/low-tide-texture-spray": {
+    "concerns": ["Limp Hair"],
+    "ingredients": ["Sea Salt", "Aloe Vera"],
+    "values": ["Refillable"],
+    "routineStep": ["Style"]
+  },
+  "products/matte-clay-paste": {
+    "concerns": ["Limp Hair"],
+    "ingredients": ["Kaolin Clay"],
+    "values": ["Plastic-Free"],
+    "routineStep": ["Style"]
+  },
+  "products/morning-coffee-kitchen-bar": {
+    "concerns": [],
+    "ingredients": ["Coffee Grounds", "Coconut Oil"],
+    "values": ["Upcycled Ingredients", "Locally Made"],
+    "routineStep": ["Cleanse"]
+  },
+  "products/oat-cream-mask": {
+    "concerns": ["Dry Skin", "Dull Skin"],
+    "ingredients": ["Ground Oats", "Shea Butter"],
+    "values": ["Fragrance-Free"],
+    "routineStep": ["Mask"]
+  },
+  "products/oat-milk-cleansing-powder": {
+    "concerns": ["Sensitive Skin", "Dry Skin"],
+    "ingredients": ["Ground Oats", "Coconut Surfactants"],
+    "values": ["Fragrance-Free", "Waterless"],
+    "routineStep": ["Cleanse"]
+  },
+  "products/oat-polish": {
+    "concerns": ["Dull Skin"],
+    "ingredients": ["Ground Oats", "Kaolin Clay"],
+    "values": ["Fragrance-Free"],
+    "routineStep": ["Exfoliate"]
+  },
+  "products/oatfield-bar": {
+    "concerns": ["Dry Skin", "Sensitive Skin"],
+    "ingredients": ["Ground Oats", "Shea Butter"],
+    "values": ["Fragrance-Free"],
+    "routineStep": ["Cleanse"]
+  },
+  "products/olive-squalane-drops": {
+    "concerns": ["Dry Skin", "Sensitive Skin"],
+    "ingredients": [],
+    "values": ["Fragrance-Free", "Upcycled Ingredients"],
+    "routineStep": ["Moisturize"]
+  },
+  "products/overnight-lip-mask": {
+    "concerns": ["Chapped Lips"],
+    "ingredients": ["Shea Butter", "Jojoba Oil"],
+    "values": [],
+    "routineStep": ["Moisturize"]
+  },
+  "products/peppermint-lip-balm": {
+    "concerns": ["Chapped Lips"],
+    "ingredients": ["Peppermint", "Coconut Oil"],
+    "values": [],
+    "routineStep": ["Moisturize"]
+  },
+  "products/peppermint-swim-shampoo-bar": {
+    "concerns": ["Dry Hair"],
+    "ingredients": ["Peppermint", "Aloe Vera"],
+    "values": ["Waterless"],
+    "routineStep": ["Shampoo"]
+  },
+  "products/peppermint-tooth-tablets": {
+    "concerns": ["Plaque Buildup", "Bad Breath"],
+    "ingredients": ["Calcium Carbonate", "Peppermint", "Baking Soda"],
+    "values": ["Waterless", "Refillable"],
+    "routineStep": ["Brush"]
+  },
+  "products/peppermint-wake-up-bar": {
+    "concerns": [],
+    "ingredients": ["Peppermint", "Coconut Oil"],
+    "values": [],
+    "routineStep": ["Cleanse"]
+  },
+  "products/plain-lip-balm": {
+    "concerns": ["Chapped Lips"],
+    "ingredients": ["Shea Butter"],
+    "values": ["Fragrance-Free"],
+    "routineStep": ["Moisturize"]
+  },
+  "products/plain-olive-castile-bar": {
+    "concerns": ["Dry Skin", "Sensitive Skin"],
+    "ingredients": ["Castile Soap", "Olive Oil"],
+    "values": ["Fragrance-Free"],
+    "routineStep": ["Cleanse"]
+  },
+  "products/plum-kernel-face-oil": {
+    "concerns": ["Dull Skin"],
+    "ingredients": [],
+    "values": ["Upcycled Ingredients", "Traceable Sourcing"],
+    "routineStep": ["Moisturize"]
+  },
+  "products/pumice-foot-bar": {
+    "concerns": ["Rough Patches"],
+    "ingredients": ["Peppermint"],
+    "values": [],
+    "routineStep": ["Exfoliate"]
+  },
+  "products/raked-sea-salt-bar": {
+    "concerns": ["Oily Skin"],
+    "ingredients": ["Sea Salt", "Coconut Oil"],
+    "values": ["Small-Batch"],
+    "routineStep": ["Cleanse"]
+  },
+  "products/refillable-floss": {
+    "concerns": ["Plaque Buildup"],
+    "ingredients": [],
+    "values": ["Refillable", "Biodegradable"],
+    "routineStep": ["Floss"]
+  },
+  "products/rosemary-rinse-free-body-powder": {
+    "concerns": [],
+    "ingredients": ["Kaolin Clay", "Rosemary"],
+    "values": [],
+    "routineStep": []
+  },
+  "products/rosemary-shampoo-bar": {
+    "concerns": ["Oily Scalp"],
+    "ingredients": ["Rosemary", "Coconut Surfactants"],
+    "values": ["Waterless", "Plastic-Free"],
+    "routineStep": ["Shampoo"]
+  },
+  "products/scalp-clay-mask": {
+    "concerns": ["Oily Scalp", "Flaky Scalp"],
+    "ingredients": ["Kaolin Clay"],
+    "values": [],
+    "routineStep": ["Mask"]
+  },
+  "products/sea-salt-body-scrub": {
+    "concerns": ["Rough Patches"],
+    "ingredients": ["Sea Salt", "Olive Oil"],
+    "values": ["Refillable"],
+    "routineStep": ["Exfoliate"]
+  },
+  "products/shea-cream-bar": {
+    "concerns": ["Dry Skin"],
+    "ingredients": ["Shea Butter"],
+    "values": ["Traceable Sourcing", "Giving Back"],
+    "routineStep": ["Cleanse"]
+  },
+  "products/silk-floss": {
+    "concerns": ["Plaque Buildup", "Bad Breath"],
+    "ingredients": [],
+    "values": ["Biodegradable", "Plastic-Free", "Refillable"],
+    "routineStep": ["Floss"]
+  },
+  "products/soap-ends-sampler": {
+    "concerns": [],
+    "ingredients": [],
+    "values": ["Small-Batch"],
+    "routineStep": ["Cleanse"]
+  },
+  "products/soft-clay-cleansing-powder": {
+    "concerns": ["Oily Skin"],
+    "ingredients": ["Kaolin Clay", "Coconut Surfactants"],
+    "values": ["Waterless", "Refillable"],
+    "routineStep": ["Cleanse"]
+  },
+  "products/solid-lotion-bar": {
+    "concerns": ["Dry Skin"],
+    "ingredients": ["Cocoa Butter", "Shea Butter"],
+    "values": ["Waterless"],
+    "routineStep": ["Moisturize"]
+  },
+  "products/steel-toothbrush-with-changing-heads": {
+    "concerns": ["Plaque Buildup"],
+    "ingredients": [],
+    "values": ["Built to Last"],
+    "routineStep": ["Brush"]
+  },
+  "products/sugar-and-olive-body-scrub": {
+    "concerns": ["Dull Skin", "Dry Skin"],
+    "ingredients": ["Olive Oil"],
+    "values": ["Small-Batch"],
+    "routineStep": ["Exfoliate"]
+  },
+  "products/tea-tree-deodorant-cream": {
+    "concerns": ["Body Odor"],
+    "ingredients": ["Tea Tree Oil", "Baking Soda"],
+    "values": [],
+    "routineStep": ["Deodorize"]
+  },
+  "products/tea-tree-foaming-cleanser": {
+    "concerns": ["Breakouts", "Oily Skin"],
+    "ingredients": ["Tea Tree Oil", "Coconut Surfactants"],
+    "values": ["Refillable"],
+    "routineStep": ["Cleanse"]
+  },
+  "products/tea-tree-scalp-bar": {
+    "concerns": ["Flaky Scalp", "Oily Scalp"],
+    "ingredients": ["Tea Tree Oil", "Peppermint", "Coconut Surfactants"],
+    "values": [],
+    "routineStep": ["Shampoo"]
+  },
+  "products/unscented-conditioner-bar": {
+    "concerns": ["Flaky Scalp"],
+    "ingredients": ["Shea Butter", "Ground Oats"],
+    "values": ["Fragrance-Free"],
+    "routineStep": ["Condition"]
+  },
+  "products/unscented-cream-deodorant": {
+    "concerns": ["Body Odor", "Sensitive Skin"],
+    "ingredients": ["Zinc Oxide", "Shea Butter"],
+    "values": ["Fragrance-Free", "Refillable"],
+    "routineStep": ["Deodorize"]
+  },
+  "products/unscented-shea-balm": {
+    "concerns": ["Dry Skin"],
+    "ingredients": ["Shea Butter"],
+    "values": ["Fragrance-Free"],
+    "routineStep": ["Moisturize"]
+  },
+  "products/whipped-shea-body-butter": {
+    "concerns": ["Dry Skin"],
+    "ingredients": ["Shea Butter", "Jojoba Oil"],
+    "values": ["Refillable", "Traceable Sourcing"],
+    "routineStep": ["Moisturize"]
+  },
+  "products/zinc-day-lip-balm": {
+    "concerns": ["Chapped Lips"],
+    "ingredients": ["Zinc Oxide", "Cocoa Butter"],
+    "values": [],
+    "routineStep": ["Moisturize"]
+  },
+  "guides/a-first-safety-razor-shave": {
+    "concerns": ["Razor Bumps"],
+    "ingredients": [],
+    "values": ["Built to Last"]
+  },
+  "guides/a-five-minute-night-routine": {
+    "concerns": ["Dry Skin", "Dull Skin"],
+    "ingredients": ["Argan Oil", "Chamomile"],
+    "values": []
+  },
+  "guides/a-weekend-at-the-lake": {
+    "concerns": [],
+    "ingredients": [],
+    "values": ["Biodegradable"]
+  },
+  "guides/aloe-fresh-bottled-and-oversold": {
+    "concerns": ["Sensitive Skin"],
+    "ingredients": ["Aloe Vera"],
+    "values": []
+  },
+  "guides/an-honest-page-about-our-plastic": {
+    "concerns": [],
+    "ingredients": [],
+    "values": ["Plastic-Free"]
+  },
+  "guides/baking-soda-teeth-armpits-and-limits": {
+    "concerns": ["Body Odor", "Surface Stains"],
+    "ingredients": ["Baking Soda"],
+    "values": []
+  },
+  "guides/beards-in-cold-weather": {
+    "concerns": ["Dry Skin", "Dry Hair"],
+    "ingredients": ["Jojoba Oil"],
+    "values": []
+  },
+  "guides/buy-one-razor": {
+    "concerns": [],
+    "ingredients": [],
+    "values": ["Built to Last", "Refillable"]
+  },
+  "guides/calendula-from-field-to-jar": {
+    "concerns": ["Sensitive Skin"],
+    "ingredients": ["Calendula"],
+    "values": ["Locally Made", "Small-Batch"]
+  },
+  "guides/carry-on-bathroom": {
+    "concerns": [],
+    "ingredients": [],
+    "values": ["Waterless"]
+  },
+  "guides/chapped-lips-stop-licking-start-here": {
+    "concerns": ["Chapped Lips"],
+    "ingredients": [],
+    "values": []
+  },
+  "guides/charcoal-what-it-does-and-what-it-cant": {
+    "concerns": ["Oily Skin", "Surface Stains"],
+    "ingredients": ["Activated Charcoal"],
+    "values": []
+  },
+  "guides/clay-masks-without-the-cracking": {
+    "concerns": ["Oily Skin", "Dull Skin"],
+    "ingredients": ["Kaolin Clay", "Ground Oats"],
+    "values": []
+  },
+  "guides/coffee-teeth": {
+    "concerns": ["Surface Stains"],
+    "ingredients": ["Baking Soda", "Activated Charcoal"],
+    "values": []
+  },
+  "guides/cracked-heels-by-sandal-season": {
+    "concerns": ["Rough Patches"],
+    "ingredients": ["Cocoa Butter"],
+    "values": []
+  },
+  "guides/cutoff-dates-for-holiday-mail": {
+    "concerns": [],
+    "ingredients": [],
+    "values": []
+  },
+  "guides/does-rosemary-oil-grow-hair": {
+    "concerns": [],
+    "ingredients": ["Rosemary"],
+    "values": []
+  },
+  "guides/exfoliating-less-than-you-think": {
+    "concerns": ["Rough Patches", "Dull Skin"],
+    "ingredients": ["Ground Oats", "Sea Salt", "Coffee Grounds"],
+    "values": []
+  },
+  "guides/fine-hair-more-body": {
+    "concerns": ["Limp Hair"],
+    "ingredients": ["Kaolin Clay", "Sea Salt"],
+    "values": []
+  },
+  "guides/flakes-dandruff-or-dry-scalp": {
+    "concerns": ["Flaky Scalp"],
+    "ingredients": ["Tea Tree Oil"],
+    "values": []
+  },
+  "guides/getting-curls-through-a-humid-summer": {
+    "concerns": ["Frizz"],
+    "ingredients": ["Aloe Vera", "Argan Oil"],
+    "values": []
+  },
+  "guides/gifts-that-get-used-up": {
+    "concerns": [],
+    "ingredients": [],
+    "values": []
+  },
+  "guides/how-to-floss-with-tight-teeth": {
+    "concerns": ["Plaque Buildup"],
+    "ingredients": [],
+    "values": []
+  },
+  "guides/how-to-read-an-ingredient-list": {
+    "concerns": [],
+    "ingredients": [],
+    "values": []
+  },
+  "guides/how-to-switch-to-a-shampoo-bar": {
+    "concerns": [],
+    "ingredients": ["Coconut Surfactants"],
+    "values": ["Waterless"]
+  },
+  "guides/keeping-dyed-hair-bright": {
+    "concerns": ["Color Fading"],
+    "ingredients": [],
+    "values": []
+  },
+  "guides/lavender-mint-and-your-cat": {
+    "concerns": [],
+    "ingredients": ["Tea Tree Oil", "Peppermint"],
+    "values": []
+  },
+  "guides/life-after-water-making-a-powder-cleanser": {
+    "concerns": [],
+    "ingredients": ["Ground Oats", "Coconut Surfactants"],
+    "values": ["Waterless"]
+  },
+  "guides/natural-deodorant-without-the-detox-myth": {
+    "concerns": ["Body Odor", "Sensitive Skin"],
+    "ingredients": ["Baking Soda", "Zinc Oxide"],
+    "values": []
+  },
+  "guides/oily-skin-still-needs-moisture": {
+    "concerns": ["Oily Skin"],
+    "ingredients": ["Jojoba Oil", "Kaolin Clay"],
+    "values": []
+  },
+  "guides/olive-oil-on-skin-ancient-and-overrated": {
+    "concerns": ["Dry Skin"],
+    "ingredients": ["Olive Oil"],
+    "values": []
+  },
+  "guides/one-percent-for-the-creek": {
+    "concerns": [],
+    "ingredients": [],
+    "values": ["Giving Back", "Locally Made"]
+  },
+  "guides/sensitive-teeth-gentler-brushing": {
+    "concerns": ["Sensitive Teeth"],
+    "ingredients": ["Calcium Carbonate"],
+    "values": []
+  },
+  "guides/shaving-without-the-bumps": {
+    "concerns": ["Razor Bumps"],
+    "ingredients": [],
+    "values": []
+  },
+  "guides/soap-is-not-shampoo": {
+    "concerns": [],
+    "ingredients": ["Castile Soap", "Coconut Surfactants"],
+    "values": []
+  },
+  "guides/spent-grain-plum-stones-and-yesterdays-coffee": {
+    "concerns": [],
+    "ingredients": ["Coffee Grounds"],
+    "values": ["Upcycled Ingredients", "Locally Made"]
+  },
+  "guides/spring-cleaning-with-castile-soap": {
+    "concerns": [],
+    "ingredients": ["Castile Soap"],
+    "values": []
+  },
+  "guides/sweat-smell-and-summer": {
+    "concerns": ["Body Odor"],
+    "ingredients": [],
+    "values": []
+  },
+  "guides/swimmers-hair": {
+    "concerns": ["Dry Hair", "Color Fading"],
+    "ingredients": [],
+    "values": []
+  },
+  "guides/the-argan-mill-outside-agadir": {
+    "concerns": [],
+    "ingredients": ["Argan Oil"],
+    "values": ["Traceable Sourcing"]
+  },
+  "guides/the-refill-counter-how-it-works": {
+    "concerns": [],
+    "ingredients": [],
+    "values": ["Refillable"]
+  },
+  "guides/the-woodworker-at-harrow-mill": {
+    "concerns": [],
+    "ingredients": [],
+    "values": ["Locally Made", "Built to Last"]
+  },
+  "guides/tooth-tablets-explained": {
+    "concerns": ["Plaque Buildup"],
+    "ingredients": ["Calcium Carbonate"],
+    "values": ["Waterless"]
+  },
+  "guides/what-biodegradable-means-on-a-label": {
+    "concerns": [],
+    "ingredients": [],
+    "values": ["Biodegradable"]
+  },
+  "guides/what-fragrance-free-really-means": {
+    "concerns": ["Sensitive Skin"],
+    "ingredients": [],
+    "values": ["Fragrance-Free"]
+  },
+  "guides/where-our-shea-butter-comes-from": {
+    "concerns": [],
+    "ingredients": ["Shea Butter"],
+    "values": ["Traceable Sourcing", "Giving Back"]
+  },
+  "guides/why-coconut-oil-isnt-for-every-face": {
+    "concerns": ["Breakouts"],
+    "ingredients": ["Coconut Oil", "Jojoba Oil"],
+    "values": []
+  },
+  "guides/why-we-pour-only-120-bars-at-a-time": {
+    "concerns": [],
+    "ingredients": [],
+    "values": ["Small-Batch"]
+  },
+  "guides/winter-hands-what-helps-and-what-doesnt": {
+    "concerns": ["Dry Skin", "Rough Patches"],
+    "ingredients": ["Shea Butter"],
+    "values": []
+  },
+  "guides/zinc-the-quiet-mineral": {
+    "concerns": ["Chapped Lips", "Body Odor"],
+    "ingredients": ["Zinc Oxide"],
+    "values": []
+  }
+}

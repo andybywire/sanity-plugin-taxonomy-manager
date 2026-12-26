@@ -261,12 +261,12 @@ export function configurationPrompt(input: {
   }
   if (left('definitions') && canTag > 0) {
     steps.push(
-      `${lacking(noDefinition, canTag, 'definition')} Draft one for each, in the \`definition\` field of its \`skosConcept\` document: the kind of thing it is, and what sets it apart. Show me the drafts before you save them.`,
+      `${lacking(noDefinition, canTag, 'definition')} Draft one for each, in the \`definition\` field of its \`skosConcept\` document: the kind of thing it is, and what sets it apart from the scheme’s similar concepts. This helps AutoTag choose between concepts that could all fit a document. Show me the drafts before you save them.`,
     )
   }
   if (left('examples') && canTag > 0) {
     steps.push(
-      `${lacking(noExample, canTag, 'example')} Draft a short, typical one for each, in the \`example\` field. Show me the drafts before you save them.`,
+      `${lacking(noExample, canTag, 'example')} Draft one for each, in the \`example\` field: a few sentences that could have come from a document about the concept, which is how AutoTag finds content like it. Name the subject, and use the words those documents use, synonyms included. Don’t explain the concept, since the definition does that. Read a few of the documents to be tagged first, but don’t copy their sentences. Show me the drafts before you save them.`,
     )
   }
 

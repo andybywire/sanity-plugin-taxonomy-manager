@@ -1,0 +1,662 @@
+{
+  "programs/agroecology": {
+    "primaryField": ["Sustainable Agriculture"],
+    "relatedFields": ["Ecology"]
+  },
+  "programs/applied-data-science": {
+    "primaryField": ["Data Science"],
+    "relatedFields": ["Statistical Modeling", "Machine Learning"]
+  },
+  "programs/biology": {
+    "primaryField": ["Biology"],
+    "relatedFields": []
+  },
+  "programs/business-administration": {
+    "primaryField": ["Management"],
+    "relatedFields": ["Accounting", "Marketing", "Entrepreneurship"]
+  },
+  "programs/civil-and-environmental-engineering": {
+    "primaryField": ["Civil Engineering"],
+    "relatedFields": ["Environmental Engineering"]
+  },
+  "programs/climate-and-society": {
+    "primaryField": ["Climate Science"],
+    "relatedFields": ["Environmental Policy", "Economics"]
+  },
+  "programs/clinical-psychology": {
+    "primaryField": ["Clinical Psychology"],
+    "relatedFields": ["Clinical Trials"]
+  },
+  "programs/communication-sciences-and-disorders": {
+    "primaryField": ["Speech-Language Pathology"],
+    "relatedFields": ["Developmental Psychology"]
+  },
+  "programs/computer-science": {
+    "primaryField": ["Computer Science"],
+    "relatedFields": []
+  },
+  "programs/doctor-of-physical-therapy": {
+    "primaryField": ["Physical Therapy"],
+    "relatedFields": []
+  },
+  "programs/doctoral-study-in-environment": {
+    "primaryField": [],
+    "relatedFields": ["Ecology", "Hydrology", "Environmental Policy"]
+  },
+  "programs/early-learning": {
+    "primaryField": ["Early Childhood Education"],
+    "relatedFields": ["Developmental Psychology", "Literacy Education"]
+  },
+  "programs/earth-beneath-us": {
+    "primaryField": ["Geology"],
+    "relatedFields": ["Hydrology"]
+  },
+  "programs/ecology-and-field-biology": {
+    "primaryField": ["Ecology"],
+    "relatedFields": ["Field Sampling"]
+  },
+  "programs/english": {
+    "primaryField": ["Literature"],
+    "relatedFields": ["Creative Writing"]
+  },
+  "programs/exploratory-studies": {
+    "primaryField": [],
+    "relatedFields": []
+  },
+  "programs/food-and-human-health": {
+    "primaryField": ["Nutrition"],
+    "relatedFields": ["Biochemistry", "Sustainable Agriculture"]
+  },
+  "programs/governing-shared-resources": {
+    "primaryField": ["Environmental Policy"],
+    "relatedFields": ["Political Science"]
+  },
+  "programs/health-data-and-surveillance": {
+    "primaryField": ["Public Health Informatics"],
+    "relatedFields": ["Epidemiology"]
+  },
+  "programs/history": {
+    "primaryField": ["History"],
+    "relatedFields": ["Archival Research"]
+  },
+  "programs/human-centered-technology": {
+    "primaryField": ["Interaction Design"],
+    "relatedFields": ["Usability Testing", "Computer Science"]
+  },
+  "programs/inland-waters": {
+    "primaryField": ["Freshwater Ecology"],
+    "relatedFields": ["Field Sampling", "Hydrology"]
+  },
+  "programs/leading-nonprofits": {
+    "primaryField": ["Nonprofit Management"],
+    "relatedFields": ["Accounting"]
+  },
+  "programs/living-well-by-doing": {
+    "primaryField": ["Occupational Therapy"],
+    "relatedFields": []
+  },
+  "programs/making-useful-things": {
+    "primaryField": ["Industrial Design"],
+    "relatedFields": ["Mechanical Engineering"]
+  },
+  "programs/master-of-landscape-architecture": {
+    "primaryField": ["Landscape Architecture"],
+    "relatedFields": []
+  },
+  "programs/master-of-public-health": {
+    "primaryField": ["Public Health"],
+    "relatedFields": []
+  },
+  "programs/mathematics": {
+    "primaryField": ["Mathematics"],
+    "relatedFields": ["Statistical Modeling"]
+  },
+  "programs/movement-science": {
+    "primaryField": ["Kinesiology"],
+    "relatedFields": ["Rehabilitation"]
+  },
+  "programs/museums-archives-and-memory": {
+    "primaryField": ["Public History"],
+    "relatedFields": ["Archival Research", "Interviews"]
+  },
+  "programs/music": {
+    "primaryField": ["Music"],
+    "relatedFields": []
+  },
+  "programs/nursing-degree-completion-for-working-rns": {
+    "primaryField": ["Nursing"],
+    "relatedFields": ["Systematic Reviews", "Community Health"]
+  },
+  "programs/nursing": {
+    "primaryField": ["Nursing"],
+    "relatedFields": []
+  },
+  "programs/online-teaching": {
+    "primaryField": ["Learning Technology"],
+    "relatedFields": []
+  },
+  "programs/outbreak-response": {
+    "primaryField": ["Epidemiology"],
+    "relatedFields": ["Public Health Informatics"]
+  },
+  "programs/people-and-their-pasts": {
+    "primaryField": ["Anthropology"],
+    "relatedFields": ["Ethnography"]
+  },
+  "programs/philosophy-and-ethics-in-practice": {
+    "primaryField": ["Philosophy"],
+    "relatedFields": []
+  },
+  "programs/politics-and-civic-life": {
+    "primaryField": ["Political Science"],
+    "relatedFields": ["Public Administration"]
+  },
+  "programs/psychology": {
+    "primaryField": ["Psychology"],
+    "relatedFields": []
+  },
+  "programs/public-health": {
+    "primaryField": ["Public Health"],
+    "relatedFields": []
+  },
+  "programs/public-service": {
+    "primaryField": ["Public Administration"],
+    "relatedFields": ["Urban Planning", "Health Policy"]
+  },
+  "programs/reading-specialist": {
+    "primaryField": ["Literacy Education"],
+    "relatedFields": ["Special Education"]
+  },
+  "programs/repairing-land-and-water": {
+    "primaryField": ["Restoration Ecology"],
+    "relatedFields": ["Landscape Architecture"]
+  },
+  "programs/school-leadership": {
+    "primaryField": ["Educational Leadership"],
+    "relatedFields": ["Management"]
+  },
+  "programs/sociology": {
+    "primaryField": ["Sociology"],
+    "relatedFields": ["Surveys", "Interviews"]
+  },
+  "programs/teaching-every-student": {
+    "primaryField": ["Special Education"],
+    "relatedFields": ["Learning Technology"]
+  },
+  "programs/teaching-science-grades-6-to-12": {
+    "primaryField": ["Science Education"],
+    "relatedFields": ["Biology"]
+  },
+  "programs/the-chemistry-of-living-things": {
+    "primaryField": ["Biochemistry"],
+    "relatedFields": []
+  },
+  "programs/visual-communication": {
+    "primaryField": ["Graphic Design"],
+    "relatedFields": []
+  },
+  "programs/writing": {
+    "primaryField": ["Creative Writing"],
+    "relatedFields": []
+  },
+  "courses/a-year-in-the-woods": {
+    "subjects": ["Forest Ecology", "Field Sampling"]
+  },
+  "courses/after-the-injury": {
+    "subjects": ["Rehabilitation"]
+  },
+  "courses/air-water-lead": {
+    "subjects": ["Environmental Health"]
+  },
+  "courses/asking-good-questions": {
+    "subjects": ["Surveys", "Interviews"]
+  },
+  "courses/assigned-by-chance": {
+    "subjects": ["Clinical Trials"]
+  },
+  "courses/being-human": {
+    "subjects": ["Anthropology"]
+  },
+  "courses/beyond-the-hospital-doors": {
+    "subjects": ["Nursing", "Community Health"]
+  },
+  "courses/birth-to-twelve": {
+    "subjects": ["Developmental Psychology"]
+  },
+  "courses/bodies-in-motion": {
+    "subjects": ["Kinesiology"]
+  },
+  "courses/building-disease-surveillance-systems": {
+    "subjects": ["Public Health Informatics"]
+  },
+  "courses/building-software-together": {
+    "subjects": ["Software Engineering"]
+  },
+  "courses/buried-valleys": {
+    "subjects": ["Geology", "Hydrology"]
+  },
+  "courses/calculus-in-context": {
+    "subjects": ["Mathematics"]
+  },
+  "courses/choices-and-trade-offs": {
+    "subjects": ["Economics"]
+  },
+  "courses/clean-water-by-design": {
+    "subjects": ["Environmental Engineering", "Environmental Health"]
+  },
+  "courses/climate-past-and-future": {
+    "subjects": ["Climate Science"]
+  },
+  "courses/clinical-skills-in-physical-therapy": {
+    "subjects": ["Physical Therapy"]
+  },
+  "courses/digging-harrow-lake": {
+    "subjects": ["Archaeology"]
+  },
+  "courses/disease-detectives": {
+    "subjects": ["Epidemiology"]
+  },
+  "courses/every-learner-in-the-room": {
+    "subjects": ["Special Education"]
+  },
+  "courses/everyday-tasks-adapted": {
+    "subjects": ["Occupational Therapy", "Industrial Design"]
+  },
+  "courses/evidence-at-the-bedside": {
+    "subjects": ["Systematic Reviews", "Nursing"]
+  },
+  "courses/experiments-on-a-shoestring": {
+    "subjects": ["Science Education"]
+  },
+  "courses/explaining-risk-in-pictures": {
+    "subjects": ["Graphic Design", "Public Health"]
+  },
+  "courses/fiction-workshop": {
+    "subjects": ["Creative Writing"]
+  },
+  "courses/field-methods-for-ecologists": {
+    "subjects": ["Field Sampling", "Ecology"]
+  },
+  "courses/field-notes": {
+    "subjects": ["Ethnography"]
+  },
+  "courses/finding-your-footing": {
+    "subjects": []
+  },
+  "courses/following-the-money": {
+    "subjects": ["Accounting"]
+  },
+  "courses/foundations-of-epidemiology": {
+    "subjects": ["Epidemiology", "Statistical Modeling"]
+  },
+  "courses/from-kitchen-table-to-storefront": {
+    "subjects": ["Entrepreneurship", "Marketing"]
+  },
+  "courses/fundamentals-of-nursing-practice": {
+    "subjects": ["Nursing"]
+  },
+  "courses/general-chemistry-i": {
+    "subjects": ["Chemistry"]
+  },
+  "courses/getting-things-done-with-other-people": {
+    "subjects": ["Management"]
+  },
+  "courses/growing-without-depleting": {
+    "subjects": ["Sustainable Agriculture"]
+  },
+  "courses/hard-cases": {
+    "subjects": ["Applied Ethics"]
+  },
+  "courses/heat-work-and-motion": {
+    "subjects": ["Mechanical Engineering", "Physics"]
+  },
+  "courses/how-should-we-live": {
+    "subjects": ["Philosophy"]
+  },
+  "courses/how-to-listen": {
+    "subjects": ["Music"]
+  },
+  "courses/in-the-reading-room": {
+    "subjects": ["Archival Research", "History"]
+  },
+  "courses/internship-seminar": {
+    "subjects": []
+  },
+  "courses/introduction-to-psychology": {
+    "subjects": ["Psychology"]
+  },
+  "courses/land-law-and-dirty-water": {
+    "subjects": ["Environmental Policy"]
+  },
+  "courses/late-talkers": {
+    "subjects": ["Speech-Language Pathology", "Developmental Psychology"]
+  },
+  "courses/leading-a-school": {
+    "subjects": ["Educational Leadership"]
+  },
+  "courses/learning-to-read": {
+    "subjects": ["Literacy Education"]
+  },
+  "courses/letters-grids-posters": {
+    "subjects": ["Graphic Design"]
+  },
+  "courses/life-at-every-scale": {
+    "subjects": ["Biology"]
+  },
+  "courses/listening-to-the-past": {
+    "subjects": ["Interviews", "Public History"]
+  },
+  "courses/locks-keys-and-leaks": {
+    "subjects": ["Cybersecurity"]
+  },
+  "courses/machines-that-decide": {
+    "subjects": ["Applied Ethics", "Machine Learning"]
+  },
+  "courses/made-to-be-mended": {
+    "subjects": ["Industrial Design", "Mechanical Engineering"]
+  },
+  "courses/making-sense-of-messy-data": {
+    "subjects": ["Data Science"]
+  },
+  "courses/metabolism-and-diet": {
+    "subjects": ["Biochemistry", "Nutrition"]
+  },
+  "courses/mission-and-margin": {
+    "subjects": ["Nonprofit Management", "Accounting"]
+  },
+  "courses/modeling-a-warming-region": {
+    "subjects": ["Climate Science", "Statistical Modeling"]
+  },
+  "courses/negotiating-the-commons": {
+    "subjects": ["Environmental Policy", "Political Science"]
+  },
+  "courses/parks-swales-and-street-trees": {
+    "subjects": ["Landscape Architecture"]
+  },
+  "courses/physics-for-the-life-sciences": {
+    "subjects": ["Physics"]
+  },
+  "courses/play-is-the-lesson": {
+    "subjects": ["Early Childhood Education", "Developmental Psychology"]
+  },
+  "courses/power-close-to-home": {
+    "subjects": ["Political Science", "Public Administration"]
+  },
+  "courses/practicum-in-public-health": {
+    "subjects": ["Public Health"]
+  },
+  "courses/principles-of-ecology": {
+    "subjects": ["Ecology"]
+  },
+  "courses/programming-for-everyone": {
+    "subjects": ["Computer Science"]
+  },
+  "courses/protein-machines": {
+    "subjects": ["Biochemistry"]
+  },
+  "courses/putting-rivers-back": {
+    "subjects": ["Restoration Ecology", "Hydrology"]
+  },
+  "courses/reading-rocks": {
+    "subjects": ["Geology"]
+  },
+  "courses/reading-the-genome": {
+    "subjects": ["Genetics"]
+  },
+  "courses/reasoning-with-data": {
+    "subjects": ["Statistical Modeling"]
+  },
+  "courses/regression-and-its-discontents": {
+    "subjects": ["Statistical Modeling"]
+  },
+  "courses/screens-and-habits": {
+    "subjects": ["Interaction Design", "Applied Ethics"]
+  },
+  "courses/shoreline-studio": {
+    "subjects": ["Landscape Architecture", "Restoration Ecology"]
+  },
+  "courses/signals-in-the-clinic-data": {
+    "subjects": ["Public Health Informatics"]
+  },
+  "courses/snowplows-and-budgets": {
+    "subjects": ["Public Administration"]
+  },
+  "courses/songs-people-carry": {
+    "subjects": ["Music", "Ethnography"]
+  },
+  "courses/stories-of-place": {
+    "subjects": ["Literature"]
+  },
+  "courses/strangers-and-neighbors": {
+    "subjects": ["Sociology"]
+  },
+  "courses/streets-for-everyone": {
+    "subjects": ["Urban Planning"]
+  },
+  "courses/student-farm-practicum": {
+    "subjects": ["Sustainable Agriculture"]
+  },
+  "courses/studio-one": {
+    "subjects": ["Design"]
+  },
+  "courses/teaching-machines-to-see-patterns": {
+    "subjects": ["Machine Learning"]
+  },
+  "courses/the-invisible-majority": {
+    "subjects": ["Microbiology"]
+  },
+  "courses/the-lake-outside-the-window": {
+    "subjects": ["Freshwater Ecology"]
+  },
+  "courses/the-novel-and-the-plague": {
+    "subjects": ["Literature"]
+  },
+  "courses/the-work-of-teaching": {
+    "subjects": ["Teacher Education"]
+  },
+  "courses/the-world-since-1800": {
+    "subjects": ["History"]
+  },
+  "courses/therapies-that-work": {
+    "subjects": ["Clinical Psychology", "Clinical Trials"]
+  },
+  "courses/thinking-with-maps": {
+    "subjects": ["Spatial Analysis"]
+  },
+  "courses/three-hundred-students-no-room": {
+    "subjects": ["Learning Technology"]
+  },
+  "courses/twelve-hour-shift": {
+    "subjects": ["Nursing"]
+  },
+  "courses/watching-people-get-stuck": {
+    "subjects": ["Usability Testing", "Interaction Design"]
+  },
+  "courses/what-counts-as-a-disorder": {
+    "subjects": ["Clinical Psychology"]
+  },
+  "courses/what-we-eat-and-why": {
+    "subjects": ["Nutrition", "Anthropology"]
+  },
+  "courses/where-the-water-goes": {
+    "subjects": ["Hydrology", "Spatial Analysis"]
+  },
+  "courses/who-pays-for-care": {
+    "subjects": ["Health Policy"]
+  },
+  "courses/whose-museum": {
+    "subjects": ["Public History"]
+  },
+  "courses/why-people-buy": {
+    "subjects": ["Marketing"]
+  },
+  "courses/why-some-places-live-longer": {
+    "subjects": ["Community Health", "Sociology"]
+  },
+  "courses/why-things-stay-up": {
+    "subjects": ["Civil Engineering"]
+  },
+  "courses/working-with-neighbors": {
+    "subjects": ["Participatory Research"]
+  },
+  "researchers/arjun-thistlewood": {
+    "expertise": ["Health Policy", "Economics"],
+    "methods": ["Statistical Modeling", "Systematic Reviews"]
+  },
+  "researchers/beatriz-novak-allen": {
+    "expertise": ["Sociology", "Urban Planning"],
+    "methods": ["Ethnography", "Surveys", "Interviews"]
+  },
+  "researchers/bram-oduya": {
+    "expertise": ["Music"],
+    "methods": ["Ethnography"]
+  },
+  "researchers/celeste-wainwright-oda": {
+    "expertise": ["History"],
+    "methods": ["Interviews", "Archival Research"]
+  },
+  "researchers/colleen-abernathy": {
+    "expertise": ["Nursing"],
+    "methods": ["Clinical Trials", "Interviews"]
+  },
+  "researchers/dashiell-okafor": {
+    "expertise": ["Management", "Marketing"],
+    "methods": ["Interviews", "Surveys"]
+  },
+  "researchers/delphine-osei": {
+    "expertise": ["Literacy Education"],
+    "methods": ["Interviews", "Systematic Reviews"]
+  },
+  "researchers/desmond-achterberg": {
+    "expertise": ["Mechanical Engineering", "Physics"],
+    "methods": ["Statistical Modeling"]
+  },
+  "researchers/elias-thornbury": {
+    "expertise": ["Forest Ecology"],
+    "methods": ["Field Sampling", "Spatial Analysis"]
+  },
+  "researchers/fiona-macallery": {
+    "expertise": ["Archaeology", "Public History"],
+    "methods": ["Archival Research", "Spatial Analysis"]
+  },
+  "researchers/graham-pellworth": {
+    "expertise": ["Occupational Therapy", "Industrial Design"],
+    "methods": ["Usability Testing", "Interviews"]
+  },
+  "researchers/gwendolyn-parrish": {
+    "expertise": ["Educational Leadership"],
+    "methods": ["Surveys", "Interviews"]
+  },
+  "researchers/hana-yoshikawa-dunn": {
+    "expertise": ["Mathematics", "Science Education"],
+    "methods": ["Interviews", "Surveys"]
+  },
+  "researchers/henrik-solvang": {
+    "expertise": ["Nonprofit Management", "Accounting", "Public Administration"],
+    "methods": ["Archival Research", "Surveys"]
+  },
+  "researchers/imogen-varadi": {
+    "expertise": ["Landscape Architecture"],
+    "methods": ["Participatory Research", "Spatial Analysis"]
+  },
+  "researchers/ingrid-vashlievsky": {
+    "expertise": ["Biochemistry"],
+    "methods": []
+  },
+  "researchers/joaquin-ferrante": {
+    "expertise": ["Sustainable Agriculture", "Economics"],
+    "methods": ["Field Sampling", "Surveys"]
+  },
+  "researchers/kwame-delacroix": {
+    "expertise": ["Anthropology", "Community Health"],
+    "methods": ["Ethnography", "Interviews"]
+  },
+  "researchers/leonor-baptista": {
+    "expertise": ["Speech-Language Pathology", "Developmental Psychology"],
+    "methods": ["Clinical Trials", "Systematic Reviews"]
+  },
+  "researchers/lucian-marchetti": {
+    "expertise": ["Applied Ethics"],
+    "methods": []
+  },
+  "researchers/marcus-ellery-pham": {
+    "expertise": ["Special Education", "Learning Technology"],
+    "methods": ["Systematic Reviews", "Surveys"]
+  },
+  "researchers/margit-halloran": {
+    "expertise": ["History", "Environmental Policy", "Political Science"],
+    "methods": ["Archival Research", "Interviews"]
+  },
+  "researchers/marisol-quintanar": {
+    "expertise": ["Epidemiology", "Environmental Health"],
+    "methods": ["Surveys", "Statistical Modeling"]
+  },
+  "researchers/mateus-lindgren-vale": {
+    "expertise": ["Graphic Design", "Public Health"],
+    "methods": ["Usability Testing", "Surveys"]
+  },
+  "researchers/nadia-kowalczuk": {
+    "expertise": ["Developmental Psychology", "Early Childhood Education"],
+    "methods": ["Surveys", "Statistical Modeling"]
+  },
+  "researchers/ngozi-adeyemi-holt": {
+    "expertise": ["Community Health", "Health Policy"],
+    "methods": ["Participatory Research", "Interviews"]
+  },
+  "researchers/odalys-fenwick": {
+    "expertise": ["Literature", "Creative Writing"],
+    "methods": ["Archival Research"]
+  },
+  "researchers/oluwaseun-brandt": {
+    "expertise": ["Climate Science", "Hydrology"],
+    "methods": ["Statistical Modeling"]
+  },
+  "researchers/priya-raghunathan": {
+    "expertise": ["Environmental Engineering", "Environmental Health"],
+    "methods": ["Field Sampling"]
+  },
+  "researchers/rafael-montoya-birch": {
+    "expertise": ["Microbiology", "Genetics"],
+    "methods": ["Field Sampling"]
+  },
+  "researchers/rosalind-achebe-stone": {
+    "expertise": ["Geology", "Hydrology"],
+    "methods": ["Spatial Analysis", "Field Sampling"]
+  },
+  "researchers/samuel-ibekwe": {
+    "expertise": ["Clinical Psychology"],
+    "methods": ["Clinical Trials", "Systematic Reviews"]
+  },
+  "researchers/saoirse-nakagawa": {
+    "expertise": ["Interaction Design"],
+    "methods": ["Usability Testing", "Interviews"]
+  },
+  "researchers/sunniva-karlsen": {
+    "expertise": ["Nutrition", "Sustainable Agriculture"],
+    "methods": ["Clinical Trials", "Surveys"]
+  },
+  "researchers/theodora-lindqvist": {
+    "expertise": ["Freshwater Ecology"],
+    "methods": ["Field Sampling", "Statistical Modeling"]
+  },
+  "researchers/tobias-wrenfield": {
+    "expertise": ["Public Health Informatics"],
+    "methods": ["Statistical Modeling"]
+  },
+  "researchers/viktor-amundsen-cole": {
+    "expertise": ["Machine Learning"],
+    "methods": ["Statistical Modeling"]
+  },
+  "researchers/wen-li-castellanos": {
+    "expertise": ["Restoration Ecology"],
+    "methods": ["Field Sampling", "Participatory Research"]
+  },
+  "researchers/yuki-tanabe-morris": {
+    "expertise": ["Physical Therapy", "Kinesiology"],
+    "methods": ["Clinical Trials"]
+  },
+  "researchers/zeynep-harcourt": {
+    "expertise": ["Cybersecurity", "Software Engineering"],
+    "methods": ["Interviews"]
+  }
+}
