@@ -63,6 +63,8 @@ export function ReleaseActions({panel, release}: {panel: Panel; release: OpenSta
           {...STUDIO_BUTTON}
           iconRight={LaunchIcon}
           text="Open release"
+          // At the right on a line of its own too, where the two don't fit on one (D106).
+          style={{marginLeft: 'auto'}}
         />
       </Flex>
       {asking ? (

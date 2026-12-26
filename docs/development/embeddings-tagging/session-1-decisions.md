@@ -5607,6 +5607,23 @@ At D104's threshold, both approved by Andy in the survey's list:
 - **"Copy AutoTag configuration prompt" wraps** at 320px. `@sanity/ui`'s `Button` keeps its own `text` on one
   line, whatever its style says, so the button draws its icon and words itself, at the same size.
 
+### D106. Tag and a run's progress in a narrow pane (2026-12-26)
+
+At D104's threshold, from the survey's list and Andy's choice on the Staging Preview:
+
+- **A type's document count, with its status icon, goes under its title.** Beside a long title both were
+  pushed out of the panel.
+- **A field's bar takes the whole width,** with Preview under it at the right, and its summary is two lines with
+  no rule between them. At 320px a bar had been about 50px, its ticks run together. The fields of a type with
+  several are indented 12px in place of 32, for their bars' sake.
+- **In the Staging Preview each document's bar goes under its title,** no wider than the row. The list keeps its
+  height, so about three documents show at once in place of five (Andy). Beside the bar, a title had no room
+  at all at 320px.
+- **In Tagged drafts the "unpublished edits" pill goes under the title.** Publish and Open release stay at the
+  right when they're on a line of their own.
+- **A run's progress** has its count under its title. The dialog's footer draws the same bar, and stays as it
+  was until its own piece.
+
 ## 4. A short plan of pieces after the first
 
 This follows the phases in `auto-tag-direction.md`. The one change: its phase 1 is split, so the

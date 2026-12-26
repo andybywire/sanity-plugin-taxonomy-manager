@@ -1,5 +1,5 @@
 import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react'
-import {beforeEach, describe, expect, it, vi} from 'vitest'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {AUTO_TAG_DOCS} from '../../core/autoTag/docs'
 import type {AutoTagConfig} from '../../core/autoTag/config'
@@ -13,10 +13,12 @@ import {
 } from '../../core/autoTag/records'
 import type {RunConcept, RunDocument} from '../../core/autoTag/run'
 import {DEFAULT_SELECTION_RULES} from '../../core/autoTag/selection'
+import {AUTO_TAG_NARROW_WIDTH} from '../../core/paneLayout'
 import type {TaxonomyDataPort} from '../../core/ports'
 import {TaxonomyPortProvider} from '../../seams/TaxonomyPortContext'
 import {axeViolations} from '../../test/axe'
 import {createFakeDataPort, type FakeDataPortConfig} from '../../test/FakeDataPort'
+import {installPaneObserver, reportPaneWidth, restorePaneObserver} from '../../test/paneWidth'
 import {UiProviders} from '../../test/renderWithUi'
 import {SchemeRunProvider} from '../SchemeRunProvider'
 
@@ -1043,6 +1045,26 @@ describe('Tag: the Staging Preview', () => {
       expect(rows()).toHaveLength(4)
     })
 
+    // D106: beside a title in a narrow pane, the pill left a few letters of it.
+    it('sets the pill under its title in a narrow pane', async () => {
+      installPaneObserver()
+      try {
+        const fake = createFakeDataPort(waiting())
+        renderPanel(fake, {article: SCHEMA.article})
+        await screen.findByRole('button', {name: 'Publish 5 documents'})
+        act(() => fake.editDraft('d2', 'someone-else'))
+        const pill = await screen.findByText(PILL)
+        const direction = () =>
+          getComputedStyle(pill.closest('[data-testid="draft-content"]')!).flexDirection
+        reportPaneWidth(AUTO_TAG_NARROW_WIDTH)
+        expect(direction()).toBe('row')
+        reportPaneWidth(AUTO_TAG_NARROW_WIDTH - 1)
+        expect(direction()).toBe('column')
+      } finally {
+        restorePaneObserver()
+      }
+    })
+
     // Andy (D91): an edited draft stays listed, marked, whether edited before AutoTag or since.
     const PILL = 'unpublished edits'
     const pills = () => rows().map((row) => within(row).queryByText(PILL) !== null)
@@ -1230,5 +1252,49 @@ describe('Tag: the Staging Preview', () => {
     renderPanel(createFakeDataPort(scored(ARTICLES)), {article: SCHEMA.article})
     fireEvent.click(await screen.findByRole('button', {name: 'Preview Article, Themes'}))
     expect(await axeViolations(screen.getByTestId('tag'))).toEqual([])
+  })
+
+  // D106: how it looks is Andy's to check; these pin what switches, and that nothing is lost.
+  describe('in a narrow pane', () => {
+    beforeEach(installPaneObserver)
+    afterEach(restorePaneObserver)
+
+    const NARROW = AUTO_TAG_NARROW_WIDTH - 1
+    const WIDE = AUTO_TAG_NARROW_WIDTH
+    const previewButton = () => screen.getByRole('button', {name: /review (of )?Article, Themes$/})
+    const directions = () =>
+      [
+        screen.getByTestId('type-head-article'),
+        screen.getByTestId('bar-head-article-themes'),
+        within(list('Documents that change')).getAllByRole('listitem')[0],
+      ].map((element) => getComputedStyle(element).flexDirection)
+    const open = async (width: number) => {
+      renderPanel(createFakeDataPort(scored(ARTICLES)), {article: SCHEMA.article})
+      fireEvent.click(await screen.findByRole('button', {name: 'Preview Article, Themes'}))
+      reportPaneWidth(width)
+    }
+
+    it('sets the count under the title, Preview under the bar, and each row’s bar under its title', async () => {
+      await open(NARROW)
+      expect(directions()).toEqual(['column', 'column', 'column'])
+      expect(await axeViolations(screen.getByTestId('tag'))).toEqual([])
+    })
+
+    it('keeps them in rows in a wide one', async () => {
+      await open(WIDE)
+      expect(directions()).toEqual(['row', 'row', 'row'])
+    })
+
+    it('keeps the Preview open, and the focus, as the pane is dragged', async () => {
+      await open(WIDE)
+      const button = previewButton()
+      const row = within(list('Documents that change')).getAllByRole('button')[0]
+      button.focus()
+      reportPaneWidth(NARROW)
+      expect(preview(ARTICLE_PREVIEW)).toBeInTheDocument()
+      expect(previewButton()).toBe(button)
+      expect(document.activeElement).toBe(button)
+      expect(within(list('Documents that change')).getAllByRole('button')[0]).toBe(row)
+    })
   })
 })

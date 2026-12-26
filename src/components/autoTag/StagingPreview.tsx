@@ -2,10 +2,20 @@ import {CloseIcon} from '@sanity/icons/Close'
 import {Box, Button, Card, Flex, Stack, Text} from '@sanity/ui'
 import {Popover} from '@sanity/ui/popover'
 import {Tooltip} from '@sanity/ui/tooltip'
-import {useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties} from 'react'
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
 import {stringToPath, useSchema} from 'sanity'
 import {usePaneRouter} from 'sanity/structure'
 
+import {NarrowPaneContext} from '../../context'
 import {activeConceptId, isActiveConcept} from '../../core/activeConcept'
 import type {DocumentRow, FieldSummary} from '../../core/autoTag/overview'
 import {
@@ -308,7 +318,11 @@ export function StagingPreview({
   )
 }
 
-/** One document of the Preview: its title, opening it, and its bar. */
+/**
+ * One document of the Preview: its title, opening it, and its bar beside it; in a
+ * narrow pane under it (D106), no wider than the row, since beside it the title
+ * had no room at all at 320px.
+ */
 function PreviewRow({
   row,
   type,
@@ -329,6 +343,7 @@ function PreviewRow({
   onOpen: (document: string) => void
 }) {
   const descriptionId = useId()
+  const narrow = useContext(NarrowPaneContext)
   const fill = useRowFill(active)
   const parts = rowParts(row, names)
   const conceptsOf = new Map(parts.map(({part, concepts}) => [part, concepts]))
@@ -345,8 +360,14 @@ function PreviewRow({
   const document = {_id: row.document, _type: type}
 
   return (
-    <Flex as="li" align="center" gap={3}>
-      <Box flex={1} style={{minWidth: 0}}>
+    <Flex
+      as="li"
+      direction={narrow ? 'column' : 'row'}
+      align={narrow ? 'stretch' : 'center'}
+      gap={narrow ? 1 : 3}
+      paddingBottom={narrow ? 2 : 0}
+    >
+      <Box flex={narrow ? undefined : 1} style={{minWidth: 0}}>
         {schemaType ? (
           <Popover
             content={focus.shown ? <RowConcepts parts={parts} /> : null}
@@ -380,15 +401,23 @@ function PreviewRow({
           {description}
         </span>
       </Box>
-      <Stack flex="none" gap={2} style={{width: scale.span * PREVIEW_TAG_WIDTH}} aria-hidden>
-        <BarPieces
-          counts={rowCounts(row)}
-          scale={scale}
-          cap={cap}
-          tooltip={(part) => `${BAR_PARTS[part].label}: ${(conceptsOf.get(part) ?? []).join(', ')}`}
-        />
-        <BarTicks scale={scale} cap={cap} />
-      </Stack>
+      <Box flex="none" paddingX={narrow ? 2 : 0}>
+        <Stack
+          gap={2}
+          style={{width: scale.span * PREVIEW_TAG_WIDTH, maxWidth: '100%'}}
+          aria-hidden
+        >
+          <BarPieces
+            counts={rowCounts(row)}
+            scale={scale}
+            cap={cap}
+            tooltip={(part) =>
+              `${BAR_PARTS[part].label}: ${(conceptsOf.get(part) ?? []).join(', ')}`
+            }
+          />
+          <BarTicks scale={scale} cap={cap} />
+        </Stack>
+      </Box>
     </Flex>
   )
 }
