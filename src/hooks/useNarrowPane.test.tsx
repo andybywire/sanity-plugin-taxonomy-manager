@@ -59,11 +59,11 @@ afterEach(() => {
 })
 
 /** Render the hook with its ref attached to a real element, as a view does. */
-function renderNarrowPane() {
+function renderNarrowPane(below?: number) {
   const element = document.createElement('div')
   document.body.appendChild(element)
 
-  const view = renderHook(() => useNarrowPane(), {wrapper: UiProviders})
+  const view = renderHook(() => useNarrowPane(below), {wrapper: UiProviders})
   act(() => view.result.current.paneRef(element))
 
   return view
@@ -88,6 +88,13 @@ describe('useNarrowPane', () => {
 
     reportWidth(NARROW_PANE_WIDTH + 100)
     expect(result.current.narrow).toBe(false)
+  })
+
+  it('measures against the threshold it’s given', () => {
+    const {result} = renderNarrowPane(NARROW_PANE_WIDTH + 200)
+
+    reportWidth(NARROW_PANE_WIDTH + 100)
+    expect(result.current.narrow).toBe(true)
   })
 
   // A pane an editor drags in and back out: the whole case a media query

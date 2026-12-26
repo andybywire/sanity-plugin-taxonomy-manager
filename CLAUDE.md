@@ -161,5 +161,9 @@ last one at `main`, and let its PR carry every `Closes #N`.
 - **`src/components/`, `src/hooks/`, `src/views/`** — the thin component shell.
 - **`src/test/`** — `FakeDataPort`, `inputHarness`, `renderWithUi` (test infrastructure).
 - **`studio/`** — bundled dev Studio (a pnpm workspace member).
+- **[`demo/`](demo/README.md)** — the AutoTag demo packages, one Studio workspace each, and their `pnpm demo:*`
+  tools. Outside the gate like the studio, not a workspace member, and never published. It has no
+  `package.json` of its own, so `sanity exec` finds the plugin by name (as `dist/`); the dev server
+  reads `src/`, through `demo/tsconfig.json`.
 - **`docs/`** — user documentation site (Docsify). **[`docs/development/`](docs/development/)** —
   architecture + decision records (ADRs) for contributors and agents.

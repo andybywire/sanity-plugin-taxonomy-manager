@@ -7,14 +7,15 @@
  * Pure.
  */
 
-import {documentMatches, standoutMatches} from './documentMatches'
+import {documentMatches} from './documentMatches'
 import {offered} from './documentSource'
 import type {RunConcept} from './run'
 import type {RunFieldSpec} from './runQueries'
 import {SURE_MATCHES, type ChunkScore} from './shortlist'
 
 /**
- * - **`mixed`:** first or second in the document's text, and ranked below Good.
+ * - **`mixed`:** first or second of what Find matches showed, and ranked below Good.
+ *   The first counts even where nothing stood out (#319, D111): it was shown.
  * - **`unscored`:** found, but new or edited since the scheme's last refresh, so
  *   ranking it would hide it from the next (`./refine`).
  */
@@ -44,15 +45,10 @@ export function needsReview(from: {
   const {chunks, spec, scores, good} = from
   const among = offered(spec, from.concepts, from.settled)
   const leftOut = new Set(from.leftOut)
-  const top = new Set(
-    standoutMatches(chunks, among)
-      .slice(0, SURE_MATCHES)
-      .map((c) => c.concept),
-  )
-  return documentMatches(chunks, among).flatMap(({concept}): Review[] => {
+  return documentMatches(chunks, among).flatMap(({concept}, i): Review[] => {
     if (leftOut.has(concept)) return [{concept, reason: 'unscored'}]
     const score = scores.get(concept)
-    return top.has(concept) && score !== undefined && score < good
+    return i < SURE_MATCHES && score !== undefined && score < good
       ? [{concept, reason: 'mixed'}]
       : []
   })

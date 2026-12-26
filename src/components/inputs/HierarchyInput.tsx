@@ -5,7 +5,7 @@ import {useCallback, useEffect, useMemo, useState} from 'react'
 import type {ArrayFieldProps, ObjectFieldProps} from 'sanity'
 import {insert, set, setIfMissing, unset, useClient, usePerspective} from 'sanity'
 
-import {ReleaseContext, SchemeContext} from '../../context'
+import {NarrowPaneContext, ReleaseContext, SchemeContext} from '../../context'
 import {readFilterOptions} from '../../core/autoTag/fieldOptions'
 import {planTermToggle, selectedConceptIds, type TermToggle} from '../../core/fieldValue'
 import {
@@ -14,7 +14,9 @@ import {
   hierarchyFieldProblem,
   type HierarchyFieldProblem,
 } from '../../core/hierarchyField'
+import {AUTO_TAG_NARROW_DIALOG_WIDTH} from '../../core/paneLayout'
 import {inputTreePerspective, perspectiveOption} from '../../core/perspective'
+import {useNarrowPane} from '../../hooks/useNarrowPane'
 import {HierarchyIcon} from '../../static/HierarchyIcon'
 import type {ConceptSchemeDocument, PickedConcept, Reference} from '../../types'
 import {DocumentSearch} from '../autoTag/DocumentSearch'
@@ -89,6 +91,8 @@ export function HierarchyInput({
   // the lookup is out, `null` when it came back empty.
   const [scheme, setScheme] = useState<ConceptSchemeDocument | null | undefined>()
   const [open, setOpen] = useState(false)
+  // The dialog's own width, once it's open.
+  const {paneRef, narrow} = useNarrowPane(AUTO_TAG_NARROW_DIALOG_WIDTH)
 
   const {schemeId, branchId = null} = filterValues?.params ?? {}
   // The perspective the tree offers terms from, which the scheme lookup has to
@@ -250,19 +254,22 @@ export function HierarchyInput({
       : null
 
   const dialog = (
-    <Dialog
-      header={title}
-      id="concept-select-dialog"
-      onClose={handleClose}
-      // A picker, so an outside click dismisses it. Choosing a concept is
-      // the only thing here, and it has either happened or it has not.
-      onClickOutside={handleClose}
-      zOffset={900}
-      width={1}
-      // Outside the part of the dialog that scrolls, so it stays in view under a long tree.
-      footer={searched ? <DocumentSearchFooter /> : undefined}
-    >
-      {/* No padding here: `Dialog` pads its header and not its content,
+    // Only where AutoTag is on (D107): its chips and its footer are what a narrow dialog has no
+    // room for, and any other field's dialog stays as it was.
+    <NarrowPaneContext.Provider value={searched !== null && narrow}>
+      <Dialog
+        header={title}
+        id="concept-select-dialog"
+        onClose={handleClose}
+        // A picker, so an outside click dismisses it. Choosing a concept is
+        // the only thing here, and it has either happened or it has not.
+        onClickOutside={handleClose}
+        zOffset={900}
+        width={1}
+        // Outside the part of the dialog that scrolls, so it stays in view under a long tree.
+        footer={searched ? <DocumentSearchFooter /> : undefined}
+      >
+        {/* No padding here: `Dialog` pads its header and not its content,
           and the input tree supplies the same 20px the header has, which
           is also the Tree View pane's.
 
@@ -270,18 +277,21 @@ export function HierarchyInput({
           provide Studio's own perspective. The field decides where its
           terms come from, so it provides that instead; the Tree View's
           move picker renders the same tree under the pane's. */}
-      <SchemeContext.Provider value={scheme}>
-        <ReleaseContext.Provider value={treePerspective}>
-          <InputHierarchy
-            branchId={branchId}
-            inputComponent
-            selectConcept={handleAction}
-            selection={selection}
-            expanded={filterValues.expanded}
-          />
-        </ReleaseContext.Provider>
-      </SchemeContext.Provider>
-    </Dialog>
+        <div ref={paneRef}>
+          <SchemeContext.Provider value={scheme}>
+            <ReleaseContext.Provider value={treePerspective}>
+              <InputHierarchy
+                branchId={branchId}
+                inputComponent
+                selectConcept={handleAction}
+                selection={selection}
+                expanded={filterValues.expanded}
+              />
+            </ReleaseContext.Provider>
+          </SchemeContext.Provider>
+        </div>
+      </Dialog>
+    </NarrowPaneContext.Provider>
   )
 
   const isPublished = selectedPerspectiveName === 'published'

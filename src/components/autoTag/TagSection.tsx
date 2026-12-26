@@ -2,8 +2,9 @@ import {ErrorFilledIcon} from '@sanity/icons/ErrorFilled'
 import {InfoOutlineIcon} from '@sanity/icons/InfoOutline'
 import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
 import {Box, Checkbox, Flex, Heading, Stack, Text} from '@sanity/ui'
-import {useCallback, useEffect, useId, useState, type ReactElement} from 'react'
+import {useCallback, useContext, useEffect, useId, useState, type ReactElement} from 'react'
 
+import {NarrowPaneContext} from '../../context'
 import {AUTO_TAG_DOCS} from '../../core/autoTag/docs'
 import type {FieldSummary} from '../../core/autoTag/overview'
 import {PARTS} from '../../core/autoTag/overview'
@@ -276,7 +277,11 @@ function ChosenFieldBar({
   )
 }
 
-/** One document type's row, and its fields' rows when it has more than one. */
+/**
+ * One document type's row, and its fields' rows when it has more than one. In a
+ * narrow pane (D106) its document count goes under its title, and its fields'
+ * rows are indented less, for their bars' sake.
+ */
 function TypeRow({
   group,
   panel,
@@ -291,6 +296,7 @@ function TypeRow({
   previews: Previews
 }) {
   const {status, changes, typeState, toggleType, isSelected, settings, run, canStage} = panel
+  const narrow = useContext(NarrowPaneContext)
   if (!status) return null
   const fields = group.fields
     .map((f) => status.fields.find((s) => s.documentType === f.documentType && s.field === f.field))
@@ -341,7 +347,13 @@ function TypeRow({
           aria-label={group.documentTitle}
         />
         <Stack flex={1} gap={4} paddingY={1}>
-          <Flex align="center" justify="space-between" gap={2}>
+          <Flex
+            direction={narrow ? 'column' : 'row'}
+            align={narrow ? 'flex-start' : 'center'}
+            justify="space-between"
+            gap={2}
+            data-testid={`type-head-${group.documentType}`}
+          >
             <Flex align="center" gap={2} wrap="wrap">
               <Text size={1} weight="semibold">
                 {group.documentTitle}
@@ -373,7 +385,7 @@ function TypeRow({
         </Stack>
       </Flex>
       {single ? null : (
-        <Box paddingLeft={5}>
+        <Box paddingLeft={narrow ? 3 : 5}>
           <Stack gap={4}>
             {fields.map((field) => (
               <FieldRow

@@ -189,6 +189,14 @@ describe('configurationPrompt', () => {
     expect(text).not.toContain('Everything is set up.')
   })
 
+  it('says what a definition and an example each do, so an agent doesn’t write one twice', () => {
+    const text = prompt({}, {noDefinition: 4, noExample: 9})
+    expect(text).toMatch(/`definition`.*choose between concepts that could all fit a document/)
+    expect(text).toMatch(/`example`.*could have come from a document about the concept/)
+    expect(text).toMatch(/Don’t explain the concept, since the definition does that/)
+    expect(text).toMatch(/don’t copy their sentences/)
+  })
+
   it('suggests a projection of the concepts and each tagged type’s content fields, once a type', () => {
     const text = prompt({warnings: ['no-projection']}, {}, [
       field(),

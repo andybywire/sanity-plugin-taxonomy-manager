@@ -96,7 +96,9 @@ Each applies to one field on one document, wherever you use AutoTag, and is save
 
 ## Weak or Missing Matches
 
-- **Look at the concept first.** A clear definition and a typical example help more than any setting.
+- **Look at the concept first.** A clear definition and a typical example help more than any setting, and [each does a different job](/setting-up-autotag?id=_3-prepare-your-concepts):
+  - If a concept misses documents it should match, rewrite its example to read more like them.
+  - If AutoTag confuses it with a similar concept, sharpen both definitions to say what sets each apart.
 - **Check that it's published.** AutoTag doesn't see draft concepts, or unpublished changes to published ones.
 - **Check the document's text.** AutoTag reads the [content fields](/setting-up-autotag?id=autotag-for-a-field) you've set, `title` and `body` by default.
 - **Check the projection.** It should include the document type and its main text, and leave out tag fields.

@@ -1,0 +1,316 @@
+{
+  "a-month-in-the-alentejo": {
+    "interests": ["Farm Visits", "Local Food"],
+    "practices": ["Slow Travel"],
+    "maybe": ["Historic Places", "Festivals"]
+  },
+  "along-the-kinabatangan-river": {
+    "interests": ["Wildlife Watching"],
+    "practices": ["Community-Led Tourism", "Conservation Support"],
+    "maybe": ["Water Activities", "Cultural Respect"],
+    "note": "Much of it happens in boats, but the boats are for seeing animals, which the Water Activities scope note sends to Wildlife Watching."
+  },
+  "bhutans-valley-festivals": {
+    "interests": ["Festivals", "Sacred Places"],
+    "practices": ["Cultural Respect", "Visitor Limits"],
+    "maybe": [],
+    "note": "Bhutan limits numbers by price and has no fixed cap; the Visitor Limits definition doesn't name fees, but the section is plainly about holding numbers down."
+  },
+  "boardwalks-of-the-everglades": {
+    "interests": ["Wildlife Watching"],
+    "practices": ["Accessibility", "Ethical Wildlife Viewing"],
+    "maybe": ["Hiking"]
+  },
+  "bwindi-an-hour-with-the-gorillas": {
+    "interests": ["Wildlife Watching", "Hiking"],
+    "practices": ["Visitor Limits", "Conservation Support", "Ethical Wildlife Viewing"],
+    "maybe": [],
+    "note": "Hiking is uncertain: the trek is a major part, but the walk isn't itself the reason to go."
+  },
+  "camping-in-wadi-rum": {
+    "interests": ["Stargazing", "Hiking"],
+    "practices": ["Water Conservation", "Community-Led Tourism"],
+    "maybe": ["Local Spending", "Local Food"],
+    "note": "The section on who runs tourism fits both: cooperatives set up by two communities, but the advice is to book a camp owned by one local family."
+  },
+  "cape-town-after-the-drought": {
+    "interests": ["Local Food", "Hiking"],
+    "practices": ["Water Conservation"],
+    "maybe": ["Historic Places"]
+  },
+  "chiang-mai-without-the-elephant-ride": {
+    "interests": ["Wildlife Watching", "Local Food"],
+    "practices": ["Ethical Wildlife Viewing"],
+    "maybe": []
+  },
+  "cinque-terre-on-foot": {
+    "interests": ["Hiking", "Local Food"],
+    "practices": ["Trail Care", "Visitor Limits"],
+    "maybe": ["Historic Places", "Farm Visits", "Conservation Support"]
+  },
+  "climbing-kilimanjaro-fairly": {
+    "interests": ["Hiking"],
+    "practices": ["Fair Work", "Waste Reduction"],
+    "maybe": ["Trail Care"],
+    "note": "Trash on a trail falls between Waste Reduction and Trail Care; the advice is mostly to bring less, so Waste Reduction."
+  },
+  "cloud-forest-mornings-in-monteverde": {
+    "interests": ["Wildlife Watching", "Hiking"],
+    "practices": ["Conservation Support"],
+    "maybe": []
+  },
+  "craft-villages-of-kutch": {
+    "interests": ["Handcrafts", "Festivals"],
+    "practices": ["Local Spending"],
+    "maybe": ["Fair Work"]
+  },
+  "dairies-and-vinegar-lofts-of-emilia-romagna": {
+    "interests": ["Farm Visits", "Local Food"],
+    "practices": ["Local Spending"],
+    "maybe": [],
+    "note": "Dairies and vinegar lofts are where food is made, so Farm Visits leads by the scope note; Local Food still fits."
+  },
+  "dark-nights-in-the-namib": {
+    "interests": ["Stargazing", "Wildlife Watching"],
+    "practices": ["Conservation Support"],
+    "maybe": ["Visitor Limits"]
+  },
+  "down-the-danube-by-bicycle": {
+    "interests": ["Cycling", "Local Food", "Historic Places"],
+    "practices": ["Lower-Carbon Transport"],
+    "maybe": []
+  },
+  "haida-gwaii-with-the-watchmen": {
+    "interests": ["Historic Places", "Water Activities"],
+    "practices": ["Community-Led Tourism", "Cultural Respect", "Visitor Limits"],
+    "maybe": ["Sacred Places", "Trail Care"],
+    "note": "The villages are treated as burial places, which is close to Sacred Places, but the text presents them as homes and old village sites."
+  },
+  "jokkmokks-winter-market": {
+    "interests": ["Handcrafts", "Festivals"],
+    "practices": ["Cultural Respect", "Community-Led Tourism"],
+    "maybe": ["Local Spending"],
+    "note": "A market is only partly a festival. Community-Led Tourism holds for the Sami-run program within a municipal market."
+  },
+  "kamikatsu-the-town-that-sorts-everything": {
+    "interests": [],
+    "practices": ["Waste Reduction"],
+    "maybe": []
+  },
+  "kyoto-in-the-quiet-months": {
+    "interests": ["Sacred Places", "Historic Places"],
+    "practices": ["Off-Season Travel", "Cultural Respect"],
+    "maybe": ["Visitor Limits", "Festivals"]
+  },
+  "ljubljana-without-a-car": {
+    "interests": ["Historic Places", "Cycling"],
+    "practices": ["Lower-Carbon Transport", "Accessibility"],
+    "maybe": []
+  },
+  "luang-prabang-at-dawn": {
+    "interests": ["Sacred Places", "Handcrafts"],
+    "practices": ["Cultural Respect"],
+    "maybe": ["Historic Places"]
+  },
+  "naadam-mongolias-summer-games": {
+    "interests": ["Festivals"],
+    "practices": ["Cultural Respect"],
+    "maybe": ["Local Food"]
+  },
+  "night-trains-from-vienna": {
+    "interests": ["Train Journeys"],
+    "practices": ["Lower-Carbon Transport"],
+    "maybe": []
+  },
+  "oaxacas-markets-and-kitchens": {
+    "interests": ["Local Food", "Handcrafts"],
+    "practices": ["Local Spending"],
+    "maybe": ["Farm Visits"]
+  },
+  "organic-farms-in-the-hills-of-sikkim": {
+    "interests": ["Farm Visits", "Hiking"],
+    "practices": ["Waste Reduction"],
+    "maybe": ["Sacred Places"]
+  },
+  "pittsburgh-to-cumberland-on-old-rails": {
+    "interests": ["Cycling", "Historic Places"],
+    "practices": ["Local Spending"],
+    "maybe": []
+  },
+  "scotlands-west-highland-line": {
+    "interests": ["Train Journeys", "Hiking"],
+    "practices": ["Lower-Carbon Transport"],
+    "maybe": []
+  },
+  "skies-over-the-atacama": {
+    "interests": ["Stargazing"],
+    "practices": ["Water Conservation"],
+    "maybe": []
+  },
+  "teahouse-trails-in-the-langtang-valley": {
+    "interests": ["Hiking"],
+    "practices": ["Fair Work", "Trail Care", "Cultural Respect"],
+    "maybe": ["Sacred Places"]
+  },
+  "the-acropolis-step-by-step-and-step-free": {
+    "interests": ["Historic Places"],
+    "practices": ["Accessibility"],
+    "maybe": []
+  },
+  "the-bergen-line-in-winter": {
+    "interests": ["Train Journeys"],
+    "practices": ["Off-Season Travel", "Lower-Carbon Transport"],
+    "maybe": []
+  },
+  "the-camino-in-winter": {
+    "interests": ["Hiking", "Sacred Places"],
+    "practices": ["Off-Season Travel", "Local Spending"],
+    "maybe": [],
+    "note": "The Hiking/Sacred Places scope note reads as either/or for pilgrimage routes; this text gives real weight to both."
+  },
+  "the-canal-du-midi-slowly": {
+    "interests": ["Water Activities", "Cycling"],
+    "practices": ["Slow Travel"],
+    "maybe": ["Historic Places"]
+  },
+  "the-craft-quarters-of-fez": {
+    "interests": ["Handcrafts", "Historic Places"],
+    "practices": ["Local Spending"],
+    "maybe": ["Fair Work"]
+  },
+  "the-galapagos-by-the-rules": {
+    "interests": ["Wildlife Watching", "Water Activities"],
+    "practices": ["Visitor Limits", "Ethical Wildlife Viewing"],
+    "maybe": ["Conservation Support"]
+  },
+  "the-laugavegur-trail": {
+    "interests": ["Hiking"],
+    "practices": ["Trail Care"],
+    "maybe": ["Waste Reduction"]
+  },
+  "the-mackenzie-basin-after-dark": {
+    "interests": ["Stargazing"],
+    "practices": [],
+    "maybe": []
+  },
+  "the-okavango-by-dugout-canoe": {
+    "interests": ["Water Activities", "Wildlife Watching"],
+    "practices": ["Community-Led Tourism", "Ethical Wildlife Viewing"],
+    "maybe": ["Local Spending"]
+  },
+  "the-weavers-of-chinchero": {
+    "interests": ["Handcrafts", "Historic Places"],
+    "practices": ["Community-Led Tourism", "Local Spending"],
+    "maybe": []
+  },
+  "trekking-the-high-atlas": {
+    "interests": ["Hiking", "Local Food"],
+    "practices": ["Fair Work"],
+    "maybe": ["Community-Led Tourism", "Local Spending"],
+    "note": "The valley association decides together how visitors' money is spent, but it doesn't clearly run the tourism, and it gets one paragraph."
+  },
+  "uluru-from-the-ground": {
+    "interests": ["Sacred Places", "Hiking"],
+    "practices": ["Cultural Respect", "Community-Led Tourism"],
+    "maybe": ["Visitor Limits"]
+  },
+  "up-helly-aa-shetlands-fire-festival": {
+    "interests": ["Festivals"],
+    "practices": ["Off-Season Travel"],
+    "maybe": ["Historic Places"],
+    "note": "Historic Places gets one paragraph of sights plus the festival's own history."
+  },
+  "venice-in-january": {
+    "interests": ["Historic Places", "Water Activities"],
+    "practices": ["Off-Season Travel", "Visitor Limits"],
+    "maybe": ["Local Spending", "Slow Travel", "Festivals"]
+  },
+  "village-life-on-keralas-backwaters": {
+    "interests": ["Water Activities", "Local Food"],
+    "practices": ["Community-Led Tourism", "Local Spending"],
+    "maybe": ["Handcrafts"],
+    "note": "The state runs the overall program, so Community-Led Tourism is partly qualified by the text itself."
+  },
+  "walking-the-kumano-kodo": {
+    "interests": ["Hiking", "Sacred Places"],
+    "practices": ["Slow Travel", "Cultural Respect"],
+    "maybe": []
+  },
+  "a-wheelchair-in-the-cloud-forest": {
+    "interests": ["Wildlife Watching"],
+    "practices": ["Accessibility"],
+    "maybe": ["Hiking"]
+  },
+  "alone-on-the-rialto": {
+    "interests": ["Historic Places"],
+    "practices": ["Off-Season Travel"],
+    "maybe": []
+  },
+  "drumming-until-two": {
+    "interests": ["Festivals"],
+    "practices": ["Local Spending"],
+    "maybe": ["Local Food"]
+  },
+  "i-put-the-camera-away": {
+    "interests": ["Sacred Places"],
+    "practices": ["Cultural Respect"],
+    "maybe": [],
+    "note": "The alms round is a religious practice in a street; the temple visit is what makes Sacred Places fit."
+  },
+  "learning-to-weave-badly": {
+    "interests": ["Handcrafts"],
+    "practices": ["Local Spending"],
+    "maybe": ["Fair Work"],
+    "note": "It's about a fair price to a maker; Fair Work covers tourism workers, so Local Spending is closer."
+  },
+  "low-tide": {
+    "interests": ["Water Activities"],
+    "practices": [],
+    "maybe": ["Wildlife Watching"]
+  },
+  "olive-week": {
+    "interests": ["Farm Visits"],
+    "practices": ["Slow Travel"],
+    "maybe": ["Local Food"]
+  },
+  "overland-to-athens": {
+    "interests": ["Train Journeys"],
+    "practices": ["Lower-Carbon Transport"],
+    "maybe": []
+  },
+  "the-danube-with-my-father": {
+    "interests": ["Cycling"],
+    "practices": [],
+    "maybe": ["Lower-Carbon Transport"]
+  },
+  "the-elephant-ride-i-regret": {
+    "interests": ["Wildlife Watching"],
+    "practices": ["Ethical Wildlife Viewing"],
+    "maybe": []
+  },
+  "the-night-the-power-failed": {
+    "interests": ["Stargazing"],
+    "practices": [],
+    "maybe": []
+  },
+  "three-weeks-one-valley": {
+    "interests": ["Hiking", "Local Food"],
+    "practices": ["Slow Travel"],
+    "maybe": []
+  },
+  "two-hundred-seedlings": {
+    "interests": [],
+    "practices": ["Conservation Support"],
+    "maybe": ["Community-Led Tourism"]
+  },
+  "what-my-porter-carried": {
+    "interests": ["Hiking"],
+    "practices": ["Fair Work"],
+    "maybe": []
+  },
+  "whats-in-my-bag": {
+    "interests": [],
+    "practices": ["Waste Reduction"],
+    "maybe": []
+  }
+}

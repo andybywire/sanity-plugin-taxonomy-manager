@@ -1,8 +1,9 @@
 import {AddCircleIcon} from '@sanity/icons/AddCircle'
 import {RemoveCircleIcon} from '@sanity/icons/RemoveCircle'
 import {Box, Button, Card, Flex, Heading, Radio, Select, Stack, Text} from '@sanity/ui'
-import {useId} from 'react'
+import {useContext, useId} from 'react'
 
+import {NarrowPaneContext} from '../../context'
 import {AUTO_TAG_DOCS} from '../../core/autoTag/docs'
 import type {Matches} from '../../core/autoTag/selection'
 import {
@@ -104,10 +105,16 @@ export function TuneSection({panel}: {panel: Panel}) {
   )
 }
 
-/** The matching settings, and what they select. */
+/**
+ * The matching settings, and what they select. In a narrow pane (D104) what sits
+ * in a row is set one under another: the choices, Existing tags and the two
+ * counts, and the overview's cards. The same elements at every width, so a pane
+ * dragged across the threshold keeps the focus.
+ */
 function TuneControls({panel, tune}: {panel: Panel; tune: NonNullable<Panel['tune']>}) {
   const {settings, setSettings, resetSettings} = panel
   const {overview} = tune.overview
+  const narrow = useContext(NarrowPaneContext)
   const minOff = settings.matches !== 'every-field'
 
   return (
@@ -120,7 +127,13 @@ function TuneControls({panel, tune}: {panel: Panel; tune: NonNullable<Panel['tun
               Precision sets the thresholds at which tags are considered strong matches.
             </Text>
           </Stack>
-          <Flex gap={6} paddingLeft={3} role="radiogroup" aria-label="Precision" wrap="wrap">
+          <Flex
+            direction={narrow ? 'column' : 'row'}
+            gap={narrow ? 3 : 6}
+            paddingLeft={3}
+            role="radiogroup"
+            aria-label="Precision"
+          >
             {PRECISIONS.map((precision) => (
               <Choice
                 key={precision}
@@ -133,7 +146,7 @@ function TuneControls({panel, tune}: {panel: Panel; tune: NonNullable<Panel['tun
           </Flex>
         </Stack>
 
-        <Flex gap={5} wrap="wrap">
+        <Flex direction={narrow ? 'column' : 'row'} gap={5} data-testid="tag-settings">
           <Stack gap={4}>
             <Label help={TUNE_HELP.existingTags}>Existing tags</Label>
             <Stack gap={3} paddingLeft={3} role="radiogroup" aria-label="Existing tags">
@@ -151,37 +164,41 @@ function TuneControls({panel, tune}: {panel: Panel; tune: NonNullable<Panel['tun
               />
             </Stack>
           </Stack>
-          <Stack flex={1} gap={4}>
-            <Label help={minOff ? TUNE_HELP.minOff : TUNE_HELP.min}>Min tag count</Label>
-            <Stepper
-              label="Min tag count"
-              value={settings.min}
-              lowest={0}
-              highest={settings.max}
-              disabled={minOff}
-              onChange={(min) => setSettings({min})}
-            />
-          </Stack>
-          <Stack flex={1} gap={4}>
-            <Label help={TUNE_HELP.max}>Max tag count</Label>
-            <Stepper
-              label="Max tag count"
-              value={settings.max}
-              lowest={1}
-              highest={MAX_TAG_COUNT}
-              onChange={(max) => setSettings({max, min: Math.min(settings.min, max)})}
-            />
-          </Stack>
+          {/* Side by side where they fit, each as wide as its heading or its stepper. */}
+          <Flex flex={narrow ? undefined : 1} gap={5} wrap={narrow ? 'wrap' : undefined}>
+            <Stack flex={narrow ? 'none' : 1} gap={4}>
+              <Label help={minOff ? TUNE_HELP.minOff : TUNE_HELP.min}>Min tag count</Label>
+              <Stepper
+                label="Min tag count"
+                value={settings.min}
+                lowest={0}
+                highest={settings.max}
+                disabled={minOff}
+                onChange={(min) => setSettings({min})}
+              />
+            </Stack>
+            <Stack flex={narrow ? 'none' : 1} gap={4}>
+              <Label help={TUNE_HELP.max}>Max tag count</Label>
+              <Stepper
+                label="Max tag count"
+                value={settings.max}
+                lowest={1}
+                highest={MAX_TAG_COUNT}
+                onChange={(max) => setSettings({max, min: Math.min(settings.min, max)})}
+              />
+            </Stack>
+          </Flex>
         </Flex>
       </Stack>
 
       <Stack gap={5}>
         <Stack gap={3}>
-          <Flex align="center" justify="space-between" gap={3}>
+          {/* The select goes under its heading where the two don't fit on a line. */}
+          <Flex align="center" justify="space-between" gap={3} wrap="wrap">
             <Heading as="h3" size={0}>
               Tag overview
             </Heading>
-            <Box style={{width: 190}}>
+            <Box style={{width: 200}}>
               <Select
                 aria-label="Matches to stage"
                 fontSize={1}
@@ -197,7 +214,7 @@ function TuneControls({panel, tune}: {panel: Panel; tune: NonNullable<Panel['tun
               </Select>
             </Box>
           </Flex>
-          <Flex gap={3}>
+          <Flex direction={narrow ? 'column' : 'row'} gap={3} data-testid="tag-counts">
             <Counts
               title="New Tags"
               spread={false}
@@ -277,7 +294,10 @@ function Choice({
   )
 }
 
-/** A count with − and + either side of its value, as Figma draws the min and max. */
+/**
+ * A count with − and + either side of its value, as Figma draws the min and max.
+ * In a narrow pane, which a phone's always is, − and + are 25px targets (D104).
+ */
 function Stepper({
   label,
   value,
@@ -293,12 +313,21 @@ function Stepper({
   disabled?: boolean
   onChange: (value: number) => void
 }) {
+  const narrow = useContext(NarrowPaneContext)
+  const padding = narrow ? 2 : 1
   return (
-    <Flex align="center" gap={2} role="group" aria-label={label}>
+    <Flex
+      align="center"
+      gap={2}
+      role="group"
+      aria-label={label}
+      // The bigger target's extra 4px, so − keeps its place under the heading.
+      style={narrow ? {marginLeft: -4} : undefined}
+    >
       <Button
         mode="bleed"
         icon={RemoveCircleIcon}
-        padding={1}
+        padding={padding}
         aria-label={`Fewer: ${label}`}
         disabled={disabled || value <= lowest}
         onClick={() => onChange(value - 1)}
@@ -318,7 +347,7 @@ function Stepper({
       <Button
         mode="bleed"
         icon={AddCircleIcon}
-        padding={1}
+        padding={padding}
         aria-label={`More: ${label}`}
         disabled={disabled || value >= highest}
         onClick={() => onChange(value + 1)}
@@ -327,7 +356,10 @@ function Stepper({
   )
 }
 
-/** One of the Tag overview's cards: its title in 10px semibold, its counts below. */
+/**
+ * One of the Tag overview's cards: its title in 10px semibold, its counts below.
+ * In a narrow pane the cards stack, and their counts share three columns (D104).
+ */
 function Counts({
   title,
   counts,
@@ -337,21 +369,26 @@ function Counts({
   counts: readonly [string, number][]
   spread?: boolean
 }) {
+  const narrow = useContext(NarrowPaneContext)
   return (
     <Card
       border
       radius={2}
       padding={3}
-      flex={spread ? 1 : undefined}
+      flex={spread && !narrow ? 1 : undefined}
       data-testid={`counts-${title}`}
     >
       <Stack gap={3}>
         <Text size={0} weight="semibold" muted>
           {title}
         </Text>
-        <Flex gap={5} justify={spread ? 'space-between' : 'flex-start'}>
+        <Flex gap={narrow ? 3 : 5} justify={spread && !narrow ? 'space-between' : 'flex-start'}>
           {counts.map(([label, n]) => (
-            <Stack key={label} gap={3}>
+            <Stack
+              key={label}
+              gap={3}
+              style={narrow ? {width: 'calc((100% - 24px) / 3)'} : undefined}
+            >
               <Text size={0} muted>
                 {label}
               </Text>

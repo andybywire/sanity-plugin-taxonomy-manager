@@ -1,16 +1,18 @@
 import {render, screen, waitFor, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import {afterEach, describe, expect, it, vi} from 'vitest'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import type {AutoTagConfig} from '../../core/autoTag/config'
 import {withFilterOptions} from '../../core/autoTag/fieldOptions'
 import {emptySchemeRecord} from '../../core/autoTag/records'
 import type {RunConcept, RunDocument} from '../../core/autoTag/run'
 import {DEFAULT_SELECTION_RULES} from '../../core/autoTag/selection'
+import {AUTO_TAG_NARROW_HEADER_WIDTH, AUTO_TAG_NARROW_WIDTH} from '../../core/paneLayout'
 import type {TaxonomyDataPort} from '../../core/ports'
 import {TaxonomyPortProvider} from '../../seams/TaxonomyPortContext'
 import {axeViolations} from '../../test/axe'
 import {createFakeDataPort, type FakeDataPortConfig} from '../../test/FakeDataPort'
+import {installPaneObserver, reportPaneWidth, restorePaneObserver} from '../../test/paneWidth'
 import {UiProviders} from '../../test/renderWithUi'
 import {SchemeRunProvider} from '../SchemeRunProvider'
 
@@ -208,5 +210,51 @@ describe('Configuration', () => {
     expect(await axeViolations(screen.getByTestId('configuration'))).toEqual([])
     await userEvent.click(panel().getByRole('button', {name: 'Configuration'}))
     expect(await axeViolations(screen.getByTestId('configuration'))).toEqual([])
+  })
+})
+
+// D105: six icons run over the title at 320px.
+describe('Configuration’s closed header, in a narrow pane', () => {
+  beforeEach(installPaneObserver)
+  afterEach(restorePaneObserver)
+
+  const icons = async (width: number, over: FakeDataPortConfig = {}, name = '6 of 6 done') => {
+    renderPanel(createFakeDataPort(config(over)))
+    const summary = await screen.findByRole('img', {name})
+    reportPaneWidth(width)
+    return summary.querySelectorAll('svg')
+  }
+
+  it('shows one icon for them all, said in the same words', async () => {
+    expect(await icons(AUTO_TAG_NARROW_HEADER_WIDTH - 1)).toHaveLength(1)
+    expect(screen.getByRole('img', {name: '6 of 6 done'})).toBeInTheDocument()
+    expect(await axeViolations(screen.getByTestId('configuration'))).toEqual([])
+  })
+
+  /** The one icon's state, with the panel closed by hand where its load opened it. */
+  const overall = async (over: FakeDataPortConfig) => {
+    const {unmount} = renderPanel(createFakeDataPort(config(over)))
+    const header = await screen.findByRole('button', {name: 'Configuration'})
+    reportPaneWidth(AUTO_TAG_NARROW_HEADER_WIDTH - 1)
+    if (header.getAttribute('aria-expanded') === 'true') await userEvent.click(header)
+    const summary = await screen.findByRole('img', {name: /of 6 done/})
+    const states = [...summary.querySelectorAll('[aria-label]')].map((e) => e.ariaLabel)
+    unmount()
+    return states
+  }
+
+  it('says the worst of them: missing, then partly done, and done only when all are', async () => {
+    const undefinedConcepts = [{...concept('a'), definition: null}]
+    const off = {embeddingsSettings: {enabled: false, projection: null, status: 'ready' as const}}
+    expect(await overall({})).toEqual(['Done'])
+    expect(await overall({schemeConcepts: undefinedConcepts})).toEqual(['Partly done'])
+    expect(await overall({embeddingsSettings: null})).toEqual(['Partly done'])
+    expect(await overall(off)).toEqual(['Missing'])
+  })
+
+  // Andy's review: they fit long after the rest of the panel has turned narrow.
+  it('keeps an icon for each until then, though the panel is narrow already', async () => {
+    expect(AUTO_TAG_NARROW_HEADER_WIDTH).toBeLessThan(AUTO_TAG_NARROW_WIDTH)
+    expect(await icons(AUTO_TAG_NARROW_HEADER_WIDTH)).toHaveLength(6)
   })
 })

@@ -132,6 +132,15 @@ AutoTag's results than any setting.
   - *Why:* the research found that genus–differentia definitions ("a kind of X that Y") and
     short, typical examples improved matches more than any ranking rule. A concept with only a
     label still tags, more weakly (`no-definition`, `no-example`).
+  - **They do different jobs. The definition explains, and tells concepts apart. The example
+    demonstrates, and finds content like itself** (Andy, 2026-12-25).
+  - ***Measured* on three demo packages (171 searches,
+    [`query-text-experiment.md`](../demo-packages/query-text-experiment.md)):** without definitions,
+    each concept ranked documents about as well, but AutoTag chose between concepts less well:
+    precision fell from 46% to 42%, and recall from 65% to 62%. On one package, without examples,
+    results held at the default settings and the strongest matches got a little worse.
+  - *Fix:* for a concept that misses its documents, rewrite the example to read like them. For
+    concepts confused with each other, sharpen what sets each apart in their definitions.
   - ***Measured* on `autotag` (D96):** searched from the document's side, a concept with only a label
     tends to match everything a little. Dendrochronology, label only, came in the top five for 13 of
     19 articles and was meant for one. To be measured again once it has a definition and example.
