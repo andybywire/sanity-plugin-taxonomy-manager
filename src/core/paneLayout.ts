@@ -42,6 +42,13 @@ export const NARROW_PANE_WIDTH = 500
 export const AUTO_TAG_NARROW_WIDTH = 560
 
 /**
+ * The width, in pixels, below which a closed Configuration shows one icon in
+ * place of its six (D105): the room inside a 450px pane. They fit beside the
+ * title well after the rest of the panel has turned narrow (Andy's review).
+ */
+export const AUTO_TAG_NARROW_HEADER_WIDTH = 410
+
+/**
  * Whether a pane of this width takes the narrow layout.
  *
  * @param below - the view's threshold: the trees' by default

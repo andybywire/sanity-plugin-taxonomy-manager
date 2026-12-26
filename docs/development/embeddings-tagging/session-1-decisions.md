@@ -5600,9 +5600,10 @@ At D104's threshold, both approved by Andy in the survey's list:
   by 340.
 - **Refresh matches goes under Recalibrate scheme** where the two don't fit on a line, about 400px and below. It
   stays at the right, as the panel's other actions are.
-- **A closed Configuration shows one icon for its six,** which ran over the title at 320px: missing
-  while something required is to do, done when everything is, and partly done otherwise. A screen reader hears
-  the same words at either width, "4 of 6 done, 2 partly done".
+- **A closed Configuration shows one icon for its six in a pane under 450px,** since at 320 they ran over its
+  title. The threshold is its own, `AUTO_TAG_NARROW_HEADER_WIDTH`: at the panel's 600 they collapsed too early
+  (Andy's review). The one icon is Missing's while something required is to do, Done's when everything is, and
+  Partly done's otherwise. A screen reader hears the same words at either width, "4 of 6 done, 2 partly done".
 - **"Copy AutoTag configuration prompt" wraps** at 320px. `@sanity/ui`'s `Button` keeps its own `text` on one
   line, whatever its style says, so the button draws its icon and words itself, at the same size.
 

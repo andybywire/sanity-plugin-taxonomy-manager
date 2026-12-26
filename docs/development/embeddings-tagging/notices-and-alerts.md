@@ -402,7 +402,7 @@ None stops a run.
     to focus on meaning-rich fields".
 - **States:** a green check, half a circle, an empty circle, and an exclamation mark for something
   required that's missing. Closed, the header shows all six, or one
-  for them all in a narrow pane (D105), read as "{n} of 6 done, {n} partly done".
+  for them all in a pane under 450px (D105), read as "{n} of 6 done, {n} partly done".
 - **Tooltips,** on every line, done or not. Drafts, but for those from D74 and #285:
   - *Tagged types and concepts:* what the projection leaves out (`types-not-projected`,
     `concepts-not-projected`). Otherwise: AutoTag can match only what’s embedded. A projection has to

@@ -7,7 +7,7 @@ import {withFilterOptions} from '../../core/autoTag/fieldOptions'
 import {emptySchemeRecord} from '../../core/autoTag/records'
 import type {RunConcept, RunDocument} from '../../core/autoTag/run'
 import {DEFAULT_SELECTION_RULES} from '../../core/autoTag/selection'
-import {AUTO_TAG_NARROW_WIDTH} from '../../core/paneLayout'
+import {AUTO_TAG_NARROW_HEADER_WIDTH, AUTO_TAG_NARROW_WIDTH} from '../../core/paneLayout'
 import type {TaxonomyDataPort} from '../../core/ports'
 import {TaxonomyPortProvider} from '../../seams/TaxonomyPortContext'
 import {axeViolations} from '../../test/axe'
@@ -226,7 +226,7 @@ describe('Configuration’s closed header, in a narrow pane', () => {
   }
 
   it('shows one icon for them all, said in the same words', async () => {
-    expect(await icons(AUTO_TAG_NARROW_WIDTH - 1)).toHaveLength(1)
+    expect(await icons(AUTO_TAG_NARROW_HEADER_WIDTH - 1)).toHaveLength(1)
     expect(screen.getByRole('img', {name: '6 of 6 done'})).toBeInTheDocument()
     expect(await axeViolations(screen.getByTestId('configuration'))).toEqual([])
   })
@@ -234,8 +234,8 @@ describe('Configuration’s closed header, in a narrow pane', () => {
   /** The one icon's state, with the panel closed by hand where its load opened it. */
   const overall = async (over: FakeDataPortConfig) => {
     const {unmount} = renderPanel(createFakeDataPort(config(over)))
-    reportPaneWidth(AUTO_TAG_NARROW_WIDTH - 1)
     const header = await screen.findByRole('button', {name: 'Configuration'})
+    reportPaneWidth(AUTO_TAG_NARROW_HEADER_WIDTH - 1)
     if (header.getAttribute('aria-expanded') === 'true') await userEvent.click(header)
     const summary = await screen.findByRole('img', {name: /of 6 done/})
     const states = [...summary.querySelectorAll('[aria-label]')].map((e) => e.ariaLabel)
@@ -252,7 +252,9 @@ describe('Configuration’s closed header, in a narrow pane', () => {
     expect(await overall(off)).toEqual(['Missing'])
   })
 
-  it('keeps an icon for each in a wide one', async () => {
-    expect(await icons(AUTO_TAG_NARROW_WIDTH)).toHaveLength(6)
+  // Andy's review: they fit long after the rest of the panel has turned narrow.
+  it('keeps an icon for each until then, though the panel is narrow already', async () => {
+    expect(AUTO_TAG_NARROW_HEADER_WIDTH).toBeLessThan(AUTO_TAG_NARROW_WIDTH)
+    expect(await icons(AUTO_TAG_NARROW_HEADER_WIDTH)).toHaveLength(6)
   })
 })
