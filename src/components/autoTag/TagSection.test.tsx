@@ -574,9 +574,30 @@ describe('Tag: the Staging Preview', () => {
     for (const row of within(preview(ARTICLE_PREVIEW) as HTMLElement).getAllByRole('button')) {
       // New tags only, since none were tagged: each part, its count, its concepts' labels.
       expect(row).toHaveAccessibleDescription(
-        /^New (strong|good|next best) \d: [ABCEF](, [ABCEF])*\.( New (strong|good|next best) \d: [ABCEF](, [ABCEF])*\.)*$/,
+        /^(New (strong|good) \d|New next best \d, to reach the minimum): [ABCEF](, [ABCEF])*\.( (New (strong|good) \d|New next best \d, to reach the minimum): [ABCEF](, [ABCEF])*\.)*$/,
       )
     }
+  })
+
+  // #318, D112: under strong matches it can be a field's best, so "next best" alone could mislead.
+  it('says a next best tag is there to reach the minimum', async () => {
+    renderPanel(createFakeDataPort(scored(ARTICLES)), {article: SCHEMA.article})
+    const more = await screen.findByRole('button', {name: 'More: Min tag count'})
+    for (let i = 0; i < 3; i++) fireEvent.click(more)
+    fireEvent.click(screen.getByRole('button', {name: 'Preview Article, Themes'}))
+    const rows = within(list('Documents that change')).getAllByRole('button')
+    const row = rows.find((r) => {
+      const described = document.getElementById(r.getAttribute('aria-describedby') ?? '')
+      return described?.textContent?.includes('New next best')
+    }) as HTMLElement
+    expect(row).toHaveAccessibleDescription(
+      expect.stringMatching(/New next best \d, to reach the minimum: [ABCEF]/),
+    )
+    fireEvent.focus(row)
+    await waitFor(() => expect(tips()).toHaveLength(1))
+    expect(tips()[0]).toHaveTextContent(/New next best, to reach the minimum: [ABCEF]/)
+    // The legend and the field's own numbers keep the short name.
+    expect(screen.getAllByText('New next best').length).toBeGreaterThan(0)
   })
 
   it('opens one Preview at a time, and closes one whose field is unchecked', async () => {
@@ -612,7 +633,7 @@ describe('Tag: the Staging Preview', () => {
     renderPanel(createFakeDataPort(scored(docs, ['d5', 'd6'])), {article: SCHEMA.article})
     // A minimum of 0, so the two below every good threshold get nothing.
     fireEvent.change(await screen.findByRole('combobox', {name: 'Matches to stage'}), {
-      target: {value: 'every-field'},
+      target: {value: 'strong-and-good'},
     })
     fireEvent.click(screen.getByRole('button', {name: 'Fewer: Min tag count'}))
     fireEvent.click(screen.getByRole('button', {name: 'Preview Article, Themes'}))
@@ -651,7 +672,9 @@ describe('Tag: the Staging Preview', () => {
 
     fireEvent.focus(first)
     await waitFor(() => expect(tips()).toHaveLength(1))
-    expect(tips()[0]).toHaveTextContent(/^New (strong|good|next best): [ABCEF]/)
+    expect(tips()[0]).toHaveTextContent(
+      /^New (strong|good|next best, to reach the minimum): [ABCEF]/,
+    )
     fireEvent.keyDown(first, {key: 'Escape'})
     expect(tips()).toHaveLength(0)
 

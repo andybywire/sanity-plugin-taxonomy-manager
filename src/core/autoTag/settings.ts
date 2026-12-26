@@ -78,7 +78,7 @@ export const GOOD_OF_STRONG = 0.85
 export type SelectionSettings = {
   precision: Precision
   existingTags: ExistingTags
-  /** `strong`, `strong-and-good` or `every-field`: the panel's Strong, Strong and good, and All matches. */
+  /** `strong` or `strong-and-good`, as the panel offers them; `every-field` where saved before D112. */
   matches: Matches
   /** How many tags a field gets at least, from its next best matches if need be (D110). */
   min: number
@@ -96,12 +96,14 @@ export const MAX_TAG_COUNT = 8
  * #### Panel Settings
  * Settings as the panel's controls can hold them (#288): the max between 1 and
  * {@link MAX_TAG_COUNT}, the min between 0 and the max. Held settings from
- * before the cap are brought within it.
+ * before the cap are brought within it. All matches reads as strong and good,
+ * which selects the same tags: the panel stopped offering it (#318, D112).
  */
 export function panelSettings(settings: Readonly<SelectionSettings>): SelectionSettings {
   const max = Math.min(MAX_TAG_COUNT, Math.max(1, Math.round(settings.max)))
   const min = Math.min(max, Math.max(0, Math.round(settings.min)))
-  return {...settings, max, min}
+  const matches = settings.matches === 'every-field' ? 'strong-and-good' : settings.matches
+  return {...settings, matches, max, min}
 }
 
 /**

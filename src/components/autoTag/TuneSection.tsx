@@ -30,11 +30,10 @@ const PRECISION_LABELS: Record<Precision, string> = {
   permissive: 'Permissive',
 }
 
-/** D46's matches options, as the dropdown names and orders them (D97). */
+/** The matches options, as the dropdown names and orders them (D97, D112). */
 const MATCHES_OPTIONS: readonly {value: Matches; label: string}[] = [
   {value: 'strong', label: 'Strong matches'},
   {value: 'strong-and-good', label: 'Strong and good matches'},
-  {value: 'every-field', label: 'All matches'},
 ]
 
 /** The info tooltips' copy (#288), approved by Andy where Figma has none. */
@@ -43,9 +42,7 @@ export const TUNE_HELP = {
     'How closely a concept must match to count as strong. Each level sets the share of documents that get a strong match: Rigorous about half, Strict two-thirds, Acceptable four-fifths, Permissive nine-tenths. Good matches start at 85% of strong.',
   existingTags:
     'Re-evaluate replaces an existing tag with a better-scoring match, never a pinned one. Keep leaves every existing tag in place, counting toward the max.',
-  min: 'Under All matches, a field with fewer tags than this takes its next-best matches up to it.',
-  minOff:
-    'The minimum applies only under All matches: Strong matches and Strong and good matches stage only matches that clear their thresholds.',
+  min: 'A field with fewer tags than this takes its next-best matches up to it. Set it to 0 to let fields stay empty.',
   max: 'The most tags a field holds in all, existing tags included, or the field’s own limit if lower.',
 }
 
@@ -56,13 +53,13 @@ export const TUNE_HELP = {
  * here searches.
  *
  * - **Precision, existing tags, min and max** set the selection; the max is
- *   capped at {@link MAX_TAG_COUNT}, and the min is off unless All matches is
- *   chosen (D46).
+ *   capped at {@link MAX_TAG_COUNT}, and the min applies whichever matches are
+ *   chosen (#318, D110).
  * - **The Tag overview:** the matches option, new and existing tags and
  *   documents, and tags per document (`TagsPerDocumentChart`).
  * - **Thresholds follow the matches:** refreshing them settles the level's
  *   thresholds, with nothing to apply again (Andy, D92).
- * - **Reset to default** restores D46's defaults, and is off at them (D97).
+ * - **Reset to default** restores the defaults, and is off at them (D97).
  *
  * **The controls** show once there's an outcome to tune from: a finished run's,
  * or what's stored while a refresh waits. Before the scheme's first run, a card
@@ -115,7 +112,6 @@ function TuneControls({panel, tune}: {panel: Panel; tune: NonNullable<Panel['tun
   const {settings, setSettings, resetSettings} = panel
   const {overview} = tune.overview
   const narrow = useContext(NarrowPaneContext)
-  const minOff = settings.matches !== 'every-field'
 
   return (
     <Stack gap={6}>
@@ -167,13 +163,12 @@ function TuneControls({panel, tune}: {panel: Panel; tune: NonNullable<Panel['tun
           {/* Side by side where they fit, each as wide as its heading or its stepper. */}
           <Flex flex={narrow ? undefined : 1} gap={5} wrap={narrow ? 'wrap' : undefined}>
             <Stack flex={narrow ? 'none' : 1} gap={4}>
-              <Label help={minOff ? TUNE_HELP.minOff : TUNE_HELP.min}>Min tag count</Label>
+              <Label help={TUNE_HELP.min}>Min tag count</Label>
               <Stepper
                 label="Min tag count"
                 value={settings.min}
                 lowest={0}
                 highest={settings.max}
-                disabled={minOff}
                 onChange={(min) => setSettings({min})}
               />
             </Stack>
@@ -198,7 +193,7 @@ function TuneControls({panel, tune}: {panel: Panel; tune: NonNullable<Panel['tun
             <Heading as="h3" size={0}>
               Tag overview
             </Heading>
-            <Box style={{width: 190}}>
+            <Box style={{width: 200}}>
               <Select
                 aria-label="Matches to stage"
                 fontSize={1}
@@ -303,14 +298,12 @@ function Stepper({
   value,
   lowest,
   highest,
-  disabled = false,
   onChange,
 }: {
   label: string
   value: number
   lowest: number
   highest: number
-  disabled?: boolean
   onChange: (value: number) => void
 }) {
   const narrow = useContext(NarrowPaneContext)
@@ -329,18 +322,11 @@ function Stepper({
         icon={RemoveCircleIcon}
         padding={padding}
         aria-label={`Fewer: ${label}`}
-        disabled={disabled || value <= lowest}
+        disabled={value <= lowest}
         onClick={() => onChange(value - 1)}
       />
-      <Card
-        border
-        radius={2}
-        paddingX={2}
-        paddingY={2}
-        style={{minWidth: 34}}
-        tone={disabled ? 'transparent' : 'default'}
-      >
-        <Text size={1} align="center" muted={disabled} aria-live="polite">
+      <Card border radius={2} paddingX={2} paddingY={2} style={{minWidth: 34}}>
+        <Text size={1} align="center" aria-live="polite">
           {value}
         </Text>
       </Card>
@@ -349,7 +335,7 @@ function Stepper({
         icon={AddCircleIcon}
         padding={padding}
         aria-label={`More: ${label}`}
-        disabled={disabled || value >= highest}
+        disabled={value >= highest}
         onClick={() => onChange(value + 1)}
       />
     </Flex>

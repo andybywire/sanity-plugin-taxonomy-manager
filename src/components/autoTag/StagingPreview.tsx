@@ -17,7 +17,7 @@ import {usePaneRouter} from 'sanity/structure'
 
 import {NarrowPaneContext} from '../../context'
 import {activeConceptId, isActiveConcept} from '../../core/activeConcept'
-import type {DocumentRow, FieldSummary} from '../../core/autoTag/overview'
+import type {DocumentRow, FieldSummary, Part} from '../../core/autoTag/overview'
 import {
   previewRows,
   previewScale,
@@ -49,6 +49,16 @@ const ROW_GAP = 4
 const VISIBLE_ROWS = 5
 /** Five rows, the gaps between them, and the field's own 4px padding. */
 const PREVIEW_HEIGHT = VISIBLE_ROWS * ROW_HEIGHT + (VISIBLE_ROWS - 1) * ROW_GAP + 2 * 4
+
+/**
+ * What a part's label is followed by in a row (#318, D112): why its tags are there, where the label
+ * alone could mislead. Under strong matches, a field's next best is often its best.
+ */
+const PART_REASON: Partial<Record<Part, string>> = {nextBest: ', to reach the minimum'}
+
+/** A part of one row, as its tooltip and its popover name it. */
+const partText = (part: Part, concepts: readonly string[]) =>
+  `${BAR_PARTS[part].label}${PART_REASON[part] ?? ''}: ${concepts.join(', ')}`
 
 const LIST_RESET: CSSProperties = {listStyle: 'none', margin: 0, padding: 0}
 
@@ -234,7 +244,8 @@ export function useEscapeToClose(
  *   highlighted, and marked current. The selected fill stays on the title, so
  *   Tag's blues keep the panel's surface behind them.
  * - **Beside it, the document's bar,** on one scale for the Preview's rows,
- *   with every tick; each segment's tooltip names its concepts.
+ *   with every tick; each segment's tooltip names its concepts, and a next best
+ *   one's says it's there to reach the minimum (#318, D112).
  * - **For screen readers,** each row's button is described by what changes,
  *   every part with its count and its concepts by name. **For keyboard users,**
  *   the same concepts show by name while a row has the keyboard's focus.
@@ -353,7 +364,7 @@ function PreviewRow({
       : parts
           .map(
             ({part, concepts}) =>
-              `${BAR_PARTS[part].label} ${concepts.length}: ${concepts.join(', ')}.`,
+              `${BAR_PARTS[part].label} ${concepts.length}${PART_REASON[part] ?? ''}: ${concepts.join(', ')}.`,
           )
           .join(' ')
   const focus = useKeyboardFocus()
@@ -416,9 +427,7 @@ function PreviewRow({
             counts={rowCounts(row)}
             scale={scale}
             cap={cap}
-            tooltip={(part) =>
-              `${BAR_PARTS[part].label}: ${(conceptsOf.get(part) ?? []).join(', ')}`
-            }
+            tooltip={(part) => partText(part, conceptsOf.get(part) ?? [])}
           />
           <BarTicks scale={scale} cap={cap} />
         </Stack>
@@ -466,7 +475,7 @@ function RowConcepts({parts}: {parts: readonly RowPart[]}) {
       {parts.length === 0 ? <Text size={1}>No tags.</Text> : null}
       {parts.map(({part, concepts}) => (
         <Text key={part} size={1}>
-          {`${BAR_PARTS[part].label}: ${concepts.join(', ')}`}
+          {partText(part, concepts)}
         </Text>
       ))}
     </Stack>

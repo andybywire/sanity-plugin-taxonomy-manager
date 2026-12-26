@@ -353,12 +353,13 @@ Raised by `fieldWarnings` (`core/autoTag/readiness`, #277) on each field AutoTag
   no tags are left: "No documents change with these settings."
 - **A segment's tooltip** names its concepts: "New strong: Oral history, Migration". A concept the
   scheme's published concepts don't include reads "(not in this scheme)"; one with no label,
-  "Untitled".
+  "Untitled". A next best one says why it's there (D112): "New next best, to reach the minimum:
+  Migration".
 - **A row with the keyboard's focus** shows the same, a line a part, in a popover above it;
   never on hover or a click, and Escape dismisses it. A row left with no tags shows "No tags."
 - **Each row's description,** for screen readers, every part with its count and concepts, in the
-  bar's order: "Removed 1: Warfare. New strong 2: Oral history, Migration." A row left with no
-  tags: "No tags."
+  bar's order: "Removed 1: Warfare. New strong 2: Oral history, Migration." or "New next best 1, to
+  reach the minimum: Migration." A row left with no tags: "No tags."
 - **Purpose:** D82 to D84: a field's documents as staging would change them, and those that get no
   tags, before anything is staged.
 - **Status:** In the panel (#297).
@@ -641,12 +642,12 @@ None stops a run.
   four-fifths, Permissive nine-tenths. Good matches start at 85% of strong.
 - **Existing tags:** Re-evaluate replaces an existing tag with a better-scoring match, never a
   pinned one. Keep leaves every existing tag in place, counting toward the max.
-- **Min tag count:** Under All matches, a field with fewer tags than this takes its next-best
-  matches up to it. Off otherwise: The minimum applies only under All matches: Strong matches
-  and Strong and good matches stage only matches that clear their thresholds.
+- **Min tag count:** A field with fewer tags than this takes its next-best matches up to it. Set it
+  to 0 to let fields stay empty.
 - **Max tag count:** The most tags a field holds in all, existing tags included, or the field’s
   own limit if lower.
-- **Purpose:** #288: Figma has the info icons and no copy; Andy approved these drafts.
+- **Purpose:** #288: Figma has the info icons and no copy; Andy approved these drafts, and the
+  minimum's new one (D112).
 - **Status:** In the panel, on Tune's labels, underlined with dots (`TUNE_HELP`, #308).
 
 

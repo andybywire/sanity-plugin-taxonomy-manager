@@ -13,6 +13,8 @@ import {
   calibratedThresholds,
   DEFAULT_SELECTION_SETTINGS,
   isDefaultSettings,
+  MAX_TAG_COUNT,
+  panelSettings,
   GOOD_OF_STRONG,
   levelThresholds,
   PRECISION_SHARES,
@@ -56,6 +58,23 @@ describe('isDefaultSettings', () => {
     for (const change of changed) {
       expect(isDefaultSettings({...DEFAULT_SELECTION_SETTINGS, ...change})).toBe(false)
     }
+  })
+})
+
+describe('panelSettings', () => {
+  it('keeps the max within the cap, and the min within the max', () => {
+    expect(panelSettings(settings({min: 9, max: 12}))).toEqual(
+      settings({min: MAX_TAG_COUNT, max: MAX_TAG_COUNT}),
+    )
+    expect(panelSettings(settings({min: -1, max: 0}))).toEqual(settings({min: 0, max: 1}))
+  })
+
+  // #318, D112: the panel doesn't offer it, and the two select the same tags.
+  it('reads all matches, as saved before, as strong and good', () => {
+    expect(panelSettings(settings({matches: 'every-field', min: 2}))).toEqual(
+      settings({matches: 'strong-and-good', min: 2}),
+    )
+    expect(panelSettings(settings({matches: 'strong'})).matches).toBe('strong')
   })
 })
 

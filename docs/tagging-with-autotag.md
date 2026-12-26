@@ -26,8 +26,8 @@ Finding matches doesn't change your documents.
 
 - **Precision** sets how close a match must be to count as strong. *Rigorous* gives the fewest strong matches and *Permissive* the most.
 - **Existing tags** can be re-evaluated, so a better match can replace a tag that isn't [pinned](#pin-and-block), or kept as they are.
-- **Min** and **Max tag count** set how many tags a field should hold. A field's own `rule.max()` applies if it's lower.
-- **Which matches to use:** strong matches, strong and good matches, or all matches. With all matches, a field that comes up short takes its next-best matches, up to the minimum.
+- **Min** and **Max tag count** set how many tags a field should hold. A field that comes up short takes its next-best matches, up to the minimum. Set the minimum to 0 to let fields stay empty. A field's own `rule.max()` applies if it's lower.
+- **Which matches to use:** strong matches, or strong and good matches. AutoTag starts with strong matches, which gives fewer tags, with more of them right.
 
 ### Tag
 

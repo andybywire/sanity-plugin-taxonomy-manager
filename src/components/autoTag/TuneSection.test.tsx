@@ -180,7 +180,6 @@ describe('Tune (#288)', () => {
   it('makes each control’s heading its own help, with no icon beside it', async () => {
     renderPanel(createFakeDataPort(config()))
     await screen.findByLabelText('Permissive')
-    fireEvent.change(tune().getByLabelText('Matches to stage'), {target: {value: 'every-field'}})
     const label = (name: string) =>
       within(tune().getByRole('heading', {level: 3, name})).getByRole('button', {name})
     expect(label('Precision')).toHaveAccessibleDescription(TUNE_HELP.precision)
@@ -191,7 +190,7 @@ describe('Tune (#288)', () => {
     expect(await axeViolations(screen.getByTestId('tune'))).toEqual([])
   })
 
-  it('caps the max at 8, keeps the min within it, and turns the min off unless All matches', async () => {
+  it('caps the max at 8, and keeps the min within it', async () => {
     renderPanel(createFakeDataPort(config()))
     await screen.findByLabelText('Permissive')
     for (let i = 0; i < 6; i++) fireEvent.click(more('Max tag count'))
@@ -201,9 +200,28 @@ describe('Tune (#288)', () => {
     expect(stepperValue('Max tag count')).toBe('1')
     expect(fewer('Max tag count')).toBeDisabled()
     expect(more('Min tag count')).toBeDisabled()
-    fireEvent.change(tune().getByLabelText('Matches to stage'), {target: {value: 'strong'}})
-    expect(fewer('Min tag count')).toBeDisabled()
-    expect(more('Min tag count')).toBeDisabled()
+  })
+
+  // #318, D110: it was off outside All matches.
+  it('sets the min under either choice of matches, and shows what it adds', async () => {
+    renderPanel(createFakeDataPort(config()))
+    await screen.findByLabelText('Permissive')
+    const nextBest = () =>
+      Number(
+        tune()
+          .getByTestId('counts-New Tags')
+          .textContent?.match(/Next best(\d+)$/)?.[1],
+      )
+    for (const value of ['strong', 'strong-and-good']) {
+      fireEvent.change(tune().getByLabelText('Matches to stage'), {target: {value}})
+      fireEvent.click(fewer('Min tag count'))
+      expect(stepperValue('Min tag count')).toBe('0')
+      expect(nextBest()).toBe(0)
+      for (let i = 0; i < 4; i++) fireEvent.click(more('Min tag count'))
+      expect(stepperValue('Min tag count')).toBe('4')
+      expect(nextBest()).toBeGreaterThan(0)
+      for (let i = 0; i < 3; i++) fireEvent.click(fewer('Min tag count'))
+    }
   })
 
   it('names what’s staged by its strength', async () => {
@@ -213,7 +231,6 @@ describe('Tune (#288)', () => {
     expect(options.map((option) => option.textContent)).toEqual([
       'Strong matches',
       'Strong and good matches',
-      'All matches',
     ])
   })
 
@@ -253,6 +270,10 @@ describe('Tune (#288)', () => {
     expect(radio('Keep existing tags').checked).toBe(true)
     expect(stepperValue('Max tag count')).toBe('6')
     expect(stepperValue('Min tag count')).toBe('2')
+    // Saved under All matches, which selects the same tags (D112).
+    expect((tune().getByLabelText('Matches to stage') as HTMLSelectElement).value).toBe(
+      'strong-and-good',
+    )
   })
 
   it('tunes from what’s stored while a refresh waits, leaving out what changed', async () => {

@@ -117,6 +117,7 @@ own section has been updated to match.*
 | D103. Scope notes aren't matched on (2026-12-24) | **A concept's query, and the projection AutoTag suggests, are its label, definition and example, amending D16**; **both change together**; **scope notes stay where people read them**; **a projection that still has them runs as before** |
 | D110. A minimum under every matches option, and Strong matches by default (2026-12-26) | **The minimum applies under every matches option, amending D31 and D46**; **Strong matches, min 1 is the default**; **settings already saved stay as they are**; **All matches is now the same as Strong and good matches**; **a tag there only for the minimum is next best** |
 | D111. A document's matches rank by its best section (2026-12-26) | **A concept scores its best section, not the mean of its best two, amending D96**; **"needs review" covers Find's best match even where nothing stood out**; **the match threshold stays at 1.5** |
+| D112. The minimum and two matches options in the panel (2026-12-26) | **Min tag count is always on**; **All matches is no longer offered, and a scheme saved under it opens on Strong and good matches**; **a Staging Preview row says a next best tag is there to reach the minimum** |
 
 ## Where things stand
 
@@ -5693,7 +5694,7 @@ under. `demo:compare` checks them that way now, since the default is no longer w
 
 **Limit:** intended tags are a plan, and the model that wrote the taxonomies wrote most of the text.
 
-**Until step two,** the panel still turns the minimum off, and says it applies only under All matches.
+**In the panel:** D112.
 
 ### D111. A document's matches rank by its best section (2026-12-26)
 
@@ -5731,6 +5732,18 @@ about.
 
 **Limits:** one model wrote all 90 documents. Ranking was read from the scheme's saved scores, not from new Rank
 matches runs, and a concept outside a document's best 12 counts as below Good.
+
+### D112. The minimum and two matches options in the panel (2026-12-26)
+
+**Decided (Andy, #318),** with the wording: the panel's half of D110.
+
+- **Min tag count is always on.** Its help: "A field with fewer tags than this takes its next-best matches up to
+  it. Set it to 0 to let fields stay empty."
+- **Two matches options,** Strong matches and Strong and good matches. A scheme saved under All matches opens on
+  the second, which selects the same tags. Its record changes only when it's next staged.
+- **"Next best" stays the label** in the counts, the bars and the legend. A Staging Preview row adds why: "New next
+  best, to reach the minimum: …". Under Strong matches it's often the field's best match, so the label alone
+  could mislead.
 
 ## 4. A short plan of pieces after the first
 
