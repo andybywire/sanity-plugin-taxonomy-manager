@@ -1,0 +1,1966 @@
+{
+  "ranAt": "2026-12-26T17:27:12.527Z",
+  "settings": "default: strict, all matches, min 1, max 4",
+  "tags": "worked out from the stored scores: never staged",
+  "schemes": {
+    "Human Past": {
+      "searches": 36,
+      "floor": 4.8,
+      "strong": 0.4933,
+      "good": 0.4193
+    }
+  },
+  "documents": {
+    "pastArticle/aboriginal-deep-memory": {
+      "intended": {
+        "themes": ["Oral History", "Myth and Cosmology", "Past Climate Change"]
+      },
+      "given": {
+        "themes": ["Oral History", "Myth and Cosmology"]
+      },
+      "scores": {
+        "Human Past": {
+          "Oral History": 0.493,
+          "Myth and Cosmology": 0.441,
+          "Dendrochronology": 0.418,
+          "Past Climate Change": 0.417,
+          "Seafaring and Navigation": 0.375,
+          "Sacred Sites": 0.357,
+          "Overland Trade Routes": 0.339,
+          "Maritime Trade": 0.326,
+          "Writing Systems": 0.309,
+          "Societal Collapse": 0.306,
+          "Repatriation": 0.302,
+          "Trade Networks": 0.294
+        }
+      }
+    },
+    "pastArticle/affluent-society": {
+      "intended": {
+        "themes": ["Foraging", "Ethnographic Fieldwork"]
+      },
+      "given": {
+        "themes": ["Foraging", "Societal Collapse", "Warfare", "Ethnographic Fieldwork"]
+      },
+      "scores": {
+        "Human Past": {
+          "Foraging": 0.551,
+          "Societal Collapse": 0.494,
+          "Warfare": 0.448,
+          "Ethnographic Fieldwork": 0.446,
+          "Bioarchaeology": 0.406,
+          "Migration": 0.398,
+          "Social Hierarchy": 0.398,
+          "Archaeological Survey": 0.385,
+          "Kinship": 0.385,
+          "Agriculture": 0.38,
+          "Rites of Passage": 0.375,
+          "Repatriation": 0.369
+        }
+      }
+    },
+    "pastArticle/ancient-dna": {
+      "intended": {
+        "themes": ["Bioarchaeology", "Migration", "Agriculture"]
+      },
+      "given": {
+        "themes": ["Bioarchaeology", "Dendrochronology", "Migration"]
+      },
+      "scores": {
+        "Human Past": {
+          "Bioarchaeology": 0.515,
+          "Dendrochronology": 0.481,
+          "Migration": 0.471,
+          "Past Climate Change": 0.409,
+          "Archaeological Survey": 0.389,
+          "Domestication": 0.389,
+          "Dating Methods": 0.384,
+          "Myth and Cosmology": 0.359,
+          "Ethnographic Fieldwork": 0.354,
+          "Repatriation": 0.352,
+          "Looting and the Antiquities Trade": 0.335,
+          "Foraging": 0.333
+        }
+      }
+    },
+    "pastArticle/bantu-expansion": {
+      "intended": {
+        "themes": ["Migration", "Agriculture", "Metallurgy"]
+      },
+      "given": {
+        "themes": ["Migration", "Warfare"]
+      },
+      "scores": {
+        "Human Past": {
+          "Migration": 0.508,
+          "Warfare": 0.462,
+          "Dendrochronology": 0.391,
+          "Writing Systems": 0.381,
+          "Societal Collapse": 0.375,
+          "Bioarchaeology": 0.367,
+          "Agriculture": 0.367,
+          "Ethnographic Fieldwork": 0.366,
+          "Domestication": 0.361,
+          "Foraging": 0.354,
+          "Epidemics": 0.353,
+          "Past Climate Change": 0.34
+        }
+      }
+    },
+    "pastArticle/benin-bronzes": {
+      "intended": {
+        "themes": ["Repatriation", "Looting and the Antiquities Trade", "Museums", "Metallurgy"]
+      },
+      "given": {
+        "themes": ["Museums", "Repatriation", "Looting and the Antiquities Trade"]
+      },
+      "scores": {
+        "Human Past": {
+          "Museums": 0.629,
+          "Repatriation": 0.557,
+          "Looting and the Antiquities Trade": 0.44,
+          "Gift Exchange": 0.366,
+          "Migration": 0.348,
+          "Ceramics": 0.334,
+          "Monumental Construction": 0.33,
+          "Societal Collapse": 0.326,
+          "Excavation": 0.31,
+          "Metallurgy": 0.302,
+          "Oral History": 0.3,
+          "Bioarchaeology": 0.297
+        }
+      }
+    },
+    "pastArticle/black-death": {
+      "intended": {
+        "themes": ["Epidemics", "Social Hierarchy", "Bioarchaeology"]
+      },
+      "given": {
+        "themes": ["Epidemics"]
+      },
+      "scores": {
+        "Human Past": {
+          "Epidemics": 0.489,
+          "Bioarchaeology": 0.406,
+          "Dendrochronology": 0.403,
+          "Societal Collapse": 0.371,
+          "Migration": 0.316,
+          "Looting and the Antiquities Trade": 0.312,
+          "Past Climate Change": 0.298,
+          "Warfare": 0.297,
+          "Trade Networks": 0.272,
+          "Funerary Practices": 0.271,
+          "Radiocarbon Dating": 0.268,
+          "Myth and Cosmology": 0.267
+        }
+      }
+    },
+    "pastArticle/blue-and-white": {
+      "intended": {
+        "themes": ["Ceramics", "Maritime Trade"]
+      },
+      "given": {
+        "themes": ["Ceramics"]
+      },
+      "scores": {
+        "Human Past": {
+          "Ceramics": 0.49,
+          "Museums": 0.331,
+          "Dendrochronology": 0.323,
+          "Domestication": 0.277,
+          "Trade Networks": 0.274,
+          "Past Climate Change": 0.27,
+          "Seafaring and Navigation": 0.268,
+          "Societal Collapse": 0.258,
+          "Monumental Construction": 0.256,
+          "Maritime Trade": 0.253,
+          "Myth and Cosmology": 0.25,
+          "State Formation": 0.248
+        }
+      }
+    },
+    "pastArticle/bronze-age-collapse": {
+      "intended": {
+        "themes": [
+          "Societal Collapse",
+          "Warfare",
+          "Maritime Trade",
+          "Migration",
+          "Past Climate Change"
+        ]
+      },
+      "given": {
+        "themes": ["Societal Collapse", "Dendrochronology", "Trade Networks"]
+      },
+      "scores": {
+        "Human Past": {
+          "Societal Collapse": 0.576,
+          "Dendrochronology": 0.447,
+          "Trade Networks": 0.441,
+          "Epidemics": 0.411,
+          "Past Climate Change": 0.394,
+          "Myth and Cosmology": 0.392,
+          "Warfare": 0.386,
+          "Maritime Trade": 0.362,
+          "Ceramics": 0.361,
+          "Looting and the Antiquities Trade": 0.357,
+          "State Formation": 0.338,
+          "Writing Systems": 0.332
+        }
+      }
+    },
+    "pastArticle/cabinet-of-curiosities": {
+      "intended": {
+        "themes": ["Museums"]
+      },
+      "given": {
+        "themes": ["Museums"]
+      },
+      "scores": {
+        "Human Past": {
+          "Museums": 0.95,
+          "Looting and the Antiquities Trade": 0.361,
+          "Repatriation": 0.331,
+          "Ceramics": 0.317,
+          "Warfare": 0.309,
+          "Dendrochronology": 0.304,
+          "Writing Systems": 0.304,
+          "Monumental Construction": 0.298,
+          "Myth and Cosmology": 0.288,
+          "Past Climate Change": 0.285,
+          "Excavation": 0.283,
+          "State Formation": 0.274
+        }
+      }
+    },
+    "pastArticle/cahokia": {
+      "intended": {
+        "themes": ["Societal Collapse", "Monumental Construction", "Migration"]
+      },
+      "given": {
+        "themes": ["Migration", "Museums", "Dendrochronology", "Sacred Sites"]
+      },
+      "scores": {
+        "Human Past": {
+          "Migration": 0.522,
+          "Museums": 0.487,
+          "Dendrochronology": 0.48,
+          "Sacred Sites": 0.456,
+          "Monumental Construction": 0.435,
+          "Societal Collapse": 0.421,
+          "Epidemics": 0.395,
+          "Past Climate Change": 0.367,
+          "Seafaring and Navigation": 0.353,
+          "Overland Trade Routes": 0.353,
+          "State Formation": 0.346,
+          "Repatriation": 0.345
+        }
+      }
+    },
+    "pastArticle/catalhoyuk": {
+      "intended": {
+        "themes": ["Excavation", "Funerary Practices", "Social Organization", "Agriculture"]
+      },
+      "given": {
+        "themes": ["Excavation", "Archaeological Survey", "Dendrochronology", "Societal Collapse"]
+      },
+      "scores": {
+        "Human Past": {
+          "Excavation": 0.473,
+          "Archaeological Survey": 0.462,
+          "Dendrochronology": 0.452,
+          "Societal Collapse": 0.435,
+          "Bioarchaeology": 0.431,
+          "Dating Methods": 0.429,
+          "Looting and the Antiquities Trade": 0.424,
+          "Museums": 0.402,
+          "Monumental Construction": 0.391,
+          "Ceramics": 0.389,
+          "Agriculture": 0.378,
+          "Sacred Sites": 0.377
+        }
+      }
+    },
+    "pastArticle/cathedral-builders": {
+      "intended": {
+        "themes": ["Monumental Construction", "Sacred Sites"]
+      },
+      "given": {
+        "themes": ["Monumental Construction"]
+      },
+      "scores": {
+        "Human Past": {
+          "Monumental Construction": 0.524,
+          "Dendrochronology": 0.355,
+          "Sacred Sites": 0.336,
+          "Ceramics": 0.334,
+          "Dating Methods": 0.326,
+          "Epidemics": 0.324,
+          "Museums": 0.297,
+          "Seafaring and Navigation": 0.283,
+          "Past Climate Change": 0.269,
+          "Myth and Cosmology": 0.267,
+          "Societal Collapse": 0.253,
+          "Writing Systems": 0.25
+        }
+      }
+    },
+    "pastArticle/chinampas": {
+      "intended": {
+        "themes": ["Agriculture", "State Formation"]
+      },
+      "given": {
+        "themes": ["Agriculture"]
+      },
+      "scores": {
+        "Human Past": {
+          "Agriculture": 0.382,
+          "Monumental Construction": 0.372,
+          "Overland Trade Routes": 0.338,
+          "Societal Collapse": 0.324,
+          "State Formation": 0.323,
+          "Dendrochronology": 0.295,
+          "Trade Networks": 0.295,
+          "Migration": 0.291,
+          "Looting and the Antiquities Trade": 0.277,
+          "Sacred Sites": 0.275,
+          "Domestication": 0.264,
+          "Maritime Trade": 0.26
+        }
+      }
+    },
+    "pastArticle/chinchorro": {
+      "intended": {
+        "themes": ["Funerary Practices", "Foraging"]
+      },
+      "given": {
+        "themes": ["Dendrochronology"]
+      },
+      "scores": {
+        "Human Past": {
+          "Dendrochronology": 0.471,
+          "Funerary Practices": 0.364,
+          "Bioarchaeology": 0.36,
+          "Museums": 0.342,
+          "Radiocarbon Dating": 0.341,
+          "Dating Methods": 0.34,
+          "Past Climate Change": 0.334,
+          "Repatriation": 0.328,
+          "Ethnographic Fieldwork": 0.328,
+          "Ceramics": 0.325,
+          "Oral History": 0.31,
+          "Monumental Construction": 0.303
+        }
+      }
+    },
+    "pastArticle/columbian-exchange": {
+      "intended": {
+        "themes": ["Epidemics", "Agriculture", "Domestication"]
+      },
+      "given": {
+        "themes": ["Dendrochronology", "Epidemics", "Trade Networks", "Domestication"]
+      },
+      "scores": {
+        "Human Past": {
+          "Dendrochronology": 0.449,
+          "Epidemics": 0.442,
+          "Trade Networks": 0.431,
+          "Domestication": 0.43,
+          "Migration": 0.421,
+          "Agriculture": 0.419,
+          "Societal Collapse": 0.398,
+          "Gift Exchange": 0.384,
+          "Overland Trade Routes": 0.373,
+          "Warfare": 0.371,
+          "Past Climate Change": 0.371,
+          "Maritime Trade": 0.354
+        }
+      }
+    },
+    "pastArticle/cuneiform": {
+      "intended": {
+        "themes": ["Writing Systems"]
+      },
+      "given": {
+        "themes": ["Writing Systems", "Dendrochronology"]
+      },
+      "scores": {
+        "Human Past": {
+          "Writing Systems": 0.642,
+          "Dendrochronology": 0.449,
+          "Myth and Cosmology": 0.373,
+          "Dating Methods": 0.369,
+          "Past Climate Change": 0.355,
+          "Radiocarbon Dating": 0.323,
+          "Looting and the Antiquities Trade": 0.316,
+          "Excavation": 0.313,
+          "Trade Networks": 0.286,
+          "Overland Trade Routes": 0.281,
+          "Seafaring and Navigation": 0.271,
+          "Ceramics": 0.269
+        }
+      }
+    },
+    "pastArticle/deir-el-medina": {
+      "intended": {
+        "themes": ["Economy and Exchange", "Monumental Construction", "Writing Systems"]
+      },
+      "given": {
+        "themes": ["Monumental Construction"]
+      },
+      "scores": {
+        "Human Past": {
+          "Monumental Construction": 0.447,
+          "Epidemics": 0.412,
+          "Funerary Practices": 0.378,
+          "Excavation": 0.377,
+          "Social Hierarchy": 0.376,
+          "Sacred Sites": 0.374,
+          "Agriculture": 0.37,
+          "Looting and the Antiquities Trade": 0.369,
+          "Past Climate Change": 0.339,
+          "Ceramics": 0.328,
+          "Societal Collapse": 0.327,
+          "Dendrochronology": 0.32
+        }
+      }
+    },
+    "pastArticle/euphronios-krater": {
+      "intended": {
+        "themes": ["Looting and the Antiquities Trade", "Funerary Practices", "Ceramics", "Museums"]
+      },
+      "given": {
+        "themes": ["Museums", "Ceramics", "Looting and the Antiquities Trade"]
+      },
+      "scores": {
+        "Human Past": {
+          "Museums": 0.483,
+          "Ceramics": 0.463,
+          "Looting and the Antiquities Trade": 0.454,
+          "Excavation": 0.355,
+          "Repatriation": 0.347,
+          "Metallurgy": 0.333,
+          "Dendrochronology": 0.332,
+          "Dating Methods": 0.325,
+          "Monumental Construction": 0.313,
+          "Bioarchaeology": 0.309,
+          "Myth and Cosmology": 0.289,
+          "Warfare": 0.278
+        }
+      }
+    },
+    "pastArticle/feudalism": {
+      "intended": {
+        "themes": ["Social Hierarchy", "Agriculture", "Warfare"]
+      },
+      "given": {
+        "themes": ["Warfare", "Societal Collapse", "Social Hierarchy", "Agriculture"]
+      },
+      "scores": {
+        "Human Past": {
+          "Warfare": 0.571,
+          "Societal Collapse": 0.449,
+          "Social Hierarchy": 0.443,
+          "Agriculture": 0.421,
+          "State Formation": 0.417,
+          "Kinship": 0.416,
+          "Monumental Construction": 0.399,
+          "Domestication": 0.378,
+          "Dendrochronology": 0.366,
+          "Sacred Sites": 0.36,
+          "Writing Systems": 0.359,
+          "Epidemics": 0.347
+        }
+      }
+    },
+    "pastArticle/fieldwork-ethics": {
+      "intended": {
+        "themes": ["Ethnographic Fieldwork"]
+      },
+      "given": {
+        "themes": ["Ethnographic Fieldwork"]
+      },
+      "scores": {
+        "Human Past": {
+          "Ethnographic Fieldwork": 0.634,
+          "Archaeological Survey": 0.386,
+          "Bioarchaeology": 0.38,
+          "Oral History": 0.354,
+          "Excavation": 0.342,
+          "Dating Methods": 0.341,
+          "Repatriation": 0.338,
+          "Dendrochronology": 0.337,
+          "Gender Roles": 0.304,
+          "Myth and Cosmology": 0.302,
+          "Looting and the Antiquities Trade": 0.294,
+          "Foraging": 0.288
+        }
+      }
+    },
+    "pastArticle/finding-a-site": {
+      "intended": {
+        "themes": ["Archaeological Survey"]
+      },
+      "given": {
+        "themes": [
+          "Archaeological Survey",
+          "Excavation",
+          "Looting and the Antiquities Trade",
+          "Dating Methods"
+        ]
+      },
+      "scores": {
+        "Human Past": {
+          "Archaeological Survey": 0.807,
+          "Excavation": 0.683,
+          "Looting and the Antiquities Trade": 0.544,
+          "Dating Methods": 0.498,
+          "Dendrochronology": 0.457,
+          "Bioarchaeology": 0.451,
+          "Ethnographic Fieldwork": 0.442,
+          "Sacred Sites": 0.422,
+          "Oral History": 0.419,
+          "Seafaring and Navigation": 0.41,
+          "Past Climate Change": 0.379,
+          "Museums": 0.348
+        }
+      }
+    },
+    "pastArticle/first-sea-crossings": {
+      "intended": {
+        "themes": ["Seafaring and Navigation", "Migration"]
+      },
+      "given": {
+        "themes": ["Dendrochronology", "Seafaring and Navigation"]
+      },
+      "scores": {
+        "Human Past": {
+          "Dendrochronology": 0.447,
+          "Seafaring and Navigation": 0.442,
+          "Past Climate Change": 0.402,
+          "Migration": 0.388,
+          "Overland Trade Routes": 0.385,
+          "Myth and Cosmology": 0.357,
+          "Dating Methods": 0.353,
+          "Sacred Sites": 0.347,
+          "Trade Networks": 0.347,
+          "Foraging": 0.344,
+          "Maritime Trade": 0.332,
+          "Bioarchaeology": 0.327
+        }
+      }
+    },
+    "pastArticle/first-states": {
+      "intended": {
+        "themes": ["State Formation", "Agriculture", "Writing Systems"]
+      },
+      "given": {
+        "themes": ["State Formation", "Societal Collapse", "Warfare"]
+      },
+      "scores": {
+        "Human Past": {
+          "State Formation": 0.606,
+          "Societal Collapse": 0.441,
+          "Warfare": 0.436,
+          "Myth and Cosmology": 0.413,
+          "Domestication": 0.391,
+          "Agriculture": 0.386,
+          "Migration": 0.376,
+          "Monumental Construction": 0.355,
+          "Writing Systems": 0.347,
+          "Kinship": 0.347,
+          "Past Climate Change": 0.337,
+          "Social Hierarchy": 0.33
+        }
+      }
+    },
+    "pastArticle/flood-stories": {
+      "intended": {
+        "themes": ["Myth and Cosmology", "Writing Systems"]
+      },
+      "given": {
+        "themes": ["Myth and Cosmology"]
+      },
+      "scores": {
+        "Human Past": {
+          "Myth and Cosmology": 0.559,
+          "Sacred Sites": 0.333,
+          "Epidemics": 0.328,
+          "Ceramics": 0.297,
+          "Museums": 0.293,
+          "Societal Collapse": 0.292,
+          "Seafaring and Navigation": 0.287,
+          "Writing Systems": 0.284,
+          "Past Climate Change": 0.279,
+          "Monumental Construction": 0.274,
+          "Looting and the Antiquities Trade": 0.255,
+          "Migration": 0.252
+        }
+      }
+    },
+    "pastArticle/gobekli-tepe": {
+      "intended": {
+        "themes": ["Monumental Construction", "Sacred Sites", "Foraging", "Domestication"]
+      },
+      "given": {
+        "themes": ["Sacred Sites", "Monumental Construction"]
+      },
+      "scores": {
+        "Human Past": {
+          "Sacred Sites": 0.471,
+          "Monumental Construction": 0.446,
+          "Myth and Cosmology": 0.369,
+          "Archaeological Survey": 0.352,
+          "Ceramics": 0.352,
+          "Agriculture": 0.347,
+          "Domestication": 0.338,
+          "Bioarchaeology": 0.323,
+          "Dendrochronology": 0.318,
+          "Funerary Practices": 0.317,
+          "Looting and the Antiquities Trade": 0.316,
+          "Excavation": 0.314
+        }
+      }
+    },
+    "pastArticle/great-migration": {
+      "intended": {
+        "themes": ["Migration", "Oral History"]
+      },
+      "given": {
+        "themes": ["Migration"]
+      },
+      "scores": {
+        "Human Past": {
+          "Migration": 0.707,
+          "Societal Collapse": 0.381,
+          "Oral History": 0.347,
+          "Overland Trade Routes": 0.335,
+          "Epidemics": 0.331,
+          "Repatriation": 0.317,
+          "Seafaring and Navigation": 0.307,
+          "Rites of Passage": 0.304,
+          "Ethnographic Fieldwork": 0.298,
+          "Foraging": 0.288,
+          "Monumental Construction": 0.285,
+          "Archaeological Survey": 0.277
+        }
+      }
+    },
+    "pastArticle/guild-apprentices": {
+      "intended": {
+        "themes": ["Rites of Passage", "Social Hierarchy", "Economy and Exchange"]
+      },
+      "given": {
+        "themes": ["Rites of Passage"]
+      },
+      "scores": {
+        "Human Past": {
+          "Rites of Passage": 0.472,
+          "Ceramics": 0.417,
+          "Maritime Trade": 0.409,
+          "Trade Networks": 0.406,
+          "Sacred Sites": 0.399,
+          "Gender Roles": 0.394,
+          "Gift Exchange": 0.387,
+          "Social Hierarchy": 0.377,
+          "Agriculture": 0.373,
+          "Overland Trade Routes": 0.372,
+          "Kinship": 0.362,
+          "Funerary Practices": 0.361
+        }
+      }
+    },
+    "pastArticle/habsburg-marriages": {
+      "intended": {
+        "themes": ["Kinship", "State Formation", "Warfare"]
+      },
+      "given": {
+        "themes": ["Warfare"]
+      },
+      "scores": {
+        "Human Past": {
+          "Warfare": 0.49,
+          "Epidemics": 0.353,
+          "Kinship": 0.327,
+          "Migration": 0.315,
+          "Domestication": 0.312,
+          "Gift Exchange": 0.303,
+          "Maritime Trade": 0.301,
+          "Societal Collapse": 0.296,
+          "Dendrochronology": 0.288,
+          "State Formation": 0.287,
+          "Past Climate Change": 0.282,
+          "Trade Networks": 0.281
+        }
+      }
+    },
+    "pastArticle/hatshepsut": {
+      "intended": {
+        "themes": ["Gender Roles", "State Formation", "Monumental Construction"]
+      },
+      "given": {
+        "themes": ["Monumental Construction"]
+      },
+      "scores": {
+        "Human Past": {
+          "Monumental Construction": 0.291,
+          "Looting and the Antiquities Trade": 0.287,
+          "State Formation": 0.284,
+          "Myth and Cosmology": 0.276,
+          "Museums": 0.274,
+          "Sacred Sites": 0.265,
+          "Writing Systems": 0.256,
+          "Domestication": 0.256,
+          "Ceramics": 0.25,
+          "Past Climate Change": 0.247,
+          "Agriculture": 0.238,
+          "Repatriation": 0.227
+        }
+      }
+    },
+    "pastArticle/history-of-chess": {
+      "intended": {
+        "themes": []
+      },
+      "given": {
+        "themes": ["Dendrochronology"]
+      },
+      "scores": {
+        "Human Past": {
+          "Dendrochronology": 0.357,
+          "Warfare": 0.329,
+          "State Formation": 0.307,
+          "Domestication": 0.293,
+          "Museums": 0.272,
+          "Writing Systems": 0.27,
+          "Past Climate Change": 0.26,
+          "Repatriation": 0.26,
+          "Overland Trade Routes": 0.259,
+          "Myth and Cosmology": 0.253,
+          "Looting and the Antiquities Trade": 0.248,
+          "Ceramics": 0.246
+        }
+      }
+    },
+    "pastArticle/holy-wells": {
+      "intended": {
+        "themes": ["Sacred Sites"]
+      },
+      "given": {
+        "themes": ["Sacred Sites"]
+      },
+      "scores": {
+        "Human Past": {
+          "Sacred Sites": 0.566,
+          "Epidemics": 0.362,
+          "Myth and Cosmology": 0.351,
+          "Monumental Construction": 0.278,
+          "Migration": 0.268,
+          "Rites of Passage": 0.254,
+          "Agriculture": 0.249,
+          "Seafaring and Navigation": 0.249,
+          "Repatriation": 0.249,
+          "Warfare": 0.244,
+          "Past Climate Change": 0.241,
+          "Ceramics": 0.237
+        }
+      }
+    },
+    "pastArticle/how-old-is-it": {
+      "intended": {
+        "themes": ["Dating Methods"]
+      },
+      "given": {
+        "themes": [
+          "Dendrochronology",
+          "Radiocarbon Dating",
+          "Past Climate Change",
+          "Bioarchaeology"
+        ]
+      },
+      "scores": {
+        "Human Past": {
+          "Dating Methods": 0.779,
+          "Dendrochronology": 0.765,
+          "Radiocarbon Dating": 0.667,
+          "Past Climate Change": 0.569,
+          "Bioarchaeology": 0.523,
+          "Excavation": 0.514,
+          "Archaeological Survey": 0.485,
+          "Oral History": 0.416,
+          "Looting and the Antiquities Trade": 0.399,
+          "Ceramics": 0.392,
+          "Agriculture": 0.379,
+          "Writing Systems": 0.375
+        }
+      }
+    },
+    "pastArticle/incense-route": {
+      "intended": {
+        "themes": ["Overland Trade Routes"]
+      },
+      "given": {
+        "themes": ["Overland Trade Routes", "Maritime Trade"]
+      },
+      "scores": {
+        "Human Past": {
+          "Overland Trade Routes": 0.461,
+          "Maritime Trade": 0.438,
+          "Trade Networks": 0.431,
+          "Looting and the Antiquities Trade": 0.361,
+          "Dendrochronology": 0.358,
+          "Gift Exchange": 0.322,
+          "Sacred Sites": 0.317,
+          "Myth and Cosmology": 0.302,
+          "Past Climate Change": 0.301,
+          "Seafaring and Navigation": 0.294,
+          "Writing Systems": 0.288,
+          "Foraging": 0.286
+        }
+      }
+    },
+    "pastArticle/iron-spread": {
+      "intended": {
+        "themes": ["Metallurgy"]
+      },
+      "given": {
+        "themes": ["Metallurgy"]
+      },
+      "scores": {
+        "Human Past": {
+          "Metallurgy": 0.628,
+          "Ceramics": 0.385,
+          "Myth and Cosmology": 0.318,
+          "Monumental Construction": 0.305,
+          "Foraging": 0.298,
+          "Past Climate Change": 0.297,
+          "Dendrochronology": 0.293,
+          "Domestication": 0.286,
+          "Looting and the Antiquities Trade": 0.285,
+          "Agriculture": 0.27,
+          "Radiocarbon Dating": 0.261,
+          "Seafaring and Navigation": 0.255
+        }
+      }
+    },
+    "pastArticle/jomon": {
+      "intended": {
+        "themes": ["Ceramics", "Foraging", "Radiocarbon Dating"]
+      },
+      "given": {
+        "themes": ["Ceramics", "Dendrochronology"]
+      },
+      "scores": {
+        "Human Past": {
+          "Ceramics": 0.549,
+          "Dendrochronology": 0.452,
+          "Foraging": 0.409,
+          "Past Climate Change": 0.4,
+          "Warfare": 0.393,
+          "Monumental Construction": 0.384,
+          "Agriculture": 0.379,
+          "Dating Methods": 0.378,
+          "Myth and Cosmology": 0.37,
+          "Funerary Practices": 0.361,
+          "Domestication": 0.355,
+          "Radiocarbon Dating": 0.353
+        }
+      }
+    },
+    "pastArticle/khmer-statues": {
+      "intended": {
+        "themes": ["Looting and the Antiquities Trade", "Repatriation"]
+      },
+      "given": {
+        "themes": ["Looting and the Antiquities Trade", "Museums", "Dendrochronology"]
+      },
+      "scores": {
+        "Human Past": {
+          "Looting and the Antiquities Trade": 0.527,
+          "Museums": 0.447,
+          "Dendrochronology": 0.429,
+          "Repatriation": 0.416,
+          "Past Climate Change": 0.332,
+          "Dating Methods": 0.33,
+          "Ceramics": 0.314,
+          "Excavation": 0.314,
+          "Warfare": 0.313,
+          "Monumental Construction": 0.313,
+          "Sacred Sites": 0.287,
+          "State Formation": 0.28
+        }
+      }
+    },
+    "pastArticle/kinship-terms": {
+      "intended": {
+        "themes": ["Kinship"]
+      },
+      "given": {
+        "themes": ["Kinship", "Dendrochronology"]
+      },
+      "scores": {
+        "Human Past": {
+          "Kinship": 0.626,
+          "Dendrochronology": 0.44,
+          "Gift Exchange": 0.398,
+          "Dating Methods": 0.386,
+          "Social Hierarchy": 0.364,
+          "Myth and Cosmology": 0.349,
+          "Writing Systems": 0.347,
+          "Trade Networks": 0.342,
+          "Migration": 0.331,
+          "Gender Roles": 0.308,
+          "Ethnographic Fieldwork": 0.306,
+          "Rites of Passage": 0.305
+        }
+      }
+    },
+    "pastArticle/latitude-sailing": {
+      "intended": {
+        "themes": ["Seafaring and Navigation"]
+      },
+      "given": {
+        "themes": ["Seafaring and Navigation"]
+      },
+      "scores": {
+        "Human Past": {
+          "Seafaring and Navigation": 0.716,
+          "Maritime Trade": 0.413,
+          "Dendrochronology": 0.404,
+          "Overland Trade Routes": 0.375,
+          "Trade Networks": 0.294,
+          "Dating Methods": 0.292,
+          "Past Climate Change": 0.29,
+          "Archaeological Survey": 0.288,
+          "Radiocarbon Dating": 0.277,
+          "Foraging": 0.27,
+          "Writing Systems": 0.262,
+          "Myth and Cosmology": 0.26
+        }
+      }
+    },
+    "pastArticle/lidar-amazon": {
+      "intended": {
+        "themes": ["Archaeological Survey", "Agriculture", "Monumental Construction"]
+      },
+      "given": {
+        "themes": ["Archaeological Survey", "Dendrochronology"]
+      },
+      "scores": {
+        "Human Past": {
+          "Archaeological Survey": 0.547,
+          "Dendrochronology": 0.423,
+          "Looting and the Antiquities Trade": 0.393,
+          "Ethnographic Fieldwork": 0.356,
+          "Sacred Sites": 0.35,
+          "Monumental Construction": 0.346,
+          "Excavation": 0.345,
+          "Past Climate Change": 0.329,
+          "Trade Networks": 0.298,
+          "Foraging": 0.294,
+          "Bioarchaeology": 0.288,
+          "Myth and Cosmology": 0.285
+        }
+      }
+    },
+    "pastArticle/liminality": {
+      "intended": {
+        "themes": ["Rites of Passage"]
+      },
+      "given": {
+        "themes": ["Rites of Passage", "Migration", "Funerary Practices"]
+      },
+      "scores": {
+        "Human Past": {
+          "Rites of Passage": 0.583,
+          "Migration": 0.432,
+          "Funerary Practices": 0.422,
+          "Social Hierarchy": 0.402,
+          "Kinship": 0.39,
+          "Repatriation": 0.39,
+          "Societal Collapse": 0.381,
+          "Sacred Sites": 0.375,
+          "Excavation": 0.369,
+          "State Formation": 0.365,
+          "Gender Roles": 0.364,
+          "Ethnographic Fieldwork": 0.356
+        }
+      }
+    },
+    "pastArticle/linear-b": {
+      "intended": {
+        "themes": ["Writing Systems", "State Formation", "Social Hierarchy"]
+      },
+      "given": {
+        "themes": ["Writing Systems", "Dendrochronology"]
+      },
+      "scores": {
+        "Human Past": {
+          "Writing Systems": 0.516,
+          "Dendrochronology": 0.44,
+          "Past Climate Change": 0.395,
+          "Looting and the Antiquities Trade": 0.391,
+          "Dating Methods": 0.362,
+          "Myth and Cosmology": 0.355,
+          "Archaeological Survey": 0.351,
+          "Excavation": 0.345,
+          "Museums": 0.341,
+          "Epidemics": 0.337,
+          "Bioarchaeology": 0.329,
+          "Ceramics": 0.313
+        }
+      }
+    },
+    "pastArticle/little-ice-age": {
+      "intended": {
+        "themes": ["Past Climate Change", "Agriculture"]
+      },
+      "given": {
+        "themes": ["Past Climate Change", "Dendrochronology"]
+      },
+      "scores": {
+        "Human Past": {
+          "Past Climate Change": 0.566,
+          "Dendrochronology": 0.563,
+          "Warfare": 0.398,
+          "Societal Collapse": 0.377,
+          "Epidemics": 0.372,
+          "Radiocarbon Dating": 0.336,
+          "Oral History": 0.298,
+          "Agriculture": 0.296,
+          "Foraging": 0.293,
+          "Seafaring and Navigation": 0.293,
+          "Myth and Cosmology": 0.29,
+          "Migration": 0.289
+        }
+      }
+    },
+    "pastArticle/maize-teosinte": {
+      "intended": {
+        "themes": ["Domestication", "Agriculture"]
+      },
+      "given": {
+        "themes": ["Domestication"]
+      },
+      "scores": {
+        "Human Past": {
+          "Domestication": 0.478,
+          "Dendrochronology": 0.38,
+          "Agriculture": 0.377,
+          "Myth and Cosmology": 0.327,
+          "Past Climate Change": 0.298,
+          "Migration": 0.29,
+          "Museums": 0.273,
+          "Bioarchaeology": 0.271,
+          "Monumental Construction": 0.249,
+          "Dating Methods": 0.234,
+          "Ceramics": 0.23,
+          "Writing Systems": 0.228
+        }
+      }
+    },
+    "pastArticle/malinowski-kula": {
+      "intended": {
+        "themes": ["Ethnographic Fieldwork", "Gift Exchange"]
+      },
+      "given": {
+        "themes": ["Ethnographic Fieldwork", "Oral History", "Migration", "Warfare"]
+      },
+      "scores": {
+        "Human Past": {
+          "Ethnographic Fieldwork": 0.606,
+          "Oral History": 0.463,
+          "Migration": 0.459,
+          "Warfare": 0.438,
+          "Dendrochronology": 0.419,
+          "Archaeological Survey": 0.415,
+          "Excavation": 0.393,
+          "Bioarchaeology": 0.383,
+          "Past Climate Change": 0.373,
+          "Foraging": 0.357,
+          "Repatriation": 0.354,
+          "Gift Exchange": 0.348
+        }
+      }
+    },
+    "pastArticle/matrilineal": {
+      "intended": {
+        "themes": ["Kinship", "Gender Roles"]
+      },
+      "given": {
+        "themes": ["Kinship", "Gender Roles", "Social Hierarchy"]
+      },
+      "scores": {
+        "Human Past": {
+          "Kinship": 0.61,
+          "Gender Roles": 0.49,
+          "Social Hierarchy": 0.479,
+          "Repatriation": 0.415,
+          "Rites of Passage": 0.379,
+          "Trade Networks": 0.373,
+          "Gift Exchange": 0.355,
+          "Migration": 0.353,
+          "Maritime Trade": 0.346,
+          "Myth and Cosmology": 0.34,
+          "Overland Trade Routes": 0.338,
+          "Dendrochronology": 0.329
+        }
+      }
+    },
+    "pastArticle/mauss-gift": {
+      "intended": {
+        "themes": ["Gift Exchange"]
+      },
+      "given": {
+        "themes": ["Gift Exchange"]
+      },
+      "scores": {
+        "Human Past": {
+          "Gift Exchange": 0.628,
+          "Kinship": 0.41,
+          "Repatriation": 0.397,
+          "Social Hierarchy": 0.364,
+          "Museums": 0.358,
+          "Trade Networks": 0.336,
+          "Gender Roles": 0.32,
+          "Maritime Trade": 0.283,
+          "Societal Collapse": 0.278,
+          "Rites of Passage": 0.265,
+          "Monumental Construction": 0.262,
+          "Myth and Cosmology": 0.256
+        }
+      }
+    },
+    "pastArticle/moai": {
+      "intended": {
+        "themes": ["Monumental Construction", "Societal Collapse"]
+      },
+      "given": {
+        "themes": ["Migration", "Dendrochronology", "Museums", "Monumental Construction"]
+      },
+      "scores": {
+        "Human Past": {
+          "Migration": 0.472,
+          "Dendrochronology": 0.464,
+          "Museums": 0.45,
+          "Monumental Construction": 0.449,
+          "Sacred Sites": 0.419,
+          "Seafaring and Navigation": 0.396,
+          "Rites of Passage": 0.395,
+          "Myth and Cosmology": 0.391,
+          "Overland Trade Routes": 0.376,
+          "Dating Methods": 0.358,
+          "Funerary Practices": 0.352,
+          "Foraging": 0.348
+        }
+      }
+    },
+    "pastArticle/nagpra": {
+      "intended": {
+        "themes": ["Repatriation", "Bioarchaeology", "Funerary Practices"]
+      },
+      "given": {
+        "themes": ["Museums", "Repatriation"]
+      },
+      "scores": {
+        "Human Past": {
+          "Museums": 0.603,
+          "Repatriation": 0.568,
+          "Looting and the Antiquities Trade": 0.394,
+          "Funerary Practices": 0.394,
+          "Bioarchaeology": 0.389,
+          "Excavation": 0.345,
+          "Rites of Passage": 0.332,
+          "Archaeological Survey": 0.325,
+          "Oral History": 0.317,
+          "Sacred Sites": 0.315,
+          "Dendrochronology": 0.315,
+          "Ethnographic Fieldwork": 0.307
+        }
+      }
+    },
+    "pastArticle/neolithic-revolution": {
+      "intended": {
+        "themes": ["Agriculture", "Domestication"]
+      },
+      "given": {
+        "themes": ["Domestication", "Migration", "Dendrochronology"]
+      },
+      "scores": {
+        "Human Past": {
+          "Agriculture": 0.555,
+          "Domestication": 0.548,
+          "Migration": 0.431,
+          "Dendrochronology": 0.426,
+          "State Formation": 0.417,
+          "Societal Collapse": 0.416,
+          "Foraging": 0.41,
+          "Warfare": 0.41,
+          "Myth and Cosmology": 0.394,
+          "Past Climate Change": 0.39,
+          "Epidemics": 0.374,
+          "Sacred Sites": 0.374
+        }
+      }
+    },
+    "pastArticle/newgrange": {
+      "intended": {
+        "themes": [
+          "Myth and Cosmology",
+          "Monumental Construction",
+          "Sacred Sites",
+          "Funerary Practices"
+        ]
+      },
+      "given": {
+        "themes": ["Monumental Construction", "Dendrochronology"]
+      },
+      "scores": {
+        "Human Past": {
+          "Monumental Construction": 0.447,
+          "Dendrochronology": 0.431,
+          "Sacred Sites": 0.392,
+          "Funerary Practices": 0.382,
+          "Myth and Cosmology": 0.367,
+          "Past Climate Change": 0.344,
+          "Dating Methods": 0.342,
+          "Museums": 0.327,
+          "Bioarchaeology": 0.314,
+          "Excavation": 0.303,
+          "Rites of Passage": 0.298,
+          "Seafaring and Navigation": 0.292
+        }
+      }
+    },
+    "pastArticle/norse-greenland": {
+      "intended": {
+        "themes": ["Societal Collapse", "Past Climate Change", "Foraging"]
+      },
+      "given": {
+        "themes": ["Dendrochronology", "Past Climate Change", "Societal Collapse"]
+      },
+      "scores": {
+        "Human Past": {
+          "Dendrochronology": 0.474,
+          "Past Climate Change": 0.471,
+          "Societal Collapse": 0.445,
+          "Foraging": 0.384,
+          "Bioarchaeology": 0.378,
+          "Archaeological Survey": 0.371,
+          "Migration": 0.356,
+          "Ethnographic Fieldwork": 0.355,
+          "Warfare": 0.354,
+          "Domestication": 0.353,
+          "Trade Networks": 0.347,
+          "Repatriation": 0.338
+        }
+      }
+    },
+    "pastArticle/obsidian-trails": {
+      "intended": {
+        "themes": ["Trade Networks"]
+      },
+      "given": {
+        "themes": [
+          "Dendrochronology",
+          "Trade Networks",
+          "Looting and the Antiquities Trade",
+          "Past Climate Change"
+        ]
+      },
+      "scores": {
+        "Human Past": {
+          "Dendrochronology": 0.527,
+          "Trade Networks": 0.487,
+          "Looting and the Antiquities Trade": 0.453,
+          "Past Climate Change": 0.451,
+          "Archaeological Survey": 0.44,
+          "Overland Trade Routes": 0.416,
+          "Ceramics": 0.397,
+          "Excavation": 0.392,
+          "Dating Methods": 0.374,
+          "Bioarchaeology": 0.373,
+          "Maritime Trade": 0.353,
+          "Radiocarbon Dating": 0.345
+        }
+      }
+    },
+    "pastArticle/otzi": {
+      "intended": {
+        "themes": ["Bioarchaeology", "Radiocarbon Dating", "Metallurgy", "Warfare"]
+      },
+      "given": {
+        "themes": ["Dendrochronology", "Bioarchaeology", "Past Climate Change"]
+      },
+      "scores": {
+        "Human Past": {
+          "Dendrochronology": 0.552,
+          "Bioarchaeology": 0.517,
+          "Past Climate Change": 0.457,
+          "Dating Methods": 0.416,
+          "Radiocarbon Dating": 0.408,
+          "Excavation": 0.38,
+          "Looting and the Antiquities Trade": 0.355,
+          "Funerary Practices": 0.344,
+          "Oral History": 0.335,
+          "Ethnographic Fieldwork": 0.335,
+          "Metallurgy": 0.335,
+          "Archaeological Survey": 0.315
+        }
+      }
+    },
+    "pastArticle/potlatch": {
+      "intended": {
+        "themes": ["Gift Exchange", "Social Hierarchy", "Repatriation"]
+      },
+      "given": {
+        "themes": ["Warfare", "Repatriation", "Gift Exchange", "Foraging"]
+      },
+      "scores": {
+        "Human Past": {
+          "Warfare": 0.515,
+          "Repatriation": 0.482,
+          "Gift Exchange": 0.471,
+          "Foraging": 0.439,
+          "Sacred Sites": 0.433,
+          "Rites of Passage": 0.419,
+          "Societal Collapse": 0.417,
+          "Overland Trade Routes": 0.413,
+          "Maritime Trade": 0.403,
+          "Migration": 0.402,
+          "Looting and the Antiquities Trade": 0.4,
+          "Seafaring and Navigation": 0.399
+        }
+      }
+    },
+    "pastArticle/pottery-tells-time": {
+      "intended": {
+        "themes": ["Ceramics", "Dating Methods"]
+      },
+      "given": {
+        "themes": [
+          "Ceramics",
+          "Dendrochronology",
+          "Past Climate Change",
+          "Looting and the Antiquities Trade"
+        ]
+      },
+      "scores": {
+        "Human Past": {
+          "Ceramics": 0.673,
+          "Dating Methods": 0.562,
+          "Dendrochronology": 0.547,
+          "Past Climate Change": 0.497,
+          "Looting and the Antiquities Trade": 0.454,
+          "Excavation": 0.433,
+          "Radiocarbon Dating": 0.425,
+          "Archaeological Survey": 0.415,
+          "Bioarchaeology": 0.399,
+          "Societal Collapse": 0.388,
+          "Writing Systems": 0.382,
+          "Epidemics": 0.374
+        }
+      }
+    },
+    "pastArticle/radiocarbon-revolution": {
+      "intended": {
+        "themes": ["Radiocarbon Dating", "Monumental Construction"]
+      },
+      "given": {
+        "themes": [
+          "Dendrochronology",
+          "Radiocarbon Dating",
+          "Past Climate Change",
+          "Bioarchaeology"
+        ]
+      },
+      "scores": {
+        "Human Past": {
+          "Dendrochronology": 0.742,
+          "Radiocarbon Dating": 0.664,
+          "Dating Methods": 0.533,
+          "Past Climate Change": 0.461,
+          "Bioarchaeology": 0.442,
+          "Archaeological Survey": 0.352,
+          "Myth and Cosmology": 0.349,
+          "Excavation": 0.328,
+          "Writing Systems": 0.315,
+          "Ceramics": 0.287,
+          "Looting and the Antiquities Trade": 0.279,
+          "Ethnographic Fieldwork": 0.255
+        }
+      }
+    },
+    "pastArticle/reading-a-trench": {
+      "intended": {
+        "themes": ["Excavation"]
+      },
+      "given": {
+        "themes": ["Excavation", "Dendrochronology", "Archaeological Survey", "Past Climate Change"]
+      },
+      "scores": {
+        "Human Past": {
+          "Excavation": 0.712,
+          "Dendrochronology": 0.655,
+          "Dating Methods": 0.608,
+          "Archaeological Survey": 0.526,
+          "Past Climate Change": 0.525,
+          "Bioarchaeology": 0.506,
+          "Looting and the Antiquities Trade": 0.484,
+          "Oral History": 0.419,
+          "Radiocarbon Dating": 0.413,
+          "Writing Systems": 0.401,
+          "Funerary Practices": 0.398,
+          "Social Hierarchy": 0.397
+        }
+      }
+    },
+    "pastArticle/siege-warfare": {
+      "intended": {
+        "themes": ["Warfare", "Monumental Construction"]
+      },
+      "given": {
+        "themes": ["Warfare", "Monumental Construction", "Ceramics"]
+      },
+      "scores": {
+        "Human Past": {
+          "Warfare": 0.625,
+          "Monumental Construction": 0.474,
+          "Ceramics": 0.438,
+          "Writing Systems": 0.378,
+          "Societal Collapse": 0.365,
+          "Dating Methods": 0.359,
+          "Sacred Sites": 0.356,
+          "Dendrochronology": 0.354,
+          "Seafaring and Navigation": 0.346,
+          "Agriculture": 0.344,
+          "Metallurgy": 0.343,
+          "Looting and the Antiquities Trade": 0.334
+        }
+      }
+    },
+    "pastArticle/sutton-hoo": {
+      "intended": {
+        "themes": [
+          "Funerary Practices",
+          "Excavation",
+          "Social Hierarchy",
+          "Seafaring and Navigation"
+        ]
+      },
+      "given": {
+        "themes": ["Excavation", "Looting and the Antiquities Trade", "Museums"]
+      },
+      "scores": {
+        "Human Past": {
+          "Excavation": 0.462,
+          "Looting and the Antiquities Trade": 0.46,
+          "Museums": 0.434,
+          "Monumental Construction": 0.415,
+          "Past Climate Change": 0.364,
+          "Bioarchaeology": 0.356,
+          "Repatriation": 0.355,
+          "Funerary Practices": 0.353,
+          "Archaeological Survey": 0.348,
+          "Sacred Sites": 0.34,
+          "Seafaring and Navigation": 0.339,
+          "Dating Methods": 0.333
+        }
+      }
+    },
+    "pastArticle/terracotta-army": {
+      "intended": {
+        "themes": ["Funerary Practices", "State Formation", "Ceramics", "Warfare"]
+      },
+      "given": {
+        "themes": ["Warfare"]
+      },
+      "scores": {
+        "Human Past": {
+          "Warfare": 0.412,
+          "Ceramics": 0.407,
+          "Monumental Construction": 0.372,
+          "Funerary Practices": 0.336,
+          "Looting and the Antiquities Trade": 0.33,
+          "State Formation": 0.3,
+          "Sacred Sites": 0.298,
+          "Excavation": 0.29,
+          "Societal Collapse": 0.27,
+          "Writing Systems": 0.265,
+          "Repatriation": 0.265,
+          "Museums": 0.261
+        }
+      }
+    },
+    "pastArticle/the-fork": {
+      "intended": {
+        "themes": ["Technology and Material Culture"]
+      },
+      "given": {
+        "themes": ["Domestication"]
+      },
+      "scores": {
+        "Human Past": {
+          "Domestication": 0.369,
+          "Foraging": 0.359,
+          "Myth and Cosmology": 0.34,
+          "Dendrochronology": 0.337,
+          "Agriculture": 0.324,
+          "Funerary Practices": 0.318,
+          "Gift Exchange": 0.306,
+          "Ceramics": 0.291,
+          "Looting and the Antiquities Trade": 0.278,
+          "Monumental Construction": 0.276,
+          "Museums": 0.271,
+          "Metallurgy": 0.269
+        }
+      }
+    },
+    "pastArticle/tin-problem": {
+      "intended": {
+        "themes": ["Metallurgy", "Trade Networks"]
+      },
+      "given": {
+        "themes": ["Metallurgy"]
+      },
+      "scores": {
+        "Human Past": {
+          "Metallurgy": 0.472,
+          "Trade Networks": 0.406,
+          "Dendrochronology": 0.345,
+          "Looting and the Antiquities Trade": 0.343,
+          "Ceramics": 0.32,
+          "Migration": 0.315,
+          "Past Climate Change": 0.315,
+          "Myth and Cosmology": 0.305,
+          "Gift Exchange": 0.304,
+          "Bioarchaeology": 0.297,
+          "Dating Methods": 0.296,
+          "Kinship": 0.277
+        }
+      }
+    },
+    "pastArticle/trans-saharan": {
+      "intended": {
+        "themes": ["Overland Trade Routes", "State Formation"]
+      },
+      "given": {
+        "themes": ["Overland Trade Routes"]
+      },
+      "scores": {
+        "Human Past": {
+          "Overland Trade Routes": 0.534,
+          "Trade Networks": 0.451,
+          "Maritime Trade": 0.419,
+          "Migration": 0.409,
+          "Looting and the Antiquities Trade": 0.392,
+          "Seafaring and Navigation": 0.379,
+          "Gift Exchange": 0.37,
+          "Writing Systems": 0.341,
+          "Monumental Construction": 0.324,
+          "Societal Collapse": 0.319,
+          "Warfare": 0.312,
+          "Past Climate Change": 0.31
+        }
+      }
+    },
+    "pastArticle/tree-rings": {
+      "intended": {
+        "themes": ["Dendrochronology", "Seafaring and Navigation"]
+      },
+      "given": {
+        "themes": [
+          "Dendrochronology",
+          "Past Climate Change",
+          "Radiocarbon Dating",
+          "Bioarchaeology"
+        ]
+      },
+      "scores": {
+        "Human Past": {
+          "Dendrochronology": 0.936,
+          "Past Climate Change": 0.562,
+          "Dating Methods": 0.545,
+          "Radiocarbon Dating": 0.482,
+          "Bioarchaeology": 0.424,
+          "Archaeological Survey": 0.372,
+          "Oral History": 0.364,
+          "Seafaring and Navigation": 0.363,
+          "Excavation": 0.35,
+          "Monumental Construction": 0.311,
+          "Writing Systems": 0.298,
+          "Trade Networks": 0.293
+        }
+      }
+    },
+    "pastArticle/uluburun": {
+      "intended": {
+        "themes": ["Maritime Trade", "Metallurgy", "Excavation"]
+      },
+      "given": {
+        "themes": ["Looting and the Antiquities Trade", "Maritime Trade"]
+      },
+      "scores": {
+        "Human Past": {
+          "Looting and the Antiquities Trade": 0.514,
+          "Maritime Trade": 0.476,
+          "Trade Networks": 0.469,
+          "Seafaring and Navigation": 0.432,
+          "Dendrochronology": 0.406,
+          "Metallurgy": 0.399,
+          "Overland Trade Routes": 0.391,
+          "Ceramics": 0.383,
+          "Bioarchaeology": 0.382,
+          "Excavation": 0.377,
+          "Gift Exchange": 0.367,
+          "Past Climate Change": 0.366
+        }
+      }
+    },
+    "pastArticle/undeciphered": {
+      "intended": {
+        "themes": ["Writing Systems"]
+      },
+      "given": {
+        "themes": ["Writing Systems", "Dendrochronology"]
+      },
+      "scores": {
+        "Human Past": {
+          "Writing Systems": 0.519,
+          "Dendrochronology": 0.431,
+          "Dating Methods": 0.406,
+          "Looting and the Antiquities Trade": 0.369,
+          "Bioarchaeology": 0.362,
+          "Archaeological Survey": 0.359,
+          "Radiocarbon Dating": 0.34,
+          "Past Climate Change": 0.329,
+          "Excavation": 0.322,
+          "Ethnographic Fieldwork": 0.299,
+          "Myth and Cosmology": 0.296,
+          "Oral History": 0.27
+        }
+      }
+    },
+    "pastArticle/varna-gold": {
+      "intended": {
+        "themes": ["Social Hierarchy", "Funerary Practices", "Metallurgy"]
+      },
+      "given": {
+        "themes": ["Social Hierarchy"]
+      },
+      "scores": {
+        "Human Past": {
+          "Social Hierarchy": 0.425,
+          "Looting and the Antiquities Trade": 0.375,
+          "Funerary Practices": 0.369,
+          "Past Climate Change": 0.357,
+          "Excavation": 0.353,
+          "Sacred Sites": 0.332,
+          "Trade Networks": 0.326,
+          "Bioarchaeology": 0.319,
+          "Dating Methods": 0.317,
+          "Dendrochronology": 0.314,
+          "Radiocarbon Dating": 0.312,
+          "Societal Collapse": 0.306
+        }
+      }
+    },
+    "pastArticle/viking-ships": {
+      "intended": {
+        "themes": ["Seafaring and Navigation", "Warfare", "Maritime Trade"]
+      },
+      "given": {
+        "themes": ["Maritime Trade", "Warfare", "Dendrochronology", "Overland Trade Routes"]
+      },
+      "scores": {
+        "Human Past": {
+          "Seafaring and Navigation": 0.653,
+          "Maritime Trade": 0.438,
+          "Warfare": 0.438,
+          "Dendrochronology": 0.431,
+          "Overland Trade Routes": 0.423,
+          "Ceramics": 0.415,
+          "Trade Networks": 0.378,
+          "Past Climate Change": 0.374,
+          "Monumental Construction": 0.369,
+          "Myth and Cosmology": 0.353,
+          "Funerary Practices": 0.338,
+          "Metallurgy": 0.336
+        }
+      }
+    },
+    "pastArticle/viking-women": {
+      "intended": {
+        "themes": ["Gender Roles", "Warfare", "Bioarchaeology"]
+      },
+      "given": {
+        "themes": ["Warfare"]
+      },
+      "scores": {
+        "Human Past": {
+          "Warfare": 0.405,
+          "Gender Roles": 0.389,
+          "Sacred Sites": 0.353,
+          "Social Hierarchy": 0.353,
+          "Funerary Practices": 0.342,
+          "Past Climate Change": 0.34,
+          "Kinship": 0.338,
+          "Bioarchaeology": 0.335,
+          "Trade Networks": 0.328,
+          "Dendrochronology": 0.318,
+          "Looting and the Antiquities Trade": 0.303,
+          "Writing Systems": 0.296
+        }
+      }
+    },
+    "pastArticle/why-historians-disagree": {
+      "intended": {
+        "themes": ["Research Methods"]
+      },
+      "given": {
+        "themes": ["Oral History", "Past Climate Change", "Dendrochronology"]
+      },
+      "scores": {
+        "Human Past": {
+          "Oral History": 0.441,
+          "Past Climate Change": 0.426,
+          "Dendrochronology": 0.423,
+          "Dating Methods": 0.421,
+          "Societal Collapse": 0.338,
+          "Epidemics": 0.336,
+          "Bioarchaeology": 0.333,
+          "Warfare": 0.323,
+          "Radiocarbon Dating": 0.312,
+          "Excavation": 0.292,
+          "Myth and Cosmology": 0.288,
+          "Writing Systems": 0.283
+        }
+      }
+    },
+    "pastArticle/wolves-to-dogs": {
+      "intended": {
+        "themes": ["Domestication"]
+      },
+      "given": {
+        "themes": ["Domestication"]
+      },
+      "scores": {
+        "Human Past": {
+          "Domestication": 0.523,
+          "Dendrochronology": 0.413,
+          "Past Climate Change": 0.366,
+          "Bioarchaeology": 0.345,
+          "Warfare": 0.283,
+          "Dating Methods": 0.274,
+          "Ethnographic Fieldwork": 0.271,
+          "Migration": 0.268,
+          "Radiocarbon Dating": 0.266,
+          "Myth and Cosmology": 0.264,
+          "Agriculture": 0.261,
+          "Foraging": 0.26
+        }
+      }
+    },
+    "pastArticle/wpa-narratives": {
+      "intended": {
+        "themes": ["Oral History", "Social Hierarchy"]
+      },
+      "given": {
+        "themes": ["Oral History"]
+      },
+      "scores": {
+        "Human Past": {
+          "Oral History": 0.526,
+          "Ethnographic Fieldwork": 0.362,
+          "Writing Systems": 0.298,
+          "Bioarchaeology": 0.278,
+          "Past Climate Change": 0.277,
+          "Epidemics": 0.262,
+          "Museums": 0.249,
+          "Excavation": 0.242,
+          "Repatriation": 0.217,
+          "Archaeological Survey": 0.216,
+          "Looting and the Antiquities Trade": 0.212,
+          "Monumental Construction": 0.194
+        }
+      }
+    },
+    "pastArticle/year-536": {
+      "intended": {
+        "themes": ["Past Climate Change", "Epidemics", "Dendrochronology"]
+      },
+      "given": {
+        "themes": ["Dendrochronology", "Past Climate Change"]
+      },
+      "scores": {
+        "Human Past": {
+          "Dendrochronology": 0.568,
+          "Past Climate Change": 0.562,
+          "Epidemics": 0.405,
+          "Radiocarbon Dating": 0.33,
+          "Societal Collapse": 0.303,
+          "Looting and the Antiquities Trade": 0.247,
+          "Dating Methods": 0.24,
+          "Bioarchaeology": 0.237,
+          "Sacred Sites": 0.222,
+          "Seafaring and Navigation": 0.221,
+          "Trade Networks": 0.208,
+          "Warfare": 0.205
+        }
+      }
+    },
+    "pastPost/a-wedding-in-three-voices": {
+      "intended": {
+        "themes": ["Oral History", "Rites of Passage", "Kinship"],
+        "subject": ["Oral History", "Rites of Passage", "Kinship"],
+        "methods": ["Oral History"]
+      },
+      "given": {
+        "themes": ["Oral History", "Past Climate Change", "Dating Methods"],
+        "subject": ["Oral History"],
+        "methods": ["Oral History", "Dating Methods"]
+      },
+      "scores": {
+        "Human Past": {
+          "Oral History": 0.624,
+          "Past Climate Change": 0.455,
+          "Dating Methods": 0.442,
+          "Ethnographic Fieldwork": 0.416,
+          "Kinship": 0.383,
+          "Dendrochronology": 0.38,
+          "Rites of Passage": 0.377,
+          "Gift Exchange": 0.376,
+          "Epidemics": 0.368,
+          "Societal Collapse": 0.365,
+          "Bioarchaeology": 0.365,
+          "Trade Networks": 0.358,
+          "Excavation": 0.348,
+          "Archaeological Survey": 0.335,
+          "Radiocarbon Dating": 0.294
+        }
+      }
+    },
+    "pastPost/fieldwalking-after-rain": {
+      "intended": {
+        "themes": ["Archaeological Survey", "Ceramics"],
+        "subject": ["Archaeological Survey", "Ceramics"],
+        "methods": ["Archaeological Survey"]
+      },
+      "given": {
+        "themes": ["Archaeological Survey", "Excavation", "Ethnographic Fieldwork"],
+        "subject": ["Archaeological Survey"],
+        "methods": [
+          "Archaeological Survey",
+          "Excavation",
+          "Ethnographic Fieldwork",
+          "Dendrochronology"
+        ]
+      },
+      "scores": {
+        "Human Past": {
+          "Archaeological Survey": 0.624,
+          "Excavation": 0.533,
+          "Ethnographic Fieldwork": 0.486,
+          "Looting and the Antiquities Trade": 0.469,
+          "Dendrochronology": 0.459,
+          "Dating Methods": 0.432,
+          "Foraging": 0.424,
+          "Past Climate Change": 0.415,
+          "Agriculture": 0.401,
+          "Ceramics": 0.386,
+          "Bioarchaeology": 0.379,
+          "Oral History": 0.372,
+          "Radiocarbon Dating": 0.348
+        }
+      }
+    },
+    "pastPost/the-trouble-with-old-charcoal": {
+      "intended": {
+        "themes": ["Radiocarbon Dating", "Foraging"],
+        "subject": ["Radiocarbon Dating", "Foraging"],
+        "methods": ["Radiocarbon Dating"]
+      },
+      "given": {
+        "themes": ["Radiocarbon Dating", "Dendrochronology", "Past Climate Change"],
+        "subject": ["Radiocarbon Dating"],
+        "methods": ["Radiocarbon Dating", "Dendrochronology"]
+      },
+      "scores": {
+        "Human Past": {
+          "Radiocarbon Dating": 0.69,
+          "Dendrochronology": 0.682,
+          "Dating Methods": 0.505,
+          "Past Climate Change": 0.498,
+          "Bioarchaeology": 0.408,
+          "Foraging": 0.364,
+          "Oral History": 0.335,
+          "Excavation": 0.333,
+          "Archaeological Survey": 0.332,
+          "Looting and the Antiquities Trade": 0.323,
+          "Ceramics": 0.306,
+          "Ethnographic Fieldwork": 0.304
+        }
+      }
+    },
+    "pastPost/what-teeth-remember": {
+      "intended": {
+        "themes": ["Bioarchaeology", "Migration"],
+        "subject": ["Bioarchaeology", "Migration"],
+        "methods": ["Bioarchaeology"]
+      },
+      "given": {
+        "themes": ["Dendrochronology", "Bioarchaeology", "Past Climate Change"],
+        "subject": ["Dendrochronology"],
+        "methods": ["Dendrochronology", "Bioarchaeology", "Radiocarbon Dating"]
+      },
+      "scores": {
+        "Human Past": {
+          "Dendrochronology": 0.611,
+          "Bioarchaeology": 0.544,
+          "Past Climate Change": 0.531,
+          "Dating Methods": 0.511,
+          "Radiocarbon Dating": 0.443,
+          "Oral History": 0.35,
+          "Ceramics": 0.349,
+          "Funerary Practices": 0.343,
+          "Excavation": 0.34,
+          "Metallurgy": 0.338,
+          "Kinship": 0.325,
+          "Trade Networks": 0.314,
+          "Archaeological Survey": 0.293,
+          "Ethnographic Fieldwork": 0.285
+        }
+      }
+    },
+    "pastPost/what-the-sieve-catches": {
+      "intended": {
+        "themes": ["Excavation", "Agriculture"],
+        "subject": ["Excavation", "Agriculture"],
+        "methods": ["Excavation"]
+      },
+      "given": {
+        "themes": ["Excavation", "Looting and the Antiquities Trade", "Archaeological Survey"],
+        "subject": ["Excavation"],
+        "methods": ["Excavation", "Archaeological Survey", "Dendrochronology"]
+      },
+      "scores": {
+        "Human Past": {
+          "Excavation": 0.608,
+          "Looting and the Antiquities Trade": 0.542,
+          "Archaeological Survey": 0.536,
+          "Dating Methods": 0.455,
+          "Past Climate Change": 0.447,
+          "Dendrochronology": 0.442,
+          "Bioarchaeology": 0.414,
+          "Agriculture": 0.396,
+          "Radiocarbon Dating": 0.389,
+          "Metallurgy": 0.387,
+          "Ceramics": 0.377,
+          "Foraging": 0.374,
+          "Oral History": 0.364,
+          "Ethnographic Fieldwork": 0.358
+        }
+      }
+    }
+  }
+}

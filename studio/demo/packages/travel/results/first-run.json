@@ -1,1942 +1,2420 @@
 {
-  "ranAt": "2026-12-25T02:47:33Z",
+  "ranAt": "2026-12-25T02:47:33.096Z",
   "settings": "default: strict, all matches, min 1, max 4",
-  "floor": 5.3,
-  "thresholds": {
-    "interests": {
-      "good": 0.3347,
-      "strong": 0.3938
+  "tags": "as staged",
+  "schemes": {
+    "Traveler Interests": {
+      "searches": 12,
+      "floor": 5.3,
+      "strong": 0.3938,
+      "good": 0.3347
     },
-    "practices": {
-      "good": 0.2855,
-      "strong": 0.3358
+    "Responsible Practices": {
+      "searches": 14,
+      "floor": 5.3,
+      "strong": 0.3358,
+      "good": 0.2855
     }
   },
   "documents": {
-    "travel-guide-a-month-in-the-alentejo": {
-      "intended": ["Farm Visits", "Local Food", "Slow Travel"],
-      "given": ["Farm Visits", "Slow Travel", "Off-Season Travel"],
+    "travelGuide/a-month-in-the-alentejo": {
+      "intended": {
+        "interests": ["Farm Visits", "Local Food"],
+        "practices": ["Slow Travel"]
+      },
+      "given": {
+        "interests": ["Farm Visits"],
+        "practices": ["Slow Travel", "Off-Season Travel"]
+      },
       "scores": {
-        "Farm Visits": 0.428,
-        "Slow Travel": 0.375,
-        "Off-Season Travel": 0.344,
-        "Local Food": 0.318,
-        "Hiking": 0.31,
-        "Festivals": 0.293,
-        "Historic Places": 0.289,
-        "Wildlife Watching": 0.28,
-        "Train Journeys": 0.272,
-        "Sacred Places": 0.263,
-        "Cycling": 0.257,
-        "Cultural Respect": 0.257,
-        "Handcrafts": 0.254,
-        "Fair Work": 0.251,
-        "Community-Led Tourism": 0.247,
-        "Water Conservation": 0.245,
-        "Lower-Carbon Transport": 0.215,
-        "Accessibility": 0.196,
-        "Local Spending": 0.194,
-        "Water Activities": 0.19,
-        "Conservation Support": 0.189,
-        "Ethical Wildlife Viewing": 0.183,
-        "Visitor Limits": 0.182,
-        "Stargazing": 0.157
+        "Traveler Interests": {
+          "Farm Visits": 0.428,
+          "Local Food": 0.318,
+          "Hiking": 0.31,
+          "Festivals": 0.293,
+          "Historic Places": 0.289,
+          "Wildlife Watching": 0.28,
+          "Train Journeys": 0.272,
+          "Sacred Places": 0.263,
+          "Cycling": 0.257,
+          "Handcrafts": 0.254,
+          "Water Activities": 0.19,
+          "Stargazing": 0.157
+        },
+        "Responsible Practices": {
+          "Slow Travel": 0.375,
+          "Off-Season Travel": 0.344,
+          "Cultural Respect": 0.257,
+          "Fair Work": 0.251,
+          "Community-Led Tourism": 0.247,
+          "Water Conservation": 0.245,
+          "Lower-Carbon Transport": 0.215,
+          "Accessibility": 0.196,
+          "Local Spending": 0.194,
+          "Conservation Support": 0.189,
+          "Ethical Wildlife Viewing": 0.183,
+          "Visitor Limits": 0.182
+        }
       }
     },
-    "travel-guide-along-the-kinabatangan-river": {
-      "intended": ["Wildlife Watching", "Community-Led Tourism", "Conservation Support"],
-      "given": [
-        "Wildlife Watching",
-        "Water Activities",
-        "Conservation Support",
-        "Ethical Wildlife Viewing"
-      ],
+    "travelGuide/along-the-kinabatangan-river": {
+      "intended": {
+        "interests": ["Wildlife Watching"],
+        "practices": ["Community-Led Tourism", "Conservation Support"]
+      },
+      "given": {
+        "interests": ["Wildlife Watching", "Water Activities"],
+        "practices": ["Conservation Support", "Ethical Wildlife Viewing"]
+      },
       "scores": {
-        "Wildlife Watching": 0.378,
-        "Water Activities": 0.361,
-        "Conservation Support": 0.32,
-        "Ethical Wildlife Viewing": 0.314,
-        "Water Conservation": 0.248,
-        "Off-Season Travel": 0.247,
-        "Community-Led Tourism": 0.24,
-        "Visitor Limits": 0.203,
-        "Festivals": 0.202,
-        "Trail Care": 0.2,
-        "Farm Visits": 0.2,
-        "Sacred Places": 0.197,
-        "Hiking": 0.193,
-        "Local Spending": 0.168,
-        "Fair Work": 0.167,
-        "Accessibility": 0.156,
-        "Cycling": 0.15,
-        "Slow Travel": 0.147,
-        "Historic Places": 0.146,
-        "Train Journeys": 0.135,
-        "Local Food": 0.134,
-        "Handcrafts": 0.121,
-        "Stargazing": 0.12,
-        "Lower-Carbon Transport": 0.114
+        "Traveler Interests": {
+          "Wildlife Watching": 0.378,
+          "Water Activities": 0.361,
+          "Festivals": 0.202,
+          "Farm Visits": 0.2,
+          "Sacred Places": 0.197,
+          "Hiking": 0.193,
+          "Cycling": 0.15,
+          "Historic Places": 0.146,
+          "Train Journeys": 0.135,
+          "Local Food": 0.134,
+          "Handcrafts": 0.121,
+          "Stargazing": 0.12
+        },
+        "Responsible Practices": {
+          "Conservation Support": 0.32,
+          "Ethical Wildlife Viewing": 0.314,
+          "Water Conservation": 0.248,
+          "Off-Season Travel": 0.247,
+          "Community-Led Tourism": 0.24,
+          "Visitor Limits": 0.203,
+          "Trail Care": 0.2,
+          "Local Spending": 0.168,
+          "Fair Work": 0.167,
+          "Accessibility": 0.156,
+          "Slow Travel": 0.147,
+          "Lower-Carbon Transport": 0.114
+        }
       }
     },
-    "travel-guide-bhutans-valley-festivals": {
-      "intended": ["Festivals", "Sacred Places", "Visitor Limits", "Cultural Respect"],
-      "given": [
-        "Festivals",
-        "Sacred Places",
-        "Farm Visits",
-        "Hiking",
-        "Conservation Support",
-        "Visitor Limits",
-        "Fair Work"
-      ],
+    "travelGuide/bhutans-valley-festivals": {
+      "intended": {
+        "interests": ["Festivals", "Sacred Places"],
+        "practices": ["Visitor Limits", "Cultural Respect"]
+      },
+      "given": {
+        "interests": ["Festivals", "Sacred Places", "Farm Visits", "Hiking"],
+        "practices": ["Conservation Support", "Visitor Limits", "Fair Work"]
+      },
       "scores": {
-        "Festivals": 0.548,
-        "Sacred Places": 0.437,
-        "Farm Visits": 0.381,
-        "Conservation Support": 0.353,
-        "Hiking": 0.349,
-        "Visitor Limits": 0.348,
-        "Handcrafts": 0.323,
-        "Fair Work": 0.321,
-        "Community-Led Tourism": 0.321,
-        "Wildlife Watching": 0.307,
-        "Off-Season Travel": 0.303,
-        "Cultural Respect": 0.303,
-        "Water Conservation": 0.294,
-        "Ethical Wildlife Viewing": 0.236,
-        "Train Journeys": 0.229,
-        "Cycling": 0.226,
-        "Local Spending": 0.224,
-        "Historic Places": 0.221,
-        "Local Food": 0.214,
-        "Slow Travel": 0.209,
-        "Trail Care": 0.199,
-        "Accessibility": 0.195,
-        "Stargazing": 0.161,
-        "Water Activities": 0.155
+        "Traveler Interests": {
+          "Festivals": 0.548,
+          "Sacred Places": 0.437,
+          "Farm Visits": 0.381,
+          "Hiking": 0.349,
+          "Handcrafts": 0.323,
+          "Wildlife Watching": 0.307,
+          "Train Journeys": 0.229,
+          "Cycling": 0.226,
+          "Historic Places": 0.221,
+          "Local Food": 0.214,
+          "Stargazing": 0.161,
+          "Water Activities": 0.155
+        },
+        "Responsible Practices": {
+          "Conservation Support": 0.353,
+          "Visitor Limits": 0.348,
+          "Fair Work": 0.321,
+          "Community-Led Tourism": 0.321,
+          "Off-Season Travel": 0.303,
+          "Cultural Respect": 0.303,
+          "Water Conservation": 0.294,
+          "Ethical Wildlife Viewing": 0.236,
+          "Local Spending": 0.224,
+          "Slow Travel": 0.209,
+          "Trail Care": 0.199,
+          "Accessibility": 0.195
+        }
       }
     },
-    "travel-guide-boardwalks-of-the-everglades": {
-      "intended": ["Wildlife Watching", "Accessibility", "Ethical Wildlife Viewing"],
-      "given": [
-        "Wildlife Watching",
-        "Hiking",
-        "Water Activities",
-        "Ethical Wildlife Viewing",
-        "Trail Care",
-        "Accessibility"
-      ],
+    "travelGuide/boardwalks-of-the-everglades": {
+      "intended": {
+        "interests": ["Wildlife Watching"],
+        "practices": ["Accessibility", "Ethical Wildlife Viewing"]
+      },
+      "given": {
+        "interests": ["Wildlife Watching", "Hiking", "Water Activities"],
+        "practices": ["Ethical Wildlife Viewing", "Trail Care", "Accessibility"]
+      },
       "scores": {
-        "Wildlife Watching": 0.409,
-        "Ethical Wildlife Viewing": 0.398,
-        "Trail Care": 0.393,
-        "Hiking": 0.391,
-        "Accessibility": 0.376,
-        "Conservation Support": 0.368,
-        "Water Activities": 0.355,
-        "Water Conservation": 0.337,
-        "Off-Season Travel": 0.314,
-        "Farm Visits": 0.309,
-        "Fair Work": 0.287,
-        "Sacred Places": 0.27,
-        "Cycling": 0.265,
-        "Festivals": 0.242,
-        "Lower-Carbon Transport": 0.241,
-        "Visitor Limits": 0.237,
-        "Historic Places": 0.228,
-        "Train Journeys": 0.218,
-        "Slow Travel": 0.202,
-        "Handcrafts": 0.2,
-        "Stargazing": 0.18,
-        "Cultural Respect": 0.177,
-        "Community-Led Tourism": 0.159,
-        "Local Food": 0.153
+        "Traveler Interests": {
+          "Wildlife Watching": 0.409,
+          "Hiking": 0.391,
+          "Water Activities": 0.355,
+          "Farm Visits": 0.309,
+          "Sacred Places": 0.27,
+          "Cycling": 0.265,
+          "Festivals": 0.242,
+          "Historic Places": 0.228,
+          "Train Journeys": 0.218,
+          "Handcrafts": 0.2,
+          "Stargazing": 0.18,
+          "Local Food": 0.153
+        },
+        "Responsible Practices": {
+          "Ethical Wildlife Viewing": 0.398,
+          "Trail Care": 0.393,
+          "Accessibility": 0.376,
+          "Conservation Support": 0.368,
+          "Water Conservation": 0.337,
+          "Off-Season Travel": 0.314,
+          "Fair Work": 0.287,
+          "Lower-Carbon Transport": 0.241,
+          "Visitor Limits": 0.237,
+          "Slow Travel": 0.202,
+          "Cultural Respect": 0.177,
+          "Community-Led Tourism": 0.159
+        }
       }
     },
-    "travel-guide-bwindi-an-hour-with-the-gorillas": {
-      "intended": [
-        "Wildlife Watching",
-        "Hiking",
-        "Visitor Limits",
-        "Conservation Support",
-        "Ethical Wildlife Viewing"
-      ],
-      "given": [
-        "Wildlife Watching",
-        "Hiking",
-        "Farm Visits",
-        "Visitor Limits",
-        "Conservation Support",
-        "Fair Work"
-      ],
+    "travelGuide/bwindi-an-hour-with-the-gorillas": {
+      "intended": {
+        "interests": ["Wildlife Watching", "Hiking"],
+        "practices": ["Visitor Limits", "Conservation Support", "Ethical Wildlife Viewing"]
+      },
+      "given": {
+        "interests": ["Wildlife Watching", "Hiking", "Farm Visits"],
+        "practices": ["Visitor Limits", "Conservation Support", "Fair Work"]
+      },
       "scores": {
-        "Visitor Limits": 0.475,
-        "Wildlife Watching": 0.415,
-        "Hiking": 0.397,
-        "Conservation Support": 0.395,
-        "Farm Visits": 0.356,
-        "Fair Work": 0.341,
-        "Sacred Places": 0.315,
-        "Ethical Wildlife Viewing": 0.267,
-        "Historic Places": 0.258,
-        "Water Conservation": 0.257,
-        "Community-Led Tourism": 0.252,
-        "Off-Season Travel": 0.251,
-        "Slow Travel": 0.238,
-        "Cultural Respect": 0.237,
-        "Local Food": 0.236,
-        "Accessibility": 0.222,
-        "Festivals": 0.211,
-        "Cycling": 0.209,
-        "Trail Care": 0.201,
-        "Train Journeys": 0.177,
-        "Local Spending": 0.17,
-        "Stargazing": 0.158,
-        "Water Activities": 0.154,
-        "Handcrafts": 0.153
+        "Traveler Interests": {
+          "Wildlife Watching": 0.415,
+          "Hiking": 0.397,
+          "Farm Visits": 0.356,
+          "Sacred Places": 0.315,
+          "Historic Places": 0.258,
+          "Local Food": 0.236,
+          "Festivals": 0.211,
+          "Cycling": 0.209,
+          "Train Journeys": 0.177,
+          "Stargazing": 0.158,
+          "Water Activities": 0.154,
+          "Handcrafts": 0.153
+        },
+        "Responsible Practices": {
+          "Visitor Limits": 0.475,
+          "Conservation Support": 0.395,
+          "Fair Work": 0.341,
+          "Ethical Wildlife Viewing": 0.267,
+          "Water Conservation": 0.257,
+          "Community-Led Tourism": 0.252,
+          "Off-Season Travel": 0.251,
+          "Slow Travel": 0.238,
+          "Cultural Respect": 0.237,
+          "Accessibility": 0.222,
+          "Trail Care": 0.201,
+          "Local Spending": 0.17
+        }
       }
     },
-    "travel-guide-camping-in-wadi-rum": {
-      "intended": ["Stargazing", "Hiking", "Water Conservation", "Community-Led Tourism"],
-      "given": [
-        "Hiking",
-        "Wildlife Watching",
-        "Water Conservation",
-        "Off-Season Travel",
-        "Visitor Limits"
-      ],
+    "travelGuide/camping-in-wadi-rum": {
+      "intended": {
+        "interests": ["Stargazing", "Hiking"],
+        "practices": ["Water Conservation", "Community-Led Tourism"]
+      },
+      "given": {
+        "interests": ["Hiking", "Wildlife Watching"],
+        "practices": ["Water Conservation", "Off-Season Travel", "Visitor Limits"]
+      },
       "scores": {
-        "Water Conservation": 0.368,
-        "Hiking": 0.367,
-        "Wildlife Watching": 0.335,
-        "Farm Visits": 0.323,
-        "Off-Season Travel": 0.304,
-        "Visitor Limits": 0.3,
-        "Stargazing": 0.297,
-        "Sacred Places": 0.272,
-        "Water Activities": 0.254,
-        "Fair Work": 0.244,
-        "Conservation Support": 0.239,
-        "Trail Care": 0.234,
-        "Historic Places": 0.223,
-        "Slow Travel": 0.204,
-        "Festivals": 0.198,
-        "Local Food": 0.198,
-        "Ethical Wildlife Viewing": 0.191,
-        "Cultural Respect": 0.179,
-        "Local Spending": 0.173,
-        "Waste Reduction": 0.168,
-        "Cycling": 0.166,
-        "Accessibility": 0.157,
-        "Train Journeys": 0.157,
-        "Handcrafts": 0.152
+        "Traveler Interests": {
+          "Hiking": 0.367,
+          "Wildlife Watching": 0.335,
+          "Farm Visits": 0.323,
+          "Stargazing": 0.297,
+          "Sacred Places": 0.272,
+          "Water Activities": 0.254,
+          "Historic Places": 0.223,
+          "Festivals": 0.198,
+          "Local Food": 0.198,
+          "Cycling": 0.166,
+          "Train Journeys": 0.157,
+          "Handcrafts": 0.152
+        },
+        "Responsible Practices": {
+          "Water Conservation": 0.368,
+          "Off-Season Travel": 0.304,
+          "Visitor Limits": 0.3,
+          "Fair Work": 0.244,
+          "Conservation Support": 0.239,
+          "Trail Care": 0.234,
+          "Slow Travel": 0.204,
+          "Ethical Wildlife Viewing": 0.191,
+          "Cultural Respect": 0.179,
+          "Local Spending": 0.173,
+          "Waste Reduction": 0.168,
+          "Accessibility": 0.157
+        }
       }
     },
-    "travel-guide-cape-town-after-the-drought": {
-      "intended": ["Local Food", "Hiking", "Water Conservation"],
-      "given": ["Water Activities", "Water Conservation", "Visitor Limits", "Waste Reduction"],
+    "travelGuide/cape-town-after-the-drought": {
+      "intended": {
+        "interests": ["Local Food", "Hiking"],
+        "practices": ["Water Conservation"]
+      },
+      "given": {
+        "interests": ["Water Activities"],
+        "practices": ["Water Conservation", "Visitor Limits", "Waste Reduction"]
+      },
       "scores": {
-        "Water Conservation": 0.487,
-        "Visitor Limits": 0.391,
-        "Waste Reduction": 0.296,
-        "Off-Season Travel": 0.268,
-        "Slow Travel": 0.257,
-        "Water Activities": 0.251,
-        "Trail Care": 0.236,
-        "Conservation Support": 0.236,
-        "Farm Visits": 0.236,
-        "Cultural Respect": 0.232,
-        "Lower-Carbon Transport": 0.231,
-        "Wildlife Watching": 0.2,
-        "Local Food": 0.198,
-        "Hiking": 0.193,
-        "Cycling": 0.19,
-        "Historic Places": 0.19,
-        "Ethical Wildlife Viewing": 0.189,
-        "Local Spending": 0.181,
-        "Fair Work": 0.176,
-        "Sacred Places": 0.164,
-        "Festivals": 0.149,
-        "Stargazing": 0.132,
-        "Train Journeys": 0.127,
-        "Handcrafts": 0.101
+        "Traveler Interests": {
+          "Water Activities": 0.251,
+          "Farm Visits": 0.236,
+          "Wildlife Watching": 0.2,
+          "Local Food": 0.198,
+          "Hiking": 0.193,
+          "Cycling": 0.19,
+          "Historic Places": 0.19,
+          "Sacred Places": 0.164,
+          "Festivals": 0.149,
+          "Stargazing": 0.132,
+          "Train Journeys": 0.127,
+          "Handcrafts": 0.101
+        },
+        "Responsible Practices": {
+          "Water Conservation": 0.487,
+          "Visitor Limits": 0.391,
+          "Waste Reduction": 0.296,
+          "Off-Season Travel": 0.268,
+          "Slow Travel": 0.257,
+          "Trail Care": 0.236,
+          "Conservation Support": 0.236,
+          "Cultural Respect": 0.232,
+          "Lower-Carbon Transport": 0.231,
+          "Ethical Wildlife Viewing": 0.189,
+          "Local Spending": 0.181,
+          "Fair Work": 0.176
+        }
       }
     },
-    "travel-guide-chiang-mai-without-the-elephant-ride": {
-      "intended": ["Wildlife Watching", "Local Food", "Ethical Wildlife Viewing"],
-      "given": [
-        "Wildlife Watching",
-        "Sacred Places",
-        "Ethical Wildlife Viewing",
-        "Conservation Support",
-        "Fair Work"
-      ],
+    "travelGuide/chiang-mai-without-the-elephant-ride": {
+      "intended": {
+        "interests": ["Wildlife Watching", "Local Food"],
+        "practices": ["Ethical Wildlife Viewing"]
+      },
+      "given": {
+        "interests": ["Wildlife Watching", "Sacred Places"],
+        "practices": ["Ethical Wildlife Viewing", "Conservation Support", "Fair Work"]
+      },
       "scores": {
-        "Ethical Wildlife Viewing": 0.432,
-        "Wildlife Watching": 0.406,
-        "Sacred Places": 0.364,
-        "Conservation Support": 0.362,
-        "Fair Work": 0.359,
-        "Farm Visits": 0.329,
-        "Water Conservation": 0.325,
-        "Accessibility": 0.31,
-        "Off-Season Travel": 0.301,
-        "Historic Places": 0.279,
-        "Trail Care": 0.275,
-        "Train Journeys": 0.273,
-        "Hiking": 0.258,
-        "Lower-Carbon Transport": 0.242,
-        "Cultural Respect": 0.24,
-        "Community-Led Tourism": 0.24,
-        "Cycling": 0.238,
-        "Slow Travel": 0.237,
-        "Festivals": 0.223,
-        "Visitor Limits": 0.216,
-        "Handcrafts": 0.213,
-        "Local Food": 0.206,
-        "Water Activities": 0.199,
-        "Stargazing": 0.12
+        "Traveler Interests": {
+          "Wildlife Watching": 0.406,
+          "Sacred Places": 0.364,
+          "Farm Visits": 0.329,
+          "Historic Places": 0.279,
+          "Train Journeys": 0.273,
+          "Hiking": 0.258,
+          "Cycling": 0.238,
+          "Festivals": 0.223,
+          "Handcrafts": 0.213,
+          "Local Food": 0.206,
+          "Water Activities": 0.199,
+          "Stargazing": 0.12
+        },
+        "Responsible Practices": {
+          "Ethical Wildlife Viewing": 0.432,
+          "Conservation Support": 0.362,
+          "Fair Work": 0.359,
+          "Water Conservation": 0.325,
+          "Accessibility": 0.31,
+          "Off-Season Travel": 0.301,
+          "Trail Care": 0.275,
+          "Lower-Carbon Transport": 0.242,
+          "Cultural Respect": 0.24,
+          "Community-Led Tourism": 0.24,
+          "Slow Travel": 0.237,
+          "Visitor Limits": 0.216
+        }
       }
     },
-    "travel-guide-cinque-terre-on-foot": {
-      "intended": ["Hiking", "Local Food", "Trail Care", "Visitor Limits"],
-      "given": [
-        "Hiking",
-        "Cycling",
-        "Sacred Places",
-        "Trail Care",
-        "Visitor Limits",
-        "Off-Season Travel"
-      ],
+    "travelGuide/cinque-terre-on-foot": {
+      "intended": {
+        "interests": ["Hiking", "Local Food"],
+        "practices": ["Trail Care", "Visitor Limits"]
+      },
+      "given": {
+        "interests": ["Hiking", "Cycling", "Sacred Places"],
+        "practices": ["Trail Care", "Visitor Limits", "Off-Season Travel"]
+      },
       "scores": {
-        "Hiking": 0.426,
-        "Trail Care": 0.394,
-        "Cycling": 0.378,
-        "Sacred Places": 0.337,
-        "Visitor Limits": 0.328,
-        "Farm Visits": 0.319,
-        "Off-Season Travel": 0.315,
-        "Historic Places": 0.299,
-        "Train Journeys": 0.283,
-        "Lower-Carbon Transport": 0.283,
-        "Fair Work": 0.276,
-        "Slow Travel": 0.268,
-        "Accessibility": 0.265,
-        "Community-Led Tourism": 0.265,
-        "Conservation Support": 0.263,
-        "Local Food": 0.26,
-        "Water Conservation": 0.258,
-        "Festivals": 0.256,
-        "Handcrafts": 0.243,
-        "Water Activities": 0.208,
-        "Waste Reduction": 0.158,
-        "Wildlife Watching": 0.141,
-        "Ethical Wildlife Viewing": 0.136,
-        "Stargazing": 0.066
+        "Traveler Interests": {
+          "Hiking": 0.426,
+          "Cycling": 0.378,
+          "Sacred Places": 0.337,
+          "Farm Visits": 0.319,
+          "Historic Places": 0.299,
+          "Train Journeys": 0.283,
+          "Local Food": 0.26,
+          "Festivals": 0.256,
+          "Handcrafts": 0.243,
+          "Water Activities": 0.208,
+          "Wildlife Watching": 0.141,
+          "Stargazing": 0.066
+        },
+        "Responsible Practices": {
+          "Trail Care": 0.394,
+          "Visitor Limits": 0.328,
+          "Off-Season Travel": 0.315,
+          "Lower-Carbon Transport": 0.283,
+          "Fair Work": 0.276,
+          "Slow Travel": 0.268,
+          "Accessibility": 0.265,
+          "Community-Led Tourism": 0.265,
+          "Conservation Support": 0.263,
+          "Water Conservation": 0.258,
+          "Waste Reduction": 0.158,
+          "Ethical Wildlife Viewing": 0.136
+        }
       }
     },
-    "travel-guide-climbing-kilimanjaro-fairly": {
-      "intended": ["Hiking", "Fair Work", "Waste Reduction"],
-      "given": ["Hiking", "Fair Work", "Conservation Support", "Trail Care"],
+    "travelGuide/climbing-kilimanjaro-fairly": {
+      "intended": {
+        "interests": ["Hiking"],
+        "practices": ["Fair Work", "Waste Reduction"]
+      },
+      "given": {
+        "interests": ["Hiking"],
+        "practices": ["Fair Work", "Conservation Support", "Trail Care"]
+      },
       "scores": {
-        "Fair Work": 0.607,
-        "Hiking": 0.417,
-        "Conservation Support": 0.322,
-        "Trail Care": 0.321,
-        "Visitor Limits": 0.309,
-        "Farm Visits": 0.281,
-        "Sacred Places": 0.275,
-        "Local Food": 0.265,
-        "Community-Led Tourism": 0.263,
-        "Cycling": 0.255,
-        "Cultural Respect": 0.252,
-        "Lower-Carbon Transport": 0.251,
-        "Water Conservation": 0.249,
-        "Accessibility": 0.235,
-        "Train Journeys": 0.212,
-        "Ethical Wildlife Viewing": 0.21,
-        "Slow Travel": 0.208,
-        "Waste Reduction": 0.197,
-        "Historic Places": 0.193,
-        "Wildlife Watching": 0.191,
-        "Handcrafts": 0.188,
-        "Water Activities": 0.185,
-        "Stargazing": 0.124,
-        "Festivals": 0.123
+        "Traveler Interests": {
+          "Hiking": 0.417,
+          "Farm Visits": 0.281,
+          "Sacred Places": 0.275,
+          "Local Food": 0.265,
+          "Cycling": 0.255,
+          "Train Journeys": 0.212,
+          "Historic Places": 0.193,
+          "Wildlife Watching": 0.191,
+          "Handcrafts": 0.188,
+          "Water Activities": 0.185,
+          "Stargazing": 0.124,
+          "Festivals": 0.123
+        },
+        "Responsible Practices": {
+          "Fair Work": 0.607,
+          "Conservation Support": 0.322,
+          "Trail Care": 0.321,
+          "Visitor Limits": 0.309,
+          "Community-Led Tourism": 0.263,
+          "Cultural Respect": 0.252,
+          "Lower-Carbon Transport": 0.251,
+          "Water Conservation": 0.249,
+          "Accessibility": 0.235,
+          "Ethical Wildlife Viewing": 0.21,
+          "Slow Travel": 0.208,
+          "Waste Reduction": 0.197
+        }
       }
     },
-    "travel-guide-cloud-forest-mornings-in-monteverde": {
-      "intended": ["Wildlife Watching", "Hiking", "Conservation Support"],
-      "given": ["Wildlife Watching", "Conservation Support"],
+    "travelGuide/cloud-forest-mornings-in-monteverde": {
+      "intended": {
+        "interests": ["Wildlife Watching", "Hiking"],
+        "practices": ["Conservation Support"]
+      },
+      "given": {
+        "interests": ["Wildlife Watching"],
+        "practices": ["Conservation Support"]
+      },
       "scores": {
-        "Wildlife Watching": 0.389,
-        "Conservation Support": 0.388,
-        "Hiking": 0.322,
-        "Farm Visits": 0.313,
-        "Visitor Limits": 0.248,
-        "Fair Work": 0.244,
-        "Water Conservation": 0.233,
-        "Trail Care": 0.229,
-        "Festivals": 0.205,
-        "Sacred Places": 0.197,
-        "Lower-Carbon Transport": 0.197,
-        "Stargazing": 0.197,
-        "Ethical Wildlife Viewing": 0.187,
-        "Local Food": 0.183,
-        "Community-Led Tourism": 0.167,
-        "Cycling": 0.165,
-        "Water Activities": 0.162,
-        "Off-Season Travel": 0.147,
-        "Slow Travel": 0.147,
-        "Historic Places": 0.138,
-        "Cultural Respect": 0.129,
-        "Train Journeys": 0.123,
-        "Local Spending": 0.122,
-        "Handcrafts": 0.116
+        "Traveler Interests": {
+          "Wildlife Watching": 0.389,
+          "Hiking": 0.322,
+          "Farm Visits": 0.313,
+          "Festivals": 0.205,
+          "Sacred Places": 0.197,
+          "Stargazing": 0.197,
+          "Local Food": 0.183,
+          "Cycling": 0.165,
+          "Water Activities": 0.162,
+          "Historic Places": 0.138,
+          "Train Journeys": 0.123,
+          "Handcrafts": 0.116
+        },
+        "Responsible Practices": {
+          "Conservation Support": 0.388,
+          "Visitor Limits": 0.248,
+          "Fair Work": 0.244,
+          "Water Conservation": 0.233,
+          "Trail Care": 0.229,
+          "Lower-Carbon Transport": 0.197,
+          "Ethical Wildlife Viewing": 0.187,
+          "Community-Led Tourism": 0.167,
+          "Off-Season Travel": 0.147,
+          "Slow Travel": 0.147,
+          "Cultural Respect": 0.129,
+          "Local Spending": 0.122
+        }
       }
     },
-    "travel-guide-craft-villages-of-kutch": {
-      "intended": ["Handcrafts", "Festivals", "Local Spending"],
-      "given": ["Handcrafts", "Fair Work"],
+    "travelGuide/craft-villages-of-kutch": {
+      "intended": {
+        "interests": ["Handcrafts", "Festivals"],
+        "practices": ["Local Spending"]
+      },
+      "given": {
+        "interests": ["Handcrafts"],
+        "practices": ["Fair Work"]
+      },
       "scores": {
-        "Handcrafts": 0.477,
-        "Farm Visits": 0.284,
-        "Fair Work": 0.261,
-        "Sacred Places": 0.255,
-        "Historic Places": 0.245,
-        "Hiking": 0.232,
-        "Cycling": 0.226,
-        "Local Food": 0.215,
-        "Water Conservation": 0.209,
-        "Community-Led Tourism": 0.205,
-        "Water Activities": 0.195,
-        "Cultural Respect": 0.186,
-        "Slow Travel": 0.179,
-        "Local Spending": 0.177,
-        "Visitor Limits": 0.176,
-        "Trail Care": 0.176,
-        "Festivals": 0.175,
-        "Ethical Wildlife Viewing": 0.167,
-        "Off-Season Travel": 0.166,
-        "Conservation Support": 0.157,
-        "Waste Reduction": 0.141,
-        "Wildlife Watching": 0.134,
-        "Train Journeys": 0.09,
-        "Stargazing": 0.059
+        "Traveler Interests": {
+          "Handcrafts": 0.477,
+          "Farm Visits": 0.284,
+          "Sacred Places": 0.255,
+          "Historic Places": 0.245,
+          "Hiking": 0.232,
+          "Cycling": 0.226,
+          "Local Food": 0.215,
+          "Water Activities": 0.195,
+          "Festivals": 0.175,
+          "Wildlife Watching": 0.134,
+          "Train Journeys": 0.09,
+          "Stargazing": 0.059
+        },
+        "Responsible Practices": {
+          "Fair Work": 0.261,
+          "Water Conservation": 0.209,
+          "Community-Led Tourism": 0.205,
+          "Cultural Respect": 0.186,
+          "Slow Travel": 0.179,
+          "Local Spending": 0.177,
+          "Visitor Limits": 0.176,
+          "Trail Care": 0.176,
+          "Ethical Wildlife Viewing": 0.167,
+          "Off-Season Travel": 0.166,
+          "Conservation Support": 0.157,
+          "Waste Reduction": 0.141
+        }
       }
     },
-    "travel-guide-dairies-and-vinegar-lofts-of-emilia-romagna": {
-      "intended": ["Local Food", "Farm Visits", "Local Spending"],
-      "given": ["Farm Visits", "Conservation Support"],
+    "travelGuide/dairies-and-vinegar-lofts-of-emilia-romagna": {
+      "intended": {
+        "interests": ["Local Food", "Farm Visits"],
+        "practices": ["Local Spending"]
+      },
+      "given": {
+        "interests": ["Farm Visits"],
+        "practices": ["Conservation Support"]
+      },
       "scores": {
-        "Farm Visits": 0.448,
-        "Local Food": 0.298,
-        "Handcrafts": 0.243,
-        "Sacred Places": 0.231,
-        "Conservation Support": 0.221,
-        "Visitor Limits": 0.215,
-        "Historic Places": 0.212,
-        "Community-Led Tourism": 0.191,
-        "Wildlife Watching": 0.179,
-        "Cycling": 0.174,
-        "Train Journeys": 0.173,
-        "Local Spending": 0.169,
-        "Hiking": 0.161,
-        "Fair Work": 0.155,
-        "Water Conservation": 0.145,
-        "Stargazing": 0.144,
-        "Festivals": 0.143,
-        "Off-Season Travel": 0.136,
-        "Lower-Carbon Transport": 0.134,
-        "Waste Reduction": 0.108,
-        "Slow Travel": 0.106,
-        "Accessibility": 0.105,
-        "Trail Care": 0.089,
-        "Water Activities": 0.028
+        "Traveler Interests": {
+          "Farm Visits": 0.448,
+          "Local Food": 0.298,
+          "Handcrafts": 0.243,
+          "Sacred Places": 0.231,
+          "Historic Places": 0.212,
+          "Wildlife Watching": 0.179,
+          "Cycling": 0.174,
+          "Train Journeys": 0.173,
+          "Hiking": 0.161,
+          "Stargazing": 0.144,
+          "Festivals": 0.143,
+          "Water Activities": 0.028
+        },
+        "Responsible Practices": {
+          "Conservation Support": 0.221,
+          "Visitor Limits": 0.215,
+          "Community-Led Tourism": 0.191,
+          "Local Spending": 0.169,
+          "Fair Work": 0.155,
+          "Water Conservation": 0.145,
+          "Off-Season Travel": 0.136,
+          "Lower-Carbon Transport": 0.134,
+          "Waste Reduction": 0.108,
+          "Slow Travel": 0.106,
+          "Accessibility": 0.105,
+          "Trail Care": 0.089
+        }
       }
     },
-    "travel-guide-dark-nights-in-the-namib": {
-      "intended": ["Stargazing", "Wildlife Watching", "Conservation Support"],
-      "given": ["Wildlife Watching", "Stargazing", "Conservation Support"],
+    "travelGuide/dark-nights-in-the-namib": {
+      "intended": {
+        "interests": ["Stargazing", "Wildlife Watching"],
+        "practices": ["Conservation Support"]
+      },
+      "given": {
+        "interests": ["Wildlife Watching", "Stargazing"],
+        "practices": ["Conservation Support"]
+      },
       "scores": {
-        "Wildlife Watching": 0.399,
-        "Stargazing": 0.366,
-        "Hiking": 0.296,
-        "Farm Visits": 0.292,
-        "Conservation Support": 0.289,
-        "Ethical Wildlife Viewing": 0.258,
-        "Slow Travel": 0.253,
-        "Water Conservation": 0.249,
-        "Visitor Limits": 0.242,
-        "Off-Season Travel": 0.233,
-        "Trail Care": 0.229,
-        "Festivals": 0.216,
-        "Cultural Respect": 0.198,
-        "Fair Work": 0.19,
-        "Sacred Places": 0.186,
-        "Lower-Carbon Transport": 0.171,
-        "Cycling": 0.156,
-        "Water Activities": 0.147,
-        "Train Journeys": 0.146,
-        "Community-Led Tourism": 0.144,
-        "Accessibility": 0.142,
-        "Historic Places": 0.132,
-        "Local Food": 0.115,
-        "Handcrafts": 0.073
+        "Traveler Interests": {
+          "Wildlife Watching": 0.399,
+          "Stargazing": 0.366,
+          "Hiking": 0.296,
+          "Farm Visits": 0.292,
+          "Festivals": 0.216,
+          "Sacred Places": 0.186,
+          "Cycling": 0.156,
+          "Water Activities": 0.147,
+          "Train Journeys": 0.146,
+          "Historic Places": 0.132,
+          "Local Food": 0.115,
+          "Handcrafts": 0.073
+        },
+        "Responsible Practices": {
+          "Conservation Support": 0.289,
+          "Ethical Wildlife Viewing": 0.258,
+          "Slow Travel": 0.253,
+          "Water Conservation": 0.249,
+          "Visitor Limits": 0.242,
+          "Off-Season Travel": 0.233,
+          "Trail Care": 0.229,
+          "Cultural Respect": 0.198,
+          "Fair Work": 0.19,
+          "Lower-Carbon Transport": 0.171,
+          "Community-Led Tourism": 0.144,
+          "Accessibility": 0.142
+        }
       }
     },
-    "travel-guide-down-the-danube-by-bicycle": {
-      "intended": ["Cycling", "Historic Places", "Local Food", "Lower-Carbon Transport"],
-      "given": ["Cycling", "Lower-Carbon Transport"],
+    "travelGuide/down-the-danube-by-bicycle": {
+      "intended": {
+        "interests": ["Cycling", "Historic Places", "Local Food"],
+        "practices": ["Lower-Carbon Transport"]
+      },
+      "given": {
+        "interests": ["Cycling"],
+        "practices": ["Lower-Carbon Transport"]
+      },
       "scores": {
-        "Cycling": 0.522,
-        "Hiking": 0.322,
-        "Lower-Carbon Transport": 0.29,
-        "Slow Travel": 0.252,
-        "Farm Visits": 0.244,
-        "Off-Season Travel": 0.244,
-        "Train Journeys": 0.243,
-        "Handcrafts": 0.23,
-        "Historic Places": 0.2,
-        "Festivals": 0.196,
-        "Water Activities": 0.189,
-        "Visitor Limits": 0.184,
-        "Sacred Places": 0.146,
-        "Accessibility": 0.136,
-        "Conservation Support": 0.13,
-        "Fair Work": 0.127,
-        "Trail Care": 0.127,
-        "Local Food": 0.115,
-        "Water Conservation": 0.113,
-        "Wildlife Watching": 0.095,
-        "Ethical Wildlife Viewing": 0.09,
-        "Local Spending": 0.083,
-        "Community-Led Tourism": 0.072,
-        "Stargazing": 0.025
+        "Traveler Interests": {
+          "Cycling": 0.522,
+          "Hiking": 0.322,
+          "Farm Visits": 0.244,
+          "Train Journeys": 0.243,
+          "Handcrafts": 0.23,
+          "Historic Places": 0.2,
+          "Festivals": 0.196,
+          "Water Activities": 0.189,
+          "Sacred Places": 0.146,
+          "Local Food": 0.115,
+          "Wildlife Watching": 0.095,
+          "Stargazing": 0.025
+        },
+        "Responsible Practices": {
+          "Lower-Carbon Transport": 0.29,
+          "Slow Travel": 0.252,
+          "Off-Season Travel": 0.244,
+          "Visitor Limits": 0.184,
+          "Accessibility": 0.136,
+          "Conservation Support": 0.13,
+          "Fair Work": 0.127,
+          "Trail Care": 0.127,
+          "Water Conservation": 0.113,
+          "Ethical Wildlife Viewing": 0.09,
+          "Local Spending": 0.083,
+          "Community-Led Tourism": 0.072
+        }
       }
     },
-    "travel-guide-haida-gwaii-with-the-watchmen": {
-      "intended": [
-        "Historic Places",
-        "Water Activities",
-        "Community-Led Tourism",
-        "Visitor Limits",
-        "Cultural Respect"
-      ],
-      "given": [
-        "Sacred Places",
-        "Hiking",
-        "Wildlife Watching",
-        "Farm Visits",
-        "Visitor Limits",
-        "Ethical Wildlife Viewing",
-        "Conservation Support"
-      ],
+    "travelGuide/haida-gwaii-with-the-watchmen": {
+      "intended": {
+        "interests": ["Historic Places", "Water Activities"],
+        "practices": ["Community-Led Tourism", "Visitor Limits", "Cultural Respect"]
+      },
+      "given": {
+        "interests": ["Sacred Places", "Hiking", "Wildlife Watching", "Farm Visits"],
+        "practices": ["Visitor Limits", "Ethical Wildlife Viewing", "Conservation Support"]
+      },
       "scores": {
-        "Sacred Places": 0.442,
-        "Hiking": 0.436,
-        "Wildlife Watching": 0.431,
-        "Visitor Limits": 0.426,
-        "Ethical Wildlife Viewing": 0.404,
-        "Conservation Support": 0.4,
-        "Farm Visits": 0.36,
-        "Historic Places": 0.356,
-        "Community-Led Tourism": 0.352,
-        "Fair Work": 0.348,
-        "Water Conservation": 0.344,
-        "Cultural Respect": 0.344,
-        "Handcrafts": 0.338,
-        "Water Activities": 0.337,
-        "Off-Season Travel": 0.323,
-        "Festivals": 0.321,
-        "Accessibility": 0.315,
-        "Trail Care": 0.282,
-        "Local Food": 0.275,
-        "Slow Travel": 0.267,
-        "Stargazing": 0.251,
-        "Waste Reduction": 0.227,
-        "Cycling": 0.216,
-        "Train Journeys": 0.19
+        "Traveler Interests": {
+          "Sacred Places": 0.442,
+          "Hiking": 0.436,
+          "Wildlife Watching": 0.431,
+          "Farm Visits": 0.36,
+          "Historic Places": 0.356,
+          "Handcrafts": 0.338,
+          "Water Activities": 0.337,
+          "Festivals": 0.321,
+          "Local Food": 0.275,
+          "Stargazing": 0.251,
+          "Cycling": 0.216,
+          "Train Journeys": 0.19
+        },
+        "Responsible Practices": {
+          "Visitor Limits": 0.426,
+          "Ethical Wildlife Viewing": 0.404,
+          "Conservation Support": 0.4,
+          "Community-Led Tourism": 0.352,
+          "Fair Work": 0.348,
+          "Water Conservation": 0.344,
+          "Cultural Respect": 0.344,
+          "Off-Season Travel": 0.323,
+          "Accessibility": 0.315,
+          "Trail Care": 0.282,
+          "Slow Travel": 0.267,
+          "Waste Reduction": 0.227
+        }
       }
     },
-    "travel-guide-jokkmokks-winter-market": {
-      "intended": ["Festivals", "Handcrafts", "Cultural Respect", "Community-Led Tourism"],
-      "given": ["Local Food", "Community-Led Tourism", "Off-Season Travel"],
+    "travelGuide/jokkmokks-winter-market": {
+      "intended": {
+        "interests": ["Festivals", "Handcrafts"],
+        "practices": ["Cultural Respect", "Community-Led Tourism"]
+      },
+      "given": {
+        "interests": ["Local Food"],
+        "practices": ["Community-Led Tourism", "Off-Season Travel"]
+      },
       "scores": {
-        "Local Food": 0.386,
-        "Community-Led Tourism": 0.331,
-        "Festivals": 0.317,
-        "Handcrafts": 0.311,
-        "Off-Season Travel": 0.288,
-        "Hiking": 0.283,
-        "Sacred Places": 0.265,
-        "Farm Visits": 0.251,
-        "Fair Work": 0.25,
-        "Local Spending": 0.244,
-        "Historic Places": 0.236,
-        "Slow Travel": 0.229,
-        "Cultural Respect": 0.217,
-        "Conservation Support": 0.209,
-        "Wildlife Watching": 0.201,
-        "Water Conservation": 0.192,
-        "Visitor Limits": 0.186,
-        "Ethical Wildlife Viewing": 0.18,
-        "Waste Reduction": 0.174,
-        "Accessibility": 0.167,
-        "Stargazing": 0.157,
-        "Train Journeys": 0.145,
-        "Water Activities": 0.145,
-        "Cycling": 0.093
+        "Traveler Interests": {
+          "Local Food": 0.386,
+          "Festivals": 0.317,
+          "Handcrafts": 0.311,
+          "Hiking": 0.283,
+          "Sacred Places": 0.265,
+          "Farm Visits": 0.251,
+          "Historic Places": 0.236,
+          "Wildlife Watching": 0.201,
+          "Stargazing": 0.157,
+          "Train Journeys": 0.145,
+          "Water Activities": 0.145,
+          "Cycling": 0.093
+        },
+        "Responsible Practices": {
+          "Community-Led Tourism": 0.331,
+          "Off-Season Travel": 0.288,
+          "Fair Work": 0.25,
+          "Local Spending": 0.244,
+          "Slow Travel": 0.229,
+          "Cultural Respect": 0.217,
+          "Conservation Support": 0.209,
+          "Water Conservation": 0.192,
+          "Visitor Limits": 0.186,
+          "Ethical Wildlife Viewing": 0.18,
+          "Waste Reduction": 0.174,
+          "Accessibility": 0.167
+        }
       }
     },
-    "travel-guide-kamikatsu-the-town-that-sorts-everything": {
-      "intended": ["Waste Reduction"],
-      "given": ["Sacred Places", "Waste Reduction", "Community-Led Tourism"],
+    "travelGuide/kamikatsu-the-town-that-sorts-everything": {
+      "intended": {
+        "interests": [],
+        "practices": ["Waste Reduction"]
+      },
+      "given": {
+        "interests": ["Sacred Places"],
+        "practices": ["Waste Reduction", "Community-Led Tourism"]
+      },
       "scores": {
-        "Waste Reduction": 0.481,
-        "Community-Led Tourism": 0.329,
-        "Local Spending": 0.281,
-        "Sacred Places": 0.275,
-        "Local Food": 0.272,
-        "Trail Care": 0.25,
-        "Hiking": 0.227,
-        "Accessibility": 0.227,
-        "Visitor Limits": 0.219,
-        "Handcrafts": 0.217,
-        "Water Conservation": 0.214,
-        "Lower-Carbon Transport": 0.213,
-        "Conservation Support": 0.21,
-        "Cycling": 0.208,
-        "Slow Travel": 0.208,
-        "Fair Work": 0.197,
-        "Cultural Respect": 0.195,
-        "Festivals": 0.193,
-        "Historic Places": 0.178,
-        "Train Journeys": 0.159,
-        "Wildlife Watching": 0.149,
-        "Farm Visits": 0.145,
-        "Water Activities": 0.12,
-        "Stargazing": 0.093
+        "Traveler Interests": {
+          "Sacred Places": 0.275,
+          "Local Food": 0.272,
+          "Hiking": 0.227,
+          "Handcrafts": 0.217,
+          "Cycling": 0.208,
+          "Festivals": 0.193,
+          "Historic Places": 0.178,
+          "Train Journeys": 0.159,
+          "Wildlife Watching": 0.149,
+          "Farm Visits": 0.145,
+          "Water Activities": 0.12,
+          "Stargazing": 0.093
+        },
+        "Responsible Practices": {
+          "Waste Reduction": 0.481,
+          "Community-Led Tourism": 0.329,
+          "Local Spending": 0.281,
+          "Trail Care": 0.25,
+          "Accessibility": 0.227,
+          "Visitor Limits": 0.219,
+          "Water Conservation": 0.214,
+          "Lower-Carbon Transport": 0.213,
+          "Conservation Support": 0.21,
+          "Slow Travel": 0.208,
+          "Fair Work": 0.197,
+          "Cultural Respect": 0.195
+        }
       }
     },
-    "travel-guide-kyoto-in-the-quiet-months": {
-      "intended": ["Sacred Places", "Historic Places", "Off-Season Travel", "Cultural Respect"],
-      "given": ["Sacred Places", "Hiking", "Off-Season Travel", "Visitor Limits"],
+    "travelGuide/kyoto-in-the-quiet-months": {
+      "intended": {
+        "interests": ["Sacred Places", "Historic Places"],
+        "practices": ["Off-Season Travel", "Cultural Respect"]
+      },
+      "given": {
+        "interests": ["Sacred Places", "Hiking"],
+        "practices": ["Off-Season Travel", "Visitor Limits"]
+      },
       "scores": {
-        "Off-Season Travel": 0.451,
-        "Sacred Places": 0.412,
-        "Hiking": 0.374,
-        "Visitor Limits": 0.343,
-        "Festivals": 0.329,
-        "Train Journeys": 0.278,
-        "Water Conservation": 0.263,
-        "Farm Visits": 0.263,
-        "Cycling": 0.261,
-        "Historic Places": 0.253,
-        "Wildlife Watching": 0.25,
-        "Cultural Respect": 0.229,
-        "Accessibility": 0.22,
-        "Local Food": 0.216,
-        "Slow Travel": 0.212,
-        "Conservation Support": 0.212,
-        "Handcrafts": 0.208,
-        "Lower-Carbon Transport": 0.206,
-        "Stargazing": 0.183,
-        "Fair Work": 0.182,
-        "Water Activities": 0.177,
-        "Trail Care": 0.176,
-        "Community-Led Tourism": 0.175,
-        "Ethical Wildlife Viewing": 0.155
+        "Traveler Interests": {
+          "Sacred Places": 0.412,
+          "Hiking": 0.374,
+          "Festivals": 0.329,
+          "Train Journeys": 0.278,
+          "Farm Visits": 0.263,
+          "Cycling": 0.261,
+          "Historic Places": 0.253,
+          "Wildlife Watching": 0.25,
+          "Local Food": 0.216,
+          "Handcrafts": 0.208,
+          "Stargazing": 0.183,
+          "Water Activities": 0.177
+        },
+        "Responsible Practices": {
+          "Off-Season Travel": 0.451,
+          "Visitor Limits": 0.343,
+          "Water Conservation": 0.263,
+          "Cultural Respect": 0.229,
+          "Accessibility": 0.22,
+          "Slow Travel": 0.212,
+          "Conservation Support": 0.212,
+          "Lower-Carbon Transport": 0.206,
+          "Fair Work": 0.182,
+          "Trail Care": 0.176,
+          "Community-Led Tourism": 0.175,
+          "Ethical Wildlife Viewing": 0.155
+        }
       }
     },
-    "travel-guide-ljubljana-without-a-car": {
-      "intended": ["Historic Places", "Cycling", "Lower-Carbon Transport", "Accessibility"],
-      "given": ["Historic Places", "Accessibility"],
+    "travelGuide/ljubljana-without-a-car": {
+      "intended": {
+        "interests": ["Historic Places", "Cycling"],
+        "practices": ["Lower-Carbon Transport", "Accessibility"]
+      },
+      "given": {
+        "interests": ["Historic Places"],
+        "practices": ["Accessibility"]
+      },
       "scores": {
-        "Accessibility": 0.31,
-        "Historic Places": 0.29,
-        "Slow Travel": 0.283,
-        "Lower-Carbon Transport": 0.271,
-        "Cycling": 0.253,
-        "Visitor Limits": 0.245,
-        "Off-Season Travel": 0.229,
-        "Sacred Places": 0.22,
-        "Hiking": 0.206,
-        "Festivals": 0.202,
-        "Trail Care": 0.196,
-        "Community-Led Tourism": 0.191,
-        "Train Journeys": 0.188,
-        "Water Conservation": 0.183,
-        "Waste Reduction": 0.156,
-        "Local Food": 0.154,
-        "Handcrafts": 0.138,
-        "Farm Visits": 0.129,
-        "Local Spending": 0.126,
-        "Conservation Support": 0.106,
-        "Cultural Respect": 0.104,
-        "Stargazing": 0.079,
-        "Water Activities": 0.076,
-        "Wildlife Watching": 0.02
+        "Traveler Interests": {
+          "Historic Places": 0.29,
+          "Cycling": 0.253,
+          "Sacred Places": 0.22,
+          "Hiking": 0.206,
+          "Festivals": 0.202,
+          "Train Journeys": 0.188,
+          "Local Food": 0.154,
+          "Handcrafts": 0.138,
+          "Farm Visits": 0.129,
+          "Stargazing": 0.079,
+          "Water Activities": 0.076,
+          "Wildlife Watching": 0.02
+        },
+        "Responsible Practices": {
+          "Accessibility": 0.31,
+          "Slow Travel": 0.283,
+          "Lower-Carbon Transport": 0.271,
+          "Visitor Limits": 0.245,
+          "Off-Season Travel": 0.229,
+          "Trail Care": 0.196,
+          "Community-Led Tourism": 0.191,
+          "Water Conservation": 0.183,
+          "Waste Reduction": 0.156,
+          "Local Spending": 0.126,
+          "Conservation Support": 0.106,
+          "Cultural Respect": 0.104
+        }
       }
     },
-    "travel-guide-luang-prabang-at-dawn": {
-      "intended": ["Sacred Places", "Handcrafts", "Cultural Respect"],
-      "given": [
-        "Sacred Places",
-        "Farm Visits",
-        "Hiking",
-        "Festivals",
-        "Fair Work",
-        "Conservation Support",
-        "Cultural Respect"
-      ],
+    "travelGuide/luang-prabang-at-dawn": {
+      "intended": {
+        "interests": ["Sacred Places", "Handcrafts"],
+        "practices": ["Cultural Respect"]
+      },
+      "given": {
+        "interests": ["Sacred Places", "Farm Visits", "Hiking", "Festivals"],
+        "practices": ["Fair Work", "Conservation Support", "Cultural Respect"]
+      },
       "scores": {
-        "Sacred Places": 0.519,
-        "Farm Visits": 0.408,
-        "Hiking": 0.393,
-        "Fair Work": 0.376,
-        "Conservation Support": 0.368,
-        "Cultural Respect": 0.359,
-        "Festivals": 0.358,
-        "Off-Season Travel": 0.349,
-        "Wildlife Watching": 0.347,
-        "Local Food": 0.337,
-        "Historic Places": 0.317,
-        "Handcrafts": 0.304,
-        "Community-Led Tourism": 0.302,
-        "Visitor Limits": 0.292,
-        "Trail Care": 0.285,
-        "Stargazing": 0.278,
-        "Cycling": 0.277,
-        "Water Conservation": 0.275,
-        "Train Journeys": 0.258,
-        "Slow Travel": 0.248,
-        "Ethical Wildlife Viewing": 0.245,
-        "Local Spending": 0.232,
-        "Accessibility": 0.217,
-        "Water Activities": 0.215
+        "Traveler Interests": {
+          "Sacred Places": 0.519,
+          "Farm Visits": 0.408,
+          "Hiking": 0.393,
+          "Festivals": 0.358,
+          "Wildlife Watching": 0.347,
+          "Local Food": 0.337,
+          "Historic Places": 0.317,
+          "Handcrafts": 0.304,
+          "Stargazing": 0.278,
+          "Cycling": 0.277,
+          "Train Journeys": 0.258,
+          "Water Activities": 0.215
+        },
+        "Responsible Practices": {
+          "Fair Work": 0.376,
+          "Conservation Support": 0.368,
+          "Cultural Respect": 0.359,
+          "Off-Season Travel": 0.349,
+          "Community-Led Tourism": 0.302,
+          "Visitor Limits": 0.292,
+          "Trail Care": 0.285,
+          "Water Conservation": 0.275,
+          "Slow Travel": 0.248,
+          "Ethical Wildlife Viewing": 0.245,
+          "Local Spending": 0.232,
+          "Accessibility": 0.217
+        }
       }
     },
-    "travel-guide-naadam-mongolias-summer-games": {
-      "intended": ["Festivals", "Cultural Respect"],
-      "given": ["Festivals", "Hiking", "Wildlife Watching", "Off-Season Travel"],
+    "travelGuide/naadam-mongolias-summer-games": {
+      "intended": {
+        "interests": ["Festivals"],
+        "practices": ["Cultural Respect"]
+      },
+      "given": {
+        "interests": ["Festivals", "Hiking", "Wildlife Watching"],
+        "practices": ["Off-Season Travel"]
+      },
       "scores": {
-        "Festivals": 0.394,
-        "Hiking": 0.389,
-        "Wildlife Watching": 0.335,
-        "Off-Season Travel": 0.324,
-        "Sacred Places": 0.297,
-        "Farm Visits": 0.28,
-        "Fair Work": 0.26,
-        "Conservation Support": 0.256,
-        "Handcrafts": 0.252,
-        "Stargazing": 0.233,
-        "Visitor Limits": 0.225,
-        "Water Activities": 0.222,
-        "Cycling": 0.218,
-        "Trail Care": 0.215,
-        "Cultural Respect": 0.212,
-        "Water Conservation": 0.204,
-        "Local Food": 0.201,
-        "Ethical Wildlife Viewing": 0.198,
-        "Train Journeys": 0.198,
-        "Community-Led Tourism": 0.185,
-        "Accessibility": 0.164,
-        "Historic Places": 0.163,
-        "Slow Travel": 0.142,
-        "Local Spending": 0.127
+        "Traveler Interests": {
+          "Festivals": 0.394,
+          "Hiking": 0.389,
+          "Wildlife Watching": 0.335,
+          "Sacred Places": 0.297,
+          "Farm Visits": 0.28,
+          "Handcrafts": 0.252,
+          "Stargazing": 0.233,
+          "Water Activities": 0.222,
+          "Cycling": 0.218,
+          "Local Food": 0.201,
+          "Train Journeys": 0.198,
+          "Historic Places": 0.163
+        },
+        "Responsible Practices": {
+          "Off-Season Travel": 0.324,
+          "Fair Work": 0.26,
+          "Conservation Support": 0.256,
+          "Visitor Limits": 0.225,
+          "Trail Care": 0.215,
+          "Cultural Respect": 0.212,
+          "Water Conservation": 0.204,
+          "Ethical Wildlife Viewing": 0.198,
+          "Community-Led Tourism": 0.185,
+          "Accessibility": 0.164,
+          "Slow Travel": 0.142,
+          "Local Spending": 0.127
+        }
       }
     },
-    "travel-guide-night-trains-from-vienna": {
-      "intended": ["Train Journeys", "Lower-Carbon Transport"],
-      "given": ["Train Journeys", "Cycling", "Lower-Carbon Transport", "Slow Travel"],
+    "travelGuide/night-trains-from-vienna": {
+      "intended": {
+        "interests": ["Train Journeys"],
+        "practices": ["Lower-Carbon Transport"]
+      },
+      "given": {
+        "interests": ["Train Journeys", "Cycling"],
+        "practices": ["Lower-Carbon Transport", "Slow Travel"]
+      },
       "scores": {
-        "Train Journeys": 0.588,
-        "Lower-Carbon Transport": 0.429,
-        "Slow Travel": 0.375,
-        "Cycling": 0.359,
-        "Festivals": 0.266,
-        "Hiking": 0.266,
-        "Off-Season Travel": 0.258,
-        "Water Conservation": 0.221,
-        "Fair Work": 0.212,
-        "Waste Reduction": 0.204,
-        "Stargazing": 0.199,
-        "Trail Care": 0.194,
-        "Handcrafts": 0.191,
-        "Sacred Places": 0.181,
-        "Wildlife Watching": 0.173,
-        "Farm Visits": 0.17,
-        "Local Spending": 0.15,
-        "Water Activities": 0.143,
-        "Local Food": 0.134,
-        "Accessibility": 0.133,
-        "Visitor Limits": 0.132,
-        "Ethical Wildlife Viewing": 0.131,
-        "Historic Places": 0.113,
-        "Cultural Respect": 0.112
+        "Traveler Interests": {
+          "Train Journeys": 0.588,
+          "Cycling": 0.359,
+          "Festivals": 0.266,
+          "Hiking": 0.266,
+          "Stargazing": 0.199,
+          "Handcrafts": 0.191,
+          "Sacred Places": 0.181,
+          "Wildlife Watching": 0.173,
+          "Farm Visits": 0.17,
+          "Water Activities": 0.143,
+          "Local Food": 0.134,
+          "Historic Places": 0.113
+        },
+        "Responsible Practices": {
+          "Lower-Carbon Transport": 0.429,
+          "Slow Travel": 0.375,
+          "Off-Season Travel": 0.258,
+          "Water Conservation": 0.221,
+          "Fair Work": 0.212,
+          "Waste Reduction": 0.204,
+          "Trail Care": 0.194,
+          "Local Spending": 0.15,
+          "Accessibility": 0.133,
+          "Visitor Limits": 0.132,
+          "Ethical Wildlife Viewing": 0.131,
+          "Cultural Respect": 0.112
+        }
       }
     },
-    "travel-guide-oaxacas-markets-and-kitchens": {
-      "intended": ["Local Food", "Handcrafts", "Local Spending"],
-      "given": ["Local Food", "Accessibility"],
+    "travelGuide/oaxacas-markets-and-kitchens": {
+      "intended": {
+        "interests": ["Local Food", "Handcrafts"],
+        "practices": ["Local Spending"]
+      },
+      "given": {
+        "interests": ["Local Food"],
+        "practices": ["Accessibility"]
+      },
       "scores": {
-        "Local Food": 0.41,
-        "Handcrafts": 0.283,
-        "Farm Visits": 0.255,
-        "Historic Places": 0.207,
-        "Hiking": 0.205,
-        "Accessibility": 0.201,
-        "Community-Led Tourism": 0.19,
-        "Cultural Respect": 0.18,
-        "Local Spending": 0.179,
-        "Slow Travel": 0.158,
-        "Cycling": 0.156,
-        "Festivals": 0.153,
-        "Sacred Places": 0.151,
-        "Fair Work": 0.148,
-        "Wildlife Watching": 0.147,
-        "Off-Season Travel": 0.145,
-        "Trail Care": 0.144,
-        "Water Conservation": 0.13,
-        "Visitor Limits": 0.121,
-        "Stargazing": 0.112,
-        "Conservation Support": 0.105,
-        "Train Journeys": 0.066,
-        "Water Activities": 0.048,
-        "Lower-Carbon Transport": 0.047
+        "Traveler Interests": {
+          "Local Food": 0.41,
+          "Handcrafts": 0.283,
+          "Farm Visits": 0.255,
+          "Historic Places": 0.207,
+          "Hiking": 0.205,
+          "Cycling": 0.156,
+          "Festivals": 0.153,
+          "Sacred Places": 0.151,
+          "Wildlife Watching": 0.147,
+          "Stargazing": 0.112,
+          "Train Journeys": 0.066,
+          "Water Activities": 0.048
+        },
+        "Responsible Practices": {
+          "Accessibility": 0.201,
+          "Community-Led Tourism": 0.19,
+          "Cultural Respect": 0.18,
+          "Local Spending": 0.179,
+          "Slow Travel": 0.158,
+          "Fair Work": 0.148,
+          "Off-Season Travel": 0.145,
+          "Trail Care": 0.144,
+          "Water Conservation": 0.13,
+          "Visitor Limits": 0.121,
+          "Conservation Support": 0.105,
+          "Lower-Carbon Transport": 0.047
+        }
       }
     },
-    "travel-guide-organic-farms-in-the-hills-of-sikkim": {
-      "intended": ["Farm Visits", "Hiking", "Waste Reduction"],
-      "given": ["Farm Visits", "Trail Care"],
+    "travelGuide/organic-farms-in-the-hills-of-sikkim": {
+      "intended": {
+        "interests": ["Farm Visits", "Hiking"],
+        "practices": ["Waste Reduction"]
+      },
+      "given": {
+        "interests": ["Farm Visits"],
+        "practices": ["Trail Care"]
+      },
       "scores": {
-        "Farm Visits": 0.341,
-        "Hiking": 0.288,
-        "Trail Care": 0.243,
-        "Cycling": 0.229,
-        "Sacred Places": 0.225,
-        "Waste Reduction": 0.203,
-        "Lower-Carbon Transport": 0.196,
-        "Local Food": 0.193,
-        "Ethical Wildlife Viewing": 0.186,
-        "Water Conservation": 0.183,
-        "Handcrafts": 0.182,
-        "Slow Travel": 0.179,
-        "Community-Led Tourism": 0.165,
-        "Visitor Limits": 0.158,
-        "Wildlife Watching": 0.155,
-        "Local Spending": 0.147,
-        "Conservation Support": 0.139,
-        "Fair Work": 0.132,
-        "Water Activities": 0.12,
-        "Accessibility": 0.118,
-        "Train Journeys": 0.109,
-        "Historic Places": 0.089,
-        "Stargazing": 0.055,
-        "Festivals": 0.039
+        "Traveler Interests": {
+          "Farm Visits": 0.341,
+          "Hiking": 0.288,
+          "Cycling": 0.229,
+          "Sacred Places": 0.225,
+          "Local Food": 0.193,
+          "Handcrafts": 0.182,
+          "Wildlife Watching": 0.155,
+          "Water Activities": 0.12,
+          "Train Journeys": 0.109,
+          "Historic Places": 0.089,
+          "Stargazing": 0.055,
+          "Festivals": 0.039
+        },
+        "Responsible Practices": {
+          "Trail Care": 0.243,
+          "Waste Reduction": 0.203,
+          "Lower-Carbon Transport": 0.196,
+          "Ethical Wildlife Viewing": 0.186,
+          "Water Conservation": 0.183,
+          "Slow Travel": 0.179,
+          "Community-Led Tourism": 0.165,
+          "Visitor Limits": 0.158,
+          "Local Spending": 0.147,
+          "Conservation Support": 0.139,
+          "Fair Work": 0.132,
+          "Accessibility": 0.118
+        }
       }
     },
-    "travel-guide-pittsburgh-to-cumberland-on-old-rails": {
-      "intended": ["Cycling", "Historic Places", "Local Spending"],
-      "given": ["Train Journeys", "Hiking", "Cycling", "Trail Care", "Lower-Carbon Transport"],
+    "travelGuide/pittsburgh-to-cumberland-on-old-rails": {
+      "intended": {
+        "interests": ["Cycling", "Historic Places"],
+        "practices": ["Local Spending"]
+      },
+      "given": {
+        "interests": ["Train Journeys", "Hiking", "Cycling"],
+        "practices": ["Trail Care", "Lower-Carbon Transport"]
+      },
       "scores": {
-        "Train Journeys": 0.427,
-        "Hiking": 0.426,
-        "Cycling": 0.42,
-        "Trail Care": 0.334,
-        "Historic Places": 0.313,
-        "Lower-Carbon Transport": 0.303,
-        "Off-Season Travel": 0.273,
-        "Slow Travel": 0.241,
-        "Sacred Places": 0.24,
-        "Festivals": 0.233,
-        "Farm Visits": 0.214,
-        "Accessibility": 0.19,
-        "Fair Work": 0.19,
-        "Conservation Support": 0.179,
-        "Handcrafts": 0.167,
-        "Local Food": 0.159,
-        "Visitor Limits": 0.14,
-        "Community-Led Tourism": 0.139,
-        "Water Activities": 0.131,
-        "Local Spending": 0.116,
-        "Ethical Wildlife Viewing": 0.095,
-        "Water Conservation": 0.094,
-        "Wildlife Watching": 0.089,
-        "Stargazing": 0.082
+        "Traveler Interests": {
+          "Train Journeys": 0.427,
+          "Hiking": 0.426,
+          "Cycling": 0.42,
+          "Historic Places": 0.313,
+          "Sacred Places": 0.24,
+          "Festivals": 0.233,
+          "Farm Visits": 0.214,
+          "Handcrafts": 0.167,
+          "Local Food": 0.159,
+          "Water Activities": 0.131,
+          "Wildlife Watching": 0.089,
+          "Stargazing": 0.082
+        },
+        "Responsible Practices": {
+          "Trail Care": 0.334,
+          "Lower-Carbon Transport": 0.303,
+          "Off-Season Travel": 0.273,
+          "Slow Travel": 0.241,
+          "Accessibility": 0.19,
+          "Fair Work": 0.19,
+          "Conservation Support": 0.179,
+          "Visitor Limits": 0.14,
+          "Community-Led Tourism": 0.139,
+          "Local Spending": 0.116,
+          "Ethical Wildlife Viewing": 0.095,
+          "Water Conservation": 0.094
+        }
       }
     },
-    "travel-guide-scotlands-west-highland-line": {
-      "intended": ["Train Journeys", "Hiking", "Lower-Carbon Transport"],
-      "given": ["Train Journeys", "Lower-Carbon Transport"],
+    "travelGuide/scotlands-west-highland-line": {
+      "intended": {
+        "interests": ["Train Journeys", "Hiking"],
+        "practices": ["Lower-Carbon Transport"]
+      },
+      "given": {
+        "interests": ["Train Journeys"],
+        "practices": ["Lower-Carbon Transport"]
+      },
       "scores": {
-        "Train Journeys": 0.338,
-        "Cycling": 0.301,
-        "Hiking": 0.299,
-        "Lower-Carbon Transport": 0.271,
-        "Off-Season Travel": 0.262,
-        "Trail Care": 0.228,
-        "Farm Visits": 0.214,
-        "Historic Places": 0.211,
-        "Slow Travel": 0.205,
-        "Accessibility": 0.183,
-        "Sacred Places": 0.172,
-        "Ethical Wildlife Viewing": 0.171,
-        "Fair Work": 0.165,
-        "Visitor Limits": 0.161,
-        "Festivals": 0.15,
-        "Water Conservation": 0.147,
-        "Conservation Support": 0.136,
-        "Local Food": 0.125,
-        "Handcrafts": 0.122,
-        "Community-Led Tourism": 0.121,
-        "Wildlife Watching": 0.108,
-        "Water Activities": 0.099,
-        "Local Spending": 0.095,
-        "Stargazing": 0.056
+        "Traveler Interests": {
+          "Train Journeys": 0.338,
+          "Cycling": 0.301,
+          "Hiking": 0.299,
+          "Farm Visits": 0.214,
+          "Historic Places": 0.211,
+          "Sacred Places": 0.172,
+          "Festivals": 0.15,
+          "Local Food": 0.125,
+          "Handcrafts": 0.122,
+          "Wildlife Watching": 0.108,
+          "Water Activities": 0.099,
+          "Stargazing": 0.056
+        },
+        "Responsible Practices": {
+          "Lower-Carbon Transport": 0.271,
+          "Off-Season Travel": 0.262,
+          "Trail Care": 0.228,
+          "Slow Travel": 0.205,
+          "Accessibility": 0.183,
+          "Ethical Wildlife Viewing": 0.171,
+          "Fair Work": 0.165,
+          "Visitor Limits": 0.161,
+          "Water Conservation": 0.147,
+          "Conservation Support": 0.136,
+          "Community-Led Tourism": 0.121,
+          "Local Spending": 0.095
+        }
       }
     },
-    "travel-guide-skies-over-the-atacama": {
-      "intended": ["Stargazing", "Water Conservation"],
-      "given": ["Stargazing", "Conservation Support"],
+    "travelGuide/skies-over-the-atacama": {
+      "intended": {
+        "interests": ["Stargazing"],
+        "practices": ["Water Conservation"]
+      },
+      "given": {
+        "interests": ["Stargazing"],
+        "practices": ["Conservation Support"]
+      },
       "scores": {
-        "Stargazing": 0.417,
-        "Wildlife Watching": 0.295,
-        "Hiking": 0.288,
-        "Sacred Places": 0.263,
-        "Farm Visits": 0.259,
-        "Conservation Support": 0.242,
-        "Off-Season Travel": 0.232,
-        "Visitor Limits": 0.205,
-        "Water Activities": 0.196,
-        "Water Conservation": 0.192,
-        "Cycling": 0.189,
-        "Local Food": 0.186,
-        "Lower-Carbon Transport": 0.172,
-        "Train Journeys": 0.171,
-        "Trail Care": 0.165,
-        "Historic Places": 0.162,
-        "Festivals": 0.161,
-        "Accessibility": 0.156,
-        "Slow Travel": 0.142,
-        "Handcrafts": 0.141,
-        "Fair Work": 0.135,
-        "Local Spending": 0.124,
-        "Ethical Wildlife Viewing": 0.124,
-        "Community-Led Tourism": 0.114
+        "Traveler Interests": {
+          "Stargazing": 0.417,
+          "Wildlife Watching": 0.295,
+          "Hiking": 0.288,
+          "Sacred Places": 0.263,
+          "Farm Visits": 0.259,
+          "Water Activities": 0.196,
+          "Cycling": 0.189,
+          "Local Food": 0.186,
+          "Train Journeys": 0.171,
+          "Historic Places": 0.162,
+          "Festivals": 0.161,
+          "Handcrafts": 0.141
+        },
+        "Responsible Practices": {
+          "Conservation Support": 0.242,
+          "Off-Season Travel": 0.232,
+          "Visitor Limits": 0.205,
+          "Water Conservation": 0.192,
+          "Lower-Carbon Transport": 0.172,
+          "Trail Care": 0.165,
+          "Accessibility": 0.156,
+          "Slow Travel": 0.142,
+          "Fair Work": 0.135,
+          "Local Spending": 0.124,
+          "Ethical Wildlife Viewing": 0.124,
+          "Community-Led Tourism": 0.114
+        }
       }
     },
-    "travel-guide-teahouse-trails-in-the-langtang-valley": {
-      "intended": ["Hiking", "Sacred Places", "Fair Work", "Trail Care"],
-      "given": ["Hiking", "Sacred Places", "Trail Care", "Fair Work", "Conservation Support"],
+    "travelGuide/teahouse-trails-in-the-langtang-valley": {
+      "intended": {
+        "interests": ["Hiking", "Sacred Places"],
+        "practices": ["Fair Work", "Trail Care"]
+      },
+      "given": {
+        "interests": ["Hiking", "Sacred Places"],
+        "practices": ["Trail Care", "Fair Work", "Conservation Support"]
+      },
       "scores": {
-        "Hiking": 0.44,
-        "Trail Care": 0.352,
-        "Sacred Places": 0.346,
-        "Fair Work": 0.323,
-        "Cycling": 0.306,
-        "Historic Places": 0.294,
-        "Conservation Support": 0.289,
-        "Visitor Limits": 0.277,
-        "Community-Led Tourism": 0.268,
-        "Handcrafts": 0.257,
-        "Farm Visits": 0.244,
-        "Train Journeys": 0.214,
-        "Local Food": 0.213,
-        "Lower-Carbon Transport": 0.203,
-        "Slow Travel": 0.192,
-        "Water Conservation": 0.191,
-        "Accessibility": 0.188,
-        "Cultural Respect": 0.181,
-        "Off-Season Travel": 0.173,
-        "Wildlife Watching": 0.163,
-        "Ethical Wildlife Viewing": 0.147,
-        "Water Activities": 0.121,
-        "Festivals": 0.121,
-        "Stargazing": 0.121
+        "Traveler Interests": {
+          "Hiking": 0.44,
+          "Sacred Places": 0.346,
+          "Cycling": 0.306,
+          "Historic Places": 0.294,
+          "Handcrafts": 0.257,
+          "Farm Visits": 0.244,
+          "Train Journeys": 0.214,
+          "Local Food": 0.213,
+          "Wildlife Watching": 0.163,
+          "Water Activities": 0.121,
+          "Festivals": 0.121,
+          "Stargazing": 0.121
+        },
+        "Responsible Practices": {
+          "Trail Care": 0.352,
+          "Fair Work": 0.323,
+          "Conservation Support": 0.289,
+          "Visitor Limits": 0.277,
+          "Community-Led Tourism": 0.268,
+          "Lower-Carbon Transport": 0.203,
+          "Slow Travel": 0.192,
+          "Water Conservation": 0.191,
+          "Accessibility": 0.188,
+          "Cultural Respect": 0.181,
+          "Off-Season Travel": 0.173,
+          "Ethical Wildlife Viewing": 0.147
+        }
       }
     },
-    "travel-guide-the-acropolis-step-by-step-and-step-free": {
-      "intended": ["Historic Places", "Accessibility"],
-      "given": ["Hiking", "Accessibility", "Visitor Limits"],
+    "travelGuide/the-acropolis-step-by-step-and-step-free": {
+      "intended": {
+        "interests": ["Historic Places"],
+        "practices": ["Accessibility"]
+      },
+      "given": {
+        "interests": ["Hiking"],
+        "practices": ["Accessibility", "Visitor Limits"]
+      },
       "scores": {
-        "Accessibility": 0.474,
-        "Hiking": 0.332,
-        "Visitor Limits": 0.319,
-        "Sacred Places": 0.316,
-        "Historic Places": 0.292,
-        "Lower-Carbon Transport": 0.256,
-        "Cycling": 0.225,
-        "Fair Work": 0.219,
-        "Trail Care": 0.207,
-        "Off-Season Travel": 0.206,
-        "Water Conservation": 0.196,
-        "Conservation Support": 0.193,
-        "Slow Travel": 0.189,
-        "Farm Visits": 0.183,
-        "Handcrafts": 0.149,
-        "Waste Reduction": 0.138,
-        "Community-Led Tourism": 0.134,
-        "Water Activities": 0.134,
-        "Festivals": 0.131,
-        "Train Journeys": 0.13,
-        "Ethical Wildlife Viewing": 0.123,
-        "Local Food": 0.091,
-        "Stargazing": 0.08,
-        "Wildlife Watching": 0.039
+        "Traveler Interests": {
+          "Hiking": 0.332,
+          "Sacred Places": 0.316,
+          "Historic Places": 0.292,
+          "Cycling": 0.225,
+          "Farm Visits": 0.183,
+          "Handcrafts": 0.149,
+          "Water Activities": 0.134,
+          "Festivals": 0.131,
+          "Train Journeys": 0.13,
+          "Local Food": 0.091,
+          "Stargazing": 0.08,
+          "Wildlife Watching": 0.039
+        },
+        "Responsible Practices": {
+          "Accessibility": 0.474,
+          "Visitor Limits": 0.319,
+          "Lower-Carbon Transport": 0.256,
+          "Fair Work": 0.219,
+          "Trail Care": 0.207,
+          "Off-Season Travel": 0.206,
+          "Water Conservation": 0.196,
+          "Conservation Support": 0.193,
+          "Slow Travel": 0.189,
+          "Waste Reduction": 0.138,
+          "Community-Led Tourism": 0.134,
+          "Ethical Wildlife Viewing": 0.123
+        }
       }
     },
-    "travel-guide-the-bergen-line-in-winter": {
-      "intended": ["Train Journeys", "Off-Season Travel", "Lower-Carbon Transport"],
-      "given": ["Train Journeys", "Cycling", "Hiking", "Lower-Carbon Transport"],
+    "travelGuide/the-bergen-line-in-winter": {
+      "intended": {
+        "interests": ["Train Journeys"],
+        "practices": ["Off-Season Travel", "Lower-Carbon Transport"]
+      },
+      "given": {
+        "interests": ["Train Journeys", "Cycling", "Hiking"],
+        "practices": ["Lower-Carbon Transport"]
+      },
       "scores": {
-        "Train Journeys": 0.383,
-        "Cycling": 0.368,
-        "Hiking": 0.344,
-        "Lower-Carbon Transport": 0.283,
-        "Off-Season Travel": 0.265,
-        "Festivals": 0.214,
-        "Slow Travel": 0.213,
-        "Farm Visits": 0.205,
-        "Visitor Limits": 0.187,
-        "Wildlife Watching": 0.16,
-        "Conservation Support": 0.146,
-        "Fair Work": 0.145,
-        "Historic Places": 0.143,
-        "Stargazing": 0.143,
-        "Sacred Places": 0.138,
-        "Trail Care": 0.132,
-        "Handcrafts": 0.129,
-        "Accessibility": 0.126,
-        "Water Activities": 0.093,
-        "Ethical Wildlife Viewing": 0.092,
-        "Water Conservation": 0.082,
-        "Local Food": 0.067,
-        "Local Spending": 0.058,
-        "Community-Led Tourism": 0.056
+        "Traveler Interests": {
+          "Train Journeys": 0.383,
+          "Cycling": 0.368,
+          "Hiking": 0.344,
+          "Festivals": 0.214,
+          "Farm Visits": 0.205,
+          "Wildlife Watching": 0.16,
+          "Historic Places": 0.143,
+          "Stargazing": 0.143,
+          "Sacred Places": 0.138,
+          "Handcrafts": 0.129,
+          "Water Activities": 0.093,
+          "Local Food": 0.067
+        },
+        "Responsible Practices": {
+          "Lower-Carbon Transport": 0.283,
+          "Off-Season Travel": 0.265,
+          "Slow Travel": 0.213,
+          "Visitor Limits": 0.187,
+          "Conservation Support": 0.146,
+          "Fair Work": 0.145,
+          "Trail Care": 0.132,
+          "Accessibility": 0.126,
+          "Ethical Wildlife Viewing": 0.092,
+          "Water Conservation": 0.082,
+          "Local Spending": 0.058,
+          "Community-Led Tourism": 0.056
+        }
       }
     },
-    "travel-guide-the-camino-in-winter": {
-      "intended": ["Hiking", "Sacred Places", "Off-Season Travel", "Local Spending"],
-      "given": [
-        "Hiking",
-        "Sacred Places",
-        "Cycling",
-        "Festivals",
-        "Off-Season Travel",
-        "Visitor Limits",
-        "Fair Work"
-      ],
+    "travelGuide/the-camino-in-winter": {
+      "intended": {
+        "interests": ["Hiking", "Sacred Places"],
+        "practices": ["Off-Season Travel", "Local Spending"]
+      },
+      "given": {
+        "interests": ["Hiking", "Sacred Places", "Cycling", "Festivals"],
+        "practices": ["Off-Season Travel", "Visitor Limits", "Fair Work"]
+      },
       "scores": {
-        "Hiking": 0.524,
-        "Sacred Places": 0.419,
-        "Off-Season Travel": 0.417,
-        "Cycling": 0.357,
-        "Visitor Limits": 0.342,
-        "Festivals": 0.336,
-        "Fair Work": 0.326,
-        "Slow Travel": 0.314,
-        "Lower-Carbon Transport": 0.309,
-        "Farm Visits": 0.301,
-        "Historic Places": 0.285,
-        "Train Journeys": 0.271,
-        "Trail Care": 0.271,
-        "Local Food": 0.269,
-        "Conservation Support": 0.263,
-        "Accessibility": 0.253,
-        "Wildlife Watching": 0.233,
-        "Stargazing": 0.226,
-        "Handcrafts": 0.218,
-        "Water Conservation": 0.217,
-        "Community-Led Tourism": 0.201,
-        "Waste Reduction": 0.179,
-        "Local Spending": 0.166,
-        "Water Activities": 0.144
+        "Traveler Interests": {
+          "Hiking": 0.524,
+          "Sacred Places": 0.419,
+          "Cycling": 0.357,
+          "Festivals": 0.336,
+          "Farm Visits": 0.301,
+          "Historic Places": 0.285,
+          "Train Journeys": 0.271,
+          "Local Food": 0.269,
+          "Wildlife Watching": 0.233,
+          "Stargazing": 0.226,
+          "Handcrafts": 0.218,
+          "Water Activities": 0.144
+        },
+        "Responsible Practices": {
+          "Off-Season Travel": 0.417,
+          "Visitor Limits": 0.342,
+          "Fair Work": 0.326,
+          "Slow Travel": 0.314,
+          "Lower-Carbon Transport": 0.309,
+          "Trail Care": 0.271,
+          "Conservation Support": 0.263,
+          "Accessibility": 0.253,
+          "Water Conservation": 0.217,
+          "Community-Led Tourism": 0.201,
+          "Waste Reduction": 0.179,
+          "Local Spending": 0.166
+        }
       }
     },
-    "travel-guide-the-canal-du-midi-slowly": {
-      "intended": ["Water Activities", "Cycling", "Slow Travel"],
-      "given": ["Water Activities", "Slow Travel", "Visitor Limits"],
+    "travelGuide/the-canal-du-midi-slowly": {
+      "intended": {
+        "interests": ["Water Activities", "Cycling"],
+        "practices": ["Slow Travel"]
+      },
+      "given": {
+        "interests": ["Water Activities"],
+        "practices": ["Slow Travel", "Visitor Limits"]
+      },
       "scores": {
-        "Slow Travel": 0.295,
-        "Visitor Limits": 0.294,
-        "Water Activities": 0.291,
-        "Cycling": 0.27,
-        "Off-Season Travel": 0.268,
-        "Water Conservation": 0.249,
-        "Historic Places": 0.24,
-        "Hiking": 0.226,
-        "Fair Work": 0.213,
-        "Farm Visits": 0.206,
-        "Festivals": 0.205,
-        "Accessibility": 0.202,
-        "Train Journeys": 0.199,
-        "Lower-Carbon Transport": 0.197,
-        "Ethical Wildlife Viewing": 0.186,
-        "Sacred Places": 0.171,
-        "Community-Led Tourism": 0.169,
-        "Handcrafts": 0.154,
-        "Local Food": 0.149,
-        "Cultural Respect": 0.147,
-        "Trail Care": 0.145,
-        "Wildlife Watching": 0.143,
-        "Conservation Support": 0.129,
-        "Stargazing": 0.08
+        "Traveler Interests": {
+          "Water Activities": 0.291,
+          "Cycling": 0.27,
+          "Historic Places": 0.24,
+          "Hiking": 0.226,
+          "Farm Visits": 0.206,
+          "Festivals": 0.205,
+          "Train Journeys": 0.199,
+          "Sacred Places": 0.171,
+          "Handcrafts": 0.154,
+          "Local Food": 0.149,
+          "Wildlife Watching": 0.143,
+          "Stargazing": 0.08
+        },
+        "Responsible Practices": {
+          "Slow Travel": 0.295,
+          "Visitor Limits": 0.294,
+          "Off-Season Travel": 0.268,
+          "Water Conservation": 0.249,
+          "Fair Work": 0.213,
+          "Accessibility": 0.202,
+          "Lower-Carbon Transport": 0.197,
+          "Ethical Wildlife Viewing": 0.186,
+          "Community-Led Tourism": 0.169,
+          "Cultural Respect": 0.147,
+          "Trail Care": 0.145,
+          "Conservation Support": 0.129
+        }
       }
     },
-    "travel-guide-the-craft-quarters-of-fez": {
-      "intended": ["Handcrafts", "Historic Places", "Local Spending"],
-      "given": ["Handcrafts", "Historic Places", "Farm Visits", "Sacred Places", "Fair Work"],
+    "travelGuide/the-craft-quarters-of-fez": {
+      "intended": {
+        "interests": ["Handcrafts", "Historic Places"],
+        "practices": ["Local Spending"]
+      },
+      "given": {
+        "interests": ["Handcrafts", "Historic Places", "Farm Visits", "Sacred Places"],
+        "practices": ["Fair Work"]
+      },
       "scores": {
-        "Handcrafts": 0.482,
-        "Historic Places": 0.387,
-        "Farm Visits": 0.378,
-        "Sacred Places": 0.376,
-        "Fair Work": 0.353,
-        "Local Food": 0.336,
-        "Festivals": 0.295,
-        "Hiking": 0.261,
-        "Off-Season Travel": 0.242,
-        "Conservation Support": 0.232,
-        "Cultural Respect": 0.225,
-        "Slow Travel": 0.223,
-        "Community-Led Tourism": 0.217,
-        "Local Spending": 0.213,
-        "Stargazing": 0.203,
-        "Wildlife Watching": 0.202,
-        "Accessibility": 0.202,
-        "Visitor Limits": 0.197,
-        "Cycling": 0.187,
-        "Water Conservation": 0.178,
-        "Trail Care": 0.172,
-        "Water Activities": 0.166,
-        "Ethical Wildlife Viewing": 0.143,
-        "Train Journeys": 0.121
+        "Traveler Interests": {
+          "Handcrafts": 0.482,
+          "Historic Places": 0.387,
+          "Farm Visits": 0.378,
+          "Sacred Places": 0.376,
+          "Local Food": 0.336,
+          "Festivals": 0.295,
+          "Hiking": 0.261,
+          "Stargazing": 0.203,
+          "Wildlife Watching": 0.202,
+          "Cycling": 0.187,
+          "Water Activities": 0.166,
+          "Train Journeys": 0.121
+        },
+        "Responsible Practices": {
+          "Fair Work": 0.353,
+          "Off-Season Travel": 0.242,
+          "Conservation Support": 0.232,
+          "Cultural Respect": 0.225,
+          "Slow Travel": 0.223,
+          "Community-Led Tourism": 0.217,
+          "Local Spending": 0.213,
+          "Accessibility": 0.202,
+          "Visitor Limits": 0.197,
+          "Water Conservation": 0.178,
+          "Trail Care": 0.172,
+          "Ethical Wildlife Viewing": 0.143
+        }
       }
     },
-    "travel-guide-the-galapagos-by-the-rules": {
-      "intended": [
-        "Wildlife Watching",
-        "Water Activities",
-        "Visitor Limits",
-        "Ethical Wildlife Viewing"
-      ],
-      "given": ["Wildlife Watching", "Ethical Wildlife Viewing", "Fair Work", "Visitor Limits"],
+    "travelGuide/the-galapagos-by-the-rules": {
+      "intended": {
+        "interests": ["Wildlife Watching", "Water Activities"],
+        "practices": ["Visitor Limits", "Ethical Wildlife Viewing"]
+      },
+      "given": {
+        "interests": ["Wildlife Watching"],
+        "practices": ["Ethical Wildlife Viewing", "Fair Work", "Visitor Limits"]
+      },
       "scores": {
-        "Ethical Wildlife Viewing": 0.408,
-        "Fair Work": 0.406,
-        "Visitor Limits": 0.392,
-        "Conservation Support": 0.367,
-        "Wildlife Watching": 0.332,
-        "Hiking": 0.317,
-        "Sacred Places": 0.314,
-        "Water Conservation": 0.311,
-        "Trail Care": 0.301,
-        "Accessibility": 0.29,
-        "Off-Season Travel": 0.284,
-        "Water Activities": 0.284,
-        "Cultural Respect": 0.263,
-        "Farm Visits": 0.251,
-        "Community-Led Tourism": 0.245,
-        "Historic Places": 0.224,
-        "Slow Travel": 0.211,
-        "Cycling": 0.207,
-        "Local Food": 0.197,
-        "Lower-Carbon Transport": 0.189,
-        "Train Journeys": 0.187,
-        "Festivals": 0.18,
-        "Stargazing": 0.159,
-        "Handcrafts": 0.147
+        "Traveler Interests": {
+          "Wildlife Watching": 0.332,
+          "Hiking": 0.317,
+          "Sacred Places": 0.314,
+          "Water Activities": 0.284,
+          "Farm Visits": 0.251,
+          "Historic Places": 0.224,
+          "Cycling": 0.207,
+          "Local Food": 0.197,
+          "Train Journeys": 0.187,
+          "Festivals": 0.18,
+          "Stargazing": 0.159,
+          "Handcrafts": 0.147
+        },
+        "Responsible Practices": {
+          "Ethical Wildlife Viewing": 0.408,
+          "Fair Work": 0.406,
+          "Visitor Limits": 0.392,
+          "Conservation Support": 0.367,
+          "Water Conservation": 0.311,
+          "Trail Care": 0.301,
+          "Accessibility": 0.29,
+          "Off-Season Travel": 0.284,
+          "Cultural Respect": 0.263,
+          "Community-Led Tourism": 0.245,
+          "Slow Travel": 0.211,
+          "Lower-Carbon Transport": 0.189
+        }
       }
     },
-    "travel-guide-the-laugavegur-trail": {
-      "intended": ["Hiking", "Trail Care"],
-      "given": ["Hiking", "Trail Care", "Off-Season Travel", "Fair Work"],
+    "travelGuide/the-laugavegur-trail": {
+      "intended": {
+        "interests": ["Hiking"],
+        "practices": ["Trail Care"]
+      },
+      "given": {
+        "interests": ["Hiking"],
+        "practices": ["Trail Care", "Off-Season Travel", "Fair Work"]
+      },
       "scores": {
-        "Hiking": 0.535,
-        "Trail Care": 0.402,
-        "Sacred Places": 0.324,
-        "Off-Season Travel": 0.31,
-        "Cycling": 0.307,
-        "Fair Work": 0.305,
-        "Historic Places": 0.299,
-        "Conservation Support": 0.286,
-        "Farm Visits": 0.282,
-        "Slow Travel": 0.256,
-        "Visitor Limits": 0.252,
-        "Lower-Carbon Transport": 0.249,
-        "Water Conservation": 0.24,
-        "Wildlife Watching": 0.23,
-        "Community-Led Tourism": 0.228,
-        "Handcrafts": 0.228,
-        "Festivals": 0.225,
-        "Local Food": 0.225,
-        "Train Journeys": 0.207,
-        "Accessibility": 0.206,
-        "Water Activities": 0.183,
-        "Ethical Wildlife Viewing": 0.172,
-        "Stargazing": 0.168,
-        "Cultural Respect": 0.147
+        "Traveler Interests": {
+          "Hiking": 0.535,
+          "Sacred Places": 0.324,
+          "Cycling": 0.307,
+          "Historic Places": 0.299,
+          "Farm Visits": 0.282,
+          "Wildlife Watching": 0.23,
+          "Handcrafts": 0.228,
+          "Festivals": 0.225,
+          "Local Food": 0.225,
+          "Train Journeys": 0.207,
+          "Water Activities": 0.183,
+          "Stargazing": 0.168
+        },
+        "Responsible Practices": {
+          "Trail Care": 0.402,
+          "Off-Season Travel": 0.31,
+          "Fair Work": 0.305,
+          "Conservation Support": 0.286,
+          "Slow Travel": 0.256,
+          "Visitor Limits": 0.252,
+          "Lower-Carbon Transport": 0.249,
+          "Water Conservation": 0.24,
+          "Community-Led Tourism": 0.228,
+          "Accessibility": 0.206,
+          "Ethical Wildlife Viewing": 0.172,
+          "Cultural Respect": 0.147
+        }
       }
     },
-    "travel-guide-the-mackenzie-basin-after-dark": {
-      "intended": ["Stargazing"],
-      "given": ["Stargazing", "Wildlife Watching", "Off-Season Travel"],
+    "travelGuide/the-mackenzie-basin-after-dark": {
+      "intended": {
+        "interests": ["Stargazing"],
+        "practices": []
+      },
+      "given": {
+        "interests": ["Stargazing", "Wildlife Watching"],
+        "practices": ["Off-Season Travel"]
+      },
       "scores": {
-        "Stargazing": 0.484,
-        "Wildlife Watching": 0.365,
-        "Off-Season Travel": 0.283,
-        "Hiking": 0.268,
-        "Farm Visits": 0.251,
-        "Ethical Wildlife Viewing": 0.218,
-        "Sacred Places": 0.173,
-        "Slow Travel": 0.167,
-        "Conservation Support": 0.166,
-        "Cycling": 0.165,
-        "Water Conservation": 0.164,
-        "Water Activities": 0.158,
-        "Local Food": 0.155,
-        "Visitor Limits": 0.145,
-        "Historic Places": 0.142,
-        "Fair Work": 0.14,
-        "Local Spending": 0.14,
-        "Festivals": 0.135,
-        "Handcrafts": 0.124,
-        "Lower-Carbon Transport": 0.107,
-        "Trail Care": 0.106,
-        "Train Journeys": 0.104,
-        "Accessibility": 0.1,
-        "Community-Led Tourism": 0.093
+        "Traveler Interests": {
+          "Stargazing": 0.484,
+          "Wildlife Watching": 0.365,
+          "Hiking": 0.268,
+          "Farm Visits": 0.251,
+          "Sacred Places": 0.173,
+          "Cycling": 0.165,
+          "Water Activities": 0.158,
+          "Local Food": 0.155,
+          "Historic Places": 0.142,
+          "Festivals": 0.135,
+          "Handcrafts": 0.124,
+          "Train Journeys": 0.104
+        },
+        "Responsible Practices": {
+          "Off-Season Travel": 0.283,
+          "Ethical Wildlife Viewing": 0.218,
+          "Slow Travel": 0.167,
+          "Conservation Support": 0.166,
+          "Water Conservation": 0.164,
+          "Visitor Limits": 0.145,
+          "Fair Work": 0.14,
+          "Local Spending": 0.14,
+          "Lower-Carbon Transport": 0.107,
+          "Trail Care": 0.106,
+          "Accessibility": 0.1,
+          "Community-Led Tourism": 0.093
+        }
       }
     },
-    "travel-guide-the-okavango-by-dugout-canoe": {
-      "intended": [
-        "Water Activities",
-        "Wildlife Watching",
-        "Community-Led Tourism",
-        "Ethical Wildlife Viewing"
-      ],
-      "given": [
-        "Water Activities",
-        "Off-Season Travel",
-        "Community-Led Tourism",
-        "Ethical Wildlife Viewing"
-      ],
+    "travelGuide/the-okavango-by-dugout-canoe": {
+      "intended": {
+        "interests": ["Water Activities", "Wildlife Watching"],
+        "practices": ["Community-Led Tourism", "Ethical Wildlife Viewing"]
+      },
+      "given": {
+        "interests": ["Water Activities"],
+        "practices": ["Off-Season Travel", "Community-Led Tourism", "Ethical Wildlife Viewing"]
+      },
       "scores": {
-        "Water Activities": 0.346,
-        "Off-Season Travel": 0.327,
-        "Hiking": 0.305,
-        "Wildlife Watching": 0.3,
-        "Community-Led Tourism": 0.299,
-        "Ethical Wildlife Viewing": 0.296,
-        "Water Conservation": 0.277,
-        "Visitor Limits": 0.276,
-        "Farm Visits": 0.268,
-        "Conservation Support": 0.266,
-        "Fair Work": 0.258,
-        "Festivals": 0.244,
-        "Cycling": 0.243,
-        "Sacred Places": 0.228,
-        "Cultural Respect": 0.211,
-        "Local Food": 0.211,
-        "Accessibility": 0.209,
-        "Local Spending": 0.207,
-        "Handcrafts": 0.195,
-        "Slow Travel": 0.181,
-        "Trail Care": 0.174,
-        "Historic Places": 0.171,
-        "Stargazing": 0.154,
-        "Train Journeys": 0.151
+        "Traveler Interests": {
+          "Water Activities": 0.346,
+          "Hiking": 0.305,
+          "Wildlife Watching": 0.3,
+          "Farm Visits": 0.268,
+          "Festivals": 0.244,
+          "Cycling": 0.243,
+          "Sacred Places": 0.228,
+          "Local Food": 0.211,
+          "Handcrafts": 0.195,
+          "Historic Places": 0.171,
+          "Stargazing": 0.154,
+          "Train Journeys": 0.151
+        },
+        "Responsible Practices": {
+          "Off-Season Travel": 0.327,
+          "Community-Led Tourism": 0.299,
+          "Ethical Wildlife Viewing": 0.296,
+          "Water Conservation": 0.277,
+          "Visitor Limits": 0.276,
+          "Conservation Support": 0.266,
+          "Fair Work": 0.258,
+          "Cultural Respect": 0.211,
+          "Accessibility": 0.209,
+          "Local Spending": 0.207,
+          "Slow Travel": 0.181,
+          "Trail Care": 0.174
+        }
       }
     },
-    "travel-guide-the-weavers-of-chinchero": {
-      "intended": ["Handcrafts", "Historic Places", "Community-Led Tourism", "Local Spending"],
-      "given": ["Handcrafts", "Fair Work"],
+    "travelGuide/the-weavers-of-chinchero": {
+      "intended": {
+        "interests": ["Handcrafts", "Historic Places"],
+        "practices": ["Community-Led Tourism", "Local Spending"]
+      },
+      "given": {
+        "interests": ["Handcrafts"],
+        "practices": ["Fair Work"]
+      },
       "scores": {
-        "Handcrafts": 0.473,
-        "Local Food": 0.3,
-        "Farm Visits": 0.289,
-        "Fair Work": 0.28,
-        "Historic Places": 0.267,
-        "Sacred Places": 0.263,
-        "Community-Led Tourism": 0.256,
-        "Cycling": 0.248,
-        "Hiking": 0.21,
-        "Local Spending": 0.209,
-        "Conservation Support": 0.207,
-        "Visitor Limits": 0.206,
-        "Festivals": 0.187,
-        "Trail Care": 0.186,
-        "Slow Travel": 0.183,
-        "Water Conservation": 0.182,
-        "Cultural Respect": 0.173,
-        "Wildlife Watching": 0.173,
-        "Stargazing": 0.159,
-        "Accessibility": 0.151,
-        "Waste Reduction": 0.15,
-        "Lower-Carbon Transport": 0.146,
-        "Train Journeys": 0.133,
-        "Water Activities": 0.129
+        "Traveler Interests": {
+          "Handcrafts": 0.473,
+          "Local Food": 0.3,
+          "Farm Visits": 0.289,
+          "Historic Places": 0.267,
+          "Sacred Places": 0.263,
+          "Cycling": 0.248,
+          "Hiking": 0.21,
+          "Festivals": 0.187,
+          "Wildlife Watching": 0.173,
+          "Stargazing": 0.159,
+          "Train Journeys": 0.133,
+          "Water Activities": 0.129
+        },
+        "Responsible Practices": {
+          "Fair Work": 0.28,
+          "Community-Led Tourism": 0.256,
+          "Local Spending": 0.209,
+          "Conservation Support": 0.207,
+          "Visitor Limits": 0.206,
+          "Trail Care": 0.186,
+          "Slow Travel": 0.183,
+          "Water Conservation": 0.182,
+          "Cultural Respect": 0.173,
+          "Accessibility": 0.151,
+          "Waste Reduction": 0.15,
+          "Lower-Carbon Transport": 0.146
+        }
       }
     },
-    "travel-guide-trekking-the-high-atlas": {
-      "intended": ["Hiking", "Local Food", "Fair Work"],
-      "given": ["Hiking", "Farm Visits", "Historic Places", "Fair Work", "Trail Care"],
+    "travelGuide/trekking-the-high-atlas": {
+      "intended": {
+        "interests": ["Hiking", "Local Food"],
+        "practices": ["Fair Work"]
+      },
+      "given": {
+        "interests": ["Hiking", "Farm Visits", "Historic Places"],
+        "practices": ["Fair Work", "Trail Care"]
+      },
       "scores": {
-        "Hiking": 0.497,
-        "Farm Visits": 0.385,
-        "Historic Places": 0.342,
-        "Fair Work": 0.319,
-        "Cycling": 0.318,
-        "Sacred Places": 0.316,
-        "Trail Care": 0.299,
-        "Local Food": 0.295,
-        "Visitor Limits": 0.265,
-        "Handcrafts": 0.255,
-        "Wildlife Watching": 0.245,
-        "Slow Travel": 0.241,
-        "Train Journeys": 0.24,
-        "Lower-Carbon Transport": 0.231,
-        "Conservation Support": 0.228,
-        "Water Conservation": 0.224,
-        "Off-Season Travel": 0.221,
-        "Community-Led Tourism": 0.212,
-        "Accessibility": 0.208,
-        "Cultural Respect": 0.207,
-        "Water Activities": 0.178,
-        "Stargazing": 0.165,
-        "Ethical Wildlife Viewing": 0.163,
-        "Festivals": 0.155
+        "Traveler Interests": {
+          "Hiking": 0.497,
+          "Farm Visits": 0.385,
+          "Historic Places": 0.342,
+          "Cycling": 0.318,
+          "Sacred Places": 0.316,
+          "Local Food": 0.295,
+          "Handcrafts": 0.255,
+          "Wildlife Watching": 0.245,
+          "Train Journeys": 0.24,
+          "Water Activities": 0.178,
+          "Stargazing": 0.165,
+          "Festivals": 0.155
+        },
+        "Responsible Practices": {
+          "Fair Work": 0.319,
+          "Trail Care": 0.299,
+          "Visitor Limits": 0.265,
+          "Slow Travel": 0.241,
+          "Lower-Carbon Transport": 0.231,
+          "Conservation Support": 0.228,
+          "Water Conservation": 0.224,
+          "Off-Season Travel": 0.221,
+          "Community-Led Tourism": 0.212,
+          "Accessibility": 0.208,
+          "Cultural Respect": 0.207,
+          "Ethical Wildlife Viewing": 0.163
+        }
       }
     },
-    "travel-guide-uluru-from-the-ground": {
-      "intended": ["Sacred Places", "Hiking", "Cultural Respect", "Community-Led Tourism"],
-      "given": [
-        "Sacred Places",
-        "Hiking",
-        "Historic Places",
-        "Cultural Respect",
-        "Community-Led Tourism",
-        "Visitor Limits"
-      ],
+    "travelGuide/uluru-from-the-ground": {
+      "intended": {
+        "interests": ["Sacred Places", "Hiking"],
+        "practices": ["Cultural Respect", "Community-Led Tourism"]
+      },
+      "given": {
+        "interests": ["Sacred Places", "Hiking", "Historic Places"],
+        "practices": ["Cultural Respect", "Community-Led Tourism", "Visitor Limits"]
+      },
       "scores": {
-        "Sacred Places": 0.384,
-        "Cultural Respect": 0.383,
-        "Community-Led Tourism": 0.381,
-        "Hiking": 0.366,
-        "Historic Places": 0.338,
-        "Visitor Limits": 0.327,
-        "Farm Visits": 0.319,
-        "Fair Work": 0.309,
-        "Ethical Wildlife Viewing": 0.299,
-        "Accessibility": 0.295,
-        "Water Conservation": 0.289,
-        "Wildlife Watching": 0.266,
-        "Festivals": 0.259,
-        "Trail Care": 0.258,
-        "Local Food": 0.256,
-        "Conservation Support": 0.251,
-        "Handcrafts": 0.247,
-        "Cycling": 0.223,
-        "Off-Season Travel": 0.216,
-        "Slow Travel": 0.203,
-        "Stargazing": 0.185,
-        "Train Journeys": 0.164,
-        "Water Activities": 0.157,
-        "Local Spending": 0.134
+        "Traveler Interests": {
+          "Sacred Places": 0.384,
+          "Hiking": 0.366,
+          "Historic Places": 0.338,
+          "Farm Visits": 0.319,
+          "Wildlife Watching": 0.266,
+          "Festivals": 0.259,
+          "Local Food": 0.256,
+          "Handcrafts": 0.247,
+          "Cycling": 0.223,
+          "Stargazing": 0.185,
+          "Train Journeys": 0.164,
+          "Water Activities": 0.157
+        },
+        "Responsible Practices": {
+          "Cultural Respect": 0.383,
+          "Community-Led Tourism": 0.381,
+          "Visitor Limits": 0.327,
+          "Fair Work": 0.309,
+          "Ethical Wildlife Viewing": 0.299,
+          "Accessibility": 0.295,
+          "Water Conservation": 0.289,
+          "Trail Care": 0.258,
+          "Conservation Support": 0.251,
+          "Off-Season Travel": 0.216,
+          "Slow Travel": 0.203,
+          "Local Spending": 0.134
+        }
       }
     },
-    "travel-guide-up-helly-aa-shetlands-fire-festival": {
-      "intended": ["Festivals", "Historic Places", "Off-Season Travel"],
-      "given": [
-        "Festivals",
-        "Hiking",
-        "Sacred Places",
-        "Off-Season Travel",
-        "Community-Led Tourism",
-        "Fair Work"
-      ],
+    "travelGuide/up-helly-aa-shetlands-fire-festival": {
+      "intended": {
+        "interests": ["Festivals", "Historic Places"],
+        "practices": ["Off-Season Travel"]
+      },
+      "given": {
+        "interests": ["Festivals", "Hiking", "Sacred Places"],
+        "practices": ["Off-Season Travel", "Community-Led Tourism", "Fair Work"]
+      },
       "scores": {
-        "Festivals": 0.488,
-        "Off-Season Travel": 0.35,
-        "Hiking": 0.349,
-        "Sacred Places": 0.345,
-        "Community-Led Tourism": 0.298,
-        "Fair Work": 0.292,
-        "Stargazing": 0.289,
-        "Historic Places": 0.28,
-        "Water Activities": 0.279,
-        "Wildlife Watching": 0.264,
-        "Cycling": 0.24,
-        "Handcrafts": 0.237,
-        "Local Food": 0.233,
-        "Farm Visits": 0.232,
-        "Ethical Wildlife Viewing": 0.229,
-        "Train Journeys": 0.226,
-        "Conservation Support": 0.218,
-        "Slow Travel": 0.215,
-        "Waste Reduction": 0.2,
-        "Trail Care": 0.192,
-        "Water Conservation": 0.188,
-        "Visitor Limits": 0.188,
-        "Cultural Respect": 0.174,
-        "Lower-Carbon Transport": 0.169
+        "Traveler Interests": {
+          "Festivals": 0.488,
+          "Hiking": 0.349,
+          "Sacred Places": 0.345,
+          "Stargazing": 0.289,
+          "Historic Places": 0.28,
+          "Water Activities": 0.279,
+          "Wildlife Watching": 0.264,
+          "Cycling": 0.24,
+          "Handcrafts": 0.237,
+          "Local Food": 0.233,
+          "Farm Visits": 0.232,
+          "Train Journeys": 0.226
+        },
+        "Responsible Practices": {
+          "Off-Season Travel": 0.35,
+          "Community-Led Tourism": 0.298,
+          "Fair Work": 0.292,
+          "Ethical Wildlife Viewing": 0.229,
+          "Conservation Support": 0.218,
+          "Slow Travel": 0.215,
+          "Waste Reduction": 0.2,
+          "Trail Care": 0.192,
+          "Water Conservation": 0.188,
+          "Visitor Limits": 0.188,
+          "Cultural Respect": 0.174,
+          "Lower-Carbon Transport": 0.169
+        }
       }
     },
-    "travel-guide-venice-in-january": {
-      "intended": ["Historic Places", "Water Activities", "Off-Season Travel", "Visitor Limits"],
-      "given": ["Festivals", "Hiking", "Off-Season Travel", "Visitor Limits", "Water Conservation"],
+    "travelGuide/venice-in-january": {
+      "intended": {
+        "interests": ["Historic Places", "Water Activities"],
+        "practices": ["Off-Season Travel", "Visitor Limits"]
+      },
+      "given": {
+        "interests": ["Festivals", "Hiking"],
+        "practices": ["Off-Season Travel", "Visitor Limits", "Water Conservation"]
+      },
       "scores": {
-        "Off-Season Travel": 0.508,
-        "Festivals": 0.417,
-        "Hiking": 0.363,
-        "Visitor Limits": 0.311,
-        "Sacred Places": 0.307,
-        "Water Activities": 0.292,
-        "Water Conservation": 0.288,
-        "Farm Visits": 0.285,
-        "Wildlife Watching": 0.272,
-        "Conservation Support": 0.257,
-        "Handcrafts": 0.257,
-        "Cycling": 0.257,
-        "Local Food": 0.245,
-        "Slow Travel": 0.245,
-        "Stargazing": 0.237,
-        "Historic Places": 0.233,
-        "Community-Led Tourism": 0.229,
-        "Fair Work": 0.223,
-        "Train Journeys": 0.217,
-        "Lower-Carbon Transport": 0.203,
-        "Ethical Wildlife Viewing": 0.178,
-        "Accessibility": 0.177,
-        "Cultural Respect": 0.145,
-        "Trail Care": 0.143
+        "Traveler Interests": {
+          "Festivals": 0.417,
+          "Hiking": 0.363,
+          "Sacred Places": 0.307,
+          "Water Activities": 0.292,
+          "Farm Visits": 0.285,
+          "Wildlife Watching": 0.272,
+          "Handcrafts": 0.257,
+          "Cycling": 0.257,
+          "Local Food": 0.245,
+          "Stargazing": 0.237,
+          "Historic Places": 0.233,
+          "Train Journeys": 0.217
+        },
+        "Responsible Practices": {
+          "Off-Season Travel": 0.508,
+          "Visitor Limits": 0.311,
+          "Water Conservation": 0.288,
+          "Conservation Support": 0.257,
+          "Slow Travel": 0.245,
+          "Community-Led Tourism": 0.229,
+          "Fair Work": 0.223,
+          "Lower-Carbon Transport": 0.203,
+          "Ethical Wildlife Viewing": 0.178,
+          "Accessibility": 0.177,
+          "Cultural Respect": 0.145,
+          "Trail Care": 0.143
+        }
       }
     },
-    "travel-guide-village-life-on-keralas-backwaters": {
-      "intended": ["Local Food", "Water Activities", "Community-Led Tourism", "Local Spending"],
-      "given": [
-        "Water Activities",
-        "Local Food",
-        "Farm Visits",
-        "Community-Led Tourism",
-        "Water Conservation",
-        "Conservation Support"
-      ],
+    "travelGuide/village-life-on-keralas-backwaters": {
+      "intended": {
+        "interests": ["Local Food", "Water Activities"],
+        "practices": ["Community-Led Tourism", "Local Spending"]
+      },
+      "given": {
+        "interests": ["Water Activities", "Local Food", "Farm Visits"],
+        "practices": ["Community-Led Tourism", "Water Conservation", "Conservation Support"]
+      },
       "scores": {
-        "Water Activities": 0.444,
-        "Community-Led Tourism": 0.409,
-        "Local Food": 0.364,
-        "Water Conservation": 0.362,
-        "Farm Visits": 0.345,
-        "Sacred Places": 0.309,
-        "Hiking": 0.305,
-        "Festivals": 0.298,
-        "Conservation Support": 0.295,
-        "Fair Work": 0.287,
-        "Historic Places": 0.285,
-        "Off-Season Travel": 0.281,
-        "Wildlife Watching": 0.278,
-        "Ethical Wildlife Viewing": 0.276,
-        "Local Spending": 0.275,
-        "Cycling": 0.265,
-        "Cultural Respect": 0.253,
-        "Waste Reduction": 0.236,
-        "Visitor Limits": 0.234,
-        "Handcrafts": 0.227,
-        "Trail Care": 0.216,
-        "Train Journeys": 0.208,
-        "Accessibility": 0.197,
-        "Stargazing": 0.161
+        "Traveler Interests": {
+          "Water Activities": 0.444,
+          "Local Food": 0.364,
+          "Farm Visits": 0.345,
+          "Sacred Places": 0.309,
+          "Hiking": 0.305,
+          "Festivals": 0.298,
+          "Historic Places": 0.285,
+          "Wildlife Watching": 0.278,
+          "Cycling": 0.265,
+          "Handcrafts": 0.227,
+          "Train Journeys": 0.208,
+          "Stargazing": 0.161
+        },
+        "Responsible Practices": {
+          "Community-Led Tourism": 0.409,
+          "Water Conservation": 0.362,
+          "Conservation Support": 0.295,
+          "Fair Work": 0.287,
+          "Off-Season Travel": 0.281,
+          "Ethical Wildlife Viewing": 0.276,
+          "Local Spending": 0.275,
+          "Cultural Respect": 0.253,
+          "Waste Reduction": 0.236,
+          "Visitor Limits": 0.234,
+          "Trail Care": 0.216,
+          "Accessibility": 0.197
+        }
       }
     },
-    "travel-guide-walking-the-kumano-kodo": {
-      "intended": ["Hiking", "Sacred Places", "Slow Travel", "Cultural Respect"],
-      "given": [
-        "Hiking",
-        "Sacred Places",
-        "Cycling",
-        "Historic Places",
-        "Off-Season Travel",
-        "Slow Travel",
-        "Trail Care"
-      ],
+    "travelGuide/walking-the-kumano-kodo": {
+      "intended": {
+        "interests": ["Hiking", "Sacred Places"],
+        "practices": ["Slow Travel", "Cultural Respect"]
+      },
+      "given": {
+        "interests": ["Hiking", "Sacred Places", "Cycling", "Historic Places"],
+        "practices": ["Off-Season Travel", "Slow Travel", "Trail Care"]
+      },
       "scores": {
-        "Hiking": 0.575,
-        "Sacred Places": 0.478,
-        "Cycling": 0.397,
-        "Off-Season Travel": 0.349,
-        "Historic Places": 0.343,
-        "Slow Travel": 0.337,
-        "Trail Care": 0.334,
-        "Visitor Limits": 0.322,
-        "Train Journeys": 0.317,
-        "Accessibility": 0.305,
-        "Farm Visits": 0.304,
-        "Community-Led Tourism": 0.288,
-        "Festivals": 0.277,
-        "Local Food": 0.27,
-        "Fair Work": 0.263,
-        "Lower-Carbon Transport": 0.256,
-        "Water Conservation": 0.254,
-        "Cultural Respect": 0.249,
-        "Conservation Support": 0.235,
-        "Handcrafts": 0.217,
-        "Wildlife Watching": 0.208,
-        "Water Activities": 0.197,
-        "Waste Reduction": 0.155,
-        "Stargazing": 0.107
+        "Traveler Interests": {
+          "Hiking": 0.575,
+          "Sacred Places": 0.478,
+          "Cycling": 0.397,
+          "Historic Places": 0.343,
+          "Train Journeys": 0.317,
+          "Farm Visits": 0.304,
+          "Festivals": 0.277,
+          "Local Food": 0.27,
+          "Handcrafts": 0.217,
+          "Wildlife Watching": 0.208,
+          "Water Activities": 0.197,
+          "Stargazing": 0.107
+        },
+        "Responsible Practices": {
+          "Off-Season Travel": 0.349,
+          "Slow Travel": 0.337,
+          "Trail Care": 0.334,
+          "Visitor Limits": 0.322,
+          "Accessibility": 0.305,
+          "Community-Led Tourism": 0.288,
+          "Fair Work": 0.263,
+          "Lower-Carbon Transport": 0.256,
+          "Water Conservation": 0.254,
+          "Cultural Respect": 0.249,
+          "Conservation Support": 0.235,
+          "Waste Reduction": 0.155
+        }
       }
     },
-    "travel-story-a-wheelchair-in-the-cloud-forest": {
-      "intended": ["Wildlife Watching", "Accessibility"],
-      "given": ["Hiking", "Cycling", "Farm Visits", "Accessibility", "Fair Work"],
+    "travelStory/a-wheelchair-in-the-cloud-forest": {
+      "intended": {
+        "interests": ["Wildlife Watching"],
+        "practices": ["Accessibility"]
+      },
+      "given": {
+        "interests": ["Hiking", "Cycling", "Farm Visits"],
+        "practices": ["Accessibility", "Fair Work"]
+      },
       "scores": {
-        "Accessibility": 0.521,
-        "Hiking": 0.44,
-        "Fair Work": 0.362,
-        "Slow Travel": 0.361,
-        "Cycling": 0.343,
-        "Farm Visits": 0.339,
-        "Trail Care": 0.336,
-        "Historic Places": 0.303,
-        "Sacred Places": 0.302,
-        "Lower-Carbon Transport": 0.3,
-        "Visitor Limits": 0.295,
-        "Conservation Support": 0.291,
-        "Water Conservation": 0.288,
-        "Cultural Respect": 0.27,
-        "Ethical Wildlife Viewing": 0.268,
-        "Train Journeys": 0.267,
-        "Handcrafts": 0.254,
-        "Wildlife Watching": 0.241,
-        "Local Food": 0.221,
-        "Water Activities": 0.217,
-        "Community-Led Tourism": 0.215,
-        "Off-Season Travel": 0.207,
-        "Stargazing": 0.167,
-        "Festivals": 0.165
+        "Traveler Interests": {
+          "Hiking": 0.44,
+          "Cycling": 0.343,
+          "Farm Visits": 0.339,
+          "Historic Places": 0.303,
+          "Sacred Places": 0.302,
+          "Train Journeys": 0.267,
+          "Handcrafts": 0.254,
+          "Wildlife Watching": 0.241,
+          "Local Food": 0.221,
+          "Water Activities": 0.217,
+          "Stargazing": 0.167,
+          "Festivals": 0.165
+        },
+        "Responsible Practices": {
+          "Accessibility": 0.521,
+          "Fair Work": 0.362,
+          "Slow Travel": 0.361,
+          "Trail Care": 0.336,
+          "Lower-Carbon Transport": 0.3,
+          "Visitor Limits": 0.295,
+          "Conservation Support": 0.291,
+          "Water Conservation": 0.288,
+          "Cultural Respect": 0.27,
+          "Ethical Wildlife Viewing": 0.268,
+          "Community-Led Tourism": 0.215,
+          "Off-Season Travel": 0.207
+        }
       }
     },
-    "travel-story-alone-on-the-rialto": {
-      "intended": ["Historic Places", "Off-Season Travel"],
-      "given": ["Historic Places", "Off-Season Travel"],
+    "travelStory/alone-on-the-rialto": {
+      "intended": {
+        "interests": ["Historic Places"],
+        "practices": ["Off-Season Travel"]
+      },
+      "given": {
+        "interests": ["Historic Places"],
+        "practices": ["Off-Season Travel"]
+      },
       "scores": {
-        "Historic Places": 0.278,
-        "Off-Season Travel": 0.262,
-        "Hiking": 0.258,
-        "Cycling": 0.213,
-        "Sacred Places": 0.208,
-        "Visitor Limits": 0.196,
-        "Farm Visits": 0.196,
-        "Slow Travel": 0.194,
-        "Wildlife Watching": 0.193,
-        "Stargazing": 0.192,
-        "Accessibility": 0.185,
-        "Train Journeys": 0.178,
-        "Fair Work": 0.175,
-        "Handcrafts": 0.175,
-        "Lower-Carbon Transport": 0.169,
-        "Water Activities": 0.165,
-        "Local Food": 0.156,
-        "Water Conservation": 0.155,
-        "Festivals": 0.152,
-        "Community-Led Tourism": 0.142,
-        "Conservation Support": 0.136,
-        "Ethical Wildlife Viewing": 0.1,
-        "Trail Care": 0.082,
-        "Cultural Respect": 0.078
+        "Traveler Interests": {
+          "Historic Places": 0.278,
+          "Hiking": 0.258,
+          "Cycling": 0.213,
+          "Sacred Places": 0.208,
+          "Farm Visits": 0.196,
+          "Wildlife Watching": 0.193,
+          "Stargazing": 0.192,
+          "Train Journeys": 0.178,
+          "Handcrafts": 0.175,
+          "Water Activities": 0.165,
+          "Local Food": 0.156,
+          "Festivals": 0.152
+        },
+        "Responsible Practices": {
+          "Off-Season Travel": 0.262,
+          "Visitor Limits": 0.196,
+          "Slow Travel": 0.194,
+          "Accessibility": 0.185,
+          "Fair Work": 0.175,
+          "Lower-Carbon Transport": 0.169,
+          "Water Conservation": 0.155,
+          "Community-Led Tourism": 0.142,
+          "Conservation Support": 0.136,
+          "Ethical Wildlife Viewing": 0.1,
+          "Trail Care": 0.082,
+          "Cultural Respect": 0.078
+        }
       }
     },
-    "travel-story-drumming-until-two": {
-      "intended": ["Festivals", "Local Spending"],
-      "given": ["Festivals", "Community-Led Tourism"],
+    "travelStory/drumming-until-two": {
+      "intended": {
+        "interests": ["Festivals"],
+        "practices": ["Local Spending"]
+      },
+      "given": {
+        "interests": ["Festivals"],
+        "practices": ["Community-Led Tourism"]
+      },
       "scores": {
-        "Festivals": 0.418,
-        "Community-Led Tourism": 0.3,
-        "Cultural Respect": 0.259,
-        "Conservation Support": 0.258,
-        "Farm Visits": 0.255,
-        "Handcrafts": 0.241,
-        "Sacred Places": 0.234,
-        "Off-Season Travel": 0.214,
-        "Fair Work": 0.21,
-        "Slow Travel": 0.209,
-        "Local Food": 0.208,
-        "Train Journeys": 0.207,
-        "Local Spending": 0.185,
-        "Hiking": 0.174,
-        "Accessibility": 0.174,
-        "Cycling": 0.172,
-        "Water Activities": 0.172,
-        "Historic Places": 0.163,
-        "Stargazing": 0.162,
-        "Water Conservation": 0.157,
-        "Visitor Limits": 0.148,
-        "Wildlife Watching": 0.125,
-        "Trail Care": 0.123,
-        "Ethical Wildlife Viewing": 0.109
+        "Traveler Interests": {
+          "Festivals": 0.418,
+          "Farm Visits": 0.255,
+          "Handcrafts": 0.241,
+          "Sacred Places": 0.234,
+          "Local Food": 0.208,
+          "Train Journeys": 0.207,
+          "Hiking": 0.174,
+          "Cycling": 0.172,
+          "Water Activities": 0.172,
+          "Historic Places": 0.163,
+          "Stargazing": 0.162,
+          "Wildlife Watching": 0.125
+        },
+        "Responsible Practices": {
+          "Community-Led Tourism": 0.3,
+          "Cultural Respect": 0.259,
+          "Conservation Support": 0.258,
+          "Off-Season Travel": 0.214,
+          "Fair Work": 0.21,
+          "Slow Travel": 0.209,
+          "Local Spending": 0.185,
+          "Accessibility": 0.174,
+          "Water Conservation": 0.157,
+          "Visitor Limits": 0.148,
+          "Trail Care": 0.123,
+          "Ethical Wildlife Viewing": 0.109
+        }
       }
     },
-    "travel-story-i-put-the-camera-away": {
-      "intended": ["Sacred Places", "Cultural Respect"],
-      "given": ["Sacred Places", "Cultural Respect"],
+    "travelStory/i-put-the-camera-away": {
+      "intended": {
+        "interests": ["Sacred Places"],
+        "practices": ["Cultural Respect"]
+      },
+      "given": {
+        "interests": ["Sacred Places"],
+        "practices": ["Cultural Respect"]
+      },
       "scores": {
-        "Sacred Places": 0.385,
-        "Farm Visits": 0.335,
-        "Cultural Respect": 0.321,
-        "Hiking": 0.318,
-        "Handcrafts": 0.308,
-        "Wildlife Watching": 0.308,
-        "Fair Work": 0.283,
-        "Local Food": 0.281,
-        "Stargazing": 0.262,
-        "Slow Travel": 0.252,
-        "Trail Care": 0.223,
-        "Cycling": 0.222,
-        "Conservation Support": 0.222,
-        "Historic Places": 0.216,
-        "Visitor Limits": 0.216,
-        "Water Conservation": 0.206,
-        "Off-Season Travel": 0.203,
-        "Festivals": 0.197,
-        "Water Activities": 0.179,
-        "Community-Led Tourism": 0.178,
-        "Ethical Wildlife Viewing": 0.175,
-        "Train Journeys": 0.163,
-        "Accessibility": 0.136,
-        "Local Spending": 0.132
+        "Traveler Interests": {
+          "Sacred Places": 0.385,
+          "Farm Visits": 0.335,
+          "Hiking": 0.318,
+          "Handcrafts": 0.308,
+          "Wildlife Watching": 0.308,
+          "Local Food": 0.281,
+          "Stargazing": 0.262,
+          "Cycling": 0.222,
+          "Historic Places": 0.216,
+          "Festivals": 0.197,
+          "Water Activities": 0.179,
+          "Train Journeys": 0.163
+        },
+        "Responsible Practices": {
+          "Cultural Respect": 0.321,
+          "Fair Work": 0.283,
+          "Slow Travel": 0.252,
+          "Trail Care": 0.223,
+          "Conservation Support": 0.222,
+          "Visitor Limits": 0.216,
+          "Water Conservation": 0.206,
+          "Off-Season Travel": 0.203,
+          "Community-Led Tourism": 0.178,
+          "Ethical Wildlife Viewing": 0.175,
+          "Accessibility": 0.136,
+          "Local Spending": 0.132
+        }
       }
     },
-    "travel-story-learning-to-weave-badly": {
-      "intended": ["Handcrafts", "Local Spending"],
-      "given": ["Handcrafts", "Farm Visits", "Fair Work", "Slow Travel"],
+    "travelStory/learning-to-weave-badly": {
+      "intended": {
+        "interests": ["Handcrafts"],
+        "practices": ["Local Spending"]
+      },
+      "given": {
+        "interests": ["Handcrafts", "Farm Visits"],
+        "practices": ["Fair Work", "Slow Travel"]
+      },
       "scores": {
-        "Handcrafts": 0.536,
-        "Farm Visits": 0.34,
-        "Fair Work": 0.326,
-        "Slow Travel": 0.31,
-        "Sacred Places": 0.271,
-        "Hiking": 0.27,
-        "Local Food": 0.261,
-        "Cultural Respect": 0.244,
-        "Cycling": 0.242,
-        "Train Journeys": 0.225,
-        "Community-Led Tourism": 0.212,
-        "Historic Places": 0.211,
-        "Trail Care": 0.206,
-        "Accessibility": 0.201,
-        "Wildlife Watching": 0.186,
-        "Conservation Support": 0.185,
-        "Stargazing": 0.179,
-        "Local Spending": 0.172,
-        "Festivals": 0.156,
-        "Waste Reduction": 0.154,
-        "Water Conservation": 0.15,
-        "Visitor Limits": 0.147,
-        "Water Activities": 0.127,
-        "Lower-Carbon Transport": 0.123
+        "Traveler Interests": {
+          "Handcrafts": 0.536,
+          "Farm Visits": 0.34,
+          "Sacred Places": 0.271,
+          "Hiking": 0.27,
+          "Local Food": 0.261,
+          "Cycling": 0.242,
+          "Train Journeys": 0.225,
+          "Historic Places": 0.211,
+          "Wildlife Watching": 0.186,
+          "Stargazing": 0.179,
+          "Festivals": 0.156,
+          "Water Activities": 0.127
+        },
+        "Responsible Practices": {
+          "Fair Work": 0.326,
+          "Slow Travel": 0.31,
+          "Cultural Respect": 0.244,
+          "Community-Led Tourism": 0.212,
+          "Trail Care": 0.206,
+          "Accessibility": 0.201,
+          "Conservation Support": 0.185,
+          "Local Spending": 0.172,
+          "Waste Reduction": 0.154,
+          "Water Conservation": 0.15,
+          "Visitor Limits": 0.147,
+          "Lower-Carbon Transport": 0.123
+        }
       }
     },
-    "travel-story-low-tide": {
-      "intended": ["Water Activities"],
-      "given": ["Water Activities", "Hiking", "Slow Travel"],
+    "travelStory/low-tide": {
+      "intended": {
+        "interests": ["Water Activities"],
+        "practices": []
+      },
+      "given": {
+        "interests": ["Water Activities", "Hiking"],
+        "practices": ["Slow Travel"]
+      },
       "scores": {
-        "Water Activities": 0.391,
-        "Hiking": 0.366,
-        "Wildlife Watching": 0.304,
-        "Slow Travel": 0.283,
-        "Stargazing": 0.248,
-        "Water Conservation": 0.247,
-        "Ethical Wildlife Viewing": 0.243,
-        "Lower-Carbon Transport": 0.233,
-        "Off-Season Travel": 0.227,
-        "Cycling": 0.216,
-        "Farm Visits": 0.196,
-        "Fair Work": 0.185,
-        "Sacred Places": 0.178,
-        "Festivals": 0.173,
-        "Local Food": 0.173,
-        "Trail Care": 0.17,
-        "Visitor Limits": 0.158,
-        "Cultural Respect": 0.154,
-        "Waste Reduction": 0.154,
-        "Handcrafts": 0.153,
-        "Accessibility": 0.143,
-        "Conservation Support": 0.13,
-        "Train Journeys": 0.128,
-        "Historic Places": 0.12
+        "Traveler Interests": {
+          "Water Activities": 0.391,
+          "Hiking": 0.366,
+          "Wildlife Watching": 0.304,
+          "Stargazing": 0.248,
+          "Cycling": 0.216,
+          "Farm Visits": 0.196,
+          "Sacred Places": 0.178,
+          "Festivals": 0.173,
+          "Local Food": 0.173,
+          "Handcrafts": 0.153,
+          "Train Journeys": 0.128,
+          "Historic Places": 0.12
+        },
+        "Responsible Practices": {
+          "Slow Travel": 0.283,
+          "Water Conservation": 0.247,
+          "Ethical Wildlife Viewing": 0.243,
+          "Lower-Carbon Transport": 0.233,
+          "Off-Season Travel": 0.227,
+          "Fair Work": 0.185,
+          "Trail Care": 0.17,
+          "Visitor Limits": 0.158,
+          "Cultural Respect": 0.154,
+          "Waste Reduction": 0.154,
+          "Accessibility": 0.143,
+          "Conservation Support": 0.13
+        }
       }
     },
-    "travel-story-olive-week": {
-      "intended": ["Farm Visits", "Slow Travel"],
-      "given": ["Farm Visits", "Hiking", "Local Food", "Slow Travel"],
+    "travelStory/olive-week": {
+      "intended": {
+        "interests": ["Farm Visits"],
+        "practices": ["Slow Travel"]
+      },
+      "given": {
+        "interests": ["Farm Visits", "Hiking", "Local Food"],
+        "practices": ["Slow Travel"]
+      },
       "scores": {
-        "Farm Visits": 0.48,
-        "Hiking": 0.385,
-        "Local Food": 0.338,
-        "Handcrafts": 0.312,
-        "Slow Travel": 0.282,
-        "Conservation Support": 0.278,
-        "Wildlife Watching": 0.265,
-        "Cycling": 0.259,
-        "Fair Work": 0.248,
-        "Train Journeys": 0.245,
-        "Sacred Places": 0.227,
-        "Off-Season Travel": 0.225,
-        "Historic Places": 0.224,
-        "Community-Led Tourism": 0.221,
-        "Accessibility": 0.22,
-        "Water Conservation": 0.216,
-        "Visitor Limits": 0.214,
-        "Cultural Respect": 0.207,
-        "Trail Care": 0.203,
-        "Festivals": 0.165,
-        "Stargazing": 0.157,
-        "Local Spending": 0.154,
-        "Water Activities": 0.15,
-        "Ethical Wildlife Viewing": 0.145
+        "Traveler Interests": {
+          "Farm Visits": 0.48,
+          "Hiking": 0.385,
+          "Local Food": 0.338,
+          "Handcrafts": 0.312,
+          "Wildlife Watching": 0.265,
+          "Cycling": 0.259,
+          "Train Journeys": 0.245,
+          "Sacred Places": 0.227,
+          "Historic Places": 0.224,
+          "Festivals": 0.165,
+          "Stargazing": 0.157,
+          "Water Activities": 0.15
+        },
+        "Responsible Practices": {
+          "Slow Travel": 0.282,
+          "Conservation Support": 0.278,
+          "Fair Work": 0.248,
+          "Off-Season Travel": 0.225,
+          "Community-Led Tourism": 0.221,
+          "Accessibility": 0.22,
+          "Water Conservation": 0.216,
+          "Visitor Limits": 0.214,
+          "Cultural Respect": 0.207,
+          "Trail Care": 0.203,
+          "Local Spending": 0.154,
+          "Ethical Wildlife Viewing": 0.145
+        }
       }
     },
-    "travel-story-overland-to-athens": {
-      "intended": ["Train Journeys", "Lower-Carbon Transport"],
-      "given": ["Train Journeys", "Hiking", "Cycling", "Slow Travel", "Lower-Carbon Transport"],
+    "travelStory/overland-to-athens": {
+      "intended": {
+        "interests": ["Train Journeys"],
+        "practices": ["Lower-Carbon Transport"]
+      },
+      "given": {
+        "interests": ["Train Journeys", "Hiking", "Cycling"],
+        "practices": ["Slow Travel", "Lower-Carbon Transport"]
+      },
       "scores": {
-        "Slow Travel": 0.48,
-        "Train Journeys": 0.425,
-        "Lower-Carbon Transport": 0.42,
-        "Hiking": 0.354,
-        "Cycling": 0.34,
-        "Off-Season Travel": 0.286,
-        "Farm Visits": 0.268,
-        "Accessibility": 0.263,
-        "Cultural Respect": 0.233,
-        "Festivals": 0.23,
-        "Sacred Places": 0.225,
-        "Fair Work": 0.225,
-        "Local Food": 0.22,
-        "Handcrafts": 0.216,
-        "Water Conservation": 0.215,
-        "Waste Reduction": 0.19,
-        "Local Spending": 0.178,
-        "Historic Places": 0.177,
-        "Stargazing": 0.158,
-        "Ethical Wildlife Viewing": 0.154,
-        "Visitor Limits": 0.14,
-        "Wildlife Watching": 0.137,
-        "Trail Care": 0.136,
-        "Water Activities": 0.134
+        "Traveler Interests": {
+          "Train Journeys": 0.425,
+          "Hiking": 0.354,
+          "Cycling": 0.34,
+          "Farm Visits": 0.268,
+          "Festivals": 0.23,
+          "Sacred Places": 0.225,
+          "Local Food": 0.22,
+          "Handcrafts": 0.216,
+          "Historic Places": 0.177,
+          "Stargazing": 0.158,
+          "Wildlife Watching": 0.137,
+          "Water Activities": 0.134
+        },
+        "Responsible Practices": {
+          "Slow Travel": 0.48,
+          "Lower-Carbon Transport": 0.42,
+          "Off-Season Travel": 0.286,
+          "Accessibility": 0.263,
+          "Cultural Respect": 0.233,
+          "Fair Work": 0.225,
+          "Water Conservation": 0.215,
+          "Waste Reduction": 0.19,
+          "Local Spending": 0.178,
+          "Ethical Wildlife Viewing": 0.154,
+          "Visitor Limits": 0.14,
+          "Trail Care": 0.136
+        }
       }
     },
-    "travel-story-the-danube-with-my-father": {
-      "intended": ["Cycling"],
-      "given": ["Cycling", "Slow Travel", "Lower-Carbon Transport"],
+    "travelStory/the-danube-with-my-father": {
+      "intended": {
+        "interests": ["Cycling"],
+        "practices": []
+      },
+      "given": {
+        "interests": ["Cycling"],
+        "practices": ["Slow Travel", "Lower-Carbon Transport"]
+      },
       "scores": {
-        "Cycling": 0.486,
-        "Slow Travel": 0.337,
-        "Hiking": 0.327,
-        "Train Journeys": 0.303,
-        "Farm Visits": 0.303,
-        "Lower-Carbon Transport": 0.292,
-        "Cultural Respect": 0.204,
-        "Handcrafts": 0.19,
-        "Trail Care": 0.186,
-        "Off-Season Travel": 0.18,
-        "Water Activities": 0.179,
-        "Historic Places": 0.176,
-        "Accessibility": 0.166,
-        "Fair Work": 0.162,
-        "Water Conservation": 0.16,
-        "Wildlife Watching": 0.152,
-        "Visitor Limits": 0.148,
-        "Local Food": 0.139,
-        "Sacred Places": 0.132,
-        "Festivals": 0.131,
-        "Community-Led Tourism": 0.124,
-        "Ethical Wildlife Viewing": 0.121,
-        "Waste Reduction": 0.095,
-        "Stargazing": 0.072
+        "Traveler Interests": {
+          "Cycling": 0.486,
+          "Hiking": 0.327,
+          "Train Journeys": 0.303,
+          "Farm Visits": 0.303,
+          "Handcrafts": 0.19,
+          "Water Activities": 0.179,
+          "Historic Places": 0.176,
+          "Wildlife Watching": 0.152,
+          "Local Food": 0.139,
+          "Sacred Places": 0.132,
+          "Festivals": 0.131,
+          "Stargazing": 0.072
+        },
+        "Responsible Practices": {
+          "Slow Travel": 0.337,
+          "Lower-Carbon Transport": 0.292,
+          "Cultural Respect": 0.204,
+          "Trail Care": 0.186,
+          "Off-Season Travel": 0.18,
+          "Accessibility": 0.166,
+          "Fair Work": 0.162,
+          "Water Conservation": 0.16,
+          "Visitor Limits": 0.148,
+          "Community-Led Tourism": 0.124,
+          "Ethical Wildlife Viewing": 0.121,
+          "Waste Reduction": 0.095
+        }
       }
     },
-    "travel-story-the-elephant-ride-i-regret": {
-      "intended": ["Wildlife Watching", "Ethical Wildlife Viewing"],
-      "given": ["Wildlife Watching", "Farm Visits", "Ethical Wildlife Viewing", "Fair Work"],
+    "travelStory/the-elephant-ride-i-regret": {
+      "intended": {
+        "interests": ["Wildlife Watching"],
+        "practices": ["Ethical Wildlife Viewing"]
+      },
+      "given": {
+        "interests": ["Wildlife Watching", "Farm Visits"],
+        "practices": ["Ethical Wildlife Viewing", "Fair Work"]
+      },
       "scores": {
-        "Wildlife Watching": 0.401,
-        "Ethical Wildlife Viewing": 0.398,
-        "Farm Visits": 0.365,
-        "Hiking": 0.334,
-        "Fair Work": 0.33,
-        "Cultural Respect": 0.314,
-        "Train Journeys": 0.284,
-        "Slow Travel": 0.284,
-        "Cycling": 0.275,
-        "Conservation Support": 0.271,
-        "Accessibility": 0.249,
-        "Trail Care": 0.245,
-        "Water Conservation": 0.242,
-        "Sacred Places": 0.23,
-        "Lower-Carbon Transport": 0.224,
-        "Handcrafts": 0.209,
-        "Water Activities": 0.201,
-        "Local Food": 0.198,
-        "Community-Led Tourism": 0.197,
-        "Historic Places": 0.194,
-        "Off-Season Travel": 0.168,
-        "Visitor Limits": 0.165,
-        "Festivals": 0.165,
-        "Stargazing": 0.139
+        "Traveler Interests": {
+          "Wildlife Watching": 0.401,
+          "Farm Visits": 0.365,
+          "Hiking": 0.334,
+          "Train Journeys": 0.284,
+          "Cycling": 0.275,
+          "Sacred Places": 0.23,
+          "Handcrafts": 0.209,
+          "Water Activities": 0.201,
+          "Local Food": 0.198,
+          "Historic Places": 0.194,
+          "Festivals": 0.165,
+          "Stargazing": 0.139
+        },
+        "Responsible Practices": {
+          "Ethical Wildlife Viewing": 0.398,
+          "Fair Work": 0.33,
+          "Cultural Respect": 0.314,
+          "Slow Travel": 0.284,
+          "Conservation Support": 0.271,
+          "Accessibility": 0.249,
+          "Trail Care": 0.245,
+          "Water Conservation": 0.242,
+          "Lower-Carbon Transport": 0.224,
+          "Community-Led Tourism": 0.197,
+          "Off-Season Travel": 0.168,
+          "Visitor Limits": 0.165
+        }
       }
     },
-    "travel-story-the-night-the-power-failed": {
-      "intended": ["Stargazing"],
-      "given": ["Stargazing", "Community-Led Tourism"],
+    "travelStory/the-night-the-power-failed": {
+      "intended": {
+        "interests": ["Stargazing"],
+        "practices": []
+      },
+      "given": {
+        "interests": ["Stargazing"],
+        "practices": ["Community-Led Tourism"]
+      },
       "scores": {
-        "Stargazing": 0.455,
-        "Community-Led Tourism": 0.318,
-        "Wildlife Watching": 0.31,
-        "Farm Visits": 0.299,
-        "Festivals": 0.276,
-        "Hiking": 0.26,
-        "Historic Places": 0.251,
-        "Sacred Places": 0.246,
-        "Local Food": 0.236,
-        "Cycling": 0.201,
-        "Off-Season Travel": 0.19,
-        "Slow Travel": 0.189,
-        "Conservation Support": 0.189,
-        "Cultural Respect": 0.184,
-        "Local Spending": 0.183,
-        "Train Journeys": 0.179,
-        "Visitor Limits": 0.176,
-        "Accessibility": 0.151,
-        "Lower-Carbon Transport": 0.139,
-        "Water Conservation": 0.136,
-        "Handcrafts": 0.12,
-        "Water Activities": 0.117,
-        "Fair Work": 0.1,
-        "Trail Care": 0.1
+        "Traveler Interests": {
+          "Stargazing": 0.455,
+          "Wildlife Watching": 0.31,
+          "Farm Visits": 0.299,
+          "Festivals": 0.276,
+          "Hiking": 0.26,
+          "Historic Places": 0.251,
+          "Sacred Places": 0.246,
+          "Local Food": 0.236,
+          "Cycling": 0.201,
+          "Train Journeys": 0.179,
+          "Handcrafts": 0.12,
+          "Water Activities": 0.117
+        },
+        "Responsible Practices": {
+          "Community-Led Tourism": 0.318,
+          "Off-Season Travel": 0.19,
+          "Slow Travel": 0.189,
+          "Conservation Support": 0.189,
+          "Cultural Respect": 0.184,
+          "Local Spending": 0.183,
+          "Visitor Limits": 0.176,
+          "Accessibility": 0.151,
+          "Lower-Carbon Transport": 0.139,
+          "Water Conservation": 0.136,
+          "Fair Work": 0.1,
+          "Trail Care": 0.1
+        }
       }
     },
-    "travel-story-three-weeks-one-valley": {
-      "intended": ["Hiking", "Local Food", "Slow Travel"],
-      "given": ["Hiking", "Farm Visits", "Slow Travel", "Water Conservation"],
+    "travelStory/three-weeks-one-valley": {
+      "intended": {
+        "interests": ["Hiking", "Local Food"],
+        "practices": ["Slow Travel"]
+      },
+      "given": {
+        "interests": ["Hiking", "Farm Visits"],
+        "practices": ["Slow Travel", "Water Conservation"]
+      },
       "scores": {
-        "Hiking": 0.469,
-        "Farm Visits": 0.432,
-        "Slow Travel": 0.417,
-        "Local Food": 0.292,
-        "Water Conservation": 0.29,
-        "Off-Season Travel": 0.276,
-        "Handcrafts": 0.261,
-        "Historic Places": 0.259,
-        "Sacred Places": 0.257,
-        "Train Journeys": 0.253,
-        "Visitor Limits": 0.253,
-        "Fair Work": 0.243,
-        "Wildlife Watching": 0.242,
-        "Community-Led Tourism": 0.239,
-        "Trail Care": 0.235,
-        "Cycling": 0.221,
-        "Lower-Carbon Transport": 0.199,
-        "Conservation Support": 0.196,
-        "Cultural Respect": 0.19,
-        "Festivals": 0.181,
-        "Local Spending": 0.179,
-        "Accessibility": 0.172,
-        "Water Activities": 0.152,
-        "Stargazing": 0.124
+        "Traveler Interests": {
+          "Hiking": 0.469,
+          "Farm Visits": 0.432,
+          "Local Food": 0.292,
+          "Handcrafts": 0.261,
+          "Historic Places": 0.259,
+          "Sacred Places": 0.257,
+          "Train Journeys": 0.253,
+          "Wildlife Watching": 0.242,
+          "Cycling": 0.221,
+          "Festivals": 0.181,
+          "Water Activities": 0.152,
+          "Stargazing": 0.124
+        },
+        "Responsible Practices": {
+          "Slow Travel": 0.417,
+          "Water Conservation": 0.29,
+          "Off-Season Travel": 0.276,
+          "Visitor Limits": 0.253,
+          "Fair Work": 0.243,
+          "Community-Led Tourism": 0.239,
+          "Trail Care": 0.235,
+          "Lower-Carbon Transport": 0.199,
+          "Conservation Support": 0.196,
+          "Cultural Respect": 0.19,
+          "Local Spending": 0.179,
+          "Accessibility": 0.172
+        }
       }
     },
-    "travel-story-two-hundred-seedlings": {
-      "intended": ["Conservation Support"],
-      "given": ["Farm Visits", "Conservation Support"],
+    "travelStory/two-hundred-seedlings": {
+      "intended": {
+        "interests": [],
+        "practices": ["Conservation Support"]
+      },
+      "given": {
+        "interests": ["Farm Visits"],
+        "practices": ["Conservation Support"]
+      },
       "scores": {
-        "Farm Visits": 0.386,
-        "Conservation Support": 0.385,
-        "Hiking": 0.279,
-        "Community-Led Tourism": 0.275,
-        "Water Activities": 0.275,
-        "Sacred Places": 0.262,
-        "Wildlife Watching": 0.26,
-        "Water Conservation": 0.237,
-        "Handcrafts": 0.236,
-        "Trail Care": 0.228,
-        "Fair Work": 0.212,
-        "Visitor Limits": 0.204,
-        "Local Food": 0.199,
-        "Festivals": 0.194,
-        "Stargazing": 0.182,
-        "Slow Travel": 0.179,
-        "Ethical Wildlife Viewing": 0.179,
-        "Cultural Respect": 0.159,
-        "Off-Season Travel": 0.155,
-        "Waste Reduction": 0.15,
-        "Local Spending": 0.146,
-        "Historic Places": 0.142,
-        "Cycling": 0.141,
-        "Train Journeys": 0.101
+        "Traveler Interests": {
+          "Farm Visits": 0.386,
+          "Hiking": 0.279,
+          "Water Activities": 0.275,
+          "Sacred Places": 0.262,
+          "Wildlife Watching": 0.26,
+          "Handcrafts": 0.236,
+          "Local Food": 0.199,
+          "Festivals": 0.194,
+          "Stargazing": 0.182,
+          "Historic Places": 0.142,
+          "Cycling": 0.141,
+          "Train Journeys": 0.101
+        },
+        "Responsible Practices": {
+          "Conservation Support": 0.385,
+          "Community-Led Tourism": 0.275,
+          "Water Conservation": 0.237,
+          "Trail Care": 0.228,
+          "Fair Work": 0.212,
+          "Visitor Limits": 0.204,
+          "Slow Travel": 0.179,
+          "Ethical Wildlife Viewing": 0.179,
+          "Cultural Respect": 0.159,
+          "Off-Season Travel": 0.155,
+          "Waste Reduction": 0.15,
+          "Local Spending": 0.146
+        }
       }
     },
-    "travel-story-what-my-porter-carried": {
-      "intended": ["Hiking", "Fair Work"],
-      "given": ["Hiking", "Fair Work", "Visitor Limits"],
+    "travelStory/what-my-porter-carried": {
+      "intended": {
+        "interests": ["Hiking"],
+        "practices": ["Fair Work"]
+      },
+      "given": {
+        "interests": ["Hiking"],
+        "practices": ["Fair Work", "Visitor Limits"]
+      },
       "scores": {
-        "Fair Work": 0.523,
-        "Hiking": 0.47,
-        "Visitor Limits": 0.387,
-        "Trail Care": 0.327,
-        "Conservation Support": 0.321,
-        "Farm Visits": 0.314,
-        "Sacred Places": 0.306,
-        "Cultural Respect": 0.302,
-        "Slow Travel": 0.288,
-        "Handcrafts": 0.287,
-        "Cycling": 0.287,
-        "Wildlife Watching": 0.278,
-        "Train Journeys": 0.276,
-        "Local Food": 0.262,
-        "Water Conservation": 0.26,
-        "Accessibility": 0.246,
-        "Ethical Wildlife Viewing": 0.238,
-        "Historic Places": 0.231,
-        "Lower-Carbon Transport": 0.224,
-        "Off-Season Travel": 0.189,
-        "Waste Reduction": 0.182,
-        "Water Activities": 0.175,
-        "Stargazing": 0.165,
-        "Festivals": 0.117
+        "Traveler Interests": {
+          "Hiking": 0.47,
+          "Farm Visits": 0.314,
+          "Sacred Places": 0.306,
+          "Handcrafts": 0.287,
+          "Cycling": 0.287,
+          "Wildlife Watching": 0.278,
+          "Train Journeys": 0.276,
+          "Local Food": 0.262,
+          "Historic Places": 0.231,
+          "Water Activities": 0.175,
+          "Stargazing": 0.165,
+          "Festivals": 0.117
+        },
+        "Responsible Practices": {
+          "Fair Work": 0.523,
+          "Visitor Limits": 0.387,
+          "Trail Care": 0.327,
+          "Conservation Support": 0.321,
+          "Cultural Respect": 0.302,
+          "Slow Travel": 0.288,
+          "Water Conservation": 0.26,
+          "Accessibility": 0.246,
+          "Ethical Wildlife Viewing": 0.238,
+          "Lower-Carbon Transport": 0.224,
+          "Off-Season Travel": 0.189,
+          "Waste Reduction": 0.182
+        }
       }
     },
-    "travel-story-whats-in-my-bag": {
-      "intended": ["Waste Reduction"],
-      "given": ["Handcrafts", "Waste Reduction", "Trail Care"],
+    "travelStory/whats-in-my-bag": {
+      "intended": {
+        "interests": [],
+        "practices": ["Waste Reduction"]
+      },
+      "given": {
+        "interests": ["Handcrafts"],
+        "practices": ["Waste Reduction", "Trail Care"]
+      },
       "scores": {
-        "Waste Reduction": 0.515,
-        "Handcrafts": 0.346,
-        "Trail Care": 0.32,
-        "Slow Travel": 0.262,
-        "Historic Places": 0.258,
-        "Water Conservation": 0.248,
-        "Accessibility": 0.246,
-        "Cycling": 0.245,
-        "Sacred Places": 0.244,
-        "Visitor Limits": 0.225,
-        "Fair Work": 0.223,
-        "Hiking": 0.219,
-        "Lower-Carbon Transport": 0.214,
-        "Farm Visits": 0.208,
-        "Stargazing": 0.195,
-        "Local Food": 0.194,
-        "Train Journeys": 0.188,
-        "Wildlife Watching": 0.187,
-        "Local Spending": 0.175,
-        "Water Activities": 0.173,
-        "Conservation Support": 0.165,
-        "Cultural Respect": 0.156,
-        "Festivals": 0.153,
-        "Ethical Wildlife Viewing": 0.151
+        "Traveler Interests": {
+          "Handcrafts": 0.346,
+          "Historic Places": 0.258,
+          "Cycling": 0.245,
+          "Sacred Places": 0.244,
+          "Hiking": 0.219,
+          "Farm Visits": 0.208,
+          "Stargazing": 0.195,
+          "Local Food": 0.194,
+          "Train Journeys": 0.188,
+          "Wildlife Watching": 0.187,
+          "Water Activities": 0.173,
+          "Festivals": 0.153
+        },
+        "Responsible Practices": {
+          "Waste Reduction": 0.515,
+          "Trail Care": 0.32,
+          "Slow Travel": 0.262,
+          "Water Conservation": 0.248,
+          "Accessibility": 0.246,
+          "Visitor Limits": 0.225,
+          "Fair Work": 0.223,
+          "Lower-Carbon Transport": 0.214,
+          "Local Spending": 0.175,
+          "Conservation Support": 0.165,
+          "Cultural Respect": 0.156,
+          "Ethical Wildlife Viewing": 0.151
+        }
       }
     }
   }
