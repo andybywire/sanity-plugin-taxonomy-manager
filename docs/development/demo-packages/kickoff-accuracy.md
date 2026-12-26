@@ -2,6 +2,11 @@
 
 *Written 2026-12-26, at the end of the session that built the demo packages.*
 
+> **Done, 2026-12-26.** What came of it: [`recommendations.md`](recommendations.md) (the issues filed, and what needs
+> no change), [`logic-experiments.md`](logic-experiments.md) (the evidence),
+> [`taxonomy-guidance-notes.md`](taxonomy-guidance-notes.md) (what the guides are written from), and a
+> `results/README.md` in each package. 213 more searches were spent. The next session starts at section 8.
+
 You're picking up an investigation, not starting one. Six content and taxonomy packages exist to find out how
 well AutoTag tags, and why it goes wrong. Three have been scored and studied. Andy is running the other three.
 
@@ -28,9 +33,27 @@ Don't change AutoTag's logic in this session. Recommend, and let Andy decide.
 | Travel | 26 | Run, published, studied |
 | Shop | 63 | Run, staged to drafts, studied |
 | University | 82 | Run, staged to drafts, studied |
-| Human Past | 36 | **Andy is to run it in `demo`** |
-| Health | 305 | **Andy is to run it** |
-| Museum | 480 | **Andy is to run it.** Two rounds to stage: 1,000 documents is the most at once |
+| Human Past | 36 | Run 2026-12-26. **Not staged** |
+| Health | 305 | Run 2026-12-26. **Not staged** |
+| Museum | 480 | Run 2026-12-26. **Not staged** |
+
+**The last three have scores and calibrations, but no drafts, no tags and no saved settings.** Work their tags out
+from the stored scores, with the plugin's own selection code, and first prove that the same code gives travel,
+shop and university their real tags.
+
+## 1a. Notes from Andy, 2026-12-26
+
+*Added after this kickoff was written.*
+
+1. **Health's tree was "a tiny bit slow" at 316 concepts, not worryingly so.** That supports telling users that
+   slowdowns may start to show past about 300 concepts. Larger taxonomies can still be made and still work, but it's
+   near the point to consider a dedicated commercial taxonomy tool, or to split one large taxonomy into smaller
+   vocabularies, for speed and to keep governance manageable. *One person's impression, not a measurement. The
+   plan's stress test at 500 to 2,000 concepts hasn't been done.*
+2. **The packages and the demo site will live together in a top-level `demo/` folder.** Decided. Moving them is the
+   next session's work.
+3. **The demo site starts with about an hour of defining "done" with Andy,** before any building. Better to
+   define it clearly up front than to spend days in the weeds of screens and templates.
 
 ## 2. Read first, in this order
 
@@ -132,9 +155,8 @@ searches? Does Human Past, on today's rules, look like the rest?
 
 ## 7. Ground rules
 
-- **Searches are billed.** Say how many, and get a go-ahead. Ordinary queries are free. December stood at 866 of
-  the 1,000 included, before the last three runs (821 more). Past that it's $1.50 a thousand, which Andy is
-  fine with when it's worth it.
+- **Searches are billed.** Say how many, and get a go-ahead. Ordinary queries are free. December stands at about
+  1,900 of the 1,000 included, so any more cost $1.50 a thousand, which Andy is fine with when it's worth it.
 - **Commit only when Andy asks, and never push without being asked.** Work in reviewable pieces.
 - **Check the plan limit for long work** (`get_usage`). Extra usage is turned on, so going past it spends money.
 - **Don't polish the test sets.** Andy: users' definitions and examples will be "of a wide variety of quality," so
@@ -148,8 +170,8 @@ searches? Does Human Past, on today's rules, look like the rest?
 **Then: the guides, and the workflow for using the packages.** The user and agent documentation (#309, #310), from
 your notes. `demo:capture`, which doesn't exist yet: each package should load `untagged`, `scored` or
 `tagged`, for testing, rehearsing a review, and demos. Whether saved scores survive a reset is still untested
-(risk 1 in the plan). And a decision with Andy on **where the packages belong in the repo:** they're in
-`studio/demo/` today, about 10 MB, and outside what npm publishes.
+(risk 1 in the plan). And moving the packages, about 10 MB, from `studio/demo/` to **a top-level `demo/` folder,**
+where the demo site will join them (decided, note 2 above). Check that npm still leaves them out.
 
 **Then: a front end to demo them.** Andy's intent:
 
@@ -157,7 +179,7 @@ your notes. `demo:capture`, which doesn't exist yet: each package should load `u
   codebase. Local only, never published. Works with Studio's Presentation tool.
 - Shows what good tagging makes possible: related content, search and filtering, and context for an AI assistant.
 - Modern, attractive, and a distinct look for each organization.
-- **Andy wants to stay out of the build.** Agree on the design intent and what done looks like first, then build it
+- **Andy wants to stay out of the build.** Agree on what done looks like in about an hour first, then build it
   with as little supervision as possible. That's partly an experiment in handing Claude a well-defined task.
 - The plan recommends one Next.js app for all six. Images aren't in any package yet: the museum's addresses are
   in its data file.

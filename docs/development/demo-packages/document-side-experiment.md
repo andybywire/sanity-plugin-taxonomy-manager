@@ -95,3 +95,6 @@ Ranking quality, by how chunks are combined:
 
 **So the single best chunk helped where a run had failed, and cost nothing elsewhere,** on 26 documents. That's
 worth a wider test before a change. The run's own shortlist uses the same rule, and might need to keep it.
+
+**Tested more widely the same day,** on 90 documents picked at random: the single best chunk does find more. See
+[`logic-experiments.md`](logic-experiments.md), section 4.

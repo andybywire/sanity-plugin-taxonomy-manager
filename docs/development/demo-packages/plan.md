@@ -2,9 +2,9 @@
 
 *Drafted 2026-12-24 and accepted the same day.*
 
-**Status, 2026-12-24.** All six packages are written and loaded in `demo`. Travel has had its first run
-(`studio/demo/packages/travel/results/`). The rest are untagged. Shop, university, health and museum are first
-drafts that Andy hasn't reviewed.
+**Status, 2026-12-26.** All six packages are written, loaded in `demo`, run and compared with their intended tags.
+Travel is published, the shop and the university are staged to drafts, and the other three have scores and no tags.
+What the runs showed is in [`recommendations.md`](recommendations.md).
 
 | Package | Documents tagged | Concepts | Searches for a full run |
 |---|---|---|---|
@@ -15,8 +15,8 @@ drafts that Andy hasn't reviewed.
 | Health | 150 | 316 | 305 |
 | Museum | 1,100 | 88 | 480 |
 
-**Next:** run each; compare with the intended tags as for travel. Then
-`demo:capture` for the scored and tagged states, the test of risk 1, images, and the size stress test.
+**Next:** the user and agent guides, `demo:capture` for the scored and tagged states, the test of risk 1, images, the
+size stress test, and moving the packages to a top-level `demo/` folder (decided 2026-12-26).
 
 Six self-contained sets of content and taxonomies for testing AutoTag, demonstrating it, and
 documenting it. Each can be loaded, tagged and reset as often as needed, and each could later stand
