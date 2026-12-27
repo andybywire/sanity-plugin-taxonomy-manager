@@ -73,11 +73,11 @@ const patientEducation: SiteSettings = {
   ],
   trySearches: ['MI', 'heart disease', 'hypertension', 'trouble sleeping', 'paracetamol'],
   look: {
-    sign: '#0B4F3C',
-    signDeep: '#083B2D',
-    page: '#F2F5EF',
-    text: '#12261F',
-    quiet: '#4A5D55',
+    sign: '#1B4375',
+    signDeep: '#143258',
+    page: '#F0F4FA',
+    text: '#18222F',
+    quiet: '#4E5967',
     why: '#FFD23F',
   },
 }
