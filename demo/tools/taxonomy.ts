@@ -21,8 +21,9 @@ export const COLUMNS = [
 /**
  * Columns a file may add, after the others and in this order. Each takes several values, split at
  * `|`. `related` holds short ids: name a pair on either concept, and the build writes it on both,
- * since SKOS relates both ways and the plugin stores only what it's given. `exactMatch` holds
- * MeSH descriptor URIs. AutoTag matches on none of the three.
+ * since SKOS relates both ways and the plugin stores only what it's given. `exactMatch` holds URIs
+ * of the one outside vocabulary the manifest names ({@link MATCHES}). AutoTag matches on none of
+ * the three.
  */
 export const OPTIONAL_COLUMNS = ['hiddenLabel', 'related', 'exactMatch'] as const
 
@@ -35,8 +36,22 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const IDENTIFIER = /^[0-9A-Za-z]{6}$/
 /** What a spreadsheet would read as a number, and save back as another: `123456`, `12E456`. */
 const NUMBER = /^\d+(?:e\d+)?$/i
-/** A MeSH descriptor, as MeSH's own linked data names it: `http`, and nothing after the number. */
-const MESH = /^http:\/\/id\.nlm\.nih\.gov\/mesh\/D(?:\d{6}|\d{9})$/
+/**
+ * The outside vocabularies `exactMatch` can name, each URI as the vocabulary's own linked data
+ * writes it: `http`, and nothing after the number. MeSH has more than descriptors, and the Library
+ * of Congress more than subject headings, so each takes only the one kind.
+ */
+const MATCHES = {
+  mesh: {
+    uri: /^http:\/\/id\.nlm\.nih\.gov\/mesh\/D(?:\d{6}|\d{9})$/,
+    expected: 'a MeSH descriptor, http://id.nlm.nih.gov/mesh/D…',
+  },
+  lcsh: {
+    uri: /^http:\/\/id\.loc\.gov\/authorities\/subjects\/sh(?:\d{8}|\d{10})$/,
+    expected: 'a Library of Congress Subject Heading, http://id.loc.gov/authorities/subjects/sh…',
+  },
+} as const
+export type MatchVocabulary = keyof typeof MATCHES
 
 const reference = (id: string, key: string) => ({_key: key, _ref: id, _type: 'reference'})
 const several = (cell: string) =>
@@ -55,6 +70,8 @@ export type TaxonomySource = {
   idPrefix: string
   /** Edge cases: the concepts meant to have only a label, by `prefLabel`. */
   labelOnly: readonly string[]
+  /** The vocabulary its `exactMatch` URIs come from. Without one, it may have none. */
+  matches?: MatchVocabulary
 }
 
 export type Taxonomy = {
@@ -153,8 +170,10 @@ export function buildTaxonomy(source: TaxonomySource): Taxonomy {
           )
     }
     for (const uri of exactMatch)
-      if (!MESH.test(uri))
-        problems.push(`${at}: "${uri}" isn't a MeSH descriptor, http://id.nlm.nih.gov/mesh/D…`)
+      if (!source.matches)
+        problems.push(`${at}: "${uri}" is an outside link, and the manifest names no vocabulary`)
+      else if (!MATCHES[source.matches].uri.test(uri))
+        problems.push(`${at}: "${uri}" isn't ${MATCHES[source.matches].expected}`)
   }
 
   /** Every concept above one, at any level. Safe on a loop, which is reported above. */

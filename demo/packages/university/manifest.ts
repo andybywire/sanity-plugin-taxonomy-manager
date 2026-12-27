@@ -11,6 +11,7 @@ export const manifest: DemoManifest = {
       schemeId,
       description: 'Fields of study and research methods, for programs, courses and people.',
       idPrefix: 'uni-concept-',
+      matches: 'lcsh',
     },
   ],
   content: [

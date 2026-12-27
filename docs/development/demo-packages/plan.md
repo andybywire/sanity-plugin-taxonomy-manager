@@ -104,7 +104,8 @@ demo/
 - **Taxonomies are CSV,** one row per concept: `id`, `conceptId`, `prefLabel`, `altLabel`, `broader`,
   `definition`, `scopeNote`, `example`. They open in a spreadsheet for review, and are a realistic
   sample for a future import feature. A file may add `hiddenLabel`, `related` and `exactMatch` after those,
-  as health's does by [these rules](health-vocabulary-rules.md).
+  as health's and university's do by [these rules](health-vocabulary-rules.md). The manifest names the
+  outside vocabulary `exactMatch` links to: MeSH, or Library of Congress Subject Headings.
 - **Documents are Markdown** with front matter, as Human Past's are now. `intent` stays: the tags the
   writer had in mind, never imported, used to judge AutoTag's results.
 - **Everything has a fixed id** starting with its package's prefix, except the shop's synced documents,
