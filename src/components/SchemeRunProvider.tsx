@@ -196,9 +196,16 @@ type Pending = {
 }
 
 /** A plan waiting to search: within the cap, or over it, which won't start (D22). */
-type Waiting =
+type Waiting = (
   | ({status: 'ready'; plan: RunPlan} & Pending)
   | ({status: 'refused'; plan: RunPlan; cap: number} & Pending)
+) & {
+  /**
+   * What it would have cost by the plan the user pressed Refresh on, where it
+   * costs more now (D123): it waits to be pressed again.
+   */
+  raisedFrom?: number
+}
 
 /**
  * Where a scheme run stands. `spent` counts every search sent, a failed one
@@ -242,7 +249,10 @@ export type HeldRun = {scheme: string; perspective: TaxonomyPerspective; state: 
 export type SchemeRunHolder = {
   /** Each scheme's latest run, by scheme (D33). */
   runs: ReadonlyMap<string, HeldRun>
-  /** The scheme searching or staging, if any: only one may at a time. */
+  /**
+   * The scheme searching, staging, or changing what it staged, if any: only one
+   * may at a time (D33, D125).
+   */
   spending: string | null
   /** Auto Tag's resolved option: the project's rules and the search cap. */
   autoTag: AutoTagConfig
@@ -300,7 +310,10 @@ export type SchemeRunHolder = {
    * changed, or `null` while something is spending.
    */
   restoreDrafts: (scheme: string, specs: readonly RunFieldSpec[]) => Promise<boolean | null>
-  /** How many times each scheme's staged release has been cleared: the status reads again on each. */
+  /**
+   * How many times each scheme's staged release has been cleared, or its records
+   * found changed by someone else (D123): the status reads again on each.
+   */
   cleared: ReadonlyMap<string, number>
   /**
    * Each scheme's last run that failed after searching, until its next run
@@ -324,7 +337,16 @@ type Prepared = {
   input: RunInput
   plan: RunPlan
   specs: readonly RunFieldSpec[]
+  /** When it was read, in ms. */
+  at: number
 }
+
+/**
+ * How long a plan is taken as read once it's made (D123). A user who presses
+ * Refresh later has it made again first, which is free: someone else may have
+ * refreshed the scheme since, and the searches are billed.
+ */
+export const PLAN_FRESH_MS = 10_000
 
 const searches = (n: number) => `${n} ${n === 1 ? 'search' : 'searches'} spent.`
 /** What a stopped run kept, after what it spent (#284). */
@@ -366,8 +388,11 @@ export const newReleaseId = (): string => `r${releaseSuffix()}`
  *   the run: the next one sends what it missed. A run that saved as it went
  *   saves its last rounds first when it completes, and sends its whole write
  *   only once that has landed, so every record is complete first.
+ * - **A plan is checked again when it's started** (D123), unless it was only just
+ *   made. With nothing left to search, nothing is spent. If it costs more than
+ *   the user was told, it waits for them.
  * - **Leaving the page asks first,** with the browser's own dialog, while a run
- *   is searching or staging. Studio's own navigation can't be stopped, which is why the
+ *   is searching or staging, or drafts are being published or discarded (D125). Studio's own navigation can't be stopped, which is why the
  *   run is held here (D25).
  * - **A plan waiting to search can be applied too** (D94), from the scores
  *   already stored, and goes on waiting afterward.
@@ -479,6 +504,18 @@ export function SchemeRunProvider({
     if (mounted.current) setRuns(current.current)
   }, [])
 
+  // Holding the turn for something `runs` doesn't show (D125): publishing, discarding or putting
+  // back drafts, clearing a release, checking a plan. Said, so nothing else is offered meanwhile.
+  const [holding, setHolding] = useState<string | null>(null)
+  const hold = useCallback((scheme: string) => {
+    spending.current = {scheme, controller: null}
+    setHolding(scheme)
+  }, [])
+  const letGo = useCallback(() => {
+    spending.current = null
+    if (mounted.current) setHolding(null)
+  }, [])
+
   const config = autoTag.enabled ? autoTag : null
   const canPrepare = config !== null && !loading
 
@@ -502,14 +539,22 @@ export function SchemeRunProvider({
     [],
   )
 
-  const prepare = useCallback(
+  /**
+   * Reads and plans, and says where that leaves the scheme. Answers the plan
+   * still to be searched, or `null`: there's nothing to search, it couldn't be
+   * read, or a newer one is on its way.
+   *
+   * @param was - what the plan this one replaces would have cost (D123)
+   */
+  const makePlan = useCallback(
     async (
       scheme: string,
       perspective: TaxonomyPerspective,
       choices: SchemeRunChoices,
-    ): Promise<void> => {
-      if (!config || loading) return
-      if (spending.current?.scheme === scheme) return
+      was?: number,
+    ): Promise<Prepared | null> => {
+      if (!config || loading) return null
+      const at = Date.now()
       const token = {}
       preparing.current.set(scheme, token)
       const newest = () => preparing.current.get(scheme) === token
@@ -542,7 +587,7 @@ export function SchemeRunProvider({
           cap: config.searchCap,
         }
         const plan = planRun(input)
-        if (!newest()) return
+        if (!newest()) return null
         if (costsNothing(plan)) {
           // Rebuilt from stored scores, without a click: nothing to write or announce (D33).
           const finished = assemble(
@@ -565,9 +610,10 @@ export function SchemeRunProvider({
                     applied: null,
                   },
           })
-          return
+          return null
         }
-        prepared.current.set(scheme, {perspective, input, plan, specs: choices.specs})
+        const ready = {perspective, input, plan, specs: choices.specs, at}
+        prepared.current.set(scheme, ready)
         // What's stored, to tune from while the refresh waits (#288): free, and never in the way.
         let stored: Pending['stored'] = null
         try {
@@ -576,17 +622,20 @@ export function SchemeRunProvider({
         } catch {
           stored = null
         }
+        const raised = was !== undefined && plan.estimate > was ? {raisedFrom: was} : {}
         update({
           scheme,
           perspective,
           state: plan.overCap
-            ? {status: 'refused', plan, cap: config.searchCap, stored, applied: null}
-            : {status: 'ready', plan, stored, applied: null},
+            ? {status: 'refused', plan, cap: config.searchCap, stored, applied: null, ...raised}
+            : {status: 'ready', plan, stored, applied: null, ...raised},
         })
+        return ready
       } catch (error) {
         if (newest()) {
           update({scheme, perspective, state: {status: 'failed', spent: 0, error, saved: 0}})
         }
+        return null
       } finally {
         if (newest()) preparing.current.delete(scheme)
       }
@@ -601,6 +650,50 @@ export function SchemeRunProvider({
       settings,
       update,
     ],
+  )
+
+  const prepare = useCallback(
+    async (
+      scheme: string,
+      perspective: TaxonomyPerspective,
+      choices: SchemeRunChoices,
+    ): Promise<void> => {
+      if (spending.current?.scheme === scheme) return
+      await makePlan(scheme, perspective, choices)
+    },
+    [makePlan],
+  )
+
+  /**
+   * The plan to start: the one the user saw, made again unless it's only just
+   * been made (D123). `null` when there's nothing to start, and the scheme's
+   * state says why.
+   */
+  const checkPlan = useCallback(
+    async (scheme: string, seen: Prepared): Promise<Prepared | null> => {
+      if (Date.now() - seen.at <= PLAN_FRESH_MS) return seen
+      hold(scheme)
+      try {
+        const choices = {specs: seen.specs, recalibrate: seen.input.recalibrate}
+        const now = await makePlan(scheme, seen.perspective, choices, seen.plan.estimate)
+        if (now) return now.plan.overCap || now.plan.estimate > seen.plan.estimate ? null : now
+        if (current.current.get(scheme)?.state.status === 'done' && mounted.current) {
+          toast.push({
+            status: 'info',
+            title: 'Nothing left to refresh',
+            description:
+              'These matches have been refreshed since you opened them. No searches were used.',
+            closable: true,
+          })
+          // Whoever refreshed them left the scheme a new date, or its first calibration.
+          setCleared((counts) => new Map(counts).set(scheme, (counts.get(scheme) ?? 0) + 1))
+        }
+        return null
+      } finally {
+        letGo()
+      }
+    },
+    [hold, letGo, makePlan, toast],
   )
 
   const announce = useCallback(
@@ -643,8 +736,10 @@ export function SchemeRunProvider({
 
   const start = useCallback(
     async (scheme: string): Promise<void> => {
-      const ready = prepared.current.get(scheme)
-      if (!ready || ready.plan.overCap || spending.current) return
+      const seen = prepared.current.get(scheme)
+      if (!seen || seen.plan.overCap || spending.current) return
+      const ready = await checkPlan(scheme, seen)
+      if (!ready || spending.current) return
       prepared.current.delete(scheme)
       const {perspective, input, plan, specs} = ready
       const controller = new AbortController()
@@ -772,7 +867,7 @@ export function SchemeRunProvider({
         spending.current = null
       }
     },
-    [announce, assemble, chunkSearch, forwardSearch, setFailure, update, writeRecords],
+    [announce, assemble, checkPlan, chunkSearch, forwardSearch, setFailure, update, writeRecords],
   )
 
   const cancel = useCallback((scheme: string) => {
@@ -1147,7 +1242,7 @@ export function SchemeRunProvider({
   const settleDrafts = useCallback(
     async (scheme: string, mode: DraftsSettled['mode']): Promise<DraftsSettled | null> => {
       if (spending.current) return null
-      spending.current = {scheme, controller: null}
+      hold(scheme)
       const say = (status: 'success' | 'warning' | 'error', title: string, description: string) => {
         if (mounted.current) toast.push({status, title, description, closable: true})
       }
@@ -1287,10 +1382,19 @@ export function SchemeRunProvider({
         )
         return null
       } finally {
-        spending.current = null
+        letGo()
       }
     },
-    [readDraftRevisions, readRecords, readVersions, sendDraftActions, toast, writeRecords],
+    [
+      hold,
+      letGo,
+      readDraftRevisions,
+      readRecords,
+      readVersions,
+      sendDraftActions,
+      toast,
+      writeRecords,
+    ],
   )
   const undoDrafts = useCallback((scheme: string) => settleDrafts(scheme, 'undo'), [settleDrafts])
   const publishDrafts = useCallback(
@@ -1303,7 +1407,7 @@ export function SchemeRunProvider({
   const restoreDrafts = useCallback(
     async (scheme: string, specs: readonly RunFieldSpec[]): Promise<boolean | null> => {
       if (spending.current) return null
-      spending.current = {scheme, controller: null}
+      hold(scheme)
       const say = (status: 'info' | 'error', title: string, description: string) => {
         if (mounted.current) toast.push({status, title, description, closable: true})
       }
@@ -1367,16 +1471,16 @@ export function SchemeRunProvider({
         )
         return false
       } finally {
-        spending.current = null
+        letGo()
       }
     },
-    [readRecords, readTaggedVersions, stageToDrafts, toast, writeRecords],
+    [hold, letGo, readRecords, readTaggedVersions, stageToDrafts, toast, writeRecords],
   )
 
   const clear = useCallback(
     async (scheme: string): Promise<void> => {
       if (spending.current) return
-      spending.current = {scheme, controller: null}
+      hold(scheme)
       const say = (status: 'success' | 'warning' | 'error', title: string, description: string) => {
         if (mounted.current) toast.push({status, title, description, closable: true})
       }
@@ -1410,14 +1514,15 @@ export function SchemeRunProvider({
         const message = error instanceof Error ? ` ${error.message}` : ''
         say('error', 'Couldn’t clear the staged documents', `Nothing was changed.${message}`)
       } finally {
-        spending.current = null
+        letGo()
       }
     },
-    [clearRelease, readStaged, toast, writeRecords],
+    [clearRelease, hold, letGo, readStaged, toast, writeRecords],
   )
 
-  // Leaving the page while a run is searching or staging asks first (D25).
-  const spendingScheme = [...runs.values()].find((r) => isSpending(r.state))?.scheme ?? null
+  // Leaving the page while a run is searching or staging asks first (D25), or while drafts are
+  // being published or discarded (D125).
+  const spendingScheme = [...runs.values()].find((r) => isSpending(r.state))?.scheme ?? holding
   useEffect(() => {
     if (spendingScheme === null) return undefined
     const ask = (event: BeforeUnloadEvent) => {

@@ -4,6 +4,7 @@ import {Box, Button, Card, Flex, Stack, Text} from '@sanity/ui'
 import {useContext, type ReactNode} from 'react'
 
 import {NarrowPaneContext} from '../../context'
+import {sentenceOf} from '../../core/autoTag/errorText'
 import {OVER_LIMIT_TITLE} from '../../core/autoTag/match'
 import {
   costText,
@@ -82,6 +83,7 @@ export function CostNote({
   plan,
   cap = null,
   updating = false,
+  raised = null,
 }: {
   /** What's advised. None in a confirmation, whose own title says it. */
   title?: string
@@ -93,6 +95,8 @@ export function CostNote({
   cap?: number | null
   /** A new plan is being made: the last cost shows, dimmed, until it's replaced (#288). */
   updating?: boolean
+  /** That it costs more than the user was told, and what to do (`raisedText`, D123). */
+  raised?: string | null
 }) {
   const long = plan ? longRunText(plan.estimate) : null
   return (
@@ -111,6 +115,11 @@ export function CostNote({
         <Text size={1} muted>
           {plan ? costText(plan) : 'Working out what finding matches will cost…'}
         </Text>
+        {raised && cap === null ? (
+          <Text size={1} weight="medium" role="status">
+            {raised}
+          </Text>
+        ) : null}
         {cap === null ? null : (
           <Text size={1} muted>
             {overLimitText(cap)}
@@ -230,25 +239,52 @@ export function RunProgress({
 }
 
 /**
+ * #### Try Again Message
+ * Something that couldn't be read, why, and a button to read it again (D126).
+ */
+export function TryAgainMessage({
+  title,
+  error,
+  onTryAgain,
+}: {
+  title: string
+  error: unknown
+  onTryAgain: () => void
+}) {
+  return (
+    <AutoTagMessage kind="caution" title={title}>
+      <Flex align="center" justify="space-between" gap={3} wrap="wrap">
+        <Text size={1}>{sentenceOf(error)}</Text>
+        <Button {...STUDIO_BUTTON} mode="ghost" text="Try again" onClick={onTryAgain} />
+      </Flex>
+    </AutoTagMessage>
+  )
+}
+
+/**
  * #### Run Messages
  * What keeps a run from starting, wherever its button is (#285, #286): each
- * problem that stops a run, another scheme searching or staging (D33), and a
- * plan that couldn't be made; and why the last run failed, until the next
- * starts (#287).
+ * problem that stops a run, another scheme's turn (D33), this one's drafts being
+ * changed (D125), and a plan that couldn't be made, with a way to try again
+ * (D126); and why the last run failed, until the next starts (#287).
  */
 export function RunMessages({
   problems,
   notProjected = [],
   busy,
+  settling = false,
   state,
   failure = null,
+  onTryAgain,
 }: {
   problems: readonly ReadinessProblem[]
   /** The tagged types a projection leaves out, for `types-not-projected` (#290). */
   notProjected?: string[]
   busy: {scheme: string} | null
+  settling?: boolean
   state: SchemeRunState
   failure?: {error: unknown} | null
+  onTryAgain: () => void
 }) {
   return (
     <>
@@ -266,14 +302,21 @@ export function RunMessages({
         )
       })}
       {busy ? (
-        <AutoTagMessage kind="info" title="Another scheme is finding matches">
-          AutoTag runs one scheme at a time. This one can start once that run finishes.
+        <AutoTagMessage kind="info" title="AutoTag is working on another scheme">
+          AutoTag works on one scheme at a time. This one can start once that’s finished.
+        </AutoTagMessage>
+      ) : null}
+      {settling ? (
+        <AutoTagMessage kind="info" title="AutoTag is updating this scheme’s staged documents">
+          You can refresh matches or stage more documents once that’s finished.
         </AutoTagMessage>
       ) : null}
       {state.status === 'failed' && state.spent === 0 ? (
-        <AutoTagMessage kind="caution" title="AutoTag couldn’t work out this run">
-          {state.error instanceof Error ? state.error.message : String(state.error)}
-        </AutoTagMessage>
+        <TryAgainMessage
+          title="AutoTag couldn’t work out this run"
+          error={state.error}
+          onTryAgain={onTryAgain}
+        />
       ) : null}
     </>
   )

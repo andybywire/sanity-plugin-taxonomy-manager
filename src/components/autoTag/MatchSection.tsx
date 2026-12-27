@@ -19,6 +19,7 @@ import {
   type TileIcon,
 } from '../../core/autoTag/match'
 import {AUTO_TAG_DOCS} from '../../core/autoTag/docs'
+import {raisedText} from '../../core/autoTag/runText'
 import {UNEVALUATED_CONFIRM_TITLE, unevaluatedText} from '../../core/autoTag/published'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
@@ -124,6 +125,7 @@ function Matches({panel}: {panel: Panel}) {
   // A plan made and not yet run, or the last one while the next is made (#288): a finished run's
   // plan is the one it ran.
   const pending = panel.pending?.plan ?? null
+  const raisedFrom = panel.pending?.raisedFrom
   const advised = pending !== null && refreshAdvised(pending)
   // Recalibrate is checked, advised (#303) or not (#312): its card is the confirmation too. By the
   // box, so the card comes and goes with it, though the plan takes a moment.
@@ -134,7 +136,11 @@ function Matches({panel}: {panel: Panel}) {
   // The refresh's searches are a recalibration's, so it recalibrates whatever the box says (#303).
   const included = Boolean((running ? state.plan : pending)?.calibrationIncluded)
   const canRun =
-    state.status === 'ready' && !panel.replanning && problems.length === 0 && busy === null
+    state.status === 'ready' &&
+    !panel.replanning &&
+    problems.length === 0 &&
+    busy === null &&
+    !run.settling
   const upToDate = !advised && !recalibrating
 
   if (!tiles) return null
@@ -174,9 +180,17 @@ function Matches({panel}: {panel: Panel}) {
             busy={busy}
             state={state}
             failure={panel.lastFailure}
+            settling={run.settling}
+            onTryAgain={panel.tryAgain}
           />
           {upToDate ? null : (
-            <CostNote {...card} plan={pending} cap={panel.overCap} updating={panel.replanning} />
+            <CostNote
+              {...card}
+              plan={pending}
+              cap={panel.overCap}
+              updating={panel.replanning}
+              raised={raisedFrom === undefined ? null : raisedText(raisedFrom, 'Refresh matches')}
+            />
           )}
           {running ? (
             <RunProgress

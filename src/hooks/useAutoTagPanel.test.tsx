@@ -2,6 +2,7 @@ import {act, renderHook, waitFor} from '@testing-library/react'
 import type {ReactNode} from 'react'
 import {describe, expect, it, vi} from 'vitest'
 
+import {draftedEntries} from '../core/autoTag/drafted'
 import {SchemeRunProvider} from '../components/SchemeRunProvider'
 import type {AutoTagConfig} from '../core/autoTag/config'
 import {withFilterOptions} from '../core/autoTag/fieldOptions'
@@ -188,6 +189,58 @@ describe('useAutoTagPanel', () => {
     })
     await waitFor(() => expect(prepared).toHaveLength(2))
     expect(prepared[1].projection).toBe('{ title, body }')
+  })
+
+  // D124: it went on showing, refreshing and staging the view it was opened in.
+  it('prepares again when the perspective changes', async () => {
+    const {port, prepared} = counting(createFakeDataPort(config()))
+    const {rerender} = renderHook(
+      ({perspective}: {perspective: string | undefined}) =>
+        useAutoTagPanel({scheme: 'scheme', schemeId: 'sch1', perspective, debounceMs: 0}),
+      {
+        initialProps: {perspective: undefined as string | undefined},
+        wrapper: ({children}: {children: ReactNode}) => (
+          <UiProviders>
+            <TaxonomyPortProvider port={port}>
+              <SchemeRunProvider autoTag={AUTO_TAG}>{children}</SchemeRunProvider>
+            </TaxonomyPortProvider>
+          </UiProviders>
+        ),
+      },
+    )
+    await waitFor(() => expect(prepared).toHaveLength(1))
+    rerender({perspective: 'published'})
+    await waitFor(() => expect(prepared).toHaveLength(2))
+    expect(prepared.map((read) => read.perspective)).toEqual([undefined, 'published'])
+  })
+
+  // D125: putting the tags back held the turn, the plan was turned away, and none was made again.
+  it('still plans when it opens on a draft whose tags it has to put back', async () => {
+    const documents = draftedEntries([
+      {
+        document: 'a1',
+        hadDraft: false,
+        rev: 'r',
+        publishedRev: 'p1',
+        before: {themes: null},
+        after: {themes: ['c1']},
+      },
+    ])
+    const fake = createFakeDataPort(
+      config({
+        records: {schemes: [{...emptySchemeRecord('scheme'), drafted: {at: 't', documents}}]},
+        taggedVersions: [{_id: 'a1', _rev: 'p1', _type: 'article'}],
+      }),
+    )
+    const {port, prepared} = counting(fake)
+    const stage = fake.useStageToDrafts()
+    const slowly: typeof stage = async (params) => {
+      await new Promise((resolve) => setTimeout(resolve, 60))
+      return stage(params)
+    }
+    render({...port, useStageToDrafts: () => slowly}, 20)
+    await waitFor(() => expect(fake.draftStagings).toHaveLength(1))
+    await waitFor(() => expect(prepared).toHaveLength(1))
   })
 
   it("doesn't prepare again when a re-read finds the settings unchanged", async () => {

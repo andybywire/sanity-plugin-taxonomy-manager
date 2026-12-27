@@ -188,7 +188,15 @@ export function useAutoTagPanel({
     if (calibratedRun) setRecalibrate(null)
   }, [calibratedRun])
   // A changed projection plans again (#291): the plan read its documents through the old one.
-  const key = JSON.stringify([specs.map(fieldId), recalibrate, stops, run.projection, settles])
+  // So does another perspective, which reads other versions of them (D124).
+  const key = JSON.stringify([
+    specs.map(fieldId),
+    recalibrate,
+    stops,
+    run.projection,
+    settles,
+    perspective ?? null,
+  ])
   // The last run that failed after searching, in view until the next starts (#287): the run
   // holder keeps it, so it survives leaving the panel (#290).
   const {lastFailure} = run
@@ -330,6 +338,11 @@ export function useAutoTagPanel({
   }, [tune, settings, fieldRefs, batch])
   const {state, busy, apply, publish, undo, clear, clearDrafts: endBatch, restoreDrafts} = run
   const {refresh} = status
+  /** Read the status, and plan, again: after either couldn't be read (D126). */
+  const tryAgain = useCallback(() => {
+    refresh()
+    setSettles((n) => n + 1)
+  }, [refresh])
   // Publish, Discard or Clear the tagged drafts (#299, D88, D92): then read them again, and plan again.
   const settleDrafts = useCallback(
     async (send: () => Promise<unknown>) => {
@@ -381,6 +394,14 @@ export function useAutoTagPanel({
     if (changesNow) setLastChanges(changesNow)
   }, [changesNow])
   const changes = changesNow ?? (preparing ? lastChanges : null)
+  // What holds its place while a plan is made is never another perspective's (D124).
+  const [seenPerspective, setSeenPerspective] = useState(perspective)
+  if (perspective !== seenPerspective) {
+    setSeenPerspective(perspective)
+    setLastTunable(null)
+    setLastPending(null)
+    setLastChanges(null)
+  }
   const chosenTypes = new Set(fieldRefs.map((f) => f.documentType))
   const newDocuments = changes?.documents.added.filter((d) => chosenTypes.has(d.type)).length ?? 0
   const count = plan?.batch.length ?? 0
@@ -425,7 +446,9 @@ export function useAutoTagPanel({
     /** Recalibrate is checked, and its cost is still being worked out (#312). */
     costing,
     loading: status.loading,
+    /** Why the status couldn't be read, until it is: the last one read stays (D126). */
     error: status.error,
+    tryAgain,
     run,
     groups: useMemo(() => (fields ? typeGroups(fields) : []), [fields]),
     /** What's new or edited since the last run: none once a run has finished (D81). */
@@ -461,7 +484,13 @@ export function useAutoTagPanel({
       /** Staging's progress, while it writes. */
       progress: state.status === 'staging' ? state.progress : null,
       /** Staging can start now: not while AutoTag's drafts wait (D76). */
-      ready: stageable && busy === null && target !== null && count > 0 && !stagingWaits,
+      ready:
+        stageable &&
+        busy === null &&
+        !run.settling &&
+        target !== null &&
+        count > 0 &&
+        !stagingWaits,
       stage,
     },
     /**

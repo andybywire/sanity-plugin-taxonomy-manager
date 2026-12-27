@@ -1021,6 +1021,30 @@ describe('Tag: the Staging Preview', () => {
     })
 
     // Publishing changed the documents a plan read: the panel plans again, for free.
+    // D126: one dropped read took the whole panel away, Cancel included, until it was reopened.
+    it('stays up when the status can’t be read again, and tries again when asked', async () => {
+      const fake = createFakeDataPort(waiting())
+      const read = fake.useCountDocuments()
+      let down = false
+      const count: typeof read = (params) =>
+        down ? Promise.reject(new Error('Network')) : read(params)
+      renderPanel({...fake, useCountDocuments: () => count}, {article: SCHEMA.article})
+      const publish = await screen.findByRole('button', {name: 'Publish 5 documents'})
+      down = true
+      fireEvent.click(publish)
+      expect(
+        await screen.findByText('AutoTag couldn’t read this scheme’s status'),
+      ).toBeInTheDocument()
+      expect(screen.getByRole('button', {name: 'Refresh matches'})).toBeInTheDocument()
+      expect(screen.getByRole('heading', {name: 'Filter and sort'})).toBeInTheDocument()
+
+      down = false
+      fireEvent.click(screen.getByRole('button', {name: 'Try again'}))
+      await waitFor(() =>
+        expect(screen.queryByText('AutoTag couldn’t read this scheme’s status')).toBeNull(),
+      )
+    })
+
     it('plans again once they’re published', async () => {
       const fake = createFakeDataPort(waiting())
       renderPanel(fake, {article: SCHEMA.article})

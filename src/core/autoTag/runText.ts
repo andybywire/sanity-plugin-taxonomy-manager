@@ -95,6 +95,16 @@ export function costText(plan: Pick<RunPlan, 'estimate' | 'documentPath'>): stri
   return `Finding matching tags will use ${upTo}${queries(plan.estimate)}.`
 }
 
+/**
+ * #### Raised Text
+ * Over a cost that has gone up since the user was told it (D123): nothing was
+ * searched, and it's theirs to go on with.
+ *
+ * @param action - the button's name
+ */
+export const raisedText = (was: number, action: string): string =>
+  `This would have used ${was} when you opened it. Something has changed since, so nothing was searched. Choose ${action} again to go ahead.`
+
 /** #### Over Limit Text: a plan refused for spending more than the plugin's cap (D22), after its cost. */
 export const overLimitText = (cap: number): string =>
   `AutoTag is currently limited to ${cap.toLocaleString('en-US')} ${cap === 1 ? 'search' : 'searches'} per run. To find matches for this scheme, raise autoTag.searchCap in the Taxonomy Manager plugin options.`

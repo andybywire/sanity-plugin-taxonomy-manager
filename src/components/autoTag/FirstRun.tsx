@@ -4,6 +4,7 @@ import {useState} from 'react'
 
 import {AUTO_TAG_DOCS} from '../../core/autoTag/docs'
 import {FIRST_RUN_TITLE} from '../../core/autoTag/match'
+import {raisedText} from '../../core/autoTag/runText'
 import {UNEVALUATED_CONFIRM_TITLE, unevaluatedText} from '../../core/autoTag/published'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
@@ -34,7 +35,9 @@ export function FirstRun({panel}: {panel: Panel}) {
   const problems = status?.readiness.problems ?? []
   const plan = 'plan' in state ? state.plan : null
   const running = state.status === 'running'
-  const canStart = state.status === 'ready' && problems.length === 0 && busy === null
+  const canStart =
+    state.status === 'ready' && problems.length === 0 && busy === null && !run.settling
+  const raisedFrom = panel.pending?.raisedFrom
   // Only published concepts are evaluated (#289): a run that leaves some confirms first.
   const unevaluated = status ? unevaluatedText(status.drafts) : null
   const [confirming, setConfirming] = useState(false)
@@ -60,6 +63,8 @@ export function FirstRun({panel}: {panel: Panel}) {
           busy={busy}
           state={state}
           failure={panel.lastFailure}
+          settling={run.settling}
+          onTryAgain={panel.tryAgain}
         />
         {/* The card holds its place while a plan is made, so nothing below it moves (#288). */}
         {plan ||
@@ -70,6 +75,7 @@ export function FirstRun({panel}: {panel: Panel}) {
             plan={plan ?? panel.pending?.plan ?? null}
             cap={panel.overCap}
             updating={panel.replanning}
+            raised={raisedFrom === undefined ? null : raisedText(raisedFrom, 'Find matches')}
           />
         ) : null}
         {running ? (
