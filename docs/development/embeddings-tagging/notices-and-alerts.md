@@ -973,8 +973,8 @@ leaves some: past Filter and sort's batch size, or past a round's 1,000 (D56, D8
 - **The toggle,** Studio's wording: "Show all {n} items", "Show fewer items".
 - **The buttons:** "Discard draft documents" and "Publish {n} documents", {n} the drafts AutoTag
   made that nobody has edited since. Once every draft left has unpublished edits, "Clear draft
-  documents" takes Publish's place (D92). While it works, the button pressed says "Publishing {n} of
-  {total}…" or "Discarding {n} of {total}…" (D129).
+  documents" takes Publish's place (D92). While it works, "Publishing {n} of {total}…" or
+  "Discarding {n} of {total}…" shows beside the button pressed (D129, D132).
 - **A pill on a row,** in the caution tone: "unpublished edits", for a draft that was there before
   AutoTag or was edited since (D91).
 - **Purpose:** D76, D85, D88, D89, D91: AutoTag's drafts waiting to be published or discarded.

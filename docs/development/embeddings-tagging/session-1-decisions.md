@@ -137,6 +137,7 @@ own section has been updated to match.*
 | D129. Publishing and discarding say how far they've got (2026-12-27) | **"Publishing 20 of 1,000…" on the button pressed**, so nothing around it moves; it goes up in tens |
 | D130. Two panels on a page keep to themselves (2026-12-27) | **Each names its own radio buttons**; **the keyboard's place goes to the staging controls when the button it was on goes** |
 | D131. One name for what's billed, and one way to write a count (2026-12-27) | **"Searches", everywhere** (Andy), replacing Figma's "Semantic Search Embedding Queries" and the dialog's "embeddings search queries"; **thousands separated**; **errors shown without "[autoTag]"** |
+| D132. A press shows at once, and progress is beside its button (2026-12-27) | **Create, Publish and Discard go off on the press and stay off until the panel shows the result** (Andy); **"Publishing 3 of 10…" beside the button, one document at a time**, in place of D129's count on the button |
 
 ## Where things stand
 
@@ -5897,6 +5898,20 @@ Discard and Clear go once they've done their work, which left the keyboard at th
 searches. The panel's cost card had Figma's "Semantic Search Embedding Queries", the dialog "embeddings search queries",
 and the tiles, toasts, progress, cap and docs "searches". **Decided (Andy):** searches. Figma needs the change too. With
 it: the first-run card names what's matched on (D103), and clearing a release says it deletes what others staged there.
+
+### D132. A press shows at once, and progress is beside its button (2026-12-27)
+
+From Andy's check in the Studio. **Create draft documents** did nothing for about a second: three requests went by before
+the panel heard that staging had started. Now it says "Writing 0 of 10…" and goes off on the press. Staging to a release
+does the same.
+
+**Publish** showed "Publishing 0 of 10…" on the button until the end: D129 counted groups of ten, so a batch of ten never
+moved. It now counts each document. **Decided (Andy):** the message goes beside the button, as Create's does, one pattern
+for buttons pressed one after the other. It takes the room between Discard and Publish, on two lines where that's short,
+so neither button moves. The button keeps the count it was pressed with.
+
+All of them stay off until the status has been read again and shows the result. Create came back on for a moment, after
+its last draft and before Tagged drafts took its place, over a batch already staged.
 
 ## 4. A short plan of pieces after the first
 
