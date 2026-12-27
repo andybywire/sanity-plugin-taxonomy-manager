@@ -114,6 +114,8 @@ passing the plan limit spends money. American spelling and idiom.
   - How a maintained vocabulary improves a Sanity Knowledge Base, which builds its own tree of topics. No chat assistant.
   - Creating content from the vocabulary: finding a gap, drafting to fill it, and where Canvas fits.
   - A coverage map: topics against content types and audiences, as part of a wider content operations system.
+- **`closeMatch` and `broadMatch`,** which Andy plans for a later STM release. Until then the health vocabulary records exact
+  MeSH matches only, and the `health-vocabulary` session keeps a list of the near misses.
 - A scheme opened from the wrong workspace says no field has AutoTag on. It could say to try another workspace.
 - The Definition and Examples help text in Studio doesn't say what each does for matching.
 - The backlog's note that Stats fails at 323 concepts is out of date: #176 fixed it.
@@ -135,7 +137,7 @@ passing the plan limit spends money. American spelling and idiom.
 | C | **The move is done.** Merged 2026-12-26 in [#323](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/323). `demo:capture` can be built now. The load states wait for the beta session's fixes to merge, and need a search count. The import step of `demo:load --run` is untested since the move |
 | D | Waits for the beta session's review, which may change behavior the guides describe |
 | E | Defined with Andy 2026-12-27. **Done:** [`demo-site-spec.md`](demo-site-spec.md) |
-| F | Waits for the content work the spec lists: the vocabulary additions, in the session `health-vocabulary`, then the reviewed tags |
+| F | **Built** on `claude/demo-site-52ea97`, local, and running at `localhost:3040`. Its related articles are being reordered so the main topic comes first. Then Andy's review, and Presentation with a token. The vocabulary and reviewed tags are in `demo`, with the CSV on `claude/health-vocabulary-7c3f2c`, also local. The PR needs both branches |
 
 **Two other sessions overlapped with B:**
 
