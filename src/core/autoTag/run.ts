@@ -1157,16 +1157,26 @@ function assemble(input: RunInput & {now: string}, plan: RunPlan, results: RunRe
   })
   const seen = plan.calibrate ? null : modelShift(compared)
 
+  // Each concept's stored scores of its documents' text now, by document. Indexed once: every
+  // document asks every concept, and looking through a list each time held the browser for seconds
+  // over 5,000 documents (D122).
+  const stored = new Map(
+    candidates
+      .filter((concept) => !stale.has(concept.id))
+      .map((concept) => [
+        concept.id,
+        new Map(
+          (currentRecord(input, concept)?.scores ?? []).flatMap((e) =>
+            e.docFingerprint === fingerprints.get(e.doc) && isScored(e.raw) ? [[e.doc, e.raw]] : [],
+          ),
+        ),
+      ]),
+  )
   // A pair's raw score: fresh if searched, else stored if both sides are unchanged. A score of 0
   // is none, fresh or stored (#280): past a search's nearest 200, or not yet embedded.
   const rawScore = (concept: RunConcept, doc: string): number | null => {
     const fresh = results.forward.get(concept.id)?.scores.get(doc)
-    if (isScored(fresh)) return fresh
-    if (stale.has(concept.id)) return null
-    const entry = currentRecord(input, concept)?.scores.find((e) => e.doc === doc)
-    return entry && entry.docFingerprint === fingerprints.get(doc) && isScored(entry.raw)
-      ? entry.raw
-      : null
+    return isScored(fresh) ? fresh : (stored.get(concept.id)?.get(doc) ?? null)
   }
 
   let calibration: Calibration
