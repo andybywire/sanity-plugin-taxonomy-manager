@@ -145,9 +145,13 @@ export interface TaxonomyDataPort {
   ) => Promise<Map<string, SeedDocument>>
   /**
    * Undo's or publish's actions (`core/autoTag/drafted`), one request per
-   * document, going on past one that fails (#272).
+   * document, going on past one that fails (#272). `onProgress` hears how many
+   * have been through after each, failed or not.
    */
-  useSendDraftActions(): (requests: readonly DraftRequest[]) => Promise<DraftRequestsResult>
+  useSendDraftActions(): (
+    requests: readonly DraftRequest[],
+    onProgress?: (done: number) => void,
+  ) => Promise<DraftRequestsResult>
   /**
    * A release's document, read once under `raw` (`core/autoTag/staged`, D36):
    * its state and metadata, or `null` when it's gone. The scheme panel checks

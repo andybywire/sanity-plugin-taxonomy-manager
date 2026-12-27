@@ -876,10 +876,15 @@ describe('StudioDataAdapter — recorded drafts', () => {
     const discard = {actionType: 'sanity.action.document.discard', draftId: 'drafts.d1'}
     const publish = {actionType: 'sanity.action.document.publish', draftId: 'drafts.d2'}
     const {result} = renderHook(() => studioDataAdapter.useSendDraftActions())
-    const sent = await result.current([
-      {document: 'd1', actions: [discard]},
-      {document: 'd2', actions: [publish]},
-    ])
+    const onProgress = vi.fn()
+    const sent = await result.current(
+      [
+        {document: 'd1', actions: [discard]},
+        {document: 'd2', actions: [publish]},
+      ],
+      onProgress,
+    )
+    expect(onProgress.mock.calls).toEqual([[1], [2]])
 
     expect(mocks.client.request).toHaveBeenCalledTimes(2)
     expect(mocks.client.request.mock.calls[1][0]).toMatchObject({

@@ -35,6 +35,7 @@ import {
 } from '../core/autoTag/panelSelection'
 import type {RunChanges} from '../core/autoTag/run'
 import {runSpecs} from '../core/autoTag/status'
+import type {DraftsSettled, SettlingDrafts} from '../components/SchemeRunProvider'
 import type {TaxonomyPerspective} from '../core/ports'
 
 import {useAutoTagStatus} from './useAutoTagStatus'
@@ -179,6 +180,28 @@ export function useAutoTagPanel({
     const outdated = applied.skipped.some((s) => s.reason === 'changed')
     if (applied.staged.length > 0 || outdated) setSettles((n) => n + 1)
   }, [applied])
+  // What was just staged, published or discarded, until the status has been read again and shows it
+  // (D132): in between, the buttons came back on for a moment, over drafts already dealt with.
+  const {read} = status
+  const [settled, setSettled] = useState<{
+    read: typeof read
+    staged?: {done: number; total: number}
+    drafts?: SettlingDrafts
+  } | null>(null)
+  const rereading = settled?.read === read && status.error === null ? settled : null
+  const [lastApplied, setLastApplied] = useState(applied)
+  if (applied && applied !== lastApplied) {
+    setLastApplied(applied)
+    if (applied.staged.length > 0) {
+      const done = applied.staged.length + applied.failed.length + applied.skipped.length
+      const total = done + (applied.stopped?.untried.length ?? 0)
+      setSettled({read, staged: {done, total}})
+    }
+  }
+  const latestRead = useRef(read)
+  useEffect(() => {
+    latestRead.current = read
+  }, [read])
   // A run that recalibrated has answered the choice: the box goes back to following the advice.
   const calibratedRun =
     run.state.status === 'done' && run.state.spent > 0 && run.state.plan.calibrate
@@ -345,13 +368,21 @@ export function useAutoTagPanel({
   }, [refresh])
   // Publish, Discard or Clear the tagged drafts (#299, D88, D92): then read them again, and plan again.
   const settleDrafts = useCallback(
-    async (send: () => Promise<unknown>) => {
-      const settled = await send()
+    async (send: () => Promise<DraftsSettled | null>) => {
+      const result = await send()
+      if (result) {
+        const {mode, done, failed, left, outdated = [], gone} = result
+        const total = [done, failed, left, outdated, gone].reduce((n, some) => n + some.length, 0)
+        setSettled({
+          read: latestRead.current,
+          ...(mode === 'clear' ? {} : {drafts: {scheme, mode, done: total, total}}),
+        })
+      }
       refresh()
       setSettles((n) => n + 1)
-      return settled
+      return result
     },
-    [refresh],
+    [refresh, scheme],
   )
   const publishDrafts = useCallback(() => settleDrafts(publish), [settleDrafts, publish])
   const discardDrafts = useCallback(() => settleDrafts(undo), [settleDrafts, undo])
@@ -481,13 +512,14 @@ export function useAutoTagPanel({
       target,
       /** Documents of the chosen types staging leaves out: new, with no scores yet (D94). */
       newDocuments,
-      /** Staging's progress, while it writes. */
-      progress: state.status === 'staging' ? state.progress : null,
+      /** Staging's progress, from the press until what it wrote shows (D132). */
+      progress: state.status === 'staging' ? state.progress : (rereading?.staged ?? null),
       /** Staging can start now: not while AutoTag's drafts wait (D76). */
       ready:
         stageable &&
         busy === null &&
         !run.settling &&
+        rereading === null &&
         target !== null &&
         count > 0 &&
         !stagingWaits,
@@ -498,6 +530,10 @@ export function useAutoTagPanel({
      * `null`: while they wait, the rows and Filter and sort are off (D76).
      */
     taggedDrafts,
+    /** The drafts can't be acted on: they're being published or discarded, or read again after. */
+    draftsHeld: run.settling || rereading !== null,
+    /** How far publishing or discarding them has got, until they're read again (D129, D132). */
+    draftsProgress: run.settlingDrafts ?? rereading?.drafts ?? null,
     publishDrafts,
     discardDrafts,
     /** End the batch, leaving its drafts to be published from Studio's document list (D92). */

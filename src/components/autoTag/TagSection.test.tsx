@@ -1045,23 +1045,35 @@ describe('Tag: the Staging Preview', () => {
       )
     })
 
-    // D129: a batch goes one document at a time, and only turned the buttons off.
-    it('says on the button how far publishing has got', async () => {
+    // D132 (Andy): counted in groups, a batch of ten stayed at 0; and it's beside the button.
+    it('says beside the button how far publishing has got, one document at a time', async () => {
       const fake = createFakeDataPort(waiting())
       let goOn = () => {}
       const port: TaxonomyDataPort = {
         ...fake,
-        useSendDraftActions: () => async (requests) => {
-          await new Promise<void>((resolve) => (goOn = resolve))
-          return fake.useSendDraftActions()(requests)
+        useSendDraftActions: () => async (requests, onProgress) => {
+          for (const [i, request] of requests.entries()) {
+            await new Promise<void>((resolve) => (goOn = resolve))
+            await fake.useSendDraftActions()([request])
+            onProgress?.(i + 1)
+          }
+          return {done: requests.map((r) => r.document), failed: []}
         },
       }
       renderPanel(port, {article: SCHEMA.article})
-      fireEvent.click(await screen.findByRole('button', {name: 'Publish 5 documents'}))
-      expect(await screen.findByRole('button', {name: 'Publishing 0 of 5…'})).toBeDisabled()
-      expect(screen.getByRole('button', {name: 'Discard draft documents'})).toBeDisabled()
-      await act(async () => goOn())
-      await waitFor(() => expect(screen.queryByRole('heading', {name: 'Tagged drafts'})).toBeNull())
+      const publish = await screen.findByRole('button', {name: 'Publish 5 documents'})
+      fireEvent.click(publish)
+      expect(publish).toBeDisabled()
+      expect(screen.getByText('Publishing 0 of 5…')).toBeInTheDocument()
+      for (const done of [0, 1, 2, 3, 4]) {
+        expect(await screen.findByText(`Publishing ${done} of 5…`)).toBeInTheDocument()
+        // The drafts left fall as it goes; the button's own count doesn't.
+        expect(publish).toHaveAccessibleName('Publish 5 documents')
+        expect(publish).toBeDisabled()
+        expect(screen.getByRole('button', {name: 'Discard draft documents'})).toBeDisabled()
+        await act(async () => goOn())
+      }
+      await waitFor(() => expect(screen.queryByTestId('tagged-drafts')).toBeNull())
     })
 
     // D130: the button pressed goes, and took the keyboard's place on the page with it.
@@ -1102,6 +1114,8 @@ describe('Tag: the Staging Preview', () => {
         ),
       ).toBeInTheDocument()
       fireEvent.click(dialog.getByRole('button', {name: 'Discard draft documents'}))
+      // Beside the button, from the press (D132).
+      expect(screen.getByText(/^Discarding 0 of \d…$/)).toBeInTheDocument()
       await waitFor(() =>
         expect(fake.draftActionsSent.flatMap((r) => r.actions.map((a) => a.actionType))).toEqual(
           FIVE.map(() => 'sanity.action.document.discard'),
@@ -1109,6 +1123,57 @@ describe('Tag: the Staging Preview', () => {
       )
       await waitFor(() => expect(screen.queryByTestId('tagged-drafts')).toBeNull())
     })
+
+    // D132 (Andy): three requests went by before anything showed the press had worked.
+    it.each([
+      ['drafts', DRAFTS, 'Create 4 draft documents', 'Writing'],
+      ['a release', {}, 'Add 4 documents to a release', 'Staging'],
+    ])(
+      'shows the press at once, until the batch shows, staging to %s',
+      async (_, to, name, verb) => {
+        const fake = createFakeDataPort({...scored(ARTICLES), ...to})
+        /** Holds what `read` answers with until it's let go. */
+        const gate = () => {
+          let open = () => {}
+          const opened = new Promise<void>((resolve) => (open = resolve))
+          return {opened, open: () => act(async () => open())}
+        }
+        const [records, status] = [gate(), gate()]
+        let pressed = false
+        const readRecords: ReturnType<TaxonomyDataPort['useReadRecords']> = async (params) => {
+          if (pressed) await records.opened
+          return fake.useReadRecords()(params)
+        }
+        // Only the status counts documents: this holds its next read.
+        const countDocuments: ReturnType<TaxonomyDataPort['useCountDocuments']> = async (
+          params,
+        ) => {
+          if (pressed) await status.opened
+          return fake.useCountDocuments()(params)
+        }
+        const port: TaxonomyDataPort = {
+          ...fake,
+          useReadRecords: () => readRecords,
+          useCountDocuments: () => countDocuments,
+        }
+        renderPanel(port, {article: SCHEMA.article})
+        const button = await screen.findByRole('button', {name})
+        await waitFor(() => expect(button).toBeEnabled())
+        pressed = true
+        fireEvent.click(button)
+        expect(button).toBeDisabled()
+        expect(screen.getByText(`${verb} 0 of 4…`)).toBeInTheDocument()
+
+        await records.open()
+        expect(await screen.findByText(`${verb} 4 of 4…`)).toBeInTheDocument()
+        // Written, and not read yet: it came back on here, over a batch already staged.
+        await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+        expect(button).toBeDisabled()
+        await status.open()
+        await waitFor(() => expect(button).not.toBeInTheDocument())
+        expect(fake.draftStagings.length + fake.stagings.length).toBe(1)
+      },
+    )
 
     it('lists the drafts a batch writes, with how many were eligible', async () => {
       renderPanel(createFakeDataPort({...scored(ARTICLES), ...DRAFTS}), {article: SCHEMA.article})

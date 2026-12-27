@@ -327,7 +327,10 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
     return Promise.resolve(versions)
   }
   // Every request goes through, and a discard or publish takes the draft away.
-  const sendDraftActions = (requests: readonly DraftRequest[]): Promise<DraftRequestsResult> => {
+  const sendDraftActions = (
+    requests: readonly DraftRequest[],
+    onProgress?: (done: number) => void,
+  ): Promise<DraftRequestsResult> => {
     fake.draftActionsSent.push(...requests)
     for (const {document, actions} of requests) {
       if (actions.some((a) => /discard|publish/.test(a.actionType))) {
@@ -336,6 +339,7 @@ export function createFakeDataPort(config: FakeDataPortConfig = {}): FakeDataPor
       }
     }
     draftsChanged()
+    requests.forEach((_, i) => onProgress?.(i + 1))
     return Promise.resolve({done: requests.map((r) => r.document), failed: []})
   }
   // The live watch of draft revisions (#299): it answers again whenever the drafts change.

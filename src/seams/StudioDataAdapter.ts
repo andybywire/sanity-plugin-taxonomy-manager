@@ -1037,10 +1037,11 @@ function useReadTaggedVersions(): (
 /** Undo's or publish's actions, one request per document, going on past one that fails (#272). */
 function useSendDraftActions(): (
   requests: readonly DraftRequest[],
+  onProgress?: (done: number) => void,
 ) => Promise<DraftRequestsResult> {
   const client = useClient({apiVersion: MUTATION_API_VERSION})
   return useCallback(
-    async (requests: readonly DraftRequest[]) => {
+    async (requests: readonly DraftRequest[], onProgress?: (done: number) => void) => {
       const post = actionsPoster(client)
       const done: string[] = []
       const failed: DraftRequestsResult['failed'] = []
@@ -1051,6 +1052,7 @@ function useSendDraftActions(): (
         } catch (error) {
           failed.push({document, error})
         }
+        onProgress?.(done.length + failed.length)
       }
       return {done, failed}
     },

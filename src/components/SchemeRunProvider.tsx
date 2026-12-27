@@ -1071,6 +1071,24 @@ export function SchemeRunProvider({
         // Where releases aren't available, each document's draft is edited (#271, D53): no release
         // to create, record or check for. The settings and thresholds are still held (#267).
         spending.current = {scheme, controller: null}
+        const {round, remaining} = nextRound(changes)
+        const drafting = (done: number) =>
+          update({
+            scheme,
+            perspective,
+            state: {
+              status: 'staging',
+              waiting,
+              ...finished,
+              settings,
+              thresholds,
+              target,
+              release: null,
+              progress: {done, total: round.length},
+            },
+          })
+        // Before anything is read or saved, so the press shows at once (D132).
+        drafting(0)
         try {
           // A round waits until the last one is settled: no draft AutoTag made still unpublished
           // and untouched. Drafts left to their editors don't hold it up (#273).
@@ -1093,26 +1111,9 @@ export function SchemeRunProvider({
             })
             return
           }
-          const {round, remaining} = nextRound(changes)
           const matching = {settings, thresholds}
           await writeRecords(matchingWrite(scheme, matching, new Date().toISOString()))
           finished = {...finished, outcome: {...finished.outcome, held: matching}}
-          const drafting = (done: number) =>
-            update({
-              scheme,
-              perspective,
-              state: {
-                status: 'staging',
-                waiting,
-                ...finished,
-                settings,
-                thresholds,
-                target,
-                release: null,
-                progress: {done, total: round.length},
-              },
-            })
-          drafting(0)
           // What it changes, for undo and publish (#272), in place of the last batch's: whatever
           // that left is its editors' (#299, D91). Recorded as it goes (D116), so a tab that closes
           // partway leaves drafts AutoTag can still publish or discard. A save that fails may have
@@ -1166,6 +1167,26 @@ export function SchemeRunProvider({
         return
       }
       spending.current = {scheme, controller: null}
+      // A release holds at most 1,000 document versions: one round's worth (#273).
+      const {round, remaining} = nextRound(changes)
+      const release = newReleaseId()
+      const progressing = (done: number) =>
+        update({
+          scheme,
+          perspective,
+          state: {
+            status: 'staging',
+            waiting,
+            ...finished,
+            settings,
+            thresholds,
+            target,
+            release,
+            progress: {done, total: round.length},
+          },
+        })
+      // Before anything is read or saved, so the press shows at once (D132).
+      progressing(0)
       try {
         const open = await readStaged(scheme)
         if (open) {
@@ -1176,29 +1197,10 @@ export function SchemeRunProvider({
           finish({release: null, ...nothing, remaining: changes.length + leftOut, error})
           return
         }
-        // A release holds at most 1,000 document versions: one round's worth (#273).
-        const {round, remaining} = nextRound(changes)
-        const release = newReleaseId()
         // The settings and thresholds staged under are held with the release (#267).
         const matching = {settings, thresholds}
         await writeRecords(stagedWrite(scheme, {release, at: new Date().toISOString()}, matching))
         finished = {...finished, outcome: {...finished.outcome, held: matching}}
-        const progressing = (done: number) =>
-          update({
-            scheme,
-            perspective,
-            state: {
-              status: 'staging',
-              waiting,
-              ...finished,
-              settings,
-              thresholds,
-              target,
-              release,
-              progress: {done, total: round.length},
-            },
-          })
-        progressing(0)
         try {
           const result = await stageToRelease({
             release,
@@ -1264,6 +1266,13 @@ export function SchemeRunProvider({
         const records = await readRecords({schemes: [scheme]})
         const record = records.schemes.find((r) => r.scheme === scheme) ?? null
         const entries = recordedDrafts(record)
+        // Each document as it goes through (D132): in groups, a batch of ten stayed at 0.
+        const report = (gone: number) => {
+          if (mode !== 'clear' && mounted.current) {
+            setSettlingDrafts({scheme, mode, done: gone, total: entries.length})
+          }
+        }
+        report(0)
         // Said first, so a panel open in another Studio doesn't put these drafts back (D92).
         if (mode === 'undo' && entries.length > 0) {
           await writeRecords(
@@ -1283,9 +1292,7 @@ export function SchemeRunProvider({
         const failures: DraftsSettled['failed'] = []
         let stopped: {error: unknown; untried: string[]} | null = null
         for (const group of mode === 'clear' ? [entries] : groupsOf(entries)) {
-          if (mode !== 'clear' && mounted.current) {
-            setSettlingDrafts({scheme, mode, done: steps.length, total: entries.length})
-          }
+          const before = steps.length
           try {
             const revisions = await readDraftRevisions(group.map((e) => e.document))
             const next: typeof steps =
@@ -1301,11 +1308,13 @@ export function SchemeRunProvider({
                 next.flatMap((s) =>
                   s.actions ? [{document: s.document, actions: s.actions}] : [],
                 ),
+                (sent) => report(before + sent),
               )
               done.push(...sent.done)
               failures.push(...sent.failed)
             }
             steps.push(...next)
+            report(steps.length)
           } catch (error) {
             const untried = entries.slice(steps.length).map((e) => e.document)
             stopped = {error, untried}

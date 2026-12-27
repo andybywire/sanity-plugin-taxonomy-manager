@@ -253,5 +253,6 @@ export function useAutoTagStatus({
    */
   const settled = schemeId !== '' && reads?.types === typesKey
 
-  return {loading, status, settled, error, refresh}
+  /** `read` is the last read itself: another one each time the status is read, whatever it says. */
+  return {loading, status, settled, error, refresh, read: reads}
 }

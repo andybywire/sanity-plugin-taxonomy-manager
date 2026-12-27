@@ -21,6 +21,8 @@ import {useRowsInView} from '../../hooks/useRowsInView'
 import type {SchemaType} from '../../types'
 import {ConceptUseRow, TITLE_INSET} from '../../views/ConceptUseRow'
 
+import type {DraftsSettled, SettlingDrafts} from '../SchemeRunProvider'
+
 import {AutoTagMessage} from './AutoTagMessage'
 import {useOpenDocument, useRowFill} from './StagingPreview'
 import {STUDIO_BUTTON} from './studioButton'
@@ -210,6 +212,20 @@ function ItemsToggle({
 }
 
 /**
+ * "Publishing 3 of 10…", against the button pressed. It takes the room between the
+ * two buttons, on two lines where that's short, so neither button moves for it.
+ */
+function SettlingNote({progress}: {progress: Pick<SettlingDrafts, 'mode' | 'done' | 'total'>}) {
+  return (
+    <Box style={{flex: '1 1 72px', textWrap: 'balance'}}>
+      <Text size={1} muted align={progress.mode === 'publish' ? 'right' : 'left'}>
+        {settlingNote(progress)}
+      </Text>
+    </Box>
+  )
+}
+
+/**
  * #### Draft Actions
  * "Discard draft documents" and "Publish {n} documents" (#299, D55, D76), in
  * place of the stage button while drafts wait. Publish in the default tone, as
@@ -220,23 +236,35 @@ function ItemsToggle({
  * "Clear draft documents" takes its place: it ends the batch and leaves the
  * drafts as they are, to publish from Studio's document list (Andy, D92).
  *
- * While they're published or discarded, the button says how far it's got (D129), so
- * nothing around it moves.
+ * While they're published or discarded, how far it's got shows beside the button
+ * pressed, as staging's does (Andy, D132). The button keeps the count it was pressed
+ * with: the drafts left fall as it goes, which would be a second count going the other way.
  */
 export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
-  const progress = panel.run.settlingDrafts
   const [asking, setAsking] = useState(false)
-  const [settling, setSettling] = useState(false)
-  const settle = async (send: () => Promise<unknown>) => {
+  const [settling, setSettling] = useState<DraftsSettled['mode'] | null>(null)
+  const held = settling !== null || panel.draftsHeld
+  // The drafts as they were when a button was pressed.
+  const [pressed, setPressed] = useState<Drafts | null>(null)
+  if (pressed && !held) setPressed(null)
+  const shown = pressed ?? drafts
+  // From the press, before the first request has said how many there are.
+  const progress =
+    panel.draftsProgress ??
+    (settling && settling !== 'clear'
+      ? {mode: settling, done: 0, total: shown.documents.length + shown.gone.length}
+      : null)
+  const settle = async (mode: DraftsSettled['mode'], send: () => Promise<unknown>) => {
     setAsking(false)
-    setSettling(true)
+    setPressed(drafts)
+    setSettling(mode)
     try {
       await send()
     } finally {
-      setSettling(false)
+      setSettling(null)
     }
   }
-  const note = unpublishedEditsNote(drafts)
+  const note = unpublishedEditsNote(shown)
 
   return (
     <Stack gap={4}>
@@ -251,30 +279,27 @@ export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
           tone="critical"
           {...STUDIO_BUTTON}
           icon={ResetIcon}
-          text={progress?.mode === 'undo' ? settlingNote(progress) : 'Discard draft documents'}
-          disabled={settling}
+          text="Discard draft documents"
+          disabled={held}
           onClick={() => setAsking(true)}
         />
-        {onlyEditsLeft(drafts) ? (
+        {progress ? <SettlingNote progress={progress} /> : null}
+        {onlyEditsLeft(shown) ? (
           <Button
             {...STUDIO_BUTTON}
             text="Clear draft documents"
             style={AT_THE_RIGHT}
-            disabled={settling}
-            onClick={() => void settle(panel.clearDrafts)}
+            disabled={held}
+            onClick={() => void settle('clear', panel.clearDrafts)}
           />
         ) : (
           <Button
             icon={PublishIcon}
             {...STUDIO_BUTTON}
-            text={
-              progress?.mode === 'publish'
-                ? settlingNote(progress)
-                : `Publish ${documents(drafts.publishable)}`
-            }
+            text={`Publish ${documents(shown.publishable)}`}
             style={AT_THE_RIGHT}
-            disabled={settling || drafts.publishable === 0}
-            onClick={() => void settle(panel.publishDrafts)}
+            disabled={held || shown.publishable === 0}
+            onClick={() => void settle('publish', panel.publishDrafts)}
           />
         )}
       </Flex>
@@ -297,7 +322,7 @@ export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
                 {...STUDIO_BUTTON}
                 tone="critical"
                 text={DISCARD_CONFIRM.confirm}
-                onClick={() => void settle(panel.discardDrafts)}
+                onClick={() => void settle('undo', panel.discardDrafts)}
               />
             </Flex>
           }
