@@ -3,6 +3,7 @@ import {defineConfig} from 'sanity'
 import {structureTool} from 'sanity/structure'
 import {taxonomyManager} from 'sanity-plugin-taxonomy-manager'
 
+import {withSites} from '../demo/presentation'
 import {demoWorkspaces} from '../demo/workspaces'
 import {corpusSchemaTypes, schemaTypes} from './schemaTypes'
 
@@ -48,5 +49,5 @@ export default defineConfig([
     plugins: plugins(),
     schema: {types: corpusSchemaTypes},
   },
-  ...demoWorkspaces('zw90ihi2', plugins),
+  ...withSites(demoWorkspaces('zw90ihi2', plugins)),
 ])
