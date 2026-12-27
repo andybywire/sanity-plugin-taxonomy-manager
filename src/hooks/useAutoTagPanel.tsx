@@ -38,12 +38,16 @@ import {runSpecs} from '../core/autoTag/status'
 import type {DraftsSettled, SettlingDrafts} from '../components/SchemeRunProvider'
 import type {TaxonomyPerspective} from '../core/ports'
 
+import {useTaxonomyDataPort} from '../seams/TaxonomyPortContext'
 import {useAutoTagStatus} from './useAutoTagStatus'
 import {useOpenPanels} from './useOpenPanels'
 import {useSchemeRun, type SchemeRunState} from './useSchemeRun'
 
 /** How long the panel waits after a change before preparing (D33). */
 export const PREPARE_DEBOUNCE_MS = 400
+
+/** How long the batch stays as it is before its drafts are watched (D134). */
+const BATCH_WATCH_MS = 250
 
 /** Nothing changed: what a finished run leaves, since it matched what its plan found (D81). */
 const NO_CHANGES: RunChanges = Object.freeze({
@@ -408,8 +412,11 @@ export function useAutoTagPanel({
   const stagedRelease = current?.staged ?? null
   const clearStaged = useCallback(async () => {
     await clear()
+    // Until it's read again: the button came back on over a release already gone (D134).
+    setSettled({read: latestRead.current})
+    refresh()
     setSettles((n) => n + 1)
-  }, [clear])
+  }, [clear, refresh])
   // Drafts waiting, or a release staged: either holds the next batch back (D76, D90).
   const stagingWaits = taggedDrafts !== null || stagedRelease !== null
   // A refresh waiting doesn't hold staging back (D94): it goes from what's stored, where edited
@@ -436,6 +443,23 @@ export function useAutoTagPanel({
   const chosenTypes = new Set(fieldRefs.map((f) => f.documentType))
   const newDocuments = changes?.documents.added.filter((d) => chosenTypes.has(d.type)).length ?? 0
   const count = plan?.batch.length ?? 0
+  // A document goes into a release from its draft (D27), with whatever else is in the draft (D134).
+  // Watched, since an edit in the next pane makes one; and only once Tune and the filter are still.
+  const intoRelease = target === 'release' && !stagingWaits
+  const batchKey = JSON.stringify(
+    intoRelease ? (plan?.batch.map((change) => change.document).sort() ?? []) : [],
+  )
+  const [watchedKey, setWatchedKey] = useState('[]')
+  useEffect(() => {
+    const timer = setTimeout(() => setWatchedKey(batchKey), BATCH_WATCH_MS)
+    return () => clearTimeout(timer)
+  }, [batchKey])
+  const watchedBatch = useMemo(() => JSON.parse(watchedKey) as string[], [watchedKey])
+  const batchDrafts = useTaxonomyDataPort().useWatchDraftRevisions(watchedBatch).data
+  const withEdits =
+    intoRelease && batchDrafts
+      ? (plan?.batch.filter((change) => batchDrafts.has(change.document)).length ?? 0)
+      : 0
   const stage = useCallback(() => {
     if (!tune) return
     void apply({
@@ -512,6 +536,8 @@ export function useAutoTagPanel({
       target,
       /** Documents of the chosen types staging leaves out: new, with no scores yet (D94). */
       newDocuments,
+      /** Documents in the batch with a draft, whose other edits go into the release (D134). */
+      withEdits,
       /** Staging's progress, from the press until what it wrote shows (D132). */
       progress: state.status === 'staging' ? state.progress : (rereading?.staged ?? null),
       /** Staging can start now: not while AutoTag's drafts wait (D76). */
@@ -541,6 +567,8 @@ export function useAutoTagPanel({
     /** The release AutoTag staged into, while it's open (#300, D90), or `null`. */
     stagedRelease,
     clearStaged,
+    /** It's being cleared, or read again after. */
+    releaseHeld: run.settling || rereading !== null,
     /** Drafts wait, or a release is staged: the rows and Filter and sort are off (D76). */
     stagingWaits,
   }

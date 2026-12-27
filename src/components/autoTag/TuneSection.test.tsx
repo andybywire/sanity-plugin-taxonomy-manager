@@ -163,10 +163,10 @@ describe('Tune (#288)', () => {
         </TaxonomyPortProvider>
       </UiProviders>,
     )
-    const strict = await screen.findAllByRole('radio', {name: 'Strict'})
+    const strict = await screen.findAllByLabelText('Strict')
     expect(strict).toHaveLength(2)
     for (const radio of strict) expect(radio).toBeChecked()
-    fireEvent.click(screen.getAllByRole('radio', {name: 'Rigorous'})[1])
+    fireEvent.click(screen.getAllByLabelText('Rigorous')[1])
     expect(strict[0]).toBeChecked()
     expect(strict[1]).not.toBeChecked()
   })
