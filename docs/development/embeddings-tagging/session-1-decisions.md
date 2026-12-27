@@ -128,6 +128,11 @@ own section has been updated to match.*
 | D120. Sanity's escapes, and saying when matches aren't saved (2026-12-27) | **Any numbered escape is read**: Sanity writes a quotation mark as `&#34;`, which read as an edit; **the footer says when ranked matches weren't saved, and why** |
 | D121. Concepts with no text are left out (2026-12-27) | **Never searched for, and counted on the Concepts tile**; one had failed every run |
 | D122. Stored scores are indexed (2026-12-27) | **Opening the panel over 5,000 documents took 2 to 3 seconds of a frozen tab, and takes under 0.1** |
+| D123. A plan is checked again when it's started (2026-12-27) | **Made again first, which is free, unless it's under ten seconds old**; **nothing left to search spends nothing**; **a higher cost waits to be pressed again** (Andy) |
+| D124. A plan belongs to its perspective (2026-12-27) | **Another perspective plans again**, and shows nothing of the last one's meanwhile; **a run still searching or staging shows in any** |
+| D125. Changing what's staged takes the turn, and says so (2026-12-27) | **Publishing, discarding and putting back drafts, and clearing a release, count as busy**: nothing else is offered meanwhile, and leaving the page asks first |
+| D126. A read that fails is said above the panel (2026-12-27) | **The last status stays, with Try again**; it's read again too when the tab is focused or the connection is back |
+| D127. Fields ask only whether AutoTag is on (2026-12-27) | **Apart from what's held for a document**, so a field isn't drawn again at each keystroke |
 
 ## Where things stand
 
@@ -5828,6 +5833,43 @@ concepts and 5,000 documents it took 2.8 seconds, and takes 0.1. At 1,000 docume
   the panel's.
 - **A refresh within about a minute of an edit** can score the old text and call it current. A document's own input
   waits for this (D96).
+
+### D123 to D127. Review pass 3: the panel over time (2026-12-27)
+
+The third pass of the review covered the run holder, the hooks and the field inputs. Each problem was reproduced before
+it was fixed, and Andy asked for all five, and the redraw, to be.
+
+**D123. A plan is checked again when it's started.** A plan is made as the panel opens (D33), and Refresh sent it however
+old it was. When someone else had refreshed the scheme since, it paid for every search again, and its last write put the
+records back over scores saved in between. Refresh now makes the plan again first, with ordinary reads, unless it's
+under ten seconds old (`PLAN_FRESH_MS`).
+
+- **Nothing left to search:** nothing is spent, a toast says so, and the status is read again.
+- **The same cost or less:** it goes ahead with the plan as it is now.
+- **More than the user was told** (Andy): it waits, the card says what it would have cost, and choosing Refresh again
+  goes ahead.
+- **Still possible:** two people who press Refresh at once both pay. Nothing in the dataset says a run is going on.
+
+**D124. A plan belongs to its perspective.** Studio doesn't remount the pane when the perspective changes, and the panel's
+plan didn't follow it. It went on showing, refreshing and staging the view it was opened in, beside a status read in the
+new one.
+
+**D125. Changing what's staged takes the turn, and says so.** Publishing, discarding and putting back drafts already held
+the one turn schemes share (D33), but only `runs` said who had it. So Refresh and Stage did nothing and said nothing, and
+leaving the page didn't ask. A panel that opened on a draft to put back (D92) had its plan turned away, and never made
+another. The holder now says who has the turn, whatever for.
+
+**D126. A read that fails is said above the panel.** It took the panel's place, Cancel included, and nothing read it again
+until the scheme was reopened. A plan that couldn't be made has Try again too.
+
+**D127. Fields ask only whether AutoTag is on.** `DocumentWatch` is a component of its own so that the field around it
+isn't drawn again at each keystroke. But the field read the whole holder, to see whether there was one.
+
+**Left as they are,** both small:
+
+- **A pin can outlive its tag.** It's cleared as the tag comes off only once the field's dialog has been opened in that
+  session. Take a pinned tag off without opening it, add it back later, and it's pinned again.
+- **A field's dialog reads every score in the scheme,** for each document's best (D92): about 2 MB at 1,000 documents.
 
 ## 4. A short plan of pieces after the first
 

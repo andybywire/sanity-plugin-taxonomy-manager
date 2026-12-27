@@ -80,7 +80,10 @@ The severities are first guesses, for Andy to settle.
 | Match tiles | Notice | Details | In the panel |
 | Only published concepts are evaluated | Caution | Details, then Modal | In the panel |
 | Over the search cap | Error | Card | In the panel, Match |
-| Another scheme is finding matches | Notice | Inline | In the panel |
+| AutoTag is working on another scheme | Notice | Inline | In the panel |
+| AutoTag is updating this scheme's staged documents | Notice | Inline | In the panel, drafted |
+| The cost has gone up | Notice | Card | In the panel, drafted |
+| Nothing left to refresh | Notice | Toast | In the panel, drafted |
 | Couldn't work out this run | Caution | Inline | In the panel |
 | The last run failed | Caution | Inline | In the panel |
 | `thin` | Caution | Details | In the panel, Calibration tile |
@@ -587,12 +590,34 @@ None stops a run.
 - **Status:** In the panel, for a first run (#285) and a refresh (#286), as one card (#308). The title is
   D97's, and the text Andy's (2026-12-23).
 
-### Another scheme is finding matches · Notice · Inline
+### AutoTag is working on another scheme · Notice · Inline
 
-- **Title:** Another scheme is finding matches
-- **Text:** AutoTag runs one scheme at a time. This one can start once that run finishes.
-- **Purpose:** D33: one scheme searches or stages at a time.
+- **Title:** AutoTag is working on another scheme
+- **Text:** AutoTag works on one scheme at a time. This one can start once that’s finished.
+- **Purpose:** D33, D125: one scheme searches, stages or changes what it staged at a time. It said
+  "Another scheme is finding matches", which wasn't so for the rest. Redrafted.
 - **Status:** In the panel, for a first run (#285) and a refresh (#286).
+
+### AutoTag is updating this scheme's staged documents · Notice · Inline
+
+- **Title:** AutoTag is updating this scheme’s staged documents
+- **Text:** You can refresh matches or stage more documents once that’s finished.
+- **Purpose:** D125: while its drafts are published, discarded or put back, or its release cleared.
+- **Status:** In the panel. Drafted.
+
+### The cost has gone up · Notice · Card
+
+- **Text:** This would have used {n} when you opened it. Something has changed since, so nothing was
+  searched. Choose Refresh matches again to go ahead. (Or "Find matches", for a first run.)
+- **Purpose:** D123: in the cost card, under the new cost.
+- **Status:** In the panel. Drafted.
+
+### Nothing left to refresh · Notice · Toast
+
+- **Title:** Nothing left to refresh
+- **Text:** These matches have been refreshed since you opened them. No searches were used.
+- **Purpose:** D123: someone else got there first.
+- **Status:** In the panel (`SchemeRunProvider`). Drafted.
 
 ### The last run failed · Caution · Inline
 
@@ -614,6 +639,7 @@ None stops a run.
 - **Text:** the error's own message.
 - **Purpose:** Preparing a run reads the scheme's concepts, documents and records; a failed read
   leaves nothing to run.
+- **Beside it:** Try again (D126).
 - **Status:** In the panel, for a first run (#285) and a refresh (#286).
 
 ### `thin` · Caution · Details
@@ -862,7 +888,8 @@ about a minute and 936 about four. What users need to know, before and during:
 
 - **Title:** AutoTag couldn’t read this scheme’s status
 - **Text:** the error's own message.
-- **Status:** In the panel (`AutoTagPanel`), as a caution today.
+- **Beside it:** Try again. It's read again too when the tab is focused or the connection is back.
+- **Status:** Above the panels (`AutoTagPanel`), as a caution today, and never in their place (D126).
 
 ## Staging
 
