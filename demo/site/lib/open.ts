@@ -18,6 +18,10 @@ export async function openLibraries(
   const vocabulary = buildVocabulary(source.scheme, source.concepts, settings.conceptPrefix)
   return {
     reviewed: buildLibrary(vocabulary, source.articles),
-    autotag: buildLibrary(vocabulary, source.articles, autoTagTags(run, vocabulary, settings.article)),
+    autotag: buildLibrary(
+      vocabulary,
+      source.articles,
+      autoTagTags(run, vocabulary, settings.article),
+    ),
   }
 }

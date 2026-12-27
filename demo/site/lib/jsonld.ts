@@ -30,7 +30,10 @@ function term(concept: Concept, {scheme}: Vocabulary): JsonLd {
   }
 }
 
-export function homeJsonLd(site: {name: string; welcome: string}, {scheme, tops}: Vocabulary): JsonLd {
+export function homeJsonLd(
+  site: {name: string; welcome: string},
+  {scheme, tops}: Vocabulary,
+): JsonLd {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',

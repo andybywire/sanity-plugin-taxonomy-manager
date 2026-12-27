@@ -41,7 +41,10 @@ test('a topic includes its narrower ones', () => {
 
 test('the longest name wins: heat stroke is not Stroke', () => {
   const [part, ...rest] = readQuery(lib.vocabulary, 'heat stroke')
-  assert.deepEqual(part.topics.map(({concept}) => concept.label), ['Heat Safety'])
+  assert.deepEqual(
+    part.topics.map(({concept}) => concept.label),
+    ['Heat Safety'],
+  )
   assert.equal(rest.length, 0)
   assert.deepEqual(slugs('heat stroke').known, [])
 })
@@ -74,6 +77,10 @@ test('common words are ignored, unless they are all there is', () => {
 test("the vocabulary's column has everything plain search has", () => {
   for (const query of ['stroke', 'mild cold', 'heart', 'x-ray', 'pain relief at school', 'the']) {
     const {plain, known} = slugs(query)
-    assert.deepEqual(plain.filter((slug) => !known.includes(slug)), [], query)
+    assert.deepEqual(
+      plain.filter((slug) => !known.includes(slug)),
+      [],
+      query,
+    )
   }
 })

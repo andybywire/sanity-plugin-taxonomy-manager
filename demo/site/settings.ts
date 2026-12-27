@@ -32,6 +32,8 @@ export type SiteSettings = {
   about: readonly string[]
   /** Articles to start from on the home page, by slug, picked by hand. */
   startHere: readonly string[]
+  /** Searches to try, on the empty search page. Names the site may show: no hidden labels. */
+  trySearches: readonly string[]
   /** `sign` and `why` are set with white and with dark lettering, so keep their contrast. */
   look: {sign: string; signDeep: string; page: string; text: string; quiet: string; why: string}
 }
@@ -63,6 +65,7 @@ const patientEducation: SiteSettings = {
     'better-sleep-habits',
     'first-therapy-visit',
   ],
+  trySearches: ['MI', 'heart disease', 'hypertension', 'trouble sleeping', 'heat stroke'],
   look: {
     sign: '#0B4F3C',
     signDeep: '#083B2D',

@@ -3,6 +3,7 @@ import {test} from 'node:test'
 
 import {article, library, vocabulary} from './fixture.ts'
 import {autoTagTags, buildLibrary, compareTags, nearestWithArticles} from './library.ts'
+import {branches} from './branch.ts'
 import {ancestors, buildVocabulary, descendants} from './vocabulary.ts'
 
 const topic = (from: ReturnType<typeof vocabulary>, slug: string) => from.bySlug.get(slug)!
@@ -19,9 +20,11 @@ test('concepts link up, down and across, and a missing one is dropped', () => {
 })
 
 test('a concept with none of the optional fields is still whole', () => {
-  const bare = buildVocabulary({_id: 's', schemeId: 'S', title: 'T'}, [
-    {_id: 'x', conceptId: 'X', prefLabel: 'Bare'},
-  ], 'c-')
+  const bare = buildVocabulary(
+    {_id: 's', schemeId: 'S', title: 'T'},
+    [{_id: 'x', conceptId: 'X', prefLabel: 'Bare'}],
+    'c-',
+  )
   const [concept] = bare.concepts
   assert.deepEqual(
     [concept.altLabels, concept.hiddenLabels, concept.related, concept.exactMatches],
@@ -31,10 +34,14 @@ test('a concept with none of the optional fields is still whole', () => {
 })
 
 test('a loop of broader concepts ends', () => {
-  const looped = buildVocabulary({_id: 's', schemeId: 'S', title: 'T'}, [
-    {_id: 'a', conceptId: 'A', prefLabel: 'A', broader: ['b']},
-    {_id: 'b', conceptId: 'B', prefLabel: 'B', broader: ['a']},
-  ], '')
+  const looped = buildVocabulary(
+    {_id: 's', schemeId: 'S', title: 'T'},
+    [
+      {_id: 'a', conceptId: 'A', prefLabel: 'A', broader: ['b']},
+      {_id: 'b', conceptId: 'B', prefLabel: 'B', broader: ['a']},
+    ],
+    '',
+  )
   assert.deepEqual(labels(ancestors(looped.concepts[0])), ['B'])
 })
 
@@ -45,7 +52,10 @@ test('a topic counts each article beneath it once, and lists its own with the pr
     article('a-side', ['chest-exam', 'heart-attack']),
   ])
   const attack = topic(lib.vocabulary, 'heart-attack')
-  assert.deepEqual(lib.tagged(attack).map(({slug}) => slug), ['c-main', 'a-side', 'b-both'])
+  assert.deepEqual(
+    lib.tagged(attack).map(({slug}) => slug),
+    ['c-main', 'a-side', 'b-both'],
+  )
   assert.equal(lib.within(topic(lib.vocabulary, 'heart')).length, 3)
   assert.equal(lib.tagged(topic(lib.vocabulary, 'heart')).length, 0)
 })
@@ -73,7 +83,11 @@ test('tags are compared as kept, added and removed', () => {
   const all = vocabulary()
   const [attack, stroke, exam] = ['heart-attack', 'stroke', 'chest-exam'].map((s) => topic(all, s))
   const {kept, added, removed} = compareTags([attack, exam], [attack, stroke])
-  assert.deepEqual([kept, added, removed].map(labels), [['Heart Attack'], ['Chest Exam'], ['Stroke']])
+  assert.deepEqual([kept, added, removed].map(labels), [
+    ['Heart Attack'],
+    ['Chest Exam'],
+    ['Stroke'],
+  ])
 })
 
 test('a topic with no articles points to the closest that have some, top topics last', () => {
@@ -81,8 +95,27 @@ test('a topic with no articles points to the closest that have some, top topics 
   const near = nearestWithArticles(lib, topic(lib.vocabulary, 'heart-attack'))
   assert.deepEqual(
     near.map(({concept, how}) => [concept.label, how]),
-    [['Chest Exam', 'related'], ['Heart', 'broader'], ['Stroke', 'beside']],
+    [
+      ['Chest Exam', 'related'],
+      ['Heart', 'broader'],
+      ['Stroke', 'beside'],
+    ],
   )
   const only = nearestWithArticles(lib, topic(lib.vocabulary, 'x-ray'))
   assert.deepEqual(labels(only.map(({concept}) => concept)), ['Chest Exam'])
+})
+
+test('the tree shows every way down to a topic, and what is right beneath it', () => {
+  const all = vocabulary()
+  const draw = (list: ReturnType<typeof branches>): unknown[] =>
+    list.map(({concept, focus, children, more}) => [
+      `${focus ? '*' : ''}${concept.label} +${more}`,
+      ...draw(children),
+    ])
+  assert.deepEqual(draw(branches(all, [topic(all, 'stroke')])), [
+    ['Conditions +1', ['Brain +0', ['*Stroke +0']], ['Heart +1', ['*Stroke +0']]],
+  ])
+  assert.deepEqual(draw(branches(all, [topic(all, 'heart')])), [
+    ['Conditions +2', ['*Heart +0', ['Heart Attack +0'], ['Stroke +0']]],
+  ])
 })

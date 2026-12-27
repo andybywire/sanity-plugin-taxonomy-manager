@@ -14,7 +14,12 @@
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "incremental": true,
-    "plugins": [{"name": "next"}]
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "allowJs": true
   },
   "include": [
     "next-env.d.ts",

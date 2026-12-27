@@ -7,5 +7,6 @@
       "sanity-plugin-taxonomy-manager/*": ["../src/*"]
     }
   },
-  "include": ["."]
+  "include": ["."],
+  "exclude": ["node_modules", "site"]
 }

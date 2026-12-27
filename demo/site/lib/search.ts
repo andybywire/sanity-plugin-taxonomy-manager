@@ -85,7 +85,7 @@ export function readQuery(vocabulary: Vocabulary, query: string): Part[] {
     parts.push(...loose.map((word) => ({words: [word], topics: []})))
     loose = []
   }
-  for (let at = 0; at < typed.length; ) {
+  for (let at = 0; at < typed.length;) {
     let length = Math.min(longest, typed.length - at)
     let found: Name[] | undefined
     for (; length > 0; length--) {
@@ -166,7 +166,8 @@ function findWords(article: Article, list: readonly Word[]): WordMatch | null {
 
 /** The tag that puts an article under a topic, and how much it says so. */
 function findTag(article: Article, topic: Concept): {tag: Concept; score: number} | null {
-  if (article.topics.includes(topic)) return {tag: topic, score: article.primary === topic ? 60 : 40}
+  if (article.topics.includes(topic))
+    return {tag: topic, score: article.primary === topic ? 60 : 40}
   const tag = article.topics.find((candidate) => ancestors(candidate).has(topic))
   return tag ? {tag, score: article.primary === tag ? 30 : 20} : null
 }
@@ -215,7 +216,8 @@ export function search(library: Library, query: string): SearchResults {
       }
       if (met) return [{article, reasons, score}]
       // Every plain result is kept, even where a common word in a topic's name was left out.
-      return inPlain.get(article) ?? []
+      const kept = inPlain.get(article)
+      return kept ? [kept] : []
     })
     .sort(byScore)
 

@@ -21,7 +21,10 @@ test("AutoTag's tags are only ever shown inside the why view", () => {
 test('a topic says what it is, with its links, and never its hidden labels', () => {
   const lib = library([article('x', ['heart-attack'])])
   const attack = lib.vocabulary.bySlug.get('heart-attack')!
-  const data = topicJsonLd(attack, lib, {page: '/topics/x', article: ({slug}) => `/articles/${slug}`})
+  const data = topicJsonLd(attack, lib, {
+    page: '/topics/x',
+    article: ({slug}) => `/articles/${slug}`,
+  })
   const about = data.about as Record<string, unknown>
   assert.equal(about['@id'], 'https://example.com/HEART-ATTACK')
   assert.equal(about.sameAs, 'http://id.nlm.nih.gov/mesh/D009203')

@@ -16,9 +16,10 @@ const from = (articles: RawArticle[]) => {
 const others = [article('o1', ['x-ray']), article('o2', ['x-ray']), article('o3', [])]
 
 test('a shared topic', () => {
-  assert.deepEqual(from([article('one', ['heart-attack']), article('two', ['heart-attack']), ...others]), [
-    'two: Also about Heart Attack',
-  ])
+  assert.deepEqual(
+    from([article('one', ['heart-attack']), article('two', ['heart-attack']), ...others]),
+    ['two: Also about Heart Attack'],
+  )
 })
 
 test('a topic and its broader one, either way up', () => {
@@ -31,15 +32,17 @@ test('a topic and its broader one, either way up', () => {
 })
 
 test('two topics under the same specific parent', () => {
-  assert.deepEqual(from([article('one', ['heart-attack']), article('two', ['stroke']), ...others]), [
-    'two: About Stroke. Like Heart Attack, it’s part of Heart',
-  ])
+  assert.deepEqual(
+    from([article('one', ['heart-attack']), article('two', ['stroke']), ...others]),
+    ['two: About Stroke. Like Heart Attack, it’s part of Heart'],
+  )
 })
 
 test('two topics marked as related', () => {
-  assert.deepEqual(from([article('one', ['heart-attack']), article('two', ['chest-exam']), ...others]), [
-    'two: About Chest Exam, related to Heart Attack',
-  ])
+  assert.deepEqual(
+    from([article('one', ['heart-attack']), article('two', ['chest-exam']), ...others]),
+    ['two: About Chest Exam, related to Heart Attack'],
+  )
 })
 
 test('the kinds of link rank in that order', () => {
@@ -52,7 +55,10 @@ test('the kinds of link rank in that order', () => {
     ...others,
     ...Array.from({length: 20}, (_, i) => article(`filler-${i}`, [])),
   ])
-  assert.deepEqual(ranked.map((line) => line[0]), ['a', 'b', 'c', 'd'])
+  assert.deepEqual(
+    ranked.map((line) => line[0]),
+    ['a', 'b', 'c', 'd'],
+  )
 })
 
 test('top topics count for nothing: shared, as a parent, or as the parent of two', () => {
@@ -73,13 +79,22 @@ test('a rarer topic counts for more', () => {
 
 test('a topic an article is mainly about counts for more', () => {
   const side = {...article('a-side', ['heart-attack']), primaryTag: null}
-  const [first] = from([article('one', ['heart-attack']), side, article('b-main', ['heart-attack']), ...others])
+  const [first] = from([
+    article('one', ['heart-attack']),
+    side,
+    article('b-main', ['heart-attack']),
+    ...others,
+  ])
   assert.equal(first, 'b-main: Also about Heart Attack')
 })
 
 test('the strongest link gives the reason', () => {
   assert.deepEqual(
-    from([article('one', ['heart-attack', 'stroke']), article('two', ['chest-exam', 'stroke']), ...others]),
+    from([
+      article('one', ['heart-attack', 'stroke']),
+      article('two', ['chest-exam', 'stroke']),
+      ...others,
+    ]),
     ['two: Also about Stroke'],
   )
 })

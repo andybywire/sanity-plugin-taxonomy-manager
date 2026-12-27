@@ -3,3 +3,4 @@
 .fixtures
 next-env.d.ts
 *.tsbuildinfo
+.screens
