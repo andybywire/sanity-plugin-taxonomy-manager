@@ -5,7 +5,7 @@ import {describe, it} from 'node:test'
 import {parseContent} from './content.ts'
 import {parseCsv, parseTable, toCsv} from './csv.ts'
 import {sharedPhrases} from './phrases.ts'
-import {buildTaxonomy, COLUMNS} from './taxonomy.ts'
+import {buildTaxonomy, COLUMNS, OPTIONAL_COLUMNS} from './taxonomy.ts'
 import {fieldValue} from './values.ts'
 
 describe('csv', () => {
@@ -30,6 +30,13 @@ describe('csv', () => {
     assert.match(parseTable('a,c\n1,2\n', ['a', 'b']).problems[0], /columns must be a, b/)
     const {problems} = parseTable('a,b\n1\n', ['a', 'b'])
     assert.match(problems[0], /row 2 has 1 cell/)
+  })
+  it('takes optional columns after the others, any of them in order, and reads a missing one as blank', () => {
+    const read = (text: string) => parseTable(text, ['a', 'b'], ['c', 'd'])
+    assert.deepEqual(read('a,b\n1,2\n').rows[0].cells, {a: '1', b: '2', c: '', d: ''})
+    assert.deepEqual(read('a,b,d\n1,2,4\n').rows[0].cells, {a: '1', b: '2', c: '', d: '4'})
+    assert.match(read('a,b,d,c\n1,2,4,3\n').problems[0], /then optionally c, d/)
+    assert.match(read('a,c,b\n1,3,2\n').problems[0], /columns must be a, b/)
   })
 })
 
@@ -168,6 +175,119 @@ describe('taxonomy', () => {
       [],
     )
   })
+})
+
+type LinkCells = Partial<
+  Record<(typeof COLUMNS)[number] | (typeof OPTIONAL_COLUMNS)[number], string>
+>
+
+describe('taxonomy links and hidden labels', () => {
+  /** `heart` › `attack` › `silent`, with `test` and `pill` on their own. */
+  const linked = (extra: Record<string, LinkCells>) => {
+    const columns = [...COLUMNS, ...OPTIONAL_COLUMNS]
+    const base: LinkCells[] = [
+      {id: 'heart', conceptId: 'aaaaab', prefLabel: 'Heart', altLabel: 'Cardiac'},
+      {id: 'attack', conceptId: 'aaaaac', prefLabel: 'Heart Attack', broader: 'heart'},
+      {id: 'silent', conceptId: 'aaaaad', prefLabel: 'Silent Attack', broader: 'attack'},
+      {id: 'test', conceptId: 'aaaaae', prefLabel: 'Test', altLabel: 'Trial | Exam'},
+      {id: 'pill', conceptId: 'aaaaaf', prefLabel: 'Pill'},
+    ]
+    const rows = base.map((cells) => {
+      const all: LinkCells = {...cells, ...full, ...extra[cells.id ?? '']}
+      return columns.map((column) => all[column] ?? '')
+    })
+    const {documents, problems} = buildTaxonomy({
+      where: 't.csv',
+      csv: toCsv([columns, ...rows]),
+      scheme: {id: 'x-scheme', schemeId: 'aaaaaa', title: 'X'},
+      description: 'About X.',
+      baseIri: 'https://example.com/x/',
+      idPrefix: 'x-concept-',
+      labelOnly: [],
+    })
+    const byId = new Map(documents.map((document) => [document._id, document]))
+    return {problems, concept: (id: string) => byId.get(`x-concept-${id}`)!}
+  }
+  const MESH = 'http://id.nlm.nih.gov/mesh/D009203'
+  const reports = (name: string, extra: Record<string, LinkCells>, pattern: RegExp) =>
+    it(`reports ${name}`, () => {
+      const {problems} = linked(extra)
+      assert.equal(problems.length, 1, problems.join('\n') || 'no problems')
+      assert.match(problems[0], pattern)
+    })
+
+  it('writes hidden labels and outside links, and neither field where there are none', () => {
+    const {concept, problems} = linked({
+      attack: {hiddenLabel: 'hart attack | heartattack', exactMatch: MESH},
+    })
+    assert.deepEqual(problems, [])
+    assert.deepEqual(concept('attack').hiddenLabel, ['hart attack', 'heartattack'])
+    assert.deepEqual(concept('attack').exactMatch, [MESH])
+    assert.equal('hiddenLabel' in concept('test'), false)
+    assert.equal('exactMatch' in concept('test'), false)
+  })
+  it('writes a related pair on both concepts, from the one that names it', () => {
+    const {concept, problems} = linked({attack: {related: 'test | pill'}})
+    const to = (id: string, key: string) => ({
+      _key: key,
+      _ref: `x-concept-${id}`,
+      _type: 'reference',
+    })
+    assert.deepEqual(problems, [])
+    assert.deepEqual(concept('attack').related, [to('test', 'aaaaae'), to('pill', 'aaaaaf')])
+    assert.deepEqual(concept('test').related, [to('attack', 'aaaaac')])
+    assert.deepEqual(concept('pill').related, [to('attack', 'aaaaac')])
+    assert.deepEqual(concept('heart').related, [])
+  })
+  it('takes MeSH’s longer identifiers too', () => {
+    const {problems} = linked({pill: {exactMatch: 'http://id.nlm.nih.gov/mesh/D000086382'}})
+    assert.deepEqual(problems, [])
+  })
+
+  reports('an unknown related id', {attack: {related: 'nope'}}, /unknown related "nope"/)
+  reports('a concept related to itself', {test: {related: 'test'}}, /"Test" is related to itself/)
+  reports('one related to its parent', {attack: {related: 'heart'}}, /broader or narrower/)
+  reports('one related to its child', {heart: {related: 'attack'}}, /broader or narrower/)
+  reports('one related two levels up', {silent: {related: 'heart'}}, /broader or narrower/)
+  reports('one related two levels down', {heart: {related: 'silent'}}, /broader or narrower/)
+  reports(
+    'a pair named from both sides, which would outlive its removal from one',
+    {attack: {related: 'test'}, test: {related: 'attack'}},
+    /row 5: "Test" and "Heart Attack" are already related/,
+  )
+  reports(
+    'a hidden label that is the concept’s own label, in any case',
+    {attack: {hiddenLabel: 'heart attack'}},
+    /hidden label "heart attack" repeats one of its own/,
+  )
+  reports(
+    'a hidden label that is its own alternate label',
+    {test: {hiddenLabel: 'exam'}},
+    /hidden label "exam" repeats one of its own/,
+  )
+  reports(
+    'a hidden label listed twice',
+    {test: {hiddenLabel: 'tset | Tset'}},
+    /hidden label "Tset" repeats one of its own/,
+  )
+  reports(
+    'a hidden label that is another concept’s preferred label',
+    {test: {hiddenLabel: 'pill'}},
+    /hidden label "pill" is a label of "Pill"/,
+  )
+  reports(
+    'a hidden label that is another concept’s alternate label',
+    {pill: {hiddenLabel: 'trial'}},
+    /hidden label "trial" is a label of "Test"/,
+  )
+  for (const uri of [
+    'https://id.nlm.nih.gov/mesh/D009203',
+    'http://id.nlm.nih.gov/mesh/D009203.html',
+    'http://id.nlm.nih.gov/mesh/D00920',
+    'http://id.nlm.nih.gov/mesh/Q000150',
+    'D009203',
+  ])
+    reports(`the malformed MeSH URI ${uri}`, {attack: {exactMatch: uri}}, /isn't a MeSH/)
 })
 
 const page = (body: string, front = 'title: T: a tale\nshortDescription: S\nintent: A | B') =>

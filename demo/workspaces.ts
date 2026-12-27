@@ -1,5 +1,6 @@
-import type {PluginOptions, SchemaTypeDefinition, WorkspaceOptions} from 'sanity'
+import type {FieldDefinition, PluginOptions, SchemaTypeDefinition, WorkspaceOptions} from 'sanity'
 
+import {exactMatchField} from './fields'
 import {healthTypes} from './packages/health/schema'
 import {humanPastTypes} from './packages/human-past/schema'
 import {museumTypes} from './packages/museum/schema'
@@ -34,13 +35,15 @@ export const demoTypes = (name: string): SchemaTypeDefinition[] =>
  * #### Demo Workspaces
  * One workspace per demo package, at `/demo-<name>`, all on the one `demo` dataset. Each shows
  * only its own document types. The Taxonomy tool lists every package's schemes, since they share
- * the dataset.
+ * the dataset. So all six get the concepts' `exactMatch` field, though only Patient Education
+ * fills it: a concept opened from another's workspace would show it as an unknown field.
  *
- * @param plugins - the Studio's plugins, given the base IRI new concepts and schemes take
+ * @param plugins - the Studio's plugins, given the base IRI new concepts and schemes take, and
+ * the fields concepts have beyond the plugin's own
  */
 export const demoWorkspaces = (
   projectId: string,
-  plugins: (baseUri: string) => PluginOptions[],
+  plugins: (baseUri: string, conceptFields: FieldDefinition[]) => PluginOptions[],
 ): WorkspaceOptions[] =>
   packages.map(([{name, title, baseIri}, types]) => ({
     name: `demo-${name}`,
@@ -48,6 +51,6 @@ export const demoWorkspaces = (
     basePath: `/demo-${name}`,
     projectId,
     dataset: DEMO_DATASET,
-    plugins: plugins(baseIri),
+    plugins: plugins(baseIri, [exactMatchField]),
     schema: {types},
   }))

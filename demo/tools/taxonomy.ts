@@ -18,6 +18,14 @@ export const COLUMNS = [
   'example',
 ] as const
 
+/**
+ * Columns a file may add, after the others and in this order. Each takes several values, split at
+ * `|`. `related` holds short ids: name a pair on either concept, and the build writes it on both,
+ * since SKOS relates both ways and the plugin stores only what it's given. `exactMatch` holds
+ * MeSH descriptor URIs. AutoTag matches on none of the three.
+ */
+export const OPTIONAL_COLUMNS = ['hiddenLabel', 'related', 'exactMatch'] as const
+
 /** The Taxonomy tool's tree stops here (`MAX_TREE_DEPTH` in `src/core/queries.ts`). */
 const MAX_LEVELS = 6
 /** What AutoTag matches on, past about this, isn't read. Scope notes don't count (#315). */
@@ -27,6 +35,8 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const IDENTIFIER = /^[0-9A-Za-z]{6}$/
 /** What a spreadsheet would read as a number, and save back as another: `123456`, `12E456`. */
 const NUMBER = /^\d+(?:e\d+)?$/i
+/** A MeSH descriptor, as MeSH's own linked data names it: `http`, and nothing after the number. */
+const MESH = /^http:\/\/id\.nlm\.nih\.gov\/mesh\/D(?:\d{6}|\d{9})$/
 
 const reference = (id: string, key: string) => ({_key: key, _ref: id, _type: 'reference'})
 const several = (cell: string) =>
@@ -59,7 +69,7 @@ export type Taxonomy = {
 /** #### Build Taxonomy: a scheme and its concepts from one CSV file, and what's wrong with it. */
 export function buildTaxonomy(source: TaxonomySource): Taxonomy {
   const {where, scheme, idPrefix, baseIri} = source
-  const {rows, problems: found} = parseTable(source.csv, COLUMNS)
+  const {rows, problems: found} = parseTable(source.csv, COLUMNS, OPTIONAL_COLUMNS)
   const problems = found.map((problem) => `${where}: ${problem}`)
 
   const concepts = rows.map(({line, cells}) => ({
@@ -67,6 +77,9 @@ export function buildTaxonomy(source: TaxonomySource): Taxonomy {
     at: `${where} row ${line}`,
     broader: several(cells.broader),
     altLabel: several(cells.altLabel),
+    hiddenLabel: several(cells.hiddenLabel),
+    related: several(cells.related),
+    exactMatch: several(cells.exactMatch),
   }))
   const byId = new Map(concepts.map((concept) => [concept.id, concept]))
 
@@ -122,6 +135,50 @@ export function buildTaxonomy(source: TaxonomySource): Taxonomy {
       problems.push(`${at}: "${prefLabel}" is at level ${level}, past the limit of ${MAX_LEVELS}`)
   }
 
+  const labeled = new Map<string, Set<string>>()
+  for (const {id, prefLabel, altLabel} of concepts)
+    for (const label of [prefLabel, ...altLabel].map((text) => text.toLowerCase()))
+      labeled.set(label, (labeled.get(label) ?? new Set()).add(id))
+  for (const {id, at, prefLabel, altLabel, hiddenLabel, exactMatch} of concepts) {
+    const own = new Set([prefLabel, ...altLabel].map((text) => text.toLowerCase()))
+    for (const hidden of hiddenLabel) {
+      const label = hidden.toLowerCase()
+      if (own.has(label))
+        problems.push(`${at}: hidden label "${hidden}" repeats one of its own labels`)
+      own.add(label)
+      for (const other of labeled.get(label) ?? [])
+        if (other !== id)
+          problems.push(
+            `${at}: hidden label "${hidden}" is a label of "${byId.get(other)?.prefLabel}"`,
+          )
+    }
+    for (const uri of exactMatch)
+      if (!MESH.test(uri))
+        problems.push(`${at}: "${uri}" isn't a MeSH descriptor, http://id.nlm.nih.gov/mesh/D…`)
+  }
+
+  /** Every concept above one, at any level. Safe on a loop, which is reported above. */
+  const above = (id: string, found = new Set<string>()): Set<string> => {
+    for (const parent of byId.get(id)?.broader ?? [])
+      if (!found.has(parent)) above(parent, found.add(parent))
+    return found
+  }
+  const relatedTo = new Map(concepts.map(({id}) => [id, new Set<string>()]))
+  for (const {id, at, prefLabel, related} of concepts)
+    for (const other of related) {
+      const label = byId.get(other)?.prefLabel
+      if (label === undefined) problems.push(`${at}: unknown related "${other}"`)
+      else if (other === id) problems.push(`${at}: "${prefLabel}" is related to itself`)
+      else if (above(id).has(other) || above(other).has(id))
+        problems.push(`${at}: "${prefLabel}" is broader or narrower than "${label}", not related`)
+      else if (relatedTo.get(id)?.has(other))
+        problems.push(`${at}: "${prefLabel}" and "${label}" are already related. Name a pair once`)
+      else {
+        relatedTo.get(id)?.add(other)
+        relatedTo.get(other)?.add(id)
+      }
+    }
+
   const isTop = (concept: (typeof concepts)[number]) => concept.broader.length === 0
   const parents = new Set(concepts.flatMap(({broader}) => broader))
   const member = ({id, conceptId}: (typeof concepts)[number]) => reference(idPrefix + id, conceptId)
@@ -141,6 +198,7 @@ export function buildTaxonomy(source: TaxonomySource): Taxonomy {
     _type: 'skosConcept',
     prefLabel: concept.prefLabel,
     ...(concept.altLabel.length > 0 ? {altLabel: concept.altLabel} : {}),
+    ...(concept.hiddenLabel.length > 0 ? {hiddenLabel: concept.hiddenLabel} : {}),
     ...(concept.definition ? {definition: concept.definition} : {}),
     ...(concept.scopeNote ? {scopeNote: concept.scopeNote} : {}),
     ...(concept.example ? {example: concept.example} : {}),
@@ -148,7 +206,10 @@ export function buildTaxonomy(source: TaxonomySource): Taxonomy {
     baseIri,
     // The plugin's own concept template starts both arrays empty, and its queries rely on it.
     broader: concept.broader.map((id) => reference(idPrefix + id, byId.get(id)?.conceptId ?? id)),
-    related: [],
+    related: [...(relatedTo.get(concept.id) ?? [])].map((id) =>
+      reference(idPrefix + id, byId.get(id)?.conceptId ?? id),
+    ),
+    ...(concept.exactMatch.length > 0 ? {exactMatch: concept.exactMatch} : {}),
   }))
 
   return {

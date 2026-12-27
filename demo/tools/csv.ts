@@ -46,26 +46,37 @@ export type Table<Column extends string> = {
   problems: string[]
 }
 
-/** #### Parse Table: CSV rows by column name. The header must be exactly `columns`, in order. */
-export function parseTable<Column extends string>(
+/**
+ * #### Parse Table
+ * CSV rows by column name. The header must be `columns`, in order, then any of `optional`, in
+ * order. An optional column the file leaves out reads as blank.
+ */
+export function parseTable<Column extends string, Optional extends string = never>(
   text: string,
   columns: readonly Column[],
-): Table<Column> {
+  optional: readonly Optional[] = [],
+): Table<Column | Optional> {
   const [header = [], ...rest] = parseCsv(text)
-  if (header.map((name) => name.trim()).join() !== columns.join()) {
-    return {rows: [], problems: [`columns must be ${columns.join(', ')}, in that order`]}
+  const names = header.map((name) => name.trim())
+  const present = [...columns, ...optional.filter((column) => names.includes(column))]
+  if (names.join() !== present.join()) {
+    const then = optional.length > 0 ? `, then optionally ${optional.join(', ')}` : ''
+    return {rows: [], problems: [`columns must be ${columns.join(', ')}${then}, in that order`]}
   }
   const problems: string[] = []
   const rows = rest.flatMap((cells, index) => {
     // Spreadsheet rows, counting the header, not lines of the file.
     const line = index + 2
     if (cells.every((cell) => !cell.trim())) return []
-    if (cells.length !== columns.length) {
-      problems.push(`row ${line} has ${cells.length} cell(s), not ${columns.length}`)
+    if (cells.length !== present.length) {
+      problems.push(`row ${line} has ${cells.length} cell(s), not ${present.length}`)
       return []
     }
-    const entries = columns.map((column, i) => [column, cells[i].trim()])
-    return [{line, cells: Object.fromEntries(entries) as Record<Column, string>}]
+    const entries = [...columns, ...optional].map((column) => {
+      const at = present.indexOf(column)
+      return [column, at < 0 ? '' : cells[at].trim()]
+    })
+    return [{line, cells: Object.fromEntries(entries) as Record<Column | Optional, string>}]
   })
   return {rows, problems}
 }
