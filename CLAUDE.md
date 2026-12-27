@@ -132,6 +132,8 @@ input components' field writes (the form's own `inputProps.onChange`, never the 
   `extends` cannot reach inside a plugin's options — semantic-release merges them as
   `{...rootOptions, ...pluginOptions}`, so the preset's own value always wins. It also un-hides
   `docs`, so documentation commits appear in release notes; they still cut no release on their own.
+  Only those that change the README or a page of the docs site are listed: one that changes only
+  `docs/development/`, this file or comments isn't.
 - **A push to `beta` publishes too,** a prerelease under `@beta`, so never push one casually.
   Merges go one way, `main` → feature branch → `beta`, and `beta` is never merged into anything:
   [Beta releases](docs/development/beta-releases.md) has the steps and the reasons.
