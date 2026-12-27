@@ -115,6 +115,9 @@ own section has been updated to match.*
 | D101. Pin and Block in the tree's dialog (2026-12-24) | **One icon button a row: Pin on a tag that's applied, Block on a match that isn't**; **only concepts with a chip can be blocked**; **the icon stays, with no chip of its own**; **the scheme's panel respects marks and doesn't show them yet** |
 | D102. The docs pages, and the panel's links to them (2026-12-24) | **Three pages: Setting Up AutoTag, Tagging with AutoTag, Costs and Limits**; **links where Figma has them, and on Tag's status icons**; **a test holds each link to a heading that exists** |
 | D103. Scope notes aren't matched on (2026-12-24) | **A concept's query, and the projection AutoTag suggests, are its label, definition and example, amending D16**; **both change together**; **scope notes stay where people read them**; **a projection that still has them runs as before** |
+| D110. A minimum under every matches option: tried, and set aside (2026-12-26) | **The three matches options stay as D31 and D46 have them, with the minimum under All matches alone, and that the default**; **the other model hid too much for a casual user, though it raised precision**; **to come back to once others have used it** |
+| D111. A document's matches rank by its best section (2026-12-26) | **A concept scores its best section, not the mean of its best two, amending D96**; **"needs review" covers Find's best match even where nothing stood out**; **the match threshold stays at 1.5** |
+| D112. Precision levels that give the same tags: a message tried, and set aside (2026-12-26) | **Tune doesn't say when Precision levels give the same tags**: other controls stop mattering past some point too, and the display stays simple |
 
 ## Where things stand
 
@@ -4850,6 +4853,8 @@ content did (D41). A small scheme now does that on most refreshes; a large one, 
 
 ### D96. Scoring one document from its input (2026-12-23, design)
 
+*Amended by D111: concepts rank by their best section, and "Needs review" covers Find's best match always.*
+
 **In progress (#304).** Andy's design, with what checking it found.
 
 **Decided (Andy, 2026-12-23):**
@@ -5324,7 +5329,7 @@ the text's searches and the ranking of the same session.
 **Followed, not asked:**
 
 - **"Past the threshold" is held to:** the best match of a text where nothing stood out shows as a match,
-  but isn't in doubt when it ranks low. Nor is any in a scheme of under 10 concepts.
+  but isn't in doubt when it ranks low. Nor is any in a scheme of under 10 concepts. *(Reversed by D111.)*
 - **Any match found that's too new to rank is marked,** not only the first two.
 - **It isn't counted as a match,** so a field with only these still says "No strong or good matches for
   this field."
@@ -5563,6 +5568,168 @@ and posts, as if every field were empty, on the default settings.
 whose text hadn't changed kept their scores against their own text to within 0.006, under the model check's
 0.01 (D59), where D82 had seen 30 of 36 move. So it needn't mean recalibrating. But a refresh that searches
 only changed concepts compares none of the others, so it can't say whether they moved.
+
+### D104. AutoTag's narrow layout, from 320px (2026-12-26)
+
+Andy found AutoTag's views break in narrow panes, and wants them fixed before the beta. The choices made, from a
+survey of every view on fake data, 280 to 900px wide:
+
+- **320px is the narrowest width supported:** the least Studio lets a document pane be dragged to. It opens
+  them at 600 or wider.
+- **AutoTag's panel turns narrow in a pane under 600px,** at a threshold of its own, `AUTO_TAG_NARROW_WIDTH`
+  in `core/paneLayout`. At the trees' 500 its steppers had already collided. It's 560 in the code, since it's
+  measured inside the view's 20px sides, as the trees' is; so a scrollbar that takes room counts against it,
+  and the panel then turns narrow in a pane of about 615.
+- **The panel measures itself once,** with `useNarrowPane`, and its sections read `NarrowPaneContext`, as the
+  trees' rows do.
+
+**2. Tune, narrow:**
+
+- **Precision's choices** are a column, and Existing tags sits above the two counts, which are side by side
+  where they fit. − and + become 25px targets, from 17.
+- **The Tag overview's cards** are stacked, their counts sharing three columns. Its select goes under the
+  heading where the two don't fit.
+- **The chart's** columns give up width to keep their gaps, and its totals are 10px. With a max of 8, columns
+  touched below about 440px, which the survey had missed.
+- **The same elements at every width,** so dragging a pane across the threshold loses neither the focus nor a
+  setting. A wide pane is drawn as before.
+
+**A limit:** at 320px with a max of 8, a column is 17px, and a four-digit total is wider than that: two such
+totals side by side at nearly the same height would touch. The column's tooltip and the table have them.
+
+### D105. Match and Configuration in a narrow pane (2026-12-26)
+
+At D104's threshold, both approved by Andy in the survey's list:
+
+- **Match's three tiles stack.** Side by side, their icons spilled out below 460px and their text ran together
+  by 340.
+- **Refresh matches goes under Recalibrate scheme** where the two don't fit on a line, about 400px and below. It
+  stays at the right, as the panel's other actions are.
+- **A closed Configuration shows one icon for its six in a pane under 450px,** since at 320 they ran over its
+  title. The threshold is its own, `AUTO_TAG_NARROW_HEADER_WIDTH`: at the panel's 600 they collapsed too early
+  (Andy's review). The one icon is Missing's while something required is to do, Done's when everything is, and
+  Partly done's otherwise. A screen reader hears the same words at either width, "4 of 6 done, 2 partly done".
+- **"Copy AutoTag configuration prompt" wraps** at 320px. `@sanity/ui`'s `Button` keeps its own `text` on one
+  line, whatever its style says, so the button draws its icon and words itself, at the same size.
+
+### D106. Tag and a run's progress in a narrow pane (2026-12-26)
+
+At D104's threshold, from the survey's list and Andy's choice on the Staging Preview:
+
+- **A type's document count, with its status icon, goes under its title.** Beside a long title both were
+  pushed out of the panel.
+- **Preview stays beside its field's bar,** down to 320px. It first went under the bar, to give the bar the whole
+  width; but every bar shares a scale of ten tags to a full row (D79), so a max of 4 never used the room, and the
+  button dropped for nothing (Andy's review). The summary is two lines, with no rule between them. The fields of
+  a type with several are indented 12px in place of 32, which keeps their ticks apart at 320px.
+- **In the Staging Preview each document's bar goes under its title, starting where the title does,** clear of
+  its icon (Andy's review: at the row's edge it read as the icon's). The list keeps its height, so about three
+  documents show at once in place of five (Andy). Beside the bar, a title had no room at all at 320px.
+- **In Tagged drafts the "unpublished edits" pill goes under the title.** Publish and Open release stay at the
+  right when they're on a line of their own.
+- **A run's progress** has its count under its title. The dialog's footer draws the same bar, and stays as it
+  was until its own piece.
+
+### D107. The field's dialog in a narrow pane (2026-12-26)
+
+The last of the survey's pieces. The dialog turns narrow in a pane, or on a phone's screen, under 450px, at a
+threshold of its own, `AUTO_TAG_NARROW_DIALOG_WIDTH`. It measures itself: on a wide screen Studio draws it in its
+pane, and on a small one in the window.
+
+- **A match's chip goes under its concept's name** (Andy's choice, over shortening the chips' words). Beside it, a
+  third-level name was one letter long at 320px. Only a row with a chip is taller.
+- **The "top concept" badge comes off,** since the name's bold says as much. A screen reader still hears it.
+- **The footer's button goes under its line,** at the right. Beside it the line broke into as many as nine. A
+  search's count goes under its title, as in the panel (D106).
+
+**Followed, not asked:**
+
+- **Only a field with AutoTag on.** Its chips and its action's slot are what the dialog has no room for, so any other
+  field's dialog, already released, is as it was.
+- **Never the Move dialog,** which draws the same rows, and takes its narrow pane from the Tree View.
+
+**Checked against the branch before D104,** by the place of every text, icon and control on fake data: nothing
+moved in the Tree View, Stats or the Move dialog at 320 and 900px, nor in AutoTag's panel or the field's dialog
+at their wide layouts.
+
+### D110. A minimum under every matches option: tried, and set aside (2026-12-26)
+
+**Settled for now (Andy, #318): the three matches options stay as D31 and D46 have them.** The minimum applies under
+All matches alone, and is off under the other two. All matches, min 1 is the default. #318 was built, core and panel,
+and taken out again before it was pushed. The code is
+on a local branch, `claude/318-minimum-under-strong`.
+
+**What was tried:** the minimum under every option, Strong matches with a minimum of 1 as the default, and two options
+in the panel, since All matches then gave the same tags as Strong and good matches.
+
+**Why it was set aside:** using it, Andy found it hid too much for a casual user to decode. What a field got came from
+two controls working together, neither saying so. With three options, each says what it does.
+
+**What it would gain,** on the six demo packages' stored scores, no searches. Precision, recall, in percent:
+
+| | Travel | Shop | University | Human Past | Health | Museum |
+|---|---|---|---|---|---|---|
+| **Kept: All matches, min 1** | 48, 66 | 39, 71 | 63, 57 | 50, 51 | 90, 52 | 21, 45 |
+| Tried: Strong matches, min 1 | 66, 60 | 47, 61 | 72, 50 | 65, 39 | 93, 49 | 39, 40 |
+
+**To come back to** once others have used it. If it does come back:
+
+- **An option's name could carry the minimum,** as in "Strong matches, at least one per field", so that no one has to
+  work out two controls.
+- **Settings already saved on a scheme** need care: a minimum saved under Strong matches does nothing now, and would
+  start to.
+- **"Next best" can mislead** under Strong matches, where the tag there for the minimum is often the field's best: 334
+  of the 574 on the demo packages scored as good matches.
+
+### D111. A document's matches rank by its best section (2026-12-26)
+
+**Decided (Andy, #319).** It amends D96, and one of D98's "Followed, not asked".
+
+- **A concept scores its best section, not the mean of its best two** (`rankConcepts`). The mean pulls down a
+  concept that one section is about. Find matches, the concepts Rank matches searches, and a refresh's shortlist
+  all follow it.
+- **"Needs review" covers the first or second match Find showed,** even where nothing stood out, as in a scheme of
+  under 10 concepts. D98 had left that one out, so it could vanish after ranking without a word.
+- **`MATCH_SPREAD` stays at 1.5.** It was tuned for the mean of two, and could be measured again.
+
+**The research chose the mean of two** for reproducing v5's tags on 72 of 73 documents with a shortlist of 20,
+against 69. Two things have changed. The plugin's shortlist is 15, where the two tied at 68. And v5's tags were made
+from the concept's side, which misses the same single sections.
+
+**Measured through this code, no new searches:** 90 documents picked at random from three demo packages, whose 213
+searches are saved in each package's `results/document-side-random.json`. 136 fields.
+
+| | Before | Now |
+|---|---|---|
+| Intended concepts that Find matches shows | 69% | 74% |
+| Shown concepts that were intended | 48% | 50% |
+| Intended concepts among the 8 Rank matches takes | 86% | 89% |
+| Intended concepts among a refresh's 15 | 93% | 94% |
+| Best match that vanishes after ranking | 5 of 136 | 0 of 136 |
+| "Needs review" marks, and how many were intended | 58, 55% | 78, 56% |
+
+**More is marked for review,** nearly all of it from the new ranking: a concept one section is about now comes
+first or second in the text, and can still score low against the whole document. About the same share are worth it.
+And a field with no strong or good match now always has one mark, its best, even in a branch the document isn't
+about.
+
+**Costs no more searches,** and a document with one section ranks as before.
+
+**Limits:** one model wrote all 90 documents. Ranking was read from the scheme's saved scores, not from new Rank
+matches runs, and a concept outside a document's best 12 counts as below Good.
+
+### D112. Precision levels that give the same tags: a message tried, and set aside (2026-12-26)
+
+**Settled (Andy, #320): Tune doesn't say when Precision levels give the same tags.** A line under Precision was built
+and taken out again before it was pushed.
+
+- **Other controls stop making a difference too,** past some point, such as the max. Saying so for one makes its
+  absence on the others look like an oversight.
+- **The display stays as simple as possible.**
+
+**What it would have said, still true:** in all six demo taxonomies of 22 concepts or fewer, Acceptable and Permissive
+give the same tags, and in the one with the fewest, 11, all four levels do. There the strong floor sets the threshold,
+not the level (D41). The floors stay, since they keep out chance matches.
 
 ## 4. A short plan of pieces after the first
 

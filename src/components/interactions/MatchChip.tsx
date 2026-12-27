@@ -25,8 +25,11 @@ function contrast(a: string, b: string): number {
  * - **Hidden from screen readers.** Inside the row's button it would become part
  *   of the button's name, so the row describes its button with it instead
  *   (`ConceptSelectLink`).
+ *
+ * @param under - drawn under its concept's name, in a narrow dialog (D107), rather
+ *   than at the row's end
  */
-export function MatchChip({chip}: {chip: Chip}) {
+export function MatchChip({chip, under = false}: {chip: Chip; under?: boolean}) {
   const {color} = useTheme_v2()
   const badge = color.badge.positive
   const strong = color.button.default.positive.enabled
@@ -55,7 +58,8 @@ export function MatchChip({chip}: {chip: Chip}) {
           flexShrink: 0,
           // To the right, and 2px over the label's box each way: 15px in 11, so a row is no
           // taller for having one, and nothing moves as matches arrive.
-          margin: '-2px 0 -2px auto',
+          margin: under ? 0 : '-2px 0 -2px auto',
+          alignSelf: under ? 'flex-start' : undefined,
           backgroundColor: bg,
           // `Badge` draws its text in this variable: see `useSelectedStyle`.
           '--card-fg-color': fg,

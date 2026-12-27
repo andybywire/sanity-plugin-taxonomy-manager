@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest'
 
+import {MATCH_MIN_CONCEPTS} from './documentMatches'
 import {needsReview} from './review'
 import type {RunConcept} from './run'
 
@@ -58,10 +59,27 @@ describe('needsReview', () => {
     expect(review({a: 8, b: 7.8, c: 7.6}, {a: 0.8, b: 0.8, c: 0.1})).toEqual([])
   })
 
-  // The best is always shown as a match, though nothing stood out.
-  it('isn’t the best of a text no concept stood out in', () => {
+  // The best is always shown as a match, though nothing stood out (#319, D111).
+  it('is the best of a text no concept stood out in, and only the best', () => {
     const level = Object.fromEntries(REST.map((c) => [c.id, 5]))
-    expect(review(level, {r0: 0.1})).toEqual([])
+    expect(review(level, {r0: 0.1, r1: 0.1})).toEqual([{concept: 'r0', reason: 'mixed'}])
+    expect(review(level, {r0: 0.5, r1: 0.1})).toEqual([])
+  })
+
+  it('is the best of a branch where none of its concepts stood out', () => {
+    const found = {a: 8, b1: 5.05, b2: 5.02}
+    expect(review(found, {a: 0.8, b1: 0.2, b2: 0.2}, {branchId: 'br'})).toEqual([
+      {concept: 'b1', reason: 'mixed'},
+    ])
+  })
+
+  it('is the best in a scheme too small to say what stands out', () => {
+    const few = CONCEPTS.slice(3, 3 + MATCH_MIN_CONCEPTS - 1)
+    const chunks = [few.map(({id}, i) => ({concept: id, score: 8 - i}))]
+    const scores = new Map(few.map(({id}) => [id, 0.1]))
+    expect(needsReview({chunks, spec: {}, concepts: few, scores, good: 0.5, leftOut: []})).toEqual([
+      {concept: 'a', reason: 'mixed'},
+    ])
   })
 
   it('is any match found that couldn’t be ranked, and says why', () => {

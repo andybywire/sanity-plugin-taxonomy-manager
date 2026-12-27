@@ -15,8 +15,8 @@ What the runs showed is in [`recommendations.md`](recommendations.md).
 | Health | 150 | 316 | 305 |
 | Museum | 1,100 | 88 | 480 |
 
-**Next:** the user and agent guides, `demo:capture` for the scored and tagged states, the test of risk 1, images, the
-size stress test, and moving the packages to a top-level `demo/` folder (decided 2026-12-26).
+**Next:** the user and agent guides, `demo:capture` for the scored and tagged states, the test of risk 1, images, and the
+size stress test. The packages moved from `studio/demo/` to a top-level `demo/` folder on 2026-12-26.
 
 Six self-contained sets of content and taxonomies for testing AutoTag, demonstrating it, and
 documenting it. Each can be loaded, tagged and reset as often as needed, and each could later stand
@@ -88,7 +88,7 @@ behind a local demo site.
 ### In the repository
 
 ```
-studio/demo/
+demo/
   registry.ts          every package: its types, schemes, id prefix, text fields
   projection.groq      generated from the registry
   tools/               build, check, load, capture
@@ -109,7 +109,7 @@ studio/demo/
 - **Everything has a fixed id** starting with its package's prefix, except the shop's synced documents,
   which need Sanity Connect's own id patterns.
 - **The Studio gains six workspaces** in `studio/sanity.config.ts`. `/dev` and `/autotag` don't change.
-- **Nothing ships.** `studio/` isn't in the npm package, and the commits are types that cut no release.
+- **Nothing ships.** `demo/` isn't in the npm package, and the commits are types that cut no release.
 
 ### Loading and resetting
 

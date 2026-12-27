@@ -3,11 +3,12 @@ import {Tooltip} from '@sanity/ui/tooltip'
 import {getPublishedId, type DocumentId} from '@sanity/id-utils'
 import {useCallback, useContext, useId} from 'react'
 
-import {FieldMatchesContext, InputSelectionContext} from '../../context'
+import {FieldMatchesContext, InputSelectionContext, NarrowPaneContext} from '../../context'
 import {CHIP_TEXT, CHIP_TIPS} from '../../core/autoTag/matchChips'
 import {termToggleTooltip} from '../../core/fieldValue'
 import {SLOT_PADDING_X} from '../../hooks'
 import type {ChildConceptTerm, PickedConcept} from '../../types'
+import {VISUALLY_HIDDEN} from '../autoTag/TagsPerDocumentChart'
 
 import {MatchChip} from './MatchChip'
 import {useSelectedStyle} from './useSelectedStyle'
@@ -31,6 +32,10 @@ const TIP_WIDTH = 320
  * than joining its name, and the button's one tooltip explains it, under what a
  * click does (#305, Andy): the chip can't have its own, inside a button. A pin or
  * a block is its own button's to explain (`ConceptMarkAction`).
+ *
+ * In a narrow dialog (D107) the chip goes under the name, and a top concept's badge
+ * comes off, since its bold says as much; its words stay in the button's name. Never
+ * in the move picker, whose narrow pane is the Tree View's.
  */
 export function ConceptSelectLink({
   concept,
@@ -49,6 +54,7 @@ export function ConceptSelectLink({
   const selection = useContext(InputSelectionContext)
   const selected = selection?.selectedIds.has(id) ?? false
   const selectedStyle = useSelectedStyle(selected)
+  const narrow = useContext(NarrowPaneContext) && selection !== null
 
   const chips = useContext(FieldMatchesContext)?.chips
   const chip = id ? chips?.get(getPublishedId(id as DocumentId)) : undefined
@@ -110,7 +116,12 @@ export function ConceptSelectLink({
                 word. Nested in the `Text` it was part of what `textOverflow`
                 truncated, so a long enough title ellipsized away the only
                 thing saying what kind of concept this is. */}
-            <Flex align="center" gap={3} style={{minWidth: 0, width: '100%'}}>
+            <Flex
+              direction={narrow ? 'column' : 'row'}
+              align={narrow ? 'stretch' : 'center'}
+              gap={narrow ? 2 : 3}
+              style={{position: 'relative', minWidth: 0, width: '100%'}}
+            >
               <Text
                 size={2}
                 weight={topConcept ? 'bold' : 'regular'}
@@ -119,12 +130,13 @@ export function ConceptSelectLink({
               >
                 {displayLabel}
               </Text>
-              {(topConcept || orphan) && (
+              {narrow && topConcept && <span style={VISUALLY_HIDDEN}>top concept</span>}
+              {((topConcept && !narrow) || orphan) && (
                 <Badge fontSize={0} style={selectedStyle.chip}>
                   {topConcept ? 'top concept' : 'orphan'}
                 </Badge>
               )}
-              {chip && <MatchChip chip={chip} />}
+              {chip && <MatchChip chip={chip} under={narrow} />}
             </Flex>
           </Button>
         </Tooltip>
