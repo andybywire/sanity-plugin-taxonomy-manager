@@ -5,6 +5,12 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.5.3](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.5.2...v6.5.3) (2026-12-27)
+
+### Bug Fixes
+
+* let a taxonomy field be edited when its filter or scheme can't be read ([89943f9](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/89943f922773dbc9d30ffe6ea14d747b7ef2f6aa)), closes [#326](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/326)
+
 ## [6.5.2](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.5.1...v6.5.2) (2026-12-19)
 
 ### Bug Fixes
