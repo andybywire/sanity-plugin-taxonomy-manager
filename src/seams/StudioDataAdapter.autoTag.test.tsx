@@ -180,6 +180,97 @@ describe('StudioDataAdapter — searches', () => {
     expect(scores).toEqual({self: 9.4, scores: new Map([['d1', 6.5]])})
   })
 
+  // D117: a concept is matched by its published text, so its own score has to be its published
+  // document's. In the drafts view, `_id == $self` is its draft, which Sanity embeds on its own text.
+  describe('measured against the published concept', () => {
+    const versions = [
+      {_id: 'd1', _originalId: 'drafts.d1'},
+      {_id: 'd2', _originalId: 'd2'},
+    ]
+    const search = {concept: 'c1', text: 'Kinship', scope: {ids: ['d1', 'd2', 'gone']}}
+    const answer = () =>
+      mocks.client.fetch.mockImplementation((query: string) =>
+        Promise.resolve(
+          query.includes('semanticSimilarity')
+            ? [
+                {_id: 'c1', _score: 9.7},
+                {
+                  _id: 'drafts.d1',
+                  _score: 6.5,
+                  _embeddings: [{fields: ['body'], fragments: ['Text.']}],
+                },
+                {_id: 'd2', _score: 6.1},
+              ]
+            : versions,
+        ),
+      )
+    const searches = () =>
+      mocks.client.fetch.mock.calls.filter(([query]) =>
+        (query as string).includes('semanticSimilarity'),
+      )
+
+    it('searches the versions the view shows, and the published concept, under raw', async () => {
+      answer()
+      const {result} = renderHook(() => studioDataAdapter.useForwardSearch())
+      const scores = await result.current({...search, embeddedText: true, perspective: undefined})
+
+      const [query, params, options] = mocks.client.fetch.mock.calls[0]
+      expect([query, params, options]).toEqual([
+        '*[_id in $ids]{_id, _originalId}',
+        {ids: ['d1', 'd2', 'gone']},
+        {perspective: 'drafts'},
+      ])
+      expect(searches()).toHaveLength(1)
+      expect(searches()[0].slice(1)).toEqual([
+        {self: 'c1', searchQuery: 'Kinship', ids: ['drafts.d1', 'd2']},
+        {perspective: 'raw'},
+      ])
+      expect(scores).toEqual({
+        self: 9.7,
+        scores: new Map([
+          ['d1', 6.5],
+          ['d2', 6.1],
+        ]),
+        embedded: new Map([['d1', [{field: 'body', text: 'Text.'}]]]),
+      })
+    })
+
+    it('looks the versions up once for the concepts searched over them, then again in time', async () => {
+      vi.useFakeTimers()
+      try {
+        answer()
+        const {result} = renderHook(() => studioDataAdapter.useForwardSearch())
+        await result.current({...search, perspective: undefined})
+        await result.current({...search, concept: 'c2', perspective: undefined})
+        expect(mocks.client.fetch).toHaveBeenCalledTimes(3)
+        await result.current({...search, perspective: 'rSpring'})
+        expect(mocks.client.fetch).toHaveBeenCalledTimes(5)
+        vi.advanceTimersByTime(60_000)
+        await result.current({...search, perspective: 'rSpring'})
+        expect(mocks.client.fetch).toHaveBeenCalledTimes(7)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('looks nothing up in the published view, which shows both as they are', async () => {
+      answer()
+      const {result} = renderHook(() => studioDataAdapter.useForwardSearch())
+      await result.current({...search, perspective: 'published'})
+      expect(mocks.client.fetch).toHaveBeenCalledTimes(1)
+      expect(mocks.client.fetch.mock.calls[0][2]).toEqual({perspective: ['published']})
+    })
+
+    it('spends no search when the versions can’t be read, and asks again the next time', async () => {
+      mocks.client.fetch.mockRejectedValueOnce(new Error('Network'))
+      const {result} = renderHook(() => studioDataAdapter.useForwardSearch())
+      await expect(result.current({...search, perspective: undefined})).rejects.toThrow('Network')
+      expect(searches()).toHaveLength(0)
+      answer()
+      await expect(result.current({...search, perspective: undefined})).resolves.toBeDefined()
+    })
+  })
+
   it("sends a chunk search filtered to the scheme's concepts", async () => {
     mocks.client.fetch.mockResolvedValue([{concept: 'c1', score: 7.1}])
     const {result} = renderHook(() => studioDataAdapter.useChunkSearch())

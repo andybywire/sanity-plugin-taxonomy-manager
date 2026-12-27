@@ -311,7 +311,7 @@ export type ForwardSearchParams = {
   /** Its query text (`core/autoTag/query`). */
   text: string
   scope: ForwardScope
-  /** Which version of each document is scored. */
+  /** Which version of each document is scored. The concept is always the published one (D117). */
   perspective: TaxonomyPerspective
   /** Also answer the text each document was embedded with (`core/autoTag/embeddedText`). */
   embeddedText?: boolean

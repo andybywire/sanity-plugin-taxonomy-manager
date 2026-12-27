@@ -702,7 +702,9 @@ export function SchemeRunProvider({
           plan,
           {
             forward: (request) => forwardSearch({...request, perspective}),
-            chunk: ({text, concepts}) => chunkSearch({text, concepts, perspective}),
+            // Only published concepts are evaluated (#289), whatever the panel's perspective.
+            chunk: ({text, concepts}) =>
+              chunkSearch({text, concepts, perspective: CONCEPTS_PERSPECTIVE}),
           },
           {
             signal: controller.signal,

@@ -1,6 +1,6 @@
 import {DocumentId, getDraftId, getPublishedId, isVersionId} from '@sanity/id-utils'
 import {nanoid} from 'nanoid'
-import {useCallback, useEffect, useMemo, useState} from 'react'
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import {
   type ListenQueryOptions,
   useClient,
@@ -65,6 +65,8 @@ import {
   chunkSearch,
   forwardScoresFrom,
   forwardSearch,
+  VERSIONS_QUERY,
+  versionsFrom,
   type ForwardScores,
 } from '../core/autoTag/search'
 import type {RunConcept, RunDocument} from '../core/autoTag/run'
@@ -555,11 +557,47 @@ function useReadTypeCoverage(): (params: TypeCoverageParams) => Promise<TypeCove
  */
 const SEARCH_API_VERSION = MUTATION_API_VERSION
 
-/** One concept's forward search: one billed read per call. */
+/**
+ * How long the versions a view shows are taken as read (D117): long enough for
+ * the concepts searched one after another over the same documents, and far less
+ * than the minute an edit waits before its document is ranked again.
+ */
+const VERSIONS_FOR_MS = 20_000
+
+/**
+ * One concept's forward search: one billed read per call. It goes out under
+ * `raw`, over the versions the perspective shows, so the concept is always its
+ * published document (`core/autoTag/search`, D117). The published view needs no
+ * looking up: it shows both as they are.
+ */
 function useForwardSearch(): (params: ForwardSearchParams) => Promise<ForwardScores> {
   const client = useClient({apiVersion: SEARCH_API_VERSION})
+  const read = useRef<{key: string; at: number; ids: string[]} | null>(null)
   return useCallback(
     async (params: ForwardSearchParams) => {
+      const {scope, perspective} = params
+      if (perspective !== 'published' && 'ids' in scope && scope.ids.length > 0) {
+        const key = JSON.stringify([perspective ?? null, scope.ids])
+        let versions = read.current
+        if (versions?.key !== key || Date.now() - versions.at > VERSIONS_FOR_MS) {
+          const found = await client.fetch<{_id: string; _originalId?: string | null}[]>(
+            VERSIONS_QUERY,
+            {ids: [...scope.ids]},
+            {perspective: perspectiveOption(perspective)},
+          )
+          versions = {key, at: Date.now(), ids: versionsFrom(found)}
+          read.current = versions
+        }
+        const search = forwardSearch({...params, scope: {ids: versions.ids}})
+        return forwardScoresFrom(
+          await client.fetch<{_id: string; _score: number; _embeddings?: unknown}[]>(
+            search.query,
+            search.params,
+            {perspective: 'raw'},
+          ),
+          params.concept,
+        )
+      }
       const {query, params: queryParams} = forwardSearch(params)
       const rows = await client.fetch<{_id: string; _score: number; _embeddings?: unknown}[]>(
         query,
