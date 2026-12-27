@@ -111,3 +111,19 @@ test('a parent found two ways gives the rarer one', () => {
   const link = linkTopics(lib, bySlug.get('stroke')!, bySlug.get('heart-attack')!)
   assert.equal(link?.through.label, 'Heart')
 })
+
+test('a stronger kind of link always comes first, and always gives the reason', () => {
+  const crowd = Array.from({length: 5}, (_, i) => article(`z${i}`, ['stroke']))
+  const ranked = from([
+    article('one', ['heart-attack', 'stroke']),
+    article('near', ['heart']),
+    {...article('shares', ['chest-exam', 'stroke']), title: 'zzz'},
+    ...crowd,
+    ...others,
+  ])
+  assert.ok(
+    ranked.every((line) => line.includes('Also about')),
+    ranked.join(),
+  )
+  assert.ok(!ranked.some((line) => line.startsWith('near')))
+})

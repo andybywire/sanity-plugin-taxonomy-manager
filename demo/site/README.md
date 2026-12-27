@@ -67,6 +67,10 @@ Run these in this folder. The first three need no running site, and the rest do.
 - "heart disease" misses the one on heart palpitations, which are a symptom, under Symptoms.
 - "trouble sleeping" misses the one on sleep habits. The phrase is another name for Insomnia, which sits beside Sleep Habits.
 
+**Related articles keep strictly to the spec's order,** so a shared topic always comes before two that are only near each
+other. That finds 75% of the related articles the writers picked. Letting several weaker links outweigh a shared topic
+found 78%, but the page's own reasons then looked out of order.
+
 ## How it's put together
 
 - **[`settings.ts`](settings.ts)** holds everything about a package: its types, tag fields, scheme, words and look. **The

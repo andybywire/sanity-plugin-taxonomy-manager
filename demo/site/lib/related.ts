@@ -22,10 +22,7 @@ export type RelatedArticle = {
   score: number
 }
 
-/** Each kind outweighs the one after it by enough that rarity settles only close calls. */
-const STRENGTH: Record<LinkKind, number> = {shared: 8, broader: 4, siblings: 2, related: 1}
-
-/** What a link is worth again for each article it's the primary topic of. */
+/** How much more a link counts for each article it's the primary topic of. */
 const PRIMARY = 1.5
 
 /**
@@ -59,33 +56,39 @@ export function linkTopics(library: Library, mine: Concept, theirs: Concept): To
 
 /**
  * #### Related Articles
- * The articles most like one, by their topics alone. Each of its topics adds its best link to the
- * other article, weighed by how rare the topic behind the link is, and by whether each article is
- * mainly about it: two on thyroid disease beat two that mention fatigue. With no link there's no
- * article, so there can be fewer than `limit`, or none.
+ * The articles most like one, by their topics alone. **The kind of the strongest link comes
+ * first,** so a shared topic always beats two that are only near each other. Among equals, more
+ * links count for more, and so do rarer topics and those an article is mainly about: two on
+ * insomnia beat two that mention fatigue. With no link there's no article, so there can be fewer
+ * than `limit`, or none.
  */
 export function relatedArticles(library: Library, article: Article, limit = 4): RelatedArticle[] {
   return library.articles
     .flatMap((other): RelatedArticle[] => {
       if (other === article) return []
-      const weigh = ({kind, mine, theirs, through}: TopicLink) =>
-        STRENGTH[kind] *
+      const weigh = ({mine, theirs, through}: TopicLink) =>
         rarity(library, through) *
         (mine === article.primary ? PRIMARY : 1) *
         (theirs === other.primary ? PRIMARY : 1)
+      const strongest = (a: TopicLink, b: TopicLink) =>
+        LINK_KINDS.indexOf(a.kind) - LINK_KINDS.indexOf(b.kind) || weigh(b) - weigh(a)
       const links = article.topics.flatMap((mine) => {
         const [best] = other.topics
           .flatMap((theirs) => linkTopics(library, mine, theirs) ?? [])
-          .sort((a, b) => weigh(b) - weigh(a))
+          .sort(strongest)
         return best ? [best] : []
       })
       if (links.length === 0) return []
-      links.sort((a, b) => weigh(b) - weigh(a))
-      return [
-        {article: other, link: links[0], score: links.reduce((sum, link) => sum + weigh(link), 0)},
-      ]
+      const [link] = links.sort(strongest)
+      const alike = links.filter(({kind}) => kind === link.kind)
+      return [{article: other, link, score: alike.reduce((sum, one) => sum + weigh(one), 0)}]
     })
-    .sort((a, b) => b.score - a.score || a.article.title.localeCompare(b.article.title, 'en'))
+    .sort(
+      (a, b) =>
+        LINK_KINDS.indexOf(a.link.kind) - LINK_KINDS.indexOf(b.link.kind) ||
+        b.score - a.score ||
+        a.article.title.localeCompare(b.article.title, 'en'),
+    )
     .slice(0, limit)
 }
 

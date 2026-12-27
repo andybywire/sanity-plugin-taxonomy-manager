@@ -693,6 +693,12 @@ body > .why-bar {
   font-weight: 800;
   line-height: 1.25;
 }
+.alike {
+  margin-top: 1.75rem;
+}
+.alike h2 {
+  font-size: 1.25rem;
+}
 .counts {
   display: none;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -822,6 +828,8 @@ body > .why-bar {
   overflow: auto;
   border-radius: 10px;
   background: #fff;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   font:
     0.875rem/1.6 ui-monospace,
     'SF Mono',
@@ -844,7 +852,11 @@ body > .why-bar {
 }
 @media (max-width: 47rem) {
   .site-header {
+    column-gap: 0.5rem;
     padding-block: 0.8rem;
+  }
+  .site-name {
+    font-size: 1.1875rem;
   }
   .search {
     order: 1;

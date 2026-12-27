@@ -44,6 +44,8 @@ export const samplePages: Readonly<Record<string, string>> = {
   'search-hidden-name': '/search?q=tylenol',
   'search-no-results': '/search?q=heat+stroke',
   'search-no-topic': '/search?q=spoon&why=on',
+  'search-two-topics': '/search?q=diabetes+and+depression',
+  'search-names-like': '/search?q=blood+pressure',
   'search-empty': '/search',
   'not-found': '/topics/nothing-here',
 }

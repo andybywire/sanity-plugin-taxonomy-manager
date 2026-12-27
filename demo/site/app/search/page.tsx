@@ -8,8 +8,15 @@ import {BehindThePage, JsonLdScript, WhyLabel} from '../../components/Why.tsx'
 import {branches} from '../../lib/branch.ts'
 import {searchJsonLd} from '../../lib/jsonld.ts'
 import {nearestWithArticles} from '../../lib/library.ts'
-import {explainTopic, search, type FoundTopic, type Reason} from '../../lib/search.ts'
+import {
+  explainTopic,
+  search,
+  topicsNamedLike,
+  type FoundTopic,
+  type Reason,
+} from '../../lib/search.ts'
 import {param, readView, viewHref, type SearchParams} from '../../lib/view.ts'
+import {tellingWords, words} from '../../lib/words.ts'
 import {listed} from '../../lib/words-for.ts'
 import {getLibrary, settings} from '../data.ts'
 
@@ -52,23 +59,32 @@ export default async function SearchPage({searchParams}: Props) {
   const found = parts.flatMap(({topics}) => topics)
   const topics = found.map(({concept}) => concept)
   const others = parts.filter((part) => part.topics.length === 0).flatMap(({words}) => words)
+  const alike = topics.length === 0 ? topicsNamedLike(library.vocabulary, query).slice(0, 6) : []
   const data = searchJsonLd(query, topics, library.vocabulary)
   const nearby =
-    vocabulary.length === 0 && topics.length > 0
+    vocabulary.length === 0 && topics.length === 1
       ? topics.flatMap((topic) => nearestWithArticles(library, topic))
       : []
 
   const tagged = vocabulary.some(({reasons}) => reasons.some(({kind}) => kind === 'topic'))
   const names = listed(topics.map(({label}) => label))
+  const noneAbout =
+    topics.length > 1
+      ? `No article is about all of these: ${names}.`
+      : `No articles about ${names} yet.`
+  const typed = words(query)
+  const skipped = tellingWords(typed).length < typed.length
   const explainColumn =
     onlyVocabulary.size > 0
-      ? `The same, and ${onlyVocabulary.size} more by topic.`
+      ? plain.length > 0
+        ? `The same, and ${onlyVocabulary.size} more by topic.`
+        : 'Found by topic alone.'
       : topics.length === 0
-        ? 'No topic goes by these words, so the two are the same.'
+        ? 'No topic is called exactly this, so the two are the same.'
         : tagged
           ? 'The same articles, with those on the topic first.'
           : vocabulary.length > 0
-            ? `No articles about ${names} yet. These only have the words.`
+            ? `${noneAbout} These only have the words.`
             : 'Articles on the topic, or with the words.'
 
   const items = (list: typeof plain): ArticleItem[] =>
@@ -125,6 +141,18 @@ export default async function SearchPage({searchParams}: Props) {
               <span className="column-count">{vocabulary.length}</span> with the vocabulary
             </a>
           </nav>
+          {alike.length > 0 && (
+            <nav className="alike" aria-labelledby="alike">
+              <h2 id="alike">Topics with these words in a name</h2>
+              <ul className="signs on-page">
+                {alike.map((concept) => (
+                  <li key={concept.id}>
+                    <TopicSign concept={concept} view={view} library={library} />
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
           <div className="columns">
             <section aria-labelledby="plain">
               <h2 id="plain">
@@ -133,7 +161,7 @@ export default async function SearchPage({searchParams}: Props) {
               <p className="column-about">
                 Articles with{' '}
                 {parts.length > 1 || (parts[0]?.words.length ?? 0) > 1 ? 'every word' : 'the word'}{' '}
-                you typed.
+                you typed{skipped && ', apart from the most common ones'}.
               </p>
               {plain.length === 0 ? (
                 <p className="none">
@@ -152,7 +180,7 @@ export default async function SearchPage({searchParams}: Props) {
                 <>
                   <p className="none">
                     {topics.length > 0
-                      ? `No articles about ${names} yet.`
+                      ? noneAbout
                       : 'Nothing here either. Try fewer words, or another name for it.'}
                   </p>
                   {nearby.length > 0 && (

@@ -90,7 +90,7 @@ await expectAt(
   'searching',
   (url) => url.pathname === '/search' && url.searchParams.get('q') === 'MI',
 )
-await page.getByRole('switch', {name: 'Why'}).focus()
+await page.getByRole('switch', {name: 'Show why'}).focus()
 await page.keyboard.press('Space')
 await expectAt('turning on "why"', (url) => url.searchParams.get('why') === 'on')
 if ((await page.evaluate(() => document.activeElement?.getAttribute('aria-checked'))) !== 'true')

@@ -30,7 +30,7 @@ const Switch = ({on, children}: {on: boolean; children: React.ReactNode}) => (
 
 export const WhySwitch = ({here, view}: {here: Here; view: View}) => (
   <Set here={here} view={{...view, why: !view.why, judge: false, tags: 'reviewed'}}>
-    <Switch on={view.why}>Why</Switch>
+    <Switch on={view.why}>Show why</Switch>
   </Set>
 )
 

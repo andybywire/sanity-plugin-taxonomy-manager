@@ -29,6 +29,8 @@ export type Word = {
   text: string
   /** As compared. A hyphen closes up: "X-ray" is `xray`. */
   key: string
+  /** A hyphenated word's own words, so "heart-attack" finds "heart attack" too. */
+  parts?: string[]
 }
 
 /** #### Words: a text's words, in order, each hyphenated one whole. */
@@ -36,6 +38,7 @@ export const words = (text: string): Word[] =>
   (clean(text).match(JOINED) ?? []).map((word) => ({
     text: word,
     key: singular(word.replaceAll('-', '')),
+    ...(word.includes('-') ? {parts: word.split('-').map(singular)} : {}),
   }))
 
 /** #### Word Keys: every form a text's words can be found by, a hyphenated one's parts included. */

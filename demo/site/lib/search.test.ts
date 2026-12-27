@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {test} from 'node:test'
 
 import {article, library, vocabulary} from './fixture.ts'
-import {explainTopic, readQuery, search} from './search.ts'
+import {explainTopic, readQuery, search, topicsNamedLike} from './search.ts'
 import {nameKeys, wordKeys, words} from './words.ts'
 
 const lib = library([
@@ -83,4 +83,16 @@ test("the vocabulary's column has everything plain search has", () => {
       query,
     )
   }
+})
+
+test('a hyphen in a search finds the words apart', () => {
+  assert.deepEqual(slugs('mild-cold').plain, ['mild'])
+})
+
+test('a search that names no topic is offered those with its words, never by a hidden name', () => {
+  const like = (query: string) => topicsNamedLike(lib.vocabulary, query).map(({label}) => label)
+  assert.deepEqual(like('attack'), ['Heart Attack'])
+  assert.deepEqual(like('exam chest'), ['Chest Exam'])
+  assert.deepEqual(like('hart'), [])
+  assert.deepEqual(like(''), [])
 })

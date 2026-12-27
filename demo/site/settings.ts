@@ -29,7 +29,9 @@ export type SiteSettings = {
   welcome: string
   notice: string
   /** The note about where the content came from, on every page. */
-  about: readonly string[]
+  about: string
+  /** Where the tags came from, for whichever set is showing. */
+  aboutTags: {reviewed: string; autotag: string}
   /** Articles to start from on the home page, by slug, picked by hand. */
   startHere: readonly string[]
   /** Searches to try, on the empty search page. Names the site may show: no hidden labels. */
@@ -53,10 +55,14 @@ const patientEducation: SiteSettings = {
   name: 'Patient library',
   welcome: 'Plain-language articles about conditions, care and everyday health.',
   notice: 'Content for demonstration purposes only.',
-  about: [
+  about:
     'This site demonstrates a taxonomy at work. Its clinic network is invented, and its articles were written by an AI and checked by another AI, not by a clinician. Don’t use them for medical advice.',
-    'Each article’s topics are the ones it was written to have. Nobody has reviewed them the way a person would.',
-  ],
+  aboutTags: {
+    reviewed:
+      'The “reviewed” topics are the ones each article was written to have. They stand in for a person’s review, which hasn’t happened.',
+    autotag:
+      'The topics on every article now are the ones AutoTag gave it. No one has changed them.',
+  },
   startHere: [
     'chest-pain-what-to-do',
     'er-urgent-care-or-clinic',
@@ -65,7 +71,7 @@ const patientEducation: SiteSettings = {
     'better-sleep-habits',
     'first-therapy-visit',
   ],
-  trySearches: ['MI', 'heart disease', 'hypertension', 'trouble sleeping', 'heat stroke'],
+  trySearches: ['MI', 'heart disease', 'hypertension', 'trouble sleeping', 'paracetamol'],
   look: {
     sign: '#0B4F3C',
     signDeep: '#083B2D',

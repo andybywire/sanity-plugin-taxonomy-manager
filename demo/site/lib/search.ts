@@ -111,6 +111,23 @@ export function readQuery(vocabulary: Vocabulary, query: string): Part[] {
   return parts.filter((part) => part.topics.length > 0 || part.words.some((w) => telling.has(w)))
 }
 
+/**
+ * #### Topics Named Like
+ * The topics with every word of a search somewhere in one of their names, for a search that
+ * names none: "blood pressure" isn't a topic, and High Blood Pressure is. Only names the site
+ * may show. They're offered as links, and add nothing to the results.
+ */
+export function topicsNamedLike(vocabulary: Vocabulary, query: string): Concept[] {
+  const wanted = tellingWords(words(query)).map(({key}) => key)
+  if (wanted.length === 0) return []
+  return vocabulary.concepts.filter(({label, altLabels}) =>
+    [label, ...altLabels].some((name) => {
+      const keys = new Set(wordKeys(name))
+      return wanted.every((key) => keys.has(key))
+    }),
+  )
+}
+
 /** #### Explain Topic: how a search came to a topic, in plain words. */
 export function explainTopic({concept, by, name}: FoundTopic): string {
   if (by === 'hidden') return `Showing results for ${concept.label}.`
@@ -141,13 +158,19 @@ function textIndex(article: Article): TextIndex {
 type WordMatch = {where: 'title' | 'description' | 'text'; score: number}
 
 /** Whether an article has a word, the most telling place it's in, and how much that counts. */
-function findWord(article: Article, {key}: Word): WordMatch | null {
+function findWord(article: Article, {key, parts}: Word): WordMatch | null {
   const {title, description, text} = textIndex(article)
   const times = text.get(key) ?? 0
   const score =
     (title.has(key) ? 6 : 0) + (description.has(key) ? 3 : 0) + (times ? 1 + Math.log(times) : 0)
-  if (score === 0) return null
-  return {where: title.has(key) ? 'title' : description.has(key) ? 'description' : 'text', score}
+  if (score > 0)
+    return {where: title.has(key) ? 'title' : description.has(key) ? 'description' : 'text', score}
+  return parts
+    ? findWords(
+        article,
+        parts.map((part) => ({text: part, key: part})),
+      )
+    : null
 }
 
 const PLACES = ['title', 'description', 'text'] as const

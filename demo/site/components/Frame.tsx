@@ -58,9 +58,8 @@ export async function Frame({
       </main>
       <footer className="site-footer">
         <h2>About this site</h2>
-        {settings.about.map((paragraph) => (
-          <p key={paragraph}>{paragraph}</p>
-        ))}
+        <p>{settings.about}</p>
+        <p>{settings.aboutTags[view.tags]}</p>
         {editing.on && (
           <p>
             {editing.drafts
