@@ -8,6 +8,7 @@
  * Pure.
  */
 
+import {countOf, formatCount, searchCount} from './count'
 import {recalibrationAdvice, type RecalibrationAdvice} from './calibration'
 import {UNEVALUATED_TITLE, unevaluatedText} from './published'
 import {isTaggable} from './fields'
@@ -36,8 +37,6 @@ export type MatchTile = {
 }
 
 export type MatchTiles = {calibration: MatchTile; concepts: MatchTile; documents: MatchTile}
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 /** "Dec 7, 2026", as Figma writes a date. */
 export const formatDate = (at: string) =>
@@ -101,12 +100,12 @@ function refreshMessage(
   const items: string[] = []
   if (edited > 0) {
     items.push(
-      `${plural(edited, `${what} was`, `${what}s were`)} edited since the last refresh. ${edited === 1 ? 'Its' : 'Their'} last scores are still used.`,
+      `${countOf(edited, `${what} was`, `${what}s were`)} edited since the last refresh. ${edited === 1 ? 'Its' : 'Their'} last scores are still used.`,
     )
   }
   if (added > 0) {
     items.push(
-      `${plural(added, `${what} is`, `${what}s are`)} new since the last refresh. ${added === 1 ? 'It has no scores yet, so it’s' : 'They have no scores yet, so they’re'} left out until you refresh.`,
+      `${countOf(added, `${what} is`, `${what}s are`)} new since the last refresh. ${added === 1 ? 'It has no scores yet, so it’s' : 'They have no scores yet, so they’re'} left out until you refresh.`,
     )
   }
   if (edited > 0 && what === 'document') {
@@ -158,7 +157,7 @@ export function matchTiles(input: {
     {
       label: 'Calibration',
       value: date,
-      note: plural(calibration.documents, 'document', 'documents'),
+      note: countOf(calibration.documents, 'document', 'documents'),
     },
     [
       advice?.reason === 'model'
@@ -167,9 +166,9 @@ export function matchTiles(input: {
             title: RECALIBRATE_TITLE,
             text: 'Sanity’s embedding model may have changed.',
             items: [
-              `${advice.moved} of ${advice.compared} concepts matched their own text differently on ${longDate(advice.at)}.`,
+              `${formatCount(advice.moved)} of ${formatCount(advice.compared)} concepts matched their own text differently on ${longDate(advice.at)}.`,
               'Scores from before and after don’t compare, so matches may be off.',
-              `Recalibrate to measure them again: ${plural(cost, 'search', 'searches')}.`,
+              `Recalibrate to measure them again: ${searchCount(cost)}.`,
             ],
           }
         : advice?.reason === 'thin'
@@ -179,13 +178,13 @@ export function matchTiles(input: {
               text: null,
               items: [
                 `The matching was calibrated on ${calibration.documents} documents, too few to be reliable.`,
-                `With ${advice.documents} in scope now, recalibrating would set it properly: ${plural(cost, 'search', 'searches')}.`,
+                `With ${formatCount(advice.documents)} in scope now, recalibrating would set it properly: ${searchCount(cost)}.`,
               ],
             }
           : {
               icon: 'ok',
               title: 'Calibration',
-              text: `Calibrated on ${date} from ${plural(calibration.documents, 'document', 'documents')}. Recalibrating searches every concept over every document again, ${plural(cost, 'search', 'searches')}, and can change a few borderline tags though no content did.`,
+              text: `Calibrated on ${date} from ${countOf(calibration.documents, 'document', 'documents')}. Recalibrating searches every concept over every document again, ${searchCount(cost)}, and can change a few borderline tags though no content did.`,
               items: [],
             },
     ],
@@ -206,7 +205,7 @@ export function matchTiles(input: {
   if (unevaluated) issues.push(`${UNEVALUATED_TITLE}. ${unevaluated}`)
   if (counts.noText > 0) {
     issues.push(
-      `${plural(counts.noText, 'concept has', 'concepts have')} no label, definition or example to match on, so ${counts.noText === 1 ? 'it’s' : 'they’re'} left out.`,
+      `${countOf(counts.noText, 'concept has', 'concepts have')} no label, definition or example to match on, so ${counts.noText === 1 ? 'it’s' : 'they’re'} left out.`,
     )
   }
   if (counts.noDefinition > 0) {
@@ -221,13 +220,13 @@ export function matchTiles(input: {
   }
   if (counts.tooLong > 0) {
     issues.push(
-      `${counts.tooLong} of ${counts.canTag} concepts run past about 2,500 characters of label, definition and example, and the rest isn’t read.`,
+      `${formatCount(counts.tooLong)} of ${formatCount(counts.canTag)} concepts run past about 2,500 characters of label, definition and example, and the rest isn’t read.`,
     )
   }
   const skipped = outcome?.skipped.length ?? 0
   if (skipped > 0) {
     issues.push(
-      `${plural(skipped, 'concept wasn’t', 'concepts weren’t')} matched. ${skipped === 1 ? 'Its own document isn’t' : 'Their own documents aren’t'} in the embeddings index yet, which happens just after a concept is created or edited. Refresh once embeddings are ready.`,
+      `${countOf(skipped, 'concept wasn’t', 'concepts weren’t')} matched. ${skipped === 1 ? 'Its own document isn’t' : 'Their own documents aren’t'} in the embeddings index yet, which happens just after a concept is created or edited. Refresh once embeddings are ready.`,
     )
   }
   if (readiness.warnings.includes('concepts-coverage-unknown')) {
@@ -242,7 +241,7 @@ export function matchTiles(input: {
     conceptMessages.push({
       icon: 'ok',
       title: 'Concepts',
-      text: `All ${counts.canTag} concepts that can tag have a definition and an example.`,
+      text: `All ${formatCount(counts.canTag)} concepts that can tag have a definition and an example.`,
       items: [],
     })
   }
@@ -252,7 +251,7 @@ export function matchTiles(input: {
   if (unscored > 0) {
     documentMessages.push({
       icon: 'warning',
-      title: `${plural(unscored, 'document wasn’t', 'documents weren’t')} matched`,
+      title: `${countOf(unscored, 'document wasn’t', 'documents weren’t')} matched`,
       text: 'AutoTag has no score for them yet, so they get no tags this time. They may not be embedded yet; the next refresh tries them again.',
       items: [],
     })
@@ -260,7 +259,7 @@ export function matchTiles(input: {
   if (blank > 0) {
     documentMessages.push({
       icon: 'ok',
-      title: `${plural(blank, 'document has', 'documents have')} no text`,
+      title: `${countOf(blank, 'document has', 'documents have')} no text`,
       text: `There’s nothing to match ${blank === 1 ? 'it on, so it’s' : 'them on, so they’re'} left out, and ${blank === 1 ? 'uses' : 'use'} no searches.`,
       items: [],
     })
@@ -275,15 +274,19 @@ export function matchTiles(input: {
   }
 
   const changed = (part: 'concepts' | 'documents') =>
-    changes ? `${total(changes[part])} new or edited` : null
+    changes ? `${formatCount(total(changes[part]))} new or edited` : null
   return {
     calibration: calibrationTile,
     concepts: tileOf(
-      {label: 'Concepts', value: `${counts.canTag} in scheme`, note: changed('concepts')},
+      {
+        label: 'Concepts',
+        value: `${formatCount(counts.canTag)} in scheme`,
+        note: changed('concepts'),
+      },
       conceptMessages,
     ),
     documents: tileOf(
-      {label: 'Documents', value: `${inScope} in scope`, note: changed('documents')},
+      {label: 'Documents', value: `${formatCount(inScope)} in scope`, note: changed('documents')},
       documentMessages,
     ),
   }

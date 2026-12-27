@@ -14,7 +14,7 @@ type Panel = ReturnType<typeof useAutoTagPanel>
 export const CLEAR_CONFIRM = {
   title: 'Clear staged documents?',
   text: (title: string) =>
-    `This archives and deletes “${title}”, with every document staged in it. Published documents aren’t affected.`,
+    `This archives and deletes “${title}”, with every document staged in it, including any that others have added. Published documents aren’t affected.`,
   confirm: 'Clear staged documents',
 } as const
 

@@ -226,7 +226,7 @@ describe('Match (#286)', () => {
     const cost = match().getByTestId('cost-note')
     expect(within(cost).getByText('Refresh recommended')).toBeInTheDocument()
     expect(
-      within(cost).getByText(/Finding matching tags will use (up to )?\d+ Semantic Search/),
+      within(cost).getByText(/Finding matching tags will use (up to )?\d+ search/),
     ).toBeInTheDocument()
     await waitFor(() => expect(refresh()).toBeEnabled())
     fireEvent.click(refresh())
@@ -329,9 +329,7 @@ describe('Match (#286)', () => {
       expect(refresh()).toBeDisabled()
       await release()
       await waitFor(() => expect(refresh()).toBeEnabled())
-      expect(card()).toHaveTextContent(
-        'Finding matching tags will use 3 Semantic Search Embedding Queries.',
-      )
+      expect(card()).toHaveTextContent('Finding matching tags will use 3 searches.')
       expect(port.forwardSearches).toEqual([])
       fireEvent.click(refresh())
       expect(screen.queryByRole('dialog')).toBeNull()
@@ -370,7 +368,7 @@ describe('Match (#286)', () => {
     expect(refresh()).toBeDisabled()
     expect(match().getByTestId('cost-note')).toHaveAttribute('aria-busy', 'true')
     await waitFor(() => expect(refresh()).toBeEnabled())
-    expect(match().getByTestId('cost-note')).toHaveTextContent('will use 3 Semantic Search')
+    expect(match().getByTestId('cost-note')).toHaveTextContent('will use 3 searches')
   })
 
   // #312 (Andy): the line left and came back as a plan was made, and the page moved with it.
@@ -418,7 +416,7 @@ describe('Match (#286)', () => {
       renderPanel(port)
       await waitFor(() => expect(refresh()).toBeEnabled())
       expect(recalibrate()).toBeChecked()
-      expect(match().getByTestId('cost-note')).toHaveTextContent('will use 3 Semantic Search')
+      expect(match().getByTestId('cost-note')).toHaveTextContent('will use 3 searches')
       // Advised, the card is the confirmation.
       fireEvent.click(refresh())
       await waitFor(() => expect(port.forwardSearches).toHaveLength(3))
@@ -511,7 +509,7 @@ describe('Match (#286)', () => {
       expect(
         within(dialogs[0]).getByText('Only published concepts will be evaluated'),
       ).toBeInTheDocument()
-      expect(match().getByTestId('cost-note')).toHaveTextContent('will use 3 Semantic Search')
+      expect(match().getByTestId('cost-note')).toHaveTextContent('will use 3 searches')
       expect(within(dialogs[0]).getByText(/1 concept has unpublished changes/)).toBeInTheDocument()
     })
   })

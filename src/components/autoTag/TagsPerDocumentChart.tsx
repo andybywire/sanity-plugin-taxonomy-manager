@@ -3,6 +3,7 @@ import {Tooltip} from '@sanity/ui/tooltip'
 import {useContext, type CSSProperties} from 'react'
 
 import {NarrowPaneContext} from '../../context'
+import {countOf, formatCount} from '../../core/autoTag/count'
 import type {DocumentStatus, TagOverview} from '../../core/autoTag/overview'
 
 /**
@@ -27,10 +28,10 @@ const X_AXIS_TITLE = 'Tags after staging'
 
 /**
  * The y-axis's tick column (Andy, 2026-12-19): 20px, which holds three digits and keeps the
- * axis title beside its ticks, widening to 28px only for a four-digit top tick, which would
- * otherwise run into the title.
+ * axis title beside its ticks, widening only for a top tick of four digits and its comma, or
+ * more, which would otherwise run into the title.
  */
-export const tickWidth = (top: number) => (top < 1000 ? 20 : 28)
+export const tickWidth = (top: number) => (top < 1000 ? 20 : top < 10_000 ? 30 : 36)
 
 /** Short enough that the controls and the chart share a laptop screen (Andy, 2026-12-18). */
 const PLOT_HEIGHT = 120
@@ -71,8 +72,6 @@ function scale(most: number): {top: number; step: number} {
   const step = [1, 2, 5, 10].map((m) => m * power).find((s) => s >= rough) ?? 10 * power
   return {top: step * Math.ceil(most / step), step}
 }
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 /**
  * #### Tags Per Document Chart
@@ -136,7 +135,7 @@ export function TagsPerDocumentChart({
           {ticks.map((tick) => (
             <Box key={tick} style={{position: 'absolute', right: 0, bottom: px(tick) - 7}}>
               <Text size={0} muted align="right">
-                {tick}
+                {formatCount(tick)}
               </Text>
             </Box>
           ))}
@@ -224,18 +223,18 @@ function Column({
   const tags =
     column.label === `${max + 1}+`
       ? `more than ${max} tags`
-      : plural(Number(column.label), 'tag', 'tags')
+      : countOf(Number(column.label), 'tag', 'tags')
   return (
     <Flex flex={1} justify="center" style={{height: '100%'}}>
       <Tooltip
         content={
           <Stack gap={2} padding={2}>
             <Text size={1} weight="medium">
-              {`${plural(sum, 'document', 'documents')} with ${tags}`}
+              {`${countOf(sum, 'document', 'documents')} with ${tags}`}
             </Text>
             {SERIES.map((series) => (
               <Text key={series.status} size={1} muted>
-                {`${series.label}: ${column.counts[series.status]}`}
+                {`${series.label}: ${formatCount(column.counts[series.status])}`}
               </Text>
             ))}
           </Stack>
@@ -253,7 +252,7 @@ function Column({
           {sum > 0 ? (
             <Box paddingBottom={1}>
               <Text size={narrow ? 0 : 1} align="center">
-                {sum}
+                {formatCount(sum)}
               </Text>
             </Box>
           ) : null}

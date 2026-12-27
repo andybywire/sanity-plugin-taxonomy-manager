@@ -1,10 +1,10 @@
 import {InfoOutlineIcon} from '@sanity/icons/InfoOutline'
 import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
-import {Box, Button, Card, Flex, Stack, Text} from '@sanity/ui'
+import {Button, Card, Flex, Stack, Text} from '@sanity/ui'
 import {useContext, type ReactNode} from 'react'
 
 import {NarrowPaneContext} from '../../context'
-import {sentenceOf} from '../../core/autoTag/errorText'
+import {messageOf, sentenceOf} from '../../core/autoTag/errorText'
 import {OVER_LIMIT_TITLE} from '../../core/autoTag/match'
 import {
   costText,
@@ -130,7 +130,7 @@ export function CostNote({
             {long}
           </Text>
         ) : null}
-        <OutLink href={PLAN_QUERIES_URL} text="Included plan queries" />
+        <OutLink href={PLAN_QUERIES_URL} text="Searches included in your plan" />
       </Stack>
     </StateCard>
   )
@@ -290,7 +290,7 @@ export function RunMessages({
     <>
       {failure ? (
         <AutoTagMessage kind="caution" title="The last run failed">
-          {failure.error instanceof Error ? failure.error.message : String(failure.error)}
+          {messageOf(failure.error)}
         </AutoTagMessage>
       ) : null}
       {problems.map((problem) => {

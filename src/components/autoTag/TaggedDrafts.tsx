@@ -8,6 +8,7 @@ import {useSchema} from 'sanity'
 
 import {NarrowPaneContext} from '../../context'
 import {isActiveConcept} from '../../core/activeConcept'
+import {countOf, formatCount} from '../../core/autoTag/count'
 import {
   onlyEditsLeft,
   settlingNote,
@@ -34,7 +35,7 @@ const LIST_RESET: CSSProperties = {listStyle: 'none', margin: 0, padding: 0}
 /** On a line of its own too, where the two buttons don't fit on one (D106). */
 const AT_THE_RIGHT: CSSProperties = {marginLeft: 'auto'}
 
-const documents = (n: number) => `${n} ${n === 1 ? 'document' : 'documents'}`
+const documents = (n: number) => countOf(n, 'document', 'documents')
 
 /** Discard's confirmation (#299, D88; Andy's wording, D91), as `notices-and-alerts.md` has it. */
 const DISCARD_CONFIRM = {
@@ -198,7 +199,7 @@ function ItemsToggle({
       <Button
         mode="bleed"
         {...STUDIO_BUTTON}
-        text={expanded ? 'Show fewer items' : `Show all ${count} items`}
+        text={expanded ? 'Show fewer items' : `Show all ${formatCount(count)} items`}
         iconRight={expanded ? ChevronUpIcon : ChevronDownIcon}
         aria-expanded={expanded}
         onClick={onToggle}

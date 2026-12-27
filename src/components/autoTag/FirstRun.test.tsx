@@ -142,14 +142,12 @@ describe('The first run', () => {
   it('is Match before a scheme’s calibration: what it does, its cost, and Find matches', async () => {
     renderPanel(createFakeDataPort(config()))
     expect(
-      await screen.findByText(
-        'Finding matching tags will use 3 Semantic Search Embedding Queries.',
-      ),
+      await screen.findByText('Finding matching tags will use 3 searches.'),
     ).toBeInTheDocument()
     expect(match().getByRole('heading', {name: 'First Run'})).toBeInTheDocument()
     expect(within(match().getByTestId('cost-note')).getByText('First matching run')).toBeVisible()
     expect(findMatches()).toBeEnabled()
-    expect(screen.getByRole('link', {name: 'Included plan queries'})).toHaveAttribute(
+    expect(screen.getByRole('link', {name: 'Searches included in your plan'})).toHaveAttribute(
       'href',
       'https://www.sanity.io/pricing',
     )
@@ -177,7 +175,7 @@ describe('The first run', () => {
     fireEvent.click(tune.getByRole('button', {name: 'Tune'}))
     fireEvent.click(tag.getByRole('button', {name: 'Tag'}))
     expect(tune.getByText(/^Tuning controls will appear here/)).toBeInTheDocument()
-    expect(tune.getByText(/concept examples, titles, and descriptions\./)).toBeInTheDocument()
+    expect(tune.getByText(/concepts’ labels, definitions, and examples\./)).toBeInTheDocument()
     expect(tag.getByText(/^Tagging controls will appear here/)).toBeInTheDocument()
     expect(tune.queryByRole('radiogroup')).toBeNull()
     expect(tag.queryByRole('checkbox')).toBeNull()
@@ -200,7 +198,7 @@ describe('The first run', () => {
     // One yellow card: the cost, over the limit, and what to do (#308, D97).
     expect(await screen.findByText('Query limit exceeded')).toBeInTheDocument()
     const card = within(match().getByTestId('cost-note'))
-    expect(card.getByText(/will use 3 Semantic Search Embedding Queries\./)).toBeInTheDocument()
+    expect(card.getByText(/will use 3 searches\./)).toBeInTheDocument()
     expect(card.getByText(/AutoTag is currently limited to 2 searches per run/)).toBeInTheDocument()
     expect(screen.queryByText('First matching run')).toBeNull()
     expect(findMatches()).toBeDisabled()

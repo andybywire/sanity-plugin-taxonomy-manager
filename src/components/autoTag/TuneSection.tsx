@@ -4,6 +4,7 @@ import {Box, Button, Card, Flex, Heading, Radio, Select, Stack, Text} from '@san
 import {useContext, useId} from 'react'
 
 import {NarrowPaneContext} from '../../context'
+import {formatCount} from '../../core/autoTag/count'
 import {AUTO_TAG_DOCS} from '../../core/autoTag/docs'
 import type {Matches} from '../../core/autoTag/selection'
 import {
@@ -86,8 +87,8 @@ export function TuneSection({panel}: {panel: Panel}) {
           <StateCard title="Tuning controls will appear here after the first matching run">
             <Text size={1} muted>
               The first matching run will calibrate AutoTag’s algorithm based on your document
-              embeddings and concept examples, titles, and descriptions. You’ll be able to fine-tune
-              that calibration here.
+              embeddings and your concepts’ labels, definitions, and examples. You’ll be able to
+              fine-tune that calibration here.
             </Text>
             <OutLink href={AUTO_TAG_DOCS.tune} text="AutoTag documentation" />
           </StateCard>
@@ -395,7 +396,7 @@ function Counts({
                 {label}
               </Text>
               <Text size={2} weight="semibold">
-                {n}
+                {formatCount(n)}
               </Text>
             </Stack>
           ))}

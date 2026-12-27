@@ -5,9 +5,12 @@
  * Pure.
  */
 
-/** #### Message Of: an error's own words, or whatever was thrown, as text. */
+/**
+ * #### Message Of: an error's own words, or whatever was thrown, as text. AutoTag's
+ * own errors open with its name in brackets, for a developer's console: not here.
+ */
 export const messageOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error)
+  (error instanceof Error ? error.message : String(error)).replace(/^\[autoTag\] /, '')
 
 /** #### Sentence Of: its message as a sentence, for more to follow it. */
 export function sentenceOf(error: unknown): string {

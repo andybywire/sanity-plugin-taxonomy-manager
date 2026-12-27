@@ -23,6 +23,7 @@
  * Pure.
  */
 
+import {countOf, formatCount} from './count'
 import {
   publishSteps,
   type DraftedDocument,
@@ -151,8 +152,8 @@ export function onlyEditsLeft(drafts: TaggedDrafts): boolean {
  */
 export function taggedDraftsLine(drafts: TaggedDrafts): string {
   const n = drafts.documents.length
-  if (drafts.eligible === null) return `${n} ${n === 1 ? 'draft' : 'drafts'}`
-  return `${n} of ${drafts.eligible} eligible ${drafts.eligible === 1 ? 'document' : 'documents'}`
+  if (drafts.eligible === null) return countOf(n, 'draft', 'drafts')
+  return `${formatCount(n)} of ${countOf(drafts.eligible, 'eligible document', 'eligible documents')}`
 }
 
 /**
@@ -180,9 +181,11 @@ export function publishedLine(counts: {
   /** Drafts whose published document has changed since AutoTag staged them. */
   outdated?: number
 }): string {
-  const documents = (n: number) => `${n} ${n === 1 ? 'document' : 'documents'}`
+  const documents = (n: number) => countOf(n, 'document', 'documents')
   const {published, failed, left, outdated = 0} = counts
-  const parts = [`${documents(published)} published${failed > 0 ? `, ${failed} failed` : ''}.`]
+  const parts = [
+    `${documents(published)} published${failed > 0 ? `, ${formatCount(failed)} failed` : ''}.`,
+  ]
   if (left > 0) {
     parts.push(
       `${documents(left)} with unpublished changes outside of AutoTag ${left === 1 ? 'remains' : 'remain'} in the draft state.`,
@@ -192,7 +195,7 @@ export function publishedLine(counts: {
     parts.push(
       outdated === 1
         ? '1 draft is out of date: its published document has changed since AutoTag tagged it. Discard the draft, then tag the document again.'
-        : `${outdated} drafts are out of date: their published documents have changed since AutoTag tagged them. Discard the drafts, then tag the documents again.`,
+        : `${formatCount(outdated)} drafts are out of date: their published documents have changed since AutoTag tagged them. Discard the drafts, then tag the documents again.`,
     )
   }
   return parts.join(' ')
@@ -225,6 +228,5 @@ export function settlingNote({
   done: number
   total: number
 }): string {
-  const count = (n: number) => n.toLocaleString('en-US')
-  return `${mode === 'publish' ? 'Publishing' : 'Discarding'} ${count(done)} of ${count(total)}…`
+  return `${mode === 'publish' ? 'Publishing' : 'Discarding'} ${formatCount(done)} of ${formatCount(total)}…`
 }

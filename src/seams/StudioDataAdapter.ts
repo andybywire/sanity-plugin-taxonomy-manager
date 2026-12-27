@@ -848,7 +848,7 @@ async function stageInGroups<Seed extends {seed: SeedDocument}>(
     const {document} = change
     const seed = way.seedOf(document, found)
     if (!seed) {
-      const error = new Error(`[autoTag] ${document} has no version left to stage`)
+      const error = new Error('A document was deleted before it could be staged.')
       failed.push({document, error})
       return null
     }

@@ -7,6 +7,7 @@
  * Pure.
  */
 
+import {countOf, formatCount, searchCount} from './count'
 import type {ReadinessProblem, ReadinessReport} from './readiness'
 import type {RunPlan} from './run'
 
@@ -30,7 +31,7 @@ export const CONCEPTS_NOT_PROJECTED =
 
 /** "3 of 36 concepts have no definition.": the noun follows the total, the verb the count. */
 export const lacking = (n: number, of: number, what: string) =>
-  `${n} of ${of} ${of === 1 ? 'concept' : 'concepts'} ${n === 1 ? 'has' : 'have'} no ${what}.`
+  `${formatCount(n)} of ${countOf(of, 'concept', 'concepts')} ${n === 1 ? 'has' : 'have'} no ${what}.`
 
 /** An inline message: its look, its title if it has one, and its text. */
 export type PanelMessage = {kind: 'caution' | 'info'; title?: string; text: string}
@@ -83,8 +84,6 @@ export const minutesFor = (searches: number): number =>
 
 const takesMinutes = (searches: number) => searches * SECONDS_PER_SEARCH > 60 + 1e-9
 
-const queries = (n: number) => `${n} Semantic Search Embedding ${n === 1 ? 'Query' : 'Queries'}`
-
 /**
  * #### Cost Text
  * What finding matches will cost: exactly, or up to the estimate on the
@@ -92,7 +91,7 @@ const queries = (n: number) => `${n} Semantic Search Embedding ${n === 1 ? 'Quer
  */
 export function costText(plan: Pick<RunPlan, 'estimate' | 'documentPath'>): string {
   const upTo = plan.documentPath === 'shortlist' ? 'up to ' : ''
-  return `Finding matching tags will use ${upTo}${queries(plan.estimate)}.`
+  return `Finding matching tags will use ${upTo}${searchCount(plan.estimate)}.`
 }
 
 /**
@@ -103,11 +102,11 @@ export function costText(plan: Pick<RunPlan, 'estimate' | 'documentPath'>): stri
  * @param action - the button's name
  */
 export const raisedText = (was: number, action: string): string =>
-  `This would have used ${was} when you opened it. Something has changed since, so nothing was searched. Choose ${action} again to go ahead.`
+  `It was ${formatCount(was)} when you opened this panel. Something has changed since, so nothing was searched. Choose ${action} again to go ahead.`
 
 /** #### Over Limit Text: a plan refused for spending more than the plugin's cap (D22), after its cost. */
 export const overLimitText = (cap: number): string =>
-  `AutoTag is currently limited to ${cap.toLocaleString('en-US')} ${cap === 1 ? 'search' : 'searches'} per run. To find matches for this scheme, raise autoTag.searchCap in the Taxonomy Manager plugin options.`
+  `AutoTag is currently limited to ${searchCount(cap)} per run. To find matches for this scheme, raise autoTag.searchCap in the Taxonomy Manager plugin options.`
 
 /**
  * #### Long Run Text
@@ -135,7 +134,7 @@ export function progressText(
   const left = Math.max(0, progress.estimate - progress.spent)
   const time = takesMinutes(left) ? `About ${minutesFor(left)} minutes left. ` : ''
   return {
-    count: `${progress.spent} of ${exact ? '' : 'up to '}${progress.estimate} ${progress.estimate === 1 ? 'search' : 'searches'}`,
+    count: `${formatCount(progress.spent)} of ${exact ? '' : 'up to '}${searchCount(progress.estimate)}`,
     note: `${time}You can leave this pane and keep working in Studio. Keep this browser tab open until it finishes: closing it keeps what the run finished up to the last minute or so.`,
   }
 }

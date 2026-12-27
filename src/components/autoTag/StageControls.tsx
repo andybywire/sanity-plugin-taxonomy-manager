@@ -11,6 +11,7 @@ import {
   stageLabel,
   type SortOrder,
 } from '../../core/autoTag/batch'
+import {formatCount} from '../../core/autoTag/count'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
 
 import {AutoTagMessage} from './AutoTagMessage'
@@ -34,7 +35,7 @@ export const FILTER_HELP = {
 export const newDocumentsNote = (n: number): string =>
   n === 1
     ? '1 new document is left out of staging: it has no matches yet. Refresh matches to include it.'
-    : `${n.toLocaleString('en-US')} new documents are left out of staging: they have no matches yet. Refresh matches to include them.`
+    : `${formatCount(n)} new documents are left out of staging: they have no matches yet. Refresh matches to include them.`
 
 /**
  * Figma's select width. `@sanity/ui`'s Select is sized by a box around it, as
@@ -119,7 +120,7 @@ export function StageControls({panel}: {panel: Panel}) {
   // Off with none untagged (D97), but never while it's checked, so it can always be cleared.
   const noneUntagged = untagged === 0 && !batch.untaggedOnly
   const note = progress
-    ? `${target === 'drafts' ? 'Writing' : 'Staging'} ${progress.done} of ${progress.total}…`
+    ? `${target === 'drafts' ? 'Writing' : 'Staging'} ${formatCount(progress.done)} of ${formatCount(progress.total)}…`
     : null
 
   return (

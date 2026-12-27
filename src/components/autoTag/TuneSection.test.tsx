@@ -203,7 +203,7 @@ describe('Tune (#288)', () => {
   })
 
   it('keeps the y-axis’s tick column 20px wide, wider only for a four-digit top tick', () => {
-    expect([tickWidth(5), tickWidth(30), tickWidth(500), tickWidth(1000)]).toEqual([20, 20, 20, 28])
+    expect([tickWidth(5), tickWidth(30), tickWidth(500), tickWidth(1000)]).toEqual([20, 20, 20, 30])
   })
 
   // #308, D97: a tip with nothing to act on is its label, underlined with dots. The keyboard and

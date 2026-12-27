@@ -30,7 +30,8 @@ import {
   publishedLine,
   unsavedDraftsNote,
 } from '../core/autoTag/rounds'
-import {sentenceOf} from '../core/autoTag/errorText'
+import {countOf, formatCount, searchCount} from '../core/autoTag/count'
+import {messageOf, sentenceOf} from '../core/autoTag/errorText'
 import {heldFloors, heldMatching, heldModelShift, recordedDrafts} from '../core/autoTag/records'
 import {
   draftedAppend,
@@ -358,13 +359,13 @@ type Prepared = {
  */
 export const PLAN_FRESH_MS = 10_000
 
-const searches = (n: number) => `${n} ${n === 1 ? 'search' : 'searches'} spent.`
+const searches = (n: number) => `${searchCount(n)} spent.`
 /** What a stopped run kept, after what it spent (#284). */
 const kept = (saved: number) =>
   saved > 0
-    ? ` The scores from ${saved} of them were saved; the next refresh picks up the rest.`
+    ? ` The scores from ${formatCount(saved)} of them were saved; the next refresh picks up the rest.`
     : ' Nothing was saved.'
-const documents = (n: number) => `${n} ${n === 1 ? 'document' : 'documents'}`
+const documents = (n: number) => countOf(n, 'document', 'documents')
 
 /** A release id in Studio's form: `r`, then eight letters and digits. */
 const releaseSuffix = customAlphabet(
@@ -890,7 +891,7 @@ export function SchemeRunProvider({
   const announceApplied = useCallback(
     (applied: AppliedResult) => {
       if (!mounted.current) return
-      const message = applied.error instanceof Error ? ` ${applied.error.message}` : ''
+      const message = applied.error instanceof Error ? ` ${messageOf(applied.error)}` : ''
       // A batch takes at most 1,000 documents, and Filter and sort may take fewer; the rest go in the
       // next (#273, #298).
       const later =
@@ -912,7 +913,7 @@ export function SchemeRunProvider({
         })
       } else if (applied.stopped) {
         const {error} = applied.stopped
-        const reason = error instanceof Error ? error.message : String(error)
+        const reason = messageOf(error)
         toast.push({
           status: 'warning',
           title: 'Staging stopped',
@@ -923,15 +924,15 @@ export function SchemeRunProvider({
         })
       } else if (applied.failed.length > 0 || applied.skipped.length > 0) {
         const parts = [`${documents(applied.staged.length)} ${verb}`]
-        if (applied.failed.length > 0) parts.push(`${applied.failed.length} failed`)
+        if (applied.failed.length > 0) parts.push(`${formatCount(applied.failed.length)} failed`)
         const readOnly = applied.skipped.filter((s) => s.reason === 'read-only').length
         const live = applied.skipped.filter((s) => s.reason === 'live-edit').length
         const changed = applied.skipped.filter((s) => s.reason === 'changed').length
-        if (readOnly > 0) parts.push(`${readOnly} with read-only fields skipped`)
-        if (live > 0) parts.push(`${live} that publishes on edit skipped`)
+        if (readOnly > 0) parts.push(`${formatCount(readOnly)} with read-only fields skipped`)
+        if (live > 0) parts.push(`${formatCount(live)} that publishes on edit skipped`)
         if (changed > 0) {
           parts.push(
-            `${changed} skipped because ${changed === 1 ? 'its' : 'their'} tags or pins have changed since`,
+            `${formatCount(changed)} skipped because ${changed === 1 ? 'its' : 'their'} tags or pins have changed since`,
           )
         }
         toast.push({
@@ -1358,8 +1359,8 @@ export function SchemeRunProvider({
           return settled
         }
         const parts = [`${documents(done.length)} undone`]
-        if (failures.length > 0) parts.push(`${failures.length} failed`)
-        if (left.length > 0) parts.push(`${left.length} left to their editors`)
+        if (failures.length > 0) parts.push(`${formatCount(failures.length)} failed`)
+        if (left.length > 0) parts.push(`${formatCount(left.length)} left to their editors`)
         const line =
           mode === 'undo'
             ? `${parts.join(', ')}.`
@@ -1386,7 +1387,7 @@ export function SchemeRunProvider({
         )
         return settled
       } catch (error) {
-        const message = error instanceof Error ? ` ${error.message}` : ''
+        const message = error instanceof Error ? ` ${messageOf(error)}` : ''
         say(
           'error',
           {
@@ -1467,7 +1468,7 @@ export function SchemeRunProvider({
             'AutoTag’s tags restored',
             restored.size === 1
               ? 'A draft’s changes were discarded, so AutoTag put its tags back in a new draft.'
-              : `${restored.size} drafts’ changes were discarded, so AutoTag put its tags back in new drafts.`,
+              : `${formatCount(restored.size)} drafts’ changes were discarded, so AutoTag put its tags back in new drafts.`,
           )
         }
         if (failed.size > 0) {
@@ -1479,7 +1480,7 @@ export function SchemeRunProvider({
         }
         return true
       } catch (error) {
-        const message = error instanceof Error ? ` ${error.message}` : ''
+        const message = error instanceof Error ? ` ${messageOf(error)}` : ''
         say(
           'error',
           'Couldn’t restore AutoTag’s tags',
@@ -1513,7 +1514,7 @@ export function SchemeRunProvider({
           return
         }
         const result = await clearRelease(open.release)
-        const message = result.error instanceof Error ? ` ${result.error.message}` : ''
+        const message = result.error instanceof Error ? ` ${messageOf(result.error)}` : ''
         if (result.deleted) {
           // A record left behind reads as nothing staged once the release is gone.
           await writeRecords(stagedClear(scheme)).catch(() => undefined)
@@ -1527,7 +1528,7 @@ export function SchemeRunProvider({
           setCleared((counts) => new Map(counts).set(scheme, (counts.get(scheme) ?? 0) + 1))
         }
       } catch (error) {
-        const message = error instanceof Error ? ` ${error.message}` : ''
+        const message = error instanceof Error ? ` ${messageOf(error)}` : ''
         say('error', 'Couldn’t clear the staged documents', `Nothing was changed.${message}`)
       } finally {
         letGo()

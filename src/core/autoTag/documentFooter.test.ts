@@ -51,24 +51,24 @@ describe('documentFooter', () => {
   it('offers Find matches with its exact cost', () => {
     expect(footer({action: find()})).toEqual({
       kind: 'offer',
-      line: {icon: 'info', text: 'Finding matches will use 3 embeddings search queries.'},
+      line: {icon: 'info', text: 'Finding matches will use 3 searches.'},
       button: {icon: 'search', text: 'Find matches', name: 'Find matches', disabled: false},
     })
   })
 
   it('counts one query as one', () => {
     expect(footer({action: find({searches: 1})})).toMatchObject({
-      line: {text: 'Finding matches will use 1 embeddings search query.'},
+      line: {text: 'Finding matches will use 1 search.'},
     })
   })
 
   it('says a cost is a ceiling where it is one', () => {
     expect(footer({action: find({refines: true, searches: 18, upTo: true})})).toMatchObject({
-      line: {text: 'Finding matches will use up to 18 embeddings search queries.'},
+      line: {text: 'Finding matches will use up to 18 searches.'},
     })
     expect(footer({action: refine({upTo: false, searches: 9, waitMs: 1000})})).toMatchObject({
       line: {
-        text: 'Rank matches once document embeddings are updated. Uses 9 embeddings search queries.',
+        text: 'Rank matches once document embeddings are updated. Uses 9 searches.',
       },
     })
   })
@@ -78,7 +78,7 @@ describe('documentFooter', () => {
       kind: 'offer',
       line: {
         icon: 'info',
-        text: 'Rank matches once document embeddings are updated. Uses up to 15 embeddings search queries.',
+        text: 'Rank matches once document embeddings are updated. Uses up to 15 searches.',
       },
       button: {icon: 'clock', text: 'Rank matches in 22', name: 'Rank matches', disabled: true},
     })
@@ -93,7 +93,7 @@ describe('documentFooter', () => {
       kind: 'offer',
       line: {
         icon: 'info',
-        text: 'Rank matches based on dataset embeddings for more detailed recommendations. Uses up to 15 embeddings search queries.',
+        text: 'Rank matches based on dataset embeddings for more detailed recommendations. Uses up to 15 searches.',
       },
       button: {icon: 'filter', text: 'Rank matches', disabled: false},
     })
@@ -112,7 +112,7 @@ describe('documentFooter', () => {
         kind: 'offer',
         line: {
           icon: 'info',
-          text: 'Refresh to update matches based on document edits. Uses up to 11 embeddings search queries.',
+          text: 'Refresh to update matches based on document edits. Uses up to 11 searches.',
         },
         button: {
           icon: 'refresh',
@@ -168,7 +168,7 @@ describe('documentFooter', () => {
       kind: 'offer',
       line: {
         icon: 'warning',
-        text: 'Concept scheme is not yet calibrated. AutoTag recommendations may be less accurate. Uses 3 embeddings search queries.',
+        text: 'Concept scheme is not yet calibrated. AutoTag recommendations may be less accurate. Uses 3 searches.',
       },
       button: {text: 'Find matches', disabled: false},
     })
@@ -293,20 +293,20 @@ describe('what stops a search', () => {
         kind: 'offer',
         line: {
           icon: 'error',
-          text: 'Matches couldn’t be found. Verify your connection and try again. Uses 3 embeddings search queries.',
+          text: 'Matches couldn’t be found. Verify your connection and try again. Uses 3 searches.',
           details,
         },
         button: {icon: 'search', text: 'Find matches', name: 'Find matches', disabled: false},
       })
       expect(footer({action: find(), failed, matches: refined(2)})).toMatchObject({
         line: {
-          text: 'Matches couldn’t be refreshed. Verify your connection and try again. Uses 3 embeddings search queries.',
+          text: 'Matches couldn’t be refreshed. Verify your connection and try again. Uses 3 searches.',
         },
         button: {text: 'Refresh matches', disabled: false},
       })
       expect(footer({action: refine(), failed})).toMatchObject({
         line: {
-          text: 'Matches couldn’t be ranked. Verify your connection and try again. Uses up to 15 embeddings search queries.',
+          text: 'Matches couldn’t be ranked. Verify your connection and try again. Uses up to 15 searches.',
         },
         button: {text: 'Rank matches', disabled: false},
       })
