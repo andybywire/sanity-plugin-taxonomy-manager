@@ -1,0 +1,4 @@
+# Makes this folder a workspace of its own, so pnpm keeps a lockfile here and never writes the
+# plugin's: none of the site's dependencies may reach the plugin's lockfile, CI or alerts.
+packages:
+  - '.'
