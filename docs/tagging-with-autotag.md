@@ -43,7 +43,12 @@ Finding matches doesn't change your documents.
 ![Previewing the recommended tags for each document](_images/autotagPreview.png) -->
 <div class="image-placeholder"><strong>Screenshot: autotagPreview.png</strong><br>The <strong>Tag</strong> panel with one field’s <strong>Preview</strong> open, showing a few documents and their recommended tags, with Filter and sort and the “Create draft documents” button below.</div>
 
-Changed your mind? Before you publish, **Discard draft documents** removes AutoTag's tags and leaves other unpublished edits in place. For a release, **Clear staged documents** deletes the release and everything staged in it.
+AutoTag checks again as it goes, so it won't undo what other people have done in the meantime:
+
+- **Creating drafts** keeps any tags added since you opened the panel. It skips a field it can't add to, such as one that's now full, and tells you how many it skipped.
+- **Publishing** leaves a draft alone if someone has edited it, or if its published document has changed. Discard an out-of-date draft, then tag the document again.
+
+Changed your mind? Before you publish, **Discard draft documents** removes AutoTag's tags and leaves other unpublished edits in place. For a release, **Clear staged documents** deletes the release and everything in it, including anything other people have added.
 
 A scheme can have one batch waiting at a time. Publish or discard it to start the next.
 
@@ -52,6 +57,7 @@ A scheme can have one batch waiting at a time. Publish or discard it to start th
 The **Match** panel counts the documents and concepts that are new or edited since the last run. **Refresh matches** scores only what changed.
 
 - **Refresh for new documents and concepts.** They have no matches until you do.
+- **The cost is checked again when you refresh.** If someone else has already refreshed, it costs nothing. If it would cost more than you were shown, AutoTag tells you and waits.
 - **Edits can often wait.** AutoTag goes on using an edited document's last scores. A corrected typo won't change its tags; a rewrite might.
 - **Recalibrate only when AutoTag recommends it.** Recalibrating searches everything again, and can change a few borderline tags. AutoTag recommends it when the first run covered too few documents, or when Sanity's embedding model appears to have changed.
 
@@ -103,4 +109,5 @@ Each applies to one field on one document, wherever you use AutoTag, and is save
 - **Check the document's text.** AutoTag reads the [content fields](/setting-up-autotag?id=autotag-for-a-field) you've set, `title` and `body` by default.
 - **Check the projection.** It should include the document type and its main text, and leave out tag fields.
 - **Wait a minute** after creating or editing a document or concept, then refresh.
-- **Some concepts aren't meant to match.** By default, a top concept with narrower concepts is never used as a tag.
+- **Check that there's something to match.** Documents with no text are left out, and cost nothing. So are concepts with no label, definition, or example.
+- **Some concepts aren't meant to match.** By default, a top concept with narrower concepts is never used as a tag. If you've added one by hand, AutoTag replaces it when a narrower concept fits. [Pin](#pin-and-block) it to keep it.
