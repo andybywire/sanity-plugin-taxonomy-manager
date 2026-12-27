@@ -157,6 +157,12 @@ export type MarkChange = {
 
 const DocumentMatchContext = createContext<DocumentMatchHolder | null>(null)
 
+/** Whether there's a holder: apart from what it holds, which changes at every keystroke (D127). */
+const AutoTagOnContext = createContext(false)
+
+/** #### Use Auto Tag On: whether AutoTag is on for the Studio. It never redraws what asks. */
+export const useAutoTagOn = () => useContext(AutoTagOnContext)
+
 /** #### Use Document Match Holder: `null` when AutoTag is off for the Studio. */
 export const useDocumentMatchHolder = () => useContext(DocumentMatchContext)
 
@@ -417,5 +423,9 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
     () => ({documents, note, run, cancel, save, marksRevision, noteMarks, mark}),
     [documents, note, run, cancel, save, marksRevision, noteMarks, mark],
   )
-  return <DocumentMatchContext.Provider value={holder}>{children}</DocumentMatchContext.Provider>
+  return (
+    <AutoTagOnContext.Provider value>
+      <DocumentMatchContext.Provider value={holder}>{children}</DocumentMatchContext.Provider>
+    </AutoTagOnContext.Provider>
+  )
 }

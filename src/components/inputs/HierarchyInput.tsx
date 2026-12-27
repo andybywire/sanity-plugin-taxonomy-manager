@@ -22,7 +22,7 @@ import type {ConceptSchemeDocument, PickedConcept, Reference} from '../../types'
 import {DocumentSearch} from '../autoTag/DocumentSearch'
 import {DocumentSearchFooter} from '../autoTag/DocumentSearchFooter'
 import {DocumentWatch} from '../autoTag/DocumentWatch'
-import {useDocumentMatchHolder} from '../DocumentMatchProvider'
+import {useAutoTagOn} from '../DocumentMatchProvider'
 import {LoadingBlock} from '../LoadingBlock'
 
 import {InputHierarchy} from './InputHierarchy'
@@ -82,8 +82,7 @@ export function HierarchyInput({
 
   const {selectedPerspectiveName} = usePerspective()
   // AutoTag is on in the plugin's options, which mount its holder, and for this field.
-  const autoTagged =
-    useDocumentMatchHolder() !== null && Boolean(readFilterOptions(filter)?.autoTag)
+  const autoTagged = useAutoTagOn() && Boolean(readFilterOptions(filter)?.autoTag)
   const toast = useToast()
 
   const [filterValues, setFilterValues] = useState<HierarchyFilterResult | undefined>()
