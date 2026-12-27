@@ -143,8 +143,10 @@ export function matchTiles(input: {
   status: AutoTagStatus
   changes: RunChanges | null
   outcome: Pick<RunOutcome, 'skipped' | 'unscored'> | null
+  /** How many documents have no text, and so are left out (D118). */
+  blank?: number
 }): MatchTiles | null {
-  const {status, changes, outcome} = input
+  const {status, changes, outcome, blank = 0} = input
   const {calibration, concepts: counts, readiness} = status
   if (!calibration) return null
   const inScope = documentsInScope(status.fields)
@@ -202,6 +204,11 @@ export function matchTiles(input: {
   // Only published concepts are evaluated (#289): say first what isn't.
   const unevaluated = unevaluatedText(status.drafts)
   if (unevaluated) issues.push(`${UNEVALUATED_TITLE}. ${unevaluated}`)
+  if (counts.noText > 0) {
+    issues.push(
+      `${plural(counts.noText, 'concept has', 'concepts have')} no label, definition or example to match on, so ${counts.noText === 1 ? 'it’s' : 'they’re'} left out.`,
+    )
+  }
   if (counts.noDefinition > 0) {
     issues.push(
       `${lacking(counts.noDefinition, counts.canTag, 'definition')} Providing definitions for all concepts improves match accuracy.`,
@@ -247,6 +254,14 @@ export function matchTiles(input: {
       icon: 'warning',
       title: `${plural(unscored, 'document wasn’t', 'documents weren’t')} matched`,
       text: 'AutoTag has no score for them yet, so they get no tags this time. They may not be embedded yet; the next refresh tries them again.',
+      items: [],
+    })
+  }
+  if (blank > 0) {
+    documentMessages.push({
+      icon: 'ok',
+      title: `${plural(blank, 'document has', 'documents have')} no text`,
+      text: `There’s nothing to match ${blank === 1 ? 'it on, so it’s' : 'them on, so they’re'} left out, and ${blank === 1 ? 'uses' : 'use'} no searches.`,
       items: [],
     })
   }

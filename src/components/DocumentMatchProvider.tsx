@@ -339,8 +339,8 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
           readRecords({concepts: concepts.map((c) => c.id), schemes: [scheme]}),
         ])
         if (signal.aborted) return
-        // Never saved in this view, so Sanity has nothing to embed.
-        if (!saved) {
+        // Never saved in this view, or saved with no text yet, so Sanity has nothing to embed.
+        if (!saved || saved.blank) {
           update(id, {notEmbedded: Date.now()})
           return
         }

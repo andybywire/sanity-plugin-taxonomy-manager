@@ -113,9 +113,10 @@ function Matches({panel}: {panel: Panel}) {
   const recalibrateHelpId = useId()
 
   const outcome = 'outcome' in state ? state.outcome : null
+  const blank = ('plan' in state ? state.plan : panel.pending?.plan)?.blank
   const tiles = useMemo(
-    () => (status ? matchTiles({status, changes, outcome}) : null),
-    [status, changes, outcome],
+    () => (status ? matchTiles({status, changes, outcome, blank}) : null),
+    [status, changes, outcome, blank],
   )
   const problems = status?.readiness.problems ?? []
   // The field rows, and Tag after them, say there's nothing to tag: once is enough.

@@ -11,6 +11,7 @@ import {
   firstSearches,
   narrowOutcome,
   planRun,
+  withText,
   roundsWrite,
   searchRounds,
   selectRun,
@@ -112,7 +113,26 @@ const currentRecords = () => [
   recorded(C, 9, {d1: 5.5, d2: 5.5}),
 ]
 
+// D118: one blank article cost a scheme's whole refresh, every time, and never got a score.
+describe('withText', () => {
+  it('leaves out documents with nothing to embed, and counts them', () => {
+    const documents = [doc('d1'), doc('new', {blank: true, chunks: []}), doc('d2')]
+    expect(withText(documents)).toEqual({documents: [doc('d1'), doc('d2')], blank: 1})
+    expect(planRun(input({...withText(documents)}))).toMatchObject({
+      blank: 1,
+      staleDocuments: ['d1', 'd2'],
+    })
+    expect(planRun(input())).not.toHaveProperty('blank')
+  })
+})
+
 describe('planRun', () => {
+  // D121: its search has nothing to query with, and failed the run after others were paid for.
+  it('searches for no concept without any text', () => {
+    const blank = concept('blank', {prefLabel: ' ', definition: null})
+    expect(planRun(input({concepts: [A, blank, B]})).candidates).toEqual(['a', 'b'])
+  })
+
   it('makes a first run a full pass that calibrates, one search per candidate', () => {
     expect(planRun(input())).toEqual({
       mode: 'full',

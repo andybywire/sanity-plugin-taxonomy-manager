@@ -155,6 +155,26 @@ describe('runDocumentsFrom', () => {
     expect([doc.id, doc.type]).toEqual(['a1', 'article'])
   })
 
+  // D118: Sanity has nothing to embed, so no search ever scores it.
+  describe('a document with no text', () => {
+    const blank = {...row, content: {body: null, summary: ' '}, embedded: {title: null, body: []}}
+    const blankOf = (over: Partial<typeof row>, projection: string | null = PROJECTION) =>
+      runDocumentsFrom([{...blank, ...over} as typeof row], specs, projection)[0].blank
+
+    it('says so', () => {
+      expect(blankOf({})).toBe(true)
+      // Embedded whole, it's its system fields, its tags, and switches left as they opened.
+      const whole = {_id: 'a1', _type: 'article', themes: row.fields.themes, featured: false}
+      expect(blankOf({embedded: whole} as object, null)).toBe(true)
+    })
+
+    it('isn’t one with text in any field the index embeds, or that its matches are found from', () => {
+      expect(blankOf({embedded: {title: 'A title'}} as object)).toBeUndefined()
+      expect(blankOf({content: {body, summary: ''}})).toBeUndefined()
+      expect(blankOf({embedded: {_id: 'a1', slug: {current: 'x'}}} as object, null)).toBeUndefined()
+    })
+  })
+
   // #297: the Staging Preview, and C3's Filter and sort, order every document by them.
   it('keeps when each document was created and last updated, when the query read them', () => {
     const dated = {...row, _createdAt: '2026-12-01T10:00:00Z', _updatedAt: '2026-12-19T08:30:00Z'}

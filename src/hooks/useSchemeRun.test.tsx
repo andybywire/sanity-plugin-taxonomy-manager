@@ -280,6 +280,21 @@ describe('useSchemeRun', () => {
     expect(written.some((m) => 'patch' in m && m.patch.set?.floors !== undefined)).toBe(true)
   })
 
+  // D118: a blank document never gets a score, and every refresh paid to search for it.
+  it('spends nothing on a document with no text, and says how many there are', async () => {
+    const blank: RunDocument = {...doc('new'), chunks: [], blank: true}
+    const fake = createFakeDataPort(
+      corpus({runDocuments: [doc('d1'), doc('d2'), blank], records: current()}),
+    )
+    const {result} = await renderRun(fake)
+    await act(() => result.current.prepare(choices))
+    expect(result.current.state).toMatchObject({
+      status: 'done',
+      spent: 0,
+      plan: {estimate: 0, blank: 1},
+    })
+  })
+
   // #270: a release where the project has Content Releases, drafts otherwise.
   it('says where it stages: a release where releases are available, drafts otherwise', async () => {
     const at = async (releaseSupport: FakeDataPortConfig['releaseSupport']) =>

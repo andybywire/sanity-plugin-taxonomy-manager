@@ -49,6 +49,7 @@ import {
   SAVE_EVERY_SEARCHES,
   searchRounds,
   storedOutcome,
+  withText,
   type FieldRef,
   type RunInput,
   type RunOutcome,
@@ -529,7 +530,8 @@ export function SchemeRunProvider({
         const input: RunInput = {
           scheme,
           concepts,
-          documents,
+          // One with no text can't be scored, so it's never searched for (D118).
+          ...withText(documents),
           records: records.concepts,
           calibration: schemeRecord?.calibration ?? null,
           floors: heldFloors(schemeRecord),

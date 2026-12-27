@@ -12,9 +12,9 @@ import {chunkContent} from './chunks'
 import {documentMatches} from './documentMatches'
 import type {SchemaTypeLike} from './fields'
 import {fieldReaches, reachable} from './reach'
-import type {RunConcept} from './run'
+import {isCandidate, type RunConcept} from './run'
 import type {RunFieldSpec} from './runQueries'
-import {isCandidateConcept, type AutoTagRules} from './selection'
+import type {AutoTagRules} from './selection'
 import {sureSearches, type ChunkScore, type RankedConcept} from './shortlist'
 
 export type DocumentSource = {
@@ -44,7 +44,7 @@ export function documentSource(
   rules: Pick<AutoTagRules, 'topConcepts'>,
   settled?: ReadonlyMap<string, ReadonlySet<string>>,
 ): DocumentSource {
-  const candidates = concepts.filter((c) => isCandidateConcept(c, rules)).map((c) => c.id)
+  const candidates = concepts.filter((c) => isCandidate({rules}, c)).map((c) => c.id)
   const reaches = fieldReaches(
     specs.map(({field, branchId}) => ({branchId, settled: settled?.get(field)})),
     candidates,
@@ -70,8 +70,7 @@ export function fieldCandidates(
   rules: Pick<AutoTagRules, 'topConcepts'>,
 ): number {
   const branch = spec.branchId ? branchMembers(concepts, spec.branchId) : null
-  return concepts.filter((c) => isCandidateConcept(c, rules) && (!branch || branch.has(c.id)))
-    .length
+  return concepts.filter((c) => isCandidate({rules}, c) && (!branch || branch.has(c.id))).length
 }
 
 /**
