@@ -1,20 +1,21 @@
 import {visionTool} from '@sanity/vision'
-import {defineConfig} from 'sanity'
+import {defineConfig, type FieldDefinition} from 'sanity'
 import {structureTool} from 'sanity/structure'
 import {taxonomyManager} from 'sanity-plugin-taxonomy-manager'
 
+import {withSites} from '../demo/presentation'
 import {demoWorkspaces} from '../demo/workspaces'
 import {corpusSchemaTypes, schemaTypes} from './schemaTypes'
 
-/** Each workspace gets its own plugin instances. */
-const plugins = (baseUri = 'https://example.com/') => [
+/** Each workspace gets its own plugin instances, and its own fields on concepts. */
+const plugins = (baseUri = 'https://example.com/', customConceptFields: FieldDefinition[] = []) => [
   // Default structure tool, so the sample `article` type is browsable.
   structureTool(),
   // The plugin under development — contributes the skosConcept /
   // skosConceptScheme types and its own "Taxonomy" structure tool.
   // Auto Tag on, with the default rules. It registers no schema type, so
   // nothing in the Studio changes until its panels land.
-  taxonomyManager({baseUri, autoTag: true}),
+  taxonomyManager({baseUri, customConceptFields, autoTag: true}),
   visionTool(),
 ]
 
@@ -48,5 +49,5 @@ export default defineConfig([
     plugins: plugins(),
     schema: {types: corpusSchemaTypes},
   },
-  ...demoWorkspaces('zw90ihi2', plugins),
+  ...withSites(demoWorkspaces('zw90ihi2', plugins)),
 ])

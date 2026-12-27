@@ -1,0 +1,110 @@
+import {readFileSync} from 'node:fs'
+import {createRequire} from 'node:module'
+
+import type {AxeResults} from 'axe-core'
+
+import {inParallel, openBrowser, samplePages, site} from './browser.ts'
+
+/**
+ * axe on each kind of page, at phone and desktop widths, then the keyboard: every control reached
+ * by Tab, in order, with an outline to see, and the site's main jobs done without a mouse. The
+ * site has to be running.
+ */
+const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
+const browser = await openBrowser()
+const problems: string[] = []
+const unsure = new Map<string, number>()
+
+const jobs = Object.entries(samplePages).flatMap(([name, path]) =>
+  [375, 1440].map((width) => ({name, path, width})),
+)
+await inParallel(jobs, 6, async ({name, path, width}) => {
+  const page = await browser.newPage({viewport: {width, height: 900}})
+  await page.goto(site + path)
+  await page.addScriptTag({content: axe})
+  const results = await page.evaluate(() =>
+    (window as unknown as {axe: {run: () => Promise<AxeResults>}}).axe.run(),
+  )
+  for (const {id, help, nodes} of results.violations)
+    problems.push(`${name} at ${width}: ${id}, ${help}: ${nodes[0].html.slice(0, 120)}`)
+  for (const {id, nodes} of results.incomplete) unsure.set(id, (unsure.get(id) ?? 0) + nodes.length)
+  await page.close()
+})
+console.log(`axe: ${jobs.length} runs on ${Object.keys(samplePages).length} pages`)
+console.log(`axe couldn't decide: ${JSON.stringify(Object.fromEntries(unsure))}`)
+
+let stops = 0
+await inParallel(Object.entries(samplePages), 6, async ([name, path]) => {
+  const page = await browser.newPage({viewport: {width: 1280, height: 900}})
+  await page.goto(site + path)
+  const expected = await page.evaluate(
+    () =>
+      [
+        ...document.querySelectorAll('a[href], button, input:not([type=hidden]), [tabindex="0"]'),
+      ].filter((element) => element.checkVisibility()).length,
+  )
+  const reached = new Set<number>()
+  let last = -1
+  for (let press = 0; press < expected + 5; press++) {
+    await page.keyboard.press('Tab')
+    const at = await page.evaluate(() => {
+      const element = document.activeElement
+      if (!element || element === document.body) return null
+      const all = [...document.querySelectorAll('*')]
+      const style = getComputedStyle(element)
+      return {
+        index: all.indexOf(element),
+        text: (element.textContent || element.getAttribute('aria-label') || '').slice(0, 40),
+        outlined: style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2,
+      }
+    })
+    if (!at || reached.has(at.index)) break
+    if (at.index < last) problems.push(`${name}: Tab goes backward to "${at.text}"`)
+    if (!at.outlined) problems.push(`${name}: no outline on "${at.text}"`)
+    last = at.index
+    reached.add(at.index)
+  }
+  stops += reached.size
+  if (reached.size !== expected)
+    problems.push(`${name}: Tab reached ${reached.size} of ${expected} controls`)
+  await page.close()
+})
+console.log(`Keyboard: ${stops} stops`)
+
+/** The site's main jobs, by keyboard alone. */
+const page = await browser.newPage({viewport: {width: 1280, height: 900}})
+const expectAt = async (what: string, test: (url: URL) => boolean) => {
+  await page
+    .waitForURL(test, {timeout: 5000})
+    .catch(() => problems.push(`Keyboard: ${what} failed`))
+}
+await page.goto(site)
+await page.keyboard.press('Tab')
+await page.keyboard.press('Enter')
+if ((await page.evaluate(() => document.activeElement?.id)) !== 'content')
+  problems.push('Keyboard: the skip link does not move past the header')
+await page.getByRole('searchbox').focus()
+await page.keyboard.type('MI')
+await page.keyboard.press('Enter')
+await expectAt(
+  'searching',
+  (url) => url.pathname === '/search' && url.searchParams.get('q') === 'MI',
+)
+await page.getByRole('switch', {name: 'Show why'}).focus()
+await page.keyboard.press('Space')
+await expectAt('turning on "why"', (url) => url.searchParams.get('why') === 'on')
+if ((await page.evaluate(() => document.activeElement?.getAttribute('aria-checked'))) !== 'true')
+  problems.push('Keyboard: the switch loses focus, or its state, when pressed')
+await page
+  .getByRole('link', {name: /^Heart Attack/})
+  .first()
+  .focus()
+await page.keyboard.press('Enter')
+await expectAt(
+  'opening a topic',
+  (url) => url.pathname === '/topics/heart-attack' && url.search !== '',
+)
+await browser.close()
+
+console.log(problems.length > 0 ? problems.slice(0, 40).join('\n') : 'No problems found')
+process.exitCode = problems.length > 0 ? 1 : 0

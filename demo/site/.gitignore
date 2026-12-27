@@ -1,0 +1,6 @@
+.next
+.env.local
+.fixtures
+next-env.d.ts
+*.tsbuildinfo
+.screens

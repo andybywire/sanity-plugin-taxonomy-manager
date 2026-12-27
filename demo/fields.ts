@@ -68,6 +68,21 @@ export const contentReferences = (name: string, title: string, to: string) =>
     of: [defineArrayMember({type: 'reference', to: [{type: to}]})],
   })
 
+/**
+ * #### Exact Match Field
+ * `skos:exactMatch`: the same concept in a vocabulary other systems share, by its URI. A field of
+ * the demo's own, added to the plugin's concepts through `customConceptFields`.
+ */
+export const exactMatchField = defineField({
+  name: 'exactMatch',
+  title: 'Exact Match(es)',
+  description:
+    'The same concept in another vocabulary, by its URI, such as a MeSH descriptor. Only one that means the same thing: not one that is broader, narrower or similar.',
+  type: 'array',
+  of: [defineArrayMember({type: 'url'})],
+  validation: (rule) => rule.unique(),
+})
+
 type AutoTagOption = boolean | {contentFields: readonly string[]}
 
 type TagFieldOptions = {
