@@ -40,6 +40,7 @@ describe('scoresWrite', () => {
         createIfNotExists: {
           _id: 'autoTag.c1',
           _type: 'skosConceptAutoTag',
+          format: 1,
           concept: 'c1',
           queryFingerprint: null,
           self: null,
@@ -180,6 +181,7 @@ describe('calibrationWrite', () => {
         createIfNotExists: {
           _id: 'autoTag.s1',
           _type: 'skosConceptSchemeAutoTag',
+          format: 1,
           scheme: 's1',
           calibration: null,
           rules: null,
