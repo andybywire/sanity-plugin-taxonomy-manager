@@ -27,6 +27,7 @@ import {
 } from '../../core/autoTag/preview'
 import type {BarScale} from '../../core/autoTag/tagRows'
 import type {SchemaType} from '../../types'
+import {useRowsInView} from '../../hooks/useRowsInView'
 import {ConceptUseRow, TITLE_INSET} from '../../views/ConceptUseRow'
 import {useSelectedStyle} from '../interactions/useSelectedStyle'
 
@@ -232,7 +233,8 @@ export function useEscapeToClose(
  *   Studio's preview store (`ConceptUseRow`, as the concept usage view draws
  *   it), opening the document in the pane to the right; the open one is
  *   highlighted, and marked current. The selected fill stays on the title, so
- *   Tag's blues keep the panel's surface behind them.
+ *   Tag's blues keep the panel's surface behind them. Rows are drawn as they come
+ *   near (`useRowsInView`, D128): a collection can have thousands.
  * - **Beside it, the document's bar,** on one scale for the Preview's rows,
  *   with every tick; each segment's tooltip names its concepts.
  * - **For screen readers,** each row's button is described by what changes,
@@ -257,6 +259,11 @@ export function StagingPreview({
     () => previewScale([...changed, ...untagged], summary.cap),
     [changed, untagged, summary.cap],
   )
+  // In one count, as they're one scrolling list: those that change, then those left with none.
+  const region = useRef<HTMLDivElement>(null)
+  const total = changed.length + untagged.length
+  const {shown, endRef} = useRowsInView(total, region)
+  const untaggedShown = Math.max(0, shown - changed.length)
   const untaggedLabel = useId()
   const schemaType = useSchema().get(summary.documentType) as SchemaType | undefined
   const {active, open} = useOpenDocument()
@@ -265,23 +272,27 @@ export function StagingPreview({
     [open, summary.documentType],
   )
 
-  const rowsOf = (rows: readonly DocumentRow[]) =>
-    rows.map((row) => (
-      <PreviewRow
-        key={row.document}
-        row={row}
-        type={summary.documentType}
-        schemaType={schemaType}
-        scale={scale}
-        cap={summary.cap}
-        names={names}
-        active={isActiveConcept(row.document, active)}
-        onOpen={openDocument}
-      />
-    ))
+  const rowsOf = (rows: readonly DocumentRow[], count: number) =>
+    rows
+      .slice(0, count)
+      .map((row, i) => (
+        <PreviewRow
+          key={row.document}
+          row={row}
+          place={count < rows.length ? {position: i + 1, of: rows.length} : null}
+          type={summary.documentType}
+          schemaType={schemaType}
+          scale={scale}
+          cap={summary.cap}
+          names={names}
+          active={isActiveConcept(row.document, active)}
+          onOpen={openDocument}
+        />
+      ))
 
   return (
     <Card
+      ref={region}
       id={id}
       role="region"
       aria-label={`${label}: staging preview`}
@@ -300,9 +311,9 @@ export function StagingPreview({
         </Box>
       ) : null}
       <Stack as="ul" gap={1} style={LIST_RESET} aria-label="Documents that change">
-        {rowsOf(changed)}
+        {rowsOf(changed, shown)}
       </Stack>
-      {untagged.length > 0 ? (
+      {untaggedShown > 0 ? (
         <>
           <Box paddingX={2} paddingTop={4} paddingBottom={2}>
             <Text id={untaggedLabel} size={1} weight="medium" muted>
@@ -310,10 +321,11 @@ export function StagingPreview({
             </Text>
           </Box>
           <Stack as="ul" gap={1} style={LIST_RESET} aria-labelledby={untaggedLabel}>
-            {rowsOf(untagged)}
+            {rowsOf(untagged, untaggedShown)}
           </Stack>
         </>
       ) : null}
+      {endRef ? <div ref={endRef} style={{height: 1}} /> : null}
     </Card>
   )
 }
@@ -325,6 +337,7 @@ export function StagingPreview({
  */
 function PreviewRow({
   row,
+  place,
   type,
   schemaType,
   scale,
@@ -334,6 +347,8 @@ function PreviewRow({
   onOpen,
 }: {
   row: DocumentRow
+  /** Where it is in its whole list, for a screen reader, while not all of it is drawn. */
+  place: {position: number; of: number} | null
   type: string
   schemaType: SchemaType | undefined
   scale: BarScale
@@ -362,6 +377,8 @@ function PreviewRow({
   return (
     <Flex
       as="li"
+      aria-posinset={place?.position}
+      aria-setsize={place?.of}
       direction={narrow ? 'column' : 'row'}
       align={narrow ? 'stretch' : 'center'}
       gap={narrow ? 1 : 3}

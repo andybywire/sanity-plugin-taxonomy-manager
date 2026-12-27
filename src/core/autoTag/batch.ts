@@ -17,6 +17,7 @@
  * Pure.
  */
 
+import {countOf} from './count'
 import {formatDate} from './match'
 import {ROUND_SIZE} from './rounds'
 import {
@@ -191,14 +192,11 @@ export function planStaging(input: {
   return batchFrom(changes, {dates: outcome.dates, untagged}, batch)
 }
 
-const plural = (n: number, one: string, many: string) =>
-  `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
-
 /** #### Batch Size Label: "All 107 documents", "1,000 documents". */
 export function batchSizeLabel(size: BatchSize, eligible: number): string {
   return size === 'all'
-    ? `All ${plural(eligible, 'document', 'documents')}`
-    : plural(size, 'document', 'documents')
+    ? `All ${countOf(eligible, 'document', 'documents')}`
+    : countOf(size, 'document', 'documents')
 }
 
 /**
@@ -208,9 +206,9 @@ export function batchSizeLabel(size: BatchSize, eligible: number): string {
  * neither.
  */
 export function stageLabel(count: number, target: StagingTarget | null): string {
-  if (target === 'drafts') return `Create ${plural(count, 'draft document', 'draft documents')}`
-  if (target === 'release') return `Add ${plural(count, 'document', 'documents')} to a release`
-  return `Stage ${plural(count, 'document', 'documents')}`
+  if (target === 'drafts') return `Create ${countOf(count, 'draft document', 'draft documents')}`
+  if (target === 'release') return `Add ${countOf(count, 'document', 'documents')} to a release`
+  return `Stage ${countOf(count, 'document', 'documents')}`
 }
 
 /**

@@ -380,8 +380,9 @@ export function stagedWrite(
 
 /**
  * #### Drafted Write
- * What staging to drafts changed, set whole (#272): after a staging, in place
- * of the last batch's (#299, D91); after undo, the documents whose request
+ * What staging to drafts changed, set whole (#272): with a staging's first
+ * drafts, in place of the last batch's (#299, D91), which {@link draftedAppend}
+ * adds to; after undo, the documents whose request
  * failed, and after publish, the drafts it left too (D92). Cleared when there
  * are none.
  */
@@ -410,6 +411,26 @@ export function draftedWrite(
                 }
               : null,
         },
+      },
+    },
+  ]
+}
+
+/**
+ * #### Drafted Append
+ * More of the same batch, added to the record as staging goes (D116), after
+ * {@link draftedWrite} has set it with the first of them.
+ */
+export function draftedAppend(
+  scheme: string,
+  documents: readonly DraftedDocument[],
+): RecordMutation[] {
+  if (documents.length === 0) return []
+  return [
+    {
+      patch: {
+        id: recordId(scheme),
+        insert: {after: 'drafted.documents[-1]', items: [...documents]},
       },
     },
   ]

@@ -22,6 +22,8 @@
  * Pure.
  */
 
+import {getPublishedId, type DocumentId} from '@sanity/id-utils'
+
 import {embeddedTextFrom, type EmbeddedText} from './embeddedText'
 import type {ChunkScore} from './shortlist'
 
@@ -114,6 +116,22 @@ export function forwardGroups(ids: readonly string[]): string[][] {
 export const forwardGroupCount = (documents: number): number =>
   Math.max(1, Math.ceil(documents / FORWARD_GROUP_SIZE))
 
+/**
+ * #### Versions Query
+ * Which version of each document a perspective shows (D117): a forward search
+ * goes out under `raw`, by these ids, so the concept it's measured against is
+ * the published one whose text is the query. Under the drafts perspective, a
+ * concept with an unpublished edit would be scored on its draft, which Sanity
+ * embeds on its own text (D96): a lower score for itself, and so a higher one
+ * for every document. An ordinary read, not a search.
+ */
+export const VERSIONS_QUERY = '*[_id in $ids]{_id, _originalId}'
+
+/** #### Versions From: the ids to search under `raw`. A document that's gone isn't among them. */
+export const versionsFrom = (
+  rows: readonly {_id: string; _originalId?: string | null}[],
+): string[] => rows.map((row) => row._originalId ?? row._id)
+
 /** What a forward search measured. */
 export type ForwardScores = {
   /** The concept's own document's raw score; `null` when it wasn't scored, as before it's embedded. */
@@ -137,7 +155,8 @@ export function mergeForward(first: ForwardScores, next: ForwardScores): Forward
 /**
  * #### Forward Scores From
  * A forward search's rows, the concept's own split from the rest. A row that
- * isn't scored ({@link isScored}) is left out, the concept's own included.
+ * isn't scored ({@link isScored}) is left out, the concept's own included. A
+ * draft's or a release version's is its document's, by published id.
  */
 export function forwardScoresFrom(
   rows: readonly {_id: string; _score: number; _embeddings?: unknown}[],
@@ -150,8 +169,9 @@ export function forwardScoresFrom(
     if (!isScored(row._score)) continue
     if (row._id === concept) self = row._score
     else {
-      scores.set(row._id, row._score)
-      if (row._embeddings) embedded.set(row._id, embeddedTextFrom(row._embeddings))
+      const id = getPublishedId(row._id as DocumentId)
+      scores.set(id, row._score)
+      if (row._embeddings) embedded.set(id, embeddedTextFrom(row._embeddings))
     }
   }
   return {self, scores, ...(embedded.size > 0 ? {embedded} : {})}

@@ -148,6 +148,9 @@ AutoTag's results than any setting.
   Scope notes don't count: they aren't matched on, so they can be written for people (D103).
   - *Why:* a semantic query is read to about that length (the research); the rest is ignored
     (`too-long`).
+- **Pin a grouping concept you want kept on a document.** By default AutoTag doesn't score a top
+  concept that has narrower ones, and replaces one tagged by hand when a narrower concept earns a
+  place (D119).
 - **Decide what top concepts are.**
   - *Check:* the scheme's top concepts, and the `topConcepts` rule in `autoTag.rules`.
   - *Why:* by default (`'leaves'`) a top concept with narrower concepts is a grouping term and

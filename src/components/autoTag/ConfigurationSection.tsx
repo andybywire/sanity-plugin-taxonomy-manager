@@ -42,9 +42,6 @@ type Panel = ReturnType<typeof useAutoTagPanel>
  *   can't.
  * - **Closed,** the header shows every item's icon, or one for them all
  *   where they'd run over its title (D105); open, it doesn't.
- *
- * Figma's "Read more about AutoTag configuration" waits for the page it would
- * open (#309).
  */
 export function ConfigurationSection({
   panel,

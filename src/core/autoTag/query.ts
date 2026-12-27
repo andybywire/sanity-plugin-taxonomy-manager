@@ -41,6 +41,13 @@ export function conceptQueryText(concept: ConceptText): string {
     .join('\n\n')
 }
 
+/**
+ * #### Has Query Text
+ * Whether a concept has anything to match on. A published one without, which
+ * only an import or an API write leaves, can't be searched for (D121).
+ */
+export const hasQueryText = (concept: ConceptText): boolean => conceptQueryText(concept) !== ''
+
 /** Something about a concept's text that will cost it results. */
 export type ConceptTextNote = 'no-definition' | 'no-example' | 'too-long'
 

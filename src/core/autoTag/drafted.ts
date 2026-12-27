@@ -18,8 +18,10 @@
  * - **Undo:** a draft AutoTag created is discarded; one that existed has its
  *   tag fields put back. A draft edited since keeps its edits, and only the tag
  *   fields still holding what AutoTag wrote are put back (#299, D91).
- * - **Publish:** only a draft AutoTag created, guarded by its revision. A draft
- *   that existed may hold an editor's unfinished work.
+ * - **Publish:** only a draft AutoTag created, guarded by its revision and the
+ *   published document's at staging (D113). A draft that existed may hold an
+ *   editor's unfinished work, and one whose published document has moved on
+ *   would put back what it said before.
  *
  * Pure.
  */
@@ -247,19 +249,27 @@ export function discardedSince(
  * What publish does to one recorded document:
  *
  * - `publish`: a draft AutoTag created, untouched since, guarded by its
- *   revision;
+ *   revision and the published document's;
  * - `had-draft`: a draft that existed before, which may hold unfinished work;
  * - `edited`: a draft edited since;
+ * - `outdated`: a draft whose published document has changed since staging, or
+ *   is gone (D113): it holds the document as it was;
  * - `gone`: no draft now.
  */
 export type PublishStep =
   | {document: string; outcome: 'publish'; actions: StagingAction[]}
-  | {document: string; outcome: 'had-draft' | 'edited' | 'gone'}
+  | {document: string; outcome: 'had-draft' | 'edited' | 'outdated' | 'gone'}
 
-/** #### Publish Steps: one per recorded document, in the record's order. */
+/**
+ * #### Publish Steps: one per recorded document, in the record's order.
+ *
+ * @param versions - the documents' published versions, by id, to find those that
+ *   have moved. Not read, none is `outdated`, and the guard alone catches one
+ */
 export function publishSteps(
   entries: readonly DraftedDocument[],
   drafts: DraftRevisions,
+  versions?: ReadonlyMap<string, SeedDocument>,
 ): PublishStep[] {
   return entries.map((entry): PublishStep => {
     const {document} = entry
@@ -267,6 +277,11 @@ export function publishSteps(
     if (now === undefined) return {document, outcome: 'gone'}
     if (entry.hadDraft) return {document, outcome: 'had-draft'}
     if (!untouched(entry, now)) return {document, outcome: 'edited'}
+    // Absent in records from before it was kept (D92).
+    const {publishedRev} = entry
+    if (publishedRev && versions && versions.get(document)?._rev !== publishedRev) {
+      return {document, outcome: 'outdated'}
+    }
     return {
       document,
       outcome: 'publish',
@@ -276,6 +291,7 @@ export function publishSteps(
           draftId: getDraftId(DocumentId(document)),
           publishedId: document,
           ifDraftRevisionId: entry.rev,
+          ...(publishedRev ? {ifPublishedRevisionId: publishedRev} : {}),
         },
       ],
     }

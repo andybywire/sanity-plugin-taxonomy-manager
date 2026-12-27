@@ -37,7 +37,15 @@ const CALIBRATION: Calibration & {at: string} = {
 const status = (over: Partial<AutoTagStatus> = {}): AutoTagStatus => ({
   readiness: {canRun: true, problems: [], warnings: [], notProjected: [], types: [], concepts: []},
   fields: [field('article', 73), field('post', 12)],
-  concepts: {total: 42, canTag: 36, grouping: 6, noDefinition: 0, noExample: 0, tooLong: 0},
+  concepts: {
+    total: 42,
+    canTag: 36,
+    grouping: 6,
+    noDefinition: 0,
+    noExample: 0,
+    tooLong: 0,
+    noText: 0,
+  },
   calibration: CALIBRATION,
   lastRun: null,
   staged: null,
@@ -186,7 +194,15 @@ describe('matchTiles', () => {
   // D97, reversing D69, where a refresh came first.
   it('takes its icon from its most serious message, and lists them in that order', () => {
     const changes = {...NO_CHANGES, concepts: {added: [], edited: ['k1']}}
-    const counts = {total: 42, canTag: 36, grouping: 6, noDefinition: 4, noExample: 0, tooLong: 0}
+    const counts = {
+      total: 42,
+      canTag: 36,
+      grouping: 6,
+      noDefinition: 4,
+      noExample: 0,
+      tooLong: 0,
+      noText: 0,
+    }
     const caution = tiles({changes, status: status({concepts: counts})}).concepts
     expect(caution.icon).toBe('warning')
     expect(caution.messages.map((m) => m.title)).toEqual(['Concept issues', 'Refresh recommended'])
@@ -197,7 +213,15 @@ describe('matchTiles', () => {
   })
 
   it('counts the concepts whose text is too long to be read whole', () => {
-    const counts = {total: 42, canTag: 36, grouping: 6, noDefinition: 0, noExample: 0, tooLong: 2}
+    const counts = {
+      total: 42,
+      canTag: 36,
+      grouping: 6,
+      noDefinition: 0,
+      noExample: 0,
+      tooLong: 2,
+      noText: 0,
+    }
     const {messages} = tiles({status: status({concepts: counts})}).concepts
     expect(messages.map((m) => m.items)).toEqual([
       [
@@ -209,7 +233,15 @@ describe('matchTiles', () => {
   it('warns about concepts whose text or embedding costs them results', () => {
     const {concepts} = tiles({
       status: status({
-        concepts: {total: 42, canTag: 36, grouping: 6, noDefinition: 3, noExample: 1, tooLong: 0},
+        concepts: {
+          total: 42,
+          canTag: 36,
+          grouping: 6,
+          noDefinition: 3,
+          noExample: 1,
+          tooLong: 0,
+          noText: 0,
+        },
         readiness: {
           canRun: false,
           problems: ['concepts-not-projected'],
@@ -239,6 +271,35 @@ describe('matchTiles', () => {
     expect(concepts.icon).toBe('warning')
     expect(concepts.messages[0].items).toEqual([
       'Only published concepts are evaluated. 1 concept has unpublished changes: its published version is evaluated. 2 concepts aren’t published yet, so they’re left out. Publish them to include them.',
+    ])
+  })
+
+  it('says how many concepts have no text to match on (D121)', () => {
+    const counts = {
+      total: 42,
+      canTag: 35,
+      grouping: 6,
+      noDefinition: 0,
+      noExample: 0,
+      tooLong: 0,
+      noText: 1,
+    }
+    const {concepts} = tiles({status: status({concepts: counts})})
+    expect(concepts.messages[0].items).toEqual([
+      '1 concept has no label, definition or example to match on, so it’s left out.',
+    ])
+  })
+
+  it('says how many documents have no text, and so are left out (D118)', () => {
+    const {documents} = tiles({blank: 2})
+    expect(documents.icon).toBe('ok')
+    expect(documents.messages).toEqual([
+      {
+        icon: 'ok',
+        title: '2 documents have no text',
+        text: 'There’s nothing to match them on, so they’re left out, and use no searches.',
+        items: [],
+      },
     ])
   })
 

@@ -1,6 +1,11 @@
 name: Release
 
-# Continuous release on push to main, plus manual publish-on-demand.
+# Continuous release on push to main, plus manual publish-on-demand. A push to `beta`
+# publishes too, as a prerelease under npm's `beta` tag: semantic-release's default
+# branches include it. GitHub reads this list from the branch pushed, so `beta` needs
+# this file as well. Nothing here waits for ci.yml's gate, so reach `beta` by a PR, which
+# runs it. The steps are in docs/development/beta-releases.md.
+#
 # Publishing to npm uses OIDC trusted publishing (no NPM_TOKEN): the package must
 # be configured as a trusted publisher on npmjs.com, pointing at this repo + the
 # `release` workflow. If the bundled @semantic-release/npm doesn't support
@@ -8,7 +13,7 @@ name: Release
 
 on:
   push:
-    branches: [main]
+    branches: [main, beta]
   workflow_dispatch:
 
 permissions:

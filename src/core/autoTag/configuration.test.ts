@@ -25,6 +25,7 @@ const CONCEPTS: ConceptCounts = {
   noDefinition: 0,
   noExample: 0,
   tooLong: 0,
+  noText: 0,
 }
 const field = (over: Partial<FieldStatus> = {}) =>
   ({

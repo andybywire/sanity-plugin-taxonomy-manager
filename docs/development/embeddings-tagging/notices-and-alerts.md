@@ -80,7 +80,10 @@ The severities are first guesses, for Andy to settle.
 | Match tiles | Notice | Details | In the panel |
 | Only published concepts are evaluated | Caution | Details, then Modal | In the panel |
 | Over the search cap | Error | Card | In the panel, Match |
-| Another scheme is finding matches | Notice | Inline | In the panel |
+| AutoTag is working on another scheme | Notice | Inline | In the panel |
+| AutoTag is updating this scheme's staged documents | Notice | Inline | In the panel, drafted |
+| The cost has gone up | Notice | Card | In the panel, drafted |
+| Nothing left to refresh | Notice | Toast | In the panel, drafted |
 | Couldn't work out this run | Caution | Inline | In the panel |
 | The last run failed | Caution | Inline | In the panel |
 | `thin` | Caution | Details | In the panel, Calibration tile |
@@ -93,6 +96,7 @@ The severities are first guesses, for Andy to settle.
 | Tags not weighed | Notice | Tooltip | Engine only |
 | Concepts skipped | Caution | Details | In the panel, Concepts tile |
 | Documents not scored | Caution | Details | In the panel, Documents tile |
+| Documents with no text | Notice | Details | In the panel, Documents tile, drafted |
 | A long refresh ahead | Notice | Card | In the panel |
 | Refresh in progress | Notice | Inline | In the panel |
 | Leaving mid-refresh | Warning | Browser dialog | In the panel |
@@ -136,6 +140,7 @@ The severities are first guesses, for Andy to settle.
 | A document's search failed | Error | Inline, then details | In the dialog |
 | A document's matches not saved, by role | Warning | Inline, then details | In the dialog |
 | A document's matches not saved, for now | Warning | Inline, then details | In the dialog |
+| A document's matches not saved, of an earlier version | Warning | Inline, then details | In the dialog, drafted |
 | Why a search isn't available | Error | Details | In the dialog |
 
 ## Readiness: what stops a run
@@ -385,6 +390,7 @@ None stops a run.
     match accuracy.
   - {n} of {canTag} concepts have no example. Providing examples for all concepts significantly
     improves match accuracy.
+  - {n} concepts have no label, definition or example to match on, so they’re left out. (Drafted, D121)
   - {n} of {canTag} concepts run past about 2,500 characters of label, definition and example,
     and the rest isn’t read.
 - **Status:** Counted in the setup checklist (#285), below, and in the Concepts tile's details. Not
@@ -454,8 +460,8 @@ None stops a run.
 ### First run's cost · Notice · Card
 
 - **Title:** First matching run
-- **Text:** Finding matching tags will use {n} Semantic Search Embedding Queries. "Up to {n}"
-  on the shortlist path, where the estimate is a ceiling. Then the link "Included plan queries",
+- **Text:** Finding matching tags will use {n} searches. "Up to {n}"
+  on the shortlist path, where the estimate is a ceiling. Then the link "Searches included in your plan",
   to sanity.io/pricing.
 - **Purpose:** A run spends searches, which can be billed; say how many first (D46). Figma's
   copy; "up to" only where the count isn't exact (#285).
@@ -578,18 +584,40 @@ None stops a run.
 - **Title:** Query limit exceeded
 - **Text:** the run's cost, as when it's within the cap. Then: AutoTag is currently limited to {cap}
   searches per run. To find matches for this scheme, raise autoTag.searchCap in the Taxonomy Manager
-  plugin options. Then "Included plan queries".
+  plugin options. Then "Searches included in your plan".
 - **Purpose:** D22: a run over the cap is refused, with the reason shown. D97: it's the one card for the
   state, yellow, in place of the blue one, not a message beneath it.
 - **Status:** In the panel, for a first run (#285) and a refresh (#286), as one card (#308). The title is
   D97's, and the text Andy's (2026-12-23).
 
-### Another scheme is finding matches · Notice · Inline
+### AutoTag is working on another scheme · Notice · Inline
 
-- **Title:** Another scheme is finding matches
-- **Text:** AutoTag runs one scheme at a time. This one can start once that run finishes.
-- **Purpose:** D33: one scheme searches or stages at a time.
+- **Title:** AutoTag is working on another scheme
+- **Text:** AutoTag works on one scheme at a time. This one can start once that’s finished.
+- **Purpose:** D33, D125: one scheme searches, stages or changes what it staged at a time. It said
+  "Another scheme is finding matches", which wasn't so for the rest. Redrafted.
 - **Status:** In the panel, for a first run (#285) and a refresh (#286).
+
+### AutoTag is updating this scheme's staged documents · Notice · Inline
+
+- **Title:** AutoTag is updating this scheme’s staged documents
+- **Text:** You can refresh matches or stage more documents once that’s finished.
+- **Purpose:** D125: while its drafts are published, discarded or put back, or its release cleared.
+- **Status:** In the panel. Drafted.
+
+### The cost has gone up · Notice · Card
+
+- **Text:** It was {n} when you opened this panel. Something has changed since, so nothing was
+  searched. Choose Refresh matches again to go ahead. (Or "Find matches", for a first run.)
+- **Purpose:** D123: in the cost card, under the new cost.
+- **Status:** In the panel. Drafted.
+
+### Nothing left to refresh · Notice · Toast
+
+- **Title:** Nothing left to refresh
+- **Text:** These matches have been refreshed since you opened them. No searches were used.
+- **Purpose:** D123: someone else got there first.
+- **Status:** In the panel (`SchemeRunProvider`). Drafted.
 
 ### The last run failed · Caution · Inline
 
@@ -611,6 +639,7 @@ None stops a run.
 - **Text:** the error's own message.
 - **Purpose:** Preparing a run reads the scheme's concepts, documents and records; a failed read
   leaves nothing to run.
+- **Beside it:** Try again (D126).
 - **Status:** In the panel, for a first run (#285) and a refresh (#286).
 
 ### `thin` · Caution · Details
@@ -759,6 +788,13 @@ None stops a run.
   document comes back at 0 when it isn't embedded yet, as just after it's created or edited.
 - **Status:** In the panel, in the Documents tile's details (#286), after a run or a rebuild.
 
+### Documents with no text · Notice · Details
+
+- **Title:** {n} documents have no text
+- **Text:** There’s nothing to match them on, so they’re left out, and use no searches.
+- **Purpose:** D118: Sanity has nothing to embed, so they can’t be scored until someone writes in them.
+- **Status:** In the panel, in the Documents tile's details. Drafted.
+
 ## A run
 
 Large runs take minutes (Andy, 2026-12-18): a first run or a recalibration searches each
@@ -852,7 +888,8 @@ about a minute and 936 about four. What users need to know, before and during:
 
 - **Title:** AutoTag couldn’t read this scheme’s status
 - **Text:** the error's own message.
-- **Status:** In the panel (`AutoTagPanel`), as a caution today.
+- **Beside it:** Try again. It's read again too when the tab is focused or the connection is back.
+- **Status:** Above the panels (`AutoTagPanel`), as a caution today, and never in their place (D126).
 
 ## Staging
 
@@ -905,15 +942,16 @@ leaves some: past Filter and sort's batch size, or past a round's 1,000 (D56, D8
 
 - **Title:** Matches partly staged · Matches partly written to drafts
 - **Text:** {n} documents {verb}, {n} failed, {n} with read-only fields skipped, {n} that
-  publishes on edit skipped.{later}
-- **Purpose:** D35, D54: read-only fields and `liveEdit` types are skipped, and said.
+  publishes on edit skipped, {n} skipped because their tags or pins have changed since.{later}
+- **Purpose:** D35, D54, D115: read-only fields, `liveEdit` types, and what an author changed since
+  the plan are skipped, and said. The last is drafted.
 
 ### Written to drafts, no undo · Warning · Toast
 
 - **Title:** Matches written to drafts
-- **Text:** {n} documents written to drafts. Undo won’t cover them: the record of what changed
-  couldn’t be saved.
-- **Purpose:** D55.
+- **Text:** {n} documents written to drafts. Discard and Publish may not cover them all: the record
+  of what changed couldn’t be saved.
+- **Purpose:** D55, D116. Drafted: it said "Undo won’t cover them", a button the panel doesn't have.
 
 ### Written to drafts · Notice · Toast
 
@@ -935,7 +973,8 @@ leaves some: past Filter and sort's batch size, or past a round's 1,000 (D56, D8
 - **The toggle,** Studio's wording: "Show all {n} items", "Show fewer items".
 - **The buttons:** "Discard draft documents" and "Publish {n} documents", {n} the drafts AutoTag
   made that nobody has edited since. Once every draft left has unpublished edits, "Clear draft
-  documents" takes Publish's place (D92).
+  documents" takes Publish's place (D92). While it works, "Publishing {n} of {total}…" or
+  "Discarding {n} of {total}…" shows beside the button pressed (D129, D132).
 - **A pill on a row,** in the caution tone: "unpublished edits", for a draft that was there before
   AutoTag or was edited since (D91).
 - **Purpose:** D76, D85, D88, D89, D91: AutoTag's drafts waiting to be published or discarded.
@@ -965,8 +1004,8 @@ leaves some: past Filter and sort's batch size, or past a round's 1,000 (D56, D8
 ### Clear the staged release · Caution · Modal
 
 - **Title:** Clear staged documents?
-- **Text:** This archives and deletes “{release title}”, with every document staged in it.
-  Published documents aren’t affected.
+- **Text:** This archives and deletes “{release title}”, with every document staged in it,
+  including any that others have added. Published documents aren’t affected.
 - **Buttons:** Cancel, "Clear staged documents", in the critical tone.
 - **Purpose:** D36, D90: clearing is confirmed.
 - **Status:** In the panel (#300). Drafted for D90.
@@ -999,14 +1038,24 @@ All in the panel (`SchemeRunProvider`), as toasts.
 - **Published** (Andy, D91): {n} documents published. {n} documents with unpublished changes
   outside of AutoTag remain in the draft state. The second sentence only when there are some;
   ", {n} failed" ends the first when any did.
+- **Out of date** (drafted for D113), added to Published: 1 draft is out of date: its published
+  document has changed since AutoTag tagged it. Discard the draft, then tag the document again. / {n}
+  drafts are out of date: their published documents have changed since AutoTag tagged them. Discard
+  the drafts, then tag the documents again.
+- **Stopped partway** (drafted for D114): titled "Drafts partly undone" or "Drafts partly
+  published", it adds: {n} documents not tried: {error}
+- **Its record not saved** (drafted for D114), added to either: AutoTag couldn’t update its list, so
+  they may still show here. Discard again to clear them. For Publish: …so they may still show here
+  for now. Then {error}
 - **Cleared** (drafted for D92): {n} documents with unpublished changes remain in the draft state.
-- **Purpose:** D55, D91. A warning when any failed.
+- **Purpose:** D55, D91, D113, D114. A warning when any failed, or any of the last three apply.
 
 ### Couldn't undo or publish · Error · Toast
 
 - **Title:** Couldn’t undo the drafts · Couldn’t publish the drafts · Couldn’t clear the
   drafts
 - **Text:** Nothing was changed. {error}
+- **Purpose:** Only when nothing was (D114).
 
 ### Release can't be cleared here · Caution · Toast
 
@@ -1032,8 +1081,8 @@ All in the panel (`SchemeRunProvider`), as toasts.
 
 The footer of the dialog a field's "Browse taxonomy tree" opens (#304, D98), worded in
 `core/autoTag/documentFooter`. Each is one line beside its icon, with no title. *In the dialog* means
-the copy is in the code, quoted exactly. {queries} is "{n} embeddings search queries.", or "1
-embeddings search query.", with "up to" before it where the cost is a ceiling.
+the copy is in the code, quoted exactly. {queries} is "{n} searches.", or "1
+search.", with "up to" before it where the cost is a ceiling.
 
 **What stops a search** (#304, piece 3) is at the end of this section.
 
@@ -1162,6 +1211,17 @@ line, and a dataset whose embeddings are updating, which is brief. A search stay
   held, so they can be saved again free; otherwise the next person to open the document would pay to
   search again.
 - **Status:** In the dialog.
+
+### A document's matches not saved, of an earlier version · Warning · Inline, then details
+
+- **Text:** These matches may be of an earlier version, so they weren’t saved.
+- **Beside it:** no button.
+- **Details:** **These matches weren’t saved.** The text Sanity has embedded for this document doesn’t
+  match its text here. You can still use these matches, but they’ll be gone when you reload Studio.
+  Refreshing the scheme’s matches ranks this document again.
+- **Purpose:** D120: Rank matches stops once for this, then ranks what's there. It used to say the
+  matches were up to date.
+- **Status:** In the dialog. Drafted.
 
 ### Why a search isn't available · Error · Details
 

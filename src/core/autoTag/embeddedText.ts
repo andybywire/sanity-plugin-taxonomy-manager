@@ -7,7 +7,9 @@
  *
  * Measured on `autotag` (2026-12-23, `evidence/embedded-text.json`): every
  * field embedded comes back whole, in one part or several; Portable Text as
- * its blocks joined by a space; an apostrophe as `&#39;`.
+ * its blocks joined by a space; an apostrophe as `&#39;`. And on `demo`
+ * (2026-12-27, `evidence/embedded-quotes.json`): a quotation mark as `&#34;`, an
+ * ampersand as `&amp;`. So any numbered escape is read (D120).
  *
  * **It only says stale when it can compare.** A field it can't read as Sanity
  * does (blocks that aren't text, a nested path, a name the projection made up)
@@ -54,17 +56,28 @@ function textOf(value: unknown): string | null {
   return blocks.every(isText) ? blocks.join(' ') : null
 }
 
-const ENTITIES: Record<string, string> = {
-  '&#39;': "'",
-  '&quot;': '"',
-  '&lt;': '<',
-  '&gt;': '>',
-  '&amp;': '&',
+const NAMED: Record<string, string> = {quot: '"', apos: "'", lt: '<', gt: '>', amp: '&'}
+
+/** The character an escape stands for, or the escape as it is when it stands for none. */
+function unescaped(escape: string, decimal?: string, hex?: string, name?: string): string {
+  if (name) return NAMED[name] ?? escape
+  const code = decimal ? parseInt(decimal, 10) : parseInt(hex ?? '', 16)
+  return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : escape
 }
 
-/** Text without its spacing or escapes, neither of which an edit is. */
-const bare = (text: string) =>
-  text.replace(/&(?:#39|quot|lt|gt|amp);/g, (entity) => ENTITIES[entity]).replace(/\s+/g, '')
+/**
+ * Text without its spacing or escapes, neither of which an edit is. Undone until
+ * none are left, on both sides, so text that holds an escape of its own still
+ * matches: Sanity escapes its ampersand.
+ */
+function bare(text: string): string {
+  let now = text
+  for (let before = ''; before !== now;) {
+    before = now
+    now = now.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, unescaped)
+  }
+  return now.replace(/\s+/g, '')
+}
 
 /**
  * #### Is Embedding Stale

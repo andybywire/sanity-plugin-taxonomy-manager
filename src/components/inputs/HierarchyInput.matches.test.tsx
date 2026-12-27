@@ -229,6 +229,29 @@ describe('HierarchyInput, a document’s matches', () => {
     expect(port.chunkSearches).toHaveLength(1)
   })
 
+  // #326: a scheme that can't be read again puts a notice in place of all the field draws.
+  it('has the matches again after its scheme couldn’t be read, at no cost', async () => {
+    const port = await openTree()
+    await press('Find matches')
+    await waitFor(() => expect(chips()).toEqual(['match']))
+    const read = mocks.client
+    const dropped = fakeSchemeClient()
+    vi.mocked(dropped.fetch).mockRejectedValue(new Error('Failed to fetch'))
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    mocks.client = dropped
+    // The pick draws the field again, now with the client that can't read.
+    fireEvent.click(row('Matched'))
+    expect(await screen.findByText(/taxonomy for this field couldn't be loaded/)).toBeVisible()
+    expect(chips()).toEqual([])
+
+    vi.mocked(dropped.fetch).mockImplementation((read as typeof dropped).fetch)
+    await press('Try again')
+    await waitFor(() => expect(chips()).toEqual(['match']))
+    expect(row('Matched')).toHaveAttribute('aria-pressed', 'true')
+    expect(port.chunkSearches).toHaveLength(1)
+    expect(port.forwardSearches).toEqual([])
+  })
+
   it('doesn’t suggest ranking on a scheme that can’t', async () => {
     await openTree('array', {records: uncalibrated()})
     await press('Find matches')

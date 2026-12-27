@@ -78,6 +78,7 @@ export function DocumentSearchFooter() {
     contentTitles: search.contentTitles,
     failed: search.error,
     notSaved: saveError && {...saveError, saving},
+    olderText: search.olderText,
   })
   return (
     <Box

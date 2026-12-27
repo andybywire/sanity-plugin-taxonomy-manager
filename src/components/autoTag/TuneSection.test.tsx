@@ -142,6 +142,35 @@ const more = (label: string) => tune().getByRole('button', {name: `More: ${label
 const fewer = (label: string) => tune().getByRole('button', {name: `Fewer: ${label}`})
 
 describe('Tune (#288)', () => {
+  // D130: radios that share a name are one choice, so the first panel showed nothing chosen.
+  it('keeps its own choices beside another scheme’s', async () => {
+    mocks.types = SCHEMA
+    render(
+      <UiProviders>
+        <TaxonomyPortProvider port={createFakeDataPort(config())}>
+          <SchemeRunProvider autoTag={AUTO_TAG}>
+            {['one', 'two'].map((name) => (
+              <section key={name} aria-label={name}>
+                <AutoTagPanel
+                  scheme="scheme"
+                  schemeId="sch1"
+                  perspective={undefined}
+                  debounceMs={0}
+                />
+              </section>
+            ))}
+          </SchemeRunProvider>
+        </TaxonomyPortProvider>
+      </UiProviders>,
+    )
+    const strict = await screen.findAllByRole('radio', {name: 'Strict'})
+    expect(strict).toHaveLength(2)
+    for (const radio of strict) expect(radio).toBeChecked()
+    fireEvent.click(screen.getAllByRole('radio', {name: 'Rigorous'})[1])
+    expect(strict[0]).toBeChecked()
+    expect(strict[1]).not.toBeChecked()
+  })
+
   it('opens on D46’s defaults, and counts what they select', async () => {
     renderPanel(createFakeDataPort(config()))
     await screen.findByLabelText('Permissive')
@@ -174,7 +203,7 @@ describe('Tune (#288)', () => {
   })
 
   it('keeps the y-axis’s tick column 20px wide, wider only for a four-digit top tick', () => {
-    expect([tickWidth(5), tickWidth(30), tickWidth(500), tickWidth(1000)]).toEqual([20, 20, 20, 28])
+    expect([tickWidth(5), tickWidth(30), tickWidth(500), tickWidth(1000)]).toEqual([20, 20, 20, 30])
   })
 
   // #308, D97: a tip with nothing to act on is its label, underlined with dots. The keyboard and

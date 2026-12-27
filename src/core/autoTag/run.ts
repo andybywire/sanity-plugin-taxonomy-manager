@@ -75,7 +75,7 @@ import {
 } from './calibration'
 import {conceptFingerprint} from './fingerprint'
 import type {ScoreMatrix} from './matrix'
-import {conceptQueryText, type ConceptText} from './query'
+import {conceptQueryText, type ConceptText, hasQueryText} from './query'
 import {
   calibrationWrite,
   floorsWrite,
@@ -164,6 +164,22 @@ export type RunDocument = {
   chunks: readonly string[]
   /** The fields being tagged. */
   fields: readonly RunField[]
+  /** It has no text, so Sanity has nothing to embed and no search can score it (D118). */
+  blank?: true
+}
+
+/**
+ * #### With Text
+ * The documents a run can score, and how many it can't, having no text (D118).
+ * Left in, one was never scored, so it stayed new, and every refresh paid to
+ * search for it again.
+ */
+export function withText(documents: readonly RunDocument[]): {
+  documents: RunDocument[]
+  blank: number
+} {
+  const some = documents.filter((document) => !document.blank)
+  return {documents: some, blank: documents.length - some.length}
 }
 
 /** When a document was created and last updated, as far as its read said. */
@@ -187,6 +203,8 @@ export type RunInput = {
   scheme: string
   concepts: readonly RunConcept[]
   documents: readonly RunDocument[]
+  /** How many documents were left out, having no text ({@link withText}). */
+  blank?: number
   /** The concepts' records, as read. */
   records: readonly ConceptRecord[]
   /** The scheme's held calibration, or `null` before its first pass. */
@@ -230,6 +248,8 @@ export type RunPlan = {
   overCap: boolean
   /** What changed since the records were written, whatever the mode (D34). */
   changes: RunChanges
+  /** How many documents it leaves out for having no text (D118), when there are any. */
+  blank?: number
 }
 
 /** A document in scope, by published id, with its type. */
@@ -263,9 +283,11 @@ const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0)
 /** The concepts that may be candidates, in the scheme's order. */
 const candidatesOf = (input: RunInput) => input.concepts.filter((c) => isCandidate(input, c))
 
-/** Whether the scheme's rules let a concept be a candidate (D11). */
-export const isCandidate = (input: Pick<RunInput, 'rules'>, concept: RunConcept): boolean =>
-  isCandidateConcept(concept, input.rules)
+/** Whether the scheme's rules let a concept be a candidate (D11), and it has text to match on (D121). */
+export const isCandidate = (
+  input: {rules: Pick<AutoTagRules, 'topConcepts'>},
+  concept: RunConcept,
+): boolean => isCandidateConcept(concept, input.rules) && hasQueryText(concept)
 
 /** A concept's record, if it answers the concept's current query for this scheme. */
 export function currentRecord(
@@ -350,6 +372,10 @@ function branchesInPlayOf(
  * What a run will search, and what it costs at most. Spends nothing.
  */
 export function planRun(input: RunInput): RunPlan {
+  return {...planSearches(input), ...(input.blank ? {blank: input.blank} : {})}
+}
+
+function planSearches(input: RunInput): RunPlan {
   const candidates = candidatesOf(input)
   const ids = candidates.map((c) => c.id)
   const allDocuments = input.documents.map((d) => d.id)
@@ -1131,16 +1157,26 @@ function assemble(input: RunInput & {now: string}, plan: RunPlan, results: RunRe
   })
   const seen = plan.calibrate ? null : modelShift(compared)
 
+  // Each concept's stored scores of its documents' text now, by document. Indexed once: every
+  // document asks every concept, and looking through a list each time held the browser for seconds
+  // over 5,000 documents (D122).
+  const stored = new Map(
+    candidates
+      .filter((concept) => !stale.has(concept.id))
+      .map((concept) => [
+        concept.id,
+        new Map(
+          (currentRecord(input, concept)?.scores ?? []).flatMap((e) =>
+            e.docFingerprint === fingerprints.get(e.doc) && isScored(e.raw) ? [[e.doc, e.raw]] : [],
+          ),
+        ),
+      ]),
+  )
   // A pair's raw score: fresh if searched, else stored if both sides are unchanged. A score of 0
   // is none, fresh or stored (#280): past a search's nearest 200, or not yet embedded.
   const rawScore = (concept: RunConcept, doc: string): number | null => {
     const fresh = results.forward.get(concept.id)?.scores.get(doc)
-    if (isScored(fresh)) return fresh
-    if (stale.has(concept.id)) return null
-    const entry = currentRecord(input, concept)?.scores.find((e) => e.doc === doc)
-    return entry && entry.docFingerprint === fingerprints.get(doc) && isScored(entry.raw)
-      ? entry.raw
-      : null
+    return isScored(fresh) ? fresh : (stored.get(concept.id)?.get(doc) ?? null)
   }
 
   let calibration: Calibration

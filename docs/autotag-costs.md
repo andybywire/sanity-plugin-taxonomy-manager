@@ -13,7 +13,8 @@ Semantic searches count against your Sanity organization's monthly quota, and ar
 | Find matches in a document | One search for about every 2,000 characters of its text |
 | Rank a document's matches | Usually up to 8 |
 | Tune, preview, tag, publish, pin, or block | None |
-| Refresh when nothing has changed | None |
+| Refresh when nothing has changed, or someone else already has | None |
+| Documents with no text | None |
 
 AutoTag shows the cost before you start. *Up to* means it may stop early and use fewer. Searches already sent still count if you cancel, or if one fails.
 

@@ -145,9 +145,13 @@ export interface TaxonomyDataPort {
   ) => Promise<Map<string, SeedDocument>>
   /**
    * Undo's or publish's actions (`core/autoTag/drafted`), one request per
-   * document, going on past one that fails (#272).
+   * document, going on past one that fails (#272). `onProgress` hears how many
+   * have been through after each, failed or not.
    */
-  useSendDraftActions(): (requests: readonly DraftRequest[]) => Promise<DraftRequestsResult>
+  useSendDraftActions(): (
+    requests: readonly DraftRequest[],
+    onProgress?: (done: number) => void,
+  ) => Promise<DraftRequestsResult>
   /**
    * A release's document, read once under `raw` (`core/autoTag/staged`, D36):
    * its state and metadata, or `null` when it's gone. The scheme panel checks
@@ -311,7 +315,7 @@ export type ForwardSearchParams = {
   /** Its query text (`core/autoTag/query`). */
   text: string
   scope: ForwardScope
-  /** Which version of each document is scored. */
+  /** Which version of each document is scored. The concept is always the published one (D117). */
   perspective: TaxonomyPerspective
   /** Also answer the text each document was embedded with (`core/autoTag/embeddedText`). */
   embeddedText?: boolean
@@ -378,6 +382,11 @@ export type StageToDraftsParams = {
   specs: readonly RunFieldSpec[]
   /** After each document, staged or not. */
   onProgress?: (done: number, total: number) => void
+  /**
+   * The drafts just written, a few at a time and waited for before the next
+   * are (D116), so they can be recorded as staging goes. It shouldn't throw.
+   */
+  onDrafted?: (edits: readonly DraftedEdit[]) => Promise<void>
 }
 
 /**
@@ -395,9 +404,10 @@ export type DraftRequestsResult = {done: string[]; failed: {document: string; er
 
 /**
  * Which documents were staged, which failed, with why, and the fields skipped,
- * with why: `read-only`, the current user can't edit them (D35), or
- * `live-edit`, their type publishes on edit, so a draft can't hold them
- * (#271). A document can be staged and have a field skipped; one whose every
+ * with why: `read-only`, the current user can't edit them (D35); `live-edit`,
+ * their type publishes on edit, so a draft can't hold them (#271); or
+ * `changed`, their tags or marks have changed since the plan in a way it would
+ * undo (D115). A document can be staged and have a field skipped; one whose every
  * changed field was skipped isn't staged. `error` is the first error a
  * `readOnly` function threw.
  */
@@ -412,7 +422,7 @@ export type StageResult = {
   skipped: {
     document: string
     fields: string[]
-    reason: 'read-only' | 'live-edit'
+    reason: 'read-only' | 'live-edit' | 'changed'
     error?: unknown
   }[]
 }
