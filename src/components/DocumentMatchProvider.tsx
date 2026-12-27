@@ -54,9 +54,16 @@ export type HeldDocument = {
   } | null
   /**
    * What Rank matches made of it, with the concepts it couldn't score. `at` is
-   * when it read the document; `scoredAt`, what its scores are dated once saved.
+   * when it read the document; `scoredAt`, what its scores are dated once saved;
+   * `stale`, that they're of text that isn't the document's, so aren't saved.
    */
-  refined: {at: number; scoredAt: number; result: Refined; leftOut: string[]} | null
+  refined: {
+    at: number
+    scoredAt: number
+    result: Refined
+    leftOut: string[]
+    stale: boolean
+  } | null
   /** When a refine last found the document not embedded yet. */
   notEmbedded: number | null
   /**
@@ -149,6 +156,12 @@ export type MarkChange = {
 }
 
 const DocumentMatchContext = createContext<DocumentMatchHolder | null>(null)
+
+/** Whether there's a holder: apart from what it holds, which changes at every keystroke (D127). */
+const AutoTagOnContext = createContext(false)
+
+/** #### Use Auto Tag On: whether AutoTag is on for the Studio. It never redraws what asks. */
+export const useAutoTagOn = () => useContext(AutoTagOnContext)
 
 /** #### Use Document Match Holder: `null` when AutoTag is off for the Studio. */
 export const useDocumentMatchHolder = () => useContext(DocumentMatchContext)
@@ -332,8 +345,8 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
           readRecords({concepts: concepts.map((c) => c.id), schemes: [scheme]}),
         ])
         if (signal.aborted) return
-        // Never saved in this view, so Sanity has nothing to embed.
-        if (!saved) {
+        // Never saved in this view, or saved with no text yet, so Sanity has nothing to embed.
+        if (!saved || saved.blank) {
           update(id, {notEmbedded: Date.now()})
           return
         }
@@ -384,9 +397,13 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
           {...input, now: new Date(scoredAt).toISOString()},
           driven.results,
         )
-        update(id, {refined: {at, scoredAt, result, leftOut: plan.leftOut}, notEmbedded: null})
+        const {stale} = driven
+        update(id, {
+          refined: {at, scoredAt, result, leftOut: plan.leftOut, stale},
+          notEmbedded: null,
+        })
         // Scores of other text, kept under this one's, would read as its own.
-        if (perspective !== undefined || driven.stale) return
+        if (perspective !== undefined || stale) return
         try {
           await writeRecords(result.mutations)
         } catch (error) {
@@ -406,5 +423,9 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
     () => ({documents, note, run, cancel, save, marksRevision, noteMarks, mark}),
     [documents, note, run, cancel, save, marksRevision, noteMarks, mark],
   )
-  return <DocumentMatchContext.Provider value={holder}>{children}</DocumentMatchContext.Provider>
+  return (
+    <AutoTagOnContext.Provider value>
+      <DocumentMatchContext.Provider value={holder}>{children}</DocumentMatchContext.Provider>
+    </AutoTagOnContext.Provider>
+  )
 }

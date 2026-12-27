@@ -12,7 +12,7 @@
 import type {DraftRevisions} from './drafted'
 import {taggedDrafts, type TaggedDrafts} from './rounds'
 import {isTaggable, type SchemeField} from './fields'
-import {conceptTextNotes, type ConceptTextNote} from './query'
+import {conceptTextNotes, type ConceptTextNote, hasQueryText} from './query'
 import {
   fieldWarnings,
   readinessReport,
@@ -47,6 +47,8 @@ export type ConceptCounts = {
   noDefinition: number
   noExample: number
   tooLong: number
+  /** Those with no text at all, left out: there's nothing to match on (D121). */
+  noText: number
 }
 
 export type AutoTagStatus = {
@@ -98,7 +100,8 @@ export function autoTagStatus(
     draftRevisions?: DraftRevisions
   },
 ): AutoTagStatus {
-  const candidates = input.concepts.filter((c) => isCandidateConcept(c, input.rules))
+  const allowed = input.concepts.filter((c) => isCandidateConcept(c, input.rules))
+  const candidates = allowed.filter(hasQueryText)
   const notes = candidates.map(conceptTextNotes)
   const count = (note: ConceptTextNote) => notes.filter((n) => n.includes(note)).length
   return {
@@ -112,10 +115,11 @@ export function autoTagStatus(
     concepts: {
       total: input.concepts.length,
       canTag: candidates.length,
-      grouping: input.concepts.length - candidates.length,
+      grouping: input.concepts.length - allowed.length,
       noDefinition: count('no-definition'),
       noExample: count('no-example'),
       tooLong: count('too-long'),
+      noText: allowed.length - candidates.length,
     },
     calibration: input.schemeRecord?.calibration ?? null,
     lastRun: input.schemeRecord?.lastRun ?? null,

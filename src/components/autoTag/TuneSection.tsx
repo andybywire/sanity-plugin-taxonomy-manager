@@ -4,6 +4,7 @@ import {Box, Button, Card, Flex, Heading, Radio, Select, Stack, Text} from '@san
 import {useContext, useId} from 'react'
 
 import {NarrowPaneContext} from '../../context'
+import {formatCount} from '../../core/autoTag/count'
 import {AUTO_TAG_DOCS} from '../../core/autoTag/docs'
 import type {Matches} from '../../core/autoTag/selection'
 import {
@@ -86,8 +87,8 @@ export function TuneSection({panel}: {panel: Panel}) {
           <StateCard title="Tuning controls will appear here after the first matching run">
             <Text size={1} muted>
               The first matching run will calibrate AutoTag’s algorithm based on your document
-              embeddings and concept examples, titles, and descriptions. You’ll be able to fine-tune
-              that calibration here.
+              embeddings and your concepts’ labels, definitions, and examples. You’ll be able to
+              fine-tune that calibration here.
             </Text>
             <OutLink href={AUTO_TAG_DOCS.tune} text="AutoTag documentation" />
           </StateCard>
@@ -116,6 +117,8 @@ function TuneControls({panel, tune}: {panel: Panel; tune: NonNullable<Panel['tun
   const {overview} = tune.overview
   const narrow = useContext(NarrowPaneContext)
   const minOff = settings.matches !== 'every-field'
+  // Its own on a page with two schemes open: radios that share a name are one choice (D130).
+  const group = useId()
 
   return (
     <Stack gap={6}>
@@ -137,7 +140,7 @@ function TuneControls({panel, tune}: {panel: Panel; tune: NonNullable<Panel['tun
             {PRECISIONS.map((precision) => (
               <Choice
                 key={precision}
-                name="precision"
+                name={`${group}precision`}
                 label={PRECISION_LABELS[precision]}
                 checked={settings.precision === precision}
                 onChange={() => setSettings({precision})}
@@ -151,13 +154,13 @@ function TuneControls({panel, tune}: {panel: Panel; tune: NonNullable<Panel['tun
             <Label help={TUNE_HELP.existingTags}>Existing tags</Label>
             <Stack gap={3} paddingLeft={3} role="radiogroup" aria-label="Existing tags">
               <Choice
-                name="existing-tags"
+                name={`${group}existing-tags`}
                 label="Re-evaluate existing tags"
                 checked={settings.existingTags === 'reevaluate'}
                 onChange={() => setSettings({existingTags: 'reevaluate'})}
               />
               <Choice
-                name="existing-tags"
+                name={`${group}existing-tags`}
                 label="Keep existing tags"
                 checked={settings.existingTags === 'keep'}
                 onChange={() => setSettings({existingTags: 'keep'})}
@@ -393,7 +396,7 @@ function Counts({
                 {label}
               </Text>
               <Text size={2} weight="semibold">
-                {n}
+                {formatCount(n)}
               </Text>
             </Stack>
           ))}

@@ -201,11 +201,25 @@ export function termIds(value: unknown): string[] {
 }
 
 /**
+ * Whether what the index embeds of a document holds any text: words, or a
+ * number, at any depth. Its system fields and a switch left as it opened aren't.
+ */
+function holdsText(value: unknown, omit: readonly string[] = []): boolean {
+  if (typeof value === 'string') return value.trim() !== ''
+  if (typeof value === 'number') return true
+  if (Array.isArray(value)) return value.some((item) => holdsText(item))
+  if (value === null || typeof value !== 'object') return false
+  return Object.entries(value).some(
+    ([key, held]) => !key.startsWith('_') && !omit.includes(key) && holdsText(held),
+  )
+}
+
+/**
  * #### Run Documents From
  * The engine's documents. Each gets its fields' terms and limits, its text
  * chunked from its content fields (each read once, in the order its fields
  * name them), and its fingerprint. A document of a type no spec names is
- * skipped.
+ * skipped, and one with no text is marked `blank` (D118).
  *
  * @param whole - the documents the projection left out, read whole, by id
  *   ({@link leftOutByProjection}): each is fingerprinted as with no projection
@@ -227,6 +241,10 @@ export function runDocumentsFrom(
     if (!typeSpecs) return []
     const contentFields = unique(typeSpecs.flatMap((s) => s.contentFields))
     const tagFields = typeSpecs.map((s) => s.field)
+    const chunks = chunkContent(contentFields.map((field) => row.content?.[field]))
+    // One the projection leaves out is embedded whole, as it's fingerprinted.
+    const embedded = whole.has(row._id) ? whole.get(row._id) : row.embedded
+    const blank = chunks.length === 0 && !holdsText(embedded, tagFields)
     return [
       {
         id: row._id,
@@ -239,7 +257,8 @@ export function runDocumentsFrom(
             : whole.has(row._id)
               ? documentFingerprint(whole.get(row._id), tagFields)
               : documentFingerprint(row.embedded),
-        chunks: chunkContent(contentFields.map((field) => row.content?.[field])),
+        chunks,
+        ...(blank ? {blank: true as const} : {}),
         fields: typeSpecs.map((s) => ({
           field: s.field,
           existing: termIds(row.fields?.[s.field]),

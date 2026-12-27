@@ -48,6 +48,13 @@ export const CONCEPT_RECORD_TYPE = 'skosConceptAutoTag'
 export const SCHEME_RECORD_TYPE = 'skosConceptSchemeAutoTag'
 
 /**
+ * The format records are saved in (D133), so that a later version can tell what it's reading.
+ * Raise it with any change that a version reading the old format would get wrong, and convert or
+ * leave out the older ones where they're read. A new field that may be absent isn't one.
+ */
+export const RECORD_FORMAT = 1
+
+/**
  * How many of each document's best concepts a full pass keeps (the README's
  * "top dozen or so"), and as many within each branch its fields are filtered
  * to (#275).
@@ -105,6 +112,8 @@ export type MarkEntry = {_key: string; doc: string; field: string; kind: MarkKin
 export type ConceptRecord = {
   _id: string
   _type: typeof CONCEPT_RECORD_TYPE
+  /** {@link RECORD_FORMAT} when it was created. Absent from a record made before it was kept: 1. */
+  format?: number
   /** The concept's published id. */
   concept: string
   /** The fingerprint of the query its scores answer, or `null` before any. */
@@ -142,6 +151,8 @@ export type StagedRelease = {release: string; at: string}
 export type SchemeRecord = {
   _id: string
   _type: typeof SCHEME_RECORD_TYPE
+  /** {@link RECORD_FORMAT} when it was created. Absent from a record made before it was kept: 1. */
+  format?: number
   /** The scheme document's published id. */
   scheme: string
   /** The held calibration, and when it was made (D12). */
@@ -182,6 +193,7 @@ export function emptyConceptRecord(concept: string): ConceptRecord {
   return {
     _id: recordId(concept),
     _type: CONCEPT_RECORD_TYPE,
+    format: RECORD_FORMAT,
     concept,
     queryFingerprint: null,
     self: null,
@@ -196,6 +208,7 @@ export function emptySchemeRecord(scheme: string): SchemeRecord {
   return {
     _id: recordId(scheme),
     _type: SCHEME_RECORD_TYPE,
+    format: RECORD_FORMAT,
     scheme,
     calibration: null,
     rules: null,
@@ -385,7 +398,7 @@ export function withoutMark(
  * (`./selection`), and what `staleMarks` checks against the field (`./marks`).
  */
 export function fieldMarks(
-  records: readonly ConceptRecord[],
+  records: readonly Pick<ConceptRecord, 'concept' | 'marks'>[],
   doc: string,
   field: string,
 ): FieldMarks {

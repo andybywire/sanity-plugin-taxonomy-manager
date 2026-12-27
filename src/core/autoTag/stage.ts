@@ -23,6 +23,7 @@ import {DocumentId, getDraftId, getPublishedId, getVersionId} from '@sanity/id-u
 import type {HierarchyFieldKind} from '../hierarchyField'
 import {conceptReferenceStrength} from '../ids'
 
+import type {ConceptRecord} from './records'
 import type {RunSelection} from './run'
 import {checkedField, type RunFieldSpec} from './runQueries'
 
@@ -306,6 +307,26 @@ export function seedIds(changes: readonly DocumentChange[], release: string): st
 export function stagingSeedsQuery(specs: readonly RunFieldSpec[]): string {
   const query = taggedVersionsQuery(specs.map((s) => s.field))
   return specs.some((s) => s.readOnly) ? '*[_id in $ids]' : query
+}
+
+/**
+ * #### Staging Group Query
+ * What staging reads just before it writes a group of documents (D115): their
+ * seeds, by `$ids` ({@link stagingSeedsQuery}), and what the concepts' records
+ * hold of these documents' marks, by `$records` and `$documents`, so a pin or a
+ * block set since the plan counts.
+ */
+export function stagingGroupQuery(specs: readonly RunFieldSpec[]): string {
+  return (
+    `{"seeds": ${stagingSeedsQuery(specs)}, ` +
+    '"marked": *[_id in $records]{concept, "marks": coalesce(marks[doc in $documents], [])}}'
+  )
+}
+
+/** What {@link stagingGroupQuery} answers. */
+export type StagingGroup = {
+  seeds: SeedDocument[]
+  marked: Pick<ConceptRecord, 'concept' | 'marks'>[]
 }
 
 /**

@@ -8,6 +8,7 @@
  * Pure.
  */
 
+import {searchCount} from './count'
 import type {DocumentAction} from './documentAction'
 import type {FooterDetails} from './documentSetup'
 import {isRoleRefusal, sentenceOf} from './errorText'
@@ -68,6 +69,11 @@ export type FooterState = {
   failed: {error: unknown} | null
   /** Why the matches showing couldn't be saved, and whether they're being saved again. */
   notSaved: {error: unknown; saving: boolean} | null
+  /**
+   * The matches showing were ranked on text that doesn't look like the document's,
+   * so they were never saved (`./embeddedText`, D120).
+   */
+  olderText: boolean
 }
 
 const NOT_CALIBRATED =
@@ -77,6 +83,18 @@ const NO_MATCHES = 'No strong or good matches for this field.'
 const UNAVAILABLE = 'AutoTag configuration is not available.'
 const NO_CONCEPTS = 'This field has no concepts to match yet.'
 const NOT_SAVED = 'These matches weren’t saved.'
+
+/** Ranked, and never saved: Sanity's text for the document isn't what the document says (D120). */
+const OLDER_TEXT: FooterLine = {
+  icon: 'warning',
+  text: 'These matches may be of an earlier version, so they weren’t saved.',
+  details: [
+    {
+      title: NOT_SAVED,
+      text: 'The text Sanity has embedded for this document doesn’t match its text here. You can still use these matches, but they’ll be gone when you reload Studio. Refreshing the scheme’s matches ranks this document again.',
+    },
+  ],
+}
 
 const FIND: FooterButton = {
   icon: 'search',
@@ -111,9 +129,9 @@ const SAVE: FooterButton = {
 }
 const off = (button: FooterButton): FooterButton => ({...button, disabled: true})
 
-/** "up to 15 embeddings search queries.": "up to" only where the cost is a ceiling (Andy). */
-const queries = ({searches, upTo}: {searches: number; upTo: boolean}) =>
-  `${upTo ? 'up to ' : ''}${searches} embeddings search ${searches === 1 ? 'query' : 'queries'}.`
+/** "up to 15 searches.": "up to" only where the cost is a ceiling (Andy). */
+const costOf = ({searches, upTo}: {searches: number; upTo: boolean}) =>
+  `${upTo ? 'up to ' : ''}${searchCount(searches)}.`
 
 /** "a Title or Body", "an Excerpt, Title or Body". */
 function anyOf(titles: readonly string[]): string {
@@ -188,6 +206,7 @@ export function documentFooter({
   contentTitles,
   failed,
   notSaved,
+  olderText,
 }: FooterState): DocumentFooter {
   // Found matches alone lead to refining: only Strong and Good ones, or none, are refreshed.
   const refreshes = calibrated && matches?.stage === 'refined'
@@ -213,6 +232,7 @@ export function documentFooter({
     if (noConcepts) return {kind: 'line', line: {icon: 'info', text: NO_CONCEPTS}}
     // Only while they're of its text: an edit makes them ones to refresh, not to save.
     if (notSaved) return matchesNotSaved(notSaved)
+    if (olderText) return {kind: 'line', line: OLDER_TEXT}
     // Refining can leave a field with none, and so no chip in its tree to show it did anything.
     return {
       kind: 'line',
@@ -241,7 +261,7 @@ export function documentFooter({
         kind: 'offer',
         line: {
           icon: 'info',
-          text: `Rank matches once document embeddings are updated. Uses ${queries(action)}`,
+          text: `Rank matches once document embeddings are updated. Uses ${costOf(action)}`,
         },
         button: {
           ...off(RANK),
@@ -253,10 +273,10 @@ export function documentFooter({
     return {
       kind: 'offer',
       line: failed
-        ? searchFailed(failed.error, 'ranked', queries(action))
+        ? searchFailed(failed.error, 'ranked', costOf(action))
         : {
             icon: 'info',
-            text: `Rank matches based on dataset embeddings for more detailed recommendations. Uses ${queries(action)}`,
+            text: `Rank matches based on dataset embeddings for more detailed recommendations. Uses ${costOf(action)}`,
           },
       button: RANK,
     }
@@ -265,14 +285,14 @@ export function documentFooter({
   const button = refreshes ? REFRESH : FIND
   if (failed) {
     const done = refreshes ? 'refreshed' : 'found'
-    return {kind: 'offer', line: searchFailed(failed.error, done, queries(action)), button}
+    return {kind: 'offer', line: searchFailed(failed.error, done, costOf(action)), button}
   }
   if (refreshes) {
     return {
       kind: 'offer',
       line: {
         icon: 'info',
-        text: `Refresh to update matches based on document edits. Uses ${queries(action)}`,
+        text: `Refresh to update matches based on document edits. Uses ${costOf(action)}`,
       },
       button,
     }
@@ -280,8 +300,8 @@ export function documentFooter({
   return {
     kind: 'offer',
     line: calibrated
-      ? {icon: 'info', text: `Finding matches will use ${queries(action)}`}
-      : {icon: 'warning', text: `${NOT_CALIBRATED} Uses ${queries(action)}`},
+      ? {icon: 'info', text: `Finding matches will use ${costOf(action)}`}
+      : {icon: 'warning', text: `${NOT_CALIBRATED} Uses ${costOf(action)}`},
     button,
   }
 }

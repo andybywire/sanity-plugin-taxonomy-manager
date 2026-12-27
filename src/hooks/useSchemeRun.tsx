@@ -50,7 +50,10 @@ const IDLE: SchemeRunState = {status: 'idle'}
  *   is, this scheme can prepare, and rebuild for free, but not start or stage:
  *   one scheme spends at a time (D33).
  * - **`canPrepare`** is false while this scheme itself is searching or
- *   staging.
+ *   staging, or its drafts are being published, discarded or put back, which
+ *   **`settling`** says (D125).
+ * - **A plan or a finished run is its perspective's** (D124): in another, there's
+ *   none until it's prepared again.
  * - **`staging`** says where runs are staged: a release where releases are
  *   available, drafts otherwise (#270); `null` while that's being read.
  *
@@ -75,6 +78,7 @@ export function useSchemeRun({
   const {
     runs,
     spending,
+    settlingDrafts,
     staging,
     canPrepare,
     prepare: prepareRun,
@@ -89,9 +93,12 @@ export function useSchemeRun({
     failures,
     settings,
   } = holder
-  const held = runs.get(scheme)
+  const run = runs.get(scheme)
+  // One planned or finished in another perspective is of other versions (D124). One still searching
+  // or staging is shown whatever the view: it has to be possible to stop.
+  const held = run && (run.perspective === perspective || isSpending(run.state)) ? run : undefined
   const busy = spending !== null && spending !== scheme ? {scheme: spending} : null
-  const own = held !== undefined && isSpending(held.state)
+  const own = spending === scheme
 
   const prepare = useCallback(
     (choices: SchemeRunChoices) => prepareRun(scheme, perspective, choices),
@@ -122,6 +129,9 @@ export function useSchemeRun({
      */
     projection: settings?.projection ?? null,
     busy,
+    settling: own && !(held && (isSpending(held.state) || held.state.status === 'preparing')),
+    /** This scheme's drafts being published or discarded, and how far it's got (D129). */
+    settlingDrafts: settlingDrafts?.scheme === scheme ? settlingDrafts : null,
     staging,
     canPrepare: canPrepare && !own,
     prepare,

@@ -862,6 +862,28 @@ describe('Tag: the Staging Preview', () => {
         expect(stageButton()).toBeEnabled()
       })
 
+      // D115: the plan is what was out of date, so the documents are read again for the next.
+      it('plans again after skipping documents changed since', async () => {
+        const fake = createFakeDataPort(stale(edited))
+        const skipping: ReturnType<TaxonomyDataPort['useStageToDrafts']> = ({changes}) =>
+          Promise.resolve({
+            staged: [],
+            failed: [],
+            drafted: [],
+            skipped: changes.map((c) => ({
+              document: c.document,
+              fields: ['themes'],
+              reason: 'changed',
+            })),
+          })
+        renderPanel({...fake, useStageToDrafts: () => skipping}, {article: SCHEMA.article})
+        await waitFor(() => expect(stageButton()).toBeEnabled())
+        const reads = fake.runDocumentsReads
+        fireEvent.click(stageButton())
+        expect(await screen.findByText(/tags or pins have changed since/)).toBeInTheDocument()
+        await waitFor(() => expect(fake.runDocumentsReads).toBe(reads + 1))
+      })
+
       it('counts new documents only of the types chosen', async () => {
         renderPanel(createFakeDataPort(stale([...ARTICLES, ...NEW])), {article: SCHEMA.article})
         await screen.findByText(LEFT_OUT)
@@ -999,6 +1021,71 @@ describe('Tag: the Staging Preview', () => {
     })
 
     // Publishing changed the documents a plan read: the panel plans again, for free.
+    // D126: one dropped read took the whole panel away, Cancel included, until it was reopened.
+    it('stays up when the status can’t be read again, and tries again when asked', async () => {
+      const fake = createFakeDataPort(waiting())
+      const read = fake.useCountDocuments()
+      let down = false
+      const count: typeof read = (params) =>
+        down ? Promise.reject(new Error('Network')) : read(params)
+      renderPanel({...fake, useCountDocuments: () => count}, {article: SCHEMA.article})
+      const publish = await screen.findByRole('button', {name: 'Publish 5 documents'})
+      down = true
+      fireEvent.click(publish)
+      expect(
+        await screen.findByText('AutoTag couldn’t read this scheme’s status'),
+      ).toBeInTheDocument()
+      expect(screen.getByRole('button', {name: 'Refresh matches'})).toBeInTheDocument()
+      expect(screen.getByRole('heading', {name: 'Filter and sort'})).toBeInTheDocument()
+
+      down = false
+      fireEvent.click(screen.getByRole('button', {name: 'Try again'}))
+      await waitFor(() =>
+        expect(screen.queryByText('AutoTag couldn’t read this scheme’s status')).toBeNull(),
+      )
+    })
+
+    // D132 (Andy): counted in groups, a batch of ten stayed at 0; and it's beside the button.
+    it('says beside the button how far publishing has got, one document at a time', async () => {
+      const fake = createFakeDataPort(waiting())
+      let goOn = () => {}
+      const port: TaxonomyDataPort = {
+        ...fake,
+        useSendDraftActions: () => async (requests, onProgress) => {
+          for (const [i, request] of requests.entries()) {
+            await new Promise<void>((resolve) => (goOn = resolve))
+            await fake.useSendDraftActions()([request])
+            onProgress?.(i + 1)
+          }
+          return {done: requests.map((r) => r.document), failed: []}
+        },
+      }
+      renderPanel(port, {article: SCHEMA.article})
+      const publish = await screen.findByRole('button', {name: 'Publish 5 documents'})
+      fireEvent.click(publish)
+      expect(publish).toBeDisabled()
+      expect(screen.getByText('Publishing 0 of 5…')).toBeInTheDocument()
+      for (const done of [0, 1, 2, 3, 4]) {
+        expect(await screen.findByText(`Publishing ${done} of 5…`)).toBeInTheDocument()
+        // The drafts left fall as it goes; the button's own count doesn't.
+        expect(publish).toHaveAccessibleName('Publish 5 documents')
+        expect(publish).toBeDisabled()
+        expect(screen.getByRole('button', {name: 'Discard draft documents'})).toBeDisabled()
+        await act(async () => goOn())
+      }
+      await waitFor(() => expect(screen.queryByTestId('tagged-drafts')).toBeNull())
+    })
+
+    // D130: the button pressed goes, and took the keyboard's place on the page with it.
+    it('keeps the keyboard’s place once they’re published', async () => {
+      renderPanel(createFakeDataPort(waiting()), {article: SCHEMA.article})
+      const publish = await screen.findByRole('button', {name: 'Publish 5 documents'})
+      publish.focus()
+      fireEvent.click(publish)
+      await waitFor(() => expect(screen.queryByRole('heading', {name: 'Tagged drafts'})).toBeNull())
+      expect(screen.getByRole('group', {name: 'Staging'})).toHaveFocus()
+    })
+
     it('plans again once they’re published', async () => {
       const fake = createFakeDataPort(waiting())
       renderPanel(fake, {article: SCHEMA.article})
@@ -1027,6 +1114,8 @@ describe('Tag: the Staging Preview', () => {
         ),
       ).toBeInTheDocument()
       fireEvent.click(dialog.getByRole('button', {name: 'Discard draft documents'}))
+      // Beside the button, from the press (D132).
+      expect(screen.getByText(/^Discarding 0 of \d…$/)).toBeInTheDocument()
       await waitFor(() =>
         expect(fake.draftActionsSent.flatMap((r) => r.actions.map((a) => a.actionType))).toEqual(
           FIVE.map(() => 'sanity.action.document.discard'),
@@ -1034,6 +1123,57 @@ describe('Tag: the Staging Preview', () => {
       )
       await waitFor(() => expect(screen.queryByTestId('tagged-drafts')).toBeNull())
     })
+
+    // D132 (Andy): three requests went by before anything showed the press had worked.
+    it.each([
+      ['drafts', DRAFTS, 'Create 4 draft documents', 'Writing'],
+      ['a release', {}, 'Add 4 documents to a release', 'Staging'],
+    ])(
+      'shows the press at once, until the batch shows, staging to %s',
+      async (_, to, name, verb) => {
+        const fake = createFakeDataPort({...scored(ARTICLES), ...to})
+        /** Holds what `read` answers with until it's let go. */
+        const gate = () => {
+          let open = () => {}
+          const opened = new Promise<void>((resolve) => (open = resolve))
+          return {opened, open: () => act(async () => open())}
+        }
+        const [records, status] = [gate(), gate()]
+        let pressed = false
+        const readRecords: ReturnType<TaxonomyDataPort['useReadRecords']> = async (params) => {
+          if (pressed) await records.opened
+          return fake.useReadRecords()(params)
+        }
+        // Only the status counts documents: this holds its next read.
+        const countDocuments: ReturnType<TaxonomyDataPort['useCountDocuments']> = async (
+          params,
+        ) => {
+          if (pressed) await status.opened
+          return fake.useCountDocuments()(params)
+        }
+        const port: TaxonomyDataPort = {
+          ...fake,
+          useReadRecords: () => readRecords,
+          useCountDocuments: () => countDocuments,
+        }
+        renderPanel(port, {article: SCHEMA.article})
+        const button = await screen.findByRole('button', {name})
+        await waitFor(() => expect(button).toBeEnabled())
+        pressed = true
+        fireEvent.click(button)
+        expect(button).toBeDisabled()
+        expect(screen.getByText(`${verb} 0 of 4…`)).toBeInTheDocument()
+
+        await records.open()
+        expect(await screen.findByText(`${verb} 4 of 4…`)).toBeInTheDocument()
+        // Written, and not read yet: it came back on here, over a batch already staged.
+        await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+        expect(button).toBeDisabled()
+        await status.open()
+        await waitFor(() => expect(button).not.toBeInTheDocument())
+        expect(fake.draftStagings.length + fake.stagings.length).toBe(1)
+      },
+    )
 
     it('lists the drafts a batch writes, with how many were eligible', async () => {
       renderPanel(createFakeDataPort({...scored(ARTICLES), ...DRAFTS}), {article: SCHEMA.article})

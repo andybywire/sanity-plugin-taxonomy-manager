@@ -8,9 +8,9 @@ import {useNarrowPane} from '../../hooks/useNarrowPane'
 import {DescriptionBlock} from '../DescriptionBlock'
 import {LoadingBlock} from '../LoadingBlock'
 
-import {AutoTagMessage} from './AutoTagMessage'
 import {ConfigurationSection} from './ConfigurationSection'
 import {MatchSection} from './MatchSection'
+import {TryAgainMessage} from './RunControls'
 import {TagSection} from './TagSection'
 import {TuneSection} from './TuneSection'
 
@@ -57,12 +57,19 @@ export function AutoTagPanel({
           title="AutoTag"
           body="Tag concepts in this scheme to selected documents using calibrated semantic matching based on dataset embeddings."
         />
+        {/* Above the panels, never in their place: the last status read still stands, and a run
+            has to be possible to stop (D126). */}
         {panel.error ? (
-          <AutoTagMessage kind="caution" title="AutoTag couldn’t read this scheme’s status">
-            {panel.error instanceof Error ? panel.error.message : String(panel.error)}
-          </AutoTagMessage>
-        ) : panel.loading ? (
-          <LoadingBlock label="Reading this scheme’s fields…" />
+          <TryAgainMessage
+            title="AutoTag couldn’t read this scheme’s status"
+            error={panel.error}
+            onTryAgain={panel.tryAgain}
+          />
+        ) : null}
+        {panel.loading ? (
+          panel.error ? null : (
+            <LoadingBlock label="Reading this scheme’s fields…" />
+          )
         ) : (
           <Stack gap={3}>
             <ConfigurationSection panel={panel} schemeId={schemeId} schemeTitle={schemeTitle} />

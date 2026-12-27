@@ -118,6 +118,27 @@ own section has been updated to match.*
 | D110. A minimum under every matches option: tried, and set aside (2026-12-26) | **The three matches options stay as D31 and D46 have them, with the minimum under All matches alone, and that the default**; **the other model hid too much for a casual user, though it raised precision**; **to come back to once others have used it** |
 | D111. A document's matches rank by its best section (2026-12-26) | **A concept scores its best section, not the mean of its best two, amending D96**; **"needs review" covers Find's best match even where nothing stood out**; **the match threshold stays at 1.5** |
 | D112. Precision levels that give the same tags: a message tried, and set aside (2026-12-26) | **Tune doesn't say when Precision levels give the same tags**: other controls stop mattering past some point too, and the display stays simple |
+| D113. Publish leaves a draft that's out of date (2026-12-26) | **Publish guards the published document's revision as well as the draft's**; **a draft whose published document has changed since is left, and said**: discard it, then tag the document again |
+| D114. Drafts are checked just before they're discarded or published (2026-12-26) | **Ten at a time, read and then sent**, since Sanity can't guard a discard by revision; **a read that fails stops there, the rest still listed**; **a record that can't be saved no longer reads as "Nothing was changed"** |
+| D115. Staging keeps what authors changed since the plan (2026-12-26) | **Each ten documents, and their marks, are read just before they're written**; **a tag added since is kept beside AutoTag's**; **a field that can't be merged is skipped and counted, and the panel plans again** |
+| D116. Drafts are recorded as they're written (2026-12-26) | **After every ten, not once the batch is done**, so a closed tab leaves drafts AutoTag can still publish or discard |
+| D117. Matches are measured against the published concept (2026-12-27) | **A forward search goes out under `raw`, over the versions the view shows, so a concept's own score is its published document's**, as D73 meant; **looking the versions up is an ordinary read** |
+| D118. Documents with no text are left out (2026-12-27) | **Never searched for, and counted on the Documents tile**; one had cost a whole refresh, every time |
+| D119. A narrower concept replaces a broader tag with no score (2026-12-27) | **A grouping concept tagged by hand comes off when a narrower concept earns a place, unless it's pinned** (Andy); **a broader tag isn't dropped for a narrower one that loses its own place** |
+| D120. Sanity's escapes, and saying when matches aren't saved (2026-12-27) | **Any numbered escape is read**: Sanity writes a quotation mark as `&#34;`, which read as an edit; **the footer says when ranked matches weren't saved, and why** |
+| D121. Concepts with no text are left out (2026-12-27) | **Never searched for, and counted on the Concepts tile**; one had failed every run |
+| D122. Stored scores are indexed (2026-12-27) | **Opening the panel over 5,000 documents took 2 to 3 seconds of a frozen tab, and takes under 0.1** |
+| D123. A plan is checked again when it's started (2026-12-27) | **Made again first, which is free, unless it's under ten seconds old**; **nothing left to search spends nothing**; **a higher cost waits to be pressed again** (Andy) |
+| D124. A plan belongs to its perspective (2026-12-27) | **Another perspective plans again**, and shows nothing of the last one's meanwhile; **a run still searching or staging shows in any** |
+| D125. Changing what's staged takes the turn, and says so (2026-12-27) | **Publishing, discarding and putting back drafts, and clearing a release, count as busy**: nothing else is offered meanwhile, and leaving the page asks first |
+| D126. A read that fails is said above the panel (2026-12-27) | **The last status stays, with Try again**; it's read again too when the tab is focused or the connection is back |
+| D127. Fields ask only whether AutoTag is on (2026-12-27) | **Apart from what's held for a document**, so a field isn't drawn again at each keystroke |
+| D128. Long lists are drawn a few rows at a time (2026-12-27) | **The Staging Preview and Tagged drafts draw 50 rows, and 50 more as the end comes near**; a screen reader is told the whole count |
+| D129. Publishing and discarding say how far they've got (2026-12-27) | **"Publishing 20 of 1,000…" on the button pressed**, so nothing around it moves; it goes up in tens |
+| D130. Two panels on a page keep to themselves (2026-12-27) | **Each names its own radio buttons**; **the keyboard's place goes to the staging controls when the button it was on goes** |
+| D131. One name for what's billed, and one way to write a count (2026-12-27) | **"Searches", everywhere** (Andy), replacing Figma's "Semantic Search Embedding Queries" and the dialog's "embeddings search queries"; **thousands separated**; **errors shown without "[autoTag]"** |
+| D132. A press shows at once, and progress is beside its button (2026-12-27) | **Create, Publish and Discard go off on the press and stay off until the panel shows the result** (Andy); **"Publishing 3 of 10…" beside the button, one document at a time**, in place of D129's count on the button |
+| D133. Saved records say which format they're in (2026-12-27) | **`format: 1` on each concept's and scheme's record** (Andy), from the first beta; a record without it is format 1 too |
 
 ## Where things stand
 
@@ -5730,6 +5751,178 @@ and taken out again before it was pushed.
 **What it would have said, still true:** in all six demo taxonomies of 22 concepts or fewer, Acceptable and Permissive
 give the same tags, and in the one with the fewest, 11, all four levels do. There the strong floor sets the threshold,
 not the level (D41). The floors stay, since they keep out chance matches.
+
+### D113 to D116. Review pass 1: what authors do while AutoTag works (2026-12-26)
+
+The first pass of the review before the beta covered saved data, writes and options, and found five ways to lose or
+misreport someone's work. Andy asked for them to be fixed. None changes matching or scores.
+
+**D113. Publish leaves a draft that's out of date.** AutoTag's draft holds its document as it was when it was tagged.
+Publish guarded the draft's revision (D55) but not the published document's, so one changed since by a release, a
+script or a sync was put back as it was. The record already held the published revision (D92). Publish now sends it as
+`ifPublishedRevisionId`, and reads the published versions first, so it can say which drafts are out of date.
+
+**D114. Drafts are checked just before they're discarded or published.** All were read once, then up to 1,000 requests
+sent, so an edit made meanwhile went with its draft. The Actions API has no revision guard for a discard, or for an
+edit. So drafts go ten at a time (`WRITE_GROUP`), read and then sent. **An edit in the second or so between can still be
+lost.**
+
+- A read that fails partway stops there. The rest stay listed, and the toast says how many weren't tried.
+- When only the record couldn't be saved, it said "Nothing was changed" after discarding or publishing. It now says
+  what it did, and that the list may be out of date.
+
+**D115. Staging keeps what authors changed since the plan.** The panel plans when it opens, and a round read its
+documents once and could take minutes. Each ten documents, with their pins and blocks, are now read just before
+they're written (`core/autoTag/changedSince`).
+
+- **Merged where it can be:** a tag added to an array since is kept beside AutoTag's.
+- **Skipped, field by field, where it can't:** a single reference chosen since; an array that would go past the
+  field's own maximum; a tag pinned since that the plan takes out; a concept blocked since that it adds.
+- **Any other change isn't a reason to skip.** Skipping whatever had changed at all was considered. It would leave out
+  documents whose change does no harm, and, with the panel in the published view, any whose draft has other tags.
+- **The tag count can pass the panel's max** when an author has added tags since, but never the field's own.
+- Staging to drafts and to a release now share one loop, and a group is one more read for every ten writes.
+
+**D116. Drafts are recorded as they're written.** The record that Publish and Discard work from (D55) was saved once a
+whole batch had been staged, so a tab that closed or crashed partway left up to 1,000 drafts AutoTag knew nothing
+about. Now it's saved after every ten. At most the last ten can go unrecorded.
+
+**Checked:** each new test was seen to fail against the old code. The query staging now sends was run through GROQ's
+own JavaScript engine. **Not checked:** any of it against a real dataset, and staging to a release in a real Studio at
+all (D90).
+
+### D117 to D122. Review pass 2: matching and search costs (2026-12-27)
+
+The second pass of the review covered matching and what it spends. **What held:** over 200 random schemes no run spent
+more than it quoted, or left anything to pay for again; and 60 runs stopped at random points ended with the same
+matches as one that wasn't. Andy asked for the six problems it found to be fixed.
+
+**D117. Matches are measured against the published concept.** Every score is measured against the concept's score for
+its own text (D12). D73 made that text the published concept's, and meant the score to be too. But the search ran in the
+panel's perspective, where `_id == $self` is the concept's draft, and D96 found that the drafts view scores a draft on
+its own text. An unpublished rewrite lowers that score and raises every match: with a floor of 4.9, a raw 6.5 is 0.33
+against 9.7 and 0.52 against 8. Now `useForwardSearch` looks up the version of each document the view shows
+(`_originalId`), and searches those and the published concept under `raw`, which D96 found scores the same. It costs no
+more searches. A run's chunk searches read published concepts too. **Scores saved while a concept had a draft stay
+until it's searched again.** Not measured against a real concept with a draft.
+
+**D118. Documents with no text are left out.** With nothing to embed, one was never scored, so it stayed new, and
+Refresh stayed recommended. One blank article in a scheme of 36 concepts cost 36 searches at every refresh, and ruled
+out the cheaper path for the rest: one edited article cost 36, not 16. Having no text means no chunks, and no words or
+numbers in what the projection gives, or in the whole document less its system and tag fields.
+
+**D119. A narrower concept replaces a broader tag with no score.** AutoTag never scores a top concept that only groups
+others (D11), and keeps a tag it has no score for (D13). So a grouping concept tagged by hand kept its narrower concepts
+out, and removed those there already. **Decided (Andy):** the narrower concept wins, as it does elsewhere; pin the
+grouping tag to keep it. The other choice was to keep both.
+
+- **The same goes for a broader tag added by hand** since the last run, which has no score yet.
+- **Found with it:** a broader tag was dropped for a narrower one that then lost its own place, and a weaker tag could
+  take the room. Rare: it takes a field that already holds both.
+
+**D120. Sanity's escapes, and saying when matches aren't saved.** Rank matches compares a document's text with what
+Sanity embedded, and saves nothing when they differ (D96). Only `&#39;` had been seen, and `&quot;` was a guess. **One
+search, with Andy's go-ahead** (`evidence/embedded-quotes.json`): Sanity writes `"` as `&#34;`, and `&` as `&amp;`. So
+a document with a quotation mark always looked edited: it waited a minute, ranked, and never saved. Half of the health
+package's articles have one. Any numbered escape is read now. When the texts really differ, the footer says the matches
+weren't saved. It said they were up to date.
+
+**D121. Concepts with no text are left out.** Only an import or an API write can publish one. Its search had nothing to
+query with, and failed the run after others had been paid for.
+
+**D122. Stored scores are indexed.** Rebuilding matches looked through a concept's scores for every document. At 250
+concepts and 5,000 documents it took 2.8 seconds, and takes 0.1. At 1,000 documents it was already quick.
+
+**Left as they are,** both small:
+
+- **Deleted documents' scores stay in the records,** and count in a document's own Strong and Good thresholds, though not
+  the panel's.
+- **A refresh within about a minute of an edit** can score the old text and call it current. A document's own input
+  waits for this (D96).
+
+### D123 to D127. Review pass 3: the panel over time (2026-12-27)
+
+The third pass of the review covered the run holder, the hooks and the field inputs. Each problem was reproduced before
+it was fixed, and Andy asked for all five, and the redraw, to be.
+
+**D123. A plan is checked again when it's started.** A plan is made as the panel opens (D33), and Refresh sent it however
+old it was. When someone else had refreshed the scheme since, it paid for every search again, and its last write put the
+records back over scores saved in between. Refresh now makes the plan again first, with ordinary reads, unless it's
+under ten seconds old (`PLAN_FRESH_MS`).
+
+- **Nothing left to search:** nothing is spent, a toast says so, and the status is read again.
+- **The same cost or less:** it goes ahead with the plan as it is now.
+- **More than the user was told** (Andy): it waits, the card says what it would have cost, and choosing Refresh again
+  goes ahead.
+- **Still possible:** two people who press Refresh at once both pay. Nothing in the dataset says a run is going on.
+
+**D124. A plan belongs to its perspective.** Studio doesn't remount the pane when the perspective changes, and the panel's
+plan didn't follow it. It went on showing, refreshing and staging the view it was opened in, beside a status read in the
+new one.
+
+**D125. Changing what's staged takes the turn, and says so.** Publishing, discarding and putting back drafts already held
+the one turn schemes share (D33), but only `runs` said who had it. So Refresh and Stage did nothing and said nothing, and
+leaving the page didn't ask. A panel that opened on a draft to put back (D92) had its plan turned away, and never made
+another. The holder now says who has the turn, whatever for.
+
+**D126. A read that fails is said above the panel.** It took the panel's place, Cancel included, and nothing read it again
+until the scheme was reopened. A plan that couldn't be made has Try again too.
+
+**D127. Fields ask only whether AutoTag is on.** `DocumentWatch` is a component of its own so that the field around it
+isn't drawn again at each keystroke. But the field read the whole holder, to see whether there was one.
+
+**Left as they are,** both small:
+
+- **A pin can outlive its tag.** It's cleared as the tag comes off only once the field's dialog has been opened in that
+  session. Take a pinned tag off without opening it, add it back later, and it's pinned again.
+- **A field's dialog reads every score in the scheme,** for each document's best (D92): about 2 MB at 1,000 documents.
+
+### D128 to D131. Review pass 4: the panel's UI and wording (2026-12-27)
+
+The last pass of the review read the panel's components and all of its wording, and looked at the real panel in a browser,
+on fake data, in light and dark at 640 and 340px. Andy asked for everything it found to be fixed.
+
+**D128. Long lists are drawn a few rows at a time** (`useRowsInView`). The Staging Preview drew every document. With 1,095
+it took 1.7 seconds to open, and 0.8 for each change in Tune while it was open, before Studio's own live preview for each
+row. "Show all" in Tagged drafts did the same, up to 1,000. Now 50 rows are drawn, and 50 more as the end comes within
+400px. No library: the rows' heights differ, and nothing needs the ones already passed taken away.
+
+**D129. Publishing and discarding say how far they've got.** A batch goes one document at a time, and only turned its
+buttons off. The count is of every document in the batch, those left alone included, and goes up in tens (D114). Beside
+the buttons, as staging has it, it pushed Publish onto a line of its own.
+
+**D130. Two panels on a page keep to themselves.** Radios that share a name are one choice to a browser, so with two
+schemes open side by side the first showed no Precision and no Existing tags. Only the display was wrong. And Publish,
+Discard and Clear go once they've done their work, which left the keyboard at the top of the page.
+
+**D131. One name for what's billed, and one way to write a count** (`core/autoTag/count`). Sanity's plans count semantic
+searches. The panel's cost card had Figma's "Semantic Search Embedding Queries", the dialog "embeddings search queries",
+and the tiles, toasts, progress, cap and docs "searches". **Decided (Andy):** searches. Figma needs the change too. With
+it: the first-run card names what's matched on (D103), and clearing a release says it deletes what others staged there.
+
+### D132. A press shows at once, and progress is beside its button (2026-12-27)
+
+From Andy's check in the Studio. **Create draft documents** did nothing for about a second: three requests went by before
+the panel heard that staging had started. Now it says "Writing 0 of 10…" and goes off on the press. Staging to a release
+does the same.
+
+**Publish** showed "Publishing 0 of 10…" on the button until the end: D129 counted groups of ten, so a batch of ten never
+moved. It now counts each document. **Decided (Andy):** the message goes beside the button, as Create's does, one pattern
+for buttons pressed one after the other. It takes the room between Discard and Publish, on two lines where that's short,
+so neither button moves. The button keeps the count it was pressed with.
+
+All of them stay off until the status has been read again and shows the result. Create came back on for a moment, after
+its last draft and before Tagged drafts took its place, over a batch already staged.
+
+### D133. Saved records say which format they're in (2026-12-27)
+
+The first beta puts AutoTag's records in other people's datasets, where they outlive the version that wrote them. Every
+record is now created with `format: 1` (`RECORD_FORMAT` in `records.ts`), so a later version can tell what it's reading
+and convert it, or leave it out. Nothing reads it yet. Records already in the test datasets don't have it: they count as
+format 1, and aren't rewritten to say so.
+
+Raise it for a change that would be read wrongly, not for a new field that may be absent. **An older version doesn't check
+it,** so a change it would damage by writing to needs a new record id or type as well.
 
 ## 4. A short plan of pieces after the first
 

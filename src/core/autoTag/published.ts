@@ -16,6 +16,8 @@
  * parameters, and what they mean.
  */
 
+import {countOf} from './count'
+
 /** The scheme's members as published, as its draft names them, and as a release's version does. */
 export const CONCEPT_MEMBERS_QUERY = `{
   "members": coalesce(*[_id == $scheme][0].topConcepts[]._ref, []) + coalesce(*[_id == $scheme][0].concepts[]._ref, []),
@@ -106,7 +108,7 @@ export function conceptDrafts(
 export const hasUnevaluated = (drafts: ConceptDrafts): boolean =>
   drafts.edited.length + drafts.unpublished.length + drafts.inRelease.length > 0
 
-const concepts = (n: number) => `${n} ${n === 1 ? 'concept' : 'concepts'}`
+const concepts = (n: number) => countOf(n, 'concept', 'concepts')
 
 /**
  * #### Unevaluated Text

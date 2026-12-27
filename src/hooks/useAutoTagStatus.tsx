@@ -234,11 +234,17 @@ export function useAutoTagStatus({
   // while they're what stops a run: otherwise focus costs nothing. Drafts need no such read:
   // they're watched (#299, D89).
   const awaitingSetup = status !== null && awaitsEmbeddingsSetup(status.readiness)
+  // A read that failed is tried again then too, and once the connection is back (D126).
+  const waiting = awaitingSetup || error !== null
   useEffect(() => {
-    if (!awaitingSetup) return undefined
+    if (!waiting) return undefined
     window.addEventListener('focus', refresh)
-    return () => window.removeEventListener('focus', refresh)
-  }, [awaitingSetup, refresh])
+    window.addEventListener('online', refresh)
+    return () => {
+      window.removeEventListener('focus', refresh)
+      window.removeEventListener('online', refresh)
+    }
+  }, [waiting, refresh])
 
   /**
    * The status is the scheme's own (#308): its document has loaded, with the `schemeId` its fields
@@ -247,5 +253,6 @@ export function useAutoTagStatus({
    */
   const settled = schemeId !== '' && reads?.types === typesKey
 
-  return {loading, status, settled, error, refresh}
+  /** `read` is the last read itself: another one each time the status is read, whatever it says. */
+  return {loading, status, settled, error, refresh, read: reads}
 }

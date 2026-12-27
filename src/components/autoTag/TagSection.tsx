@@ -5,6 +5,7 @@ import {Box, Checkbox, Flex, Heading, Stack, Text} from '@sanity/ui'
 import {useCallback, useContext, useEffect, useId, useState, type ReactElement} from 'react'
 
 import {NarrowPaneContext} from '../../context'
+import {countOf} from '../../core/autoTag/count'
 import {AUTO_TAG_DOCS} from '../../core/autoTag/docs'
 import type {FieldSummary} from '../../core/autoTag/overview'
 import {PARTS} from '../../core/autoTag/overview'
@@ -34,8 +35,6 @@ import {StageControls} from './StageControls'
 import {PreviewToggle, StagingPreview, useEscapeToClose} from './StagingPreview'
 
 type Panel = ReturnType<typeof useAutoTagPanel>
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 /**
  * Each level's icon, color and the word its button's name ends with. Can't be
@@ -308,7 +307,7 @@ function TypeRow({
   // Can be chosen: not a type that publishes on edit where staging goes to drafts (D85).
   const taggable = fields.some(canStage)
   const documents = first.documents
-  const count = typeof documents === 'number' ? plural(documents, 'document', 'documents') : null
+  const count = typeof documents === 'number' ? countOf(documents, 'document', 'documents') : null
 
   const typeLevel: RowNote[] = [
     ...typeNotes({
@@ -362,9 +361,9 @@ function TypeRow({
                 {single ? fieldLabel(first, settings.max) : `${fields.length} Fields`}
               </Text>
             </Flex>
-            <Flex align="center" gap={2}>
+            <Flex align="center" flex="none" gap={2}>
               {count ? (
-                <Text size={1} muted>
+                <Text size={1} muted style={{whiteSpace: 'nowrap'}}>
                   {tip ? <InfoLabel help={tip}>{count}</InfoLabel> : count}
                 </Text>
               ) : null}

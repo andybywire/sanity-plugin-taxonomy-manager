@@ -8,15 +8,20 @@ import {useSchema} from 'sanity'
 
 import {NarrowPaneContext} from '../../context'
 import {isActiveConcept} from '../../core/activeConcept'
+import {countOf, formatCount} from '../../core/autoTag/count'
 import {
   onlyEditsLeft,
+  settlingNote,
   taggedDraftsLine,
   unpublishedEditsNote,
   type TaggedDrafts as Drafts,
 } from '../../core/autoTag/rounds'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
+import {useRowsInView} from '../../hooks/useRowsInView'
 import type {SchemaType} from '../../types'
 import {ConceptUseRow, TITLE_INSET} from '../../views/ConceptUseRow'
+
+import type {DraftsSettled, SettlingDrafts} from '../SchemeRunProvider'
 
 import {AutoTagMessage} from './AutoTagMessage'
 import {useOpenDocument, useRowFill} from './StagingPreview'
@@ -32,7 +37,7 @@ const LIST_RESET: CSSProperties = {listStyle: 'none', margin: 0, padding: 0}
 /** On a line of its own too, where the two buttons don't fit on one (D106). */
 const AT_THE_RIGHT: CSSProperties = {marginLeft: 'auto'}
 
-const documents = (n: number) => `${n} ${n === 1 ? 'document' : 'documents'}`
+const documents = (n: number) => countOf(n, 'document', 'documents')
 
 /** Discard's confirmation (#299, D88; Andy's wording, D91), as `notices-and-alerts.md` has it. */
 const DISCARD_CONFIRM = {
@@ -57,7 +62,9 @@ export function TaggedDrafts({panel, drafts}: {panel: Panel; drafts: Drafts}) {
   const schema = useSchema()
   const {active, open} = useOpenDocument()
   const types = panel.tune?.outcome.types
-  const shown = expanded ? drafts.documents : drafts.documents.slice(0, COLLAPSED_ROWS)
+  // Opened, drawn as they come near: a batch can be 1,000 (D128).
+  const inView = useRowsInView(expanded ? drafts.documents.length : COLLAPSED_ROWS)
+  const shown = drafts.documents.slice(0, inView.shown)
   const more = drafts.documents.length > COLLAPSED_ROWS
 
   return (
@@ -73,13 +80,15 @@ export function TaggedDrafts({panel, drafts}: {panel: Panel; drafts: Drafts}) {
       <Stack gap={2}>
         <Card border radius={2} padding={1}>
           <Stack as="ul" gap={1} style={LIST_RESET} aria-labelledby={headingId}>
-            {shown.map((document) => {
+            {shown.map((document, i) => {
               const type = types?.get(document)
               const schemaType = type ? (schema.get(type) as SchemaType | undefined) : undefined
               return (
                 <DraftRow
                   key={document}
                   document={document}
+                  position={i + 1}
+                  of={drafts.documents.length}
                   type={type ?? ''}
                   schemaType={schemaType}
                   edited={drafts.edited.includes(document)}
@@ -89,6 +98,7 @@ export function TaggedDrafts({panel, drafts}: {panel: Panel; drafts: Drafts}) {
               )
             })}
           </Stack>
+          {inView.endRef ? <div ref={inView.endRef} style={{height: 1}} /> : null}
         </Card>
         {more ? (
           <ItemsToggle
@@ -108,6 +118,8 @@ export function TaggedDrafts({panel, drafts}: {panel: Panel; drafts: Drafts}) {
  */
 function DraftRow({
   document,
+  position,
+  of,
   type,
   schemaType,
   edited,
@@ -115,6 +127,9 @@ function DraftRow({
   onOpen,
 }: {
   document: string
+  /** Where it is among all of them, for a screen reader, since not all may be drawn. */
+  position: number
+  of: number
   type: string
   schemaType: SchemaType | undefined
   edited: boolean
@@ -146,7 +161,7 @@ function DraftRow({
     </Flex>
   )
   return (
-    <Box as="li">
+    <Box as="li" aria-posinset={position} aria-setsize={of}>
       {schemaType ? (
         <Button
           mode="bleed"
@@ -186,13 +201,27 @@ function ItemsToggle({
       <Button
         mode="bleed"
         {...STUDIO_BUTTON}
-        text={expanded ? 'Show fewer items' : `Show all ${count} items`}
+        text={expanded ? 'Show fewer items' : `Show all ${formatCount(count)} items`}
         iconRight={expanded ? ChevronUpIcon : ChevronDownIcon}
         aria-expanded={expanded}
         onClick={onToggle}
       />
       <Box flex={1} style={rule} />
     </Flex>
+  )
+}
+
+/**
+ * "Publishing 3 of 10…", against the button pressed. It takes the room between the
+ * two buttons, on two lines where that's short, so neither button moves for it.
+ */
+function SettlingNote({progress}: {progress: Pick<SettlingDrafts, 'mode' | 'done' | 'total'>}) {
+  return (
+    <Box style={{flex: '1 1 72px', textWrap: 'balance'}}>
+      <Text size={1} muted align={progress.mode === 'publish' ? 'right' : 'left'}>
+        {settlingNote(progress)}
+      </Text>
+    </Box>
   )
 }
 
@@ -206,20 +235,36 @@ function ItemsToggle({
  * which is why Publish isn't confirmed (Andy, D91). Once only those are left,
  * "Clear draft documents" takes its place: it ends the batch and leaves the
  * drafts as they are, to publish from Studio's document list (Andy, D92).
+ *
+ * While they're published or discarded, how far it's got shows beside the button
+ * pressed, as staging's does (Andy, D132). The button keeps the count it was pressed
+ * with: the drafts left fall as it goes, which would be a second count going the other way.
  */
 export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
   const [asking, setAsking] = useState(false)
-  const [settling, setSettling] = useState(false)
-  const settle = async (send: () => Promise<unknown>) => {
+  const [settling, setSettling] = useState<DraftsSettled['mode'] | null>(null)
+  const held = settling !== null || panel.draftsHeld
+  // The drafts as they were when a button was pressed.
+  const [pressed, setPressed] = useState<Drafts | null>(null)
+  if (pressed && !held) setPressed(null)
+  const shown = pressed ?? drafts
+  // From the press, before the first request has said how many there are.
+  const progress =
+    panel.draftsProgress ??
+    (settling && settling !== 'clear'
+      ? {mode: settling, done: 0, total: shown.documents.length + shown.gone.length}
+      : null)
+  const settle = async (mode: DraftsSettled['mode'], send: () => Promise<unknown>) => {
     setAsking(false)
-    setSettling(true)
+    setPressed(drafts)
+    setSettling(mode)
     try {
       await send()
     } finally {
-      setSettling(false)
+      setSettling(null)
     }
   }
-  const note = unpublishedEditsNote(drafts)
+  const note = unpublishedEditsNote(shown)
 
   return (
     <Stack gap={4}>
@@ -235,25 +280,26 @@ export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
           {...STUDIO_BUTTON}
           icon={ResetIcon}
           text="Discard draft documents"
-          disabled={settling}
+          disabled={held}
           onClick={() => setAsking(true)}
         />
-        {onlyEditsLeft(drafts) ? (
+        {progress ? <SettlingNote progress={progress} /> : null}
+        {onlyEditsLeft(shown) ? (
           <Button
             {...STUDIO_BUTTON}
             text="Clear draft documents"
             style={AT_THE_RIGHT}
-            disabled={settling}
-            onClick={() => void settle(panel.clearDrafts)}
+            disabled={held}
+            onClick={() => void settle('clear', panel.clearDrafts)}
           />
         ) : (
           <Button
             icon={PublishIcon}
             {...STUDIO_BUTTON}
-            text={`Publish ${documents(drafts.publishable)}`}
+            text={`Publish ${documents(shown.publishable)}`}
             style={AT_THE_RIGHT}
-            disabled={settling || drafts.publishable === 0}
-            onClick={() => void settle(panel.publishDrafts)}
+            disabled={held || shown.publishable === 0}
+            onClick={() => void settle('publish', panel.publishDrafts)}
           />
         )}
       </Flex>
@@ -276,7 +322,7 @@ export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
                 {...STUDIO_BUTTON}
                 tone="critical"
                 text={DISCARD_CONFIRM.confirm}
-                onClick={() => void settle(panel.discardDrafts)}
+                onClick={() => void settle('undo', panel.discardDrafts)}
               />
             </Flex>
           }

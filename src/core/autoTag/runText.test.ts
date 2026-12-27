@@ -37,13 +37,13 @@ describe('problemMessage', () => {
 describe('the cost and how long it takes', () => {
   it('says what finding matches will use, or up to what when the estimate is a ceiling', () => {
     expect(costText({estimate: 36, documentPath: null})).toBe(
-      'Finding matching tags will use 36 Semantic Search Embedding Queries.',
+      'Finding matching tags will use 36 searches.',
     )
     expect(costText({estimate: 17, documentPath: 'shortlist'})).toBe(
-      'Finding matching tags will use up to 17 Semantic Search Embedding Queries.',
+      'Finding matching tags will use up to 17 searches.',
     )
     expect(costText({estimate: 1, documentPath: 'forward'})).toBe(
-      'Finding matching tags will use 1 Semantic Search Embedding Query.',
+      'Finding matching tags will use 1 search.',
     )
   })
 

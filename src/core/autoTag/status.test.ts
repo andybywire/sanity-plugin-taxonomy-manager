@@ -181,6 +181,7 @@ describe('autoTagStatus', () => {
       noDefinition: 1,
       noExample: 2,
       tooLong: 0,
+      noText: 0,
     })
   })
 

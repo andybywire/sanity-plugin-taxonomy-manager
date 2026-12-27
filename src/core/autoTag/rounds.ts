@@ -23,6 +23,7 @@
  * Pure.
  */
 
+import {countOf, formatCount} from './count'
 import {
   publishSteps,
   type DraftedDocument,
@@ -34,6 +35,21 @@ import type {DocumentChange} from './stage'
 
 /** The most documents a round stages: a release's cap on versions, used for drafts too. */
 export const ROUND_SIZE = 1000
+
+/**
+ * How many documents are read, then written, at a time (D114). Sanity can't guard
+ * a draft's edit or discard by revision, so what an editor does between AutoTag's
+ * read and its write is lost: a small group keeps that to a second or two, for one
+ * read in every ten writes.
+ */
+export const WRITE_GROUP = 10
+
+/** #### Groups Of: items in order, `size` at a time. */
+export function groupsOf<T>(items: readonly T[], size: number = WRITE_GROUP): T[][] {
+  const groups: T[][] = []
+  for (let i = 0; i < items.length; i += size) groups.push(items.slice(i, i + size))
+  return groups
+}
 
 /** How many documents in a row failing with the same error stop a round. */
 export const REPEATED_FAILURES = 5
@@ -136,8 +152,8 @@ export function onlyEditsLeft(drafts: TaggedDrafts): boolean {
  */
 export function taggedDraftsLine(drafts: TaggedDrafts): string {
   const n = drafts.documents.length
-  if (drafts.eligible === null) return `${n} ${n === 1 ? 'draft' : 'drafts'}`
-  return `${n} of ${drafts.eligible} eligible ${drafts.eligible === 1 ? 'document' : 'documents'}`
+  if (drafts.eligible === null) return countOf(n, 'draft', 'drafts')
+  return `${formatCount(n)} of ${countOf(drafts.eligible, 'eligible document', 'eligible documents')}`
 }
 
 /**
@@ -156,12 +172,61 @@ export function unpublishedEditsNote(drafts: TaggedDrafts): string | null {
 /**
  * #### Published Line
  * The toast after Publish (Andy, D91): what was published, and what stays in
- * draft, left to its editors.
+ * draft, left to its editors; and which drafts are out of date (D113).
  */
-export function publishedLine(counts: {published: number; failed: number; left: number}): string {
-  const documents = (n: number) => `${n} ${n === 1 ? 'document' : 'documents'}`
-  const {published, failed, left} = counts
-  const done = `${documents(published)} published${failed > 0 ? `, ${failed} failed` : ''}.`
-  if (left === 0) return done
-  return `${done} ${documents(left)} with unpublished changes outside of AutoTag ${left === 1 ? 'remains' : 'remain'} in the draft state.`
+export function publishedLine(counts: {
+  published: number
+  failed: number
+  left: number
+  /** Drafts whose published document has changed since AutoTag staged them. */
+  outdated?: number
+}): string {
+  const documents = (n: number) => countOf(n, 'document', 'documents')
+  const {published, failed, left, outdated = 0} = counts
+  const parts = [
+    `${documents(published)} published${failed > 0 ? `, ${formatCount(failed)} failed` : ''}.`,
+  ]
+  if (left > 0) {
+    parts.push(
+      `${documents(left)} with unpublished changes outside of AutoTag ${left === 1 ? 'remains' : 'remain'} in the draft state.`,
+    )
+  }
+  if (outdated > 0) {
+    parts.push(
+      outdated === 1
+        ? '1 draft is out of date: its published document has changed since AutoTag tagged it. Discard the draft, then tag the document again.'
+        : `${formatCount(outdated)} drafts are out of date: their published documents have changed since AutoTag tagged them. Discard the drafts, then tag the documents again.`,
+    )
+  }
+  return parts.join(' ')
+}
+
+/**
+ * #### Unsaved Drafts Note
+ * After Discard or Publish, when the drafts changed but AutoTag's record of them
+ * couldn't be saved (D114), so Tagged drafts goes on listing them. What was
+ * published leaves the list by itself; what was discarded waits for another
+ * Discard, since the record says one is under way (D92).
+ */
+export function unsavedDraftsNote(mode: 'undo' | 'publish'): string {
+  return mode === 'undo'
+    ? 'AutoTag couldn’t update its list, so they may still show here. Discard again to clear them.'
+    : 'AutoTag couldn’t update its list, so they may still show here for now.'
+}
+
+/**
+ * #### Settling Note
+ * How far publishing or discarding drafts has got (D129): "Publishing 20 of
+ * 1,000…". A batch goes one document at a time, and can take minutes.
+ */
+export function settlingNote({
+  mode,
+  done,
+  total,
+}: {
+  mode: 'undo' | 'publish'
+  done: number
+  total: number
+}): string {
+  return `${mode === 'publish' ? 'Publishing' : 'Discarding'} ${formatCount(done)} of ${formatCount(total)}…`
 }

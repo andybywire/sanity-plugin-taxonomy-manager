@@ -16,6 +16,7 @@
  * Pure.
  */
 
+import {countOf, formatCount} from './count'
 import type {FieldSummary, Part, PartCounts} from './overview'
 import {PARTS} from './overview'
 import type {Coverage, FieldWarning} from './readiness'
@@ -101,8 +102,6 @@ export function barTicks(slots: number, cap: number): number[] {
   return Array.from({length: slots + cap + 1}, (_, i) => i - slots)
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-
 /** To one decimal, half up: `toFixed` alone takes 2.65 to 2.6, its binary value being just under. */
 const tenths = (n: number) => (Math.round(n * 10) / 10).toFixed(1)
 
@@ -117,8 +116,8 @@ export function summaryLines(summary: FieldSummary): {tags: string; documents: s
   const {totals, documents, changed, empty} = summary
   const added = totals.strong + totals.good + totals.nextBest
   return {
-    tags: `${tenths(summary.averageAfter)} average · ${added} new · ${totals.removed} removed`,
-    documents: `${changed} of ${plural(documents, 'document', 'documents')} ${changed === 1 ? 'changes' : 'change'} · ${empty} with no tags`,
+    tags: `${tenths(summary.averageAfter)} average · ${formatCount(added)} new · ${formatCount(totals.removed)} removed`,
+    documents: `${formatCount(changed)} of ${countOf(documents, 'document', 'documents')} ${changed === 1 ? 'changes' : 'change'} · ${formatCount(empty)} with no tags`,
   }
 }
 
@@ -238,14 +237,14 @@ export function typeNotes(input: {
     notes.push({
       level: 'warning',
       title: 'New since the last refresh',
-      text: `${plural(added, 'new document has', 'new documents have')} no matches yet. ${added === 1 ? 'It’s' : 'They’re'} left out until the matches are refreshed.`,
+      text: `${countOf(added, 'new document has', 'new documents have')} no matches yet. ${added === 1 ? 'It’s' : 'They’re'} left out until the matches are refreshed.`,
     })
   }
   if (edited > 0) {
     notes.push({
       level: 'info',
       title: 'Edited since the last refresh',
-      text: `${plural(edited, 'document', 'documents')} edited since the last refresh ${edited === 1 ? 'is tagged from its' : 'are tagged from their'} last matches.`,
+      text: `${countOf(edited, 'document', 'documents')} edited since the last refresh ${edited === 1 ? 'is tagged from its' : 'are tagged from their'} last matches.`,
     })
   }
   return notes

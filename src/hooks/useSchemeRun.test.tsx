@@ -1,8 +1,8 @@
-import {act, render, renderHook, screen, waitFor} from '@testing-library/react'
+import {act, cleanup, render, renderHook, screen, waitFor} from '@testing-library/react'
 import type {ReactNode} from 'react'
-import {describe, expect, it} from 'vitest'
+import {afterEach, describe, expect, it, vi} from 'vitest'
 
-import {SchemeRunProvider} from '../components/SchemeRunProvider'
+import {PLAN_FRESH_MS, SchemeRunProvider} from '../components/SchemeRunProvider'
 import type {Calibration} from '../core/autoTag/calibration'
 import {DEFAULT_AUTO_TAG_RULES, type AutoTagConfig} from '../core/autoTag/config'
 import {conceptFingerprint} from '../core/autoTag/fingerprint'
@@ -18,6 +18,7 @@ import type {RunFieldSpec} from '../core/autoTag/runQueries'
 import type {ForwardScores} from '../core/autoTag/search'
 import {overviewOf, type RunOverview} from '../core/autoTag/overview'
 import {draftedEntries} from '../core/autoTag/drafted'
+import {WRITE_GROUP} from '../core/autoTag/rounds'
 import {
   draftedWrite,
   lastRunWrite,
@@ -277,6 +278,122 @@ describe('useSchemeRun', () => {
     // #266: a full pass measures the floors and writes them with the calibration.
     expect(state.outcome.floors).not.toBeNull()
     expect(written.some((m) => 'patch' in m && m.patch.set?.floors !== undefined)).toBe(true)
+  })
+
+  // D123: a plan is made as the panel opens, and was started however old it was. Someone else may
+  // have refreshed the scheme since, and the searches are billed.
+  describe('starting a plan made a while ago', () => {
+    afterEach(() => vi.restoreAllMocks())
+    const later = () => {
+      const then = Date.now() + PLAN_FRESH_MS + 1
+      vi.spyOn(Date, 'now').mockImplementation(() => then)
+    }
+    /** One edited document, so a refresh costs a search for each of the three concepts. */
+    const edited = {...doc('d2'), fingerprint: 'fp-d2-edited'}
+    const opened = async (over: FakeDataPortConfig = {}) => {
+      const fixtures = corpus({runDocuments: [doc('d1'), edited], records: current(), ...over})
+      const fake = createFakeDataPort(fixtures)
+      const {result} = await renderRun(fake)
+      await act(() => result.current.prepare(choices))
+      expect(result.current.state).toMatchObject({status: 'ready', plan: {estimate: 3}})
+      return {fixtures, fake, result}
+    }
+
+    it('spends nothing when someone else has refreshed it, and says so', async () => {
+      const {fixtures, fake, result} = await opened()
+      fixtures.runDocuments = [doc('d1'), doc('d2')]
+      later()
+      await act(() => result.current.start())
+      expect(fake.forwardSearches).toEqual([])
+      expect(result.current.state).toMatchObject({status: 'done', spent: 0})
+      expect(await screen.findByText('Nothing left to refresh')).toBeInTheDocument()
+    })
+
+    it('waits to be started again when it costs more now', async () => {
+      const {fixtures, fake, result} = await opened()
+      fixtures.schemeConcepts = [A, B, C, concept('e')]
+      later()
+      await act(() => result.current.start())
+      expect(fake.forwardSearches).toEqual([])
+      expect(result.current.state).toMatchObject({
+        status: 'ready',
+        plan: {estimate: 4},
+        raisedFrom: 3,
+      })
+      await act(() => result.current.start())
+      expect(fake.forwardSearches).toHaveLength(4)
+      expect(result.current.state).toMatchObject({status: 'done', spent: 4})
+    })
+
+    it('goes on with the plan as it is now when it costs no more', async () => {
+      const {fixtures, fake, result} = await opened()
+      fixtures.schemeConcepts = [A, B]
+      later()
+      await act(() => result.current.start())
+      expect(fake.forwardSearches.map((s) => s.concept)).toEqual(['a', 'b'])
+      expect(result.current.state).toMatchObject({status: 'done', spent: 2})
+    })
+
+    it('starts one just made as it stands, reading nothing again', async () => {
+      const {fake, result} = await opened()
+      const reads = fake.schemeConceptsReads.length
+      await act(() => result.current.start())
+      expect(fake.schemeConceptsReads).toHaveLength(reads)
+      expect(fake.forwardSearches).toHaveLength(3)
+    })
+
+    it('spends nothing when it can’t be checked', async () => {
+      let down = false
+      const fake = createFakeDataPort(
+        corpus({runDocuments: [doc('d1'), edited], records: current()}),
+      )
+      const read = fake.useReadRunDocuments()
+      const documents: typeof read = (params) =>
+        down ? Promise.reject(new Error('Network')) : read(params)
+      const {result} = await renderRun({...fake, useReadRunDocuments: () => documents})
+      await act(() => result.current.prepare(choices))
+      down = true
+      later()
+      await act(() => result.current.start())
+      expect(fake.forwardSearches).toEqual([])
+      expect(result.current.state).toMatchObject({status: 'failed', spent: 0})
+      expect(result.current.canPrepare).toBe(true)
+    })
+  })
+
+  // D124: another perspective reads other versions, so what was planned from one isn't the other's.
+  it('has no plan in another perspective until it’s prepared there', async () => {
+    const fake = createFakeDataPort(corpus({records: current()}))
+    const {result, rerender} = renderHook(
+      ({perspective}: {perspective: string | undefined}) =>
+        useSchemeRun({scheme: 'scheme', perspective}),
+      {
+        initialProps: {perspective: undefined as string | undefined},
+        wrapper: ({children}: {children: ReactNode}) => <Studio port={fake}>{children}</Studio>,
+      },
+    )
+    await settled()
+    await act(() => result.current.prepare(choices))
+    expect(result.current.state.status).toBe('done')
+    rerender({perspective: 'published'})
+    expect(result.current.state).toEqual({status: 'idle'})
+    rerender({perspective: undefined})
+    expect(result.current.state.status).toBe('done')
+  })
+
+  // D118: a blank document never gets a score, and every refresh paid to search for it.
+  it('spends nothing on a document with no text, and says how many there are', async () => {
+    const blank: RunDocument = {...doc('new'), chunks: [], blank: true}
+    const fake = createFakeDataPort(
+      corpus({runDocuments: [doc('d1'), doc('d2'), blank], records: current()}),
+    )
+    const {result} = await renderRun(fake)
+    await act(() => result.current.prepare(choices))
+    expect(result.current.state).toMatchObject({
+      status: 'done',
+      spent: 0,
+      plan: {estimate: 0, blank: 1},
+    })
   })
 
   // #270: a release where the project has Content Releases, drafts otherwise.
@@ -1185,6 +1302,25 @@ describe('applying a run (D7, D27, D30)', () => {
     })
   })
 
+  // D115: what an author has done since the plan is skipped, and said.
+  it('says how many it skipped because they have changed since', async () => {
+    const fake = createFakeDataPort(corpus())
+    const port: TaxonomyDataPort = {
+      ...fake,
+      useStageToRelease: () => (params) =>
+        Promise.resolve({
+          staged: params.changes.slice(1).map((c) => c.document),
+          failed: [],
+          skipped: [{document: params.changes[0].document, fields: ['topics'], reason: 'changed'}],
+        }),
+    }
+    const {p} = await finishedRun(port)
+    await act(() => p.read().apply({...DEFAULTS, release: {title: 'AutoTag'}}))
+    expect(
+      await screen.findByText(/1 skipped because its tags or pins have changed since\./),
+    ).toBeInTheDocument()
+  })
+
   // #272: what staging to drafts changed is recorded, to undo it or publish what AutoTag made.
   describe('recorded drafts', () => {
     const noReleases = {features: ['singleDocRelease'], releasesEnabled: true}
@@ -1239,6 +1375,76 @@ describe('applying a run (D7, D27, D30)', () => {
       expect(documents.map((d) => d.document)).toEqual(staged)
       // #299: how many were eligible, for Tagged drafts' line.
       expect(eligible).toBe(staged.length)
+    })
+
+    // D116: it was recorded only once every draft was written, so a tab closed partway left up to
+    // 1,000 drafts that AutoTag couldn't publish or discard.
+    describe('as staging goes', () => {
+      const edits = ['x', 'y', 'z'].map((document) => ({
+        document,
+        hadDraft: false,
+        rev: `t-${document}`,
+        before: {topics: null},
+      }))
+      /** Stages one draft at a time. Never finishes, as in a tab that's closed, unless told to. */
+      const staging = async (finishes: boolean, failing: readonly number[] = []) => {
+        const fake = createFakeDataPort(corpus({releaseSupport: noReleases, records: current()}))
+        let saves = 0
+        const port: TaxonomyDataPort = {
+          ...fake,
+          useStageToDrafts:
+            () =>
+            async ({onDrafted}) => {
+              for (const edit of edits) await onDrafted?.([edit])
+              if (!finishes) await new Promise(() => {})
+              return {
+                staged: edits.map((e) => e.document),
+                failed: [],
+                skipped: [],
+                drafted: [...edits],
+              }
+            },
+          useWriteRecords: () => (mutations) => {
+            const drafts = mutations.some(
+              (m) => 'patch' in m && (m.patch.insert ?? m.patch.set?.drafted),
+            )
+            return drafts && failing.includes(++saves)
+              ? Promise.reject(new Error('Network'))
+              : fake.useWriteRecords()(mutations)
+          },
+        }
+        const {p} = await finishedRun(port)
+        await act(async () => {
+          void p.read().apply({...DEFAULTS, release: {title: 'AutoTag'}})
+          await new Promise((resolve) => setTimeout(resolve, 10))
+        })
+        const {schemes} = await fake.useReadRecords()({schemes: ['scheme']})
+        return {
+          p,
+          recorded: schemes[0].drafted?.documents.map((d) => d.document),
+          eligible: schemes[0].drafted?.eligible,
+        }
+      }
+
+      it('records each few drafts as they’re written', async () => {
+        const {p, recorded: documents, eligible} = await staging(false)
+        expect(p.read().state.status).toBe('staging')
+        expect(documents).toEqual(['x', 'y', 'z'])
+        expect(eligible).toBeGreaterThan(0)
+      })
+
+      it('makes up for a save that failed with the next, or once more at the end', async () => {
+        for (const failing of [[1], [2], [3]]) {
+          expect((await staging(true, failing)).recorded).toEqual(['x', 'y', 'z'])
+          expect(screen.queryByText(/may not cover them all/)).toBeNull()
+          cleanup()
+        }
+      })
+
+      it('says so when they can’t all be recorded', async () => {
+        await staging(true, [3, 4])
+        expect(await screen.findByText(/may not cover them all/)).toBeInTheDocument()
+      })
     })
 
     // #299: a publish that fails keeps the count Tagged drafts' line reads.
@@ -1328,6 +1534,240 @@ describe('applying a run (D7, D27, D30)', () => {
           '1 document published. 2 documents with unpublished changes outside of AutoTag remain in the draft state.',
         ),
       ).toBeInTheDocument()
+    })
+
+    // D113: publishing would put the document back as it was when AutoTag staged it.
+    it('leaves a draft whose published document has changed since, and says so', async () => {
+      const documents = draftedEntries(
+        ['same', 'moved'].map((document) => ({
+          document,
+          hadDraft: false,
+          rev: `t-${document}`,
+          publishedRev: 'p1',
+          before: {topics: null},
+        })),
+      )
+      const fake = createFakeDataPort(
+        withRecord({
+          records: {
+            ...current(),
+            schemes: [{...emptySchemeRecord('scheme'), drafted: {at: 't', documents}}],
+          },
+          draftRevisions: {same: 't-same', moved: 't-moved'},
+          taggedVersions: [
+            {_id: 'same', _rev: 'p1', _type: 'article'},
+            {_id: 'moved', _rev: 'p2', _type: 'article'},
+          ],
+        }),
+      )
+      const {p} = await finishedRun(fake)
+      await act(() => p.read().publish())
+
+      expect(sentFor(fake)).toEqual([['same', ['sanity.action.document.publish']]])
+      expect(fake.recordWrites.at(-1)).toEqual(
+        draftedWrite('scheme', [documents[1]], expect.any(String) as string),
+      )
+      expect(await screen.findByText(/1 draft is out of date/)).toBeInTheDocument()
+    })
+
+    // D114: Sanity can't guard a discard by revision, so the check has to come just before it.
+    describe('over more drafts than one group', () => {
+      const names = Array.from({length: WRITE_GROUP + 2}, (_, i) => `n${i}`)
+      const last = names[names.length - 1]
+      const documents = draftedEntries(
+        names.map((document) => ({
+          document,
+          hadDraft: false,
+          rev: `t-${document}`,
+          before: {topics: null},
+        })),
+      )
+      const many = () =>
+        createFakeDataPort(
+          withRecord({
+            records: {
+              ...current(),
+              schemes: [{...emptySchemeRecord('scheme'), drafted: {at: 't', documents}}],
+            },
+            draftRevisions: Object.fromEntries(names.map((n) => [n, `t-${n}`])),
+          }),
+        )
+
+      it('keeps a draft an editor changed while the ones before it were discarded', async () => {
+        const fake = many()
+        let calls = 0
+        const port: TaxonomyDataPort = {
+          ...fake,
+          useSendDraftActions: () => async (requests) => {
+            if (calls++ === 0) fake.editDraft(last, 'someone-else')
+            return fake.useSendDraftActions()(requests)
+          },
+        }
+        const {p} = await finishedRun(port)
+        await act(() => p.read().undo())
+        expect(fake.draftActionsSent.map((r) => r.document)).toEqual(names.slice(0, -1))
+      })
+
+      it('stops when the drafts can’t be read, keeping the rest recorded, and says how far it got', async () => {
+        const fake = many()
+        let reads = 0
+        const port: TaxonomyDataPort = {
+          ...fake,
+          useReadDraftRevisions: () => (asked) =>
+            reads++ === 0
+              ? fake.useReadDraftRevisions()(asked)
+              : Promise.reject(new Error('Network')),
+        }
+        const {p} = await finishedRun(port)
+        await act(() => p.read().undo())
+        expect(fake.draftActionsSent.map((r) => r.document)).toEqual(names.slice(0, WRITE_GROUP))
+        expect(fake.recordWrites.at(-1)).toEqual(
+          draftedWrite('scheme', documents.slice(WRITE_GROUP), expect.any(String) as string),
+        )
+        expect(await screen.findByText('Drafts partly undone')).toBeInTheDocument()
+        expect(
+          screen.getByText(`${WRITE_GROUP} documents undone. 2 documents not tried: Network.`),
+        ).toBeInTheDocument()
+      })
+    })
+
+    // D114: the drafts were gone, and it said nothing had changed.
+    it('says what it did when only its record can’t be saved', async () => {
+      for (const [mode, line] of [
+        [
+          'undo',
+          /^2 documents undone, 1 left to their editors\. AutoTag couldn’t update its list, so they may still show here\. Discard again to clear them\. Network\.$/,
+        ],
+        [
+          'publish',
+          /^1 document published\. .* AutoTag couldn’t update its list, so they may still show here for now\. Network\.$/,
+        ],
+      ] as const) {
+        const fake = createFakeDataPort(withRecord())
+        let sent = false
+        const port: TaxonomyDataPort = {
+          ...fake,
+          useSendDraftActions: () => (requests) => {
+            sent = true
+            return fake.useSendDraftActions()(requests)
+          },
+          useWriteRecords: () => (mutations) =>
+            sent ? Promise.reject(new Error('Network')) : fake.useWriteRecords()(mutations),
+        }
+        const {p} = await finishedRun(port)
+        await act(() => p.read()[mode]())
+        expect(await screen.findByText(line)).toBeInTheDocument()
+        expect(screen.queryByText(/Nothing was changed/)).toBeNull()
+        cleanup()
+      }
+    })
+
+    it('says nothing changed when nothing did', async () => {
+      const fake = createFakeDataPort(withRecord())
+      const port: TaxonomyDataPort = {
+        ...fake,
+        useReadDraftRevisions: () => () => Promise.reject(new Error('Network')),
+      }
+      const {p} = await finishedRun(port)
+      await act(() => p.read().undo())
+      expect(await screen.findByText('Couldn’t undo the drafts')).toBeInTheDocument()
+      expect(screen.getByText('Nothing was changed. Network')).toBeInTheDocument()
+      // Every draft is still recorded, and no longer said to be on its way out.
+      expect(fake.recordWrites.at(-1)).toEqual(
+        draftedWrite('scheme', recorded, expect.any(String) as string),
+      )
+    })
+
+    // D129: a batch goes one document at a time, and only turned its buttons off.
+    it('says how far publishing and discarding have got', async () => {
+      const total = WRITE_GROUP * 2 + 1
+      const names = Array.from({length: total}, (_, i) => `n${i}`)
+      const documents = draftedEntries(
+        names.map((document) => ({
+          document,
+          hadDraft: false,
+          rev: `t-${document}`,
+          before: {topics: null},
+        })),
+      )
+      for (const mode of ['publish', 'undo'] as const) {
+        const fake = createFakeDataPort(
+          withRecord({
+            records: {
+              ...current(),
+              schemes: [{...emptySchemeRecord('scheme'), drafted: {at: 't', documents}}],
+            },
+            draftRevisions: Object.fromEntries(names.map((n) => [n, `t-${n}`])),
+          }),
+        )
+        const p = panel('scheme')
+        const other = panel('other')
+        let goOn = () => {}
+        const port: TaxonomyDataPort = {
+          ...fake,
+          useSendDraftActions: () => async (requests) => {
+            await new Promise<void>((resolve) => (goOn = resolve))
+            return fake.useSendDraftActions()(requests)
+          },
+        }
+        render(
+          <Studio port={port}>
+            <p.Panel />
+            <other.Panel />
+          </Studio>,
+        )
+        await settled()
+        /** Lets what's going on go as far as it can before the next group is sent. */
+        const tick = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 5)))
+        void p.read()[mode]()
+        await tick()
+        for (const done of [0, WRITE_GROUP, WRITE_GROUP * 2]) {
+          expect(p.read().settlingDrafts).toEqual({scheme: 'scheme', mode, done, total})
+          expect(other.read().settlingDrafts).toBeNull()
+          goOn()
+          await tick()
+        }
+        expect(p.read().settlingDrafts).toBeNull()
+        cleanup()
+      }
+    })
+
+    // D125: it held the turn and nothing said so. Refresh did nothing, and closing the tab didn't ask.
+    it('is busy while drafts are published, in every scheme’s panel', async () => {
+      const fake = createFakeDataPort(withRecord())
+      let finish = () => {}
+      const port: TaxonomyDataPort = {
+        ...fake,
+        useSendDraftActions: () => async (requests) => {
+          await new Promise<void>((resolve) => (finish = resolve))
+          return fake.useSendDraftActions()(requests)
+        },
+      }
+      const mine = panel('scheme')
+      const other = panel('other')
+      render(
+        <Studio port={port}>
+          <mine.Panel />
+          <other.Panel />
+        </Studio>,
+      )
+      await settled()
+      expect(unloadIsBlocked()).toBe(false)
+      let published: Promise<unknown> = Promise.resolve()
+      await act(async () => {
+        published = mine.read().publish()
+        await new Promise((resolve) => setTimeout(resolve, 5))
+      })
+      expect(mine.read()).toMatchObject({settling: true, canPrepare: false, busy: null})
+      expect(other.read()).toMatchObject({settling: false, busy: {scheme: 'scheme'}})
+      expect(unloadIsBlocked()).toBe(true)
+      await act(async () => {
+        finish()
+        await published
+      })
+      expect(mine.read()).toMatchObject({settling: false, canPrepare: true})
+      expect(other.read().busy).toBeNull()
+      expect(unloadIsBlocked()).toBe(false)
     })
 
     it('clears the batch, leaving its drafts as they are', async () => {

@@ -71,6 +71,7 @@ describe('empty records', () => {
     expect(emptyConceptRecord('c1')).toEqual({
       _id: 'autoTag.c1',
       _type: CONCEPT_RECORD_TYPE,
+      format: 1,
       concept: 'c1',
       queryFingerprint: null,
       self: null,
@@ -83,6 +84,7 @@ describe('empty records', () => {
     expect(emptySchemeRecord('s1')).toEqual({
       _id: 'autoTag.s1',
       _type: SCHEME_RECORD_TYPE,
+      format: 1,
       scheme: 's1',
       calibration: null,
       rules: null,

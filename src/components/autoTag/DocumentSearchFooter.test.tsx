@@ -110,7 +110,7 @@ describe('DocumentSearchFooter', () => {
     const port = createFakeDataPort(config())
     show(port)
     expect(button('Find matches')).toBeDisabled()
-    await says('Finding matches will use up to 9 embeddings search queries.')
+    await says('Finding matches will use up to 9 searches.')
     expect(button('Find matches')).toBeEnabled()
     expect(port.chunkSearches).toEqual([])
     expect(port.forwardSearches).toEqual([])
@@ -138,7 +138,7 @@ describe('DocumentSearchFooter', () => {
     mocks.form.document = formDocument({_updatedAt: agoISO(10)})
     const port = createFakeDataPort(config())
     show(port)
-    await says('Finding matches will use 1 embeddings search query.')
+    await says('Finding matches will use 1 search.')
     await press('Find matches')
     await says(/^Rank matches once document embeddings are updated\. Uses up to 8/)
     expect(button('Rank matches')).toBeDisabled()
@@ -157,9 +157,7 @@ describe('DocumentSearchFooter', () => {
     show(createFakeDataPort(config(scored(mocks.form.document))))
     await says('Tag recommendations are up to date.')
     act(() => mocks.form.edit({title: 'Retitled'}))
-    await says(
-      /^Refresh to update matches based on document edits\. Uses 1 embeddings search query\.$/,
-    )
+    await says(/^Refresh to update matches based on document edits\. Uses 1 search\.$/)
     expect(button('Refresh matches')).toBeEnabled()
     await press('Refresh matches')
     await says(/^Rank matches once/)
@@ -178,7 +176,7 @@ describe('DocumentSearchFooter', () => {
     expect(button('Find matches')).toBeDisabled()
     await press('Cancel')
     await release()
-    await says('Finding matches will use up to 9 embeddings search queries.')
+    await says('Finding matches will use up to 9 searches.')
     expect(fake.forwardSearches).toEqual([])
   })
 
@@ -197,7 +195,7 @@ describe('DocumentSearchFooter', () => {
 
   it('warns on an uncalibrated scheme with the cost, then keeps the warning without a button', async () => {
     show(createFakeDataPort(config({records: uncalibrated()})))
-    expect(await says(NOT_CALIBRATED)).toHaveTextContent(/Uses 1 embeddings search query\.$/)
+    expect(await says(NOT_CALIBRATED)).toHaveTextContent(/Uses 1 search\.$/)
     await press('Find matches')
     await waitFor(() => expect(screen.queryByRole('button')).toBeNull())
     expect(await says(NOT_CALIBRATED)).toHaveTextContent(/may be less accurate\.$/)
@@ -248,7 +246,7 @@ describe('DocumentSearchFooter', () => {
       await says(/up to 9/)
       await press('Find matches')
       await says(
-        'Matches couldn’t be found. Verify your connection and try again. Uses up to 9 embeddings search queries.',
+        'Matches couldn’t be found. Verify your connection and try again. Uses up to 9 searches.',
       )
       expect(screen.getByRole('status')).toHaveTextContent(/^Matches couldn’t be found/)
       const box = await details('The last search failed.')

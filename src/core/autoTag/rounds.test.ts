@@ -3,6 +3,7 @@ import {describe, expect, it} from 'vitest'
 import {draftedEntries} from './drafted'
 import {
   publishedLine,
+  settlingNote,
   taggedDrafts,
   taggedDraftsLine,
   unpublishedEditsNote,
@@ -185,6 +186,13 @@ describe('unpublishedEditsNote', () => {
   })
 })
 
+describe('settlingNote', () => {
+  it('says how far it has got (D129)', () => {
+    expect(settlingNote({mode: 'publish', done: 20, total: 1000})).toBe('Publishing 20 of 1,000…')
+    expect(settlingNote({mode: 'undo', done: 0, total: 7})).toBe('Discarding 0 of 7…')
+  })
+})
+
 describe('publishedLine', () => {
   it('says what was published, and what stays in draft', () => {
     expect(publishedLine({published: 7, failed: 0, left: 3})).toBe(
@@ -192,6 +200,15 @@ describe('publishedLine', () => {
     )
     expect(publishedLine({published: 1, failed: 0, left: 1})).toBe(
       '1 document published. 1 document with unpublished changes outside of AutoTag remains in the draft state.',
+    )
+  })
+
+  it('says which drafts are out of date, and what to do about them (D113)', () => {
+    expect(publishedLine({published: 5, failed: 0, left: 0, outdated: 1})).toBe(
+      '5 documents published. 1 draft is out of date: its published document has changed since AutoTag tagged it. Discard the draft, then tag the document again.',
+    )
+    expect(publishedLine({published: 0, failed: 0, left: 1, outdated: 2})).toBe(
+      '0 documents published. 1 document with unpublished changes outside of AutoTag remains in the draft state. 2 drafts are out of date: their published documents have changed since AutoTag tagged them. Discard the drafts, then tag the documents again.',
     )
   })
 
