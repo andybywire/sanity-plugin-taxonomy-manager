@@ -1,4 +1,4 @@
-import {Button, Card, Dialog, Label, Stack, Text} from '@sanity/ui'
+import {Button, Card, Dialog, Flex, Label, Stack, Text} from '@sanity/ui'
 import {useToast} from '@sanity/ui/toast'
 import {uuid} from '@sanity/uuid'
 import {useCallback, useEffect, useMemo, useState} from 'react'
@@ -89,6 +89,13 @@ export function HierarchyInput({
   // The skosConceptScheme document the field filter names: `undefined` while
   // the lookup is out, `null` when it came back empty.
   const [scheme, setScheme] = useState<ConceptSchemeDocument | null | undefined>()
+  // The last read of either failed, which is not an answer: `scheme` keeps
+  // `null` for a lookup that worked and found nothing.
+  const [readFailed, setReadFailed] = useState(false)
+  const [retrying, setRetrying] = useState(false)
+  // Raised to read again; each effect below watches its own.
+  const [filterAttempt, setFilterAttempt] = useState(0)
+  const [schemeAttempt, setSchemeAttempt] = useState(0)
   const [open, setOpen] = useState(false)
   // The dialog's own width, once it's open.
   const {paneRef, narrow} = useNarrowPane(AUTO_TAG_NARROW_DIALOG_WIDTH)
@@ -107,11 +114,16 @@ export function HierarchyInput({
       .then((resolved) => {
         if (!cancelled) setFilterValues(resolved)
       })
-      .catch((error) => console.error('Error fetching filter values: ', error))
+      .catch((error) => {
+        console.error('Error fetching filter values: ', error)
+        if (cancelled) return
+        setReadFailed(true)
+        setRetrying(false)
+      })
     return () => {
       cancelled = true
     }
-  }, [filter, problem, client])
+  }, [filter, problem, client, filterAttempt])
 
   // Look up the scheme the resolved filter names, in the tree's perspective.
   // An empty answer is recorded rather than ignored: ignoring it left the field
@@ -127,13 +139,40 @@ export function HierarchyInput({
         {perspective: perspectiveOption(treePerspective)},
       )
       .then((res: {displayed?: ConceptSchemeDocument['displayed'] | null}) => {
-        if (!cancelled) setScheme(res?.displayed ? (res as ConceptSchemeDocument) : null)
+        if (cancelled) return
+        setScheme(res?.displayed ? (res as ConceptSchemeDocument) : null)
+        setReadFailed(false)
+        setRetrying(false)
       })
-      .catch((err) => console.warn(err))
+      .catch((err) => {
+        console.warn(err)
+        if (cancelled) return
+        setReadFailed(true)
+        setRetrying(false)
+      })
     return () => {
       cancelled = true
     }
-  }, [client, schemeId, treePerspective])
+  }, [client, schemeId, treePerspective, schemeAttempt])
+
+  // Read again whichever of the two is missing. A filter that was read leads
+  // on to the scheme lookup by itself.
+  const hasFilterValues = Boolean(filterValues)
+  const readAgain = useCallback(() => {
+    setRetrying(true)
+    if (hasFilterValues) setSchemeAttempt((attempt) => attempt + 1)
+    else setFilterAttempt((attempt) => attempt + 1)
+  }, [hasFilterValues])
+
+  // And without being asked when the browser comes back online: after a
+  // failure, or in place of a read still waiting, since a request the network
+  // dropped can take minutes to time out.
+  const needsRead = !problem && (readFailed || !hasFilterValues || scheme === undefined)
+  useEffect(() => {
+    if (!needsRead) return undefined
+    window.addEventListener('online', readAgain)
+    return () => window.removeEventListener('online', readAgain)
+  }, [needsRead, readAgain])
 
   const browseHierarchy = useCallback(() => {
     setOpen(true)
@@ -237,6 +276,19 @@ export function HierarchyInput({
       <Stack gap={2}>
         {props.renderDefault(props)}
         <ConfigurationNotice problem={problem} componentName={componentName} title={title} />
+      </Stack>
+    )
+  }
+
+  if (readFailed) {
+    // Studio's own input, on a browse-only field too: with no tree to browse,
+    // it's the only way to edit the field. It searches through the same
+    // filter, so it can't offer terms from outside it. The stack is the one
+    // below, so the input stays mounted when the read succeeds.
+    return (
+      <Stack gap={2}>
+        {props.renderDefault(props)}
+        <ReadFailedNotice retrying={retrying} onRetry={readAgain} />
       </Stack>
     )
   }
@@ -399,6 +451,26 @@ function MissingSchemeNotice({
           </>
         )}
       </Text>
+    </Card>
+  )
+}
+
+/**
+ * What a field shows in place of the browse button when its filter or its
+ * scheme couldn't be read, as after a dropped connection. Not
+ * `MissingSchemeNotice`, which is for a lookup that worked and found nothing.
+ */
+function ReadFailedNotice({retrying, onRetry}: {retrying: boolean; onRetry: () => void}) {
+  return (
+    <Card padding={3} radius={2} shadow={1} tone="caution">
+      <Stack gap={3}>
+        <Text size={1}>
+          The taxonomy for this field couldn't be loaded. Verify your connection and try again.
+        </Text>
+        <Flex>
+          <Button disabled={retrying} text="Try again" mode="ghost" onClick={onRetry} />
+        </Flex>
+      </Stack>
     </Card>
   )
 }
