@@ -53,8 +53,9 @@
  * takes room like a candidate, and is never removed for scoring low: it goes
  * only when a better-scoring match takes its room or the field's last place,
  * or when its narrower concept earns a place. An existing tag the run has no
- * score for is kept, since there is nothing to compare it with. Auto Tag never
- * removes more tags than it adds.
+ * score for is kept, since there is nothing to compare it with, unless its
+ * narrower concept earns a place (D119). Auto Tag never removes more tags than
+ * it adds, but for a broader concept beside its narrower one.
  *
  * **Left out for good:** two of the research tagger's options, the rule of N,
  * which it never built, and combining several queries per concept, which it
@@ -379,7 +380,12 @@ type Entry = {concept: string; score: number; existing: boolean}
  *    minimum is lowest. A candidate takes the first band with room whose
  *    minimum it clears, and the first that fits none ends the fill.
  * 3. **The narrower concept wins** among everything that holds a place,
- *    existing or new, and the fill runs again without the broader one.
+ *    existing or new, and the fill runs again without the broader one. **So it
+ *    does over a broader tag the run has no score for** (D119), which would
+ *    otherwise keep out every narrower concept of one that only groups others,
+ *    since those are never scored. One that's pinned, or kept by `keep`, stays.
+ *    A narrower tag that then loses its own place doesn't take the broader one
+ *    with it: the fill starts again, and that one no longer counts against it.
  * 4. **Replacing:** an existing tag that found no room is removed only when
  *    candidates ranked above it took the room, weakest first, never more than
  *    were added (D10). The rest stay, past the targets.
@@ -412,6 +418,30 @@ export function planField(
   rules: Readonly<SelectionRules> = DEFAULT_SELECTION_RULES,
   options: Readonly<SelectionOptions> = DEFAULT_SELECTION_OPTIONS,
 ): FieldPlan {
+  // Existing tags that took a broader one's place and then lost their own. Each pass adds at least
+  // one more of the field's tags, so this ends.
+  const outranked = new Set<string>()
+  for (;;) {
+    const {plan, lost} = fillField(candidates, context, field, rules, options, outranked)
+    if (lost.length === 0) return plan
+    for (const concept of lost) outranked.add(concept)
+  }
+}
+
+/**
+ * One filling of a field ({@link planField}), and the tags that took a broader
+ * concept's place without keeping their own.
+ *
+ * @param outranked - those already found to, which take no broader one's place
+ */
+function fillField(
+  candidates: readonly Candidate[],
+  context: SelectionContext,
+  field: FieldState,
+  rules: Readonly<SelectionRules>,
+  options: Readonly<SelectionOptions>,
+  outranked: ReadonlySet<string>,
+): {plan: FieldPlan; lost: string[]} {
   const problems = selectionRulesProblems(rules)
   if (problems.length > 0) {
     throw new Error(
@@ -446,6 +476,10 @@ export function planField(
   const isProtected = (concept: string) =>
     options.existingTags === 'keep' || !scores.has(concept) || (field.pinned?.has(concept) ?? false)
   const protectedTags = present.filter(isProtected)
+  // Kept only for want of a score, so a narrower concept that earns a place takes theirs (D119).
+  const unscored = new Set(
+    protectedTags.filter((c) => options.existingTags !== 'keep' && !field.pinned?.has(c)),
+  )
 
   const removed: RemovedTag[] = []
   const removeExisting = (concept: string, reason: RemovedTag['reason'], by: string | null) =>
@@ -453,7 +487,8 @@ export function planField(
 
   // Nothing sits beside a protected tag: an existing tag beside one goes, and
   // a candidate beside one is never in the running.
-  const besideProtected = (concept: string) => protectedTags.find((p) => beside(p, concept))
+  const besideProtected = (concept: string) =>
+    protectedTags.find((p) => beside(p, concept) && !(unscored.has(p) && isBroaderOf(p, concept)))
   const open: Entry[] = []
   for (const concept of present) {
     if (isProtected(concept)) continue
@@ -475,9 +510,11 @@ export function planField(
   const dropped = new Map<string, string>()
   let placed: (Entry & {slot: FieldTag['slot']})[]
   let over: Entry[]
+  let standing: string[]
   for (;;) {
     placed = []
     over = []
+    standing = protectedTags.filter((concept) => !dropped.has(concept))
     const room = rules.bands.map((band) => band.count)
     // A candidate takes the first band with room whose minimum it clears. An existing tag, exempt
     // from the minimums, takes one too, or else the band with room whose minimum is lowest.
@@ -493,7 +530,7 @@ export function planField(
       room[band] -= 1
       return band
     }
-    for (const concept of protectedTags) take(scores.get(concept) ?? null, true)
+    for (const concept of standing) take(scores.get(concept) ?? null, true)
     let closed = false
     for (const entry of ranked) {
       if (dropped.has(entry.concept)) continue
@@ -504,7 +541,7 @@ export function planField(
       }
       // Scores fall, so the first candidate that fits no band closes the fill to candidates.
       if (closed) continue
-      const full = protectedTags.length + placed.length >= limit
+      const full = standing.length + placed.length >= limit
       const band = full || (strongOnly && entry.score < strongMin) ? null : take(entry.score, false)
       if (band === null) {
         closed = true
@@ -513,17 +550,23 @@ export function planField(
       placed.push({...entry, slot: {kind: 'band', band: band + 1}})
     }
     if (rules.specificity === 'off') break
-    const holding: Entry[] = [...placed, ...over]
-    const broader = holding.filter((t) => holding.some((u) => isBroaderOf(t.concept, u.concept)))
-    if (broader.length === 0) break
-    for (const t of broader) {
-      const narrower = holding.find((u) => isBroaderOf(t.concept, u.concept)) as Entry
-      dropped.set(t.concept, narrower.concept)
+    const holding = [...placed, ...over].map((entry) => entry.concept)
+    let found = false
+    for (const concept of [...holding, ...standing.filter((c) => unscored.has(c))]) {
+      const narrower = holding.find((u) => isBroaderOf(concept, u) && !outranked.has(u))
+      if (narrower === undefined) continue
+      dropped.set(concept, narrower)
+      found = true
     }
+    if (!found) break
   }
-  for (const entry of open) {
-    const by = dropped.get(entry.concept)
-    if (by) removeExisting(entry.concept, 'specificity', by)
+  // What stands in a dropped concept's place: its narrower one, or that one's own.
+  const inPlaceOf = (concept: string): string => {
+    const by = dropped.get(concept)
+    return by === undefined ? concept : inPlaceOf(by)
+  }
+  for (const concept of [...open.map((entry) => entry.concept), ...unscored]) {
+    if (dropped.has(concept)) removeExisting(concept, 'specificity', inPlaceOf(concept))
   }
 
   // Replacing (D10, #258): an existing tag that found no room goes only when better-scoring matches
@@ -537,18 +580,25 @@ export function planField(
   // The limit: the candidates that took the room displace the existing tags
   // ranked below them, weakest first, never more than were added.
   const keptOpen = [...placed.filter((e) => e.existing), ...over]
-  const overflow = protectedTags.length + keptOpen.length + added.length - limit
+  const overflow = standing.length + keptOpen.length + added.length - limit
   const bumps = Math.min(Math.max(overflow, 0), added.length - replaced, keptOpen.length)
   for (const entry of keptOpen.splice(keptOpen.length - bumps, bumps)) {
     removeExisting(entry.concept, 'field-full', null)
   }
 
+  // One that couldn't take its broader concept's place can't sit beside it either.
+  for (const entry of [...keptOpen]) {
+    if (!outranked.has(entry.concept)) continue
+    const broader = [...standing, ...[...keptOpen, ...added].map((e) => e.concept)].find((c) =>
+      isBroaderOf(c, entry.concept),
+    )
+    if (broader === undefined || rules.specificity === 'off') continue
+    keptOpen.splice(keptOpen.indexOf(entry), 1)
+    removeExisting(entry.concept, 'specificity', broader)
+  }
+
   // The minimum: top up from the best of what is left, never beside a tag.
-  const tagged = [
-    ...protectedTags,
-    ...keptOpen.map((e) => e.concept),
-    ...added.map((e) => e.concept),
-  ]
+  const tagged = [...standing, ...keptOpen.map((e) => e.concept), ...added.map((e) => e.concept)]
   const minimumTags: Entry[] = []
   if (topUp) {
     for (const entry of newcomers.slice().sort((a, b) => b.score - a.score)) {
@@ -559,7 +609,7 @@ export function planField(
     }
   }
 
-  const keptConcepts = new Set([...protectedTags, ...keptOpen.map((e) => e.concept)])
+  const keptConcepts = new Set([...standing, ...keptOpen.map((e) => e.concept)])
   const tags: FieldTag[] = [
     ...present
       .filter((concept) => keptConcepts.has(concept))
@@ -583,7 +633,12 @@ export function planField(
     })),
   ]
 
-  return {tags, removed, overLimit: field.limit !== null && tags.length > field.limit}
+  const holds = new Set(tags.map((tag) => tag.concept))
+  const lost = [...dropped.keys()].map(inPlaceOf).filter((concept) => !holds.has(concept))
+  return {
+    plan: {tags, removed, overLimit: field.limit !== null && tags.length > field.limit},
+    lost: [...new Set(lost)],
+  }
 }
 
 /**

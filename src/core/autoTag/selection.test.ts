@@ -458,6 +458,97 @@ describe('planField', () => {
       expect(outcome(kept).tags).toEqual(['P:kept:existing', 'C:kept:existing'])
     })
 
+    // D119: AutoTag never scores a concept that only groups others, so one tagged by hand kept every
+    // narrower concept out, and took out those already there.
+    it('replaces a broader tag it has no score for when a narrower concept earns a place', () => {
+      const ctx = context({C: ['G']})
+      expect(outcome(planField([candidate('C', 0.7)], ctx, field(['G'])))).toEqual({
+        tags: ['C:added:band 1'],
+        removed: ['G:specificity:C'],
+        overLimit: false,
+      })
+      expect(outcome(planField([candidate('C', 0.2)], ctx, field(['G', 'C'])))).toEqual({
+        tags: ['C:kept:existing'],
+        removed: ['G:specificity:C'],
+        overLimit: false,
+      })
+    })
+
+    it('keeps a broader tag it has no score for otherwise', () => {
+      const ctx = context({C: ['G']})
+      const kept = (plan: FieldPlan) => outcome(plan).tags
+      // Nothing narrower earned a place, not even as the minimum.
+      expect(kept(planField([candidate('C', 0.2)], ctx, field(['G'])))).toEqual(['G:kept:existing'])
+      const strong = [candidate('C', 0.7)]
+      expect(kept(planField(strong, ctx, field(['G'], {pinned: new Set(['G'])})))).toEqual([
+        'G:kept:pinned',
+      ])
+      expect(
+        kept(
+          planField(
+            strong,
+            ctx,
+            field(['G']),
+            DEFAULT_SELECTION_RULES,
+            options({existingTags: 'keep'}),
+          ),
+        ),
+      ).toEqual(['G:kept:existing'])
+      // A narrower tag it has no score for still keeps its broader concept out.
+      expect(kept(planField([candidate('G', 0.9)], ctx, field(['C'])))).toEqual(['C:kept:existing'])
+    })
+
+    it('doesn’t drop a broader tag for a narrower one that loses its own place', () => {
+      // N has no room, and Y would take it. P went first, for N's sake, and Y took P's place too.
+      const plan = planField(
+        [candidate('X', 0.9), candidate('P', 0.8), candidate('Y', 0.7), candidate('N', 0.3)],
+        context({N: ['P']}),
+        field(['P', 'N'], {limit: 2}),
+        rules({max: 2}),
+      )
+      expect(outcome(plan)).toEqual({
+        tags: ['P:kept:existing', 'X:added:band 1'],
+        removed: ['N:field-full'],
+        overLimit: false,
+      })
+    })
+
+    it('keeps its rules over any field', () => {
+      let seed = 7
+      const random = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff
+      const ids = Array.from({length: 8}, (_, i) => `c${i}`)
+      for (let n = 0; n < 4000; n++) {
+        const broader = Object.fromEntries(
+          ids.map((c, i) => [
+            c,
+            i > 0 && random() < 0.4 ? [`c${Math.floor(random() * i)}`] : ([] as string[]),
+          ]),
+        )
+        const beside = (a: string, b: string) => broader[a].includes(b) || broader[b].includes(a)
+        const existing = ids.filter(() => random() < 0.25)
+        const pinned = new Set(existing.filter(() => random() < 0.2))
+        const max = 1 + Math.floor(random() * 5)
+        const limit = random() < 0.5 ? 1 + Math.floor(random() * 5) : null
+        const plan = planField(
+          ids.filter(() => random() < 0.85).map((c) => candidate(c, random())),
+          context(broader),
+          field(existing, {pinned, limit}),
+          rules({max, minimum: 1, bands: [0.6, 0.4].map((min) => ({count: max, min}))}),
+        )
+        const tags = plan.tags.map((t) => t.concept)
+        const added = plan.tags.filter((t) => t.status === 'added').map((t) => t.concept)
+        // Whatever took a tag's place is there, and nothing new sits beside its broader concept.
+        for (const {reason, by} of plan.removed) {
+          if (reason === 'specificity') expect(tags).toContain(by)
+        }
+        expect(added.filter((a) => tags.some((t) => beside(a, t)))).toEqual([])
+        expect([...pinned].filter((p) => !tags.includes(p))).toEqual([])
+        if (tags.length > existing.length) {
+          expect(tags.length).toBeLessThanOrEqual(Math.min(limit ?? max, max))
+        }
+      }
+    })
+
     it("keeps an existing broader tag when its narrower concept doesn't earn a place", () => {
       const plan = planField(
         [
