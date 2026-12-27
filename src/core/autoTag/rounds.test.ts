@@ -3,6 +3,7 @@ import {describe, expect, it} from 'vitest'
 import {draftedEntries} from './drafted'
 import {
   publishedLine,
+  settlingNote,
   taggedDrafts,
   taggedDraftsLine,
   unpublishedEditsNote,
@@ -182,6 +183,13 @@ describe('unpublishedEditsNote', () => {
 
   it('says nothing when there are none', () => {
     expect(unpublishedEditsNote({...drafts, edited: [], publishable: 2})).toBeNull()
+  })
+})
+
+describe('settlingNote', () => {
+  it('says how far it has got (D129)', () => {
+    expect(settlingNote({mode: 'publish', done: 20, total: 1000})).toBe('Publishing 20 of 1,000…')
+    expect(settlingNote({mode: 'undo', done: 0, total: 7})).toBe('Discarding 0 of 7…')
   })
 })
 

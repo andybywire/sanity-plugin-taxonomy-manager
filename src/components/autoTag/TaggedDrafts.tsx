@@ -10,11 +10,13 @@ import {NarrowPaneContext} from '../../context'
 import {isActiveConcept} from '../../core/activeConcept'
 import {
   onlyEditsLeft,
+  settlingNote,
   taggedDraftsLine,
   unpublishedEditsNote,
   type TaggedDrafts as Drafts,
 } from '../../core/autoTag/rounds'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
+import {useRowsInView} from '../../hooks/useRowsInView'
 import type {SchemaType} from '../../types'
 import {ConceptUseRow, TITLE_INSET} from '../../views/ConceptUseRow'
 
@@ -57,7 +59,9 @@ export function TaggedDrafts({panel, drafts}: {panel: Panel; drafts: Drafts}) {
   const schema = useSchema()
   const {active, open} = useOpenDocument()
   const types = panel.tune?.outcome.types
-  const shown = expanded ? drafts.documents : drafts.documents.slice(0, COLLAPSED_ROWS)
+  // Opened, drawn as they come near: a batch can be 1,000 (D128).
+  const inView = useRowsInView(expanded ? drafts.documents.length : COLLAPSED_ROWS)
+  const shown = drafts.documents.slice(0, inView.shown)
   const more = drafts.documents.length > COLLAPSED_ROWS
 
   return (
@@ -73,13 +77,15 @@ export function TaggedDrafts({panel, drafts}: {panel: Panel; drafts: Drafts}) {
       <Stack gap={2}>
         <Card border radius={2} padding={1}>
           <Stack as="ul" gap={1} style={LIST_RESET} aria-labelledby={headingId}>
-            {shown.map((document) => {
+            {shown.map((document, i) => {
               const type = types?.get(document)
               const schemaType = type ? (schema.get(type) as SchemaType | undefined) : undefined
               return (
                 <DraftRow
                   key={document}
                   document={document}
+                  position={i + 1}
+                  of={drafts.documents.length}
                   type={type ?? ''}
                   schemaType={schemaType}
                   edited={drafts.edited.includes(document)}
@@ -89,6 +95,7 @@ export function TaggedDrafts({panel, drafts}: {panel: Panel; drafts: Drafts}) {
               )
             })}
           </Stack>
+          {inView.endRef ? <div ref={inView.endRef} style={{height: 1}} /> : null}
         </Card>
         {more ? (
           <ItemsToggle
@@ -108,6 +115,8 @@ export function TaggedDrafts({panel, drafts}: {panel: Panel; drafts: Drafts}) {
  */
 function DraftRow({
   document,
+  position,
+  of,
   type,
   schemaType,
   edited,
@@ -115,6 +124,9 @@ function DraftRow({
   onOpen,
 }: {
   document: string
+  /** Where it is among all of them, for a screen reader, since not all may be drawn. */
+  position: number
+  of: number
   type: string
   schemaType: SchemaType | undefined
   edited: boolean
@@ -146,7 +158,7 @@ function DraftRow({
     </Flex>
   )
   return (
-    <Box as="li">
+    <Box as="li" aria-posinset={position} aria-setsize={of}>
       {schemaType ? (
         <Button
           mode="bleed"
@@ -206,8 +218,12 @@ function ItemsToggle({
  * which is why Publish isn't confirmed (Andy, D91). Once only those are left,
  * "Clear draft documents" takes its place: it ends the batch and leaves the
  * drafts as they are, to publish from Studio's document list (Andy, D92).
+ *
+ * While they're published or discarded, how far it's got shows between the two (D129),
+ * as staging's does.
  */
 export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
+  const progress = panel.run.settlingDrafts
   const [asking, setAsking] = useState(false)
   const [settling, setSettling] = useState(false)
   const settle = async (send: () => Promise<unknown>) => {
@@ -238,11 +254,16 @@ export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
           disabled={settling}
           onClick={() => setAsking(true)}
         />
+        {progress ? (
+          <Text size={1} muted style={AT_THE_RIGHT}>
+            {settlingNote(progress)}
+          </Text>
+        ) : null}
         {onlyEditsLeft(drafts) ? (
           <Button
             {...STUDIO_BUTTON}
             text="Clear draft documents"
-            style={AT_THE_RIGHT}
+            style={progress ? undefined : AT_THE_RIGHT}
             disabled={settling}
             onClick={() => void settle(panel.clearDrafts)}
           />
@@ -251,7 +272,7 @@ export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
             icon={PublishIcon}
             {...STUDIO_BUTTON}
             text={`Publish ${documents(drafts.publishable)}`}
-            style={AT_THE_RIGHT}
+            style={progress ? undefined : AT_THE_RIGHT}
             disabled={settling || drafts.publishable === 0}
             onClick={() => void settle(panel.publishDrafts)}
           />

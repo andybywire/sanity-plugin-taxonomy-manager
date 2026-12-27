@@ -210,3 +210,21 @@ export function unsavedDraftsNote(mode: 'undo' | 'publish'): string {
     ? 'AutoTag couldn’t update its list, so they may still show here. Discard again to clear them.'
     : 'AutoTag couldn’t update its list, so they may still show here for now.'
 }
+
+/**
+ * #### Settling Note
+ * How far publishing or discarding drafts has got (D129): "Publishing 20 of
+ * 1,000…". A batch goes one document at a time, and can take minutes.
+ */
+export function settlingNote({
+  mode,
+  done,
+  total,
+}: {
+  mode: 'undo' | 'publish'
+  done: number
+  total: number
+}): string {
+  const count = (n: number) => n.toLocaleString('en-US')
+  return `${mode === 'publish' ? 'Publishing' : 'Discarding'} ${count(done)} of ${count(total)}…`
+}

@@ -1,6 +1,6 @@
 import {DocumentsIcon} from '@sanity/icons/Documents'
 import {Box, Button, Checkbox, Flex, Heading, Select, Stack, Text} from '@sanity/ui'
-import {useId} from 'react'
+import {useEffect, useId, useRef} from 'react'
 
 import {
   SORT_LABELS,
@@ -106,6 +106,16 @@ export function StageControls({panel}: {panel: Panel}) {
   const drafts = panel.taggedDrafts
   const release = panel.stagedRelease
   const waiting = panel.stagingWaits
+  // Publish, Discard and Clear go with what they were for, and the keyboard's place with them: it
+  // comes back here, unless it's somewhere else by then (D130).
+  const area = useRef<HTMLDivElement>(null)
+  const waited = useRef(waiting)
+  useEffect(() => {
+    if (waited.current && !waiting && (document.activeElement ?? document.body) === document.body) {
+      area.current?.focus({preventScroll: true})
+    }
+    waited.current = waiting
+  }, [waiting])
   // Off with none untagged (D97), but never while it's checked, so it can always be cleared.
   const noneUntagged = untagged === 0 && !batch.untaggedOnly
   const note = progress
@@ -114,7 +124,16 @@ export function StageControls({panel}: {panel: Panel}) {
 
   return (
     // 52px above the button, as Figma draws it (Andy, D87).
-    <Stack gap={6} paddingTop={4} data-testid="stage-controls">
+    <Stack
+      ref={area}
+      gap={6}
+      paddingTop={4}
+      role="group"
+      aria-label="Staging"
+      tabIndex={-1}
+      style={{outline: 'none'}}
+      data-testid="stage-controls"
+    >
       <Stack gap={5}>
         <Stack gap={4}>
           <Heading as="h3" size={0}>

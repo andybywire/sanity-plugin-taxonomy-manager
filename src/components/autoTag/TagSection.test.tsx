@@ -1045,6 +1045,16 @@ describe('Tag: the Staging Preview', () => {
       )
     })
 
+    // D130: the button pressed goes, and took the keyboard's place on the page with it.
+    it('keeps the keyboard’s place once they’re published', async () => {
+      renderPanel(createFakeDataPort(waiting()), {article: SCHEMA.article})
+      const publish = await screen.findByRole('button', {name: 'Publish 5 documents'})
+      publish.focus()
+      fireEvent.click(publish)
+      await waitFor(() => expect(screen.queryByRole('heading', {name: 'Tagged drafts'})).toBeNull())
+      expect(screen.getByRole('group', {name: 'Staging'})).toHaveFocus()
+    })
+
     it('plans again once they’re published', async () => {
       const fake = createFakeDataPort(waiting())
       renderPanel(fake, {article: SCHEMA.article})

@@ -1678,6 +1678,60 @@ describe('applying a run (D7, D27, D30)', () => {
       )
     })
 
+    // D129: a batch goes one document at a time, and only turned its buttons off.
+    it('says how far publishing and discarding have got', async () => {
+      const total = WRITE_GROUP * 2 + 1
+      const names = Array.from({length: total}, (_, i) => `n${i}`)
+      const documents = draftedEntries(
+        names.map((document) => ({
+          document,
+          hadDraft: false,
+          rev: `t-${document}`,
+          before: {topics: null},
+        })),
+      )
+      for (const mode of ['publish', 'undo'] as const) {
+        const fake = createFakeDataPort(
+          withRecord({
+            records: {
+              ...current(),
+              schemes: [{...emptySchemeRecord('scheme'), drafted: {at: 't', documents}}],
+            },
+            draftRevisions: Object.fromEntries(names.map((n) => [n, `t-${n}`])),
+          }),
+        )
+        const p = panel('scheme')
+        const other = panel('other')
+        let goOn = () => {}
+        const port: TaxonomyDataPort = {
+          ...fake,
+          useSendDraftActions: () => async (requests) => {
+            await new Promise<void>((resolve) => (goOn = resolve))
+            return fake.useSendDraftActions()(requests)
+          },
+        }
+        render(
+          <Studio port={port}>
+            <p.Panel />
+            <other.Panel />
+          </Studio>,
+        )
+        await settled()
+        /** Lets what's going on go as far as it can before the next group is sent. */
+        const tick = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 5)))
+        void p.read()[mode]()
+        await tick()
+        for (const done of [0, WRITE_GROUP, WRITE_GROUP * 2]) {
+          expect(p.read().settlingDrafts).toEqual({scheme: 'scheme', mode, done, total})
+          expect(other.read().settlingDrafts).toBeNull()
+          goOn()
+          await tick()
+        }
+        expect(p.read().settlingDrafts).toBeNull()
+        cleanup()
+      }
+    })
+
     // D125: it held the turn and nothing said so. Refresh did nothing, and closing the tab didn't ask.
     it('is busy while drafts are published, in every scheme’s panel', async () => {
       const fake = createFakeDataPort(withRecord())

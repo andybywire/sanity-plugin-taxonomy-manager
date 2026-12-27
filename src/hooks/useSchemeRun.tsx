@@ -78,6 +78,7 @@ export function useSchemeRun({
   const {
     runs,
     spending,
+    settlingDrafts,
     staging,
     canPrepare,
     prepare: prepareRun,
@@ -129,6 +130,8 @@ export function useSchemeRun({
     projection: settings?.projection ?? null,
     busy,
     settling: own && !(held && (isSpending(held.state) || held.state.status === 'preparing')),
+    /** This scheme's drafts being published or discarded, and how far it's got (D129). */
+    settlingDrafts: settlingDrafts?.scheme === scheme ? settlingDrafts : null,
     staging,
     canPrepare: canPrepare && !own,
     prepare,

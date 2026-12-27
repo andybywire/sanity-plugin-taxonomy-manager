@@ -362,9 +362,9 @@ function TypeRow({
                 {single ? fieldLabel(first, settings.max) : `${fields.length} Fields`}
               </Text>
             </Flex>
-            <Flex align="center" gap={2}>
+            <Flex align="center" flex="none" gap={2}>
               {count ? (
-                <Text size={1} muted>
+                <Text size={1} muted style={{whiteSpace: 'nowrap'}}>
                   {tip ? <InfoLabel help={tip}>{count}</InfoLabel> : count}
                 </Text>
               ) : null}

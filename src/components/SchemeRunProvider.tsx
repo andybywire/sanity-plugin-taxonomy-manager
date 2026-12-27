@@ -245,6 +245,14 @@ export type SchemeRunState =
 /** A scheme's run as the holder has it: whose it is, and where it stands. */
 export type HeldRun = {scheme: string; perspective: TaxonomyPerspective; state: SchemeRunState}
 
+/** How far publishing or discarding a scheme's drafts has got (D129): those gone through, of all. */
+export type SettlingDrafts = {
+  scheme: string
+  mode: 'undo' | 'publish'
+  done: number
+  total: number
+}
+
 /** What `SchemeRunProvider` gives `useSchemeRun`. */
 export type SchemeRunHolder = {
   /** Each scheme's latest run, by scheme (D33). */
@@ -254,6 +262,8 @@ export type SchemeRunHolder = {
    * may at a time (D33, D125).
    */
   spending: string | null
+  /** Drafts being published or discarded, and how far it's got; `null` when none are (D129). */
+  settlingDrafts: SettlingDrafts | null
   /** Auto Tag's resolved option: the project's rules and the search cap. */
   autoTag: AutoTagConfig
   /**
@@ -507,13 +517,16 @@ export function SchemeRunProvider({
   // Holding the turn for something `runs` doesn't show (D125): publishing, discarding or putting
   // back drafts, clearing a release, checking a plan. Said, so nothing else is offered meanwhile.
   const [holding, setHolding] = useState<string | null>(null)
+  const [settlingDrafts, setSettlingDrafts] = useState<SettlingDrafts | null>(null)
   const hold = useCallback((scheme: string) => {
     spending.current = {scheme, controller: null}
     setHolding(scheme)
   }, [])
   const letGo = useCallback(() => {
     spending.current = null
-    if (mounted.current) setHolding(null)
+    if (!mounted.current) return
+    setHolding(null)
+    setSettlingDrafts(null)
   }, [])
 
   const config = autoTag.enabled ? autoTag : null
@@ -1269,6 +1282,9 @@ export function SchemeRunProvider({
         const failures: DraftsSettled['failed'] = []
         let stopped: {error: unknown; untried: string[]} | null = null
         for (const group of mode === 'clear' ? [entries] : groupsOf(entries)) {
+          if (mode !== 'clear' && mounted.current) {
+            setSettlingDrafts({scheme, mode, done: steps.length, total: entries.length})
+          }
           try {
             const revisions = await readDraftRevisions(group.map((e) => e.document))
             const next: typeof steps =
@@ -1538,6 +1554,7 @@ export function SchemeRunProvider({
     () => ({
       runs,
       spending: spendingScheme,
+      settlingDrafts,
       autoTag,
       settings,
       settingsLoading: loading,
@@ -1559,6 +1576,7 @@ export function SchemeRunProvider({
     [
       runs,
       spendingScheme,
+      settlingDrafts,
       autoTag,
       settings,
       loading,
