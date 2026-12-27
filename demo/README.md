@@ -11,6 +11,7 @@ with its own Studio workspace at `/demo-<name>`. The plan is in
 | `pnpm demo:load <package> --run` | **Deletes everything the package has in `demo`, then imports it fresh** |
 | `pnpm demo:ids <package>` | Gives new concepts an identifier: leave `conceptId` blank, then run this |
 | `pnpm demo:compare <package>` | Compares its AutoTag run with the tags its documents were written to have, and writes `results/first-run.json`. Reads `demo`, writes nothing to it, and spends no searches. `--check` only prints |
+| `pnpm demo:site` | Builds and starts [the demo site](site/README.md) for patient education, at http://localhost:3040. Reads `demo`, writes nothing |
 | `pnpm demo:test` | Tests the tools |
 
 They need Node 22.18 or later. Loading and comparing need `sanity login`.

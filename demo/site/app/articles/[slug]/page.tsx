@@ -22,7 +22,7 @@ type Props = {params: Promise<{slug: string}>; searchParams: Promise<SearchParam
 export async function generateMetadata({params}: Props): Promise<Metadata> {
   const {slug} = await params
   const article = (await getLibrary(PLAIN_VIEW)).bySlug.get(decodeURIComponent(slug))
-  return {title: article?.title, description: article?.description}
+  return {title: article?.title ?? 'No page here', description: article?.description}
 }
 
 const LINKS: Record<LinkKind, string> = {

@@ -162,5 +162,8 @@ last one at `main`, and let its PR carry every `Closes #N`.
   tools. Outside the gate like the studio, not a workspace member, and never published. It has no
   `package.json` of its own, so `sanity exec` finds the plugin by name (as `dist/`); the dev server
   reads `src/`, through `demo/tsconfig.json`.
+  **[`demo/site/`](demo/site/README.md)** is the exception: a Next.js site for readers, with its own
+  `package.json`, workspace and lockfile. Install there, never from the root, or its dependencies reach the
+  plugin's lockfile.
 - **`docs/`** — user documentation site (Docsify). **[`docs/development/`](docs/development/)** —
   architecture + decision records (ADRs) for contributors and agents.

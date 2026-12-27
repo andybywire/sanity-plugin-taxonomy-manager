@@ -29,7 +29,7 @@ const findTopic = async (params: Props['params'], library: Library) => {
 
 export async function generateMetadata({params}: Props): Promise<Metadata> {
   const concept = await findTopic(params, await getLibrary(PLAIN_VIEW))
-  return {title: concept?.label, description: concept?.definition}
+  return {title: concept?.label ?? 'No page here', description: concept?.definition}
 }
 
 const NEARBY: Record<Nearby['how'], (from: Concept) => string> = {

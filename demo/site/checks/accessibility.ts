@@ -39,8 +39,9 @@ await inParallel(Object.entries(samplePages), 6, async ([name, path]) => {
   await page.goto(site + path)
   const expected = await page.evaluate(
     () =>
-      [...document.querySelectorAll('a[href], button, input:not([type=hidden]), [tabindex="0"]')]
-        .length,
+      [
+        ...document.querySelectorAll('a[href], button, input:not([type=hidden]), [tabindex="0"]'),
+      ].filter((element) => element.checkVisibility()).length,
   )
   const reached = new Set<number>()
   let last = -1
