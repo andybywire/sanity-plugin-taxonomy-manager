@@ -19,11 +19,10 @@ export type RelatedArticle = {
   article: Article
   /** The strongest link, which gives the reason shown. */
   link: TopicLink
+  /** Its strongest link's place, by {@link rankLink}. */
+  rank: number
   score: number
 }
-
-/** How much more a link counts for each article it's the primary topic of. */
-const PRIMARY = 1.5
 
 /**
  * #### Rarity
@@ -54,38 +53,63 @@ export function linkTopics(library: Library, mine: Concept, theirs: Concept): To
   return null
 }
 
+/** Whether two topics' parent says little about them, being right under a top topic itself. */
+const isBroad = ({kind, through}: TopicLink) =>
+  kind === 'siblings' && through.broader.some(({isTop}) => isTop)
+
+/**
+ * #### Rank Link
+ * A link's place among all there could be, the lowest the strongest. In four steps:
+ *
+ * 1. A shared topic that at least one of the articles is mainly about, both before one.
+ * 2. Another link between what both are mainly about, unless their parent is broad.
+ * 3. A shared topic that's minor in both.
+ * 4. Everything else, by how many of the two topics are minor.
+ *
+ * Within a step, the kinds keep the order of {@link LINK_KINDS}.
+ *
+ * @param minor - how many of the link's two topics aren't their article's primary one
+ */
+function rankLink(link: TopicLink, minor: number): number {
+  const kind = LINK_KINDS.indexOf(link.kind)
+  if (link.kind === 'shared') return minor < 2 ? minor : 10
+  if (minor === 0 && !isBroad(link)) return 2 + kind
+  return 20 + minor * 10 + kind
+}
+
 /**
  * #### Related Articles
- * The articles most like one, by their topics alone. **The kind of the strongest link comes
- * first,** so a shared topic always beats two that are only near each other. Among equals, more
- * links count for more, and so do rarer topics and those an article is mainly about: two on
- * insomnia beat two that mention fatigue. With no link there's no article, so there can be fewer
- * than `limit`, or none.
+ * The articles most like one, by their topics alone. What each is mainly about comes first, so
+ * Underactive Thyroid leads with Overactive Thyroid, not with an article that also mentions
+ * fatigue. Between links as strong, rarer topics count for more, and so do more of them.
+ *
+ * With no link there's no article, so there can be fewer than `limit`, or none.
  */
 export function relatedArticles(library: Library, article: Article, limit = 4): RelatedArticle[] {
   return library.articles
     .flatMap((other): RelatedArticle[] => {
       if (other === article) return []
-      const weigh = ({mine, theirs, through}: TopicLink) =>
-        rarity(library, through) *
-        (mine === article.primary ? PRIMARY : 1) *
-        (theirs === other.primary ? PRIMARY : 1)
-      const strongest = (a: TopicLink, b: TopicLink) =>
-        LINK_KINDS.indexOf(a.kind) - LINK_KINDS.indexOf(b.kind) || weigh(b) - weigh(a)
-      const links = article.topics.flatMap((mine) => {
-        const [best] = other.topics
-          .flatMap((theirs) => linkTopics(library, mine, theirs) ?? [])
-          .sort(strongest)
-        return best ? [best] : []
-      })
-      if (links.length === 0) return []
-      const [link] = links.sort(strongest)
-      const alike = links.filter(({kind}) => kind === link.kind)
-      return [{article: other, link, score: alike.reduce((sum, one) => sum + weigh(one), 0)}]
+      const rank = (link: TopicLink) =>
+        rankLink(
+          link,
+          Number(link.mine !== article.primary) + Number(link.theirs !== other.primary),
+        )
+      const ranked = article.topics
+        .flatMap((mine) =>
+          other.topics.flatMap((theirs) => linkTopics(library, mine, theirs) ?? []),
+        )
+        .map((link) => ({link, rank: rank(link), rarity: rarity(library, link.through)}))
+        .sort((a, b) => a.rank - b.rank || b.rarity - a.rarity)
+      if (ranked.length === 0) return []
+      const [strongest] = ranked
+      const score = ranked
+        .filter((one) => one.rank === strongest.rank)
+        .reduce((sum, one) => sum + one.rarity, 0)
+      return [{article: other, link: strongest.link, rank: strongest.rank, score}]
     })
     .sort(
       (a, b) =>
-        LINK_KINDS.indexOf(a.link.kind) - LINK_KINDS.indexOf(b.link.kind) ||
+        a.rank - b.rank ||
         b.score - a.score ||
         a.article.title.localeCompare(b.article.title, 'en'),
     )

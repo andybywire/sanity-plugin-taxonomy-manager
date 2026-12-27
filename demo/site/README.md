@@ -55,7 +55,7 @@ Run these in this folder. The first three need no running site, and the rest do.
 |---|---|
 | `pnpm test` | The rules for topics, related articles, search and the page's data |
 | `pnpm check:search` | [Fifteen searches](checks/queries.ts), written before search was. **Three fail, and are left failing:** see below |
-| `pnpm check:related` | How many of the related articles each writer picked the site finds. `--misses` lists the rest |
+| `pnpm check:related` | How many of the related articles each writer picked the site finds. `--misses` lists the articles with none, and an article's slug lists what it shows |
 | `pnpm check:pages` | Every article and topic in three views, and every link on them |
 | `pnpm check:jsonld` | Every page's JSON-LD, and each identifier in it, against the vocabulary |
 | `pnpm check:a11y` | Each kind of page with axe, and by keyboard. Uses the Chrome on your computer |
@@ -67,9 +67,9 @@ Run these in this folder. The first three need no running site, and the rest do.
 - "heart disease" misses the one on heart palpitations, which are a symptom, under Symptoms.
 - "trouble sleeping" misses the one on sleep habits. The phrase is another name for Insomnia, which sits beside Sleep Habits.
 
-**Related articles keep strictly to the spec's order,** so a shared topic always comes before two that are only near each
-other. That finds 75% of the related articles the writers picked. Letting several weaker links outweigh a shared topic
-found 78%, but the page's own reasons then looked out of order.
+**Related articles** show 75% of the ones the writers picked, in [the spec's order](../../docs/development/demo-packages/demo-site-spec.md#how-related-articles-are-chosen).
+A known limit: they're only as close as the tags. Underactive Thyroid leads with Overactive Thyroid, then fills its other
+three places through Fatigue, because the vocabulary has nothing closer with an article.
 
 ## How it's put together
 

@@ -61,9 +61,19 @@ The link keeps the switch's setting, so a page can be opened with "why" already 
 
 ## How related articles are chosen
 
-A plain function, with tests, and no search. In order of strength: a shared topic, a topic and its broader one, two topics
-under the same specific parent, two topics marked as related. Rarer topics count for more. Sharing only a top topic,
-such as Conditions, counts for nothing. The strongest link gives the reason shown.
+A plain function, with tests, and no search. **What each article is mainly about comes first,** in this order:
+
+1. A shared topic that is the primary topic of at least one of the two articles.
+2. Another link between both primary topics: a topic and its broader one, two under the same specific parent, then two
+   marked as related. A parent right under a top topic isn't specific here.
+3. A shared topic that is minor in both.
+4. Any other link of those kinds.
+
+Within a step, rarer topics count for more. Sharing only a top topic, such as Conditions, counts for nothing. The strongest
+link gives the reason shown.
+
+*Changed 2026-12-27. At first a shared topic always won, even a minor one, so Underactive Thyroid led with articles that
+mention fatigue and never showed Overactive Thyroid. Both orders show 75% of the related articles the writers picked.*
 
 ## Before the site: content work
 

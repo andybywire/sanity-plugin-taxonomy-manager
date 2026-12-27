@@ -45,22 +45,6 @@ test('two topics marked as related', () => {
   )
 })
 
-test('the kinds of link rank in that order', () => {
-  const ranked = from([
-    article('one', ['heart-attack']),
-    article('d', ['chest-exam']),
-    article('c', ['stroke']),
-    article('b', ['heart']),
-    article('a', ['heart-attack']),
-    ...others,
-    ...Array.from({length: 20}, (_, i) => article(`filler-${i}`, [])),
-  ])
-  assert.deepEqual(
-    ranked.map((line) => line[0]),
-    ['a', 'b', 'c', 'd'],
-  )
-})
-
 test('top topics count for nothing: shared, as a parent, or as the parent of two', () => {
   assert.deepEqual(from([article('one', ['conditions']), article('two', ['conditions'])]), [])
   assert.deepEqual(from([article('one', ['heart']), article('two', ['conditions'])]), [])
@@ -77,26 +61,90 @@ test('a rarer topic counts for more', () => {
   assert.equal(first, 'zz-rare: Also about Chest Exam')
 })
 
-test('a topic an article is mainly about counts for more', () => {
-  const side = {...article('a-side', ['heart-attack']), primaryTag: null}
-  const [first] = from([
-    article('one', ['heart-attack']),
-    side,
-    article('b-main', ['heart-attack']),
+/** An article with a primary topic and others. */
+const about = (slug: string, primary: string, ...rest: string[]) =>
+  article(slug, [primary, ...rest])
+
+const order = (articles: RawArticle[]) => from(articles).map((line) => line.split(':')[0])
+
+test('mainly about close topics beats sharing a minor one: the two thyroid articles', () => {
+  const ranked = from([
+    about('one', 'underactive', 'acetaminophen'),
+    about('a-pneumonia', 'brain', 'acetaminophen'),
+    about('overactive', 'overactive', 'x-ray'),
     ...others,
   ])
-  assert.equal(first, 'b-main: Also about Heart Attack')
+  assert.deepEqual(ranked, [
+    'overactive: About Overactive. Like Underactive, it’s part of Thyroid',
+    'a-pneumonia: Also about Acetaminophen',
+  ])
+})
+
+test('the four steps, in order', () => {
+  assert.deepEqual(
+    order([
+      about('one', 'underactive', 'acetaminophen', 'heart-attack'),
+      about('a-the-rest', 'x-ray', 'chest-exam'),
+      about('b-both-minor', 'x-ray', 'acetaminophen'),
+      about('c-both-mainly-close', 'overactive'),
+      about('d-shared-and-primary', 'x-ray', 'underactive'),
+    ]),
+    ['d-shared-and-primary', 'c-both-mainly-close', 'b-both-minor', 'a-the-rest'],
+  )
+})
+
+test('a shared topic both are mainly about comes before one that only one is', () => {
+  assert.deepEqual(
+    order([
+      about('one', 'underactive'),
+      about('a-minor', 'x-ray', 'underactive'),
+      about('b-main', 'underactive'),
+      ...others,
+    ]),
+    ['b-main', 'a-minor'],
+  )
+})
+
+test('between primary topics the other kinds keep their order', () => {
+  assert.deepEqual(
+    order([
+      about('one', 'underactive'),
+      about('b-same-parent', 'overactive'),
+      about('c-broader', 'thyroid'),
+      ...others,
+    ]),
+    ['c-broader', 'b-same-parent'],
+  )
+  assert.deepEqual(
+    order([
+      about('one', 'heart-attack'),
+      about('a-related', 'chest-exam'),
+      about('b-broader', 'heart'),
+      ...others,
+    ]),
+    ['b-broader', 'a-related'],
+  )
+})
+
+test('a parent right under a top topic is too broad to beat a shared minor one', () => {
+  assert.deepEqual(
+    from([
+      about('one', 'heart-attack', 'x-ray'),
+      about('a-broad', 'stroke'),
+      about('b-shares', 'acetaminophen', 'x-ray'),
+      article('o1', []),
+    ]),
+    ['b-shares: Also about X-Ray', 'a-broad: About Stroke. Like Heart Attack, it’s part of Heart'],
+  )
 })
 
 test('the strongest link gives the reason', () => {
-  assert.deepEqual(
-    from([
-      article('one', ['heart-attack', 'stroke']),
-      article('two', ['chest-exam', 'stroke']),
-      ...others,
-    ]),
-    ['two: Also about Stroke'],
-  )
+  const [reason] = from([
+    about('one', 'underactive', 'x-ray', 'chest-exam'),
+    about('two', 'overactive', 'x-ray', 'chest-exam'),
+    article('o1', []),
+  ])
+  assert.equal(reason, 'two: About Overactive. Like Underactive, it’s part of Thyroid')
 })
 
 test('never more than asked for, never itself, and none where nothing matches', () => {
@@ -110,20 +158,4 @@ test('a parent found two ways gives the rarer one', () => {
   const {bySlug} = lib.vocabulary
   const link = linkTopics(lib, bySlug.get('stroke')!, bySlug.get('heart-attack')!)
   assert.equal(link?.through.label, 'Heart')
-})
-
-test('a stronger kind of link always comes first, and always gives the reason', () => {
-  const crowd = Array.from({length: 5}, (_, i) => article(`z${i}`, ['stroke']))
-  const ranked = from([
-    article('one', ['heart-attack', 'stroke']),
-    article('near', ['heart']),
-    {...article('shares', ['chest-exam', 'stroke']), title: 'zzz'},
-    ...crowd,
-    ...others,
-  ])
-  assert.ok(
-    ranked.every((line) => line.includes('Also about')),
-    ranked.join(),
-  )
-  assert.ok(!ranked.some((line) => line.startsWith('near')))
 })

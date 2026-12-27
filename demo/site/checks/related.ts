@@ -7,7 +7,8 @@ import {sites} from '../settings.ts'
 /**
  * How many of the related articles each writer picked by hand the site's function finds from the
  * tags alone. The picks aren't its answer key: a writer picks what to read next, and nobody told
- * them to follow the tags. `--misses` lists the articles where it finds none of them.
+ * them to follow the tags. `--misses` lists the articles where it finds none of them. Slugs list
+ * what those articles show.
  */
 const settings = sites.health
 const {reviewed: library} = await openLibraries(settings)
@@ -47,12 +48,14 @@ console.log(`Articles where none of the picks is shown: ${none.length}`)
 console.log(`Articles by number shown: ${JSON.stringify(Object.fromEntries([...shown].sort()))}`)
 console.log(`Reasons shown: ${JSON.stringify(Object.fromEntries(kinds))}`)
 
-if (process.argv.includes('--misses'))
-  for (const slug of none) {
-    const article = library.bySlug.get(slug)!
-    console.log(`\n${article.title}  [${article.topics.map(({label}) => label).join(', ')}]`)
-    const wanted = picks.get(`${settings.article.type}/${slug}`)!.relatedArticles
-    console.log(`  picked: ${wanted.map((w) => library.bySlug.get(w)?.title ?? w).join(' | ')}`)
-    for (const {article: other, link} of relatedArticles(library, article))
-      console.log(`  shown:  ${other.title}: ${relatedReason(link)}`)
-  }
+const asked = process.argv.slice(2).filter((slug) => library.bySlug.has(slug))
+for (const slug of process.argv.includes('--misses') ? none : asked) {
+  const article = library.bySlug.get(slug)!
+  console.log(`\n${article.title}  [${article.topics.map(({label}) => label).join(', ')}]`)
+  const wanted = picks.get(`${settings.article.type}/${slug}`)?.relatedArticles ?? []
+  console.log(`  picked: ${wanted.map((w) => library.bySlug.get(w)?.title ?? w).join(' | ')}`)
+  for (const {article: other, link} of relatedArticles(library, article))
+    console.log(
+      `  ${wanted.includes(other.slug) ? 'PICKED' : 'shown '} ${other.title}: ${relatedReason(link)}`,
+    )
+}

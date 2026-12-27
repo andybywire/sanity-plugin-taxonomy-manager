@@ -15,7 +15,7 @@ test('concepts link up, down and across, and a missing one is dropped', () => {
   assert.deepEqual(labels(topic(all, 'heart').narrower), ['Heart Attack', 'Stroke'])
   assert.deepEqual(labels(topic(all, 'heart-attack').related), ['Chest Exam'])
   assert.deepEqual(labels(topic(all, 'chest-exam').related), ['Heart Attack'], 'stored one way')
-  assert.deepEqual(labels(descendants(topic(all, 'conditions'))).length, 5)
+  assert.deepEqual(labels(descendants(topic(all, 'conditions'))).length, 8)
   assert.equal(topic(all, 'heart-attack').iri, 'https://example.com/HEART-ATTACK')
 })
 

@@ -26,7 +26,7 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
 }
 
 const LINKS: Record<LinkKind, string> = {
-  shared: 'a shared topic, the strongest link',
+  shared: 'a shared topic',
   broader: 'a topic and its broader one',
   siblings: 'two topics under the same broader one',
   related: 'two topics marked as related',
