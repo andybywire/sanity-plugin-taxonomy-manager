@@ -22,9 +22,10 @@ that your context lasts to the end, so nobody has to hand this over again.
 ## 2. What Andy has decided
 
 - **Tool changes come before the guides:** [#318](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/318), [#319](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/319) and [#320](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/320). [#321](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/321) waits until after the beta.
-- **"Strong matches, at least one" becomes the default** (#318). "Starting with fewer wrong tags is the right
-  direction — I prefer precision over recall if we must choose." Let that settle similar questions. The issue
-  doesn't say it's decided yet.
+- **The default stays All matches with a minimum of 1,** and the three matches options stay. Andy tried "Strong matches,
+  at least one" in the panel on 2026-12-26 and set it aside until others have used the beta: it hid too much from a
+  casual user (D110, #318). Precision still comes before recall where they conflict. Keep the panel simple, and don't
+  propose #318 or #320 again before beta feedback.
 - **The packages and the demo site live together in a top-level `demo/` folder.**
 - **The demo site starts with about an hour defining what "done" looks like,** with Andy. Then Claude builds it, mostly
   unassisted.
@@ -72,7 +73,7 @@ screenshots all change.
   `tsconfig.json`; and eslint. Then check that all six still build, and that `demo:compare` gives the same
   results.
 - `demo:capture` saves a package's scores and tags, so it can load `scored` or `tagged` as well as `untagged`. Save
-  the states under the new default.
+  the states under the default as it was.
 - **Risk 1 is still untested:** whether saved scores survive a reset. Test it on Human Past, up to about 110 searches.
   **Never run `demo:load … --run` on a package until its scores are saved.**
 
@@ -109,6 +110,10 @@ passing the plan limit spends money. American spelling and idiom.
 - [#321](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/321), after the beta.
 - The stress test at 500, 1,000 and 2,000 concepts, to put a measurement behind "about 300" (`plan.md`).
 - Images for the museum, shop and travel packages.
+- **Threads of their own, outside the demo site** (Andy, 2026-12-27). Sanity is developing its own tools in the first two:
+  - How a maintained vocabulary improves a Sanity Knowledge Base, which builds its own tree of topics. No chat assistant.
+  - Creating content from the vocabulary: finding a gap, drafting to fill it, and where Canvas fits.
+  - A coverage map: topics against content types and audiences, as part of a wider content operations system.
 - A scheme opened from the wrong workspace says no field has AutoTag on. It could say to try another workspace.
 - The Definition and Examples help text in Studio doesn't say what each does for matching.
 - The backlog's note that Stats fails at 323 concepts is out of date: #176 fixed it.
@@ -126,17 +131,23 @@ passing the plan limit spends money. American spelling and idiom.
 | Piece | State |
 |---|---|
 | A | **Done.** Merged 2026-12-26 in [#322](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/322), as `02a7748` |
-| B | **Step one done and checked:** #318's and #319's logic is committed on `claude/318-autotag-logic-783e1f`, unpushed, with `feat/embeddings-tagging` merged in. **Step two started,** with Andy's answers: #318 in the panel, then #320. One PR for both, in the session `autotag-logic` |
-| C | **The move is done.** Merged 2026-12-26 in [#323](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/323). `demo:capture` and the load states wait for B and a search count. The import step of `demo:load --run` is untested since the move |
-| D | Waits for B |
-| E | Ready whenever Andy has an hour |
-| F | Waits for C and E |
+| B | **Done.** #319 merged 2026-12-26 in [#325](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/325). #318 is set aside until after the beta, with its code on the local branch `claude/318-minimum-under-strong`. #320 is closed as not planned |
+| C | **The move is done.** Merged 2026-12-26 in [#323](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/323). `demo:capture` can be built now. The load states wait for the beta session's fixes to merge, and need a search count. The import step of `demo:load --run` is untested since the move |
+| D | Waits for the beta session's review, which may change behavior the guides describe |
+| E | Defined with Andy 2026-12-27. **Done:** [`demo-site-spec.md`](demo-site-spec.md) |
+| F | Waits for the content work the spec lists: the vocabulary additions, in the session `health-vocabulary`, then the reviewed tags |
 
 **Two other sessions overlapped with B:**
 
 - **Narrow panes** is done. Merged 2026-12-26 in
   [#324](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/324).
-- **The beta session** reviews the whole branch in four passes: saved data and API, matching logic, run state and
-  field inputs, then the panel. It's been asked to hold passes 2 to 4 until B lands.
+- **The beta session** reviews the whole branch in four passes, on `claude/autotag-beta-setup-7502c0`. Pass 1, saved
+  data and staging, found five bugs, now fixed there. Pass 2, matching, found six, also fixed there. Passes 3 and 4,
+  the field inputs and the panel, are to come. Until it merges, stay out of `src/`.
+  - **What that means for C:** `demo:capture` can be built now. Test whether scores survive a reset, and save the
+    `tagged` states, after it merges. `demo:compare`
+    gives the same results for all six with the fixes. It starts from empty fields, so a package that already holds
+    tags could still come out differently (D119).
 
-**Decision numbers:** D103 was the last one used. Narrow panes takes D104 to D109, and B starts at D110.
+**Decision numbers:** D103 was the last one used. Narrow panes takes D104 to D109, and B used D110 to D112. The beta session
+has used D113 to D122.
