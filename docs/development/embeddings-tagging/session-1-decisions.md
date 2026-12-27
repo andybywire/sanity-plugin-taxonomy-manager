@@ -122,6 +122,12 @@ own section has been updated to match.*
 | D114. Drafts are checked just before they're discarded or published (2026-12-26) | **Ten at a time, read and then sent**, since Sanity can't guard a discard by revision; **a read that fails stops there, the rest still listed**; **a record that can't be saved no longer reads as "Nothing was changed"** |
 | D115. Staging keeps what authors changed since the plan (2026-12-26) | **Each ten documents, and their marks, are read just before they're written**; **a tag added since is kept beside AutoTag's**; **a field that can't be merged is skipped and counted, and the panel plans again** |
 | D116. Drafts are recorded as they're written (2026-12-26) | **After every ten, not once the batch is done**, so a closed tab leaves drafts AutoTag can still publish or discard |
+| D117. Matches are measured against the published concept (2026-12-27) | **A forward search goes out under `raw`, over the versions the view shows, so a concept's own score is its published document's**, as D73 meant; **looking the versions up is an ordinary read** |
+| D118. Documents with no text are left out (2026-12-27) | **Never searched for, and counted on the Documents tile**; one had cost a whole refresh, every time |
+| D119. A narrower concept replaces a broader tag with no score (2026-12-27) | **A grouping concept tagged by hand comes off when a narrower concept earns a place, unless it's pinned** (Andy); **a broader tag isn't dropped for a narrower one that loses its own place** |
+| D120. Sanity's escapes, and saying when matches aren't saved (2026-12-27) | **Any numbered escape is read**: Sanity writes a quotation mark as `&#34;`, which read as an edit; **the footer says when ranked matches weren't saved, and why** |
+| D121. Concepts with no text are left out (2026-12-27) | **Never searched for, and counted on the Concepts tile**; one had failed every run |
+| D122. Stored scores are indexed (2026-12-27) | **Opening the panel over 5,000 documents took 2 to 3 seconds of a frozen tab, and takes under 0.1** |
 
 ## Where things stand
 
@@ -5773,6 +5779,55 @@ about. Now it's saved after every ten. At most the last ten can go unrecorded.
 **Checked:** each new test was seen to fail against the old code. The query staging now sends was run through GROQ's
 own JavaScript engine. **Not checked:** any of it against a real dataset, and staging to a release in a real Studio at
 all (D90).
+
+### D117 to D122. Review pass 2: matching and search costs (2026-12-27)
+
+The second pass of the review covered matching and what it spends. **What held:** over 200 random schemes no run spent
+more than it quoted, or left anything to pay for again; and 60 runs stopped at random points ended with the same
+matches as one that wasn't. Andy asked for the six problems it found to be fixed.
+
+**D117. Matches are measured against the published concept.** Every score is measured against the concept's score for
+its own text (D12). D73 made that text the published concept's, and meant the score to be too. But the search ran in the
+panel's perspective, where `_id == $self` is the concept's draft, and D96 found that the drafts view scores a draft on
+its own text. An unpublished rewrite lowers that score and raises every match: with a floor of 4.9, a raw 6.5 is 0.33
+against 9.7 and 0.52 against 8. Now `useForwardSearch` looks up the version of each document the view shows
+(`_originalId`), and searches those and the published concept under `raw`, which D96 found scores the same. It costs no
+more searches. A run's chunk searches read published concepts too. **Scores saved while a concept had a draft stay
+until it's searched again.** Not measured against a real concept with a draft.
+
+**D118. Documents with no text are left out.** With nothing to embed, one was never scored, so it stayed new, and
+Refresh stayed recommended. One blank article in a scheme of 36 concepts cost 36 searches at every refresh, and ruled
+out the cheaper path for the rest: one edited article cost 36, not 16. Having no text means no chunks, and no words or
+numbers in what the projection gives, or in the whole document less its system and tag fields.
+
+**D119. A narrower concept replaces a broader tag with no score.** AutoTag never scores a top concept that only groups
+others (D11), and keeps a tag it has no score for (D13). So a grouping concept tagged by hand kept its narrower concepts
+out, and removed those there already. **Decided (Andy):** the narrower concept wins, as it does elsewhere; pin the
+grouping tag to keep it. The other choice was to keep both.
+
+- **The same goes for a broader tag added by hand** since the last run, which has no score yet.
+- **Found with it:** a broader tag was dropped for a narrower one that then lost its own place, and a weaker tag could
+  take the room. Rare: it takes a field that already holds both.
+
+**D120. Sanity's escapes, and saying when matches aren't saved.** Rank matches compares a document's text with what
+Sanity embedded, and saves nothing when they differ (D96). Only `&#39;` had been seen, and `&quot;` was a guess. **One
+search, with Andy's go-ahead** (`evidence/embedded-quotes.json`): Sanity writes `"` as `&#34;`, and `&` as `&amp;`. So
+a document with a quotation mark always looked edited: it waited a minute, ranked, and never saved. Half of the health
+package's articles have one. Any numbered escape is read now. When the texts really differ, the footer says the matches
+weren't saved. It said they were up to date.
+
+**D121. Concepts with no text are left out.** Only an import or an API write can publish one. Its search had nothing to
+query with, and failed the run after others had been paid for.
+
+**D122. Stored scores are indexed.** Rebuilding matches looked through a concept's scores for every document. At 250
+concepts and 5,000 documents it took 2.8 seconds, and takes 0.1. At 1,000 documents it was already quick.
+
+**Left as they are,** both small:
+
+- **Deleted documents' scores stay in the records,** and count in a document's own Strong and Good thresholds, though not
+  the panel's.
+- **A refresh within about a minute of an edit** can score the old text and call it current. A document's own input
+  waits for this (D96).
 
 ## 4. A short plan of pieces after the first
 

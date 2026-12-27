@@ -93,6 +93,7 @@ The severities are first guesses, for Andy to settle.
 | Tags not weighed | Notice | Tooltip | Engine only |
 | Concepts skipped | Caution | Details | In the panel, Concepts tile |
 | Documents not scored | Caution | Details | In the panel, Documents tile |
+| Documents with no text | Notice | Details | In the panel, Documents tile, drafted |
 | A long refresh ahead | Notice | Card | In the panel |
 | Refresh in progress | Notice | Inline | In the panel |
 | Leaving mid-refresh | Warning | Browser dialog | In the panel |
@@ -136,6 +137,7 @@ The severities are first guesses, for Andy to settle.
 | A document's search failed | Error | Inline, then details | In the dialog |
 | A document's matches not saved, by role | Warning | Inline, then details | In the dialog |
 | A document's matches not saved, for now | Warning | Inline, then details | In the dialog |
+| A document's matches not saved, of an earlier version | Warning | Inline, then details | In the dialog, drafted |
 | Why a search isn't available | Error | Details | In the dialog |
 
 ## Readiness: what stops a run
@@ -385,6 +387,7 @@ None stops a run.
     match accuracy.
   - {n} of {canTag} concepts have no example. Providing examples for all concepts significantly
     improves match accuracy.
+  - {n} concepts have no label, definition or example to match on, so they’re left out. (Drafted, D121)
   - {n} of {canTag} concepts run past about 2,500 characters of label, definition and example,
     and the rest isn’t read.
 - **Status:** Counted in the setup checklist (#285), below, and in the Concepts tile's details. Not
@@ -758,6 +761,13 @@ None stops a run.
 - **Purpose:** D63: a score of 0 is no score. Since searches go in groups of 199 (D64), a
   document comes back at 0 when it isn't embedded yet, as just after it's created or edited.
 - **Status:** In the panel, in the Documents tile's details (#286), after a run or a rebuild.
+
+### Documents with no text · Notice · Details
+
+- **Title:** {n} documents have no text
+- **Text:** There’s nothing to match them on, so they’re left out, and use no searches.
+- **Purpose:** D118: Sanity has nothing to embed, so they can’t be scored until someone writes in them.
+- **Status:** In the panel, in the Documents tile's details. Drafted.
 
 ## A run
 
@@ -1173,6 +1183,17 @@ line, and a dataset whose embeddings are updating, which is brief. A search stay
   held, so they can be saved again free; otherwise the next person to open the document would pay to
   search again.
 - **Status:** In the dialog.
+
+### A document's matches not saved, of an earlier version · Warning · Inline, then details
+
+- **Text:** These matches may be of an earlier version, so they weren’t saved.
+- **Beside it:** no button.
+- **Details:** **These matches weren’t saved.** The text Sanity has embedded for this document doesn’t
+  match its text here. You can still use these matches, but they’ll be gone when you reload Studio.
+  Refreshing the scheme’s matches ranks this document again.
+- **Purpose:** D120: Rank matches stops once for this, then ranks what's there. It used to say the
+  matches were up to date.
+- **Status:** In the dialog. Drafted.
 
 ### Why a search isn't available · Error · Details
 
