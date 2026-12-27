@@ -220,8 +220,8 @@ function ItemsToggle({
  * "Clear draft documents" takes its place: it ends the batch and leaves the
  * drafts as they are, to publish from Studio's document list (Andy, D92).
  *
- * While they're published or discarded, how far it's got shows between the two (D129),
- * as staging's does.
+ * While they're published or discarded, the button says how far it's got (D129), so
+ * nothing around it moves.
  */
 export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
   const progress = panel.run.settlingDrafts
@@ -251,20 +251,15 @@ export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
           tone="critical"
           {...STUDIO_BUTTON}
           icon={ResetIcon}
-          text="Discard draft documents"
+          text={progress?.mode === 'undo' ? settlingNote(progress) : 'Discard draft documents'}
           disabled={settling}
           onClick={() => setAsking(true)}
         />
-        {progress ? (
-          <Text size={1} muted style={AT_THE_RIGHT}>
-            {settlingNote(progress)}
-          </Text>
-        ) : null}
         {onlyEditsLeft(drafts) ? (
           <Button
             {...STUDIO_BUTTON}
             text="Clear draft documents"
-            style={progress ? undefined : AT_THE_RIGHT}
+            style={AT_THE_RIGHT}
             disabled={settling}
             onClick={() => void settle(panel.clearDrafts)}
           />
@@ -272,8 +267,12 @@ export function DraftActions({panel, drafts}: {panel: Panel; drafts: Drafts}) {
           <Button
             icon={PublishIcon}
             {...STUDIO_BUTTON}
-            text={`Publish ${documents(drafts.publishable)}`}
-            style={progress ? undefined : AT_THE_RIGHT}
+            text={
+              progress?.mode === 'publish'
+                ? settlingNote(progress)
+                : `Publish ${documents(drafts.publishable)}`
+            }
+            style={AT_THE_RIGHT}
             disabled={settling || drafts.publishable === 0}
             onClick={() => void settle(panel.publishDrafts)}
           />

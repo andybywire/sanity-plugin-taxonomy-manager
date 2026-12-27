@@ -1045,6 +1045,25 @@ describe('Tag: the Staging Preview', () => {
       )
     })
 
+    // D129: a batch goes one document at a time, and only turned the buttons off.
+    it('says on the button how far publishing has got', async () => {
+      const fake = createFakeDataPort(waiting())
+      let goOn = () => {}
+      const port: TaxonomyDataPort = {
+        ...fake,
+        useSendDraftActions: () => async (requests) => {
+          await new Promise<void>((resolve) => (goOn = resolve))
+          return fake.useSendDraftActions()(requests)
+        },
+      }
+      renderPanel(port, {article: SCHEMA.article})
+      fireEvent.click(await screen.findByRole('button', {name: 'Publish 5 documents'}))
+      expect(await screen.findByRole('button', {name: 'Publishing 0 of 5…'})).toBeDisabled()
+      expect(screen.getByRole('button', {name: 'Discard draft documents'})).toBeDisabled()
+      await act(async () => goOn())
+      await waitFor(() => expect(screen.queryByRole('heading', {name: 'Tagged drafts'})).toBeNull())
+    })
+
     // D130: the button pressed goes, and took the keyboard's place on the page with it.
     it('keeps the keyboard’s place once they’re published', async () => {
       renderPanel(createFakeDataPort(waiting()), {article: SCHEMA.article})
