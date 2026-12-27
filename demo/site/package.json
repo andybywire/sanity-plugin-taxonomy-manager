@@ -1,0 +1,44 @@
+{
+  "name": "demo-site",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The demo packages' site for readers. Runs locally and is never published.",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3040",
+    "build": "next build",
+    "start": "next start --port 3040",
+    "test": "node --test 'lib/**/*.test.ts'",
+    "typecheck": "next typegen && tsc --noEmit",
+    "fixtures": "node checks/make-fixtures.ts",
+    "check:search": "node checks/search.ts",
+    "check:related": "node checks/related.ts",
+    "check:pages": "node checks/pages.ts",
+    "check:a11y": "node checks/accessibility.ts",
+    "check:screens": "node checks/screens.ts",
+    "check:jsonld": "node checks/jsonld.ts"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "packageManager": "pnpm@12.14.0",
+  "dependencies": {
+    "@fontsource-variable/overpass": "^6.0.0",
+    "@portabletext/react": "^8.0.3",
+    "@sanity/client": "^8.18.0",
+    "@sanity/preview-url-secret": "^4.1.5",
+    "@sanity/visual-editing": "^6.3.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "styled-components": "^6.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "axe-core": "^4.14.1",
+    "playwright-core": "^1.66.1",
+    "typescript": "^5.9.3"
+  }
+}
