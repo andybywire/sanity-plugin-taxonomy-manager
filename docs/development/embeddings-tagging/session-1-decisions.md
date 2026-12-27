@@ -138,6 +138,7 @@ own section has been updated to match.*
 | D130. Two panels on a page keep to themselves (2026-12-27) | **Each names its own radio buttons**; **the keyboard's place goes to the staging controls when the button it was on goes** |
 | D131. One name for what's billed, and one way to write a count (2026-12-27) | **"Searches", everywhere** (Andy), replacing Figma's "Semantic Search Embedding Queries" and the dialog's "embeddings search queries"; **thousands separated**; **errors shown without "[autoTag]"** |
 | D132. A press shows at once, and progress is beside its button (2026-12-27) | **Create, Publish and Discard go off on the press and stay off until the panel shows the result** (Andy); **"Publishing 3 of 10…" beside the button, one document at a time**, in place of D129's count on the button |
+| D133. Saved records say which format they're in (2026-12-27) | **`format: 1` on each concept's and scheme's record** (Andy), from the first beta; a record without it is format 1 too |
 
 ## Where things stand
 
@@ -5912,6 +5913,16 @@ so neither button moves. The button keeps the count it was pressed with.
 
 All of them stay off until the status has been read again and shows the result. Create came back on for a moment, after
 its last draft and before Tagged drafts took its place, over a batch already staged.
+
+### D133. Saved records say which format they're in (2026-12-27)
+
+The first beta puts AutoTag's records in other people's datasets, where they outlive the version that wrote them. Every
+record is now created with `format: 1` (`RECORD_FORMAT` in `records.ts`), so a later version can tell what it's reading
+and convert it, or leave it out. Nothing reads it yet. Records already in the test datasets don't have it: they count as
+format 1, and aren't rewritten to say so.
+
+Raise it for a change that would be read wrongly, not for a new field that may be absent. **An older version doesn't check
+it,** so a change it would damage by writing to needs a new record id or type as well.
 
 ## 4. A short plan of pieces after the first
 
