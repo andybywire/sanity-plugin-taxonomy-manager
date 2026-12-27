@@ -293,6 +293,8 @@ describe('useDocumentMatches', () => {
     vi.restoreAllMocks()
     expect(result.current.topics.matches).toMatchObject({stage: 'refined'})
     expect(port.recordWrites).toEqual([])
+    // And says so, rather than that they're up to date (D120).
+    expect(result.current.topics.olderText).toBe(true)
   })
 
   it('finds matches without a calibration, and says refining needs one', async () => {

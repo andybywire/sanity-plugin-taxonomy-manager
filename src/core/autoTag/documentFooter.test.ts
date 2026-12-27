@@ -42,6 +42,7 @@ const footer = (over: Partial<FooterState>) =>
     contentTitles: ['Title', 'Body'],
     failed: null,
     notSaved: null,
+    olderText: false,
     ...over,
   })
 
@@ -365,6 +366,26 @@ describe('what stops a search', () => {
       expect(footer({action: find(), matches: refined(2), notSaved: refusal})).toMatchObject({
         button: {text: 'Refresh matches', disabled: false},
       })
+    })
+  })
+
+  // D120: they were ranked, and shown as up to date, and gone on the next reload.
+  it('says when they weren’t saved because Sanity’s text for the document looks older', () => {
+    expect(footer({action: none, matches: refined(2), olderText: true})).toEqual({
+      kind: 'line',
+      line: {
+        icon: 'warning',
+        text: 'These matches may be of an earlier version, so they weren’t saved.',
+        details: [
+          {
+            title: 'These matches weren’t saved.',
+            text: 'The text Sanity has embedded for this document doesn’t match its text here. You can still use these matches, but they’ll be gone when you reload Studio. Refreshing the scheme’s matches ranks this document again.',
+          },
+        ],
+      },
+    })
+    expect(footer({action: find(), matches: refined(2), olderText: true})).toMatchObject({
+      button: {text: 'Refresh matches'},
     })
   })
 

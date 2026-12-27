@@ -68,6 +68,11 @@ export type FooterState = {
   failed: {error: unknown} | null
   /** Why the matches showing couldn't be saved, and whether they're being saved again. */
   notSaved: {error: unknown; saving: boolean} | null
+  /**
+   * The matches showing were ranked on text that doesn't look like the document's,
+   * so they were never saved (`./embeddedText`, D120).
+   */
+  olderText: boolean
 }
 
 const NOT_CALIBRATED =
@@ -77,6 +82,18 @@ const NO_MATCHES = 'No strong or good matches for this field.'
 const UNAVAILABLE = 'AutoTag configuration is not available.'
 const NO_CONCEPTS = 'This field has no concepts to match yet.'
 const NOT_SAVED = 'These matches weren’t saved.'
+
+/** Ranked, and never saved: Sanity's text for the document isn't what the document says (D120). */
+const OLDER_TEXT: FooterLine = {
+  icon: 'warning',
+  text: 'These matches may be of an earlier version, so they weren’t saved.',
+  details: [
+    {
+      title: NOT_SAVED,
+      text: 'The text Sanity has embedded for this document doesn’t match its text here. You can still use these matches, but they’ll be gone when you reload Studio. Refreshing the scheme’s matches ranks this document again.',
+    },
+  ],
+}
 
 const FIND: FooterButton = {
   icon: 'search',
@@ -188,6 +205,7 @@ export function documentFooter({
   contentTitles,
   failed,
   notSaved,
+  olderText,
 }: FooterState): DocumentFooter {
   // Found matches alone lead to refining: only Strong and Good ones, or none, are refreshed.
   const refreshes = calibrated && matches?.stage === 'refined'
@@ -213,6 +231,7 @@ export function documentFooter({
     if (noConcepts) return {kind: 'line', line: {icon: 'info', text: NO_CONCEPTS}}
     // Only while they're of its text: an edit makes them ones to refresh, not to save.
     if (notSaved) return matchesNotSaved(notSaved)
+    if (olderText) return {kind: 'line', line: OLDER_TEXT}
     // Refining can leave a field with none, and so no chip in its tree to show it did anything.
     return {
       kind: 'line',

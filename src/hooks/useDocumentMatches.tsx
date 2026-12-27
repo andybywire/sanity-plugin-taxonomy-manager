@@ -466,6 +466,8 @@ export function useDocumentMatches({
     contentTitles: useMemo(() => contentTitles(type, specs), [type, specs]),
     /** Why the refined matches couldn't be saved, until they are or the next search starts. */
     saveError: held.saveError,
+    /** They're of text that isn't the document's, so they weren't saved (D120). */
+    olderText: newest?.from === 'refined' && Boolean(refined?.stale),
     /** Save them again, for no searches. */
     save,
     saving: held.saving,

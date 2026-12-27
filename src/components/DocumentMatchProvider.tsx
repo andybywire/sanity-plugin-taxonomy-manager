@@ -54,9 +54,16 @@ export type HeldDocument = {
   } | null
   /**
    * What Rank matches made of it, with the concepts it couldn't score. `at` is
-   * when it read the document; `scoredAt`, what its scores are dated once saved.
+   * when it read the document; `scoredAt`, what its scores are dated once saved;
+   * `stale`, that they're of text that isn't the document's, so aren't saved.
    */
-  refined: {at: number; scoredAt: number; result: Refined; leftOut: string[]} | null
+  refined: {
+    at: number
+    scoredAt: number
+    result: Refined
+    leftOut: string[]
+    stale: boolean
+  } | null
   /** When a refine last found the document not embedded yet. */
   notEmbedded: number | null
   /**
@@ -384,9 +391,13 @@ export function DocumentMatchProvider({children}: {children?: ReactNode}) {
           {...input, now: new Date(scoredAt).toISOString()},
           driven.results,
         )
-        update(id, {refined: {at, scoredAt, result, leftOut: plan.leftOut}, notEmbedded: null})
+        const {stale} = driven
+        update(id, {
+          refined: {at, scoredAt, result, leftOut: plan.leftOut, stale},
+          notEmbedded: null,
+        })
         // Scores of other text, kept under this one's, would read as its own.
-        if (perspective !== undefined || driven.stale) return
+        if (perspective !== undefined || stale) return
         try {
           await writeRecords(result.mutations)
         } catch (error) {

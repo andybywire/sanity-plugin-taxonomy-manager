@@ -1,5 +1,7 @@
 import {describe, expect, it} from 'vitest'
 
+import quotes from '../../../docs/development/embeddings-tagging/evidence/embedded-quotes.json'
+
 import {embeddedTextFrom, isEmbeddingStale, type EmbeddedText} from './embeddedText'
 
 const block = (text: string, over: object = {}) => ({
@@ -28,6 +30,24 @@ describe('isEmbeddingStale', () => {
     expect(
       isEmbeddingStale(escaped, [{field: 'title', text: '&quot;A&quot; &amp; &lt;b&gt;'}]),
     ).toBe(false)
+  })
+
+  // D120: Sanity writes `"` as `&#34;`, which read as an edit, so a document with a quotation mark
+  // never had its scores saved.
+  it('reads the text as Sanity returned it, quotation marks and ampersands included', () => {
+    for (const {field, stored, embedded} of quotes.rows) {
+      const document = {[field]: [{_type: 'block', children: [{_type: 'span', text: stored}]}]}
+      expect(isEmbeddingStale(document, [{field, text: embedded}])).toBe(false)
+      expect(isEmbeddingStale(document, [{field, text: `${embedded} More.`}])).toBe(true)
+    }
+  })
+
+  it('reads any numbered escape, and text that holds an escape of its own', () => {
+    const same = (stored: string, text: string) =>
+      expect(isEmbeddingStale({title: stored}, [{field: 'title', text}])).toBe(false)
+    same('5 > 3, café', '5 &#x3E; 3, caf&#233;')
+    same('Write &#39; for an apostrophe', 'Write &amp;#39; for an apostrophe')
+    same('Not one: &#99999999; or &made;', 'Not one: &amp;#99999999; or &amp;made;')
   })
 
   it('is true once any of it was edited, a paragraph added at the end included', () => {
