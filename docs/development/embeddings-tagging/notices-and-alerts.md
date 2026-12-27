@@ -460,8 +460,8 @@ None stops a run.
 ### First run's cost · Notice · Card
 
 - **Title:** First matching run
-- **Text:** Finding matching tags will use {n} Semantic Search Embedding Queries. "Up to {n}"
-  on the shortlist path, where the estimate is a ceiling. Then the link "Included plan queries",
+- **Text:** Finding matching tags will use {n} searches. "Up to {n}"
+  on the shortlist path, where the estimate is a ceiling. Then the link "Searches included in your plan",
   to sanity.io/pricing.
 - **Purpose:** A run spends searches, which can be billed; say how many first (D46). Figma's
   copy; "up to" only where the count isn't exact (#285).
@@ -584,7 +584,7 @@ None stops a run.
 - **Title:** Query limit exceeded
 - **Text:** the run's cost, as when it's within the cap. Then: AutoTag is currently limited to {cap}
   searches per run. To find matches for this scheme, raise autoTag.searchCap in the Taxonomy Manager
-  plugin options. Then "Included plan queries".
+  plugin options. Then "Searches included in your plan".
 - **Purpose:** D22: a run over the cap is refused, with the reason shown. D97: it's the one card for the
   state, yellow, in place of the blue one, not a message beneath it.
 - **Status:** In the panel, for a first run (#285) and a refresh (#286), as one card (#308). The title is
@@ -607,7 +607,7 @@ None stops a run.
 
 ### The cost has gone up · Notice · Card
 
-- **Text:** This would have used {n} when you opened it. Something has changed since, so nothing was
+- **Text:** It was {n} when you opened this panel. Something has changed since, so nothing was
   searched. Choose Refresh matches again to go ahead. (Or "Find matches", for a first run.)
 - **Purpose:** D123: in the cost card, under the new cost.
 - **Status:** In the panel. Drafted.
@@ -973,7 +973,8 @@ leaves some: past Filter and sort's batch size, or past a round's 1,000 (D56, D8
 - **The toggle,** Studio's wording: "Show all {n} items", "Show fewer items".
 - **The buttons:** "Discard draft documents" and "Publish {n} documents", {n} the drafts AutoTag
   made that nobody has edited since. Once every draft left has unpublished edits, "Clear draft
-  documents" takes Publish's place (D92).
+  documents" takes Publish's place (D92). While it works, the button pressed says "Publishing {n} of
+  {total}…" or "Discarding {n} of {total}…" (D129).
 - **A pill on a row,** in the caution tone: "unpublished edits", for a draft that was there before
   AutoTag or was edited since (D91).
 - **Purpose:** D76, D85, D88, D89, D91: AutoTag's drafts waiting to be published or discarded.
@@ -1003,8 +1004,8 @@ leaves some: past Filter and sort's batch size, or past a round's 1,000 (D56, D8
 ### Clear the staged release · Caution · Modal
 
 - **Title:** Clear staged documents?
-- **Text:** This archives and deletes “{release title}”, with every document staged in it.
-  Published documents aren’t affected.
+- **Text:** This archives and deletes “{release title}”, with every document staged in it,
+  including any that others have added. Published documents aren’t affected.
 - **Buttons:** Cancel, "Clear staged documents", in the critical tone.
 - **Purpose:** D36, D90: clearing is confirmed.
 - **Status:** In the panel (#300). Drafted for D90.
@@ -1080,8 +1081,8 @@ All in the panel (`SchemeRunProvider`), as toasts.
 
 The footer of the dialog a field's "Browse taxonomy tree" opens (#304, D98), worded in
 `core/autoTag/documentFooter`. Each is one line beside its icon, with no title. *In the dialog* means
-the copy is in the code, quoted exactly. {queries} is "{n} embeddings search queries.", or "1
-embeddings search query.", with "up to" before it where the cost is a ceiling.
+the copy is in the code, quoted exactly. {queries} is "{n} searches.", or "1
+search.", with "up to" before it where the cost is a ceiling.
 
 **What stops a search** (#304, piece 3) is at the end of this section.
 

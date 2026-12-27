@@ -133,6 +133,10 @@ own section has been updated to match.*
 | D125. Changing what's staged takes the turn, and says so (2026-12-27) | **Publishing, discarding and putting back drafts, and clearing a release, count as busy**: nothing else is offered meanwhile, and leaving the page asks first |
 | D126. A read that fails is said above the panel (2026-12-27) | **The last status stays, with Try again**; it's read again too when the tab is focused or the connection is back |
 | D127. Fields ask only whether AutoTag is on (2026-12-27) | **Apart from what's held for a document**, so a field isn't drawn again at each keystroke |
+| D128. Long lists are drawn a few rows at a time (2026-12-27) | **The Staging Preview and Tagged drafts draw 50 rows, and 50 more as the end comes near**; a screen reader is told the whole count |
+| D129. Publishing and discarding say how far they've got (2026-12-27) | **"Publishing 20 of 1,000…" on the button pressed**, so nothing around it moves; it goes up in tens |
+| D130. Two panels on a page keep to themselves (2026-12-27) | **Each names its own radio buttons**; **the keyboard's place goes to the staging controls when the button it was on goes** |
+| D131. One name for what's billed, and one way to write a count (2026-12-27) | **"Searches", everywhere** (Andy), replacing Figma's "Semantic Search Embedding Queries" and the dialog's "embeddings search queries"; **thousands separated**; **errors shown without "[autoTag]"** |
 
 ## Where things stand
 
@@ -5870,6 +5874,29 @@ isn't drawn again at each keystroke. But the field read the whole holder, to see
 - **A pin can outlive its tag.** It's cleared as the tag comes off only once the field's dialog has been opened in that
   session. Take a pinned tag off without opening it, add it back later, and it's pinned again.
 - **A field's dialog reads every score in the scheme,** for each document's best (D92): about 2 MB at 1,000 documents.
+
+### D128 to D131. Review pass 4: the panel's UI and wording (2026-12-27)
+
+The last pass of the review read the panel's components and all of its wording, and looked at the real panel in a browser,
+on fake data, in light and dark at 640 and 340px. Andy asked for everything it found to be fixed.
+
+**D128. Long lists are drawn a few rows at a time** (`useRowsInView`). The Staging Preview drew every document. With 1,095
+it took 1.7 seconds to open, and 0.8 for each change in Tune while it was open, before Studio's own live preview for each
+row. "Show all" in Tagged drafts did the same, up to 1,000. Now 50 rows are drawn, and 50 more as the end comes within
+400px. No library: the rows' heights differ, and nothing needs the ones already passed taken away.
+
+**D129. Publishing and discarding say how far they've got.** A batch goes one document at a time, and only turned its
+buttons off. The count is of every document in the batch, those left alone included, and goes up in tens (D114). Beside
+the buttons, as staging has it, it pushed Publish onto a line of its own.
+
+**D130. Two panels on a page keep to themselves.** Radios that share a name are one choice to a browser, so with two
+schemes open side by side the first showed no Precision and no Existing tags. Only the display was wrong. And Publish,
+Discard and Clear go once they've done their work, which left the keyboard at the top of the page.
+
+**D131. One name for what's billed, and one way to write a count** (`core/autoTag/count`). Sanity's plans count semantic
+searches. The panel's cost card had Figma's "Semantic Search Embedding Queries", the dialog "embeddings search queries",
+and the tiles, toasts, progress, cap and docs "searches". **Decided (Andy):** searches. Figma needs the change too. With
+it: the first-run card names what's matched on (D103), and clearing a release says it deletes what others staged there.
 
 ## 4. A short plan of pieces after the first
 
