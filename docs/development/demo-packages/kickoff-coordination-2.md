@@ -18,7 +18,7 @@ something finished. Hand the building to other sessions, check what comes back y
 | Guide: Creating Taxonomies | Written: Andy's section on form as they edited it, then planning fields, writing concepts and checking a taxonomy. **Waiting for Andy's review** |
 | Menu, `llms.txt` and links | Done, with the menu in the order Andy set in the main checkout. That checkout still has its own uncommitted copy of the change, and one to `studio/schemaTypes.tsx`: both are Andy's to keep |
 | The beta session's last three commits | Done, merged in [#331](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/331) and brought into this branch |
-| Shop site | Being built, as The Sentence (Andy, 2026-12-28): [spec](demo-site-shop-spec.md). One session has the data and another the site. **Andy said yes to publishing its reviewed tags (2026-12-28), replacing AutoTag's drafts,** once the data session is done and its dry run is checked. Save a backup and an undo first |
+| Shop site | Being built, as The Sentence (Andy, 2026-12-28): [spec](demo-site-shop-spec.md). One session has the data and another the site. Its reviewed tags, labels and related terms are **published in `demo`** (2026-12-28), with a backup and an undo in `_local/backups/demo-shop-before-update-2026-12-28/`. The branches are `claude/shop-demo-data-b132f3` and `claude/shop-demo-site-4ad11f`, neither merged here yet |
 | The other three sites, load states | Not started |
 
 **You're in** the worktree `.claude/worktrees/demo-packages`, on `chore/demo-next`. Nothing on it is pushed.
@@ -85,7 +85,7 @@ file, and say plainly not to copy the last site.
   package's scores, the undo files for health and the university, and the session notes, which include the lists of near
   misses for MeSH and Library of Congress terms.
 - **AutoTag brings back drafts deleted outside its panel.** Use Discard in the panel. The beta session hasn't been told.
-- **`demo:compare` stops for health, the university and the museum,** since their documents hold other tags than their
+- **`demo:compare` stops for health, the university, the shop and the museum,** since their documents hold other tags than their
   scores give. That's expected.
 - **`demo/site/.env.local` holds Andy's token.** It's ignored by git and only in this worktree. Never print or copy it.
 - **The sites' servers** (3040 and 3041) belong to the session that started them, and stop when it's archived. Start them

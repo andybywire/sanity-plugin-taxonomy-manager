@@ -31,7 +31,7 @@ Measured on the reviewed tags, 2026-12-28, for products:
 - **Tags say what a product is about, not everything that's true of it.** Coconut Oil is tagged on 14 products and listed in
   24. Fragrance-Free is tagged on 13, and 39 have no added scent. So the page never says that a product
   *without* a tag lacks the thing.
-- **AutoTag gave Fragrance-Free to 50 products, and at least 18 of them list a scent.** The "why" view should make that easy
+- **AutoTag gave Fragrance-Free to 50 products, and 27 of them list a scent.** The "why" view should make that easy
   to find, since it's the best case for reviewing tags.
 
 ## The pages
@@ -42,7 +42,7 @@ are placeholders. Every page has the "why" switch.
 | Page | What it has |
 |---|---|
 | **The sentence** (home) | The sentence with its four blanks, then what matches: products, then guides that fit. See below |
-| **Product** | Name, price and drawing. **What it's about,** as a sentence of its own whose words are links. **What's in it,** kept visibly apart: the ingredient list and certifications. The next step in a routine for the same concern. Guides, with those linked by hand apart from those joined by tags |
+| **Product** | Name, price and drawing. **What it's about,** as a sentence of its own whose words are links. **What's in it,** kept visibly apart: the ingredient list and certifications. The next step in a routine for the same concern, kept to the same part of the body by product type. Guides, with those linked by hand apart from those joined by tags |
 | **Guide** | The text, its tags as links, and the products it mentions |
 | **Term** (Dry Skin, Shea Butter) | Definition, other names, broader, narrower and related. Its products by routine step, then its guides |
 | **Collection** | The shop's own 14, by product type, as Shopify has them. A plain way in for someone who wants a soap |
@@ -104,7 +104,7 @@ By [the health vocabulary's rules](health-vocabulary-rules.md), where they apply
 - **Values are checked against the text.** Remove a value a product's or guide's own text and facts don't support. A blind
   reader left out 21 of the Plastic-Free tags for that reason. Add none. List every removal with its reason, and note in
   `results/README.md` that the first run's figures were measured on the earlier set.
-- **Publishing to the `demo` dataset:** Andy said yes on 2026-12-28, once the dry run is checked.
+- **Published to the `demo` dataset** on 2026-12-28, with Andy's yes.
 
 ## How the builder checks the work
 
