@@ -566,7 +566,8 @@ article + .row,
   font-weight: 650;
 }
 .big-search input[type='search'] {
-  flex: 0 1 34rem;
+  flex: 1 1 0;
+  max-width: 34rem;
   height: 3.5rem;
   border-right: 0;
   border-width: 3px 0 3px 3px;
@@ -874,6 +875,18 @@ article + .row,
   font-weight: 700;
   line-height: 1.12;
   text-wrap: balance;
+}
+/* Beside the name, so that the map itself starts high on the page. */
+@media (min-width: 64rem) {
+  .title-block.is-map {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: end;
+    gap: 0 var(--gap);
+  }
+  .is-map .title-kind {
+    grid-column: 1 / -1;
+  }
 }
 .is-map h1 {
   font-size: min(clamp(2.25rem, 6cqi, 5.25rem), calc(100cqi / (var(--longest, 9) * 0.72)));
@@ -1248,7 +1261,15 @@ a.node:hover .node-name {
     border-top: var(--rule);
   }
 }
+::view-transition-group(.map-node) {
+  animation-duration: 0.35s;
+}
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
   * {
     transition: none !important;
   }

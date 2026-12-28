@@ -1,4 +1,6 @@
+/// <reference types="react/experimental" />
 import Link from 'next/link'
+import {ViewTransition, type ReactNode} from 'react'
 
 import type {ConnectionsMap, MapGroup, MapLink, MapNode} from '../../lib/connections.ts'
 import {viewHref, type View} from '../../lib/view.ts'
@@ -15,6 +17,16 @@ const about = ({kind, detail}: MapNode) =>
     : detail
       ? `${KIND_NAMES[kind]}, ${detail}`
       : KIND_NAMES[kind]
+
+/**
+ * A place on both the old map and the new one slides from where it was, so that choosing one is
+ * seen to move the map to it. Nothing slides for someone who asks for less motion.
+ */
+const Slides = ({node, children}: {node: MapNode; children: ReactNode}) => (
+  <ViewTransition name={`map-${node.kind}-${node.slug}`} default="map-node">
+    {children}
+  </ViewTransition>
+)
 
 /** The reasons for the links that end at a place. */
 const reasonsFor = (links: readonly MapLink[], {id}: MapNode) =>
@@ -38,15 +50,17 @@ function Group({group, links, view}: {group: MapGroup; links: readonly MapLink[]
       <ul>
         {nodes.map((node) => (
           <li key={node.id}>
-            <Link
-              className={node.kind === 'subject' ? 'node is-subject' : 'node'}
-              data-node={node.id}
-              href={viewHref(mapPath(node), view)}
-              scroll={false}
-            >
-              <span className="node-about">{about(node)}</span>
-              <span className="node-name">{node.label}</span>
-            </Link>
+            <Slides node={node}>
+              <Link
+                className={node.kind === 'subject' ? 'node is-subject' : 'node'}
+                data-node={node.id}
+                href={viewHref(mapPath(node), view)}
+                scroll={false}
+              >
+                <span className="node-about">{about(node)}</span>
+                <span className="node-name">{node.label}</span>
+              </Link>
+            </Slides>
             <Reasons links={links} node={node} view={view} />
           </li>
         ))}
@@ -84,19 +98,26 @@ export function Map({map, view}: {map: ConnectionsMap; view: View}) {
   ))
   return (
     <div className={`map is-around-${around}`}>
-      <MapLines around={around} links={links} focus={focus.id} />
+      <MapLines
+        around={around}
+        // Only what it draws. A tag's subject would take its hidden labels to the browser.
+        links={links.map(({from, to, kind}) => ({from, to, kind}))}
+        focus={focus.id}
+      />
       {first}
       <div className="map-focus">
-        <div
-          className={focus.kind === 'subject' ? 'node is-focus is-subject' : 'node is-focus'}
-          data-node={focus.id}
-          id="map-focus"
-          tabIndex={-1}
-        >
-          <span className="node-about">{about(focus)}</span>
-          <span className="node-name">{focus.label}</span>
-          <Link href={viewHref(nodePath(focus), view)}>Open its page</Link>
-        </div>
+        <Slides node={focus}>
+          <div
+            className={focus.kind === 'subject' ? 'node is-focus is-subject' : 'node is-focus'}
+            data-node={focus.id}
+            id="map-focus"
+            tabIndex={-1}
+          >
+            <span className="node-about">{about(focus)}</span>
+            <span className="node-name">{focus.label}</span>
+            <Link href={viewHref(nodePath(focus), view)}>Open its page</Link>
+          </div>
+        </Slides>
       </div>
       {rest}
     </div>
@@ -120,7 +141,7 @@ export function MapList({map, view}: {map: ConnectionsMap; view: View}) {
           links.some(({from, to}) => from === subject.id && to === id),
         )
         return nodes.length > 0
-          ? [{...joined, title: `Joined by ${subject.label} alone`, nodes, more: 0}]
+          ? [{...joined, title: `Joined through ${subject.label}`, nodes, more: 0}]
           : []
       }),
     ]
@@ -149,12 +170,12 @@ export function MapList({map, view}: {map: ConnectionsMap; view: View}) {
                     <Link
                       className="map-list-open"
                       href={viewHref(nodePath(node), view)}
-                      aria-label={`Open the page for ${node.label}`}
+                      aria-label={`Open its page: ${node.label}`}
                     >
                       Open its page
                     </Link>
                   </p>
-                  {byHand(node).length > 0 && (
+                  {!view.why && byHand(node).length > 0 && (
                     <p className="map-list-hand">Also linked by hand to {listed(byHand(node))}</p>
                   )}
                   <Reasons links={links} node={node} view={view} />

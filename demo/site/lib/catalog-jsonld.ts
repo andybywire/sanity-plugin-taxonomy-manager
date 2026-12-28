@@ -54,7 +54,12 @@ const TYPES = {
  */
 function describe(item: Item, site: Site, path: ItemPath, lists: Json[], subjects: Json[]): JsonLd {
   const {kind, facts, title, description} = item
-  const base = {'@type': TYPES[kind], '@id': path(item), name: title, ...some('description', description)}
+  const base = {
+    '@type': TYPES[kind],
+    '@id': path(item),
+    name: title,
+    ...some('description', description),
+  }
   if (kind === 'program')
     return {
       ...base,
@@ -87,12 +92,7 @@ function describe(item: Item, site: Site, path: ItemPath, lists: Json[], subject
   }
 }
 
-export function itemJsonLd(
-  item: Item,
-  {vocabulary}: Catalog,
-  site: Site,
-  path: ItemPath,
-): JsonLd {
+export function itemJsonLd(item: Item, {vocabulary}: Catalog, site: Site, path: ItemPath): JsonLd {
   return {
     '@context': CONTEXT,
     '@type': 'WebPage',
@@ -183,7 +183,13 @@ export function mapJsonLd(
 /** For the pages that list things: the home page, the indexes, search and the expert finder. */
 export function listJsonLd(
   type: 'WebSite' | 'CollectionPage' | 'SearchResultsPage',
-  {name, url, about, items = [], path}: {
+  {
+    name,
+    url,
+    about,
+    items = [],
+    path,
+  }: {
     name: string
     url: string
     about?: Concept[]
@@ -197,7 +203,10 @@ export function listJsonLd(
     '@type': type,
     name,
     url,
-    ...some('about', about?.map((concept) => term(concept, vocabulary))),
+    ...some(
+      'about',
+      about?.map((concept) => term(concept, vocabulary)),
+    ),
     ...some(
       'mentions',
       items.map((item) => mentionItem(item, path)),

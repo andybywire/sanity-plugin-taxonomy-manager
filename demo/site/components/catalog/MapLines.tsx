@@ -5,6 +5,7 @@ import {useEffect, useLayoutEffect, useRef, useState} from 'react'
 import type {ConnectionsMap, MapLink} from '../../lib/connections.ts'
 
 type Box = {left: number; right: number; top: number; bottom: number}
+type Line = Pick<MapLink, 'from' | 'to' | 'kind'>
 type Path = {key: string; kind: MapLink['kind']; d: string}
 
 const middle = ({top, bottom}: Box) => (top + bottom) / 2
@@ -52,7 +53,7 @@ function rails(from: Box, to: Box[]): string {
 }
 
 function draw(
-  {around, links}: Pick<ConnectionsMap, 'around' | 'links'>,
+  {around, links}: {around: ConnectionsMap['around']; links: readonly Line[]},
   boxes: ReadonlyMap<string, Box>,
 ): Path[] {
   const paths: Path[] = []
@@ -102,7 +103,12 @@ export function MapLines({
   around,
   links,
   focus,
-}: Pick<ConnectionsMap, 'around' | 'links'> & {focus: string}) {
+}: {
+  around: ConnectionsMap['around']
+  links: readonly Line[]
+  /** The place in the middle, by its id. */
+  focus: string
+}) {
   const svg = useRef<SVGSVGElement>(null)
   const [paths, setPaths] = useState<Path[]>([])
 

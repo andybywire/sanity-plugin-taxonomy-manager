@@ -3,7 +3,13 @@ import {test} from 'node:test'
 
 import {buildCatalog, handLink, type Catalog, type RawItem} from './catalog.ts'
 import {mapJsonLd} from './catalog-jsonld.ts'
-import {joinedBySubject, joinedReason, MAP_LIMIT, mapAroundItem, mapAroundSubject} from './connections.ts'
+import {
+  joinedBySubject,
+  joinedReason,
+  MAP_LIMIT,
+  mapAroundItem,
+  mapAroundSubject,
+} from './connections.ts'
 import {evidenceReason, findExperts} from './experts.ts'
 import {buildVocabulary, type RawConcept} from './vocabulary.ts'
 
@@ -15,11 +21,21 @@ const concept = (id: string, broader: string[] = [], more: Partial<RawConcept> =
   ...more,
 })
 const vocabulary = buildVocabulary(
-  {_id: 's', schemeId: 'S1', title: 'Subjects', baseIri: 'https://example.com/', topConcepts: ['c-science', 'c-methods']},
+  {
+    _id: 's',
+    schemeId: 'S1',
+    title: 'Subjects',
+    baseIri: 'https://example.com/',
+    topConcepts: ['c-science', 'c-methods'],
+  },
   [
     concept('science'),
     concept('methods'),
-    concept('water', ['science'], {altLabel: ['Hydrology'], hiddenLabel: ['hidrology'], related: ['c-rocks']}),
+    concept('water', ['science'], {
+      altLabel: ['Hydrology'],
+      hiddenLabel: ['hidrology'],
+      related: ['c-rocks'],
+    }),
     concept('lakes', ['water']),
     concept('rocks', ['science']),
     concept('music', ['science']),
@@ -39,24 +55,47 @@ const kind = (type: string, tags: [string, string][], more: object = {}) => ({
 const settings = {
   methods: 'METHODS',
   kinds: {
-    program: kind('program', [['primary', 'Primary'], ['also', 'Also']], {hasPrimary: true}),
+    program: kind(
+      'program',
+      [
+        ['primary', 'Primary'],
+        ['also', 'Also'],
+      ],
+      {hasPrimary: true},
+    ),
     course: kind('course', [['subjects', 'Subject']]),
-    person: kind('person', [['expertise', 'Expertise'], ['methods', 'Method']]),
+    person: kind('person', [
+      ['expertise', 'Expertise'],
+      ['methods', 'Method'],
+    ]),
   },
 }
-const item = (slug: string, tags: Record<string, string[]>, links: string[] = [], facts = {}): RawItem => ({
+const item = (
+  slug: string,
+  tags: Record<string, string[]>,
+  links: string[] = [],
+  facts = {},
+): RawItem => ({
   _id: slug,
   slug,
   title: slug,
-  tags: Object.fromEntries(Object.entries(tags).map(([field, ids]) => [field, ids.map((id) => `c-${id}`)])),
+  tags: Object.fromEntries(
+    Object.entries(tags).map(([field, ids]) => [field, ids.map((id) => `c-${id}`)]),
+  ),
   links,
   facts,
 })
 
 /** Ann teaches Wells, which Geology lists. Bo and Tides share only a subject with them. */
 const raw = {
-  program: [item('geology', {primary: ['rocks'], also: ['water']}, ['wells', 'gone']), item('tides', {primary: ['water']})],
-  course: [item('wells', {subjects: ['water']}, ['ann']), item('songs', {subjects: ['music']}, ['cy'])],
+  program: [
+    item('geology', {primary: ['rocks'], also: ['water']}, ['wells', 'gone']),
+    item('tides', {primary: ['water']}),
+  ],
+  course: [
+    item('wells', {subjects: ['water']}, ['ann']),
+    item('songs', {subjects: ['music']}, ['cy']),
+  ],
   person: [
     item('ann', {expertise: ['water', 'rocks'], methods: ['surveys']}, [], {department: 'Earth'}),
     item('bo', {expertise: ['lakes']}, [], {department: 'Air'}),
@@ -80,7 +119,9 @@ test('a primary tag is the first field’s, and only where the kind has one', ()
 
 test('a hand link is direct, or through one item, and no farther', () => {
   assert.deepEqual(handLink(find('course', 'wells'), find('person', 'ann')), {})
-  assert.deepEqual(handLink(find('program', 'geology'), find('person', 'ann')), {through: find('course', 'wells')})
+  assert.deepEqual(handLink(find('program', 'geology'), find('person', 'ann')), {
+    through: find('course', 'wells'),
+  })
   assert.equal(handLink(find('program', 'tides'), find('person', 'ann')), null)
 })
 
@@ -106,7 +147,9 @@ test('top subjects join nothing, and neither do two under the same broader one',
 
 test('a reason says how the two subjects meet', () => {
   const byName = (slug: string) =>
-    joinedReason(joinedBySubject(catalog, find('person', 'ann')).find((one) => one.item.slug === slug)!)
+    joinedReason(
+      joinedBySubject(catalog, find('person', 'ann')).find((one) => one.item.slug === slug)!,
+    )
   assert.equal(byName('tides'), 'Primary: Water too')
   assert.equal(byName('bo'), 'Expertise: Lakes, narrower than Water')
 })
@@ -118,7 +161,11 @@ test('a map stays in its limit, links every place and gives each link a reason',
   ]) {
     const nodes = map.groups.flatMap((group) => group.nodes)
     assert.ok(nodes.length < MAP_LIMIT)
-    for (const {id} of nodes) assert.ok(map.links.some(({to}) => to === id), id)
+    for (const {id} of nodes)
+      assert.ok(
+        map.links.some(({to}) => to === id),
+        id,
+      )
     for (const {reason} of map.links) assert.ok(reason)
   }
 })
@@ -145,13 +192,18 @@ test('experts come by subject, then a narrower one, a related one, and by teachi
   const {experts} = findExperts(catalog, 'hydrology')
   assert.deepEqual(
     experts.map(({person, step}) => [person.slug, step]),
-    [['ann', 'same'], ['bo', 'narrower'], ['di', 'related']],
+    [
+      ['ann', 'same'],
+      ['bo', 'narrower'],
+      ['di', 'related'],
+    ],
   )
   assert.equal(evidenceReason(experts[2].evidence[0]), 'Expertise: Rocks, related to Water')
 })
 
 test('an expert has to meet every part of a search', () => {
-  const slugs = (query: string) => findExperts(catalog, query).experts.map(({person}) => person.slug)
+  const slugs = (query: string) =>
+    findExperts(catalog, query).experts.map(({person}) => person.slug)
   assert.deepEqual(slugs('polling'), ['ann', 'cy'])
   assert.deepEqual(slugs('water polling'), ['ann'])
   assert.deepEqual(slugs('dentistry'), [])

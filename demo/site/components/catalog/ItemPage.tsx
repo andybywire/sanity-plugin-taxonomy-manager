@@ -68,7 +68,9 @@ export async function ItemPage({kind, params, searchParams}: ItemProps & {kind: 
       both.autotag.find(kind, item.slug)?.topics ?? [],
     )
   const longest = Math.max(...item.title.split(/[\s-]/).map((word) => word.length))
-  const facts = Object.entries(item.facts).filter(([name]) => name !== 'code')
+  const facts = settings.kinds[kind].facts.flatMap((name): [string, string][] =>
+    name === 'code' || !item.facts[name] ? [] : [[name, item.facts[name]]],
+  )
   const factText = (name: string, value: string) =>
     name === 'credits' ? count(Number(value), 'credit') : value
 
@@ -119,7 +121,7 @@ export async function ItemPage({kind, params, searchParams}: ItemProps & {kind: 
               const several = tags.length > 1 && label !== 'Expertise' ? `${label}s` : label
               return (
                 <div key={field} data-sanity={edit(field)}>
-                  <dt>{several}</dt>
+                  <dt className={fields.length === 1 ? 'unseen' : undefined}>{several}</dt>
                   {tags.map(({concept}) => (
                     <dd key={concept.id}>
                       <SubjectLink concept={concept} view={view} />

@@ -320,7 +320,8 @@ export function mapAroundSubject(catalog: Catalog, concept: Concept): Connection
       (item.primary === tag.concept ? 0.5 : 0) +
       (method && item.kind === 'person' ? 1 : 0) -
       0.75 * same -
-      0.6 * taken.filter((other) => tagFor(other).concept === tag.concept).length *
+      0.6 *
+        taken.filter((other) => tagFor(other).concept === tag.concept).length *
         Number(tag.concept !== concept) -
       0.6 * taken.filter((other) => sameDepartment(other, item)).length +
       0.3 * Number(taken.some((other) => neighbors(other).includes(item)))
@@ -341,7 +342,9 @@ export function mapAroundSubject(catalog: Catalog, concept: Concept): Connection
       return rows.length > 0 ? rows.reduce((sum, row) => sum + row, 0) / rows.length : Infinity
     }
     const row = new Map(ofKind(picked, kind).map((item) => [item, beside(item)]))
-    const mine = [...row.keys()].sort((a, b) => (row.get(a) === row.get(b) ? 0 : row.get(a)! - row.get(b)!))
+    const mine = [...row.keys()].sort((a, b) =>
+      row.get(a) === row.get(b) ? 0 : row.get(a)! - row.get(b)!,
+    )
     before = mine
     return {
       key: kind,
@@ -356,7 +359,9 @@ export function mapAroundSubject(catalog: Catalog, concept: Concept): Connection
       to: subjectNode(one).id,
       kind: 'vocabulary',
       reason:
-        step === 'related' ? `Related to ${concept.label}` : `${one.label} is ${step} than ${concept.label}`,
+        step === 'related'
+          ? `Related to ${concept.label}`
+          : `${one.label} is ${step} than ${concept.label}`,
     })),
     ...picked.map((item): MapLink => {
       const tag = tagFor(item)
@@ -364,8 +369,7 @@ export function mapAroundSubject(catalog: Catalog, concept: Concept): Connection
         from: focus.id,
         to: itemNode(item).id,
         kind: 'tag',
-        reason:
-          tag.concept === concept ? tag.says : `${tag.says}, narrower than ${concept.label}`,
+        reason: tag.concept === concept ? tag.says : `${tag.says}, narrower than ${concept.label}`,
         tag: tag.concept,
       }
     }),
@@ -387,9 +391,7 @@ export function mapAroundSubject(catalog: Catalog, concept: Concept): Connection
       {
         key: 'near',
         title: 'Nearby subjects',
-        nodes: near.map(({one, step}) =>
-          subjectNode(one, step[0].toUpperCase() + step.slice(1)),
-        ),
+        nodes: near.map(({one, step}) => subjectNode(one, step[0].toUpperCase() + step.slice(1))),
         more: steps.length - near.length,
       },
       ...groups,
@@ -409,7 +411,7 @@ function claimForSubject(
   for (const one of people)
     for (const other of people)
       if (one !== other && !sameDepartment(one, other) && !handLink(one, other))
-        return `${one.title} and ${other.title} are in different departments, and no course joins them. ${concept.label} does.`
+        return `${one.title} and ${other.title} are in different departments, and no course joins them. ${catalog.isMethod(concept) ? `Both use ${concept.label.toLowerCase()}` : `${concept.label} does`}.`
   if (all.length === 0) return `Nothing is tagged ${concept.label} yet.`
   const departments = new Set(ofKind(all, 'person').flatMap(({facts}) => facts.department ?? []))
   const counts = KINDS.flatMap((kind) => {
