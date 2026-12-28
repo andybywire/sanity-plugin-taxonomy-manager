@@ -86,7 +86,7 @@ The definition and the example do different jobs, so give each concept both:
 - **The definition tells concepts apart.** It explains. Say what kind of thing the concept is, and what sets it apart from its neighbors: "A dating method that counts the growth rings in wood." When several concepts could fit a document, this helps AutoTag choose between them.
 - **The example finds the content.** It demonstrates. Write a few sentences that could have come from a document about the concept, in the words your authors use: "The lab matched the narrow rings in the roof beam to a known run of dry summers. The outermost ring, just under the bark, showed that the oak was felled in the winter of 1482."
 
-An example that only restates the definition, such as "Tree-ring dating is an example of a dating method," gives AutoTag nothing new to match. Read a few of the documents you want tagged before you write one, and use their terms, but don't copy their sentences.
+An example that only restates the definition, such as "Tree-ring dating is an example of a dating method," gives AutoTag nothing new to match. Read a few of the documents you want tagged before you write one, and use their terms, but don't copy their sentences. Write about what only this concept has. Details that any of your documents might mention, such as when to book in a travel guide, will match all of them.
 
 A few more things help:
 
