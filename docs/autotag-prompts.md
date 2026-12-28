@@ -20,8 +20,8 @@ What I want it to do: [recommend related content / help people navigate / filter
 improve search / give context to AI tools]. The most important one is [outcome].
 The document types it's for: [types].
 
-First, ask me anything you need to know about our audience, the terms we already use, and who will
-look after the taxonomy. Then:
+First, ask me up to five questions about our audience, the terms we already use, and who will look
+after the taxonomy. Then:
 
 1. Read at least 20 published documents, covering every type. Don't propose anything until you have.
 2. List the questions these documents answer, such as what they're about, who they're for, and what
@@ -58,8 +58,10 @@ suggest a change only where there's a clear fault:
 
 - It has no definition or no example.
 - The definition doesn't say what kind of thing the concept is.
-- The scope note holds something that decides what belongs here, and the definition leaves it out.
-  Copy that part into the definition, and leave the scope note as it is.
+- My documents show the concept in a common way that neither the definition nor the example mentions,
+  even if the scope note does. Work it into the definition or the example. Leave the scope note as
+  it is, and don't copy what it says the concept isn't, or which concept to use instead. AutoTag
+  could match on those words.
 - The example explains the concept, instead of sounding like content about it.
 
 Leave every other concept alone, even if you could improve the wording. For each one you change, show
@@ -90,6 +92,8 @@ AutoTag is part of sanity-plugin-taxonomy-manager.
 Read this guide first: https://sanitytaxonomymanager.com/improving-autotag-results.md
 
 What the tags are for: [purpose].
+My current settings: [precision, which matches to use, min and max tag count, and the field's own
+limit, if it has one].
 The mistake that costs me more: [a wrong tag / a missing tag].
 What I'm seeing: [for example, "Hiking" is on articles that aren't about hiking].
 
@@ -101,7 +105,7 @@ What I'm seeing: [for example, "Hiking" is on articles that aren't about hiking]
    panel, why, and what I'm likely to lose by making it. Wait for me to report back.
 4. If the same concepts keep going wrong, suggest a new definition and example for no more than three
    at a time. Write about what only that concept has. If it already matches some documents correctly,
-   keep the details they match on.
+   keep the details they match on. Show me the old text beside the new, so I can go back to it.
 5. After I refresh the matches, compare the same 20 documents. If a change made things worse, tell me
    to undo it.
 
@@ -126,15 +130,19 @@ Our audience is [audience]. [If you have search logs, say where they are.]
 - Alternate labels (altLabel) are other names we'd be happy to display: synonyms, everyday or
   technical terms, and well-known abbreviations.
 - Hidden labels (hiddenLabel) are for matching only, and are never displayed: common misspellings,
-  shorthand, and words run together.
+  shorthand, and looser words that people type when this is what they're after. "Sleep problems"
+  isn't another name for Insomnia, but someone who searches for it would want to find it.
 
-For each concept, suggest up to three of each, and only where they help. None is fine. An alternate
-label has to mean the same as the concept. An example of it, or something broader, isn't another name
-for it. Don't suggest a label that's already in use on another concept, and leave out variations that
-are only a plural or a capital letter.
+For each concept, suggest up to three of each, and only where they help. None is fine. Start with
+the words someone new to the subject would try, and leave the misspellings for last. An alternate
+label has to mean the same as the concept. An example of it, or something broader, isn't another
+name for it, but it may make a good hidden label. Leave out words so general that they'd bring up
+content on other subjects, such as "science" or "design." Don't suggest a label that's already in
+use on another concept, and leave out variations that are only a plural or a capital letter. Keep
+the labels that are already there.
 
-Use our search logs or our own content as evidence where you can. Mark the ones that are your best
-guess.
+Use our search logs or our own content as evidence where you can. Mark the labels that have some, and
+say what it is. I'll treat the rest as your best guess.
 
 Show me a table, and don't save anything until I approve it. Then save my approved changes as drafts,
 so I can publish them.
