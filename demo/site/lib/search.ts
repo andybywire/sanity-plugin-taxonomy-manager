@@ -21,14 +21,18 @@ export type Reason =
   | {kind: 'topic'; topic: Concept; tag: Concept}
   | {kind: 'words'; where: 'title' | 'description' | 'text'}
 
-export type Result = {article: Article; reasons: Reason[]; score: number}
+export type Result<Item extends Article = Article> = {
+  article: Item
+  reasons: Reason[]
+  score: number
+}
 
-export type SearchResults = {
+export type SearchResults<Item extends Article = Article> = {
   parts: Part[]
-  plain: Result[]
-  vocabulary: Result[]
+  plain: Result<Item>[]
+  vocabulary: Result<Item>[]
   /** Those plain search missed. */
-  onlyVocabulary: ReadonlySet<Article>
+  onlyVocabulary: ReadonlySet<Item>
 }
 
 type Name = Omit<FoundTopic, 'narrower'>
@@ -176,7 +180,7 @@ function findWord(article: Article, {key, parts}: Word): WordMatch | null {
 const PLACES = ['title', 'description', 'text'] as const
 
 /** An article found by words alone: it has to have every one. */
-function findWords(article: Article, list: readonly Word[]): WordMatch | null {
+export function findWords(article: Article, list: readonly Word[]): WordMatch | null {
   const found = list.map((word) => findWord(article, word))
   if (found.length === 0 || found.some((match) => match === null)) return null
   const matches = found as WordMatch[]
@@ -204,12 +208,15 @@ const byScore = (a: Result, b: Result) =>
  * **With the vocabulary,** a part that names a topic is also met by an article tagged with that
  * topic or a narrower one, so it finds everything plain search does, and more.
  */
-export function search(library: Library, query: string): SearchResults {
+export function search<Item extends Article>(
+  library: Pick<Library<Item>, 'vocabulary' | 'articles'>,
+  query: string,
+): SearchResults<Item> {
   const parts = readQuery(library.vocabulary, query)
   const plainWords = tellingWords(words(query))
 
   const plain = library.articles
-    .flatMap((article): Result[] => {
+    .flatMap((article): Result<Item>[] => {
       const match = findWords(article, plainWords)
       return match
         ? [{article, reasons: [{kind: 'words', where: match.where}], score: match.score}]
@@ -219,7 +226,7 @@ export function search(library: Library, query: string): SearchResults {
   const inPlain = new Map(plain.map((result) => [result.article, result]))
 
   const vocabulary = library.articles
-    .flatMap((article): Result[] => {
+    .flatMap((article): Result<Item>[] => {
       const reasons: Reason[] = []
       let score = 0
       let met = parts.length > 0

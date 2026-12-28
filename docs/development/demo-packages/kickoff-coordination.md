@@ -134,10 +134,10 @@ passing the plan limit spends money. American spelling and idiom.
 |---|---|
 | A | **Done.** Merged 2026-12-26 in [#322](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/322), as `02a7748` |
 | B | **Done.** #319 merged 2026-12-26 in [#325](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/325). #318 is set aside until after the beta, with its code on the local branch `claude/318-minimum-under-strong`. #320 is closed as not planned |
-| C | **The move is done.** Merged 2026-12-26 in [#323](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/323). `demo:capture` can be built now. The load states wait for the beta session's fixes to merge, and need a search count. The import step of `demo:load --run` is untested since the move |
-| D | Waits for the beta session's review, which may change behavior the guides describe |
+| C | **The move is done,** in [#323](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/323). `demo:capture` and the load states are next: the beta session's fixes have merged ([#328](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/328)). They need a search count. `demo` now holds reviewed tags in health, and tags on 20 museum objects from testing |
+| D | Ready to start. `recommendations.md` still recommends #318 and #320, which were set aside |
 | E | Defined with Andy 2026-12-27. **Done:** [`demo-site-spec.md`](demo-site-spec.md) |
-| F | **Built** on `claude/demo-site-52ea97`, local, and running at `localhost:3040`. Its related articles are being reordered so the main topic comes first. Then Andy's review, and Presentation with a token. The vocabulary and reviewed tags are in `demo`, with the CSV on `claude/health-vocabulary-7c3f2c`, also local. The PR needs both branches |
+| F | **Patient education is done,** merged in [#329](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/329). **The university is built,** on `chore/demo-follow-ups`, and not in a PR yet. What all the sites share, and their colors, are in [`demo-sites.md`](demo-sites.md) |
 
 **Two other sessions overlapped with B:**
 

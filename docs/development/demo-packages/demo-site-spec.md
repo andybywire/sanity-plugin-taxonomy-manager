@@ -100,7 +100,7 @@ mention fatigue and never showed Overactive Thyroid. Both orders show 75% of the
 
 ### The look
 
-Deep green sign panels, white lettering, arrows for up and onward, and yellow kept for "why" alone. Overpass, a typeface
+Deep blue sign panels, white lettering, arrows for up and onward, and yellow kept for "why" alone. Overpass, a typeface
 drawn from highway signs, served from the app. No photographs. The sketch is a starting point: refine it, but keep the way
 up and the ways on as the clearest things on a topic page.
 

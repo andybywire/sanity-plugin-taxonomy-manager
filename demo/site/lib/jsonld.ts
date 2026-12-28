@@ -8,18 +8,18 @@ import type {Concept, Vocabulary} from './vocabulary.ts'
  *
  * It says nothing about medical review, because nobody has reviewed the articles.
  */
-type Json = string | number | Json[] | {[key: string]: Json}
+export type Json = string | number | Json[] | {[key: string]: Json}
 export type JsonLd = {[key: string]: Json}
 
-const SKOS = 'http://www.w3.org/2004/02/skos/core#'
+export const SKOS = 'http://www.w3.org/2004/02/skos/core#'
 
-const oneOrMore = (list: string[]): Json => (list.length === 1 ? list[0] : list)
+export const oneOrMore = (list: string[]): Json => (list.length === 1 ? list[0] : list)
 
 /** A topic by its identifier and name. What any page says of one it isn't about. */
-const mention = ({iri, label}: Concept): JsonLd => ({'@id': iri, name: label})
+export const mention = ({iri, label}: Concept): JsonLd => ({'@id': iri, name: label})
 
 /** A topic with enough to match it elsewhere: its code, its set, and the same one in MeSH. */
-function term(concept: Concept, {scheme}: Vocabulary): JsonLd {
+export function term(concept: Concept, {scheme}: Vocabulary): JsonLd {
   return {
     '@type': 'DefinedTerm',
     '@id': concept.iri,
@@ -49,29 +49,34 @@ export function homeJsonLd(
   }
 }
 
+/** A topic with everything the vocabulary says of it, for the page that's about it. */
+export function wholeTerm(concept: Concept, vocabulary: Vocabulary): JsonLd {
+  const links = (name: string, list: Concept[]) =>
+    list.length > 0 ? {[`skos:${name}`]: list.map(mention)} : {}
+  return {
+    ...term(concept, vocabulary),
+    '@type': ['DefinedTerm', 'skos:Concept'],
+    ...(concept.definition ? {description: concept.definition} : {}),
+    // The hidden labels stay hidden here too.
+    ...(concept.altLabels.length > 0 ? {alternateName: oneOrMore(concept.altLabels)} : {}),
+    ...links('broader', concept.broader),
+    ...links('narrower', concept.narrower),
+    ...links('related', concept.related),
+  }
+}
+
 export function topicJsonLd(
   concept: Concept,
   library: Library,
   paths: {page: string; article: (article: Article) => string},
 ): JsonLd {
-  const links = (name: string, list: Concept[]) =>
-    list.length > 0 ? {[`skos:${name}`]: list.map(mention)} : {}
   const articles = library.within(concept)
   return {
     '@context': ['https://schema.org', {skos: SKOS}],
     '@type': 'CollectionPage',
     name: concept.label,
     url: paths.page,
-    about: {
-      ...term(concept, library.vocabulary),
-      '@type': ['DefinedTerm', 'skos:Concept'],
-      ...(concept.definition ? {description: concept.definition} : {}),
-      // The hidden labels stay hidden here too.
-      ...(concept.altLabels.length > 0 ? {alternateName: oneOrMore(concept.altLabels)} : {}),
-      ...links('broader', concept.broader),
-      ...links('narrower', concept.narrower),
-      ...links('related', concept.related),
-    },
+    about: wholeTerm(concept, library.vocabulary),
     ...(articles.length > 0
       ? {
           hasPart: articles.map((article) => ({

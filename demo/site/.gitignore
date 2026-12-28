@@ -1,6 +1,10 @@
 .next
+.next-*
 .env.local
 .fixtures
 next-env.d.ts
 *.tsbuildinfo
 .screens
+# `next dev` writes these.
+AGENTS.md
+CLAUDE.md

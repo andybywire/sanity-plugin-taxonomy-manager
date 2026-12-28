@@ -3,12 +3,14 @@ import {urlSearchParamPreviewPathname, validatePreviewUrl} from '@sanity/preview
 import {draftMode} from 'next/headers'
 import {redirect} from 'next/navigation'
 
-import {DATASET, PROJECT_ID, SITE_URL} from '../../../../settings.ts'
+import {DATASET, PROJECT_ID, siteUrl} from '../../../../settings.ts'
+import {site} from '../../../site.ts'
 
 /** A page of this site, whatever the address asked for: never another host. */
 const pageOnly = (path: string | null | undefined) => {
-  const url = new URL(path || '/', SITE_URL)
-  return url.origin === SITE_URL ? `${url.pathname}${url.search}` : '/'
+  const home = siteUrl(site)
+  const url = new URL(path || '/', home)
+  return url.origin === home ? `${url.pathname}${url.search}` : '/'
 }
 
 /**

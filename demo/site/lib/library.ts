@@ -29,14 +29,17 @@ export type Article = {
 /** An article's tags by id, the primary one apart. */
 export type Tags = {topics: string[]; primary?: string}
 
-export type Library = {
+export type Library<Item extends Article = Article> = {
   vocabulary: Vocabulary
-  articles: Article[]
-  bySlug: ReadonlyMap<string, Article>
+  articles: Item[]
+  bySlug: ReadonlyMap<string, Item>
+} & ByTopic<Item>
+
+export type ByTopic<Item extends Article> = {
   /** The articles tagged with a concept itself, those it's the primary topic of first. */
-  tagged: (concept: Concept) => Article[]
+  tagged: (concept: Concept) => Item[]
   /** The articles tagged with a concept or with anything beneath it. */
-  within: (concept: Concept) => Article[]
+  within: (concept: Concept) => Item[]
 }
 
 const byTitle = (a: Article, b: Article) => a.title.localeCompare(b.title, 'en')
@@ -74,9 +77,19 @@ export function buildLibrary(
     })
     .sort(byTitle)
 
-  const direct = new Map<Concept, Article[]>()
-  const beneath = new Map<Concept, Article[]>()
-  const add = (map: Map<Concept, Article[]>, concept: Concept, article: Article) => {
+  return {
+    vocabulary,
+    articles,
+    bySlug: new Map(articles.map((article) => [article.slug, article])),
+    ...byTopic(articles),
+  }
+}
+
+/** #### By Topic: which articles each topic has, itself and beneath it, in the order given. */
+export function byTopic<Item extends Article>(articles: readonly Item[]): ByTopic<Item> {
+  const direct = new Map<Concept, Item[]>()
+  const beneath = new Map<Concept, Item[]>()
+  const add = (map: Map<Concept, Item[]>, concept: Concept, article: Item) => {
     const list = map.get(concept)
     if (list) list.push(article)
     else map.set(concept, [article])
@@ -93,9 +106,6 @@ export function buildLibrary(
     list.sort((a, b) => Number(b.primary === concept) - Number(a.primary === concept))
 
   return {
-    vocabulary,
-    articles,
-    bySlug: new Map(articles.map((article) => [article.slug, article])),
     tagged: (concept) => direct.get(concept) ?? [],
     within: (concept) => beneath.get(concept) ?? [],
   }
@@ -112,6 +122,10 @@ export function storedTags({tags, primaryTag}: RawArticle): Tags {
 /** What AutoTag's saved run gave each document, by `<type>/<slug>` and field, as topic names. */
 export type AutoTagRun = {documents: Record<string, {given: Record<string, string[]>}>}
 
+/** Topics' ids by their labels, leaving out any label there isn't now. */
+export const idsOf = (vocabulary: Vocabulary, labels: readonly string[] = []): string[] =>
+  labels.flatMap((label) => vocabulary.byLabel.get(label)?.id ?? [])
+
 /**
  * #### AutoTag's Tags
  * The tags AutoTag gave an article, from its saved run. The run names topics by their labels, so
@@ -122,8 +136,7 @@ export function autoTagTags(
   vocabulary: Vocabulary,
   fields: {type: string; tags: string; primaryTag: string},
 ): (article: {slug: string}) => Tags {
-  const ids = (labels: string[] = []) =>
-    labels.flatMap((label) => vocabulary.byLabel.get(label)?.id ?? [])
+  const ids = (labels: string[] = []) => idsOf(vocabulary, labels)
   return ({slug}) => {
     const given = run.documents[`${fields.type}/${slug}`]?.given
     const [primary] = ids(given?.[fields.primaryTag])
@@ -150,7 +163,11 @@ export type Nearby = {concept: Concept; how: 'broader' | 'narrower' | 'related' 
  * related, then broader, and only then the topics beside it under the same broader one. A top
  * topic is offered only when there's nothing else, since it says so little.
  */
-export function nearestWithArticles(library: Library, from: Concept, limit = 4): Nearby[] {
+export function nearestWithArticles<Item extends Article>(
+  library: Pick<Library<Item>, 'within'>,
+  from: Concept,
+  limit = 4,
+): Nearby[] {
   const candidates: Nearby[] = [
     ...from.narrower.map((concept) => ({concept, how: 'narrower' as const})),
     ...from.related.map((concept) => ({concept, how: 'related' as const})),

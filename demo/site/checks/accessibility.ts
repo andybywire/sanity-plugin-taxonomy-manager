@@ -3,7 +3,7 @@ import {createRequire} from 'node:module'
 
 import type {AxeResults} from 'axe-core'
 
-import {inParallel, openBrowser, samplePages, site} from './browser.ts'
+import {checked, inParallel, openBrowser, samplePages, site} from './browser.ts'
 
 /**
  * axe on each kind of page, at phone and desktop widths, then the keyboard: every control reached
@@ -71,6 +71,12 @@ await inParallel(Object.entries(samplePages), 6, async ([name, path]) => {
 })
 console.log(`Keyboard: ${stops} stops`)
 
+/** What to search for on each site, and the page to open from what it finds. */
+const job = {
+  health: {query: 'MI', link: /^Heart Attack/, opens: '/topics/heart-attack'},
+  university: {query: 'water science', link: /^Hydrology/, opens: '/subjects/hydrology'},
+}[checked]
+
 /** The site's main jobs, by keyboard alone. */
 const page = await browser.newPage({viewport: {width: 1280, height: 900}})
 const expectAt = async (what: string, test: (url: URL) => boolean) => {
@@ -83,27 +89,36 @@ await page.keyboard.press('Tab')
 await page.keyboard.press('Enter')
 if ((await page.evaluate(() => document.activeElement?.id)) !== 'content')
   problems.push('Keyboard: the skip link does not move past the header')
-await page.getByRole('searchbox').focus()
-await page.keyboard.type('MI')
+await page.getByRole('searchbox').first().focus()
+await page.keyboard.type(job.query)
 await page.keyboard.press('Enter')
 await expectAt(
   'searching',
-  (url) => url.pathname === '/search' && url.searchParams.get('q') === 'MI',
+  (url) => url.pathname === '/search' && url.searchParams.get('q') === job.query,
 )
 await page.getByRole('switch', {name: 'Show why'}).focus()
 await page.keyboard.press('Space')
 await expectAt('turning on "why"', (url) => url.searchParams.get('why') === 'on')
 if ((await page.evaluate(() => document.activeElement?.getAttribute('aria-checked'))) !== 'true')
   problems.push('Keyboard: the switch loses focus, or its state, when pressed')
-await page
-  .getByRole('link', {name: /^Heart Attack/})
-  .first()
-  .focus()
+await page.getByRole('link', {name: job.link}).first().focus()
 await page.keyboard.press('Enter')
-await expectAt(
-  'opening a topic',
-  (url) => url.pathname === '/topics/heart-attack' && url.search !== '',
-)
+await expectAt('opening what it found', (url) => url.pathname === job.opens && url.search !== '')
+
+if (checked === 'university') {
+  await page.goto(`${site}/connections/course/buried-valleys`)
+  await page.locator('a[data-node="program/inland-waters"]').focus()
+  await page.keyboard.press('Enter')
+  await expectAt('moving the map', (url) => url.pathname === '/connections/program/inland-waters')
+  await page
+    .waitForFunction(() => document.activeElement?.id === 'map-focus', undefined, {timeout: 5000})
+    .catch(() => problems.push('Keyboard: moving the map loses the keyboard’s place'))
+  await page.keyboard.press('Tab')
+  if ((await page.evaluate(() => document.activeElement?.textContent)) !== 'Open page')
+    problems.push('Keyboard: after moving the map, Tab goes somewhere unexpected')
+  await page.keyboard.press('Enter')
+  await expectAt('opening a page from the map', (url) => url.pathname === '/programs/inland-waters')
+}
 await browser.close()
 
 console.log(problems.length > 0 ? problems.slice(0, 40).join('\n') : 'No problems found')

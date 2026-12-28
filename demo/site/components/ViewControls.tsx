@@ -34,15 +34,26 @@ export const WhySwitch = ({here, view}: {here: Here; view: View}) => (
   </Set>
 )
 
-/** #### Why Bar: what the yellow means, and the judging layer, off until asked for. */
-export function WhyBar({here, view}: {here: Here; view: View}) {
+/** #### Why Bar: what the "why" labels mean, and the judging layer, off until asked for. */
+export function WhyBar({
+  here,
+  view,
+  children = (
+    <>
+      <strong>Yellow says why.</strong> Each label gives the reason a thing is on the page. The
+      vocabulary and the page’s data are at the end.
+    </>
+  ),
+}: {
+  here: Here
+  view: View
+  /** What the labels look like and say. */
+  children?: React.ReactNode
+}) {
   if (!view.why) return null
   return (
     <aside className="why-bar" aria-label="Why view">
-      <p>
-        <strong>Yellow says why.</strong> Each label gives the reason a thing is on the page. The
-        vocabulary and the page’s data are at the end.
-      </p>
+      <p>{children}</p>
       <div className="why-controls">
         <Set here={here} view={{...view, judge: !view.judge, tags: 'reviewed'}}>
           <Switch on={view.judge}>Judge the tags</Switch>

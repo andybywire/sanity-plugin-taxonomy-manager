@@ -15,10 +15,16 @@ export type Change = {
   before: Record<string, unknown>
 }
 
+/** A draft's removal, with everything it held, so that an undo can put it back. */
+export type Removal = {id: string; rev: string; removed: StoredDocument}
+/** A removed draft, put back. */
+export type Return = {id: string; restored: StoredDocument}
+export type Step = Change | Removal | Return
+
 export type UpdatePlan = {changes: Change[]; problems: string[]}
 
-/** What Sanity keeps on a document itself. */
-const OWN = new Set(['_id', '_type', '_rev', '_createdAt', '_updatedAt'])
+/** What Sanity keeps on a document itself. A draft's `_system` names the revision it began from. */
+const OWN = new Set(['_id', '_type', '_rev', '_createdAt', '_updatedAt', '_system'])
 
 const isEmpty = (value: unknown) =>
   value === undefined || value === null || (Array.isArray(value) && value.length === 0)
@@ -88,15 +94,90 @@ export function planUpdate(
   return {changes, problems}
 }
 
+/** What AutoTag's scheme record says of a draft it wrote: the revision it left. */
+export type StagedDraft = {rev: string | null; hadDraft: boolean}
+
+export type DraftPlan = {
+  removals: Removal[]
+  /** Documents with a copy that isn't AutoTag's alone, by published id, and why. */
+  left: {id: string; why: string}[]
+}
+
+/**
+ * #### Plan Drafts
+ * The drafts that hold nothing but tags AutoTag staged, which the reviewed tags replace. A draft
+ * goes only when AutoTag made it, nobody has saved it since, and it says what its published
+ * version says in every field but the tag fields. **Anything else may be someone's own work,** so
+ * its document is listed, for the caller to leave alone altogether.
+ *
+ * @param tagFields - each content type's tag fields
+ * @param staged - what AutoTag's record says of each document it staged, by published id
+ */
+export function planDrafts(
+  stored: readonly StoredDocument[],
+  tagFields: Readonly<Record<string, readonly string[]>>,
+  staged: ReadonlyMap<string, StagedDraft>,
+): DraftPlan {
+  const byId = new Map(stored.map((document) => [document._id, document]))
+  const removals: Removal[] = []
+  const left = new Map<string, string>()
+  for (const document of stored) {
+    const id = publishedId(document._id)
+    if (id === document._id) continue
+    const published = byId.get(id)
+    const tags = tagFields[document._type]
+    const entry = staged.get(id)
+    const other = [...new Set([...Object.keys(document), ...Object.keys(published ?? {})])].filter(
+      (field) =>
+        !OWN.has(field) &&
+        !tags?.includes(field) &&
+        !isDeepStrictEqual(document[field], published?.[field]),
+    )
+    const why = !document._id.startsWith('drafts.')
+      ? `${document._id} is in a release`
+      : !published
+        ? 'it has never been published'
+        : published._type !== document._type
+          ? `its draft is a ${document._type}`
+          : !tags
+            ? `a ${document._type} has no tags for AutoTag to stage`
+            : other.length > 0
+              ? `its draft also changes ${other.join(', ')}`
+              : !entry || entry.hadDraft
+                ? "AutoTag didn't make its draft"
+                : entry.rev !== document._rev
+                  ? 'its draft was saved after AutoTag staged it'
+                  : null
+    if (why) left.set(id, why)
+    else removals.push({id: document._id, rev: document._rev, removed: document})
+  }
+  return {
+    removals: removals.filter(({id}) => !left.has(publishedId(id))),
+    left: [...left].map(([id, why]) => ({id, why})),
+  }
+}
+
+export type UndoPlan = {changes: (Change | Return)[]; problems: string[]}
+
 /**
  * #### Plan Undo
- * The changes that put back what an update replaced. A field that no longer holds what the update
- * set has been edited since, so it's reported rather than undone.
+ * The changes that put back what an update replaced, and the drafts it removed. A field that no
+ * longer holds what the update set has been edited since, so it's reported rather than undone. So
+ * is a document with a new draft.
  */
-export function planUndo(made: readonly Change[], stored: readonly StoredDocument[]): UpdatePlan {
+export function planUndo(
+  made: readonly (Change | Removal)[],
+  stored: readonly StoredDocument[],
+): UndoPlan {
   const problems: string[] = []
   const byId = new Map(stored.map((document) => [document._id, document]))
-  const changes = made.flatMap(({id, set, before}): Change[] => {
+  const changes = made.flatMap((step): UndoPlan['changes'] => {
+    if ('removed' in step) {
+      if (!byId.has(step.id)) return [{id: step.id, restored: step.removed}]
+      problems.push(`${step.id} is there again, made since the update`)
+      return []
+    }
+    const {id, set, before} = step
     const held = byId.get(id)
     if (!held) {
       problems.push(`${id} isn't in the dataset`)
@@ -112,6 +193,40 @@ export function planUndo(made: readonly Change[], stored: readonly StoredDocumen
     return [{id, rev: held._rev, set: before, before: set}]
   })
   return {changes, problems}
+}
+
+/** A document as Sanity takes it: the revision and the time it was last changed are its own. */
+const content = ({_rev, _updatedAt, ...rest}: StoredDocument) => rest
+
+/**
+ * #### Mutations Of
+ * A step as Sanity's mutations. Each is refused if its document has changed since it was read. A
+ * delete takes no revision of its own, so a patch that changes nothing goes first, to check it.
+ */
+export function mutationsOf(step: Step) {
+  if ('restored' in step) return [{create: content(step.restored)}]
+  if ('removed' in step) {
+    const {id, rev} = step
+    return [{patch: {id, ifRevisionID: rev, unset: ['demoUpdateCheck']}}, {delete: {id}}]
+  }
+  return [patchOf(step)]
+}
+
+/** #### Not Landed: what a dataset read back afterwards doesn't have as the steps left it. */
+export function notLanded(steps: readonly Step[], after: readonly StoredDocument[]): string[] {
+  const byId = new Map(after.map((document) => [document._id, document]))
+  return steps.flatMap((step) => {
+    const held = byId.get(step.id)
+    if ('removed' in step) return held ? [`${step.id} is still there`] : []
+    if (!held) return [`${step.id} isn't there`]
+    if ('restored' in step)
+      return isDeepStrictEqual(content(held), content(step.restored))
+        ? []
+        : [`${step.id} isn't as it was`]
+    return Object.entries(step.set)
+      .filter(([field, value]) => !isDeepStrictEqual(held[field] ?? null, value))
+      .map(([field]) => `${step.id}: ${field} isn't as it was set`)
+  })
 }
 
 /** #### Patch Of: a change as Sanity's patch, refused if the document has changed since. */
@@ -134,6 +249,8 @@ export type TagField = {
   name: string
   /** The most tags it takes, or `one` for a field that holds a reference and not a list. */
   max: number | 'one'
+  /** The labels it takes, for a field filtered to a branch. */
+  offers?: ReadonlySet<string>
 }
 
 /**
@@ -151,11 +268,13 @@ export function tagValues(
 ): {values: Record<string, unknown>; left: string[]} {
   const left: string[] = []
   const values: Record<string, unknown> = {}
-  for (const {name, max} of fields) {
+  for (const {name, max, offers} of fields) {
     const labels = [...new Set(intent[name] ?? [])]
-    const known = labels.filter((label) => concepts.has(label))
+    const known = labels.filter((label) => concepts.has(label) && (!offers || offers.has(label)))
     for (const label of labels)
       if (!concepts.has(label)) left.push(`${where}: ${name} "${label}" isn't a concept`)
+      else if (!known.includes(label))
+        left.push(`${where}: ${name} "${label}" is outside the branch it takes`)
     const most = max === 'one' ? 1 : max
     for (const label of known.slice(most))
       left.push(`${where}: ${name} "${label}" is past its limit of ${most}`)

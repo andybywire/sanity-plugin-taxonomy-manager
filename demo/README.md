@@ -9,10 +9,11 @@ with its own Studio workspace at `/demo-<name>`. The plan is in
 | `pnpm demo:build <package>` | Checks a package's sources and builds its import file. Touches no dataset |
 | `pnpm demo:load <package>` | Says what a load would delete and import. Writes nothing |
 | `pnpm demo:load <package> --run` | **Deletes everything the package has in `demo`, then imports it fresh** |
-| `pnpm demo:update <package>` | Says what differs between the files and `demo` in concepts' labels, relations and outside links, and in the tags documents were written to have. Writes nothing. `--save <folder> --run` keeps the originals and an undo there, then adds what's missing, in place |
+| `pnpm demo:update <package>` | Says what differs between the files and `demo` in concepts' labels, relations and outside links, and in the tags documents were written to have. Writes nothing. `--save <folder> --run` keeps the originals and an undo there, then adds what's missing, in place. `--replace-drafts` also deletes the drafts that hold only what AutoTag staged |
 | `pnpm demo:ids <package>` | Gives new concepts an identifier: leave `conceptId` blank, then run this |
 | `pnpm demo:compare <package>` | Compares its AutoTag run with the tags its documents were written to have, and writes `results/first-run.json`. Reads `demo`, writes nothing to it, and spends no searches. `--check` only prints |
 | `pnpm demo:site` | Builds and starts [the demo site](site/README.md) for patient education, at http://localhost:3040. Reads `demo`, writes nothing |
+| `pnpm demo:site university` | The same for the university, at http://localhost:3041. Both can run at once |
 | `pnpm demo:test` | Tests the tools |
 
 They need Node 22.18 or later. Loading and comparing need `sanity login`.

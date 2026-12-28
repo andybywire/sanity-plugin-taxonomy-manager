@@ -1,6 +1,6 @@
 import {mkdirSync} from 'node:fs'
 
-import {inParallel, openBrowser, samplePages, site} from './browser.ts'
+import {checked, inParallel, openBrowser, samplePages, site} from './browser.ts'
 
 /**
  * Screenshots of each kind of page at three widths, in `.screens/`, and a check that nothing is
@@ -11,7 +11,8 @@ import {inParallel, openBrowser, samplePages, site} from './browser.ts'
 const WIDTHS = {phone: 375, tablet: 820, desktop: 1440}
 const only = process.argv.slice(2)
 
-mkdirSync('.screens', {recursive: true})
+const folder = checked === 'health' ? '.screens' : `.screens/${checked}`
+mkdirSync(folder, {recursive: true})
 const browser = await openBrowser()
 const jobs = Object.entries(samplePages)
   .filter(([name]) => only.length === 0 || only.includes(name))
@@ -34,11 +35,11 @@ await inParallel(jobs, 6, async ({name, path, size, width}) => {
       : null
   })
   if (over) wide.push(`${name} at ${size}: ${over.join(', ')}`)
-  await page.screenshot({path: `.screens/${name}-${size}.png`, fullPage: true})
+  await page.screenshot({path: `${folder}/${name}-${size}.png`, fullPage: true})
   await page.close()
 })
 await browser.close()
-console.log(`${jobs.length} screenshots in demo/site/.screens/`)
+console.log(`${jobs.length} screenshots in demo/site/${folder}/`)
 console.log(
   wide.length > 0 ? `Too wide:\n  ${wide.join('\n  ')}` : 'Nothing is wider than its screen',
 )

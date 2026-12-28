@@ -36,7 +36,7 @@ export const demoTypes = (name: string): SchemaTypeDefinition[] =>
  * One workspace per demo package, at `/demo-<name>`, all on the one `demo` dataset. Each shows
  * only its own document types. The Taxonomy tool lists every package's schemes, since they share
  * the dataset. So all six get the concepts' `exactMatch` field, though only Patient Education
- * fills it: a concept opened from another's workspace would show it as an unknown field.
+ * and the University fill it: a concept opened from another's workspace would show it as an unknown field.
  *
  * @param plugins - the Studio's plugins, given the base IRI new concepts and schemes take, and
  * the fields concepts have beyond the plugin's own

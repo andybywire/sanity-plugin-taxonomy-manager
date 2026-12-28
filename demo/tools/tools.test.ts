@@ -5,7 +5,7 @@ import {describe, it} from 'node:test'
 import {parseContent} from './content.ts'
 import {parseCsv, parseTable, toCsv} from './csv.ts'
 import {sharedPhrases} from './phrases.ts'
-import {buildTaxonomy, COLUMNS, OPTIONAL_COLUMNS} from './taxonomy.ts'
+import {buildTaxonomy, COLUMNS, OPTIONAL_COLUMNS, type MatchVocabulary} from './taxonomy.ts'
 import {fieldValue} from './values.ts'
 
 describe('csv', () => {
@@ -183,7 +183,7 @@ type LinkCells = Partial<
 
 describe('taxonomy links and hidden labels', () => {
   /** `heart` › `attack` › `silent`, with `test` and `pill` on their own. */
-  const linked = (extra: Record<string, LinkCells>) => {
+  const linked = (extra: Record<string, LinkCells>, matches: MatchVocabulary | null = 'mesh') => {
     const columns = [...COLUMNS, ...OPTIONAL_COLUMNS]
     const base: LinkCells[] = [
       {id: 'heart', conceptId: 'aaaaab', prefLabel: 'Heart', altLabel: 'Cardiac'},
@@ -204,6 +204,7 @@ describe('taxonomy links and hidden labels', () => {
       baseIri: 'https://example.com/x/',
       idPrefix: 'x-concept-',
       labelOnly: [],
+      ...(matches ? {matches} : {}),
     })
     const byId = new Map(documents.map((document) => [document._id, document]))
     return {problems, concept: (id: string) => byId.get(`x-concept-${id}`)!}
@@ -288,6 +289,39 @@ describe('taxonomy links and hidden labels', () => {
     'D009203',
   ])
     reports(`the malformed MeSH URI ${uri}`, {attack: {exactMatch: uri}}, /isn't a MeSH/)
+
+  const LCSH = 'http://id.loc.gov/authorities/subjects/sh85059653'
+  const LONG_LCSH = 'http://id.loc.gov/authorities/subjects/sh2002000256'
+  it('takes Library of Congress headings, of either length, where the package names them', () => {
+    const {concept, problems} = linked(
+      {attack: {exactMatch: LCSH}, pill: {exactMatch: LONG_LCSH}},
+      'lcsh',
+    )
+    assert.deepEqual(problems, [])
+    assert.deepEqual(concept('attack').exactMatch, [LCSH])
+  })
+  const refuses = (name: string, uri: string, matches: MatchVocabulary | null, pattern: RegExp) =>
+    it(`refuses ${name}`, () => {
+      const {problems} = linked({attack: {exactMatch: uri}}, matches)
+      assert.equal(problems.length, 1)
+      assert.match(problems[0], pattern)
+    })
+  refuses(
+    'a Library of Congress link where the package links to MeSH',
+    LCSH,
+    'mesh',
+    /isn't a MeSH/,
+  )
+  refuses('a MeSH link where it links to the Library of Congress', MESH, 'lcsh', /isn't a Library/)
+  refuses('any link where the package names no vocabulary', MESH, null, /names no vocabulary/)
+  for (const uri of [
+    'https://id.loc.gov/authorities/subjects/sh85059653',
+    'http://id.loc.gov/authorities/subjects/sh85059653.html',
+    'http://id.loc.gov/authorities/subjects/sh8505965',
+    'http://id.loc.gov/authorities/names/n79021164',
+    'http://id.loc.gov/authorities/childrensSubjects/sj96004815',
+  ])
+    refuses(`the malformed heading ${uri}`, uri, 'lcsh', /isn't a Library/)
 })
 
 const page = (body: string, front = 'title: T: a tale\nshortDescription: S\nintent: A | B') =>

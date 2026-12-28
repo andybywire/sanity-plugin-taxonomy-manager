@@ -1,27 +1,24 @@
-import {DEMO_DATASET, health, type DemoPackage} from '../registry.ts'
+import {branches, DEMO_DATASET, health, university, type DemoPackage} from '../registry.ts'
 
 /**
  * #### Site Settings
- * Everything about a package the site needs to know: its types, tag fields and scheme, its names,
- * its words and its look. The pages read this and nothing else about a package, so the next one
- * is another entry here.
+ * Everything about a package its site needs to know: its types, tag fields and scheme, its names,
+ * its words and its look. The pages read this and nothing else about a package.
+ *
+ * There are two kinds of site: a library of articles, and a catalog of things linked to each
+ * other. The next package is another entry here, of whichever kind suits it.
  *
  * Data only. The Studio reads it too, for Presentation (`../presentation.ts`).
  */
-export type SiteSettings = {
+type BaseSettings = {
   package: DemoPackage
+  /** Where it runs, so that two sites can run at once. */
+  port: number
   schemeId: string
   /** What a concept's `_id` starts with. The rest is its address: `/topics/heart-attack`. */
   conceptPrefix: string
-  article: {
-    type: string
-    /** The field holding the tags. */
-    tags: string
-    /** The field holding the one that matters most. Its tag counts even if `tags` leaves it out. */
-    primaryTag: string
-    audience: string
-    sources: string
-  }
+  /** Where each document type's pages are, and the concepts'. */
+  paths: {documents: Readonly<Record<string, string>>; concept: string}
   /** AutoTag's own tags, from the repository's `demo/` folder. */
   autoTagRun: string
   name: string
@@ -32,18 +29,64 @@ export type SiteSettings = {
   about: string
   /** Where the tags came from, for whichever set is showing. */
   aboutTags: {reviewed: string; autotag: string}
-  /** Articles to start from on the home page, by slug, picked by hand. */
-  startHere: readonly string[]
   /** Searches to try, on the empty search page. Names the site may show: no hidden labels. */
   trySearches: readonly string[]
+}
+
+/** A library's settings: articles, each with its topics. */
+export type SiteSettings = BaseSettings & {
+  article: {
+    type: string
+    /** The field holding the tags. */
+    tags: string
+    /** The field holding the one that matters most. Its tag counts even if `tags` leaves it out. */
+    primaryTag: string
+    audience: string
+    sources: string
+  }
+  /** Articles to start from on the home page, by slug, picked by hand. */
+  startHere: readonly string[]
   /** `sign` and `why` are set with white and with dark lettering, so keep their contrast. */
   look: {sign: string; signDeep: string; page: string; text: string; quiet: string; why: string}
 }
 
+/** What a catalog's items are. The name each has in its site's addresses is in the settings. */
+export const KINDS = ['program', 'course', 'person'] as const
+export type Kind = (typeof KINDS)[number]
+
+export type KindSettings = {
+  type: string
+  /** The first part of its pages' addresses. */
+  path: string
+  /** One, and several. */
+  names: readonly [string, string]
+  /** The fields holding tags, in the order that matters, and what a tag in each says of it. */
+  tags: readonly {field: string; label: string; says: `${string}{subject}${string}`}[]
+  /** Whether the first of those fields holds the one tag that matters most. */
+  hasPrimary: boolean
+  /** The field listing other items by hand, and what it lists. */
+  links?: {field: string; kind: Kind}
+  /** Fields with a short fact about it. */
+  facts: readonly string[]
+}
+
+/** A catalog's settings: programs, courses and people, each with its subjects. */
+export type CatalogSettings = BaseSettings & {
+  kinds: Readonly<Record<Kind, KindSettings>>
+  /** The `conceptId` of the top concept whose narrower ones are research methods. */
+  methods: string
+  /** Looks for an expert to try. */
+  tryExperts: readonly string[]
+  /** Maps to start from, by address. */
+  tryMaps: readonly {kind: Kind | 'subject'; slug: string}[]
+}
+
 const patientEducation: SiteSettings = {
   package: health,
+  port: 3040,
   schemeId: health.schemes[0].schemeId,
   conceptPrefix: 'health-concept-',
+  paths: {documents: {healthArticle: '/articles'}, concept: '/topics'},
   article: {
     type: 'healthArticle',
     tags: 'topics',
@@ -73,23 +116,90 @@ const patientEducation: SiteSettings = {
   ],
   trySearches: ['MI', 'heart disease', 'hypertension', 'trouble sleeping', 'paracetamol'],
   look: {
-    sign: '#0B4F3C',
-    signDeep: '#083B2D',
-    page: '#F2F5EF',
-    text: '#12261F',
-    quiet: '#4A5D55',
+    sign: '#1B4375',
+    signDeep: '#143258',
+    page: '#F0F4FA',
+    text: '#18222F',
+    quiet: '#4E5967',
     why: '#FFD23F',
   },
 }
 
-/** One entry per package the site can show. */
-export const sites: Readonly<Record<string, SiteSettings>> = {health: patientEducation}
+const harrowLake: CatalogSettings = {
+  package: university,
+  port: 3041,
+  schemeId: university.schemes[0].schemeId,
+  conceptPrefix: 'uni-concept-',
+  paths: {
+    documents: {uniProgram: '/programs', uniCourse: '/courses', uniResearcher: '/people'},
+    concept: '/subjects',
+  },
+  kinds: {
+    program: {
+      type: 'uniProgram',
+      path: '/programs',
+      names: ['program', 'programs'],
+      tags: [
+        {field: 'primaryField', label: 'Primary field', says: '{subject} is its primary field'},
+        {field: 'relatedFields', label: 'Related field', says: '{subject} is a related field'},
+      ],
+      hasPrimary: true,
+      links: {field: 'courses', kind: 'course'},
+      facts: ['degree', 'length', 'format'],
+    },
+    course: {
+      type: 'uniCourse',
+      path: '/courses',
+      names: ['course', 'courses'],
+      tags: [{field: 'subjects', label: 'Subject', says: '{subject} is one of its subjects'}],
+      hasPrimary: false,
+      links: {field: 'instructors', kind: 'person'},
+      facts: ['code', 'level', 'credits'],
+    },
+    person: {
+      type: 'uniResearcher',
+      path: '/people',
+      names: ['person', 'people'],
+      tags: [
+        {field: 'expertise', label: 'Expertise', says: 'Expert in {subject}'},
+        {field: 'methods', label: 'Method', says: 'Uses {subject}'},
+      ],
+      hasPrimary: false,
+      facts: ['role', 'department'],
+    },
+  },
+  methods: branches.uniMethods,
+  autoTagRun: 'packages/university/results/first-run.json',
+  name: 'Harrow Lake University',
+  welcome: 'Programs, courses and people, by subject instead of by department.',
+  notice:
+    'Content for demonstration purposes only. Harrow Lake University and its people are invented.',
+  about:
+    'This site demonstrates a taxonomy at work. Harrow Lake University doesn’t exist, and neither do its programs, courses or people. An AI wrote them all.',
+  aboutTags: {
+    reviewed:
+      'The “reviewed” subjects are the ones each page was written to have. They stand in for a person’s review, which hasn’t happened.',
+    autotag:
+      'The subjects on every page now are the ones AutoTag gave it. No one has changed them.',
+  },
+  trySearches: ['water science', 'artificial intelligence', 'museum studies', 'GIS', 'GEOL 340'],
+  tryExperts: ['hydrology', 'GIS', 'public health surveys', 'urban planning'],
+  tryMaps: [
+    {kind: 'course', slug: 'buried-valleys'},
+    {kind: 'subject', slug: 'hydrology'},
+    {kind: 'person', slug: 'kwame-delacroix'},
+    {kind: 'program', slug: 'master-of-landscape-architecture'},
+  ],
+}
+
+/** One entry per package that has a site. */
+export const sites = {health: patientEducation, university: harrowLake} as const
 
 export const PROJECT_ID = 'zw90ihi2'
 export const DATASET = DEMO_DATASET
-/** Where the site runs. The port is in `package.json` too. */
-export const SITE_URL = 'http://localhost:3040'
+export const siteUrl = ({port}: {port: number}) => `http://localhost:${port}`
 export const STUDIO_URL = 'http://localhost:3333'
 
-export const topicPath = (slug: string) => `/topics/${slug}`
-export const articlePath = (slug: string) => `/articles/${slug}`
+export const topicPath = (slug: string) => `${patientEducation.paths.concept}/${slug}`
+export const articlePath = (slug: string) =>
+  `${patientEducation.paths.documents.healthArticle}/${slug}`

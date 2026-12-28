@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict'
 import {describe, it} from 'node:test'
 
-import {patchOf, planUndo, planUpdate, tagValues, type StoredDocument} from './update-plan.ts'
+import {
+  mutationsOf,
+  notLanded,
+  patchOf,
+  planDrafts,
+  planUndo,
+  planUpdate,
+  tagValues,
+  type Change,
+  type StoredDocument,
+} from './update-plan.ts'
 
 const FIELDS = {concept: ['altLabel', 'related'], page: ['topics', 'primary']}
 const ref = (id: string, key = id) => ({_key: key, _ref: id, _type: 'reference'})
@@ -12,6 +22,8 @@ const stored = (_id: string, rest: Record<string, unknown> = {}): StoredDocument
   _updatedAt: '2026-12-26T00:00:00Z',
   ...rest,
 })
+const page = (_id: string, rest: Record<string, unknown> = {}) =>
+  stored(_id, {_type: 'page', ...rest})
 const wanted = (_id: string, rest: Record<string, unknown> = {}) => ({
   _id,
   _type: 'concept',
@@ -93,7 +105,7 @@ describe('planUndo', () => {
   it('puts back what was there, and takes away what wasn’t', () => {
     const {changes, problems} = planUndo(made, [stored('a', {altLabel: ['One']})])
     assert.deepEqual(problems, [])
-    assert.deepEqual(patchOf(changes[0]), {
+    assert.deepEqual(patchOf(changes[0] as Change), {
       patch: {id: 'a', ifRevisionID: 'rev-a', unset: ['altLabel']},
     })
   })
@@ -101,6 +113,106 @@ describe('planUndo', () => {
     const {changes, problems} = planUndo(made, [stored('a', {altLabel: ['One', 'Mine']})])
     assert.deepEqual(changes, [])
     assert.match(problems[0], /altLabel changed since/)
+  })
+  const removed = page('drafts.p', {title: 'P', topics: [ref('x')]})
+  const removal = {id: 'drafts.p', rev: 'rev-drafts.p', removed}
+  it('puts a removed draft back as it was, but for what Sanity sets', () => {
+    const {changes, problems} = planUndo([removal], [page('p', {title: 'P'})])
+    assert.deepEqual(problems, [])
+    assert.deepEqual(mutationsOf(changes[0]), [
+      {create: {_id: 'drafts.p', _type: 'page', title: 'P', topics: [ref('x')]}},
+    ])
+  })
+  it('keeps a draft someone has made since', () => {
+    const {changes, problems} = planUndo([removal], [page('p'), page('drafts.p', {title: 'Q'})])
+    assert.deepEqual(changes, [])
+    assert.match(problems[0], /drafts\.p is there again/)
+  })
+})
+
+describe('planDrafts', () => {
+  const tags = {page: ['topics', 'primary']}
+  const published = page('p', {title: 'P', slug: {current: 'p'}})
+  const draft = page('drafts.p', {
+    title: 'P',
+    slug: {current: 'p'},
+    topics: [ref('x')],
+    _system: {base: {id: 'p', rev: 'rev-p'}},
+  })
+  const byAutoTag = new Map([['p', {rev: 'rev-drafts.p', hadDraft: false}]])
+
+  it('removes a draft that holds only what AutoTag staged, and keeps all of it', () => {
+    assert.deepEqual(planDrafts([published, draft], tags, byAutoTag), {
+      removals: [{id: 'drafts.p', rev: 'rev-drafts.p', removed: draft}],
+      left: [],
+    })
+  })
+  const leaves = (
+    name: string,
+    held: StoredDocument[],
+    pattern: RegExp,
+    staged: Parameters<typeof planDrafts>[2] = byAutoTag,
+  ) =>
+    it(`leaves alone ${name}`, () => {
+      const {removals, left} = planDrafts(held, tags, staged)
+      assert.deepEqual(removals, [])
+      assert.deepEqual(
+        left.map(({id}) => id),
+        ['p'],
+      )
+      assert.match(left[0].why, pattern)
+    })
+  leaves('a draft with another edit', [published, {...draft, title: 'Mine'}], /also changes title/)
+  leaves('one with a field added', [published, {...draft, note: 'Mine'}], /also changes note/)
+  leaves(
+    'one with a field taken away',
+    [{...published, level: 'Graduate'}, draft],
+    /also changes level/,
+  )
+  leaves('one saved since AutoTag', [published, {...draft, _rev: 'later'}], /saved after AutoTag/)
+  leaves('one AutoTag has no record of', [published, draft], /didn't make/, new Map())
+  leaves(
+    'one that was there before AutoTag',
+    [published, draft],
+    /didn't make/,
+    new Map([['p', {rev: 'rev-drafts.p', hadDraft: true}]]),
+  )
+  leaves('one never published', [draft], /never been published/)
+  leaves(
+    'a document also in a release',
+    [published, draft, {...draft, _id: 'versions.r1.p'}],
+    /in a release/,
+  )
+  leaves(
+    'a concept’s draft',
+    [stored('p', {altLabel: ['One']}), stored('drafts.p', {altLabel: ['Two']})],
+    /has no tags/,
+  )
+})
+
+describe('mutationsOf and notLanded', () => {
+  const removed = page('drafts.p', {title: 'P'})
+  const removal = {id: 'drafts.p', rev: 'rev-drafts.p', removed}
+  it('checks a draft’s revision before deleting it', () => {
+    const [check, remove] = mutationsOf(removal) as {patch?: {ifRevisionID: string}}[]
+    assert.equal(check.patch?.ifRevisionID, 'rev-drafts.p')
+    assert.deepEqual(remove, {delete: {id: 'drafts.p'}})
+  })
+  it('says nothing when everything landed', () => {
+    const change = {id: 'a', rev: 'r', set: {altLabel: ['One'], related: null}, before: {}}
+    const back = {id: 'drafts.q', restored: page('drafts.q', {title: 'Q', _rev: 'old'})}
+    const after = [stored('a', {altLabel: ['One']}), page('drafts.q', {title: 'Q'})]
+    assert.deepEqual(notLanded([change, removal, back], after), [])
+  })
+  it('names what didn’t', () => {
+    const change = {id: 'a', rev: 'r', set: {altLabel: ['One']}, before: {}}
+    const back = {id: 'drafts.q', restored: page('drafts.q', {title: 'Q'})}
+    const after = [stored('a'), removed, page('drafts.q', {title: 'R'})]
+    assert.deepEqual(notLanded([change, removal, back], after), [
+      "a: altLabel isn't as it was set",
+      'drafts.p is still there',
+      "drafts.q isn't as it was",
+    ])
   })
 })
 
@@ -133,6 +245,16 @@ describe('tagValues', () => {
       'p: topics "C" is past its limit of 2',
       'p: primary "B" is past its limit of 1',
     ])
+  })
+  it('takes only its branch’s concepts where it has one', () => {
+    const {values, left} = tagValues(
+      'p',
+      {topics: ['A', 'B']},
+      [{name: 'topics', max: 2, offers: new Set(['B'])}],
+      concepts,
+    )
+    assert.deepEqual(values, {topics: [ref('c-B', 'idB')]})
+    assert.deepEqual(left, ['p: topics "A" is outside the branch it takes'])
   })
   it('leaves a field with no tags unset', () => {
     assert.deepEqual(tagValues('p', {topics: [], primary: []}, fields, concepts).values, {})

@@ -4,15 +4,20 @@
  * it deletes nothing, so AutoTag's stored scores stay.
  *
  *   pnpm demo:update <package>                       say what it would change; write nothing
- *   pnpm demo:update <package> --save <folder>       also save the documents as they are, and an undo
+ *   pnpm demo:update <package> --save <folder>       also save everything as it is, and an undo
  *   pnpm demo:update <package> --save <folder> --run save both, then do it, and read it all back
  *   pnpm demo:update <package> --undo <file>         say what undoing would change
  *   pnpm demo:update <package> --undo <file> --run   undo it
  *
- * It only adds, only to published documents, and only the fields it names. Anything that isn't as
+ * Add `--replace-drafts` to the first three for a package whose AutoTag run is still in drafts.
+ * It deletes each draft that holds only what AutoTag staged, in the same transaction. A document
+ * whose draft holds anything else is left alone, and named.
+ *
+ * Otherwise it only adds, only to published documents, and only the fields it names. Anything that isn't as
  * the import left it stops the whole update (`./update-plan`). All the changes go in one
  * transaction, each refused if its document has changed since it was read: they all land, or none.
- * It spends no semantic search.
+ * Without `--run`, Sanity is asked whether it would take them. It spends no semantic search, and
+ * never writes AutoTag's own records.
  */
 import {spawnSync} from 'node:child_process'
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs'
@@ -23,7 +28,10 @@ import {parseArgs} from 'node:util'
 import {createSchema, type SchemaTypeDefinition} from 'sanity'
 import {getCliClient} from 'sanity/cli'
 
+import {branchMembers} from '../../src/core/autoTag/branch'
 import {schemeFields, type SchemaTypeLike} from '../../src/core/autoTag/fields'
+import {recordId, type SchemeRecord} from '../../src/core/autoTag/records'
+import type {RunConcept} from '../../src/core/autoTag/run'
 import {runSpecs} from '../../src/core/autoTag/status'
 import {DEMO_DATASET, demoPackages} from '../registry.ts'
 import {demoTypes} from '../workspaces'
@@ -31,11 +39,16 @@ import {intendedTags, TOGETHER} from './intended.ts'
 import type {DemoManifest, ImportDocument} from './manifest.ts'
 import {publishedId} from './reset.ts'
 import {
-  patchOf,
+  mutationsOf,
+  notLanded,
+  planDrafts,
   planUndo,
   planUpdate,
   tagValues,
   type Change,
+  type DraftPlan,
+  type Removal,
+  type Step,
   type StoredDocument,
   type TagField,
 } from './update-plan.ts'
@@ -52,7 +65,12 @@ const list = (lines: readonly string[]) => lines.map((line) => `  ${line}`).join
 const {values: flags, positionals} = parseArgs({
   args: process.argv.slice(2).filter((arg) => arg !== '--'),
   allowPositionals: true,
-  options: {run: {type: 'boolean'}, save: {type: 'string'}, undo: {type: 'string'}},
+  options: {
+    run: {type: 'boolean'},
+    save: {type: 'string'},
+    undo: {type: 'string'},
+    'replace-drafts': {type: 'boolean'},
+  },
 })
 const [name] = positionals
 const target =
@@ -89,11 +107,24 @@ const conceptsByLabel = new Map(
     .filter(({_type}) => _type === 'skosConcept')
     .map(({_id, prefLabel, conceptId}) => [prefLabel as string, {id: _id, conceptId}]),
 )
+const labels = new Map([...conceptsByLabel].map(([label, {id}]) => [id, label]))
+const runConcepts = imported
+  .filter(({_type}) => _type === 'skosConcept')
+  .map((concept) => {
+    const broader = (concept.broader as {_ref: string}[]).map(({_ref}) => _ref)
+    return {id: concept._id, conceptId: concept.conceptId, broader, top: broader.length === 0}
+  }) as unknown as RunConcept[]
+/** The labels a field filtered to a branch takes, by the plugin's own rule. */
+const offersOf = (branchId?: string) =>
+  branchId
+    ? new Set([...branchMembers(runConcepts, branchId)].map((id) => labels.get(id)!))
+    : undefined
 const intended = intendedTags(folder, manifest)
 if ([...intended.values()].some((intent) => TOGETHER in intent))
   fail(`${target.title} plans its fields' tags together, which this can't divide between them.`)
 
 const fields: Record<string, readonly string[]> = {skosConcept: CONCEPT_FIELDS}
+const contentFields: Record<string, readonly string[]> = {}
 const left: string[] = []
 const wanted = imported
   .filter(({_type}) => _type === 'skosConcept' || specs.some((spec) => spec.documentType === _type))
@@ -101,11 +132,12 @@ const wanted = imported
     if (document._type === 'skosConcept') return document
     const tagFields = specs
       .filter((spec) => spec.documentType === document._type)
-      .map(({field, kind, limit}): TagField => ({
+      .map(({field, kind, limit, branchId}): TagField => ({
         name: field,
         max: kind === 'reference' ? 'one' : (limit ?? Infinity),
+        offers: offersOf(branchId),
       }))
-    fields[document._type] = tagFields.map((field) => field.name)
+    fields[document._type] = contentFields[document._type] = tagFields.map((field) => field.name)
     const key = `${document._type}/${document.slug.current}`
     const read = tagValues(key, intended.get(key) ?? {}, tagFields, conceptsByLabel)
     left.push(...read.left)
@@ -129,21 +161,72 @@ const read = async () =>
   )
 const stored = await read()
 
-const undoing = flags.undo ? (JSON.parse(readFileSync(flags.undo, 'utf8')) as Change[]) : null
-const {changes, problems} = undoing ? planUndo(undoing, stored) : planUpdate(wanted, stored, fields)
-if (changes.some(({id}) => !ours.has(id))) fail('A change is for a document outside the package.')
+const undoing = flags.undo
+  ? (JSON.parse(readFileSync(flags.undo, 'utf8')) as (Change | Removal)[])
+  : null
+if (undoing && flags['replace-drafts']) fail('An undo puts back the drafts its file holds.')
+
+/** AutoTag's own records of the package: kept with the originals, and never written. */
+const records =
+  flags['replace-drafts'] || flags.save
+    ? await client.fetch<StoredDocument[]>('*[_id in $ids]', {
+        ids: [
+          ...target.schemes.map(({id}) => recordId(id)),
+          ...runConcepts.map(({id}) => recordId(id)),
+        ],
+      })
+    : []
+const staged = new Map(
+  records.flatMap((record) =>
+    ((record as unknown as SchemeRecord).drafted?.documents ?? []).map(
+      ({document, rev, hadDraft}) => [document, {rev, hadDraft}] as const,
+    ),
+  ),
+)
+const {removals, left: alone}: DraftPlan = flags['replace-drafts']
+  ? planDrafts(stored, contentFields, staged)
+  : {removals: [], left: []}
+const leftAlone = new Set(alone.map(({id}) => id))
+const updated = wanted.filter(({_id}) => !leftAlone.has(_id))
+const removed = new Set(removals.map(({id}) => id))
+const kept = (documents: readonly StoredDocument[]) =>
+  documents.filter(({_id}) => !leftAlone.has(publishedId(_id)))
+
+const plan = undoing
+  ? planUndo(undoing, stored)
+  : planUpdate(
+      updated,
+      kept(stored).filter(({_id}) => !removed.has(_id)),
+      fields,
+    )
+const {problems} = plan
+const steps: Step[] = [...plan.changes, ...removals]
+if (steps.some(({id}) => !ours.has(publishedId(id))))
+  fail('A change is for a document outside the package.')
 
 // --- Say what it would do --------------------------------------------------------------------
 
 const counts = new Map<string, number>()
-for (const {set} of changes)
-  for (const field of Object.keys(set)) counts.set(field, (counts.get(field) ?? 0) + 1)
+for (const step of plan.changes)
+  for (const field of 'set' in step ? Object.keys(step.set) : [])
+    counts.set(field, (counts.get(field) ?? 0) + 1)
+const returned = plan.changes.filter((step) => 'restored' in step).length
+const copies = stored.filter(({_id}) => publishedId(_id) !== _id).length
 console.log(`${target.title}: ${undoing ? 'undo' : 'update'} in ${PROJECT}/${DEMO_DATASET}\n`)
-console.log(`  Reads    ${stored.length} documents, of ${wanted.length} in the files`)
-console.log(`  Changes  ${changes.length} documents`)
+console.log(
+  `  Reads    ${stored.length - copies} documents, of ${wanted.length} in the files` +
+    `${copies > 0 ? `, and ${copies} draft(s) of them` : ''}`,
+)
+console.log(`  Changes  ${plan.changes.length - returned} documents`)
 for (const [field, count] of counts) console.log(`           ${field} on ${count}`)
+if (removals.length > 0) console.log(`  Deletes  ${removals.length} drafts of AutoTag's`)
+if (returned > 0) console.log(`  Restores ${returned} drafts`)
 if (left.length > 0)
   console.log(`\n${left.length} tag(s) don't fit, and are left out:\n${list(left)}`)
+if (alone.length > 0)
+  console.log(
+    `\n${alone.length} document(s) left alone:\n${list(alone.map(({id, why}) => `${id}: ${why}`))}`,
+  )
 if (problems.length > 0)
   fail(`\nNothing was written. ${problems.length} thing(s) aren't as expected:\n${list(problems)}`)
 
@@ -151,28 +234,42 @@ if (problems.length > 0)
 
 if (flags.save && !undoing) {
   mkdirSync(flags.save, {recursive: true})
-  const [originals, undo] = ['originals.ndjson', 'undo.json'].map((file) => join(flags.save!, file))
-  for (const file of [originals, undo])
+  const [originals, undo, recorded] = [
+    'originals.ndjson',
+    'undo.json',
+    'autotag-records.ndjson',
+  ].map((file) => join(flags.save!, file))
+  for (const file of [originals, undo, recorded])
     if (existsSync(file)) fail(`\n${file} is there already. Name another folder.`)
-  const touched = new Set(changes.map(({id}) => id))
-  const kept = stored.filter(({_id}) => touched.has(_id))
-  writeFileSync(originals, kept.map((document) => JSON.stringify(document) + '\n').join(''))
-  writeFileSync(undo, JSON.stringify(changes, null, 2))
-  console.log(`\nSaved ${kept.length} originals and the undo to ${flags.save}`)
+  const ndjson = (documents: readonly StoredDocument[]) =>
+    documents.map((document) => JSON.stringify(document) + '\n').join('')
+  writeFileSync(originals, ndjson(stored))
+  writeFileSync(recorded, ndjson(records))
+  writeFileSync(undo, JSON.stringify(steps, null, 2))
+  console.log(
+    `\nSaved ${stored.length} originals, ${records.length} of AutoTag's records and the undo ` +
+      `to ${flags.save}`,
+  )
 }
+const mutations = steps.flatMap<object>(mutationsOf) as Parameters<typeof client.mutate>[0]
 if (!flags.run) {
+  if (steps.length > 0) {
+    await client.mutate(mutations, {dryRun: true, returnDocuments: false})
+    console.log('\nSanity would take them, in one transaction.')
+  }
   console.log('\nNothing was written to the dataset. Add --run to do it.')
   process.exit(0)
 }
 
 // --- Do it, and read it back -----------------------------------------------------------------
 
-if (changes.length > 0)
-  await client.mutate(changes.map(patchOf), {returnDocuments: false, visibility: 'sync'})
+if (steps.length > 0) await client.mutate(mutations, {returnDocuments: false, visibility: 'sync'})
 const after = await read()
-const again = undoing ? null : planUpdate(wanted, after, fields)
-const revisions = new Map(after.map(({_id, _rev}) => [_id, _rev]))
-const unchanged = changes.filter(({id, rev}) => revisions.get(id) === rev)
-if (unchanged.length > 0 || (again && (again.changes.length > 0 || again.problems.length > 0)))
-  fail(`Written, but it doesn't read back as the files have it:\n${list(again?.problems ?? [])}`)
-console.log(`\nDone, and read back: ${changes.length} documents changed.`)
+const again = undoing ? null : planUpdate(updated, kept(after), fields)
+const wrong = [
+  ...notLanded(steps, after),
+  ...(again?.problems ?? []),
+  ...(again?.changes ?? []).map(({id}) => `${id} still differs from the files`),
+]
+if (wrong.length > 0) fail(`Written, but it doesn't read back as it should:\n${list(wrong)}`)
+console.log(`\nDone, and read back: ${steps.length} documents and drafts changed.`)
