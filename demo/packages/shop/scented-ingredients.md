@@ -53,9 +53,10 @@ every soap in the shop's range may be included," and several of those soaps are 
 | `evening primrose oil`, `grapeseed oil`, `broccoli seed oil`, `oat oil`, `castor oil` | Oils for skin or hair, not fragrant oils |
 | `salicylic acid (willow-derived)`, `xylitol`, `erythritol` | An active ingredient and two sweeteners, with no scent |
 
-**No added scent isn't no smell.** The shop's own text says these have a smell that nobody added: Cocoa Lip Butter, Cocoa
-Night Body Butter and Cocoa Detangling Conditioner Bar (chocolate), Plum Kernel Face Oil (marzipan), Coffee Body Scrub
-(coffee), Coconut Summer Body Butter (coconut) and Frizz Tamer Argan Drops (nuts). They pass the switch.
+**No added scent isn't no smell.** The shop's own text says these smell of something, and their
+ingredient lists show nothing added for it: Cocoa Lip Butter, Cocoa Night Body Butter and Cocoa Detangling Conditioner Bar
+(chocolate), Plum Kernel Face Oil (marzipan), Coffee Body Scrub (coffee), Coconut Summer Body Butter (coconut) and Frizz
+Tamer Argan Drops (nuts). They pass the switch.
 
 ## Close calls
 

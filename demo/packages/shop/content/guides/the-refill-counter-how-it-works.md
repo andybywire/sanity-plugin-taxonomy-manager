@@ -5,7 +5,7 @@ publishedOn: 2026-03-10
 products: aloe-gel-cleanser | low-tide-texture-spray | whipped-shea-body-butter
 concerns: 
 ingredients: 
-values: Refillable | Plastic-Free
+values: Refillable
 ---
 
 Put your empty container on the scale. We'll note what it weighs, fill it, weigh it again, and charge you for the difference. That's the whole transaction, and it takes about two minutes unless there's a line on Saturday.
