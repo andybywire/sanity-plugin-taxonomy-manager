@@ -704,6 +704,8 @@ None stops a run.
 - **With new documents of the chosen types,** in an info box above the button, which stays on (D94):
   {n} new documents are left out of staging: they have no matches yet. Refresh matches to include
   them. Replaces "Refresh matches before staging" (D85, D92). Wording is a draft.
+- **Into a release, with drafts in the batch,** in a caution box above the button (D134): {n} of these
+  documents have unpublished edits. Those edits will be included in the release.
 - **While staging writes,** beside the button: "Writing {done} of {total}…" for drafts, "Staging
   {done} of {total}…" for a release.
 - **A release's title,** until the New release dialog: "AutoTag: {scheme}, {Mon D, YYYY}".
@@ -995,11 +997,11 @@ leaves some: past Filter and sort's batch size, or past a round's 1,000 (D56, D8
 
 - **Text:** Documents are staged in “{release title}”.
 - **The buttons:** "Clear staged documents", off for a release that's no longer active, and
-  "Open release", a link to the release in Studio's releases tool.
+  "Open release", a link to the release in Studio's releases tool. While it clears, "Clearing…" shows
+  beside the first (D134).
 - **Purpose:** D76, D90: where staging goes to a release, while the release AutoTag staged into is
   open. No drafts list: the release lists its documents.
-- **Status:** In the panel (#300). The link's route is unverified: this repo's Studios stage to
-  drafts.
+- **Status:** In the panel (#300), checked live (D134).
 
 ### Clear the staged release · Caution · Modal
 

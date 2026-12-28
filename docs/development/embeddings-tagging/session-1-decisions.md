@@ -139,6 +139,7 @@ own section has been updated to match.*
 | D131. One name for what's billed, and one way to write a count (2026-12-27) | **"Searches", everywhere** (Andy), replacing Figma's "Semantic Search Embedding Queries" and the dialog's "embeddings search queries"; **thousands separated**; **errors shown without "[autoTag]"** |
 | D132. A press shows at once, and progress is beside its button (2026-12-27) | **Create, Publish and Discard go off on the press and stay off until the panel shows the result** (Andy); **"Publishing 3 of 10…" beside the button, one document at a time**, in place of D129's count on the button |
 | D133. Saved records say which format they're in (2026-12-27) | **`format: 1` on each concept's and scheme's record** (Andy), from the first beta; a record without it is format 1 too |
+| D134. Staging to a release, tried live (2026-12-27) | **The panel says how many of the batch have unpublished edits, which go into the release** (Andy); **Clear says "Clearing…" and stays off until the release is gone**; **Open release stays in Studio** |
 
 ## Where things stand
 
@@ -5923,6 +5924,27 @@ format 1, and aren't rewritten to say so.
 
 Raise it for a change that would be read wrongly, not for a new field that may be absent. **An older version doesn't check
 it,** so a change it would damage by writing to needs a new record id or type as well.
+
+### D134. Staging to a release, tried live (2026-12-27)
+
+**Checked on `autotag`, with Andy's go-ahead, no search.** The project has no Content Releases, so `contentReleases` was
+added to the `/features` answer in one browser page. Studio and the panel then both offered releases. The panel created
+one, staged 10 of Human Past's documents, found it again after a reload, and cleared it. The versions were right, Studio's
+Releases tool listed them, and afterward all 11 drafts and everything published were as before. It took about 1.2 seconds
+a document: 1,000 would take around 20 minutes, on a sample of one.
+
+**Not covered:** a plan that has Content Releases, its limit on active releases, and roles that can't create them.
+
+It found three things, all fixed:
+
+- **A document is staged from its draft** (D27), so whatever else is in the draft goes into the release. The plan for
+  staging said to tell the user, and nothing did. A post went in with an unpublished title. Now a caution above the
+  button counts them: "2 of these documents have unpublished edits. Those edits will be included in the release." The
+  batch's drafts are watched, so an edit in the next pane counts at once.
+- **Clear** took over four seconds with nothing said, then came back on for a moment once the release was gone. D132
+  covered the other buttons and left this one out.
+- **Open release** was a plain link, which loaded the whole Studio again. It goes through Studio's router now, and a click
+  for a new tab is still the browser's.
 
 ## 4. A short plan of pieces after the first
 
