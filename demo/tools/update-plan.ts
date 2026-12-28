@@ -97,6 +97,24 @@ export function planUpdate(
 /** What AutoTag's scheme record says of a draft it wrote: the revision it left. */
 export type StagedDraft = {rev: string | null; hadDraft: boolean}
 
+/** A scheme record, as far as this reads it. */
+type Recorded = {
+  drafted?: {documents: readonly ({document: string} & StagedDraft)[]} | null
+}
+
+/**
+ * #### Staged Drafts
+ * What every scheme's record says of each document it staged, by published id. Several schemes
+ * stage into one draft where a document has fields for each, so a document can have several.
+ */
+export function stagedDrafts(records: readonly Recorded[]): Map<string, StagedDraft[]> {
+  const staged = new Map<string, StagedDraft[]>()
+  for (const {drafted} of records)
+    for (const {document, rev, hadDraft} of drafted?.documents ?? [])
+      staged.set(document, [...(staged.get(document) ?? []), {rev, hadDraft}])
+  return staged
+}
+
 export type DraftPlan = {
   removals: Removal[]
   /** Documents with a copy that isn't AutoTag's alone, by published id, and why. */
@@ -110,13 +128,16 @@ export type DraftPlan = {
  * version says in every field but the tag fields. **Anything else may be someone's own work,** so
  * its document is listed, for the caller to leave alone altogether.
  *
+ * Where several schemes staged into a draft, only the first can have made it, and only the last
+ * left the revision it has now. So one record has to say the first, and one the second.
+ *
  * @param tagFields - each content type's tag fields
- * @param staged - what AutoTag's record says of each document it staged, by published id
+ * @param staged - what AutoTag's records say of each document they staged ({@link stagedDrafts})
  */
 export function planDrafts(
   stored: readonly StoredDocument[],
   tagFields: Readonly<Record<string, readonly string[]>>,
-  staged: ReadonlyMap<string, StagedDraft>,
+  staged: ReadonlyMap<string, readonly StagedDraft[]>,
 ): DraftPlan {
   const byId = new Map(stored.map((document) => [document._id, document]))
   const removals: Removal[] = []
@@ -126,7 +147,7 @@ export function planDrafts(
     if (id === document._id) continue
     const published = byId.get(id)
     const tags = tagFields[document._type]
-    const entry = staged.get(id)
+    const stagings = staged.get(id) ?? []
     const other = [...new Set([...Object.keys(document), ...Object.keys(published ?? {})])].filter(
       (field) =>
         !OWN.has(field) &&
@@ -143,9 +164,9 @@ export function planDrafts(
             ? `a ${document._type} has no tags for AutoTag to stage`
             : other.length > 0
               ? `its draft also changes ${other.join(', ')}`
-              : !entry || entry.hadDraft
+              : !stagings.some(({hadDraft}) => !hadDraft)
                 ? "AutoTag didn't make its draft"
-                : entry.rev !== document._rev
+                : !stagings.some(({rev}) => rev === document._rev)
                   ? 'its draft was saved after AutoTag staged it'
                   : null
     if (why) left.set(id, why)

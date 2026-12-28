@@ -44,6 +44,7 @@ import {
   planDrafts,
   planUndo,
   planUpdate,
+  stagedDrafts,
   tagValues,
   type Change,
   type DraftPlan,
@@ -178,13 +179,7 @@ const records =
         ],
       })
     : []
-const staged = new Map(
-  records.flatMap((record) =>
-    ((record as unknown as SchemeRecord).drafted?.documents ?? []).map(
-      ({document, rev, hadDraft}) => [document, {rev, hadDraft}] as const,
-    ),
-  ),
-)
+const staged = stagedDrafts(records as unknown as SchemeRecord[])
 const {removals, left: alone}: DraftPlan = flags['replace-drafts']
   ? planDrafts(stored, contentFields, staged)
   : {removals: [], left: []}
