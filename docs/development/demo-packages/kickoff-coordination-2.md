@@ -12,10 +12,12 @@ something finished. Hand the building to other sessions, check what comes back y
 |---|---|
 | Demo packages, accuracy study, tool changes | Done. #318 is set aside until others have used the beta: don't raise it, or #320, again before then |
 | Patient education site | Done, merged in [#329](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/329). Blue. Presentation works |
-| University site | Done, merged in [#330](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/330). Green. **Andy hasn't confirmed that Presentation shows drafts** |
-| Guide: Improving AutoTag's Results | Drafted, edited by Andy, tested, and revised. On `chore/demo-next`. Not in the docs menu |
-| Prompts (#310) | A docs page with four prompts, and one line of tested advice in the panel's prompt. On `chore/demo-next`, not reviewed by Andy. One was tried and rewritten: see "Trying a prompt" in [`guide-tests.md`](guide-tests.md). The others haven't been |
-| Guide: Creating Taxonomies | The part on form is drafted and edited by Andy, in [`taxonomy-forms.md`](taxonomy-forms.md). The rest isn't written |
+| University site | Done, merged in [#330](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/330). Green. Presentation shows drafts (Andy, 2026-12-28) |
+| Guide: Improving AutoTag's Results | Drafted, edited by Andy, tested, and revised. **Waiting for Andy's last read** |
+| Prompts (#310) | All four tried and revised: see "Trying a prompt" in [`guide-tests.md`](guide-tests.md). One line of tested advice in the panel's prompt. **Waiting for Andy's review** |
+| Guide: Creating Taxonomies | Written: Andy's section on form as they edited it, then planning fields, writing concepts and checking a taxonomy. **Waiting for Andy's review** |
+| Menu, `llms.txt` and links | Done, with the menu in the order Andy set in the main checkout. That checkout still has its own uncommitted copy of the change, and one to `studio/schemaTypes.tsx`: both are Andy's to keep |
+| The beta session's last three commits | Pushed as `fix/183-release-staging`. No pull request yet. It should merge before the guides |
 | The other four sites, load states | Not started |
 
 **You're in** the worktree `.claude/worktrees/demo-packages`, on `chore/demo-next`. Nothing on it is pushed.
@@ -27,18 +29,17 @@ something finished. Hand the building to other sessions, check what comes back y
 ## 2. What's left, in the order I'd do it
 
 1. **Finish the guides.**
-   - Andy reviews `docs/autotag-prompts.md` and the revised results page. In the results page, point them to the changes
-     listed in [`guide-tests.md`](guide-tests.md).
-   - Add to Creating Taxonomies: the section on form, as Andy edited it, then planning fields, writing concepts, and
-     checking a taxonomy before a run. The material is sections 3 to 5 of
-     [`taxonomy-guidance-notes.md`](taxonomy-guidance-notes.md). Leave out what Setting Up AutoTag already says.
-   - Wire the new pages in: the menu, `llms.txt`, and links from Setting Up and Tagging with AutoTag. **The main checkout
-     has uncommitted edits to `docs/_sidebar.md`** and `studio/schemaTypes.tsx`. Ask Andy about them first.
+   - Andy reads `docs/creating-taxonomies.md`, `docs/autotag-prompts.md` and `docs/improving-autotag-results.md` in one
+     round. In the results page, the changes since their edit are listed in [`guide-tests.md`](guide-tests.md).
+   - Merge `fix/183-release-staging` first. It also edits Tagging with AutoTag, in another place.
+   - **The pages aren't public until they're on `main`,** which the docs site publishes from. The "Improve Your Results"
+     prompt sends an agent to one of them, so they have to be there before anyone but Andy is invited to the beta.
    - Then a pull request. The commit types matter: the panel's prompt is `feat:` or `fix:`, and the pages are `docs:`.
    - Still open in #310: "Copy as prompt" on the panel's messages. It needs a design from Andy.
 2. **The shop site, then travel.** Orange and yellow. The shop has four vocabularies on one product, so it's the one for
-   filtering and combining. Travel is small enough to run AutoTag live. **Ask about images first:** neither has any, and
-   both need them more than the first two sites did.
+   filtering and combining. Travel is small enough to run AutoTag live. **Images, decided by Andy (2026-12-28):** openly
+   licensed photographs for travel, with credits. For the shop, a small set of general placeholders, one for each
+   category. Line drawings are fine, so that nobody takes them for real products.
 3. **The museum site,** burgundy, then **Human Past,** deep violet, last if at all. The museum has 1,085 objects and
    reviewed tags for only about 150, plus its exhibitions. Its images are addresses in the package's data file.
 4. **Load states (C).** `demo:capture` saves a package's scores and tags, so it can be reset for a live demo. Whether

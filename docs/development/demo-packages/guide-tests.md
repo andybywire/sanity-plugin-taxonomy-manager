@@ -281,8 +281,34 @@ and its guides, and nothing else. It was asked to review every concept and rank 
   an example.
 - **What it did well:** it noticed where a scope note held something the definition needed.
 
-So the prompt now fixes only clear faults, asks about the rest, and says that a run is what finds the weak concepts. The
-new version hasn't been tried, and neither have the other three. *One agent, on one package.*
+So the prompt now fixes only clear faults, asks about the rest, and says that a run is what finds the weak concepts. *One
+agent, on one package.*
+
+### All four prompts, later the same day
+
+*No searches. One agent (Sonnet) for each try, with the prompt, exported content, and no sight of the answers. Six tries.*
+
+- **Prepare Your Concepts, second version.** Travel's 26 concepts, with four faults planted: a missing definition, a missing
+  example, a definition that didn't say what the concept is, and an example that explained itself. It found all four, and
+  suggested changes to 7 concepts, not 16. But the advice to copy a scope note's deciding part into the definition did harm:
+  it copied what a concept *isn't*, such as "but not visits to the place food is grown." It also missed Local Spending, the
+  one real fault we know of.
+- **Third version,** which asks for common ways the documents show a concept, and says not to copy exclusions. All four
+  planted faults again, Local Spending too, one weaker suggestion that it said was weak, and nothing copied. **This is the
+  one on the page.**
+- **Improve Your Results.** Responsible Practices, with 20 documents' tags from the first run. It asked for the settings,
+  which the prompt now has a place for. Then it suggested one change, a max of 2, and said what it would do: 21 wrong tags
+  down to 15, and 22 right ones down to 20. Stored scores agree. Next it rewrote Local Spending, Slow Travel and Fair Work,
+  and no others. **Whether those rewrites help isn't known:** finding out takes 3 searches.
+- **Plan a Taxonomy.** The shop's content, without its tags. From that alone it proposed four vocabularies: where you use it,
+  what it helps with, ingredients, and a small one for how things are made. The shop's own are routine step, concerns,
+  ingredients and values. It kept certifications, price and product type out. It asked twelve questions first, so the prompt
+  now says five at most, which hasn't been tried.
+- **Add the Words People Search With.** The university's 91 concepts, without their labels. The first version kept to the
+  rules but missed what people type: 4 of 11 words from the site's search tests. It wouldn't suggest "climate change," since
+  that's a topic and not a name for the field. The second lets a hidden label be looser, and found 8 of 11. It also filled
+  nearly every space, with 237 hidden labels, some as broad as "science" and "tech." The prompt now says to leave those out,
+  which hasn't been tried.
 
 ## Limits
 
