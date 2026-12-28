@@ -159,8 +159,7 @@ export async function readShop(
   settings: ShopSettings,
   options: ReadOptions = {},
 ): Promise<RawShop> {
-  // `run.ts` makes the file from the package's folder, through this same query.
-  if (settings.readFrom === 'files') return readFixture(settings.package.name)
+  if (usesFixtures()) return readFixture(settings.package.name)
   return reader(options).fetch<RawShop>(shopQuery(settings), shopParams(settings))
 }
 

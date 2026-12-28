@@ -103,11 +103,9 @@ export async function Page({
           <p>{settings.aboutTags[view.tags]}</p>
           {editing.on && (
             <p>
-              {settings.readFrom === 'files'
-                ? 'Reading the package’s files, not the dataset, so an edit in Studio won’t show. See demo/site/README.md. '
-                : editing.drafts
-                  ? 'Showing drafts, for Presentation. '
-                  : 'Showing published content beside Studio. Drafts need a token: see demo/site/README.md. '}
+              {editing.drafts
+                ? 'Showing drafts, for Presentation. '
+                : 'Showing published content beside Studio. Drafts need a token: see demo/site/README.md. '}
               <a href="/api/draft-mode/disable">Leave this mode</a>
             </p>
           )}

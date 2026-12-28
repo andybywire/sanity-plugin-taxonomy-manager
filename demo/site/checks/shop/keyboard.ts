@@ -83,6 +83,42 @@ export async function keyboard(browser: Browser, problems: string[]): Promise<vo
   if ((await page.locator('#find').inputValue()) !== '')
     wrong('the typed word stays after choosing')
 
+  // Enter fills the blank when a word can mean one thing, says why, and goes to it.
+  await page.goto(site)
+  await page.locator('#find').focus()
+  await page.keyboard.type('dandruff')
+  await page.keyboard.press('Enter')
+  await reach('Enter on one match', (url) => url.searchParams.get('help') === 'flaky-scalp')
+  await focused('Enter on one match', 'blank-help')
+  if (
+    (await page.locator('.offers-say').textContent()) !==
+    'Dandruff is another name for Flaky Scalp.'
+  )
+    wrong('a filled blank does not say why')
+  if ((await page.locator('#find').inputValue()) !== '') wrong('the word stays after filling')
+  await page.goBack()
+  await reach('Back from a filled blank', (url) => !url.searchParams.has('help'))
+  // With several, it stays and lists them.
+  await page.goto(site)
+  await page.locator('#find').focus()
+  await page.keyboard.type('dry')
+  await page.keyboard.press('Enter')
+  await reach(
+    'Enter on several',
+    (url) => url.searchParams.get('find') === 'dry' && !url.searchParams.has('go'),
+  )
+  // From another page, the box does the same.
+  await page.goto(`${site}/products/shea-cream-bar`)
+  await page.locator('#find').focus()
+  await page.keyboard.type('BO')
+  await page.keyboard.press('Enter')
+  await page
+    .locator('#blank-help.is-filled')
+    .waitFor({timeout: 5000})
+    .catch(() => wrong('the box on other pages does not fill a blank'))
+  await focused('Enter on another page', 'blank-help')
+  await page.goto(`${site}/?help=dry-skin`)
+
   // The switches, then Back, then open what was found.
   for (const [name, test] of [
     ['No added scent', (url: URL) => url.searchParams.get('scent') === 'none'],
@@ -112,9 +148,9 @@ export async function keyboard(browser: Browser, problems: string[]): Promise<vo
   await plain.goto(site)
   await plain.locator('#blank-help').click()
   await plain.getByRole('link', {name: /^Dry Skin/}).click()
-  await plain.locator('#find').fill('cleanse')
+  // One match, so this fills the blank by itself.
+  await plain.locator('#find').fill('body wash')
   await plain.locator('.find button').click()
-  await plain.locator('.offers a').first().click()
   const url = new URL(plain.url())
   if (url.searchParams.get('help') !== 'dry-skin' || url.searchParams.get('step') !== 'cleanse')
     wrong(`without scripts, the sentence ends at ${plain.url()}`)

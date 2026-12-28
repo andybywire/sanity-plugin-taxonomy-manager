@@ -153,9 +153,9 @@ export default async function ProductPage({params, searchParams}: Props) {
             products={next.products}
             view={view}
             why={() =>
-              `Tagged ${next.concern.label} too, and ${next.step.label} comes ${
+              `Tagged ${next.concern.label} too, and its type and step come ${
                 next.direction === 'next' ? 'after' : 'before'
-              } ${product.tags.step[0].label} in a routine`
+              } this one’s in the shop’s ${next.place} routine`
             }
           />
         </section>

@@ -1,4 +1,4 @@
-import {sites, type Question, type ShopSettings} from '../settings.ts'
+import {sites, type Question, type Routine, type ShopSettings} from '../settings.ts'
 import {combinations, fitting, type Sentence} from './sentence.ts'
 import {allTags, type Guide, type Product, type Shop} from './shop.ts'
 import type {Concept} from './vocabulary.ts'
@@ -9,6 +9,8 @@ export type Step = {
   /** The step after it, or for a routine's last step, the one before. */
   direction: 'next' | 'before'
   step: Concept
+  /** The part of the body whose routine it is: "face". */
+  place: string
   /** The concern that all of them share with it. */
   concern: Concept
   products: Product[]
@@ -19,45 +21,46 @@ const SHOWN = 3
 
 /**
  * #### Next Step
- * What to use after a product, for the same concern. It takes the product's concerns in order, and
- * for each looks along every routine its step is in, for the nearest step that has something.
+ * What to use after a product, for the same concern and the same part of the body. It takes the
+ * product's concerns in order, and looks along each routine that's for one, for the nearest step
+ * that has something. Often there's none, and **no next step is better than a wrong one.** What
+ * goes with a Fragrance-Free product has no added scent either.
  */
 export function nextStep(
   {products, vocabulary}: Pick<Shop, 'products' | 'vocabulary'>,
   product: Product,
   {routines}: Pick<ShopSettings, 'routines'> = sites.shop,
 ): Step | undefined {
-  const [own] = product.tags.step
-  if (!own) return undefined
-
   const plain = product.tags.stand.some(({slug}) => slug === sites.shop.scentFree)
+  const isAt = ({kind, tags}: Product, {step, kinds}: Routine['steps'][number]) =>
+    tags.step[0]?.slug === step && kinds.includes(kind)
   const shared = (other: Product, question: 'help' | 'made') =>
     other.tags[question].filter((tag) => product.tags[question].includes(tag)).length
 
   for (const direction of ['next', 'before'] as const)
     for (const concern of product.tags.help) {
-      const candidates = routines.flatMap((routine) => {
-        const at = routine.indexOf(own.slug)
+      const candidates = routines.flatMap(({place, concerns, steps}) => {
+        const at = concerns.includes(concern.slug)
+          ? steps.findIndex((one) => isAt(product, one))
+          : -1
         if (at < 0) return []
-        const others = direction === 'next' ? routine.slice(at + 1) : routine.slice(0, at).reverse()
-        return others.flatMap((slug, away) => {
-          const step = vocabulary.bySlug.get(slug)
+        const others = direction === 'next' ? steps.slice(at + 1) : steps.slice(0, at).reverse()
+        return others.flatMap((one, away) => {
+          const step = vocabulary.bySlug.get(one.step)
           const found = products.filter(
-            ({tags, scent}) =>
-              step &&
-              tags.step.includes(step) &&
-              tags.help.includes(concern) &&
-              (!plain || scent.is !== 'added'),
+            (other) =>
+              isAt(other, one) &&
+              other.tags.help.includes(concern) &&
+              (!plain || other.scent.is !== 'added'),
           )
-          return step && found.length > 0 ? [{step, away, found}] : []
+          return step && found.length > 0 ? [{place, step, away, found}] : []
         })
       })
-      // The nearest, and of two as near, the one with more for this concern.
-      candidates.sort((a, b) => a.away - b.away || b.found.length - a.found.length)
-      const [nearest] = candidates
+      const [nearest] = candidates.sort((a, b) => a.away - b.away)
       if (nearest)
         return {
           direction,
+          place: nearest.place,
           step: nearest.step,
           concern,
           products: nearest.found

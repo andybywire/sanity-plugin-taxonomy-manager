@@ -13,8 +13,9 @@ import {sites} from '../../settings.ts'
 /**
  * Makes `.fixtures/shop.json` from the package's own folder: its import file, with the reviewed
  * tags added to each document as they'd be stored. **The site's own query then reads them,** so
- * the query is the same one the dataset gets, and the pages can't tell the difference. `run.ts`
- * runs this while the settings say `readFrom: 'files'`. It needs no network.
+ * the query is the same one the dataset gets, and the pages can't tell the difference. The
+ * site doesn't need this. It's for trying a change to the package before it's published: run the
+ * site with `SITE_FIXTURES=1` to use it. It needs no network.
  *
  *   node checks/shop/make-fixture.ts [folder]   `../packages/shop`, by default
  */

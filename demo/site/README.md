@@ -25,9 +25,8 @@ http://localhost:3041, and the third is the shop, Rill & Thistle, at http://loca
 all three need, builds the one, and starts it. All can run at once. While changing one, use `pnpm dev`,
 `pnpm dev university` or `pnpm dev shop` in this folder instead.
 
-**The first two read the public `demo` dataset and need no token.** A change to published content shows within about five
-seconds, on the next page load. **The shop reads its package's files for now,** because none of its tags are in the
-dataset yet: see [below](#the-shops-data). The sites write nothing, spend no searches, and call no AI model.
+**They read the public `demo` dataset and need no token.** A change to published content shows within about five seconds,
+on the next page load. They write nothing, spend no searches, and call no AI model.
 
 ## What to look at: Rill & Thistle
 
@@ -36,7 +35,8 @@ dataset yet: see [below](#the-shops-data). The sites write nothing, spend no sea
 | Page | Shows |
 |---|---|
 | [Something for dry skin, to cleanse](http://localhost:3042/?help=dry-skin&step=cleanse&open=made) | The sentence with a blank open. Each option has the number of things it would leave, and one that would leave none can't be chosen |
-| [Type "dandruff"](http://localhost:3042/?find=dandruff) | Another name offers its term, and says why |
+| [Type "dandruff"](http://localhost:3042/?find=dandruff) | Another name offers its term, and says why. Enter fills the blank, when a word can only mean one term |
+| [Type "vegan"](http://localhost:3042/?find=vegan) | A certification is a fact on each product, so it's counted and can't fill a blank |
 | [A sentence that finds nothing](http://localhost:3042/?help=dry-skin&made=peppermint&stand=refillable&step=floss) | What to drop, and what that would find |
 | [Shea Cream Bar, with "why" on](http://localhost:3042/products/shea-cream-bar?why=on) | Tags as a sentence of its own, apart from the facts, and the next step in a routine |
 | [AutoTag's Fragrance-Free tags](http://localhost:3042/?stand=fragrance-free&why=on&judge=on&tags=autotag) | **The best case for reviewing tags:** 50 things, of which 27 list something scented |
@@ -46,15 +46,13 @@ dataset yet: see [below](#the-shops-data). The sites write nothing, spend no sea
 **How each term reads in a sentence** is in [`lib/wording.ts`](lib/wording.ts). A term added to a vocabulary needs a line there,
 and a test says so.
 
-### The shop's data
+**What comes next** goes by a product's type and step, for each part of the body, in `routines` in
+[`settings.ts`](settings.ts). A shared concern is needed too. Many products have no next step: the tags and types don't say
+enough to choose one, and none is better than a wrong one. Shaving has none at all, because every shaving product has the
+same type and the same step.
 
-`run.ts` makes `.fixtures/shop.json` from `demo/packages/shop/` each time the site starts: the package's import file, with
-the reviewed tags from its Markdown. The site's own query then reads it, so the pages can't tell the difference. After a
-change to the package, run `pnpm demo:build shop` and start the site again.
-
-**To read the live dataset instead,** once the shop's tags are published in `demo`, change one line in
-[`settings.ts`](settings.ts): `readFrom: 'files'` to `readFrom: 'dataset'`. Until then the shop would open with no tags at all,
-and Presentation can't show an edit.
+**To try a change to the package before it's published,** run `node checks/shop/make-fixture.ts`, then start the site with
+`SITE_FIXTURES=1`. It reads the package's files instead, through the same query.
 
 ## What to look at: Harrow Lake University
 
@@ -105,11 +103,12 @@ If Presentation says it's blocked, add the site's address under **CORS origins**
 ## The checks: Rill & Thistle
 
 `pnpm test` runs all three sites' tests, and `pnpm check:shop` the rest. Name one or more to run only those. All but
-`typed` need the site running.
+`typed` and `next` need the site running.
 
 | Check | What it does |
 |---|---|
 | `typed` | [Fifteen words people type](checks/shop/words.ts), and the term each should offer, written before typing was built |
+| `next` | What every product's page suggests using after it, or before it, to be read by someone else |
 | `sentences` | Every term alone and every pair, on the site: each count is the number of things shown, and no option or switch leads to nothing |
 | `scent` | What "No added scent" shows and leaves out, each with its ingredient list, to be read by someone else |
 | `pages` | Every product, guide, term and collection in three views, and every link on them |
@@ -118,8 +117,6 @@ If Presentation says it's blocked, add the site's address under **CORS origins**
 | `screens` | Screenshots at four widths, in `.screens/shop/`, and nothing wider than its screen |
 
 `node checks/shop/sentences.ts --read` prints all 71 terms in a sentence and 60 pairs, to read as English.
-
-**"BO" fails until the vocabulary has it as a hidden label for Body Odor.**
 
 ## The checks: Harrow Lake University
 

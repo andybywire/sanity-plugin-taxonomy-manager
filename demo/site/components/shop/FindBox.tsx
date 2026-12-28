@@ -3,6 +3,8 @@
 import {useRouter} from 'next/navigation'
 import {useEffect, useRef} from 'react'
 
+import {sent} from './places.ts'
+
 /** Long enough that a word being typed asks once, and short enough to feel immediate. */
 const PAUSE = 160
 
@@ -17,6 +19,7 @@ export function FindBox({
   label,
   placeholder,
   live = false,
+  filled,
 }: {
   value: string
   /** The rest of the address, which typing keeps. */
@@ -25,6 +28,8 @@ export function FindBox({
   placeholder?: string
   /** Whether what it finds is on this page, and can follow the typing. */
   live?: boolean
+  /** The word that just filled a blank, and so has done its work. */
+  filled?: string
 }) {
   const router = useRouter()
   const input = useRef<HTMLInputElement>(null)
@@ -33,12 +38,15 @@ export function FindBox({
   useEffect(() => {
     // Choosing something empties the box. While it's being typed in, what's there is newer.
     if (input.current && document.activeElement !== input.current) input.current.value = value
-  }, [value])
+  }, [value, filled])
   useEffect(() => () => clearTimeout(waiting.current), [])
 
-  const address = () => {
+  const address = (go = false) => {
     const find = input.current?.value.trim()
-    const query = new URLSearchParams({...keep, ...(find ? {find} : {})}).toString()
+    const query = new URLSearchParams({
+      ...keep,
+      ...(find ? {find, ...(go ? {go: 'on'} : {})} : {}),
+    }).toString()
     return query ? `/?${query}` : '/'
   }
   return (
@@ -49,7 +57,8 @@ export function FindBox({
       onSubmit={(event) => {
         event.preventDefault()
         clearTimeout(waiting.current)
-        router.push(address(), {scroll: !live})
+        sent.word = input.current?.value.trim() ?? ''
+        router.push(address(true), {scroll: !live})
       }}
     >
       <label htmlFor="find">{label}</label>
@@ -70,6 +79,8 @@ export function FindBox({
       {Object.entries(keep).map(([name, kept]) => (
         <input key={name} type="hidden" name={name} value={kept} />
       ))}
+      {/* Asks for the blank to be filled, if there's only one thing the word can mean. */}
+      <input type="hidden" name="go" value="on" />
       <button type="submit">Find</button>
     </form>
   )

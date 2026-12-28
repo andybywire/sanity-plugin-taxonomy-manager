@@ -1,5 +1,6 @@
 import type {Metadata} from 'next'
 import Link from 'next/link'
+import {redirect} from 'next/navigation'
 
 import {Drawing} from '../components/shop/Drawing.tsx'
 import {collectionPath, sentenceHref, termPath} from '../components/shop/links.ts'
@@ -7,6 +8,7 @@ import {Options} from '../components/shop/Options.tsx'
 import {Behind, Page} from '../components/shop/Page.tsx'
 import {GuideRows, ProductRows} from '../components/shop/Rows.tsx'
 import {Sentence} from '../components/shop/Sentence.tsx'
+import {findAll, whyFilled} from '../lib/find.ts'
 import {contradictsItsList} from '../lib/scents.ts'
 import {
   chosen,
@@ -15,6 +17,7 @@ import {
   fittingGuides,
   readSentence,
   sentenceParams,
+  withChoice,
   type Choice,
   type Sentence as Said,
 } from '../lib/sentence.ts'
@@ -59,6 +62,23 @@ export default async function Home({searchParams}: Props) {
   const {choices, noScent} = sentence
   const open = QUESTIONS.find((question) => question === param(params, 'open'))
   const typed = param(params, 'find').trim().slice(0, 80)
+  if (typed && param(params, 'go') === 'on') {
+    // Enter, or Find. With one thing it can mean, that fills its blank. Otherwise it's only looked for.
+    const {only} = findAll(shop, typed, {sentence, open})
+    redirect(
+      only
+        ? sentenceHref(withChoice(sentence, only.question, only.concept), view, {said: typed})
+        : sentenceHref(sentence, view, {open, find: typed}),
+    )
+  }
+  const said = param(params, 'said').trim().slice(0, 80)
+  const filled = said
+    ? QUESTIONS.flatMap((question) => {
+        const concept = choices[question]
+        const why = concept && whyFilled(shop, said, concept)
+        return why ? [{question, why, typed: said}] : []
+      })[0]
+    : undefined
   const asked = chosen(sentence)
   const all = param(params, 'all') === 'on'
 
@@ -72,10 +92,10 @@ export default async function Home({searchParams}: Props) {
   const terms = QUESTIONS.flatMap((question) => choices[question] ?? [])
   const scented = products.filter(contradictsItsList).length
 
-  const said = (choice: Choice) =>
+  const named = (choice: Choice) =>
     choice === 'scent' ? 'no added scent' : words(choice, choices[choice])
   const without = (drop: readonly Choice[]) =>
-    `Without ${listed(drop.map((choice, at) => `“${said(choice)}${at === drop.length - 1 ? ',' : ''}”`))}`
+    `Without ${listed(drop.map((choice, at) => `“${named(choice)}${at === drop.length - 1 ? ',' : ''}”`))}`
 
   const here = {
     path: '/',
@@ -83,6 +103,7 @@ export default async function Home({searchParams}: Props) {
       ...sentenceParams(sentence),
       ...(open ? {open} : {}),
       ...(typed ? {find: typed} : {}),
+      ...(filled ? {said} : {}),
       ...(all ? {all: 'on'} : {}),
     },
   }
@@ -104,7 +125,14 @@ export default async function Home({searchParams}: Props) {
       data={data}
       lead={<Sentence shop={shop} sentence={sentence} open={open} view={view} />}
     >
-      <Options shop={shop} sentence={sentence} view={view} open={open} typed={typed} />
+      <Options
+        shop={shop}
+        sentence={sentence}
+        view={view}
+        open={open}
+        typed={typed}
+        filled={filled}
+      />
 
       <section className="results" aria-labelledby="results">
         <div className="results-head">

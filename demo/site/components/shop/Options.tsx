@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import {findCollections, findTerms, type FoundTerm} from '../../lib/find.ts'
+import {explain, findAll, type FoundTerm} from '../../lib/find.ts'
 import {
   chosen,
   countWith,
@@ -18,8 +18,9 @@ import {words} from '../../lib/wording.ts'
 import {sites, type Question} from '../../settings.ts'
 import {FindBox} from './FindBox.tsx'
 import {KeepPlace} from './KeepPlace.tsx'
-import {collectionPath, sentenceHref} from './links.ts'
+import {collectionPath, productPath, sentenceHref} from './links.ts'
 import {ASK_ID} from './places.ts'
+import {money} from './Rows.tsx'
 
 type Props = {shop: Shop; sentence: Sentence; view: View}
 
@@ -52,15 +53,10 @@ function Choice({
   )
 }
 
-/** Why a term was offered. **A hidden name is never said.** */
-const explain = ({concept, names = []}: FoundTerm) =>
-  names.length === 0
-    ? undefined
-    : names.length === 1
-      ? `${names[0]} is another name for ${concept.label}.`
-      : `${listed(names)} are other names for ${concept.label}.`
+/** Products to name before saying how many more. */
+const NAMED = 8
 
-/** What was typed, and the terms it offers, whichever blank each one fills. */
+/** What was typed, and what it finds: terms for any blank, then types, certifications and products. */
 function Offers({
   shop,
   sentence,
@@ -68,14 +64,19 @@ function Offers({
   typed,
   open,
 }: Props & {typed: string; open: Question | undefined}) {
-  const collections = findCollections(shop, typed)
-  const found = findTerms(shop, typed)
-  // A type with that name is what was meant, and not terms that share a word with it.
-  const all = collections.length > 0 ? found.filter(({by}) => by !== 'part') : found
+  const {
+    terms: all,
+    collections,
+    certifications,
+    products,
+  } = findAll(shop, typed, {
+    sentence,
+    open,
+  })
   const inOpen = open ? all.filter(({question}) => question === open) : []
   const elsewhere = all.filter(({question}) => question !== open)
   const partly = all[0]?.by === 'part'
-  const total = all.length + collections.length
+  const total = all.length + collections.length + certifications.length + products.length
   const others = chosen(sentence)
 
   // Under the open blank's own heading, when there is one.
@@ -113,11 +114,11 @@ function Offers({
     <>
       <p className="offers-say" role="status">
         {total === 0
-          ? `Nothing here is called “${typed}.” This looks through concerns, ingredients, values, routine steps and types, and not the names of products.`
+          ? `Nothing here is called “${typed}.” This looks through concerns, ingredients, values, routine steps, types, certifications and product names.`
           : partly
             ? `Nothing here is called “${typed}.” ${all.length === 1 ? 'This shares' : 'These share'} a word with it.`
             : open && inOpen.length === 0
-              ? `Nothing here for “${typed}” in this blank, but it fits elsewhere.`
+              ? `Nothing for “${typed}” in this blank, but it’s elsewhere.`
               : `${count(total, 'match', 'matches')} for “${typed}.”`}
       </p>
       {inOpen.length > 0 && list(inOpen)}
@@ -144,7 +145,62 @@ function Offers({
           </ul>
         </>
       )}
+      {certifications.length > 0 && (
+        <>
+          <Heading>By certification</Heading>
+          <ul className="found-facts">
+            {certifications.map(({name, count: having}) => (
+              <li key={name}>
+                <strong>{name}:</strong> {count(having, 'thing')} of {shop.products.length}. It’s a
+                fact on each product’s page, not a tag, so it can’t fill a blank.
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {products.length > 0 && (
+        <>
+          <Heading>By name</Heading>
+          <ul className="offers">
+            {products.slice(0, NAMED).map((product) => (
+              <li key={product.id}>
+                <Link className="option" href={viewHref(productPath(product), view)}>
+                  {product.title}
+                </Link>
+                <p>
+                  {product.kind}, {product.sizes && 'from '}
+                  {money(product.price)}
+                </p>
+              </li>
+            ))}
+          </ul>
+          {products.length > NAMED && (
+            <p className="offers-more">
+              And {products.length - NAMED} more with that name. Type more of it to narrow them.
+            </p>
+          )}
+        </>
+      )}
     </>
+  )
+}
+
+/** Why typing filled a blank, and the way to whatever else the word finds. */
+function Filled({shop, sentence, view, why, typed}: Props & {why: string; typed: string}) {
+  const {collections, certifications, products} = findAll(shop, typed)
+  const more = collections.length + certifications.length + products.length
+  return (
+    <p className="offers-say" role="status">
+      {why}
+      {more > 0 && (
+        <>
+          {' '}
+          <Link href={sentenceHref(sentence, view, {find: typed})} scroll={false}>
+            See {count(more, 'other match', 'other matches')} for “{typed}”
+          </Link>
+        </>
+      )}
+    </p>
   )
 }
 
@@ -171,14 +227,20 @@ export function Options({
   view,
   open,
   typed,
-}: Props & {open: Question | undefined; typed: string}) {
+  filled,
+}: Props & {
+  open: Question | undefined
+  typed: string
+  /** The blank that typing just filled, and why. */
+  filled?: {question: Question; why: string; typed: string}
+}) {
   const groups = open && !typed ? optionsFor(shop, sentence, open) : []
   const Item = ({option}: {option: Option}) => (
     <Choice {...{sentence, view, option}} question={open!} />
   )
   return (
     <section className={open ? 'options is-open' : 'options'} aria-label="Fill in the sentence">
-      <KeepPlace open={open ?? null} close={sentenceHref(sentence, view)} />
+      <KeepPlace open={open ?? null} close={sentenceHref(sentence, view)} filled={filled} />
       {open && (
         <div className="options-head">
           <h2 id={ASK_ID} tabIndex={-1}>
@@ -191,12 +253,16 @@ export function Options({
       )}
       <FindBox
         live
+        filled={filled?.typed}
         value={typed}
         keep={{...sentenceParams(sentence), ...(open ? {open} : {}), ...viewParams(view)}}
         label={open ? 'Type to find one' : 'Or type a word'}
         placeholder={open ? sites.shop.questions[open].try : sites.shop.trySearches[0]}
       />
       {typed && <Offers {...{shop, sentence, view, typed, open}} />}
+      {filled && !typed && (
+        <Filled {...{shop, sentence, view}} why={filled.why} typed={filled.typed} />
+      )}
       {open && !typed && (
         <>
           <Any question={open} sentence={sentence} view={view} />

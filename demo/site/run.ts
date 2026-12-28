@@ -17,20 +17,14 @@ if (!steps || !Object.hasOwn(sites, name)) {
   process.exit(1)
 }
 const settings = sites[name as keyof typeof sites]
-const run = (command: string, args: string[], env = process.env) => {
-  const {status} = spawnSync(command, args, {cwd: import.meta.dirname, stdio: 'inherit', env})
-  if (status !== 0) process.exit(status ?? 1)
-}
-
-// Until its tags are in the dataset, this site reads them from its package's folder.
-if ('readFrom' in settings && settings.readFrom === 'files')
-  run(process.execPath, [join('checks', name, 'make-fixture.ts')])
 
 for (const step of steps) {
   const port = step === 'build' ? [] : ['--port', String(settings.port)]
   if (step !== 'build') console.log(`${settings.name}: ${siteUrl(settings)}`)
-  run(join(import.meta.dirname, 'node_modules/.bin/next'), [step, ...port], {
-    ...process.env,
-    DEMO_PACKAGE: name,
+  const {status} = spawnSync(join(import.meta.dirname, 'node_modules/.bin/next'), [step, ...port], {
+    cwd: import.meta.dirname,
+    stdio: 'inherit',
+    env: {...process.env, DEMO_PACKAGE: name},
   })
+  if (status !== 0) process.exit(status ?? 1)
 }

@@ -88,14 +88,16 @@ export type CatalogSettings = BaseSettings & {
 export const QUESTIONS = ['help', 'made', 'stand', 'step'] as const
 export type Question = (typeof QUESTIONS)[number]
 
+export type Routine = {
+  place: string
+  /** The concerns it's for, by the last part of each one's address. */
+  concerns: readonly string[]
+  /** Its steps in order, each with the product types used for it there. */
+  steps: readonly {step: string; kinds: readonly string[]}[]
+}
+
 /** A shop's settings: products and guides, each tagged from four small vocabularies. */
 export type ShopSettings = BaseSettings & {
-  /**
-   * Where its content and tags are read from. `files` is the package's own folder, for as long as
-   * the dataset has none of its tags. **`dataset` reads the live ones,** and is all there is to
-   * change.
-   */
-  readFrom: 'files' | 'dataset'
   types: {product: string; guide: string; collection: string}
   questions: Readonly<
     Record<
@@ -114,10 +116,12 @@ export type ShopSettings = BaseSettings & {
     >
   >
   /**
-   * The order products are used in, by routine step. A step may be in more than one routine. The
-   * vocabulary is flat, and its order isn't a routine's.
+   * The orders products are used in, one for each part of the body. No vocabulary says where a
+   * product goes, but its type does, and Shopify has that as a fact. **Two products are in the
+   * same routine only when both have a type and step from it, and share one of its concerns.** So
+   * a concern also places a type that goes in two: a mask for an oily scalp is for hair.
    */
-  routines: readonly (readonly string[])[]
+  routines: readonly Routine[]
   /** The value that a scented ingredient contradicts, by the last part of its address. */
   scentFree: string
   brand: string
@@ -240,7 +244,6 @@ const [concerns, ingredients, values, routine] = shop.schemes
 const rillAndThistle: ShopSettings = {
   package: shop,
   port: 3042,
-  readFrom: 'files',
   conceptPrefix: 'shop-concept-',
   paths: {
     documents: {product: '/products', shopGuide: '/guides', collection: '/collections'},
@@ -279,11 +282,69 @@ const rillAndThistle: ShopSettings = {
     },
   },
   routines: [
-    ['cleanse', 'exfoliate', 'mask', 'moisturize'],
-    ['shampoo', 'condition', 'style'],
-    ['cleanse', 'shave', 'moisturize'],
-    ['floss', 'brush'],
-    ['cleanse', 'deodorize'],
+    {
+      place: 'face',
+      concerns: ['dry-skin', 'oily-skin', 'sensitive-skin', 'breakouts', 'dull-skin'],
+      // No scrub: only one of the shop's is allowed near a face, and its type doesn't say so.
+      steps: [
+        {step: 'cleanse', kinds: ['Face Cleanser']},
+        {step: 'mask', kinds: ['Mask']},
+        {step: 'moisturize', kinds: ['Face Oil']},
+      ],
+    },
+    {
+      place: 'body',
+      // Not rough patches: the shop's are for hands, feet or elbows, and nothing says which.
+      concerns: ['dry-skin', 'oily-skin', 'sensitive-skin', 'breakouts', 'dull-skin'],
+      // No scrub: the ones for dry skin are oil, and take the place of a lotion.
+      steps: [
+        {step: 'cleanse', kinds: ['Bar Soap']},
+        {step: 'moisturize', kinds: ['Body Moisturizer']},
+      ],
+    },
+    {
+      place: 'lips',
+      concerns: ['chapped-lips'],
+      steps: [
+        {step: 'exfoliate', kinds: ['Scrub']},
+        {step: 'moisturize', kinds: ['Lip Balm']},
+      ],
+    },
+    {
+      place: 'hair',
+      concerns: ['flaky-scalp', 'oily-scalp', 'dry-hair', 'frizz', 'limp-hair', 'color-fading'],
+      steps: [
+        // The scalp mask is used before shampoo, by its own text.
+        {step: 'mask', kinds: ['Mask']},
+        {step: 'shampoo', kinds: ['Shampoo Bar']},
+        {step: 'condition', kinds: ['Conditioner Bar']},
+        {step: 'style', kinds: ['Hair Styling']},
+      ],
+    },
+    {
+      place: 'teeth',
+      concerns: ['plaque', 'bad-breath', 'sensitive-teeth', 'surface-stains'],
+      steps: [
+        {step: 'floss', kinds: ['Tools and Accessories']},
+        {step: 'brush', kinds: ['Toothpaste', 'Tools and Accessories']},
+      ],
+    },
+    {
+      place: 'shaving',
+      concerns: ['razor-bumps'],
+      steps: [
+        {step: 'cleanse', kinds: ['Bar Soap']},
+        {step: 'shave', kinds: ['Shaving']},
+      ],
+    },
+    {
+      place: 'underarms',
+      concerns: ['body-odor'],
+      steps: [
+        {step: 'cleanse', kinds: ['Bar Soap']},
+        {step: 'deodorize', kinds: ['Deodorant']},
+      ],
+    },
   ],
   autoTagRun: 'packages/shop/results/first-run.json',
   name: 'Rill & Thistle',

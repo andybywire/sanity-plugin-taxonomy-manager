@@ -20,6 +20,7 @@ const byQuestion: Record<Question, {tops: RawConcept[]; rest: RawConcept[]}> = {
     rest: [
       concept('dry-skin', 'Dry Skin', {...under('skin-concerns'), altLabel: ['Tight Skin']}),
       concept('body-odor', 'Body Odor', {...under('skin-concerns'), hiddenLabel: ['BO', 'smelly']}),
+      concept('oily-skin', 'Oily Skin', under('skin-concerns')),
       concept('oily-scalp', 'Oily Scalp', {
         ...under('hair-concerns'),
         altLabel: ['Greasy Hair', 'Oily Roots'],
@@ -46,6 +47,8 @@ const byQuestion: Record<Question, {tops: RawConcept[]; rest: RawConcept[]}> = {
   },
   step: {
     tops: [
+      concept('mask', 'Mask'),
+      concept('shave', 'Shave'),
       concept('cleanse', 'Cleanse', {altLabel: ['Body Wash', 'Wash']}),
       concept('moisturize', 'Moisturize'),
       concept('shampoo', 'Shampoo'),

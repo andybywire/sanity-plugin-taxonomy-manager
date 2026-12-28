@@ -370,6 +370,10 @@ main:focus,
   margin-top: 1rem;
   font-weight: 600;
 }
+.offers-more,
+.found-facts {
+  margin-top: 0.5rem;
+}
 .offers li {
   display: grid;
   grid-template-columns: clamp(11rem, 20vw, 17rem) minmax(0, 1fr);

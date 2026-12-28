@@ -1,6 +1,8 @@
 import {QUESTIONS, type Question} from '../settings.ts'
-import type {Collection, Shop} from './shop.ts'
+import {countWith, EMPTY_SENTENCE, type Sentence} from './sentence.ts'
+import type {Collection, Product, Shop} from './shop.ts'
 import type {Concept} from './vocabulary.ts'
+import {listed} from './words-for.ts'
 import {nameKeys, tellingWords, words} from './words.ts'
 
 /**
@@ -112,16 +114,91 @@ export function findTerms(
   return most === 0 ? [] : partly.filter(({shares}) => shares === most).map(({term}) => term)
 }
 
+/** Whether a name has every word typed, for things found by their own names alone. */
+const isNamed = (typed: string) => {
+  const telling = tellingWords(words(typed)).flatMap(({key, parts}) => parts ?? [key])
+  return (name: string) => {
+    const keys = words(name).flatMap(({key, parts}) => [key, ...(parts ?? [])])
+    return telling.length > 0 && telling.every((word) => keys.some(starts(word)))
+  }
+}
+
 /** #### Find Collections: those with every word typed in their names, for "toothpaste". */
-export function findCollections(
+export const findCollections = (
   {collections}: Pick<Shop, 'collections'>,
   typed: string,
-): Collection[] {
-  const telling = tellingWords(words(typed)).flatMap(({key, parts}) => parts ?? [key])
-  return telling.length === 0
-    ? []
-    : collections.filter(({title}) => {
-        const keys = words(title).flatMap(({key, parts}) => [key, ...(parts ?? [])])
-        return telling.every((word) => keys.some(starts(word)))
-      })
+): Collection[] => {
+  const named = isNamed(typed)
+  return collections.filter(({title}) => named(title))
+}
+
+/** A certification, and how many products have it. **A fact on each, and not a tag.** */
+export type FoundCertification = {name: string; count: number}
+
+export type Found = {
+  terms: FoundTerm[]
+  collections: Collection[]
+  certifications: FoundCertification[]
+  products: Product[]
+  /** The one term it has to mean, which Enter fills in. Only where that would leave something. */
+  only?: FoundTerm
+}
+
+/**
+ * #### Find All
+ * Everything that what was typed finds: terms first, since they're what fills a blank, then kinds
+ * of product, certifications, and products by name.
+ *
+ * @param open - the open blank. One match there is enough, whatever fits the others.
+ */
+export function findAll(
+  shop: Pick<Shop, 'answers' | 'products' | 'collections'>,
+  typed: string,
+  {sentence = EMPTY_SENTENCE, open}: {sentence?: Sentence; open?: Question} = {},
+): Found {
+  const named = isNamed(typed)
+  const collections = findCollections(shop, typed)
+  const products = shop.products.filter(({title}) => named(title))
+  const certifications = [...new Set(shop.products.flatMap((one) => one.certifications))]
+    .filter(named)
+    .sort()
+    .map((name) => ({
+      name,
+      count: shop.products.filter((one) => one.certifications.includes(name)).length,
+    }))
+  const all = findTerms(shop, typed)
+  // Something with that name is what was meant, and not a term that shares a word with it.
+  const isWhole = collections.length + products.length + certifications.length > 0
+  const terms = isWhole ? all.filter(({by}) => by !== 'part') : all
+
+  const inOpen = terms.filter(({question}) => question === open)
+  const meant = inOpen.length > 0 ? inOpen : terms
+  const [first] = meant
+  const isOnly =
+    meant.length === 1 &&
+    first.by !== 'part' &&
+    countWith(shop, sentence, first.question, first.concept) > 0
+  return {terms, collections, certifications, products, ...(isOnly ? {only: first} : {})}
+}
+
+/** #### Explain: why a term was offered, by its other names. **A hidden name is never said.** */
+export const explain = ({concept, names = []}: FoundTerm): string | undefined =>
+  names.length === 0
+    ? undefined
+    : names.length === 1
+      ? `${names[0]} is another name for ${concept.label}.`
+      : `${listed(names)} are other names for ${concept.label}.`
+
+/**
+ * #### Why Filled
+ * Why Enter filled a blank with a term. `undefined` if what was typed doesn't find it, since the
+ * address may say anything.
+ */
+export function whyFilled(
+  shop: Pick<Shop, 'answers'>,
+  typed: string,
+  concept: Concept,
+): string | undefined {
+  const found = findTerms(shop, typed).find((one) => one.concept === concept && one.by !== 'part')
+  return found && (explain(found) ?? `“${typed}” found ${concept.label}.`)
 }

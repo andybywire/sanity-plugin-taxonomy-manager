@@ -3,7 +3,7 @@ import {test} from 'node:test'
 
 import {QUESTIONS, sites} from '../settings.ts'
 import {guidesBeside, nextStep, othersLike} from './alongside.ts'
-import {findCollections, findTerms} from './find.ts'
+import {findAll, findCollections, findTerms, whyFilled} from './find.ts'
 import {contradictsItsList, scentOf} from './scents.ts'
 import {
   countNoScent,
@@ -125,14 +125,14 @@ test('options are grouped under their top concept, and a flat vocabulary has one
       options.map(({concept}) => concept.slug),
     ]),
     [
-      ['skin-concerns', ['body-odor', 'dry-skin']],
+      ['skin-concerns', ['body-odor', 'dry-skin', 'oily-skin']],
       ['hair-concerns', ['oily-scalp']],
     ],
   )
   // In the scheme's own order, which for a routine is the order of use.
   assert.deepEqual(
     optionsFor(shop, read({}), 'step').map(({top, options}) => [top, options.length]),
-    [[undefined, 4]],
+    [[undefined, 6]],
   )
 })
 
@@ -235,19 +235,46 @@ test('with no match for all the words, terms that share one are offered as that'
   assert.deepEqual(findTerms(shop, '  '), [])
 })
 
-test('the next step is the next one in a routine with something for the same concern', () => {
-  const next = nextStep(shop, shop.product('shea-soap')!)
-  assert.equal(next?.direction, 'next')
-  assert.equal(next?.step.slug, 'moisturize')
-  assert.equal(next?.concern.slug, 'dry-skin')
-  assert.deepEqual(slugs(next?.products ?? []), ['shea-balm'])
-  // The same step leads elsewhere for another concern.
-  assert.equal(nextStep(shop, shop.product('plain-bar')!)?.step.slug, 'deodorize')
+const routine = shopOf([
+  product('face-wash', {help: ['dry-skin'], step: ['cleanse']}, {kind: 'Face Cleanser'}),
+  product('face-oil', {help: ['dry-skin'], step: ['moisturize']}, {kind: 'Face Oil'}),
+  product('soap', {help: ['dry-skin'], step: ['cleanse']}),
+  product('lotion', {help: ['dry-skin'], step: ['moisturize']}, {kind: 'Body Moisturizer'}),
+  product('lip-balm', {help: ['dry-skin'], step: ['moisturize']}, {kind: 'Lip Balm'}),
+  product('after-shave', {help: ['dry-skin'], step: ['shave']}, {kind: 'Shaving'}),
+  product('stick', {help: ['body-odor'], step: ['deodorize']}, {kind: 'Deodorant'}),
+  product('sweat-soap', {help: ['body-odor'], step: ['cleanse']}),
+  product('face-mask', {help: ['oily-skin'], step: ['mask']}, {kind: 'Mask'}),
+  product('scalp-mask', {help: ['oily-scalp'], step: ['mask']}, {kind: 'Mask'}),
+  product('shampoo', {help: ['oily-scalp'], step: ['shampoo']}, {kind: 'Shampoo Bar'}),
+  product('no-concern', {step: ['cleanse']}),
+])
+const after = (slug: string) => {
+  const step = nextStep(routine, routine.product(slug)!)
+  return step && [step.direction, step.place, step.step.slug, slugs(step.products)]
+}
+
+test('the next step stays with the part of the body the product’s type is for', () => {
+  assert.deepEqual(after('face-wash'), ['next', 'face', 'moisturize', ['face-oil']])
+  assert.deepEqual(after('soap'), ['next', 'body', 'moisturize', ['lotion']])
+  // The last step points to the one before.
+  assert.deepEqual(after('lotion'), ['before', 'body', 'cleanse', ['soap']])
 })
 
-test('the last step points to the one before, and no concern points nowhere', () => {
-  const before = nextStep(shop, shop.product('shea-balm')!)
-  assert.deepEqual([before?.direction, before?.step.slug], ['before', 'cleanse'])
+test('a type that spans two places is placed by its concern', () => {
+  assert.deepEqual(after('scalp-mask'), ['next', 'hair', 'shampoo', ['shampoo']])
+  assert.equal(after('face-mask'), undefined)
+})
+
+test('shaving and deodorant follow a soap only for their own concern', () => {
+  assert.deepEqual(after('sweat-soap'), ['next', 'underarms', 'deodorize', ['stick']])
+  assert.equal(after('after-shave'), undefined)
+})
+
+test('with nothing sensible to suggest, there’s no next step', () => {
+  // Dry skin isn't what a lip routine is for.
+  assert.equal(after('lip-balm'), undefined)
+  assert.equal(after('no-concern'), undefined)
   assert.equal(nextStep(shop, shop.product('steel-dish')!), undefined)
 })
 
@@ -368,9 +395,83 @@ test('others like a product keep as much of its sentence as finds any', () => {
 test('what follows a Fragrance-Free product isn’t scented', () => {
   const other = shopOf([
     product('plain', {help: ['dry-skin'], stand: ['fragrance-free'], step: ['cleanse']}),
-    product('rose', {help: ['dry-skin'], step: ['moisturize']}, {ingredientList: 'Clove powder'}),
+    product(
+      'rose',
+      {help: ['dry-skin'], step: ['moisturize']},
+      {ingredientList: 'Clove powder', kind: 'Body Moisturizer'},
+    ),
     product('soap', {help: ['dry-skin'], step: ['cleanse']}),
   ])
   assert.equal(nextStep(other, other.product('plain')!), undefined)
   assert.deepEqual(slugs(nextStep(other, other.product('soap')!)!.products), ['rose'])
+})
+
+const store = shopOf([
+  product('oatfield-bar', {help: ['dry-skin']}, {certifications: ['Certified vegan']}),
+  product(
+    'shea-cream',
+    {made: ['shea-butter'], help: ['body-odor']},
+    {certifications: ['Certified vegan', 'Fair trade']},
+  ),
+  product('shea-balm', {made: ['shea-butter'], stand: ['fragrance-free']}),
+])
+
+test('typing finds products by name, after the terms', () => {
+  assert.deepEqual(slugs(findAll(store, 'oatfield').products), ['oatfield-bar'])
+  assert.deepEqual(slugs(findAll(store, 'shea').products), ['shea-balm', 'shea-cream'])
+  assert.equal(findAll(store, 'shea').terms[0].concept.slug, 'shea-butter')
+  assert.deepEqual(findAll(store, 'oatfield soap').products, [])
+  assert.deepEqual(findAll(store, '').products, [])
+})
+
+test('a name found whole leaves out the terms that only share a word with it', () => {
+  // "Cream" is no term's word, so Shea Butter would be offered for half of what was typed.
+  assert.deepEqual(findAll(store, 'shea cream').terms, [])
+  assert.equal(findAll(store, 'shea soup').terms[0].by, 'part')
+})
+
+test('a certification is found with how many products have it', () => {
+  const found = (typed: string) =>
+    findAll(store, typed).certifications.map(({name, count}) => [name, count])
+  assert.deepEqual(found('vegan'), [['Certified vegan', 2]])
+  assert.deepEqual(found('Certified vegan'), [['Certified vegan', 2]])
+  assert.deepEqual(found('fair trade'), [['Fair trade', 1]])
+  assert.deepEqual(found('organic'), [])
+  // No other terms to muddle it with.
+  assert.deepEqual(findAll(store, 'vegan').terms, [])
+})
+
+test('one matching term with products is what Enter fills in', () => {
+  const only = (typed: string, params = {}, open?: 'help' | 'step') =>
+    findAll(store, typed, {sentence: readSentence(params, store).sentence, open}).only?.concept.slug
+  assert.equal(only('unscented'), 'fragrance-free')
+  assert.equal(only('tight'), 'dry-skin')
+  assert.equal(only('smelly'), 'body-odor')
+  // More than one term, none, or one that would leave nothing.
+  assert.equal(only('concerns'), undefined)
+  assert.equal(only('oatfield'), undefined)
+  assert.equal(only('refillable'), undefined)
+  assert.equal(only('unscented', {help: 'dry-skin'}), undefined)
+  // Sharing a word isn't a match.
+  assert.equal(only('purple shampoo'), undefined)
+  assert.equal(only('purple roots'), undefined)
+})
+
+test('with a blank open, its own one match is enough', () => {
+  const only = (open?: 'help' | 'step') =>
+    findAll(shop, 'body', {sentence: readSentence({}, shop).sentence, open}).only?.concept.slug
+  // Body Odor, and Cleanse by its other name, Body Wash.
+  assert.equal(only(), undefined)
+  assert.equal(only('help'), 'body-odor')
+  assert.equal(only('step'), 'cleanse')
+})
+
+test('a filled blank says why, and never says a hidden name', () => {
+  const why = (typed: string, slug: string) =>
+    whyFilled(store, typed, store.vocabulary.bySlug.get(slug)!)
+  assert.equal(why('unscented', 'fragrance-free'), 'Unscented is another name for Fragrance-Free.')
+  assert.equal(why('smel', 'body-odor'), '“smel” found Body Odor.')
+  assert.equal(why('shea', 'shea-butter'), '“shea” found Shea Butter.')
+  // Not for an address that says something untrue.
+  assert.equal(why('unscented', 'dry-skin'), undefined)
 })

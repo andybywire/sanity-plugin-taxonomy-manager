@@ -2,12 +2,13 @@ import {spawnSync} from 'node:child_process'
 import {join} from 'node:path'
 
 /**
- * Runs the shop's checks, all of them or those named. All but `typed` need the site running.
+ * Runs the shop's checks, all of them or those named. All but `typed` and `next` need the site running.
  *
- *   pnpm check:shop [typed|sentences|scent|pages|jsonld|a11y|screens …]
+ *   pnpm check:shop [typed|next|sentences|scent|pages|jsonld|a11y|screens …]
  */
 const checks = {
   typed: 'shop/typed.ts',
+  next: 'shop/next.ts',
   sentences: 'shop/sentences.ts',
   scent: 'shop/scent.ts',
   pages: 'shop/pages.ts',
