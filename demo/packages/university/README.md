@@ -31,6 +31,9 @@ By [health's rules](../../../docs/development/demo-packages/health-vocabulary-ru
 The documents hold the 417 intended tags, published. AutoTag's staged drafts are gone, so `pnpm demo:compare university`
 stops, saying the fields hold other tags than their scores give. `results/first-run.json` still has that run.
 
+Three documents have no tags on purpose. AutoTag's record still lists their drafts, so opening its panel on Academic
+Subjects puts its tags back on them, in new drafts. Discard removes them.
+
 ## Do the documents earn their intended tags?
 
 An agent tagged them from the text alone, without seeing the intended tags (`results/blind-tags.json`). It gave
