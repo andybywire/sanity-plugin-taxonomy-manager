@@ -102,7 +102,7 @@ export default async function Home({searchParams}: Props) {
       view={view}
       here={here}
       data={data}
-      lead={<Sentence sentence={sentence} open={open} view={view} />}
+      lead={<Sentence shop={shop} sentence={sentence} open={open} view={view} />}
     >
       <Options shop={shop} sentence={sentence} view={view} open={open} typed={typed} />
 
@@ -151,6 +151,12 @@ export default async function Home({searchParams}: Props) {
                 </span>
               ))}
               .
+            </p>
+          )}
+          {noScent && (
+            <p className="results-note">
+              No added scent is read from each ingredient list. Tools, such as razors, have nothing
+              to say either way, so they’re left out.
             </p>
           )}
           {view.why && scented > 0 && (

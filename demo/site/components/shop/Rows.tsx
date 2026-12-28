@@ -27,7 +27,7 @@ export function Contradiction({product, view}: {product: Product; view: View}) {
 }
 
 /** A reason that names Fragrance-Free and no other tag. */
-const ONLY_SCENT_FREE = /^Tagged Fragrance-Free(, by AutoTag|, and reviewed)?$/
+const ONLY_SCENT_FREE = /^Tagged Fragrance-Free( by AutoTag)?$/
 
 /** #### Product Rows: products in black-ruled rows, each with its drawing. */
 export function ProductRows({

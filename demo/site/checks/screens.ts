@@ -8,7 +8,13 @@ import {checked, inParallel, openBrowser, samplePages, site} from './browser.ts'
  *
  *   pnpm check:screens [name …]   only these pages
  */
-const WIDTHS = {phone: 375, tablet: 820, desktop: 1440}
+const WIDTHS = {
+  phone: 375,
+  tablet: 820,
+  desktop: 1440,
+  // The narrowest that WCAG asks a page to fit without scrolling sideways.
+  ...(checked === 'shop' ? {narrow: 320} : {}),
+}
 const only = process.argv.slice(2)
 
 const folder = checked === 'health' ? '.screens' : `.screens/${checked}`

@@ -33,7 +33,7 @@ const sentenceCase = (text: string) => text[0].toUpperCase() + text.slice(1)
 /** What its list says about scent. A tool has nothing to say. */
 const scentSays = (scent: Scent): string | undefined =>
   ({
-    'none added': 'None in the list',
+    'none added': 'None added',
     added: scent.is === 'added' ? sentenceCase(listed(scent.by)) : '',
     unknown: 'The list doesn’t say',
     'a tool': undefined,
@@ -91,7 +91,7 @@ export default async function ProductPage({params, searchParams}: Props) {
           <Drawing kind={product.kind} />
         </header>
 
-        <About one={product} view={view} edit={edit} />
+        <About one={product} shop={shop} view={view} edit={edit} />
         {view.why && product.scent.is === 'added' && (
           <Contradiction product={product} view={view} />
         )}
@@ -114,7 +114,7 @@ export default async function ProductPage({params, searchParams}: Props) {
               )}
               {scent && (
                 <div>
-                  <dt>Added scent</dt>
+                  <dt>Scented ingredients</dt>
                   <dd>{scent}</dd>
                 </div>
               )}
@@ -134,7 +134,8 @@ export default async function ProductPage({params, searchParams}: Props) {
               </div>
             </dl>
             <WhyLabel view={view}>
-              Facts, filled in by hand and never tagged. Added scent is worked out from the list
+              Facts, filled in by hand and never tagged. The scented ones are picked out of it by a
+              written list
             </WhyLabel>
           </section>
         </div>

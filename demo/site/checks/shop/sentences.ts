@@ -72,6 +72,16 @@ await inParallel([...singles, ...pairs], 12, async ({sentence, first, second}) =
   const html = await open(path)
   const [shown, right] = [rows(html), fitting(shop, sentence).length]
   if (shown !== right) problems.push(`${path} shows ${shown} things, and ${right} fit`)
+  // The scent switch, by the same rule as an option.
+  const unscented = fitting(shop, {...sentence, noScent: true}).length
+  const said = html.match(/No added scent(?:<!-- -->| )*<span class="option-count">(\d+)/)?.[1]
+  const canTurnOn = /role="switch"[^>]*>(?:(?!<\/button>).)*No added scent/s.test(html)
+  if (Number(said) !== unscented)
+    problems.push(`${path}: no added scent says ${said}, not ${unscented}`)
+  if (canTurnOn !== unscented > 0)
+    problems.push(
+      `${path}: no added scent, with ${unscented}, ${canTurnOn ? 'can' : "can't"} be turned on`,
+    )
   if (shown > 0) return
   empty += 1
   if (!html.includes('Nothing here is all of that')) problems.push(`${path} doesn't say it's empty`)

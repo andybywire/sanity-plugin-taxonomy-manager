@@ -11,7 +11,7 @@ import type {Concept} from '../../lib/vocabulary.ts'
 import {WhyBar, WhySwitch, type Here} from '../ViewControls.tsx'
 import {JsonLdScript, JsonText, Tree} from '../Why.tsx'
 import {FindBox} from './FindBox.tsx'
-import {termPath} from './links.ts'
+import {collectionPath, termPath} from './links.ts'
 
 /** Where AutoTag's Fragrance-Free tags can be seen beside what each product lists. */
 export const REVIEW_CASE = `/?stand=${settings.scentFree}&why=on&judge=on&tags=autotag`
@@ -32,7 +32,7 @@ export async function Page({
   children: ReactNode
 }) {
   const editing = await getEditing()
-  const {autotag} = await getBothShops()
+  const {reviewed, autotag} = await getBothShops()
   const contradicted = autotag.products.filter(contradictsItsList).length
   return (
     <>
@@ -75,6 +75,28 @@ export async function Page({
         {children}
       </main>
       <footer className="site-footer">
+        {/* The sentence's own page has these in full. */}
+        {!lead && (
+          <>
+            <h2 id="shop-by">Look by type</h2>
+            <nav aria-labelledby="shop-by">
+              <ul>
+                {reviewed.collections.map((collection) => (
+                  <li key={collection.id}>
+                    <Link href={viewHref(collectionPath(collection), view)}>
+                      {collection.title}
+                    </Link>
+                  </li>
+                ))}
+                <li>
+                  <Link href={`${viewHref('/', view, {all: 'on'})}#guides`}>
+                    All {reviewed.guides.length} guides
+                  </Link>
+                </li>
+              </ul>
+            </nav>
+          </>
+        )}
         <h2>About this site</h2>
         <div>
           <p>{settings.about}</p>

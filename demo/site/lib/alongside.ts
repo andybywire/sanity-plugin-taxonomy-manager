@@ -1,4 +1,5 @@
-import {sites, type ShopSettings} from '../settings.ts'
+import {sites, type Question, type ShopSettings} from '../settings.ts'
+import {combinations, fitting, type Sentence} from './sentence.ts'
 import {allTags, type Guide, type Product, type Shop} from './shop.ts'
 import type {Concept} from './vocabulary.ts'
 
@@ -29,6 +30,7 @@ export function nextStep(
   const [own] = product.tags.step
   if (!own) return undefined
 
+  const plain = product.tags.stand.some(({slug}) => slug === sites.shop.scentFree)
   const shared = (other: Product, question: 'help' | 'made') =>
     other.tags[question].filter((tag) => product.tags[question].includes(tag)).length
 
@@ -41,7 +43,11 @@ export function nextStep(
         return others.flatMap((slug, away) => {
           const step = vocabulary.bySlug.get(slug)
           const found = products.filter(
-            ({tags}) => step && tags.step.includes(step) && tags.help.includes(concern),
+            ({tags, scent}) =>
+              step &&
+              tags.step.includes(step) &&
+              tags.help.includes(concern) &&
+              (!plain || scent.is !== 'added'),
           )
           return step && found.length > 0 ? [{step, away, found}] : []
         })
@@ -96,4 +102,27 @@ export function byStep(
   return steps
     .map((step) => ({step, products: products.filter(({tags}) => tags.step[0] === step)}))
     .filter((group) => group.products.length > 0)
+}
+
+/** What matters most to keep when looking for others like something. */
+const KEEP = ['help', 'made', 'step', 'stand'] as const satisfies readonly Question[]
+
+/**
+ * #### Others Like
+ * As much of a product's own sentence as something else fits too. All of it usually finds only
+ * the product itself.
+ */
+export function othersLike(
+  shop: Pick<Shop, 'products'>,
+  product: Product,
+): {sentence: Sentence; count: number} | undefined {
+  const filled = KEEP.filter((question) => product.tags[question].length > 0)
+  for (let size = filled.length; size > 0; size--)
+    for (const kept of combinations(filled, size)) {
+      const choices = Object.fromEntries(kept.map((one) => [one, product.tags[one][0]]))
+      const sentence: Sentence = {choices, noScent: false}
+      const count = fitting(shop, sentence).length - 1
+      if (count > 0) return {sentence, count}
+    }
+  return undefined
 }

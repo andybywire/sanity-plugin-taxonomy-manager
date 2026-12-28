@@ -215,6 +215,16 @@ main:focus,
   transform: translateX(1.3rem);
 }
 
+.switch.is-none {
+  cursor: default;
+  font-weight: 400;
+}
+.switch .option-count,
+.switch.is-none .option-count {
+  margin-left: -0.25rem;
+  font-size: 0.875rem;
+}
+
 /* Black: where you choose */
 
 .find {
@@ -664,6 +674,10 @@ main:focus,
 .judging h2 {
   font-size: 1.5rem;
 }
+.judging p {
+  max-width: 46rem;
+  margin-top: 0.4rem;
+}
 .judging dl {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
@@ -842,6 +856,12 @@ main:focus,
   line-height: 1.45;
   letter-spacing: 0;
 }
+.site-footer nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.2rem;
+  margin-bottom: 0.8rem;
+}
 .site-footer p + p {
   margin-top: 0.5rem;
 }
@@ -878,6 +898,18 @@ main:focus,
   }
 }
 @media (max-width: 560px) {
+  .find,
+  .masthead .find {
+    flex-wrap: wrap;
+  }
+  .find label,
+  .masthead .find label {
+    flex-basis: 100%;
+  }
+  .find input[type='search'] {
+    flex: 1 1 6rem;
+    min-width: 5rem;
+  }
   .sentence h1 {
     font-size: clamp(2rem, 10.4vw, 3rem);
   }

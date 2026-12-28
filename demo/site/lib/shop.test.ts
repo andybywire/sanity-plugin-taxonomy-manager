@@ -2,10 +2,11 @@ import assert from 'node:assert/strict'
 import {test} from 'node:test'
 
 import {QUESTIONS, sites} from '../settings.ts'
-import {guidesBeside, nextStep} from './alongside.ts'
+import {guidesBeside, nextStep, othersLike} from './alongside.ts'
 import {findCollections, findTerms} from './find.ts'
 import {contradictsItsList, scentOf} from './scents.ts'
 import {
+  countNoScent,
   drops,
   fitting,
   fittingGuides,
@@ -332,4 +333,44 @@ test('AutoTag’s tags and the reviewed ones are compared as the same concepts',
   const chosen = {choices: {stand: removed[0]}, noScent: false}
   assert.equal(fitting(autotag, chosen).length, 1)
   assert.equal(fitting(reviewed, chosen).length, 0)
+})
+
+test('the scent switch counts what turning it on would leave', () => {
+  assert.equal(countNoScent(shop, read({})), 3)
+  assert.equal(countNoScent(shop, read({help: 'dry-skin'})), 2)
+  assert.equal(countNoScent(shop, read({step: 'deodorize'})), 0)
+})
+
+test('a term’s own name explains it before another name does', () => {
+  const found = findTerms(shop, 'wash')
+  assert.deepEqual([found[0].concept.slug, found[0].by], ['cleanse', 'other'])
+  // "Butter" is in the term's own name, later than where another name has it.
+  assert.equal(findTerms(shop, 'butter')[0].by, 'name')
+})
+
+test('a term offered for one shared word says which other name has it', () => {
+  const [first] = findTerms(shop, 'purple roots')
+  assert.deepEqual(
+    [first.concept.slug, first.by, first.names],
+    ['oily-scalp', 'part', ['Oily Roots']],
+  )
+  assert.equal(findTerms(shop, 'purple smelly')[0].names, undefined)
+})
+
+test('others like a product keep as much of its sentence as finds any', () => {
+  const like = othersLike(shop, shop.product('shea-soap')!)
+  // Nothing else is all of it. The balm shares its concern and its shea, but not its first oil.
+  assert.deepEqual(sentenceParams(like!.sentence), {help: 'dry-skin'})
+  assert.equal(like!.count, 1)
+  assert.equal(othersLike(shop, shop.product('steel-dish')!), undefined)
+})
+
+test('what follows a Fragrance-Free product isn’t scented', () => {
+  const other = shopOf([
+    product('plain', {help: ['dry-skin'], stand: ['fragrance-free'], step: ['cleanse']}),
+    product('rose', {help: ['dry-skin'], step: ['moisturize']}, {ingredientList: 'Clove powder'}),
+    product('soap', {help: ['dry-skin'], step: ['cleanse']}),
+  ])
+  assert.equal(nextStep(other, other.product('plain')!), undefined)
+  assert.deepEqual(slugs(nextStep(other, other.product('soap')!)!.products), ['rose'])
 })

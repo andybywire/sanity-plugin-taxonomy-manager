@@ -53,8 +53,8 @@ function Choice({
 }
 
 /** Why a term was offered. **A hidden name is never said.** */
-const explain = ({concept, by, names = []}: FoundTerm) =>
-  by !== 'other' || names.length === 0
+const explain = ({concept, names = []}: FoundTerm) =>
+  names.length === 0
     ? undefined
     : names.length === 1
       ? `${names[0]} is another name for ${concept.label}.`
@@ -68,10 +68,12 @@ function Offers({
   typed,
   open,
 }: Props & {typed: string; open: Question | undefined}) {
-  const all = findTerms(shop, typed)
+  const collections = findCollections(shop, typed)
+  const found = findTerms(shop, typed)
+  // A type with that name is what was meant, and not terms that share a word with it.
+  const all = collections.length > 0 ? found.filter(({by}) => by !== 'part') : found
   const inOpen = open ? all.filter(({question}) => question === open) : []
   const elsewhere = all.filter(({question}) => question !== open)
-  const collections = findCollections(shop, typed)
   const partly = all[0]?.by === 'part'
   const total = all.length + collections.length
   const others = chosen(sentence)
@@ -111,7 +113,7 @@ function Offers({
     <>
       <p className="offers-say" role="status">
         {total === 0
-          ? `Nothing here is called “${typed}.”`
+          ? `Nothing here is called “${typed}.” This looks through concerns, ingredients, values, routine steps and types, and not the names of products.`
           : partly
             ? `Nothing here is called “${typed}.” ${all.length === 1 ? 'This shares' : 'These share'} a word with it.`
             : open && inOpen.length === 0

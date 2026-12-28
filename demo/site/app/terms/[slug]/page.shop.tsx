@@ -42,12 +42,12 @@ export default async function TermPage({params, searchParams}: Props) {
   const data = termJsonLd(concept, shop, products, guides)
   const {on: editing} = await getEditing()
   const edit = editAttribute(editing, concept.id, 'skosConcept')
-  const whose = view.tags === 'autotag' ? 'by AutoTag' : 'and reviewed'
+  const whose = view.tags === 'autotag' ? ' by AutoTag' : ''
   const why = (one: Tagged) => {
     const tag = tagFor(one, question, concept)
     return tag === concept
-      ? `Tagged ${concept.label}, ${whose}`
-      : `Tagged ${tag?.label}, ${whose}, which is under ${concept.label}`
+      ? `Tagged ${concept.label}${whose}`
+      : `Tagged ${tag?.label}${whose}, which is under ${concept.label}`
   }
   const ways: [string, Concept[], string][] = [
     ['Broader', concept.broader, `The vocabulary places ${concept.label} under it`],

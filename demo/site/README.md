@@ -110,12 +110,12 @@ If Presentation says it's blocked, add the site's address under **CORS origins**
 | Check | What it does |
 |---|---|
 | `typed` | [Fifteen words people type](checks/shop/words.ts), and the term each should offer, written before typing was built |
-| `sentences` | Every term alone and every pair, on the site: each count is the number of things shown, and no option leads to nothing |
+| `sentences` | Every term alone and every pair, on the site: each count is the number of things shown, and no option or switch leads to nothing |
 | `scent` | What "No added scent" shows and leaves out, each with its ingredient list, to be read by someone else |
 | `pages` | Every product, guide, term and collection in three views, and every link on them |
 | `jsonld` | Every page's JSON-LD, and each identifier and price in it, against the vocabularies and the shop |
 | `a11y` | Each kind of page with axe, and the sentence by keyboard and without scripts. Uses the Chrome on your computer |
-| `screens` | Screenshots at three widths, in `.screens/shop/` |
+| `screens` | Screenshots at four widths, in `.screens/shop/`, and nothing wider than its screen |
 
 `node checks/shop/sentences.ts --read` prints all 71 terms in a sentence and 60 pairs, to read as English.
 

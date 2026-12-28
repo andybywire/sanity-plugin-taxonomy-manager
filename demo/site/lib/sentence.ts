@@ -129,6 +129,10 @@ export const countWith = (
   return products.filter((product) => productFits(product, next)).length
 }
 
+/** #### Count No Scent: how many products a sentence would have with the scent switch on. */
+export const countNoScent = ({products}: Pick<Shop, 'products'>, sentence: Sentence): number =>
+  products.filter((product) => productFits(product, {...sentence, noScent: true})).length
+
 /**
  * #### Options For
  * What can fill a blank, each with its count. A vocabulary with levels has a group for each top
@@ -161,7 +165,7 @@ export function optionsFor(
 export type Drop = {drop: Choice[]; count: number; sentence: Sentence}
 
 /** Every way to pick `size` of some things, in order. */
-const combinations = <One>(list: readonly One[], size: number): One[][] =>
+export const combinations = <One>(list: readonly One[], size: number): One[][] =>
   size === 0
     ? [[]]
     : list.flatMap((one, at) =>

@@ -11,7 +11,7 @@ import {nameKeys, tellingWords, words} from './words.ts'
 export type FoundTerm = {
   concept: Concept
   question: Question
-  /** How it was found. `part` shares a word with what was typed, and no more. */
+  /** How it was found. `part` shares only some of the words typed. */
   by: 'name' | 'other' | 'hidden' | 'part'
   /** The other names that matched. **Never a hidden one:** those hold misspellings and brands. */
   names?: string[]
@@ -70,8 +70,8 @@ export function findTerms(
         if (nameKeys(one.name).some((key) => whole.includes(key))) return [{one, rank: how}]
         if (telling.some((word) => word.length < SHORTEST) && telling.length === 1) return []
         if (!telling.every((word) => one.keys.some(starts(word)))) return []
-        // "Dry" is more likely the start of a name than a word later in one.
-        return [{one, rank: 10 + how + (starts(telling[0])(one.keys[0]) ? 0 : 5)}]
+        // The term's own name says more than another, and the start of one more than its end.
+        return [{one, rank: 10 + 2 * how + (starts(telling[0])(one.keys[0]) ? 0 : 1)}]
       })
       .sort((a, b) => a.rank - b.rank)[0]
     return best ? [{rank: best.rank, term: found(concept, question, best.one)}] : []
@@ -93,15 +93,23 @@ export function findTerms(
   })
   if (across.length > 0) return across
 
-  // Last, the terms that share a word with it, those that share more first.
-  return terms
-    .map(({question, concept, names}) => ({
-      term: {concept, question, by: 'part'} as FoundTerm,
+  // Last, the terms that share the most words with it, and which other names have them.
+  const partly = terms.map(({question, concept, names}) => {
+    const has = ({keys}: Names) => telling.some((word) => keys.includes(word))
+    const others = names.filter((one) => one.by === 'other' && has(one)).map(({name}) => name)
+    const inOwn = names.some((one) => one.by === 'name' && has(one))
+    return {
+      term: {
+        concept,
+        question,
+        by: 'part',
+        ...(others.length > 0 && !inOwn ? {names: others} : {}),
+      } as FoundTerm,
       shares: telling.filter((word) => names.some(({keys}) => keys.includes(word))).length,
-    }))
-    .filter(({shares}) => shares > 0)
-    .sort((a, b) => b.shares - a.shares)
-    .map(({term}) => term)
+    }
+  })
+  const most = Math.max(...partly.map(({shares}) => shares))
+  return most === 0 ? [] : partly.filter(({shares}) => shares === most).map(({term}) => term)
 }
 
 /** #### Find Collections: those with every word typed in their names, for "toothpaste". */
