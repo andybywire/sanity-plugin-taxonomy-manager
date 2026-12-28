@@ -21,12 +21,11 @@ const DRAWINGS: Readonly<Record<string, React.ReactNode>> = {
       <circle cx="35" cy="17" r="4" />
     </>
   ),
-  // The same bar, with hair combed smooth over it.
+  // The same bar, with no lather.
   'Conditioner Bar': (
     <>
       <path d="M12 56v10c0 6 12 10 28 10s28-4 28-10V56" />
       <ellipse cx="40" cy="56" rx="28" ry="9" />
-      <path d="M24 40c-7-9 7-17 0-28M40 40c-7-9 7-17 0-28M56 40c-7-9 7-17 0-28" />
     </>
   ),
   'Face Oil': (
@@ -51,9 +50,9 @@ const DRAWINGS: Readonly<Record<string, React.ReactNode>> = {
   ),
   'Hair Styling': (
     <>
-      <path d="M24 76V46c0-8 8-6 8-14h16c0 8 8 6 8 14v30z" />
-      <path d="M32 32V20h22v8H48v4M32 24H22l-4 8M54 24h8" />
-      <path d="M24 58h32" />
+      <path d="M24 76V54c0-9 9-9 9-18h14c0 9 9 9 9 18v22z" />
+      <path d="M33 36v-8h14v8M35 28v-7H24V10h24c7 0 10 4 10 11l-11 7" />
+      <path d="M24 12h-6v7h6M33 21c0 6-3 9-8 12" />
     </>
   ),
   Shaving: (
@@ -69,15 +68,13 @@ const DRAWINGS: Readonly<Record<string, React.ReactNode>> = {
       <path d="M26 40V28c0-14 28-14 28 0v12M22 64h36" />
     </>
   ),
+  // A tube with some squeezed out, so it isn't the face cleanser's.
   Toothpaste: (
     <>
-      <rect x="16" y="26" width="48" height="50" rx="7" />
-      <rect x="20" y="14" width="40" height="12" />
-      <circle cx="29" cy="66" r="4" />
-      <circle cx="41" cy="66" r="4" />
-      <circle cx="52" cy="65" r="4" />
-      <circle cx="35" cy="55" r="4" />
-      <circle cx="47" cy="55" r="4" />
+      <rect x="4" y="42" width="7" height="34" />
+      <path d="M11 43l34 3c6 1 8 5 11 8v10c-3 3-5 7-11 8l-34 3M20 53v12M27 54v10" />
+      <rect x="56" y="54" width="5" height="10" />
+      <path d="M61 59h6c8 0 8 11 0 11s-10 6-3 6h12" />
     </>
   ),
   'Tools and Accessories': (
@@ -100,13 +97,13 @@ const DRAWINGS: Readonly<Record<string, React.ReactNode>> = {
       <path d="M20 58h40" />
     </>
   ),
-  // An open jar, with its grit in a heap.
+  // The moisturizer's jar, with grit in it.
   Scrub: (
     <>
-      <path d="M12 42v28c0 4 2 6 6 6h44c4 0 6-2 6-6V42z" />
-      <path d="M18 42c6-18 38-18 44 0" />
+      <rect x="8" y="42" width="64" height="34" rx="5" />
+      <rect x="5" y="28" width="70" height="14" />
       <path
-        d="M32 35h.1M42 32h.1M51 37h.1M40 24h.1M24 54h.1M36 52h.1M48 55h.1M58 52h.1M30 65h.1M43 65h.1M55 64h.1"
+        d="M20 53h.1M33 51h.1M46 54h.1M60 51h.1M26 60h.1M40 62h.1M54 61h.1M19 68h.1M33 69h.1M47 70h.1M61 68h.1"
         strokeWidth="4.5"
       />
     </>

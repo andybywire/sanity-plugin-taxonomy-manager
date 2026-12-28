@@ -8,11 +8,14 @@ import type {Concept} from './vocabulary.ts'
  * stand alone, "Giving Back", and a sentence needs "that gives back". **Every term has a line
  * here,** and a test reads the vocabularies to be sure of it.
  *
- * Each is what follows its question's usual lead: "Something **for** dry skin". Where that lead
- * doesn't fit, the line has its own, first.
+ * Each is what follows its question's usual lead: "Shop products **for** dry skin". Where that lead
+ * doesn't fit, the line has its own, first. One that starts with a verb has a last part too, for
+ * several products and not one: "that give back".
  */
-const WORDING: Readonly<Record<string, string | readonly [lead: string, words: string]>> = {
-  // Something for …
+const WORDING: Readonly<
+  Record<string, string | readonly [lead: string, words: string, forSeveral?: string]>
+> = {
+  // Shop products for …
   'skin-concerns': 'a skin concern',
   'dry-skin': 'dry skin',
   'oily-skin': 'oily skin',
@@ -65,7 +68,7 @@ const WORDING: Readonly<Record<string, string | readonly [lead: string, words: s
   'calcium-carbonate': 'calcium carbonate',
   'sea-salt': 'sea salt',
 
-  // that’s …
+  // that are …, or for one product, that’s …
   refillable: 'refillable',
   'plastic-free': 'plastic-free',
   'fragrance-free': 'fragrance-free',
@@ -73,8 +76,8 @@ const WORDING: Readonly<Record<string, string | readonly [lead: string, words: s
   'locally-made': 'locally made',
   biodegradable: 'biodegradable',
   'small-batch': 'made in small batches',
-  'giving-back': ['that', 'gives back'],
-  upcycled: ['that', 'contains upcycled ingredients'],
+  'giving-back': ['that', 'gives back', 'give back'],
+  upcycled: ['that', 'contains upcycled ingredients', 'contain upcycled ingredients'],
   traceable: ['with', 'traceable sourcing'],
   'built-to-last': 'built to last',
 
@@ -92,18 +95,22 @@ const WORDING: Readonly<Record<string, string | readonly [lead: string, words: s
   deodorize: 'deodorize',
 }
 
-const LEADS: Readonly<Record<Question, string>> = {
-  help: 'for',
-  made: 'made with',
-  stand: 'that’s',
-  step: 'to',
+/** The shopper's sentence is about products, and a product's own is about one. */
+type About = 'several' | 'one'
+
+const LEADS: Readonly<Record<About, Readonly<Record<Question, string>>>> = {
+  several: {help: 'for', made: 'made with', stand: 'that are', step: 'to'},
+  one: {help: 'for', made: 'made with', stand: 'that’s', step: 'to'},
 }
+
+/** How the shopper's sentence starts. */
+export const OPENING = 'Shop products'
 
 /** What an empty blank says: any answer to its question will do. */
 const EMPTY: Readonly<Record<Question, readonly [lead: string, words: string]>> = {
-  help: ['for', 'any concern'],
+  help: ['for', 'any use'],
   made: ['made with', 'any ingredient'],
-  stand: ['with', 'any values'],
+  stand: ['with', 'any features'],
   step: ['to', 'use at any step'],
 }
 
@@ -111,17 +118,23 @@ type Named = Pick<Concept, 'slug' | 'label'>
 
 export const hasWording = ({slug}: Named) => Object.hasOwn(WORDING, slug)
 
-const phrase = (question: Question, concept: Named): readonly [string, string] => {
+const phrase = (
+  question: Question,
+  concept: Named,
+  about: About = 'several',
+): readonly [string, string] => {
   // A term added since still reads as something, if not always as English.
   const said = hasWording(concept) ? WORDING[concept.slug] : concept.label.toLowerCase()
-  return typeof said === 'string' ? [LEADS[question], said] : said
+  if (typeof said === 'string') return [LEADS[about][question], said]
+  const [lead, one, several = one] = said
+  return [lead, about === 'one' ? one : several]
 }
 
-/** #### Words: a term as it reads in a sentence, or what its blank says with nothing chosen. */
+/** #### Words: a term as it reads in the shopper's sentence, or what its blank says with nothing chosen. */
 export const words = (question: Question, concept?: Named): string =>
   (concept ? phrase(question, concept) : EMPTY[question])[1]
 
-/** A term with the words before it: "that gives back". For a sentence with only one blank. */
+/** A term with the words before it: "that give back". For a sentence with only one blank. */
 export const withLead = (question: Question, concept: Named): string =>
   phrase(question, concept).join(' ')
 
@@ -144,14 +157,14 @@ export const sentenceParts = (choices: Partial<Record<Question, Concept>>): Sent
 
 /** The whole sentence as text, for a page's title and for reading over. */
 export const sentenceText = (choices: Partial<Record<Question, Concept>>): string =>
-  `Something ${sentenceParts(choices)
+  `${OPENING} ${sentenceParts(choices)
     .map(({lead, words: said}) => `${lead} ${said}`)
     .join(', ')}.`
 
-/** Only the blanks that are filled: "Something for dry skin, to cleanse." */
+/** Only the blanks that are filled: "Shop products for dry skin, to cleanse." */
 export const shortSentence = (choices: Partial<Record<Question, Concept>>): string => {
   const filled = sentenceParts(choices).filter(({concept}) => concept)
-  return `Something ${filled.map(({lead, words: said}) => `${lead} ${said}`).join(', ')}.`
+  return `${OPENING} ${filled.map(({lead, words: said}) => `${lead} ${said}`).join(', ')}.`
 }
 
 /** Text, or a term to link. */
@@ -164,9 +177,9 @@ export type AboutPart = string | {concept: Concept; words: string}
  */
 export function aboutParts(tags: Tags): AboutPart[] {
   const clauses = QUESTIONS.flatMap((question) => {
-    const byLead = Map.groupBy(tags[question], (concept) => phrase(question, concept)[0])
+    const byLead = Map.groupBy(tags[question], (concept) => phrase(question, concept, 'one')[0])
     // The usual lead first, and "with" last, where it can't be read as part of what's before it.
-    const order = [LEADS[question], 'that', 'with']
+    const order = [LEADS.one[question], 'that', 'with']
     return [...byLead]
       .map(([lead, concepts]) => ({question, lead, concepts}))
       .sort((a, b) => order.indexOf(a.lead) - order.indexOf(b.lead))
@@ -177,7 +190,7 @@ export function aboutParts(tags: Tags): AboutPart[] {
       clause === 0 ? `${lead[0].toUpperCase()}${lead.slice(1)} ` : `, ${lead} `,
       ...concepts.flatMap((concept, at): AboutPart[] => {
         const joint = at === 0 ? [] : [at === concepts.length - 1 ? ' and ' : ', ']
-        return [...joint, {concept, words: words(question, concept)}]
+        return [...joint, {concept, words: phrase(question, concept, 'one')[1]}]
       }),
     ]),
     '.',

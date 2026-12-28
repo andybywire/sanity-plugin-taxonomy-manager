@@ -10,7 +10,7 @@ import {
 } from '../../lib/sentence.ts'
 import type {Shop} from '../../lib/shop.ts'
 import {viewParams, type View} from '../../lib/view.ts'
-import {sentenceParts} from '../../lib/wording.ts'
+import {OPENING, sentenceParts} from '../../lib/wording.ts'
 import {sites, type Question} from '../../settings.ts'
 import {sentenceHref} from './links.ts'
 import {blankId} from './places.ts'
@@ -35,7 +35,7 @@ export function Sentence({
   return (
     <div className="sentence">
       <h1>
-        Something{' '}
+        {OPENING}{' '}
         {sentenceParts(sentence.choices).map(({question, lead, words, concept}, at, all) => (
           <span key={question}>
             {lead}{' '}
@@ -78,7 +78,7 @@ export function Sentence({
               {!sentence.noScent && (
                 <span className="option-count">
                   {unscented}
-                  <span className="unseen"> {unscented === 1 ? 'thing' : 'things'}</span>
+                  <span className="unseen"> {unscented === 1 ? 'product' : 'products'}</span>
                 </span>
               )}
             </button>

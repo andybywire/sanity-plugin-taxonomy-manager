@@ -23,8 +23,7 @@ export function About({one, shop, view, edit}: {one: Product; shop: Shop; view: 
   const parts = aboutParts(one.tags)
   const like = othersLike(shop, one)
   return (
-    <section className="about" aria-labelledby="about">
-      <h2 id="about">What it’s about</h2>
+    <section className="about" aria-label="What it’s about">
       {parts.length === 0 ? (
         <p>
           {view.tags === 'autotag' ? 'AutoTag gave it no tags.' : 'It has no tags.'} The sentence

@@ -457,6 +457,23 @@ test('one matching term with products is what Enter fills in', () => {
   assert.equal(only('purple roots'), undefined)
 })
 
+test('a whole name is what’s meant, over the same words in another', () => {
+  const stocked = shopOf(
+    [
+      product('castile', {made: ['olive-oil', 'castile-soap'], step: ['cleanse']}),
+      product('stick', {made: ['coconut-oil'], step: ['deodorize']}),
+    ],
+    [],
+  )
+  const only = (typed: string) => findAll(stocked, typed).only?.concept.slug
+  // Olive Oil Soap is another name for Castile Soap. Both are still listed.
+  assert.equal(only('olive oil'), 'olive-oil')
+  assert.equal(findAll(stocked, 'olive oil').terms.length, 2)
+  // Another term's whole name counts too, and the start of several doesn't.
+  assert.equal(only('soap'), 'castile-soap')
+  assert.equal(only('oil'), undefined)
+})
+
 test('with a blank open, its own one match is enough', () => {
   const only = (open?: 'help' | 'step') =>
     findAll(shop, 'body', {sentence: readSentence({}, shop).sentence, open}).only?.concept.slug

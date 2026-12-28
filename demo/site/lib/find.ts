@@ -15,6 +15,8 @@ export type FoundTerm = {
   question: Question
   /** How it was found. `part` shares only some of the words typed. */
   by: 'name' | 'other' | 'hidden' | 'part'
+  /** What was typed is the whole of a name, and not only a word in one. */
+  whole?: true
   /** The other names that matched. **Never a hidden one:** those hold misspellings and brands. */
   names?: string[]
 }
@@ -69,14 +71,16 @@ export function findTerms(
     const best = names
       .flatMap((one) => {
         const how = HOW.indexOf(one.by)
-        if (nameKeys(one.name).some((key) => whole.includes(key))) return [{one, rank: how}]
+        if (nameKeys(one.name).some((key) => whole.includes(key))) return [{one, rank: how, whole: true}]
         if (telling.some((word) => word.length < SHORTEST) && telling.length === 1) return []
         if (!telling.every((word) => one.keys.some(starts(word)))) return []
         // The term's own name says more than another, and the start of one more than its end.
-        return [{one, rank: 10 + 2 * how + (starts(telling[0])(one.keys[0]) ? 0 : 1)}]
+        return [{one, rank: 10 + 2 * how + (starts(telling[0])(one.keys[0]) ? 0 : 1), whole: false}]
       })
       .sort((a, b) => a.rank - b.rank)[0]
-    return best ? [{rank: best.rank, term: found(concept, question, best.one)}] : []
+    if (!best) return []
+    const term = found(concept, question, best.one)
+    return [{rank: best.rank, term: best.whole ? {...term, whole: true as const} : term}]
   })
   if (ranked.length > 0) return ranked.sort((a, b) => a.rank - b.rank).map(({term}) => term)
   if (telling.length < 2) return []
@@ -173,9 +177,14 @@ export function findAll(
 
   const inOpen = terms.filter(({question}) => question === open)
   const meant = inOpen.length > 0 ? inOpen : terms
-  const [first] = meant
+  // "Olive Oil" is that, though Olive Oil Soap is another name for something else. A term's own
+  // name counts before another term's other one.
+  const whole = meant.filter((term) => term.whole)
+  const own = whole.filter(({by}) => by === 'name')
+  const could = own.length > 0 ? own : whole.length > 0 ? whole : meant
+  const [first] = could
   const isOnly =
-    meant.length === 1 &&
+    could.length === 1 &&
     first.by !== 'part' &&
     countWith(shop, sentence, first.question, first.concept) > 0
   return {terms, collections, certifications, products, ...(isOnly ? {only: first} : {})}

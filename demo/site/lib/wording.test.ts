@@ -64,10 +64,10 @@ test('all 71 terms have wording of their own', () => {
 test('each term makes a whole sentence, with one lead and no stray spaces or capitals', () => {
   for (const {question, concept} of all) {
     const text = sentenceText({[question]: concept})
-    assert.match(text, /^Something for [a-z]/, text)
+    assert.match(text, /^Shop products for [a-z]/, text)
     assert.match(text, /, made with [a-z]/, text)
     assert.match(text, /, to [a-z][^,]*\.$/, text)
-    assert.match(text, /, (that’s|that|with) [a-z]/, text)
+    assert.match(text, /, (that are|that|with) [a-z]/, text)
     assert.doesNotMatch(text, / {2}|undefined| ,|\.\./, text)
     assert.doesNotMatch(text.slice(1), /[A-Z]/, text)
   }
@@ -76,9 +76,11 @@ test('each term makes a whole sentence, with one lead and no stray spaces or cap
 test('the spec’s own examples read as it has them', () => {
   assert.equal(
     say({help: 'dry-skin', made: 'ground-oats', stand: 'fragrance-free', step: 'cleanse'}),
-    'Something for dry skin, made with ground oats, that’s fragrance-free, to cleanse.',
+    'Shop products for dry skin, made with ground oats, that are fragrance-free, to cleanse.',
   )
-  assert.match(say({stand: 'refillable'}), /, that’s refillable,/)
+  assert.match(say({stand: 'refillable'}), /, that are refillable,/)
+  assert.match(say({stand: 'giving-back'}), /, that give back,/)
+  assert.match(say({stand: 'upcycled'}), /, that contain upcycled ingredients,/)
   assert.match(say({stand: 'traceable'}), /, with traceable sourcing,/)
   assert.match(say({made: 'aloe-vera'}), /, made with aloe vera,/)
 })
@@ -86,7 +88,7 @@ test('the spec’s own examples read as it has them', () => {
 test('an empty sentence says what each blank is for', () => {
   assert.equal(
     sentenceText({}),
-    'Something for any concern, made with any ingredient, with any values, to use at any step.',
+    'Shop products for any use, made with any ingredient, with any features, to use at any step.',
   )
 })
 

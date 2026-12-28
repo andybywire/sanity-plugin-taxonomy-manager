@@ -14,7 +14,7 @@ import {inParallel, site} from '../browser.ts'
 
 /**
  * Every option of every blank, and every pair of them, on the running site: the count beside each
- * is the number of things it shows, and nothing that can be chosen shows nothing. The same is
+ * is the number of products it shows, and nothing that can be chosen shows nothing. The same is
  * read twice, from the rules and from the pages, so one can't hide the other's mistake.
  *
  *   node checks/shop/sentences.ts --read   print every sentence of one term, and 60 pairs
@@ -71,7 +71,7 @@ await inParallel([...singles, ...pairs], 12, async ({sentence, first, second}) =
   const path = address(sentence)
   const html = await open(path)
   const [shown, right] = [rows(html), fitting(shop, sentence).length]
-  if (shown !== right) problems.push(`${path} shows ${shown} things, and ${right} fit`)
+  if (shown !== right) problems.push(`${path} shows ${shown} products, and ${right} fit`)
   // The scent switch, by the same rule as an option.
   const unscented = fitting(shop, {...sentence, noScent: true}).length
   const said = html.match(/No added scent(?:<!-- -->| )*<span class="option-count">(\d+)/)?.[1]

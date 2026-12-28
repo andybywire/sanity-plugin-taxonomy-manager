@@ -52,7 +52,7 @@ export async function keyboard(browser: Browser, problems: string[]): Promise<vo
   if (!(await page.locator('#blank-help').getAttribute('aria-label'))?.startsWith('dry skin'))
     wrong('the filled blank is not named by its choice')
   const said = await page.locator('[role=status] #results').textContent()
-  if (!/^\d+ things? fits?$/.test(said ?? '')) wrong(`the count is announced as "${said}"`)
+  if (!/^\d+ products? fits?$/.test(said ?? '')) wrong(`the count is announced as "${said}"`)
 
   // Escape closes, and goes back.
   await page.locator('#blank-made').focus()

@@ -35,6 +35,8 @@ const byQuestion: Record<Question, {tops: RawConcept[]; rest: RawConcept[]}> = {
         related: ['shop-concept-dry-skin'],
       }),
       concept('coconut-oil', 'Coconut Oil', under('oils-butters')),
+      concept('olive-oil', 'Olive Oil', under('oils-butters')),
+      concept('castile-soap', 'Castile Soap', {altLabel: ['Olive Oil Soap', 'Soap']}),
     ],
   },
   stand: {

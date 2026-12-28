@@ -358,7 +358,7 @@ const rillAndThistle: ShopSettings = {
       'The “reviewed” tags are the ones each page was written to have. They stand in for a person’s review, which hasn’t happened.',
     autotag: 'The tags on every page now are the ones AutoTag gave it. No one has changed them.',
   },
-  trySearches: ['dandruff', 'unscented', 'chalk', 'split ends'],
+  trySearches: ['shaving', 'dandruff', 'unscented', 'chalk', 'split ends'],
   scentFree: 'fragrance-free',
   brand: 'Rill & Thistle',
   currency: 'USD',

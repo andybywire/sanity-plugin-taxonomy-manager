@@ -34,12 +34,12 @@ on the next page load. They write nothing, spend no searches, and call no AI mod
 
 | Page | Shows |
 |---|---|
-| [Something for dry skin, to cleanse](http://localhost:3042/?help=dry-skin&step=cleanse&open=made) | The sentence with a blank open. Each option has the number of things it would leave, and one that would leave none can't be chosen |
+| [Shop products for dry skin, to cleanse](http://localhost:3042/?help=dry-skin&step=cleanse&open=made) | The sentence with a blank open. Each option has the number of products it would leave, and one that would leave none can't be chosen |
 | [Type "dandruff"](http://localhost:3042/?find=dandruff) | Another name offers its term, and says why. Enter fills the blank, when a word can only mean one term |
 | [Type "vegan"](http://localhost:3042/?find=vegan) | A certification is a fact on each product, so it's counted and can't fill a blank |
 | [A sentence that finds nothing](http://localhost:3042/?help=dry-skin&made=peppermint&stand=refillable&step=floss) | What to drop, and what that would find |
 | [Shea Cream Bar, with "why" on](http://localhost:3042/products/shea-cream-bar?why=on) | Tags as a sentence of its own, apart from the facts, and the next step in a routine |
-| [AutoTag's Fragrance-Free tags](http://localhost:3042/?stand=fragrance-free&why=on&judge=on&tags=autotag) | **The best case for reviewing tags:** 50 things, of which 27 list something scented |
+| [AutoTag's Fragrance-Free tags](http://localhost:3042/?stand=fragrance-free&why=on&judge=on&tags=autotag) | **The best case for reviewing tags:** 50 products, of which 27 list something scented |
 
 **"No added scent" is a fact, not a tag.** It reads each ingredient list against the written one in
 [`lib/scents.ts`](lib/scents.ts), which comes from the package's `scented-ingredients.md`. Change them together.
@@ -109,7 +109,7 @@ If Presentation says it's blocked, add the site's address under **CORS origins**
 |---|---|
 | `typed` | [Fifteen words people type](checks/shop/words.ts), and the term each should offer, written before typing was built |
 | `next` | What every product's page suggests using after it, or before it, to be read by someone else |
-| `sentences` | Every term alone and every pair, on the site: each count is the number of things shown, and no option or switch leads to nothing |
+| `sentences` | Every term alone and every pair, on the site: each count is the number of products shown, and no option or switch leads to nothing |
 | `scent` | What "No added scent" shows and leaves out, each with its ingredient list, to be read by someone else |
 | `pages` | Every product, guide, term and collection in three views, and every link on them |
 | `jsonld` | Every page's JSON-LD, and each identifier and price in it, against the vocabularies and the shop |

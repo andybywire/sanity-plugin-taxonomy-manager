@@ -15,7 +15,7 @@ import {tagFor, type Shop, type Tagged} from '../../../lib/shop.ts'
 import {PLAIN_VIEW, readView, viewHref, type SearchParams} from '../../../lib/view.ts'
 import type {Concept} from '../../../lib/vocabulary.ts'
 import {count, listed} from '../../../lib/words-for.ts'
-import {withLead, words} from '../../../lib/wording.ts'
+import {OPENING, withLead, words} from '../../../lib/wording.ts'
 import {getBothShops, getEditing, getShop, settings} from '../../shop-data.ts'
 
 type Props = {params: Promise<{slug: string}>; searchParams: Promise<SearchParams>}
@@ -77,12 +77,14 @@ export default async function TermPage({params, searchParams}: Props) {
       </header>
 
       <section className="about" aria-label="In the sentence">
-        <p className="about-sentence">Something {withLead(question, concept)}.</p>
+        <p className="about-sentence">
+          {OPENING} {withLead(question, concept)}.
+        </p>
         <p className="about-more">
           {products.length > 0 ? (
             <Link href={sentenceHref(sentence, view)}>
-              {count(products.length, 'thing')} {products.length === 1 ? 'fits' : 'fit'}. Finish the
-              sentence
+              {count(products.length, 'product')} {products.length === 1 ? 'fits' : 'fit'}. Finish
+              the sentence
             </Link>
           ) : (
             'Nothing is tagged with it yet.'
@@ -123,7 +125,7 @@ export default async function TermPage({params, searchParams}: Props) {
         <aside className="review-case" aria-labelledby="review-case">
           <h2 id="review-case">The best case for reviewing tags</h2>
           <p>
-            AutoTag gave {concept.label} to {given.length} things, and{' '}
+            AutoTag gave {concept.label} to {given.length} products, and{' '}
             {given.filter(contradictsItsList).length} of them list something scented. A term defined
             by what’s missing gets matched on the thing itself. The review left it on{' '}
             {fitting(reviewed, sentence).length}, and{' '}

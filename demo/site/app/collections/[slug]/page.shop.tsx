@@ -32,7 +32,7 @@ export default async function CollectionPage({params, searchParams}: Props) {
     <Page view={view} here={{path: collectionPath(collection)}} data={data}>
       <header className="product-head">
         <div>
-          <p className="title-kind">{collection.products.length} things, by type</p>
+          <p className="title-kind">{collection.products.length} products, by type</p>
           <h1 data-sanity={edit('store.title')}>{collection.title}</h1>
           <p className="lead" data-sanity={edit('store.descriptionHtml')}>
             {collection.description}

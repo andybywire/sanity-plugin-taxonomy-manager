@@ -51,7 +51,7 @@ export async function Page({
           <FindBox
             value=""
             keep={viewParams(view)}
-            label="Something for"
+            label="Shop products for"
             placeholder={settings.trySearches[0]}
           />
         )}
@@ -64,7 +64,7 @@ export async function Page({
             {' '}
             For the best case for reviewing tags, see{' '}
             <Link href={REVIEW_CASE}>
-              the {contradicted} things AutoTag called Fragrance-Free that list a scent
+              the {contradicted} products AutoTag called Fragrance-Free that list a scent
             </Link>
             .
           </>

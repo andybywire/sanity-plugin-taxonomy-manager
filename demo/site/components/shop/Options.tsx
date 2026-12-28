@@ -48,7 +48,7 @@ function Choice({
       aria-current={here ? 'true' : undefined}
     >
       {concept.label} <span className="option-count">{left}</span>
-      <span className="unseen"> {left === 1 ? 'thing' : 'things'}</span>
+      <span className="unseen"> {left === 1 ? 'product' : 'products'}</span>
     </Link>
   )
 }
@@ -137,7 +137,7 @@ function Offers({
                 <Link className="option" href={viewHref(collectionPath(collection), view)}>
                   {collection.title}{' '}
                   <span className="option-count">{collection.products.length}</span>
-                  <span className="unseen"> things</span>
+                  <span className="unseen"> products</span>
                 </Link>
                 <p>{collection.description}</p>
               </li>
@@ -151,8 +151,8 @@ function Offers({
           <ul className="found-facts">
             {certifications.map(({name, count: having}) => (
               <li key={name}>
-                <strong>{name}:</strong> {count(having, 'thing')} of {shop.products.length}. It’s a
-                fact on each product’s page, not a tag, so it can’t fill a blank.
+                <strong>{name}:</strong> {count(having, 'product')} of {shop.products.length}. It’s
+                a fact on each product’s page, not a tag, so it can’t fill a blank.
               </li>
             ))}
           </ul>
@@ -204,7 +204,7 @@ function Filled({shop, sentence, view, why, typed}: Props & {why: string; typed:
   )
 }
 
-/** The words that would empty a blank: "any concern". */
+/** The words that would empty a blank: "any use". */
 const Any = ({question, sentence, view}: Omit<Props, 'shop'> & {question: Question}) =>
   sentence.choices[question] ? (
     <Link
@@ -290,8 +290,8 @@ export function Options({
           )}
           {view.why && (
             <p className="why-label">
-              Each number is how many things it would leave, with the rest of the sentence as it is.
-              One that would leave none can’t be chosen
+              Each number is how many products it would leave, with the rest of the sentence as it
+              is. One that would leave none can’t be chosen
             </p>
           )}
         </>

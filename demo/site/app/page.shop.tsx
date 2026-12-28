@@ -139,10 +139,10 @@ export default async function Home({searchParams}: Props) {
           <div role="status">
             <h2 id="results">
               {asked.length === 0
-                ? `${products.length} things to choose from`
+                ? `${products.length} products to choose from`
                 : products.length === 0
                   ? 'Nothing here is all of that'
-                  : `${count(products.length, 'thing')} ${products.length === 1 ? 'fits' : 'fit'}`}
+                  : `${count(products.length, 'product')} ${products.length === 1 ? 'fits' : 'fit'}`}
             </h2>
           </div>
           {asked.length === 0 && !all && <p>One of each kind to start with.</p>}
@@ -170,7 +170,7 @@ export default async function Home({searchParams}: Props) {
           )}
           {products.length > 0 && terms.length > 0 && (
             <p className="results-note">
-              Tags say what a thing is mainly about.{' '}
+              Tags say what a product is mainly about.{' '}
               {choices.made && <>Others may have {words('made', choices.made)} in them too. </>}
               {terms.map((term, at) => (
                 <span key={term.id}>
@@ -197,14 +197,14 @@ export default async function Home({searchParams}: Props) {
 
         {products.length === 0 && (
           <div className="nothing">
-            <p>Each part is here, but no one thing has them all. Drop something:</p>
+            <p>Each part is here, but no one product has them all. Drop something:</p>
             <ul>
               {offered.map(({drop, count: left, sentence: next}) => (
                 <li key={drop.join()}>
                   <Link href={sentenceHref(next, view)} scroll={false}>
                     {without(drop)}
                   </Link>{' '}
-                  <span>{count(left, 'thing')}</span>
+                  <span>{count(left, 'product')}</span>
                 </li>
               ))}
             </ul>
@@ -220,7 +220,7 @@ export default async function Home({searchParams}: Props) {
         {asked.length === 0 && !all && (
           <p className="more">
             <Link href={sentenceHref(sentence, view, {all: true})} scroll={false}>
-              All {products.length} things and {guides.length} guides
+              All {products.length} products and {guides.length} guides
             </Link>
           </p>
         )}
