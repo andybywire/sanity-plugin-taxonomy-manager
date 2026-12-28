@@ -44,6 +44,7 @@ import {
   planDrafts,
   planUndo,
   planUpdate,
+  stagedDrafts,
   tagValues,
   type Change,
   type DraftPlan,
@@ -138,7 +139,9 @@ const wanted = imported
         offers: offersOf(branchId),
       }))
     fields[document._type] = contentFields[document._type] = tagFields.map((field) => field.name)
-    const key = `${document._type}/${document.slug.current}`
+    // A Shopify product keeps its slug in `store`.
+    const {current: slug} = document.slug ?? document.store.slug
+    const key = `${document._type}/${slug}`
     const read = tagValues(key, intended.get(key) ?? {}, tagFields, conceptsByLabel)
     left.push(...read.left)
     return {...document, ...read.values}
@@ -176,13 +179,7 @@ const records =
         ],
       })
     : []
-const staged = new Map(
-  records.flatMap((record) =>
-    ((record as unknown as SchemeRecord).drafted?.documents ?? []).map(
-      ({document, rev, hadDraft}) => [document, {rev, hadDraft}] as const,
-    ),
-  ),
-)
+const staged = stagedDrafts(records as unknown as SchemeRecord[])
 const {removals, left: alone}: DraftPlan = flags['replace-drafts']
   ? planDrafts(stored, contentFields, staged)
   : {removals: [], left: []}

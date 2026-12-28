@@ -5,6 +5,10 @@
 63 searches, default settings, four taxonomies staged to drafts. `first-run.json` has every document's intended
 tags, given tags and scores.
 
+**Measured on the earlier set of intended tags.** On 2026-12-28 the Values tags were checked against each document's text,
+and six came off ([the review](values-review.md)). Every figure here, and `first-run.json`, is from before that. Running
+the comparison again would measure against the new set, and write over the file.
+
 | Field | Products: precision, recall | Guides: precision, recall |
 |---|---|---|
 | Concerns | 35%, 70% | 33%, 79% |

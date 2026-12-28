@@ -8,7 +8,7 @@ ingredientList: Beeswax, cocoa butter, shea butter, sunflower oil, orange essent
 certifications: 
 concerns: Dry Skin
 ingredients: Cocoa Butter | Shea Butter
-values: Waterless | Plastic-Free
+values: Waterless
 routineStep: Moisturize
 ---
 

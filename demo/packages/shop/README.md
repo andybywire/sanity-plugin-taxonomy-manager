@@ -24,8 +24,16 @@ checklist, not tags: they're facts that have to be right.
 
 No medical claims, and the brand, makers and cooperatives are invented.
 
+## For the demo site
+
+- **Hidden labels and related concepts** are in the taxonomy files, by [the health vocabulary's
+  rules](../../../docs/development/demo-packages/health-vocabulary-rules.md). Related concepts stay within one vocabulary,
+  since the build looks each one up in its own file.
+- **[Scented ingredients](scented-ingredients.md)** is what the site's "No added scent" switch goes by.
+
 ## Do the documents earn their intended tags?
 
 An agent tagged them from the text alone, without seeing the intended tags (`results/blind-tags.json`). It gave
 508 of the 568 intended tags, and 508 of the 521 it gave were intended. The same model wrote and tagged, so
-expect AutoTag to agree less.
+expect AutoTag to agree less. Six Values tags have come off since ([the review](results/values-review.md)), none of them
+tags it gave.

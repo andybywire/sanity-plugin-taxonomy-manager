@@ -8,6 +8,7 @@ import {
   planDrafts,
   planUndo,
   planUpdate,
+  stagedDrafts,
   tagValues,
   type Change,
   type StoredDocument,
@@ -139,7 +140,7 @@ describe('planDrafts', () => {
     topics: [ref('x')],
     _system: {base: {id: 'p', rev: 'rev-p'}},
   })
-  const byAutoTag = new Map([['p', {rev: 'rev-drafts.p', hadDraft: false}]])
+  const byAutoTag = new Map([['p', [{rev: 'rev-drafts.p', hadDraft: false}]]])
 
   it('removes a draft that holds only what AutoTag staged, and keeps all of it', () => {
     assert.deepEqual(planDrafts([published, draft], tags, byAutoTag), {
@@ -175,7 +176,7 @@ describe('planDrafts', () => {
     'one that was there before AutoTag',
     [published, draft],
     /didn't make/,
-    new Map([['p', {rev: 'rev-drafts.p', hadDraft: true}]]),
+    new Map([['p', [{rev: 'rev-drafts.p', hadDraft: true}]]]),
   )
   leaves('one never published', [draft], /never been published/)
   leaves(
@@ -188,6 +189,59 @@ describe('planDrafts', () => {
     [stored('p', {altLabel: ['One']}), stored('drafts.p', {altLabel: ['Two']})],
     /has no tags/,
   )
+
+  // Four schemes staged into one draft, one after another. The first made it, and the last saved it.
+  const recordOf = (rev: string, hadDraft: boolean, document = 'p') => ({
+    drafted: {documents: [{document, rev, hadDraft}]},
+  })
+  const four = [
+    recordOf('rev-1', false),
+    recordOf('rev-2', true),
+    recordOf('rev-3', true),
+    recordOf('rev-drafts.p', true),
+  ]
+  const orders = <T>(items: T[]): T[][] =>
+    items.length < 2
+      ? [items]
+      : items.flatMap((item, i) => orders(items.toSpliced(i, 1)).map((rest) => [item, ...rest]))
+
+  it('removes a draft several schemes staged into, whatever order their records come in', () => {
+    const every = orders(four)
+    assert.equal(every.length, 24)
+    for (const records of every)
+      assert.deepEqual(planDrafts([published, draft], tags, stagedDrafts(records)), {
+        removals: [{id: 'drafts.p', rev: 'rev-drafts.p', removed: draft}],
+        left: [],
+      })
+  })
+  leaves(
+    'one a person made before any scheme staged into it',
+    [published, draft],
+    /didn't make/,
+    stagedDrafts([recordOf('rev-1', true), ...four.slice(1)]),
+  )
+  leaves(
+    'one saved since the last of several schemes',
+    [published, {...draft, _rev: 'later'}],
+    /saved after AutoTag/,
+    stagedDrafts(four),
+  )
+  leaves(
+    'one several schemes staged into, with another edit',
+    [published, {...draft, title: 'Mine'}],
+    /also changes title/,
+    stagedDrafts(four),
+  )
+  it('keeps each document’s records apart, and reads one with no drafts', () => {
+    const records = [recordOf('a', false), {drafted: null}, {}, recordOf('b', true, 'q')]
+    assert.deepEqual(
+      stagedDrafts(records),
+      new Map([
+        ['p', [{rev: 'a', hadDraft: false}]],
+        ['q', [{rev: 'b', hadDraft: true}]],
+      ]),
+    )
+  })
 })
 
 describe('mutationsOf and notLanded', () => {
