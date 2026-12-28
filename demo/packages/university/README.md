@@ -16,6 +16,21 @@ There are 190 documents, so a run stays within one round of searches.
 
 People, places and figures are invented.
 
+## Its vocabulary's hidden labels and links
+
+By [health's rules](../../../docs/development/demo-packages/health-vocabulary-rules.md), with these differences:
+
+- **Links go to Library of Congress Subject Headings.** 66 concepts have one, each fetched and compared by meaning.
+  Blank says no heading means the same: Data Science and Usability Testing have none at all, and Ethnography's nearest
+  is the discipline, not the method.
+- **Related concepts cross the hierarchy,** three at most. Research methods have more, since many subjects lean on them.
+- **A link holds for everything beneath it.** Ecology is related to Field Sampling, so Forest Ecology doesn't repeat it.
+
+## Its tags in `demo`
+
+The documents hold the 417 intended tags, published. AutoTag's staged drafts are gone, so `pnpm demo:compare university`
+stops, saying the fields hold other tags than their scores give. `results/first-run.json` still has that run.
+
 ## Do the documents earn their intended tags?
 
 An agent tagged them from the text alone, without seeing the intended tags (`results/blind-tags.json`). It gave
