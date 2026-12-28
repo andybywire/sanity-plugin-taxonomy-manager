@@ -1,10 +1,13 @@
-import type {SiteSettings} from '../settings.ts'
+import type {CatalogSettings, SiteSettings} from '../settings.ts'
+import {autoTagItemTags, buildCatalog, type Catalog} from './catalog.ts'
 import {autoTagTags, buildLibrary, type Library} from './library.ts'
-import {readAutoTagRun, readLibrary, type ReadOptions} from './source.ts'
+import {readAutoTagRun, readCatalog, readLibrary, type ReadOptions} from './source.ts'
 import {buildVocabulary} from './vocabulary.ts'
 
-/** Both sets of tags on the same articles and topics, so they can be compared. */
-export type Libraries = {reviewed: Library; autotag: Library}
+/** Both sets of tags on the same content and vocabulary, so they can be compared. */
+export type Both<Content> = {reviewed: Content; autotag: Content}
+export type Libraries = Both<Library>
+export type Catalogs = Both<Catalog>
 
 /** #### Open Libraries: read everything, and link it up once for each set of tags. */
 export async function openLibraries(
@@ -22,6 +25,27 @@ export async function openLibraries(
       vocabulary,
       source.articles,
       autoTagTags(run, vocabulary, settings.article),
+    ),
+  }
+}
+
+/** #### Open Catalogs: the same, for a catalog. */
+export async function openCatalogs(
+  settings: CatalogSettings,
+  options: ReadOptions = {},
+): Promise<Catalogs> {
+  const [source, run] = await Promise.all([
+    readCatalog(settings, options),
+    readAutoTagRun(settings),
+  ])
+  const vocabulary = buildVocabulary(source.scheme, source.concepts, settings.conceptPrefix)
+  return {
+    reviewed: buildCatalog(vocabulary, source.items, settings),
+    autotag: buildCatalog(
+      vocabulary,
+      source.items,
+      settings,
+      autoTagItemTags(run, vocabulary, settings),
     ),
   }
 }

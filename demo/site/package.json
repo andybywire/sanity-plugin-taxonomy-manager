@@ -5,9 +5,9 @@
   "description": "The demo packages' site for readers. Runs locally and is never published.",
   "type": "module",
   "scripts": {
-    "dev": "next dev --port 3040",
-    "build": "next build",
-    "start": "next start --port 3040",
+    "dev": "node run.ts dev",
+    "build": "node run.ts build",
+    "start": "node run.ts start",
     "test": "node --test 'lib/**/*.test.ts'",
     "typecheck": "next typegen && tsc --noEmit",
     "fixtures": "node checks/make-fixtures.ts",
@@ -16,13 +16,15 @@
     "check:pages": "node checks/pages.ts",
     "check:a11y": "node checks/accessibility.ts",
     "check:screens": "node checks/screens.ts",
-    "check:jsonld": "node checks/jsonld.ts"
+    "check:jsonld": "node checks/jsonld.ts",
+    "check:university": "DEMO_PACKAGE=university node checks/catalog/run.ts"
   },
   "engines": {
     "node": ">=22.18"
   },
   "packageManager": "pnpm@12.14.0",
   "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.0",
     "@fontsource-variable/overpass": "^6.0.0",
     "@portabletext/react": "^8.0.3",
     "@sanity/client": "^8.18.0",

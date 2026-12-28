@@ -29,7 +29,10 @@ export type RelatedArticle = {
  * From near 0 for a topic most articles are under to 1 for a topic only one has. It counts the
  * articles beneath a topic too, so a broad one is never rare.
  */
-export function rarity(library: Library, concept: Concept): number {
+export function rarity<Item extends Article>(
+  library: Pick<Library<Item>, 'articles' | 'within'>,
+  concept: Concept,
+): number {
   const total = library.articles.length
   if (total < 2) return 1
   return Math.log(total / Math.max(1, library.within(concept).length)) / Math.log(total)
@@ -40,7 +43,11 @@ export function rarity(library: Library, concept: Concept): number {
  * The strongest link between two topics, or none. Top topics never link anything: two articles
  * both about Conditions have nothing in common worth saying.
  */
-export function linkTopics(library: Library, mine: Concept, theirs: Concept): TopicLink | null {
+export function linkTopics<Item extends Article>(
+  library: Pick<Library<Item>, 'articles' | 'within'>,
+  mine: Concept,
+  theirs: Concept,
+): TopicLink | null {
   if (mine.isTop || theirs.isTop) return null
   if (mine === theirs) return {kind: 'shared', mine, theirs, through: mine}
   if (mine.broader.includes(theirs)) return {kind: 'broader', mine, theirs, through: theirs}

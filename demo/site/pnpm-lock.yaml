@@ -166,6 +166,9 @@ importers:
 
   .:
     dependencies:
+      '@fontsource-variable/archivo':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource-variable/overpass':
         specifier: ^6.0.0
         version: 6.0.0
@@ -238,6 +241,9 @@ packages:
 
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
+
+  '@fontsource-variable/archivo@6.0.0':
+    resolution: {integrity: sha512-dWLt400bTsv722kvSHbtY82TljY6zreUEJijKQtJfbrR3hv9jO/xknO0wrYQegcWAe0Ymf3HGjjJ6cuAb01QyA==}
 
   '@fontsource-variable/overpass@6.0.0':
     resolution: {integrity: sha512-IL3F5TzR4kLalmqfgcB2APJhZdZW7e8YptV6emyS38l44sRbCh9LTOuy2h7YASABUVcAZD2ZMoesc0fBNnER2Q==}
@@ -1029,6 +1035,8 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
 
   '@floating-ui/utils@0.2.13': {}
+
+  '@fontsource-variable/archivo@6.0.0': {}
 
   '@fontsource-variable/overpass@6.0.0': {}
 
