@@ -48,6 +48,7 @@ Expect to adjust these once you've seen some results. [Improving AutoTag's Resul
 AutoTag checks again as it goes, so it won't undo what other people have done in the meantime:
 
 - **Creating drafts** keeps any tags added since you opened the panel. It skips a field it can't add to, such as one that's now full, and tells you how many it skipped.
+- **Adding documents to a release** starts from a document's draft if it has one, so its unpublished edits go into the release too. The panel tells you how many documents that affects. To keep those edits out, publish or discard them first.
 - **Publishing** leaves a draft alone if someone has edited it, or if its published document has changed. Discard an out-of-date draft, then tag the document again.
 
 Changed your mind? Before you publish, **Discard draft documents** removes AutoTag's tags and leaves other unpublished edits in place. For a release, **Clear staged documents** deletes the release and everything in it, including anything other people have added.

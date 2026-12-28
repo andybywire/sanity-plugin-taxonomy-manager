@@ -1,8 +1,10 @@
 import {LaunchIcon} from '@sanity/icons/Launch'
 import {ResetIcon} from '@sanity/icons/Reset'
 import {Box, Button, Dialog, Flex, Stack, Text} from '@sanity/ui'
-import {useState} from 'react'
+import {useContext, useState, type MouseEvent} from 'react'
 import {useWorkspace} from 'sanity'
+// On `sanity/_singletons`, the one entry Studio 6 and 7 both publish it from (#216).
+import {RouterContext} from 'sanity/_singletons'
 
 import {releaseHref, type OpenStaged} from '../../core/autoTag/staged'
 import type {useAutoTagPanel} from '../../hooks/useAutoTagPanel'
@@ -25,10 +27,13 @@ export const CLEAR_CONFIRM = {
  * "Open release" in the stage button's place. No drafts list: the release
  * lists its own documents (D76). Clear is confirmed, then archives and deletes
  * the release; it's off for a release that's no longer active, which Studio
- * clears. Open release goes to it in Studio's releases tool.
+ * clears. Open release goes to it in Studio's releases tool, without loading
+ * Studio again (D134).
  */
 export function ReleaseActions({panel, release}: {panel: Panel; release: OpenStaged}) {
   const {basePath} = useWorkspace()
+  const router = useContext(RouterContext)
+  const href = releaseHref(basePath, release.release)
   const [asking, setAsking] = useState(false)
   const [clearing, setClearing] = useState(false)
   const title = release.title ?? 'Untitled release'
@@ -40,6 +45,15 @@ export function ReleaseActions({panel, release}: {panel: Panel; release: OpenSta
     } finally {
       setClearing(false)
     }
+  }
+
+  const held = clearing || panel.releaseHeld
+  /** A plain click stays in Studio; one for a new tab or window is the browser's. */
+  const open = (event: MouseEvent) => {
+    const elsewhere = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+    if (!router || elsewhere || event.button !== 0) return
+    event.preventDefault()
+    router.navigateUrl({path: href})
   }
 
   return (
@@ -54,12 +68,21 @@ export function ReleaseActions({panel, release}: {panel: Panel; release: OpenSta
           {...STUDIO_BUTTON}
           icon={ResetIcon}
           text="Clear staged documents"
-          disabled={clearing || !release.clearable}
+          disabled={held || !release.clearable}
           onClick={() => setAsking(true)}
         />
+        {/* Beside the button pressed, as publishing's is (D132). */}
+        {held ? (
+          <Box style={{flex: '1 1 72px'}}>
+            <Text size={1} muted>
+              Clearing…
+            </Text>
+          </Box>
+        ) : null}
         <Button
           as="a"
-          href={releaseHref(basePath, release.release)}
+          href={href}
+          onClick={open}
           {...STUDIO_BUTTON}
           iconRight={LaunchIcon}
           text="Open release"

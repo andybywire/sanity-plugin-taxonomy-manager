@@ -1,4 +1,6 @@
 import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react'
+import type {RouterContextValue} from 'sanity/router'
+import {RouterContext} from 'sanity/_singletons'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {AUTO_TAG_DOCS} from '../../core/autoTag/docs'
@@ -130,11 +132,13 @@ const config = (over: FakeDataPortConfig = {}): FakeDataPortConfig => ({
 /**
  * @param panes - draw the panel in a Studio pane, beside another pane with a button in it, as
  *   Studio marks its panes (`data-ui="Pane"`)
+ * @param router - Studio's router, where a test asks where it was sent
  */
 function renderPanel(
   port: TaxonomyDataPort,
   types: Record<string, unknown> = SCHEMA,
   panes = false,
+  router: {navigateUrl: (to: {path: string}) => void} | null = null,
 ) {
   mocks.types = types
   const panel = (
@@ -144,16 +148,18 @@ function renderPanel(
     <UiProviders>
       <TaxonomyPortProvider port={port}>
         <SchemeRunProvider autoTag={AUTO_TAG}>
-          {panes ? (
-            <>
-              <div data-ui="Pane">{panel}</div>
-              <div data-ui="Pane">
-                <button type="button">In another pane</button>
-              </div>
-            </>
-          ) : (
-            panel
-          )}
+          <RouterContext.Provider value={router as RouterContextValue | null}>
+            {panes ? (
+              <>
+                <div data-ui="Pane">{panel}</div>
+                <div data-ui="Pane">
+                  <button type="button">In another pane</button>
+                </div>
+              </>
+            ) : (
+              panel
+            )}
+          </RouterContext.Provider>
         </SchemeRunProvider>
       </TaxonomyPortProvider>
     </UiProviders>,
@@ -1367,6 +1373,89 @@ describe('Tag: the Staging Preview', () => {
       expect(
         await screen.findByRole('button', {name: /^Add \d+ documents? to a release$/}),
       ).toBeInTheDocument()
+    })
+
+    // D134: seen live. It took seconds with nothing said, then came back on once it was gone.
+    it('says it’s clearing, and stays off until the release is gone', async () => {
+      const fake = createFakeDataPort(staged())
+      let goOn = () => {}
+      let answer = () => {}
+      let cleared = false
+      const clearRelease: ReturnType<TaxonomyDataPort['useClearRelease']> = async (name) => {
+        await new Promise<void>((resolve) => (goOn = resolve))
+        cleared = true
+        return fake.useClearRelease()(name)
+      }
+      // Only the status counts documents: this holds its next read.
+      const countDocuments: ReturnType<TaxonomyDataPort['useCountDocuments']> = async (params) => {
+        if (cleared) await new Promise<void>((resolve) => (answer = resolve))
+        return fake.useCountDocuments()(params)
+      }
+      renderPanel(
+        {...fake, useClearRelease: () => clearRelease, useCountDocuments: () => countDocuments},
+        {article: SCHEMA.article},
+      )
+      const clear = await screen.findByRole('button', {name: 'Clear staged documents'})
+      fireEvent.click(clear)
+      const dialog = within(await screen.findByRole('dialog'))
+      fireEvent.click(dialog.getByRole('button', {name: 'Clear staged documents'}))
+      expect(clear).toBeDisabled()
+      expect(screen.getByText('Clearing…')).toBeInTheDocument()
+      await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+      await act(async () => goOn())
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+      expect(fake.clears).toEqual(['rStaged'])
+      expect(clear).toBeDisabled()
+      expect(screen.getByText('Clearing…')).toBeInTheDocument()
+      await act(async () => answer())
+      await waitFor(() => expect(screen.queryByTestId('release-actions')).toBeNull())
+    })
+
+    // D134: a plain link loaded the whole Studio again.
+    it('opens the release within Studio, and leaves a new tab to the browser', async () => {
+      const router = {navigateUrl: vi.fn()}
+      renderPanel(createFakeDataPort(staged()), {article: SCHEMA.article}, false, router)
+      const link = await screen.findByRole('link', {name: 'Open release'})
+      expect(fireEvent.click(link)).toBe(false)
+      expect(router.navigateUrl.mock.calls).toEqual([[{path: '/studio/releases/rStaged'}]])
+      expect(fireEvent.click(link, {metaKey: true})).toBe(true)
+      expect(router.navigateUrl).toHaveBeenCalledTimes(1)
+    })
+
+    // D134: a document is staged from its draft, so what else is in the draft goes too.
+    it('says which of the batch have unpublished edits that go into the release, as they change', async () => {
+      const fake = createFakeDataPort({...scored(ARTICLES), draftRevisions: {elsewhere: 'x'}})
+      renderPanel(fake, {article: SCHEMA.article})
+      const add = await screen.findByRole('button', {name: 'Add 4 documents to a release'})
+      await waitFor(() => expect(add).toBeEnabled())
+      expect(screen.queryByText(/unpublished edits/)).toBeNull()
+      act(() => fake.editDraft('d2', 'someone'))
+      expect(
+        await screen.findByText(
+          '1 of these documents has unpublished edits. Those edits will be included in the release.',
+        ),
+      ).toBeInTheDocument()
+      act(() => fake.editDraft('d3', 'someone'))
+      expect(
+        await screen.findByText(
+          '2 of these documents have unpublished edits. Those edits will be included in the release.',
+        ),
+      ).toBeInTheDocument()
+      act(() => fake.discardDraft('d2'))
+      expect(await screen.findByText(/^1 of these documents has/)).toBeInTheDocument()
+    })
+
+    it('says nothing of them where staging goes to drafts, which keeps them apart', async () => {
+      const fake = createFakeDataPort({
+        ...scored(ARTICLES),
+        releaseSupport: {features: [], releasesEnabled: true},
+        draftRevisions: {d2: 'someone'},
+      })
+      renderPanel(fake, {article: SCHEMA.article})
+      const create = await screen.findByRole('button', {name: 'Create 4 draft documents'})
+      await waitFor(() => expect(create).toBeEnabled())
+      await act(() => new Promise((resolve) => setTimeout(resolve, 400)))
+      expect(screen.queryByText(/unpublished edits/)).toBeNull()
     })
 
     it('shows the release a batch was staged into', async () => {

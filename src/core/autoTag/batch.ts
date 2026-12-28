@@ -17,7 +17,7 @@
  * Pure.
  */
 
-import {countOf} from './count'
+import {countOf, formatCount} from './count'
 import {formatDate} from './match'
 import {ROUND_SIZE} from './rounds'
 import {
@@ -219,3 +219,11 @@ export function stageLabel(count: number, target: StagingTarget | null): string 
 export function releaseTitle(schemeTitle: string | null | undefined, at: string): string {
   return `AutoTag: ${schemeTitle || 'Untitled scheme'}, ${formatDate(at)}`
 }
+
+/**
+ * #### Draft Edits Note
+ * Said before staging to a release (Andy, D134): a document goes in from its
+ * draft (D27), so edits an author hasn't published go into the release too.
+ */
+export const draftEditsNote = (n: number): string =>
+  `${formatCount(n)} of these documents ${n === 1 ? 'has' : 'have'} unpublished edits. Those edits will be included in the release.`

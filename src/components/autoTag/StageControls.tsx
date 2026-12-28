@@ -8,6 +8,7 @@ import {
   batchSizeFor,
   batchSizeLabel,
   batchSizes,
+  draftEditsNote,
   stageLabel,
   type SortOrder,
 } from '../../core/autoTag/batch'
@@ -90,14 +91,16 @@ function FieldLabel({
  *   documents are staged from their last scores, and a message above it says
  *   how many new ones are left out.
  *   While staging writes, its progress shows beside it.
+ * - **Into a release,** a message above it says how many of the batch have
+ *   unpublished edits, which go in too (D134).
  * - **While AutoTag's drafts wait,** Filter and sort is off, and Tagged drafts,
  *   with Discard and Publish, or Clear, takes the button's place (#299, D88, D92).
  * - **While its release is staged,** Clear and Open release take the button's
  *   place (#300, D90).
  */
 export function StageControls({panel}: {panel: Panel}) {
-  const {batch, setBatch, eligible, untagged, count, target, newDocuments, progress, ready, stage} =
-    panel.staging
+  const {batch, setBatch, eligible, untagged, count, target} = panel.staging
+  const {newDocuments, withEdits, progress, ready, stage} = panel.staging
   const sortId = useId()
   const untaggedId = useId()
   const untaggedHelpId = useId()
@@ -219,6 +222,9 @@ export function StageControls({panel}: {panel: Panel}) {
         <Stack gap={4}>
           {newDocuments > 0 && !progress ? (
             <AutoTagMessage kind="info">{newDocumentsNote(newDocuments)}</AutoTagMessage>
+          ) : null}
+          {withEdits > 0 && !progress ? (
+            <AutoTagMessage kind="caution">{draftEditsNote(withEdits)}</AutoTagMessage>
           ) : null}
           <Flex align="center" justify="flex-end" gap={4} wrap="wrap">
             {note ? (
