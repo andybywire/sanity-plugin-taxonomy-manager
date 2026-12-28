@@ -713,6 +713,15 @@ article + .row,
   font-weight: 600;
   line-height: 1.35;
 }
+.judging-field {
+  color: var(--quiet);
+  font-size: 0.9375rem;
+}
+.legend-alone {
+  width: 1.6rem;
+  height: 1rem;
+  border: 2px dashed var(--orange);
+}
 .judging dd {
   margin-top: 0.4rem;
 }
@@ -877,7 +886,7 @@ article + .row,
   text-wrap: balance;
 }
 /* Beside the name, so that the map itself starts high on the page. */
-@media (min-width: 64rem) {
+@media (min-width: 60.01rem) {
   .title-block.is-map {
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
@@ -1000,6 +1009,7 @@ a.node:hover .node-name {
   border-color: var(--orange);
   background: var(--orange);
 }
+.node.is-alone,
 .is-joined .node {
   border: 2px dashed var(--orange);
 }
@@ -1201,13 +1211,11 @@ a.node:hover .node-name {
   background: var(--tint);
 }
 
-@media (max-width: 64rem) {
+@media (max-width: 60rem) {
   /* Too narrow for the map's four columns. The list below it has everything. */
   .map-section {
     display: none;
   }
-}
-@media (max-width: 60rem) {
   .behind {
     grid-template-columns: minmax(0, 1fr);
   }

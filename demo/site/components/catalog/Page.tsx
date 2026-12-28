@@ -140,7 +140,7 @@ export function Behind({
           the same if the wording changes, so another system can tell when two pages mean the same
           thing.
           {matched > 0 &&
-            ` ${count(matched, 'subject')} here also ${matched === 1 ? 'links' : 'link'} to the same heading in the Library of Congress Subject Headings.`}
+            ` ${count(matched, 'subject')} here ${matched === 1 ? 'links' : 'each link'} to the heading that means the same in the Library of Congress Subject Headings.`}
         </p>
         <JsonText data={data} />
       </div>

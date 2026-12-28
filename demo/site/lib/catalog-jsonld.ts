@@ -63,7 +63,11 @@ function describe(item: Item, site: Site, path: ItemPath, lists: Json[], subject
   if (kind === 'program')
     return {
       ...base,
-      ...some('educationalCredentialAwarded', facts.degree),
+      // "Undeclared" says there's no credential yet.
+      ...some(
+        'educationalCredentialAwarded',
+        facts.degree === 'Undeclared' ? undefined : facts.degree,
+      ),
       ...some('timeToComplete', duration(facts.length)),
       ...some('educationalProgramMode', facts.format),
       provider: university(site),

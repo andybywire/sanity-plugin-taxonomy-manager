@@ -52,7 +52,13 @@ function Group({group, links, view}: {group: MapGroup; links: readonly MapLink[]
           <li key={node.id}>
             <Slides node={node}>
               <Link
-                className={node.kind === 'subject' ? 'node is-subject' : 'node'}
+                className={
+                  node.kind === 'subject'
+                    ? 'node is-subject'
+                    : node.alone
+                      ? 'node is-alone'
+                      : 'node'
+                }
                 data-node={node.id}
                 href={viewHref(mapPath(node), view)}
                 scroll={false}
@@ -87,6 +93,12 @@ export const Legend = ({around}: Pick<ConnectionsMap, 'around'>) => (
         {name}
       </li>
     ))}
+    {around === 'subject' && (
+      <li>
+        <span className="legend-alone" aria-hidden="true" />
+        Held here by the subject alone
+      </li>
+    )}
   </ul>
 )
 
@@ -115,7 +127,7 @@ export function Map({map, view}: {map: ConnectionsMap; view: View}) {
           >
             <span className="node-about">{about(focus)}</span>
             <span className="node-name">{focus.label}</span>
-            <Link href={viewHref(nodePath(focus), view)}>Open its page</Link>
+            <Link href={viewHref(nodePath(focus), view)}>Open page</Link>
           </div>
         </Slides>
       </div>
@@ -170,9 +182,9 @@ export function MapList({map, view}: {map: ConnectionsMap; view: View}) {
                     <Link
                       className="map-list-open"
                       href={viewHref(nodePath(node), view)}
-                      aria-label={`Open its page: ${node.label}`}
+                      aria-label={`Open page: ${node.label}`}
                     >
-                      Open its page
+                      Open page
                     </Link>
                   </p>
                   {!view.why && byHand(node).length > 0 && (
@@ -188,7 +200,7 @@ export function MapList({map, view}: {map: ConnectionsMap; view: View}) {
       {joined && joined.more > 0 && (
         <p className="map-more">
           {joined.more} more {joined.more === 1 ? 'is' : 'are'} joined to {focus.label} by subject
-          alone. Its page has the closest.
+          alone. The page for {focus.label} has the closest.
         </p>
       )}
     </div>

@@ -6,13 +6,11 @@ import type {CSSProperties} from 'react'
 
 import {getBody, getBothCatalogs, getCatalog, getEditing, settings} from '../../app/catalog-data.ts'
 import {branches} from '../../lib/branch.ts'
-import {ofKind, type Item} from '../../lib/catalog.ts'
+import {compareItemTags, ofKind, type Item, type Tag} from '../../lib/catalog.ts'
 import {itemJsonLd} from '../../lib/catalog-jsonld.ts'
 import {handReason, joinedBySubject, joinedReason} from '../../lib/connections.ts'
 import {editAttribute} from '../../lib/edit.ts'
-import {compareTags} from '../../lib/library.ts'
 import {PLAIN_VIEW, readView, viewHref, type SearchParams} from '../../lib/view.ts'
-import type {Concept} from '../../lib/vocabulary.ts'
 import {count} from '../../lib/words-for.ts'
 import {KINDS, type Kind} from '../../settings.ts'
 import {WhyLabel} from '../Why.tsx'
@@ -63,9 +61,9 @@ export async function ItemPage({kind, params, searchParams}: ItemProps & {kind: 
   const both = view.judge ? await getBothCatalogs() : undefined
   const comparison =
     both &&
-    compareTags(
-      both.reviewed.find(kind, item.slug)?.topics ?? [],
-      both.autotag.find(kind, item.slug)?.topics ?? [],
+    compareItemTags(
+      both.reviewed.find(kind, item.slug)?.tags ?? [],
+      both.autotag.find(kind, item.slug)?.tags ?? [],
     )
   const longest = Math.max(...item.title.split(/[\s-]/).map((word) => word.length))
   const facts = settings.kinds[kind].facts.flatMap((name): [string, string][] =>
@@ -147,14 +145,15 @@ export async function ItemPage({kind, params, searchParams}: ItemProps & {kind: 
                     ['AutoTag gave, and the review kept', 'None', comparison.kept],
                     ['The review added', 'Nothing', comparison.added],
                     ['The review removed', 'Nothing', comparison.removed],
-                  ] as [string, string, Concept[]][]
-                ).map(([title, none, concepts]) => (
+                  ] as [string, string, Tag[]][]
+                ).map(([title, none, tags]) => (
                   <div key={title}>
                     <dt>{title}</dt>
-                    {concepts.length === 0 && <dd>{none}</dd>}
-                    {concepts.map((concept) => (
-                      <dd key={concept.id}>
+                    {tags.length === 0 && <dd>{none}</dd>}
+                    {tags.map(({concept, field, label}) => (
+                      <dd key={field + concept.id}>
                         <SubjectLink concept={concept} view={view} />
+                        {fields.length > 1 && <span className="judging-field"> {label}</span>}
                       </dd>
                     ))}
                   </div>
@@ -201,8 +200,8 @@ export async function ItemPage({kind, params, searchParams}: ItemProps & {kind: 
             {joined.length > 0
               ? 'No list links these, directly or through one other item. They meet only in the vocabulary.'
               : item.topics.length === 0
-                ? 'Nothing, because it has no subjects.'
-                : 'Nothing. Whatever shares its subjects is already linked to it by hand.'}
+                ? 'Nothing, because there are no subjects here.'
+                : 'Nothing. Whatever shares these subjects is already linked by hand.'}
           </p>
         </div>
         {KINDS.map((other) => {
@@ -215,7 +214,7 @@ export async function ItemPage({kind, params, searchParams}: ItemProps & {kind: 
               count={items.length}
               note={
                 items.length > JOINED
-                  ? `The closest ${JOINED}. Its subjects lead to more`
+                  ? `The closest ${JOINED}. The subjects above lead to more`
                   : undefined
               }
               id={`joined-${other}`}
@@ -225,7 +224,10 @@ export async function ItemPage({kind, params, searchParams}: ItemProps & {kind: 
                 entries={items.slice(0, JOINED).map((one) => ({
                   item: one.item,
                   reason: joinedReason(one),
-                  why: `Meets at ${one.mine.concept.label}, with no link by hand`,
+                  why:
+                    one.kind === 'shared'
+                      ? `Meets at ${one.mine.concept.label}, with no link by hand`
+                      : `Meets at ${one.mine.concept.label} and ${one.theirs.concept.label}, neighbors in the vocabulary, with no link by hand`,
                 }))}
               />
             </Row>

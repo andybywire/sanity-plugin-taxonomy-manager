@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 
-import {buildCatalog, handLink, type Catalog, type RawItem} from './catalog.ts'
+import {buildCatalog, compareItemTags, handLink, type Catalog, type RawItem} from './catalog.ts'
 import {mapJsonLd} from './catalog-jsonld.ts'
 import {
   joinedBySubject,
@@ -208,4 +208,25 @@ test('an expert has to meet every part of a search', () => {
   assert.deepEqual(slugs('water polling'), ['ann'])
   assert.deepEqual(slugs('dentistry'), [])
   assert.deepEqual(slugs(''), [])
+})
+
+test('comparing tags tells one field from another', () => {
+  const [water, rocks] = find('person', 'ann').tags
+  const moved = {...water, field: 'methods', label: 'Method'}
+  assert.deepEqual(compareItemTags([water, rocks], [water, moved]), {
+    kept: [water],
+    added: [rocks],
+    removed: [moved],
+  })
+})
+
+test('what two items share is said before how close their other subjects are', () => {
+  const [link] = joinedBySubject(catalog, find('person', 'ann')).filter(
+    ({item: {slug}}) => slug === 'cy',
+  )
+  assert.equal(link.kind, 'shared')
+  assert.equal(
+    joinedReason({...link, also: [vocabulary.byLabel.get('Water')!]}),
+    'Method: Surveys too. Shares Water as well',
+  )
 })

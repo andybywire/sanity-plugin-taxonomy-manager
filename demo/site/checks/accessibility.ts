@@ -114,7 +114,7 @@ if (checked === 'university') {
     .waitForFunction(() => document.activeElement?.id === 'map-focus', undefined, {timeout: 5000})
     .catch(() => problems.push('Keyboard: moving the map loses the keyboard’s place'))
   await page.keyboard.press('Tab')
-  if ((await page.evaluate(() => document.activeElement?.textContent)) !== 'Open its page')
+  if ((await page.evaluate(() => document.activeElement?.textContent)) !== 'Open page')
     problems.push('Keyboard: after moving the map, Tab goes somewhere unexpected')
   await page.keyboard.press('Enter')
   await expectAt('opening a page from the map', (url) => url.pathname === '/programs/inland-waters')

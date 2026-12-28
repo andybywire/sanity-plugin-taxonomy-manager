@@ -138,6 +138,23 @@ export const autoTagItemTags =
     return Object.fromEntries(tags.map(({field}) => [field, idsOf(vocabulary, given?.[field])]))
   }
 
+export type TagComparison = {kept: Tag[]; added: Tag[]; removed: Tag[]}
+
+/**
+ * #### Compare Item Tags
+ * What the review kept of AutoTag's tags, added and removed, field by field. A subject moved from
+ * one field to another was removed from the one and added to the other.
+ */
+export function compareItemTags(reviewed: readonly Tag[], given: readonly Tag[]): TagComparison {
+  const isIn = (list: readonly Tag[]) => (tag: Tag) =>
+    list.some(({concept, field}) => concept === tag.concept && field === tag.field)
+  return {
+    kept: given.filter(isIn(reviewed)),
+    added: reviewed.filter((tag) => !isIn(given)(tag)),
+    removed: given.filter((tag) => !isIn(reviewed)(tag)),
+  }
+}
+
 export const ofKind = (items: readonly Item[], kind: Kind) =>
   items.filter((item) => item.kind === kind)
 

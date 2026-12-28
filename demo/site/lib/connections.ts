@@ -17,6 +17,8 @@ export type Joined = {
   mine: Tag
   /** The tag on the other. */
   theirs: Tag
+  /** Other subjects they share. */
+  also: Concept[]
   kind: Exclude<TopicLink['kind'], 'siblings'>
   score: number
 }
@@ -52,15 +54,21 @@ export function joinedBySubject(catalog: Catalog, item: Item): Joined[] {
         )
         .sort((a, b) => b.score - a.score)
       if (pairs.length === 0) return []
-      const shared = new Set(pairs.filter(({kind}) => kind === 'shared').map((p) => p.mine.concept))
-      return [{item: other, ...pairs[0], score: pairs[0].score + 0.3 * (shared.size - 1)}]
+      // What they share is what's said, even where neighboring subjects bring them closer.
+      const shared = pairs.filter(({kind}) => kind === 'shared')
+      const said = shared[0] ?? pairs[0]
+      const also = [...new Set(shared.map(({mine}) => mine.concept))].filter(
+        (concept) => concept !== said.mine.concept,
+      )
+      return [{item: other, ...said, also, score: pairs[0].score + 0.3 * also.length}]
     })
     .sort((a, b) => b.score - a.score || a.item.title.localeCompare(b.item.title, 'en'))
 }
 
 /** #### Joined Reason: why subjects connect the two, in plain words. */
-export function joinedReason({mine, theirs, kind}: Pick<Joined, 'mine' | 'theirs' | 'kind'>) {
-  if (kind === 'shared') return `${theirs.says} too`
+export function joinedReason({mine, theirs, kind, also}: Omit<Joined, 'item' | 'score'>): string {
+  if (kind === 'shared')
+    return `${theirs.says} too${also.length > 0 ? `. Shares ${listed(also.map(({label}) => label))} as well` : ''}`
   if (kind === 'related') return `${theirs.says}, related to ${mine.concept.label}`
   return ancestors(theirs.concept).has(mine.concept)
     ? `${theirs.says}, narrower than ${mine.concept.label}`
@@ -84,6 +92,8 @@ export type MapNode = {
   detail: string
   item?: Item
   concept?: Concept
+  /** On a map around a subject, whether nothing made by hand joins it to anything else there. */
+  alone?: boolean
 }
 
 export type MapLink = {
@@ -194,7 +204,8 @@ export function mapAroundItem(catalog: Catalog, item: Item): ConnectionsMap {
     const same = (test: (other: Joined) => boolean) => taken.filter(test).length
     return (
       one.score -
-      0.8 * same(({mine}) => mine.concept === one.mine.concept) -
+      // Enough that each subject leads somewhere before any leads twice.
+      2.2 * same(({mine}) => mine.concept === one.mine.concept) -
       0.4 * same(({item: other}) => other.kind === one.item.kind) -
       (sameDepartment(item, one.item) ? 0.8 : 0) -
       0.4 * same(({item: other}) => sameDepartment(other, one.item))
@@ -249,7 +260,7 @@ export function mapAroundItem(catalog: Catalog, item: Item): ConnectionsMap {
       },
       {
         key: 'subjects',
-        title: subjects.length === 1 ? 'Its subject' : 'Its subjects',
+        title: subjects.length === 1 ? 'Subject' : 'Subjects',
         nodes: subjects.map((concept) => subjectNode(concept, tagOf(concept)?.label)),
         more: item.topics.length - subjects.length,
       },
@@ -261,14 +272,15 @@ export function mapAroundItem(catalog: Catalog, item: Item): ConnectionsMap {
       },
     ],
     links,
-    claim: claimForItem(item, picked),
+    claim: claimForItem(catalog, item, picked),
   }
 }
 
-function claimForItem(item: Item, picked: readonly Joined[]): string {
+function claimForItem(catalog: Catalog, item: Item, picked: readonly Joined[]): string {
   if (item.topics.length === 0)
     return `${item.title} has no subjects, so only links made by hand lead anywhere from it.`
-  // One whose name gives the subject away makes no point, and neither does a close colleague.
+  // One whose name gives the subject away makes no point, and neither does a close colleague. A
+  // shared method makes a weaker one than a shared subject.
   // Then the shortest name, which makes it fastest.
   const givesAway = ({item: other, mine}: Joined) => other.title.includes(mine.concept.label)
   const [best] = picked
@@ -276,6 +288,7 @@ function claimForItem(item: Item, picked: readonly Joined[]): string {
     .sort(
       (a, b) =>
         Number(givesAway(a)) - Number(givesAway(b)) ||
+        Number(catalog.isMethod(a.mine.concept)) - Number(catalog.isMethod(b.mine.concept)) ||
         Number(sameDepartment(item, a.item)) - Number(sameDepartment(item, b.item)) ||
         a.item.title.length - b.item.title.length,
     )
@@ -359,7 +372,10 @@ export function mapAroundSubject(catalog: Catalog, concept: Concept): Connection
     return {
       key: kind,
       title: title[kind],
-      nodes: mine.map(itemNode),
+      nodes: mine.map((item) => ({
+        ...itemNode(item),
+        alone: !neighbors(item).some((other) => picked.includes(other)),
+      })),
       more: ofKind(all, kind).length - mine.length,
     }
   })
@@ -411,6 +427,12 @@ export function mapAroundSubject(catalog: Catalog, concept: Concept): Connection
   }
 }
 
+/** Whether some program lists courses that both people teach. */
+const shareProgram = (one: Item, other: Item) => {
+  const programs = (person: Item) => person.listedBy.flatMap(({listedBy}) => listedBy)
+  return programs(one).some((program) => programs(other).includes(program))
+}
+
 function claimForSubject(
   catalog: Catalog,
   concept: Concept,
@@ -420,8 +442,13 @@ function claimForSubject(
   const people = ofKind(picked, 'person').filter(({topics}) => topics.includes(concept))
   for (const one of people)
     for (const other of people)
-      if (one !== other && !sameDepartment(one, other) && !handLink(one, other))
-        return `${one.title} and ${other.title} are in different departments, and no course joins them. ${catalog.isMethod(concept) ? `Both use ${concept.label.toLowerCase()}` : `${concept.label} does`}.`
+      if (
+        one !== other &&
+        !sameDepartment(one, other) &&
+        !handLink(one, other) &&
+        !shareProgram(one, other)
+      )
+        return `${one.title} and ${other.title} are in different departments, and no course or program joins them. ${catalog.isMethod(concept) ? `Both use ${concept.label.toLowerCase()}` : `${concept.label} does`}.`
   if (all.length === 0) return `Nothing is tagged ${concept.label} yet.`
   const departments = new Set(ofKind(all, 'person').flatMap(({facts}) => facts.department ?? []))
   const counts = KINDS.flatMap((kind) => {

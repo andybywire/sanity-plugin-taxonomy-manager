@@ -71,12 +71,12 @@ export default async function ConnectionsPage({params, searchParams}: Props) {
       </section>
       <section className="map-list-section" id="list" aria-labelledby="list-title">
         <div className="map-list-head">
-          <h2 id="list-title">The same, as a list</h2>
+          <h2 id="list-title">As a list</h2>
           <p>
             {around === 'item'
               ? 'Something is “joined by subject alone” when no list links the two, directly or through one other item. '
-              : 'Everything here is joined by a tag. Some of it is linked by hand as well. '}
-            Choose a name to move the map to it.
+              : 'Every program, course and person here is tagged with the subject, or with a narrower one. Some are linked by hand as well. '}
+            Choose a name to see what’s around it.
           </p>
           {!view.why && (
             <p>
