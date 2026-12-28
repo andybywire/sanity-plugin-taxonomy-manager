@@ -33,9 +33,8 @@ function bracket(from: Box, to: Box[], at: number): string {
   ].join('')
 }
 
-/** From a subject at the top: along, down beside each column, and in to each item. */
-function rails(from: Box, to: Box[]): string {
-  const along = from.bottom + RAIL
+/** From a subject at the top: along above the columns, down beside each, and in to each item. */
+function rails(from: Box, to: Box[], along: number): string {
   const columns = Map.groupBy(to, ({left}) => Math.round(left))
   const xs = [...columns.keys()].map((left) => left - RAIL)
   const start = Math.min(Math.max(from.left + 2 * RAIL, ...xs.slice(0, 1)), from.right)
@@ -55,6 +54,8 @@ function rails(from: Box, to: Box[]): string {
 function draw(
   {around, links}: {around: ConnectionsMap['around']; links: readonly Line[]},
   boxes: ReadonlyMap<string, Box>,
+  /** Where the columns begin, under the subject and whatever is beside it. */
+  columnsTop: number,
 ): Path[] {
   const paths: Path[] = []
   const across = around === 'subject' ? links.filter(({kind}) => kind === 'hand') : []
@@ -79,7 +80,8 @@ function draw(
     const to = group.flatMap(({to: id}) => boxes.get(id) ?? [])
     if (!from || to.length === 0) continue
     const {kind} = group[0]
-    if (around === 'subject' && kind === 'tag') paths.push({key, kind, d: rails(from, to)})
+    if (around === 'subject' && kind === 'tag')
+      paths.push({key, kind, d: rails(from, to, columnsTop - RAIL)})
     else {
       // Each subject's line turns at its own place, so that no two run together.
       const isFocus = to[0].right <= from.left || kind !== 'tag' || turn === 0
@@ -132,7 +134,8 @@ export function MapLines({
           ]
         }),
       )
-      setPaths(draw({around, links}, boxes))
+      const column = map.querySelector('[data-column]')?.getBoundingClientRect()
+      setPaths(draw({around, links}, boxes, column ? column.top - origin.top : 0))
     }
     measure()
     const watcher = new ResizeObserver(measure)

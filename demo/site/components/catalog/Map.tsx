@@ -44,7 +44,7 @@ function Reasons({links, node, view}: {links: readonly MapLink[]; node: MapNode;
 function Group({group, links, view}: {group: MapGroup; links: readonly MapLink[]; view: View}) {
   const {key, title, nodes, more} = group
   return (
-    <div className={`map-group is-${key}`}>
+    <div className={`map-group is-${key}`} data-column={key in KIND_NAMES ? '' : undefined}>
       <h3>{title}</h3>
       {nodes.length === 0 && <p className="map-none">None</p>}
       <ul>
