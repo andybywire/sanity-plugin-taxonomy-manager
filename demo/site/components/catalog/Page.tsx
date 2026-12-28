@@ -82,7 +82,7 @@ export async function Page({
         </div>
       </header>
       <WhyBar here={here} view={view}>
-        <strong>Black labels say why.</strong> Each gives the reason a thing is on the page. The
+        <strong>Yellow says why.</strong> Each label gives the reason a thing is on the page. The
         vocabulary and the page’s data are at the end.
       </WhyBar>
       <main id="content" tabIndex={-1}>

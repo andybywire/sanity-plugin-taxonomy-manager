@@ -39,7 +39,7 @@ export type Entry = {
   item: Item
   /** Said to everyone. */
   reason?: ReactNode
-  /** A black label, with "why" on. */
+  /** A yellow label, with "why" on. */
   why?: ReactNode
 }
 
@@ -81,7 +81,7 @@ export function Entries({
   )
 }
 
-/** #### Subject Link: a subject, always on orange, wherever it is. */
+/** #### Subject Link: a subject, always on green, wherever it is. */
 export const SubjectLink = ({
   concept,
   view,

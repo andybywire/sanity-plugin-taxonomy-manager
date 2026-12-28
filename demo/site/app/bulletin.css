@@ -1,20 +1,39 @@
 /*
  * Bulletin: a bold printed course catalog. One typeface, Archivo, set wide and heavy or plain.
- * White paper, black rules, square corners. **Orange is the vocabulary,** wherever it shows: a
- * subject's cover, a link to one, a line that a tag makes. Near-black labels say why, and
- * nothing else is set white on black.
+ * White paper, black rules, square corners. **Green is the vocabulary,** wherever it shows: a
+ * subject's cover, a link to one, a line that a tag makes. Yellow says why, and nothing else is
+ * yellow, as on the patient library.
  */
 :root {
-  --orange: #e8502a;
-  --ink: #1c1410;
+  --vocabulary: #0b4f3c;
+  /* The same green, lighter, for the lines tags make: beside black ones, the darker one is lost. */
+  --vocabulary-line: #007c5a;
+  --vocabulary-wash: #b3e5ce;
+  --why: #ffd23f;
+  --why-ink: #12261f;
+  --ink: #12261f;
   --paper: #fff;
-  --tint: #fdebe4;
-  --quiet: #5c504a;
+  --tint: #e8f6f0;
+  --quiet: #4a5d55;
   --edge: clamp(1rem, 3.2vw, 3rem);
   /* The narrow column that names each row. */
   --names: clamp(10rem, 19vw, 17.5rem);
   --gap: clamp(1.25rem, 2.6vw, 2.5rem);
   --rule: 3px solid var(--ink);
+}
+/* On green, ink and paper trade places. */
+.cover,
+.found,
+.subject-link,
+.only-here,
+.node.is-subject,
+.behind-tree .tree-here {
+  --ink: #fff;
+  --paper: var(--vocabulary);
+  --quiet: #d5e8e0;
+  --rule: 3px solid var(--ink);
+  background: var(--vocabulary);
+  color: var(--ink);
 }
 *,
 *::before,
@@ -262,6 +281,7 @@ main {
   justify-content: space-between;
   gap: 0.4rem var(--gap);
   padding: 0.7rem var(--edge);
+  background: var(--why);
   border-top: var(--rule);
   font-size: 0.9375rem;
 }
@@ -298,8 +318,8 @@ main {
   width: fit-content;
   max-width: 100%;
   padding: 0.25rem 0.55rem 0.28rem;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--why);
+  color: var(--why-ink);
   font-size: 0.875rem;
   font-weight: 560;
   line-height: 1.35;
@@ -309,7 +329,6 @@ main {
 
 .cover {
   padding: clamp(1.1rem, 2.4vw, 2rem) var(--edge) 0;
-  background: var(--orange);
   container-type: inline-size;
 }
 .cover-broader {
@@ -491,7 +510,6 @@ article + .row,
 .subject-link {
   display: inline-block;
   padding: 0.32rem 0.7rem 0.36rem;
-  background: var(--orange);
   color: var(--ink);
   font-size: 1.0625rem;
   font-weight: 750;
@@ -538,7 +556,7 @@ article + .row,
   text-decoration: none;
 }
 .areas tbody th a:hover {
-  box-shadow: inset 0 -0.42em 0 var(--orange);
+  box-shadow: inset 0 -0.42em 0 var(--vocabulary-wash);
 }
 .areas td {
   width: 6.5rem;
@@ -720,7 +738,7 @@ article + .row,
 .legend-alone {
   width: 1.6rem;
   height: 1rem;
-  border: 2px dashed var(--orange);
+  border: 2px dashed var(--vocabulary-line);
 }
 .judging dd {
   margin-top: 0.4rem;
@@ -760,7 +778,6 @@ article + .row,
   display: grid;
   gap: 1.1rem;
   padding: 1.1rem var(--edge) 1.3rem;
-  background: var(--orange);
 }
 .found > div {
   display: flex;
@@ -871,7 +888,6 @@ article + .row,
 .only-here {
   display: inline-block;
   padding: 0.12rem 0.5rem 0.16rem;
-  background: var(--orange);
   font-size: 0.9375rem;
 }
 
@@ -944,11 +960,11 @@ article + .row,
   stroke: var(--ink);
 }
 .is-tag:is(path) {
-  stroke: var(--orange);
+  stroke: var(--vocabulary-line);
   stroke-dasharray: 9 5;
 }
 .is-vocabulary:is(path) {
-  stroke: var(--orange);
+  stroke: var(--vocabulary-line);
 }
 .map {
   position: relative;
@@ -1006,12 +1022,11 @@ a.node:hover .node-name {
   overflow-wrap: break-word;
 }
 .node.is-subject {
-  border-color: var(--orange);
-  background: var(--orange);
+  border-color: var(--vocabulary);
 }
 .node.is-alone,
 .is-joined .node {
-  border: 2px dashed var(--orange);
+  border: 2px dashed var(--vocabulary-line);
 }
 .map li .why-label {
   position: relative;
@@ -1181,7 +1196,6 @@ a.node:hover .node-name {
   padding: 0.25rem 0.4rem;
 }
 .behind-tree .tree-here {
-  background: var(--orange);
   font-weight: 750;
 }
 .tree-more {

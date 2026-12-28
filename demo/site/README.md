@@ -85,9 +85,6 @@ If Presentation says it's blocked, add the site's address under **CORS origins**
 says it shouldn't. They use Statistical Modeling, which the vocabulary has since marked as related to Surveys. The page
 lists them last, with that reason.
 
-**A gap in the vocabulary, not in search:** "statistics" finds hardly anyone, because no subject has the word in a name.
-"Stats" finds them all.
-
 ## The checks: the patient library
 
 Run these in this folder. The first three need no running site, and the rest do.

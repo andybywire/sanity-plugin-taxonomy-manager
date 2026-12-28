@@ -137,7 +137,7 @@ passing the plan limit spends money. American spelling and idiom.
 | C | **The move is done,** in [#323](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/323). `demo:capture` and the load states are next: the beta session's fixes have merged ([#328](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/328)). They need a search count. `demo` now holds reviewed tags in health, and tags on 20 museum objects from testing |
 | D | Ready to start. `recommendations.md` still recommends #318 and #320, which were set aside |
 | E | Defined with Andy 2026-12-27. **Done:** [`demo-site-spec.md`](demo-site-spec.md) |
-| F | **Done for patient education.** Merged 2026-12-27 in [#329](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/329). Presentation works with drafts (Andy, 2026-12-27). The university is probably next |
+| F | **Patient education is done,** merged in [#329](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/329). **The university is built,** on `chore/demo-follow-ups`, and not in a PR yet. What all the sites share, and their colors, are in [`demo-sites.md`](demo-sites.md) |
 
 **Two other sessions overlapped with B:**
 

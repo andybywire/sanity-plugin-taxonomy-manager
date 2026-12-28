@@ -56,11 +56,11 @@ types, such as `EducationalOccupationalProgram`, `Course` and `Person`, with sub
 
 A bold printed course catalog.
 
-- **On a subject's page,** a full-width cover block in orange, `#E8502A`, with near-black lettering, `#1C1410`: the name
+- **On a subject's page,** a full-width cover block in green, `#0B4F3C`, with white lettering: the name
   very large in Archivo, wide and heavy, its broader subject above and its other names below.
 - **Under it, on white,** catalog rows ruled in black. A narrow left column names the type, and the entries beside it are
   in bold, courses with their codes.
-- **"Why" labels** are white on near-black.
+- **"Why" labels** are yellow, as on the patient library. Nothing else is.
 - The Connections map is drawn in the same language. No type gets a color of its own.
 
 It should look nothing like the patient library, and feel designed, not like a template.
