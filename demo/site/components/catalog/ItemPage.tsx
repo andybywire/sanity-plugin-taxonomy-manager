@@ -215,7 +215,7 @@ export async function ItemPage({kind, params, searchParams}: ItemProps & {kind: 
               count={items.length}
               note={
                 items.length > JOINED
-                  ? `The closest ${JOINED}. Its subjects lead to the rest`
+                  ? `The closest ${JOINED}. Its subjects lead to more`
                   : undefined
               }
               id={`joined-${other}`}

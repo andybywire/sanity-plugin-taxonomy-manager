@@ -881,11 +881,12 @@ article + .row,
   .title-block.is-map {
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    align-items: end;
+    grid-template-rows: auto 1fr;
     gap: 0 var(--gap);
   }
-  .is-map .title-kind {
-    grid-column: 1 / -1;
+  .is-map .claim {
+    grid-area: 1 / 2 / span 2;
+    margin-top: 0;
   }
 }
 .is-map h1 {

@@ -1,7 +1,9 @@
+import Link from 'next/link'
+
 import {getCatalog, settings} from '../../app/catalog-data.ts'
 import {ofKind, type Item} from '../../lib/catalog.ts'
 import {listJsonLd} from '../../lib/catalog-jsonld.ts'
-import {readView, type SearchParams} from '../../lib/view.ts'
+import {readView, viewHref, type SearchParams} from '../../lib/view.ts'
 import type {Kind} from '../../settings.ts'
 import {Behind, Page} from './Page.tsx'
 import {itemPath} from './links.ts'
@@ -21,7 +23,7 @@ const GROUPS: Record<Kind, {title: string; lead: string; by: (item: Item) => str
   },
   person: {
     title: 'People',
-    lead: 'By department. To find someone by what they know, whatever their department, look for an expert.',
+    lead: 'By department, as the org chart has them.',
     by: ({facts}) => facts.department ?? 'Other',
   },
 }
@@ -55,7 +57,16 @@ export async function IndexPage({
           <span>{items.length}</span>
         </p>
         <h1>{title}</h1>
-        <p className="lead">{lead}</p>
+        <p className="lead">
+          {lead}
+          {kind === 'person' && (
+            <>
+              {' '}
+              To find someone by what they know,{' '}
+              <Link href={viewHref('/experts', view)}>look for an expert</Link>.
+            </>
+          )}
+        </p>
       </header>
       {groups.map((group) => (
         <Row key={group} name={group} id={group.toLowerCase().replaceAll(/\W+/g, '-')}>
