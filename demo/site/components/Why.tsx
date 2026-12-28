@@ -18,20 +18,29 @@ export const JsonLdScript = ({data}: {data: Data}) => (
   <script type="application/ld+json" dangerouslySetInnerHTML={{__html: jsonLdScript(data)}} />
 )
 
-function Tree({branches, view}: {branches: Branch[]; view: View}) {
+export function Tree({
+  branches,
+  view,
+  path = topicPath,
+}: {
+  branches: Branch[]
+  view: View
+  /** Where a concept's page is. */
+  path?: (slug: string) => string
+}) {
   return (
     <ul>
       {branches.map(({concept, focus, children, more}) => (
         <li key={concept.id}>
           <span className={focus ? 'tree-here' : undefined}>
-            <Link href={viewHref(topicPath(concept.slug), view)}>{concept.label}</Link>
+            <Link href={viewHref(path(concept.slug), view)}>{concept.label}</Link>
           </span>
           {more > 0 && (
             <span className="tree-more">
               {children.length > 0 ? `and ${more} more beneath` : `${more} beneath`}
             </span>
           )}
-          {children.length > 0 && <Tree branches={children} view={view} />}
+          {children.length > 0 && <Tree branches={children} view={view} path={path} />}
         </li>
       ))}
     </ul>
@@ -39,7 +48,7 @@ function Tree({branches, view}: {branches: Branch[]; view: View}) {
 }
 
 /** JSON as text, with its keys and identifiers told apart. */
-function JsonText({data}: {data: Data}) {
+export function JsonText({data}: {data: Data}) {
   const parts = JSON.stringify(data, null, 2).split(/("(?:[^"\\]|\\.)*")(?=(:?))/)
   return (
     <pre tabIndex={0} role="region" aria-label="This page’s JSON-LD">

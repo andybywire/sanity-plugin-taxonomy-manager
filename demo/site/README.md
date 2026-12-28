@@ -1,8 +1,9 @@
-# The demo site
+# The demo sites
 
-A site for readers, built from the patient education package: its articles, its vocabulary and its reviewed tags. It
-shows what well-applied tags make possible. It runs locally and is never published. What it's for, and what was agreed,
-is in [the spec](../../docs/development/demo-packages/demo-site-spec.md).
+Two sites for readers, each built from one demo package: its content, its vocabulary and its reviewed tags. They show
+what well-applied tags make possible. They run locally and are never published. What they're for, and what was agreed, is
+in [the first site's spec](../../docs/development/demo-packages/demo-site-spec.md) and
+[the university's](../../docs/development/demo-packages/demo-site-university-spec.md).
 
 From the repository's root, after `pnpm install`:
 
@@ -10,13 +11,33 @@ From the repository's root, after `pnpm install`:
 pnpm demo:site
 ```
 
-That installs the site's own dependencies, builds it, and starts it at http://localhost:3040. While changing it, use
-`pnpm dev` in this folder instead.
+```bash
+pnpm demo:site university
+```
 
-**It reads the public `demo` dataset and needs no token.** A change to published content shows within about five seconds,
-on the next page load. It writes nothing, spends no searches, and calls no AI model.
+The first is the patient library, at http://localhost:3040. The second is Harrow Lake University, at
+http://localhost:3041. Each command installs what both sites need, builds the one, and starts it. Both can run at once.
+While changing one, use `pnpm dev` or `pnpm dev university` in this folder instead.
 
-## What to look at
+**They read the public `demo` dataset and need no token.** A change to published content shows within about five seconds,
+on the next page load. They write nothing, spend no searches, and call no AI model.
+
+## What to look at: Harrow Lake University
+
+**One vocabulary connects what the org chart keeps apart.**
+
+| Page | Shows |
+|---|---|
+| [Map around Buried Valleys, with "why" on](http://localhost:3041/connections/course/buried-valleys?why=on) | A course, what's linked to it by hand, and what only its subjects connect |
+| [Map around Hydrology](http://localhost:3041/connections/subject/hydrology) | A subject, what's tagged with it, and the links made by hand in between |
+| [Hydrology](http://localhost:3041/subjects/hydrology) | A subject's cover, and its programs, courses and people |
+| [Find an expert: GIS](http://localhost:3041/experts?q=GIS) | People in several departments who use one method, found by its other name |
+| [Rosalind Achebe-Stone, judged](http://localhost:3041/people/rosalind-achebe-stone?why=on&judge=on) | AutoTag's tags against the reviewed ones |
+
+**"Joined by subject alone" is checked.** No program, course or person is called that if a link made by hand joins the two,
+directly or through one other item. `handLink` in [`lib/catalog.ts`](lib/catalog.ts) decides.
+
+## What to look at: the patient library
 
 | Page | Shows |
 |---|---|
@@ -30,8 +51,8 @@ site on AutoTag's tags alone, from the package's `results/first-run.json`.
 
 ## Presentation
 
-Patient Education's workspace in Studio has a Presentation tool that shows this site beside its articles and concepts. Both
-have to be running: `pnpm demo:site`, and `pnpm dev` for Studio on port 3333.
+The Patient Education and University workspaces in Studio each have a Presentation tool that shows their site beside its
+documents and concepts. The site has to be running, and `pnpm dev` for Studio on port 3333.
 
 **Without a token** it shows what's published, and an edit shows once it's published. **To see drafts as you edit:**
 
@@ -40,14 +61,34 @@ have to be running: `pnpm demo:site`, and `pnpm dev` for Studio on port 3333.
 2. In this folder, copy `.env.example` to `.env.local`, and paste the token after `SANITY_API_READ_TOKEN=`. Git ignores
    that file.
 3. Stop the site and start it again.
-4. Open Studio at http://localhost:3333/demo-health and choose **Presentation**. Opening it writes a short-lived
+4. Open Studio at http://localhost:3333/demo-health, or `/demo-university`, and choose **Presentation**. Opening it writes a short-lived
    secret into `demo`, which is how the site knows an editor sent it.
-5. Go to an article, change a topic, and don't publish. The page should change in a second or two. Then discard the draft.
+5. Go to an article or a course, change a topic, and don't publish. The page should change in a second or two. Then discard the draft.
 
 No allowed origin should be needed, because the pages read the dataset from the site's server, not from the browser.
-If Presentation says it's blocked, add `http://localhost:3040` under **CORS origins** on the same page, with credentials allowed.
+If Presentation says it's blocked, add the site's address under **CORS origins** on the same page, with credentials allowed.
 
-## The checks
+## The checks: Harrow Lake University
+
+`pnpm test` runs both sites' tests, and `pnpm check:university` the rest. Name one or more to run only those.
+
+| Check | What it does |
+|---|---|
+| `search`, `experts` | [Fifteen searches and ten looks for an expert](checks/catalog/queries.ts), written before either was built |
+| `maps` | A map around every item and subject, with each set of tags: within its limit, a reason for every link, and nothing "joined by subject alone" that's also linked by hand |
+| `pages` | Every page and map in three views, and every link on them. Needs the site running, as the next three do |
+| `jsonld` | Every page's JSON-LD, and each identifier in it, against the vocabulary and the catalog |
+| `a11y` | Each kind of page with axe, and by keyboard, the map included. Uses the Chrome on your computer |
+| `screens` | Screenshots at three widths, in `.screens/university/` |
+
+**One look for an expert fails,** and is left failing. "Public health surveys" also lists Tobias Wrenfield, whom the check
+says it shouldn't. They use Statistical Modeling, which the vocabulary has since marked as related to Surveys. The page
+lists them last, with that reason.
+
+**A gap in the vocabulary, not in search:** "statistics" finds hardly anyone, because no subject has the word in a name.
+"Stats" finds them all.
+
+## The checks: the patient library
 
 Run these in this folder. The first three need no running site, and the rest do.
 
@@ -73,11 +114,15 @@ three places through Fatigue, because the vocabulary has nothing closer with an 
 
 ## How it's put together
 
-- **[`settings.ts`](settings.ts)** holds everything about a package: its types, tag fields, scheme, words and look. **The
-  next package is another entry there,** shown with `DEMO_PACKAGE=<name>`. The pages stay as they are.
-- **`lib/`** is plain functions with tests: the vocabulary, related articles, search, JSON-LD. No React, and only
-  `source.ts` touches the network.
-- **`app/`** and **`components/`** draw what those return.
+- **[`settings.ts`](settings.ts)** holds everything about a package: its types, tag fields, scheme, words and port. There
+  are two kinds of site: a library of articles, and a catalog of things linked to each other. The next package is
+  another entry there, of whichever kind suits it.
+- **`lib/`** is plain functions with tests: the vocabulary, related articles, search, connections, experts, JSON-LD. No
+  React, and only `source.ts` touches the network.
+- **`app/`** and **`components/`** draw what those return. The library's pages are `page.tsx`, and the catalog's
+  `page.catalog.tsx` beside them. [`next.config.ts`](next.config.ts) picks one ending for each build, so neither site
+  has the other's pages or styles.
+- **[`run.ts`](run.ts)** builds and starts one site, in its own folder and on its own port.
 - **Its own workspace and lockfile.** Install in this folder, never from the root, so none of its dependencies reach the
   plugin's lockfile, CI or security alerts.
 - **[`../presentation.ts`](../presentation.ts)** is the Studio's side of Presentation.
