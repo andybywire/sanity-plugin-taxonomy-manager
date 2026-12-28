@@ -40,3 +40,11 @@ these, and Andy edits it. The columns are in [`demo/tools/taxonomy.ts`](../../..
   (Andy). High Cholesterol, defined as excess fats in the blood and also called Hyperlipidemia, is Hyperlipidemias. With
   no alternate label to back it, leave it blank.
 - **Descriptors only,** each fetched, never written from memory.
+
+## Library of Congress links
+
+The university vocabulary follows these rules, with [its own differences](../../../demo/packages/university/README.md).
+Its headings need one more check than MeSH's: **read a heading's variants and narrower terms, since many have no scope
+note.** Environmental Engineering has no note, but its narrower terms include greenhouses, life support systems and work
+environments, so ours has no link. "Participatory research" is a variant of Participant Observation there, which is
+another method.

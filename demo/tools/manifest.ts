@@ -1,4 +1,5 @@
 import type {DemoPackage} from '../registry.ts'
+import type {MatchVocabulary} from './taxonomy.ts'
 import type {FieldKind} from './values.ts'
 
 /**
@@ -17,6 +18,8 @@ export type DemoManifest = {
     idPrefix: string
     /** Edge cases: concepts meant to have only a label, by `prefLabel`. */
     labelOnly?: readonly string[]
+    /** The outside vocabulary its `exactMatch` links go to, for a file that has any. */
+    matches?: MatchVocabulary
   }[]
   /** Folders of Markdown in `content/`, one document a file. */
   content: {

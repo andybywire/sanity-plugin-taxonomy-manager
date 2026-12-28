@@ -14,6 +14,7 @@ export const manifest: DemoManifest = {
       schemeId,
       description: 'Conditions, treatments, tests and everyday health, for patient education.',
       idPrefix: 'health-concept-',
+      matches: 'mesh',
     },
   ],
   content: [
