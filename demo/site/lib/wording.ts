@@ -165,7 +165,11 @@ export type AboutPart = string | {concept: Concept; words: string}
 export function aboutParts(tags: Tags): AboutPart[] {
   const clauses = QUESTIONS.flatMap((question) => {
     const byLead = Map.groupBy(tags[question], (concept) => phrase(question, concept)[0])
-    return [...byLead].map(([lead, concepts]) => ({question, lead, concepts}))
+    // The usual lead first, and "with" last, where it can't be read as part of what's before it.
+    const order = [LEADS[question], 'that', 'with']
+    return [...byLead]
+      .map(([lead, concepts]) => ({question, lead, concepts}))
+      .sort((a, b) => order.indexOf(a.lead) - order.indexOf(b.lead))
   })
   if (clauses.length === 0) return []
   return [

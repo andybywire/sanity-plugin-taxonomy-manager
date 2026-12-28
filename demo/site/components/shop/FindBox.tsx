@@ -1,0 +1,76 @@
+'use client'
+
+import {useRouter} from 'next/navigation'
+import {useEffect, useRef} from 'react'
+
+/** Long enough that a word being typed asks once, and short enough to feel immediate. */
+const PAUSE = 160
+
+/**
+ * #### Find Box
+ * Where a shopper types a word. The server does the finding, so that hidden labels never reach
+ * the browser: this only asks again as the word changes. Without scripts it's a plain form.
+ */
+export function FindBox({
+  value,
+  keep,
+  label,
+  placeholder,
+  live = false,
+}: {
+  value: string
+  /** The rest of the address, which typing keeps. */
+  keep: Record<string, string>
+  label: string
+  placeholder?: string
+  /** Whether what it finds is on this page, and can follow the typing. */
+  live?: boolean
+}) {
+  const router = useRouter()
+  const input = useRef<HTMLInputElement>(null)
+  const waiting = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  useEffect(() => {
+    // Choosing something empties the box. While it's being typed in, what's there is newer.
+    if (input.current && document.activeElement !== input.current) input.current.value = value
+  }, [value])
+  useEffect(() => () => clearTimeout(waiting.current), [])
+
+  const address = () => {
+    const find = input.current?.value.trim()
+    const query = new URLSearchParams({...keep, ...(find ? {find} : {})}).toString()
+    return query ? `/?${query}` : '/'
+  }
+  return (
+    <form
+      className="find"
+      action="/"
+      role="search"
+      onSubmit={(event) => {
+        event.preventDefault()
+        clearTimeout(waiting.current)
+        router.push(address(), {scroll: !live})
+      }}
+    >
+      <label htmlFor="find">{label}</label>
+      <input
+        ref={input}
+        id="find"
+        type="search"
+        name="find"
+        defaultValue={value}
+        placeholder={placeholder}
+        autoComplete="off"
+        onChange={() => {
+          if (!live) return
+          clearTimeout(waiting.current)
+          waiting.current = setTimeout(() => router.replace(address(), {scroll: false}), PAUSE)
+        }}
+      />
+      {Object.entries(keep).map(([name, kept]) => (
+        <input key={name} type="hidden" name={name} value={kept} />
+      ))}
+      <button type="submit">Find</button>
+    </form>
+  )
+}

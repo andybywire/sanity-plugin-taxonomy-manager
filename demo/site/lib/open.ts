@@ -1,7 +1,7 @@
 import type {CatalogSettings, ShopSettings, SiteSettings} from '../settings.ts'
 import {autoTagItemTags, buildCatalog, type Catalog} from './catalog.ts'
 import {autoTagTags, buildLibrary, type Library} from './library.ts'
-import {autoTagShopTags, buildShop, type Shop} from './shop.ts'
+import {autoTagShopTags, buildShop, buildVocabularies, type Shop} from './shop.ts'
 import {readAutoTagRun, readCatalog, readLibrary, readShop, type ReadOptions} from './source.ts'
 import {buildVocabulary} from './vocabulary.ts'
 
@@ -53,13 +53,11 @@ export async function openCatalogs(
 }
 
 /** #### Open Shops: the same, for a shop. */
-export async function openShops(
-  settings: ShopSettings,
-  options: ReadOptions = {},
-): Promise<Shops> {
+export async function openShops(settings: ShopSettings, options: ReadOptions = {}): Promise<Shops> {
   const [raw, run] = await Promise.all([readShop(settings, options), readAutoTagRun(settings)])
+  const vocabularies = buildVocabularies(raw, settings)
   return {
-    reviewed: buildShop(raw, settings),
-    autotag: buildShop(raw, settings, autoTagShopTags(run, raw, settings)),
+    reviewed: buildShop(raw, vocabularies),
+    autotag: buildShop(raw, vocabularies, autoTagShopTags(run, raw, settings)),
   }
 }

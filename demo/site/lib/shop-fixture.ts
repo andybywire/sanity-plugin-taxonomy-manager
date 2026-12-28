@@ -1,5 +1,5 @@
 import {sites, type Question} from '../settings.ts'
-import {buildShop, type RawGuide, type RawProduct, type RawShop} from './shop.ts'
+import {buildShop, buildVocabularies, type RawGuide, type RawProduct, type RawShop} from './shop.ts'
 import type {RawConcept} from './vocabulary.ts'
 
 /** A small shop, by hand, for the tests. Its concepts share slugs with the real one's. */
@@ -108,5 +108,7 @@ export const rawShop = (products: RawProduct[], guides: RawGuide[] = []): RawSho
   collections: [{_id: 'c', slug: 'bar-soaps', title: 'Bar Soaps', kind: 'Bar Soap'}],
 })
 
-export const shopOf = (products: RawProduct[], guides?: RawGuide[]) =>
-  buildShop(rawShop(products, guides), sites.shop)
+export const shopOf = (products: RawProduct[], guides?: RawGuide[]) => {
+  const raw = rawShop(products, guides)
+  return buildShop(raw, buildVocabularies(raw, sites.shop))
+}

@@ -17,7 +17,7 @@ for (const {typed, offers, not = [], why} of typedWords) {
   ]
   if (wrong.length > 0) failed += 1
   const said = first
-    ? `${found.map(({concept}) => concept.label).join(', ')} (${first.by}${first.name ? `: ${first.name}` : ''})`
+    ? `${found.map(({concept}) => concept.label).join(', ')} (${first.by}${first.names ? `: ${first.names.join(', ')}` : ''})`
     : 'nothing'
   console.log(`${wrong.length > 0 ? 'FAIL' : 'ok  '} "${typed}": ${said}`)
   if (wrong.length > 0) console.log(`       ${wrong.join('; ')}. ${why}`)

@@ -131,19 +131,25 @@ const byTitle = (a: {title: string}, b: {title: string}) => a.title.localeCompar
 
 type Settings = Pick<ShopSettings, 'conceptPrefix' | 'questions'>
 
+export type Vocabularies = Pick<Shop, 'answers' | 'vocabulary' | 'questionOf'>
+
 /**
- * #### Build Shop
- *
- * @param tagsOf - a document's tags, where they aren't its own: AutoTag's
+ * #### Build Vocabularies
+ * The four, linked up once. Every set of tags on the same content is built on the same ones, so
+ * that a concept in one is the same concept in the other and they can be compared.
  */
-export function buildShop(
-  raw: RawShop,
+export function buildVocabularies(
+  raw: Pick<RawShop, 'schemes' | 'concepts'>,
   settings: Settings,
-  tagsOf?: (type: 'product' | 'guide', slug: string) => RawTags,
-): Shop {
+): Vocabularies {
   // Built as one, since a related concept may be in another of the four.
   const vocabulary = buildVocabulary(
-    {_id: '', schemeId: '', title: '', topConcepts: raw.schemes.flatMap((s) => s.topConcepts ?? [])},
+    {
+      _id: '',
+      schemeId: '',
+      title: '',
+      topConcepts: raw.schemes.flatMap((s) => s.topConcepts ?? []),
+    },
     raw.concepts,
     settings.conceptPrefix,
   )
@@ -166,7 +172,20 @@ export function buildShop(
       ]
     }),
   ) as Record<Question, Answers>
+  return {answers, vocabulary, questionOf: (concept) => questions.get(concept)!}
+}
 
+/**
+ * #### Build Shop
+ *
+ * @param tagsOf - a document's tags, where they aren't its own: AutoTag's
+ */
+export function buildShop(
+  raw: Pick<RawShop, 'products' | 'guides' | 'collections'>,
+  vocabularies: Vocabularies,
+  tagsOf?: (type: 'product' | 'guide', slug: string) => RawTags,
+): Shop {
+  const {vocabulary, questionOf} = vocabularies
   const tags = (type: 'product' | 'guide', slug: string, stored: RawTags | null | undefined) => {
     const given = tagsOf ? tagsOf(type, slug) : stored
     return Object.fromEntries(
@@ -176,7 +195,7 @@ export function buildShop(
           ...new Set(
             (given?.[question] ?? []).flatMap((id) => {
               const concept = id ? vocabulary.byId.get(id) : undefined
-              return concept && questions.get(concept) === question ? [concept] : []
+              return concept && questionOf(concept) === question ? [concept] : []
             }),
           ),
         ],
@@ -212,34 +231,30 @@ export function buildShop(
 
   const guides = raw.guides
     .filter(({slug, title}) => slug && title)
-    .map(
-      (one): Guide => ({
-        id: one._id,
-        slug: one.slug,
-        title: one.title,
-        description: one.shortDescription ?? '',
-        body: one.body ?? [],
-        tags: tags('guide', one.slug, one.tags),
-        publishedOn: one.publishedOn ?? '',
-        products: [
-          ...new Set((one.products ?? []).flatMap((id) => (id && productById.get(id)) || [])),
-        ],
-      }),
-    )
+    .map((one): Guide => ({
+      id: one._id,
+      slug: one.slug,
+      title: one.title,
+      description: one.shortDescription ?? '',
+      body: one.body ?? [],
+      tags: tags('guide', one.slug, one.tags),
+      publishedOn: one.publishedOn ?? '',
+      products: [
+        ...new Set((one.products ?? []).flatMap((id) => (id && productById.get(id)) || [])),
+      ],
+    }))
     .sort(byTitle)
 
   const collections = raw.collections
     .filter(({slug, title}) => slug && title)
-    .map(
-      (one): Collection => ({
-        id: one._id,
-        slug: one.slug,
-        title: one.title,
-        description: plainText(one.storeText),
-        kind: one.kind ?? '',
-        products: products.filter(({kind}) => kind === one.kind),
-      }),
-    )
+    .map((one): Collection => ({
+      id: one._id,
+      slug: one.slug,
+      title: one.title,
+      description: plainText(one.storeText),
+      kind: one.kind ?? '',
+      products: products.filter(({kind}) => kind === one.kind),
+    }))
     .sort(byTitle)
 
   const finder = <One extends {slug: string}>(list: One[]) => {
@@ -247,9 +262,7 @@ export function buildShop(
     return (slug: string) => bySlug.get(slug)
   }
   return {
-    answers,
-    vocabulary,
-    questionOf: (concept) => questions.get(concept)!,
+    ...vocabularies,
     products,
     guides,
     collections,

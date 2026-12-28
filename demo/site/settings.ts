@@ -108,6 +108,8 @@ export type ShopSettings = BaseSettings & {
         ask: string
         /** What it is, for a screen reader and for lists: "What it helps with". */
         name: string
+        /** A word to try, in its box. Another name for a term, and never a hidden one. */
+        try: string
       }
     >
   >
@@ -116,6 +118,8 @@ export type ShopSettings = BaseSettings & {
    * vocabulary is flat, and its order isn't a routine's.
    */
   routines: readonly (readonly string[])[]
+  /** The value that a scented ingredient contradicts, by the last part of its address. */
+  scentFree: string
   brand: string
   currency: string
 }
@@ -250,24 +254,28 @@ const rillAndThistle: ShopSettings = {
       field: 'concerns',
       ask: 'What do you want help with?',
       name: 'What it helps with',
+      try: 'dandruff',
     },
     made: {
       schemeId: ingredients.schemeId,
       field: 'ingredients',
       ask: 'What should it be made with?',
       name: 'What it’s made with',
+      try: 'chalk',
     },
     stand: {
       schemeId: values.schemeId,
       field: 'values',
       ask: 'What should it stand for?',
       name: 'What it stands for',
+      try: 'unscented',
     },
     step: {
       schemeId: routine.schemeId,
       field: 'routineStep',
       ask: 'Where does it come in your routine?',
       name: 'Where it comes in a routine',
+      try: 'face wash',
     },
   },
   routines: [
@@ -290,6 +298,7 @@ const rillAndThistle: ShopSettings = {
     autotag: 'The tags on every page now are the ones AutoTag gave it. No one has changed them.',
   },
   trySearches: ['dandruff', 'unscented', 'chalk', 'split ends'],
+  scentFree: 'fragrance-free',
   brand: 'Rill & Thistle',
   currency: 'USD',
 }

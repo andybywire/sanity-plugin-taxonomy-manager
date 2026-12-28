@@ -7,7 +7,14 @@ import {aboutParts, hasWording, sentenceParts, sentenceText, words} from './word
 import type {Concept} from './vocabulary.ts'
 
 /** Every concept in the package's own vocabularies, by the question it answers. */
-type Row = {_id: string; _type: string; prefLabel: string; schemeId?: string; topConcepts?: {_ref: string}[]; concepts?: {_ref: string}[]}
+type Row = {
+  _id: string
+  _type: string
+  prefLabel: string
+  schemeId?: string
+  topConcepts?: {_ref: string}[]
+  concepts?: {_ref: string}[]
+}
 const rows = readFileSync(
   new URL('../../packages/shop/states/untagged.ndjson', import.meta.url),
   'utf8',
@@ -39,7 +46,9 @@ const tags = (slugs: string[]) =>
     QUESTIONS.map((question) => [
       question,
       slugs.flatMap((slug) =>
-        all.filter((one) => one.question === question && one.concept.slug === slug).map((one) => one.concept),
+        all
+          .filter((one) => one.question === question && one.concept.slug === slug)
+          .map((one) => one.concept),
       ),
     ]),
   ) as Record<Question, Concept[]>
@@ -106,6 +115,10 @@ test('a product’s tags make a sentence of its own, with several in one part', 
   assert.equal(
     about('refillable', 'giving-back', 'plastic-free', 'floss'),
     'That’s refillable and plastic-free, that gives back, to floss with.',
+  )
+  assert.equal(
+    about('traceable', 'giving-back', 'cleanse'),
+    'That gives back, with traceable sourcing, to cleanse.',
   )
   assert.equal(about(), '')
 })

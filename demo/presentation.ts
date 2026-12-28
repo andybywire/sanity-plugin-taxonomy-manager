@@ -5,6 +5,9 @@ import {siteUrl, sites} from './site/settings'
 
 type Site = (typeof sites)[keyof typeof sites]
 
+/** Where a field is: at a document's top, or in the object that Shopify's are synced to. */
+const at = (object: string | undefined, field: string) => (object ? `${object}.${field}` : field)
+
 /**
  * #### Site Presentation
  * The Presentation tool for a package that has a demo site (`./site`): a document or a concept
@@ -12,7 +15,7 @@ type Site = (typeof sites)[keyof typeof sites]
  *
  * The other packages' concepts share the dataset, so each is asked for by its own id.
  */
-const sitePresentation = definePlugin<Site>(({paths, port, conceptPrefix}) => ({
+const sitePresentation = definePlugin<Site>(({paths, port, conceptPrefix, titlesIn = {}}) => ({
   name: 'demo-site-presentation',
   plugins: [
     presentationTool({
@@ -24,7 +27,7 @@ const sitePresentation = definePlugin<Site>(({paths, port, conceptPrefix}) => ({
         mainDocuments: defineDocuments([
           ...Object.entries(paths.documents).map(([type, path]) => ({
             route: `${path}/:slug`,
-            filter: `_type == "${type}" && slug.current == $slug`,
+            filter: `_type == "${type}" && ${at(titlesIn[type], 'slug.current')} == $slug`,
           })),
           {
             route: `${paths.concept}/:slug`,
@@ -39,7 +42,10 @@ const sitePresentation = definePlugin<Site>(({paths, port, conceptPrefix}) => ({
             Object.entries(paths.documents).map(([type, path]) => [
               type,
               defineLocations({
-                select: {title: 'title', slug: 'slug.current'},
+                select: {
+                  title: at(titlesIn[type], 'title'),
+                  slug: at(titlesIn[type], 'slug.current'),
+                },
                 resolve: (doc) =>
                   doc?.slug
                     ? {locations: [{title: doc.title || 'Untitled', href: `${path}/${doc.slug}`}]}

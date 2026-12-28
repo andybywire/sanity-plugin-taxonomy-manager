@@ -13,14 +13,17 @@ import {KINDS, sites} from '../settings.ts'
 /**
  * Makes `.fixtures/<package>.json`: the dataset's text, with the tags, hidden labels, related
  * concepts and outside links from the package's own files. For working on a site while those
- * aren't in the dataset. Run the site with `SITE_FIXTURES=1` to use it.
+ * aren't in the dataset. Run the site with `SITE_FIXTURES=1` to use it. The shop's is made by
+ * `shop/make-fixture.ts`, which `run.ts` runs.
  *
  *   pnpm fixtures [package] [folder]   health from `../packages/health`, by default
  */
 const [name = 'health', folder = `../packages/${name}`] = process.argv.slice(2)
-if (!(name in sites)) throw new Error(`No site for "${name}"`)
-const settings = sites[name as keyof typeof sites]
-const manifest = {health, university}[name as keyof typeof sites]
+const manifests = {health, university}
+type Name = keyof typeof manifests
+if (!Object.hasOwn(manifests, name)) throw new Error(`No fixtures to make for "${name}"`)
+const settings = sites[name as Name]
+const manifest = manifests[name as Name]
 delete process.env.SITE_FIXTURES
 
 const [taxonomy] = manifest.taxonomies

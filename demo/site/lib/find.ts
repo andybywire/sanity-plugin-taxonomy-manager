@@ -1,7 +1,6 @@
 import {QUESTIONS, type Question} from '../settings.ts'
-import type {Shop} from './shop.ts'
+import type {Collection, Shop} from './shop.ts'
 import type {Concept} from './vocabulary.ts'
-import {listed} from './words-for.ts'
 import {nameKeys, tellingWords, words} from './words.ts'
 
 /**
@@ -14,8 +13,8 @@ export type FoundTerm = {
   question: Question
   /** How it was found. `part` shares a word with what was typed, and no more. */
   by: 'name' | 'other' | 'hidden' | 'part'
-  /** The other name that matched. **Never a hidden one:** those hold misspellings and brands. */
-  name?: string
+  /** The other names that matched. **Never a hidden one:** those hold misspellings and brands. */
+  names?: string[]
 }
 
 /** Shorter than this, a word is an abbreviation, and has to be a whole name: "BO". */
@@ -60,7 +59,7 @@ export function findTerms(
     concept,
     question,
     by,
-    ...(by === 'other' ? {name} : {}),
+    ...(by === 'other' ? {names: [name]} : {}),
   })
 
   // A whole name first, then every word in one name. The better kind of name leads in each.
@@ -77,8 +76,7 @@ export function findTerms(
       .sort((a, b) => a.rank - b.rank)[0]
     return best ? [{rank: best.rank, term: found(concept, question, best.one)}] : []
   })
-  if (ranked.length > 0)
-    return ranked.sort((a, b) => a.rank - b.rank).map(({term}) => term)
+  if (ranked.length > 0) return ranked.sort((a, b) => a.rank - b.rank).map(({term}) => term)
   if (telling.length < 2) return []
 
   // Then the words across one term's names, when no single name has them all.
@@ -89,7 +87,7 @@ export function findTerms(
     )
     return [
       others.length > 0
-        ? {concept, question, by: 'other', name: listed(others.map(({name}) => name))}
+        ? {concept, question, by: 'other', names: others.map(({name}) => name)}
         : {concept, question, by: 'hidden'},
     ]
   })
@@ -104,4 +102,18 @@ export function findTerms(
     .filter(({shares}) => shares > 0)
     .sort((a, b) => b.shares - a.shares)
     .map(({term}) => term)
+}
+
+/** #### Find Collections: those with every word typed in their names, for "toothpaste". */
+export function findCollections(
+  {collections}: Pick<Shop, 'collections'>,
+  typed: string,
+): Collection[] {
+  const telling = tellingWords(words(typed)).flatMap(({key, parts}) => parts ?? [key])
+  return telling.length === 0
+    ? []
+    : collections.filter(({title}) => {
+        const keys = words(title).flatMap(({key, parts}) => [key, ...(parts ?? [])])
+        return telling.every((word) => keys.some(starts(word)))
+      })
 }

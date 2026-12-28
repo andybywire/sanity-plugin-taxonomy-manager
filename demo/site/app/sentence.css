@@ -1,0 +1,907 @@
+/*
+ * The Sentence: one line of very large type that you operate. **Orange is the sentence,** and
+ * where a thing's own tags are said. Black is where you choose. White, ruled in black, is what
+ * you find. A blank that's filled is white on black. Lettering on orange is always black, because
+ * white there is too faint. Light blue says why, and nothing else is light blue.
+ */
+:root {
+  --orange: #e8502a;
+  --ink: #1c1310;
+  --paper: #fff;
+  --why: #a9e4ff;
+  --edge: clamp(1rem, 4vw, 4rem);
+  --rule: 3px solid var(--ink);
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    400 1.0625rem/1.45 'Bricolage Grotesque Variable',
+    Arial,
+    sans-serif;
+}
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+ul {
+  list-style: none;
+}
+h1,
+h2,
+h3 {
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+a {
+  color: inherit;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
+}
+a:hover {
+  text-decoration-thickness: 4px;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+  border-radius: 0;
+}
+:focus-visible {
+  outline: 4px solid var(--ink);
+  outline-offset: 3px;
+}
+main:focus,
+.options h2:focus {
+  outline: none;
+}
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.count {
+  font-weight: 400;
+}
+.drawing {
+  display: block;
+  width: 5.4rem;
+}
+
+/* The masthead, and the sentence that shares its orange */
+
+.skip {
+  position: absolute;
+  left: 0;
+  top: -6rem;
+  z-index: 5;
+  padding: 0.7rem 1rem;
+  background: var(--paper);
+}
+.skip:focus {
+  top: 0;
+}
+.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 2rem;
+  padding: 0.7rem var(--edge);
+  background: var(--orange);
+}
+.masthead-bar {
+  display: flex;
+  flex: 1 1 30rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 1.4rem;
+}
+.site-name {
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.notice {
+  flex: 1 1 16rem;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+.masthead.has-sentence {
+  display: block;
+  padding-bottom: 1.4rem;
+}
+.sentence h1 {
+  max-width: 18em;
+  padding-top: clamp(1.75rem, 7vw, 7rem);
+  font-size: clamp(2.2rem, 6.1vw, 6rem);
+  line-height: 1.13;
+  letter-spacing: -0.035em;
+  text-wrap: wrap;
+}
+.blank {
+  --bar: 0.085em;
+  text-decoration: none;
+  /* Drawn as backgrounds, since a border sits too low under type this size, and into the next line. */
+  background: linear-gradient(var(--ink), var(--ink)) 0 calc(100% - 0.12em) / 100% var(--bar)
+    no-repeat;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.blank:hover {
+  --bar: 0.14em;
+}
+.blank.is-filled,
+.blank[aria-expanded='true'] {
+  --fill: var(--ink);
+  padding: 0 0.1em;
+  background: linear-gradient(var(--fill), var(--fill)) 0 50% / 100% calc(100% - 0.2em) no-repeat;
+}
+.blank.is-filled {
+  color: var(--paper);
+}
+.blank[aria-expanded='true'] {
+  --fill: var(--paper);
+  color: var(--ink);
+}
+.blank.is-filled:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.1em;
+}
+.sentence-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 2rem;
+  margin-top: clamp(1.25rem, 2.6vw, 2.25rem);
+  font-weight: 600;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.switch-track {
+  position: relative;
+  width: 3rem;
+  height: 1.6rem;
+  border: 3px solid var(--ink);
+}
+.switch-track::after {
+  content: '';
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 0.9rem;
+  background: var(--ink);
+}
+.switch[aria-checked='true'] .switch-track {
+  background: var(--ink);
+}
+.switch[aria-checked='true'] .switch-track::after {
+  background: var(--paper);
+  transform: translateX(1.3rem);
+}
+
+/* Black: where you choose */
+
+.find {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+}
+.find label {
+  font-weight: 600;
+}
+.find input[type='search'] {
+  flex: 0 1 15rem;
+  min-width: 8rem;
+  height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 3px solid currentcolor;
+  background: transparent;
+  font-weight: 600;
+  appearance: none;
+}
+.masthead .find {
+  flex-wrap: nowrap;
+}
+.masthead .find label {
+  white-space: nowrap;
+}
+.masthead:not(.has-sentence) .find input[type='search'] {
+  flex: 1 1 9rem;
+  width: 9rem;
+  min-width: 5rem;
+}
+.find input::placeholder {
+  color: inherit;
+  font-weight: 400;
+  opacity: 0.8;
+}
+.find button {
+  height: 2.75rem;
+  padding: 0 1rem;
+  border: 3px solid currentcolor;
+  margin-left: calc(-0.9rem - 3px);
+  background: none;
+  font-weight: 700;
+  cursor: pointer;
+}
+.find button:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+}
+.options {
+  padding: 0.8rem var(--edge);
+  background: var(--ink);
+  color: var(--paper);
+}
+.options :focus-visible {
+  outline-color: var(--paper);
+}
+.options.is-open {
+  padding-block: 1.5rem 2rem;
+}
+.options-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.3rem 2rem;
+  margin-bottom: 1rem;
+}
+.options-head h2 {
+  font-size: clamp(1.4rem, 2.4vw, 2rem);
+}
+.options > :is(h2, h3) {
+  margin-top: 1.4rem;
+  font-size: 1.0625rem;
+  letter-spacing: 0;
+}
+.options-head a {
+  font-weight: 600;
+}
+.option {
+  display: inline-block;
+  padding: 0.12rem 0;
+  font-size: clamp(1.2rem, 1.7vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  text-decoration: none;
+}
+.option:hover,
+.option[aria-current] {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+}
+.option[aria-current] {
+  padding-inline: 0.35rem;
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+}
+.option-count {
+  font-size: 0.68em;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.option.is-none {
+  color: #a39b98;
+}
+.option.is-none:hover {
+  text-decoration: none;
+}
+.option-label {
+  text-decoration: line-through;
+}
+.option.is-any {
+  margin-top: 1rem;
+}
+.option-group {
+  display: grid;
+  grid-template-columns: clamp(11rem, 20vw, 17rem) minmax(0, 1fr);
+  gap: 0.2rem 2rem;
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
+  border-top: 2px solid #6f6663;
+}
+.option-group ul,
+.option-flat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.9rem;
+}
+.option-flat {
+  margin-top: 1rem;
+}
+.options .why-label {
+  margin-top: 1.4rem;
+}
+.offers-say {
+  margin-top: 1rem;
+  font-weight: 600;
+}
+.offers li {
+  display: grid;
+  grid-template-columns: clamp(11rem, 20vw, 17rem) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0 2rem;
+  margin-top: 0.5rem;
+}
+
+/* White: what you find */
+
+.results-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 1.6rem;
+  padding: 1.8rem var(--edge) 1rem;
+}
+.results + .results {
+  border-top: var(--rule);
+}
+.results-head h2 {
+  font-size: clamp(1.75rem, 2.9vw, 2.5rem);
+}
+.results-head > p,
+.drops {
+  font-weight: 600;
+}
+.drops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.4rem;
+}
+.results-head > .results-note {
+  flex-basis: 100%;
+  max-width: 48rem;
+  font-weight: 400;
+}
+.product-row,
+.guide-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 5.4rem minmax(12rem, 1.1fr) minmax(0, 1.4fr) 5.5rem;
+  align-items: center;
+  gap: 0.4rem clamp(1rem, 2.4vw, 2.2rem);
+  padding: 0.9rem var(--edge);
+  border-top: var(--rule);
+}
+.guide-row {
+  grid-template-columns: 5.4rem minmax(12rem, 1.1fr) minmax(0, 1.4fr) 5.5rem;
+  padding-block: 1.1rem;
+}
+.product-row:hover,
+.guide-row:hover,
+.product-row:has(:focus-visible),
+.guide-row:has(:focus-visible) {
+  background: var(--orange);
+}
+.row-name :is(h2, h3) {
+  font-size: clamp(1.3rem, 1.9vw, 1.65rem);
+}
+.row-name a {
+  text-decoration: none;
+}
+/* The whole row opens the page. */
+.row-name a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.row-price {
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+.row-price span {
+  font-weight: 400;
+}
+.row-kind {
+  font-weight: 700;
+}
+.more {
+  padding: 1.1rem var(--edge) 1.4rem;
+  border-top: var(--rule);
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+.nothing {
+  padding: 0 var(--edge) 2rem;
+}
+.nothing ul {
+  margin-top: 0.7rem;
+}
+.nothing li {
+  font-size: clamp(1.3rem, 2.4vw, 2rem);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+.nothing li span {
+  font-weight: 400;
+}
+.by-type {
+  padding: 1.8rem var(--edge) 2.5rem;
+  border-top: var(--rule);
+}
+.by-type h2 {
+  font-size: clamp(1.75rem, 2.9vw, 2.5rem);
+}
+.by-type ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 1.6rem 1.2rem;
+  margin-top: 1.2rem;
+}
+.by-type a {
+  display: grid;
+  gap: 0.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* Why */
+
+.why-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 2.5rem;
+  padding: 0.7rem var(--edge);
+  background: var(--why);
+  font-size: 0.9375rem;
+}
+.why-bar > p {
+  max-width: 54rem;
+}
+.why-controls,
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+}
+.choice {
+  gap: 0;
+}
+.choice button {
+  height: 2.6rem;
+  padding: 0 0.9rem;
+  border: 3px solid var(--ink);
+  background: none;
+  font-weight: 700;
+  cursor: pointer;
+}
+.choice form + form button {
+  border-left: 0;
+}
+.choice button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.why-label {
+  width: fit-content;
+  max-width: 48rem;
+  padding: 0.2rem 0.5rem 0.24rem;
+  background: var(--why);
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+.row-name .why-label {
+  margin-top: 0.45rem;
+}
+.why-label.is-wrong {
+  border: 3px solid var(--ink);
+}
+.about + .why-label {
+  margin: 1rem var(--edge) 0;
+}
+.review-case {
+  padding: 1.3rem var(--edge) 1.5rem;
+  border-top: var(--rule);
+  background: var(--why);
+}
+.review-case h2 {
+  font-size: 1.5rem;
+}
+.review-case p {
+  max-width: 46rem;
+  margin-top: 0.5rem;
+}
+.review-case a {
+  font-weight: 700;
+}
+
+/* A page's own title. Never on orange: that's the sentence's. */
+
+.title,
+.product-head {
+  padding: clamp(1.4rem, 3.4vw, 3rem) var(--edge) clamp(1.4rem, 2.6vw, 2.2rem);
+}
+.product-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(6rem, 17vw, 14rem);
+  align-items: end;
+  gap: 1rem clamp(1.5rem, 6vw, 6rem);
+}
+.product-head .drawing {
+  width: 100%;
+}
+.title-kind {
+  margin-bottom: 0.7rem;
+  font-weight: 700;
+}
+.title h1,
+.product-head h1 {
+  max-width: 16em;
+  font-size: clamp(2.1rem, 4.6vw, 4.2rem);
+  line-height: 1;
+  overflow-wrap: break-word;
+}
+.lead {
+  max-width: 34em;
+  margin-top: 0.9rem;
+  font-size: clamp(1.125rem, 1.5vw, 1.375rem);
+  line-height: 1.4;
+}
+.also {
+  max-width: 34em;
+  margin-top: 0.8rem;
+  font-weight: 700;
+}
+.title .why-label {
+  margin-top: 0.9rem;
+}
+.prices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.6rem;
+  margin-top: 1.1rem;
+  font-size: 1.25rem;
+}
+.prices strong {
+  font-weight: 800;
+}
+
+/* Orange again: what a thing is about */
+
+.about {
+  padding: clamp(1.2rem, 2.4vw, 2rem) var(--edge) clamp(1.3rem, 2.6vw, 2.2rem);
+  background: var(--orange);
+}
+.about h2 {
+  margin-bottom: 0.6rem;
+  font-size: 1.125rem;
+  letter-spacing: 0;
+}
+.about-sentence {
+  max-width: 24em;
+  font-size: clamp(1.7rem, 4vw, 3.6rem);
+  font-weight: 800;
+  line-height: 1.14;
+  letter-spacing: -0.03em;
+}
+.about-sentence a {
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.12em;
+}
+.about-sentence a:hover {
+  background: var(--ink);
+  color: var(--paper);
+  text-decoration: none;
+}
+.about-more {
+  margin-top: 1rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.about .why-label {
+  margin-top: 1rem;
+}
+.tag-list {
+  display: grid;
+  gap: 1rem;
+}
+.tag-list dt {
+  font-weight: 600;
+}
+.tag-list dd {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.judging {
+  padding: 1.3rem var(--edge) 1.5rem;
+  border-bottom: var(--rule);
+  background: var(--why);
+}
+.judging h2 {
+  font-size: 1.5rem;
+}
+.judging dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem 2rem;
+  margin-top: 0.8rem;
+}
+.judging dt {
+  margin-bottom: 0.2rem;
+  font-weight: 700;
+}
+.judging dd span {
+  font-size: 0.875rem;
+}
+
+/* Facts are boxed, like a label on a package, and are kept off the orange. */
+
+.product-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 2rem clamp(1.5rem, 5vw, 5rem);
+  padding: clamp(1.5rem, 3vw, 2.6rem) var(--edge);
+}
+.facts {
+  padding: 0.9rem 1.1rem 1.1rem;
+  border: 6px solid var(--ink);
+}
+.facts:only-child {
+  grid-column: 1 / -1;
+  max-width: 44rem;
+}
+.facts h2 {
+  padding-bottom: 0.5rem;
+  border-bottom: 10px solid var(--ink);
+  font-size: 1.9rem;
+}
+.facts dl > div {
+  padding: 0.6rem 0 0.7rem;
+  border-bottom: 2px solid var(--ink);
+}
+.facts dl > div:last-child {
+  border: 0;
+  padding-bottom: 0;
+}
+.facts dt {
+  font-weight: 800;
+}
+.facts .why-label {
+  margin-top: 0.8rem;
+}
+.prose {
+  max-width: 40rem;
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+.prose > * + * {
+  margin-top: 1rem;
+}
+.prose h2 {
+  margin-top: 1.9rem;
+  font-size: 1.5rem;
+}
+.prose h3 {
+  margin-top: 1.5rem;
+  font-size: 1.1875rem;
+}
+.prose ul {
+  padding-left: 1.2rem;
+  list-style: square;
+}
+.prose li + li {
+  margin-top: 0.35rem;
+}
+.guide-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(15rem, 27vw, 23rem);
+  align-items: start;
+  border-top: var(--rule);
+}
+.guide-body .prose {
+  padding: clamp(1.4rem, 3vw, 2.4rem) clamp(1.5rem, 4vw, 4rem) 2.4rem var(--edge);
+  box-sizing: content-box;
+}
+.guide-body .about {
+  padding-inline: clamp(1.1rem, 2.2vw, 2rem);
+}
+
+/* A term's ways on */
+
+.ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1.2rem 2.5rem;
+  padding: 1.4rem var(--edge) 1.7rem;
+}
+.ways h2 {
+  margin-bottom: 0.3rem;
+  font-size: 1.0625rem;
+  letter-spacing: 0;
+}
+.ways li {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+}
+.ways li span {
+  margin-left: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.ways .why-label {
+  margin-top: 0.5rem;
+}
+
+/* Behind the page, and the foot */
+
+.behind {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 2rem clamp(1.5rem, 5vw, 5rem);
+  padding: 1.6rem var(--edge) 2.2rem;
+  border-top: var(--rule);
+}
+.behind h2 {
+  margin-bottom: 0.7rem;
+  font-size: 1.375rem;
+}
+.behind-data:only-child {
+  grid-column: 1 / -1;
+}
+.behind-tree ul ul {
+  margin-left: 0.4rem;
+  padding-left: 1rem;
+  border-left: 3px solid var(--ink);
+}
+.behind-tree li {
+  padding: 0.12rem 0;
+}
+.tree-here a {
+  padding: 0.05rem 0.35rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+}
+.tree-more {
+  margin-left: 0.6rem;
+  font-size: 0.875rem;
+}
+.behind pre {
+  max-height: 28rem;
+  margin: 1rem 0 0;
+  padding: 1rem;
+  overflow: auto;
+  border: var(--rule);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.json-key {
+  font-weight: 700;
+}
+.json-id {
+  background: var(--why);
+}
+.site-footer {
+  display: grid;
+  grid-template-columns: 5.4rem minmax(0, 44rem);
+  gap: 0.6rem clamp(1rem, 2.4vw, 2.2rem);
+  padding: 1.4rem var(--edge) 3rem;
+  border-top: var(--rule);
+  font-size: 0.9375rem;
+}
+.site-footer h2 {
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  letter-spacing: 0;
+}
+.site-footer p + p {
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 860px) {
+  .product-row {
+    grid-template-columns: 4rem minmax(0, 1fr) auto;
+  }
+  .product-row .drawing {
+    width: 4rem;
+  }
+  .product-row .row-text {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+  .guide-row {
+    grid-template-columns: 4rem minmax(0, 1fr);
+  }
+  .guide-row .row-text {
+    grid-column: 2;
+  }
+  .product-body,
+  .guide-body,
+  .behind {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guide-body .prose {
+    padding-inline: var(--edge);
+    box-sizing: border-box;
+  }
+  .guide-body .about {
+    order: -1;
+    padding-inline: var(--edge);
+  }
+}
+@media (max-width: 560px) {
+  .sentence h1 {
+    font-size: clamp(2rem, 10.4vw, 3rem);
+  }
+  .option-group,
+  .offers li,
+  .site-footer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .product-row .row-text {
+    grid-column: 1 / -1;
+  }
+  .guide-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guide-row .row-text {
+    grid-column: 1;
+  }
+  .product-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .product-head .drawing {
+    width: 7rem;
+    margin-top: -1.5rem;
+    order: -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto;
+  }
+}

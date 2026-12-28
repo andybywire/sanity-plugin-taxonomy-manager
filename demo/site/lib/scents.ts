@@ -1,4 +1,5 @@
-import type {RawProduct} from './shop.ts'
+import {sites} from '../settings.ts'
+import type {Product, RawProduct} from './shop.ts'
 
 /**
  * #### Scents
@@ -79,3 +80,13 @@ export function scentOf({
     ? {is: 'unknown'}
     : {is: 'none added'}
 }
+
+/**
+ * #### Contradicts Its List
+ * The scented ingredients of a product tagged Fragrance-Free, or `undefined` for any other. **The
+ * best case for reviewing tags:** a term defined by what's missing gets matched on the thing itself.
+ */
+export const contradictsItsList = ({tags, scent}: Pick<Product, 'tags' | 'scent'>) =>
+  scent.is === 'added' && tags.stand.some(({slug}) => slug === sites.shop.scentFree)
+    ? scent.by
+    : undefined
