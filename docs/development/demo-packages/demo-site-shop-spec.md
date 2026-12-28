@@ -7,7 +7,7 @@ shares](demo-sites.md) and [the first site's spec](demo-site-spec.md), and this 
 What's it made with? What does it stand for? Where does it come in a routine? The shop, Rill & Thistle, puts them in one
 sentence, and a shopper fills in the blanks:
 
-> Something for **dry skin**, made with **ground oats**, that's **fragrance-free**, to **cleanse**.
+> Shop products for **dry skin**, made with **ground oats**, that are **fragrance-free**, to **cleanse**.
 
 It has the other sites' three uses: judging the demo content and its tags, showing the work to people, and illustrating the
 documentation. It runs in the same app, locally, and is never published. There's no basket and no checkout.
@@ -42,7 +42,7 @@ are placeholders. Every page has the "why" switch.
 | Page | What it has |
 |---|---|
 | **The sentence** (home) | The sentence with its four blanks, then what matches: products, then guides that fit. See below |
-| **Product** | Name, price and drawing. **What it's about,** as a sentence of its own whose words are links. **What's in it,** kept visibly apart: the ingredient list and certifications. The next step in a routine for the same concern, kept to the same part of the body by product type. Guides, with those linked by hand apart from those joined by tags |
+| **Product** | Name, price and drawing. What it's about, as a sentence of its own whose words are links, with no heading. **What's in it,** kept visibly apart: the ingredient list and certifications. The next step in a routine for the same concern, kept to the same part of the body by product type. Guides, with those linked by hand apart from those joined by tags |
 | **Guide** | The text, its tags as links, and the products it mentions |
 | **Term** (Dry Skin, Shea Butter) | Definition, other names, broader, narrower and related. Its products by routine step, then its guides |
 | **Collection** | The shop's own 14, by product type, as Shopify has them. A plain way in for someone who wants a soap |
@@ -56,8 +56,8 @@ are placeholders. Every page has the "why" switch.
   Flaky Scalp." A match on a hidden label offers the term and shows no label. This is the site's search. There's no page with
   two columns, as the other sites have.
 - **A broader concept can fill a blank,** and takes in its narrower ones.
-- **It has to read as English for all 71 terms,** alone and together: "that's refillable," "with traceable sourcing," "made
-  with aloe vera." Keep the wording for each in one file, and test every one.
+- **It has to read as English for all 71 terms,** alone and together: "that are refillable," "with traceable sourcing,"
+  "made with aloe vera." Keep the wording for each in one file, and test every one.
 - **"No added scent"** is a fact, so it's a separate switch and not a blank. It reads the ingredient list, against **a written
   list of the scented ingredients the shop uses.** A search for "essential oil" isn't enough: it misses lemon peel oil,
   cinnamon bark oil, clove powder and orange blossom extract. Rosemary leaf extract is there to keep oils fresh, so it doesn't
