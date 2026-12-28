@@ -18,7 +18,7 @@ something finished. Hand the building to other sessions, check what comes back y
 | Guide: Creating Taxonomies | Written: Andy's section on form as they edited it, then planning fields, writing concepts and checking a taxonomy. **Waiting for Andy's review** |
 | Menu, `llms.txt` and links | Done, with the menu in the order Andy set in the main checkout. That checkout still has its own uncommitted copy of the change, and one to `studio/schemaTypes.tsx`: both are Andy's to keep |
 | The beta session's last three commits | Done, merged in [#331](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/331) and brought into this branch |
-| Shop site | Being built, as The Sentence (Andy, 2026-12-28): [spec](demo-site-shop-spec.md). One session has the data and another the site. **Its reviewed tags aren't published, and need Andy's yes** |
+| Shop site | Being built, as The Sentence (Andy, 2026-12-28): [spec](demo-site-shop-spec.md). One session has the data and another the site. **Andy said yes to publishing its reviewed tags (2026-12-28), replacing AutoTag's drafts,** once the data session is done and its dry run is checked. Save a backup and an undo first |
 | The other three sites, load states | Not started |
 
 **You're in** the worktree `.claude/worktrees/demo-packages`, on `chore/demo-next`. Nothing on it is pushed.
