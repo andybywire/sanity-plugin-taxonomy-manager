@@ -3,18 +3,16 @@ import {join} from 'node:path'
 import type {NextConfig} from 'next'
 
 /**
- * Two sites share this folder, and each build holds only one site's pages. The library's are
- * `page.tsx` and the catalog's `page.catalog.tsx`, side by side in `app/`, and so on for the
- * layouts. Routes in plain `.ts` files are in both. Each builds in its own folder, so that both
- * can run at once. `run.ts` sets `DEMO_PACKAGE`.
+ * Three sites share this folder, and each build holds only one site's pages. The library's are
+ * `page.tsx`, the catalog's `page.catalog.tsx` and the shop's `page.shop.tsx`, side by side in
+ * `app/`, and so on for the layouts. Routes in plain `.ts` files are in all of them. Each builds
+ * in its own folder, so that all can run at once. `run.ts` sets `DEMO_PACKAGE`.
  */
-const site: NextConfig =
-  process.env.DEMO_PACKAGE === 'university'
-    ? {
-        distDir: '.next-university',
-        pageExtensions: ['catalog.tsx', 'ts'],
-      }
-    : {}
+const others: Readonly<Record<string, NextConfig>> = {
+  university: {distDir: '.next-university', pageExtensions: ['catalog.tsx', 'ts']},
+  shop: {distDir: '.next-shop', pageExtensions: ['shop.tsx', 'ts']},
+}
+const site: NextConfig = others[process.env.DEMO_PACKAGE ?? ''] ?? {}
 
 const config: NextConfig = {
   // The settings read `demo/registry.ts`, one folder up.

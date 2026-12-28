@@ -1,24 +1,25 @@
-import {branches, DEMO_DATASET, health, university, type DemoPackage} from '../registry.ts'
+import {branches, DEMO_DATASET, health, shop, university, type DemoPackage} from '../registry.ts'
 
 /**
  * #### Site Settings
  * Everything about a package its site needs to know: its types, tag fields and scheme, its names,
  * its words and its look. The pages read this and nothing else about a package.
  *
- * There are two kinds of site: a library of articles, and a catalog of things linked to each
- * other. The next package is another entry here, of whichever kind suits it.
+ * There are three kinds of site: a library of articles, a catalog of things linked to each
+ * other, and a shop. The next package is another entry here, of whichever kind suits it.
  *
  * Data only. The Studio reads it too, for Presentation (`../presentation.ts`).
  */
 type BaseSettings = {
   package: DemoPackage
-  /** Where it runs, so that two sites can run at once. */
+  /** Where it runs, so that the sites can run at once. */
   port: number
-  schemeId: string
   /** What a concept's `_id` starts with. The rest is its address: `/topics/heart-attack`. */
   conceptPrefix: string
   /** Where each document type's pages are, and the concepts'. */
   paths: {documents: Readonly<Record<string, string>>; concept: string}
+  /** The object holding a type's title and slug, where they aren't at its top: `store`. */
+  titlesIn?: Readonly<Record<string, string>>
   /** AutoTag's own tags, from the repository's `demo/` folder. */
   autoTagRun: string
   name: string
@@ -35,6 +36,7 @@ type BaseSettings = {
 
 /** A library's settings: articles, each with its topics. */
 export type SiteSettings = BaseSettings & {
+  schemeId: string
   article: {
     type: string
     /** The field holding the tags. */
@@ -72,6 +74,7 @@ export type KindSettings = {
 
 /** A catalog's settings: programs, courses and people, each with its subjects. */
 export type CatalogSettings = BaseSettings & {
+  schemeId: string
   kinds: Readonly<Record<Kind, KindSettings>>
   /** The `conceptId` of the top concept whose narrower ones are research methods. */
   methods: string
@@ -79,6 +82,50 @@ export type CatalogSettings = BaseSettings & {
   tryExperts: readonly string[]
   /** Maps to start from, by address. */
   tryMaps: readonly {kind: Kind | 'subject'; slug: string}[]
+}
+
+/** The blanks in the shop's sentence, in its order. Each is filled from a vocabulary of its own. */
+export const QUESTIONS = ['help', 'made', 'stand', 'step'] as const
+export type Question = (typeof QUESTIONS)[number]
+
+export type Routine = {
+  place: string
+  /** The concerns it's for, by the last part of each one's address. */
+  concerns: readonly string[]
+  /** Its steps in order, each with the product types used for it there. */
+  steps: readonly {step: string; kinds: readonly string[]}[]
+}
+
+/** A shop's settings: products and guides, each tagged from four small vocabularies. */
+export type ShopSettings = BaseSettings & {
+  types: {product: string; guide: string; collection: string}
+  questions: Readonly<
+    Record<
+      Question,
+      {
+        schemeId: string
+        /** The field holding its tags, on whichever types have it. */
+        field: string
+        /** What it asks, over its options. */
+        ask: string
+        /** What it is, for a screen reader and for lists: "What it helps with". */
+        name: string
+        /** A word to try, in its box. Another name for a term, and never a hidden one. */
+        try: string
+      }
+    >
+  >
+  /**
+   * The orders products are used in, one for each part of the body. No vocabulary says where a
+   * product goes, but its type does, and Shopify has that as a fact. **Two products are in the
+   * same routine only when both have a type and step from it, and share one of its concerns.** So
+   * a concern also places a type that goes in two: a mask for an oily scalp is for hair.
+   */
+  routines: readonly Routine[]
+  /** The value that a scented ingredient contradicts, by the last part of its address. */
+  scentFree: string
+  brand: string
+  currency: string
 }
 
 const patientEducation: SiteSettings = {
@@ -192,8 +239,137 @@ const harrowLake: CatalogSettings = {
   ],
 }
 
+const [concerns, ingredients, values, routine] = shop.schemes
+
+const rillAndThistle: ShopSettings = {
+  package: shop,
+  port: 3042,
+  conceptPrefix: 'shop-concept-',
+  paths: {
+    documents: {product: '/products', shopGuide: '/guides', collection: '/collections'},
+    concept: '/terms',
+  },
+  titlesIn: {product: 'store', collection: 'store'},
+  types: {product: 'product', guide: 'shopGuide', collection: 'collection'},
+  questions: {
+    help: {
+      schemeId: concerns.schemeId,
+      field: 'concerns',
+      ask: 'What do you want help with?',
+      name: 'What it helps with',
+      try: 'dandruff',
+    },
+    made: {
+      schemeId: ingredients.schemeId,
+      field: 'ingredients',
+      ask: 'What should it be made with?',
+      name: 'What it’s made with',
+      try: 'chalk',
+    },
+    stand: {
+      schemeId: values.schemeId,
+      field: 'values',
+      ask: 'What should it stand for?',
+      name: 'What it stands for',
+      try: 'unscented',
+    },
+    step: {
+      schemeId: routine.schemeId,
+      field: 'routineStep',
+      ask: 'Where does it come in your routine?',
+      name: 'Where it comes in a routine',
+      try: 'face wash',
+    },
+  },
+  routines: [
+    {
+      place: 'face',
+      concerns: ['dry-skin', 'oily-skin', 'sensitive-skin', 'breakouts', 'dull-skin'],
+      // No scrub: only one of the shop's is allowed near a face, and its type doesn't say so.
+      steps: [
+        {step: 'cleanse', kinds: ['Face Cleanser']},
+        {step: 'mask', kinds: ['Mask']},
+        {step: 'moisturize', kinds: ['Face Oil']},
+      ],
+    },
+    {
+      place: 'body',
+      // Not rough patches: the shop's are for hands, feet or elbows, and nothing says which.
+      concerns: ['dry-skin', 'oily-skin', 'sensitive-skin', 'breakouts', 'dull-skin'],
+      // No scrub: the ones for dry skin are oil, and take the place of a lotion.
+      steps: [
+        {step: 'cleanse', kinds: ['Bar Soap']},
+        {step: 'moisturize', kinds: ['Body Moisturizer']},
+      ],
+    },
+    {
+      place: 'lips',
+      concerns: ['chapped-lips'],
+      steps: [
+        {step: 'exfoliate', kinds: ['Scrub']},
+        {step: 'moisturize', kinds: ['Lip Balm']},
+      ],
+    },
+    {
+      place: 'hair',
+      concerns: ['flaky-scalp', 'oily-scalp', 'dry-hair', 'frizz', 'limp-hair', 'color-fading'],
+      steps: [
+        // The scalp mask is used before shampoo, by its own text.
+        {step: 'mask', kinds: ['Mask']},
+        {step: 'shampoo', kinds: ['Shampoo Bar']},
+        {step: 'condition', kinds: ['Conditioner Bar']},
+        {step: 'style', kinds: ['Hair Styling']},
+      ],
+    },
+    {
+      place: 'teeth',
+      concerns: ['plaque', 'bad-breath', 'sensitive-teeth', 'surface-stains'],
+      steps: [
+        {step: 'floss', kinds: ['Tools and Accessories']},
+        {step: 'brush', kinds: ['Toothpaste', 'Tools and Accessories']},
+      ],
+    },
+    {
+      place: 'shaving',
+      concerns: ['razor-bumps'],
+      steps: [
+        {step: 'cleanse', kinds: ['Bar Soap']},
+        {step: 'shave', kinds: ['Shaving']},
+      ],
+    },
+    {
+      place: 'underarms',
+      concerns: ['body-odor'],
+      steps: [
+        {step: 'cleanse', kinds: ['Bar Soap']},
+        {step: 'deodorize', kinds: ['Deodorant']},
+      ],
+    },
+  ],
+  autoTagRun: 'packages/shop/results/first-run.json',
+  name: 'Rill & Thistle',
+  welcome: 'Soaps, oils and balms, found by finishing a sentence.',
+  notice:
+    'For demonstration only. The shop and its products are invented, and the drawings are placeholders.',
+  about:
+    'This site demonstrates four small taxonomies at work. Rill & Thistle doesn’t exist, and neither do its products, makers or prices. An AI wrote them all. The drawings show a kind of thing, not a product.',
+  aboutTags: {
+    reviewed:
+      'The “reviewed” tags are the ones each page was written to have. They stand in for a person’s review, which hasn’t happened.',
+    autotag: 'The tags on every page now are the ones AutoTag gave it. No one has changed them.',
+  },
+  trySearches: ['shaving', 'dandruff', 'unscented', 'chalk', 'split ends'],
+  scentFree: 'fragrance-free',
+  brand: 'Rill & Thistle',
+  currency: 'USD',
+}
+
 /** One entry per package that has a site. */
-export const sites = {health: patientEducation, university: harrowLake} as const
+export const sites = {
+  health: patientEducation,
+  university: harrowLake,
+  shop: rillAndThistle,
+} as const
 
 export const PROJECT_ID = 'zw90ihi2'
 export const DATASET = DEMO_DATASET

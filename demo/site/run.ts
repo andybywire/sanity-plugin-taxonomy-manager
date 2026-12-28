@@ -4,7 +4,7 @@ import {join} from 'node:path'
 import {siteUrl, sites} from './settings.ts'
 
 /**
- * Builds and starts one package's site, each on its own port, so two can run at once.
+ * Builds and starts one package's site, each on its own port, so they can all run at once.
  *
  *   node run.ts <site|dev|build|start> [package]   Patient Education, unless another is named
  */

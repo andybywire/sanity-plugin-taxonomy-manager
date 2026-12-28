@@ -17,7 +17,8 @@
     "check:a11y": "node checks/accessibility.ts",
     "check:screens": "node checks/screens.ts",
     "check:jsonld": "node checks/jsonld.ts",
-    "check:university": "DEMO_PACKAGE=university node checks/catalog/run.ts"
+    "check:university": "DEMO_PACKAGE=university node checks/catalog/run.ts",
+    "check:shop": "DEMO_PACKAGE=shop node checks/shop/run.ts"
   },
   "engines": {
     "node": ">=22.18"
@@ -25,6 +26,7 @@
   "packageManager": "pnpm@12.14.0",
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.0",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.1",
     "@fontsource-variable/overpass": "^6.0.0",
     "@portabletext/react": "^8.0.3",
     "@sanity/client": "^8.18.0",
@@ -40,6 +42,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "axe-core": "^4.14.1",
+    "groq-js": "^2.0.4",
     "playwright-core": "^1.66.1",
     "typescript": "^5.9.3"
   }

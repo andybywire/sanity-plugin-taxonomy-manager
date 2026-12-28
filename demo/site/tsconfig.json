@@ -28,7 +28,9 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
     ".next-university/types/**/*.ts",
-    ".next-university/dev/types/**/*.ts"
+    ".next-university/dev/types/**/*.ts",
+    ".next-shop/types/**/*.ts",
+    ".next-shop/dev/types/**/*.ts"
   ],
   "exclude": ["node_modules"]
 }
