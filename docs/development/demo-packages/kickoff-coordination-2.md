@@ -17,7 +17,7 @@ something finished. Hand the building to other sessions, check what comes back y
 | Prompts (#310) | All four tried and revised: see "Trying a prompt" in [`guide-tests.md`](guide-tests.md). One line of tested advice in the panel's prompt. **Waiting for Andy's review** |
 | Guide: Creating Taxonomies | Written: Andy's section on form as they edited it, then planning fields, writing concepts and checking a taxonomy. **Waiting for Andy's review** |
 | Menu, `llms.txt` and links | Done, with the menu in the order Andy set in the main checkout. That checkout still has its own uncommitted copy of the change, and one to `studio/schemaTypes.tsx`: both are Andy's to keep |
-| The beta session's last three commits | Pushed as `fix/183-release-staging`. No pull request yet. It should merge before the guides |
+| The beta session's last three commits | Done, merged in [#331](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/331) and brought into this branch |
 | The other four sites, load states | Not started |
 
 **You're in** the worktree `.claude/worktrees/demo-packages`, on `chore/demo-next`. Nothing on it is pushed.
@@ -31,7 +31,6 @@ something finished. Hand the building to other sessions, check what comes back y
 1. **Finish the guides.**
    - Andy reads `docs/creating-taxonomies.md`, `docs/autotag-prompts.md` and `docs/improving-autotag-results.md` in one
      round. In the results page, the changes since their edit are listed in [`guide-tests.md`](guide-tests.md).
-   - Merge `fix/183-release-staging` first. It also edits Tagging with AutoTag, in another place.
    - **The pages aren't public until they're on `main`,** which the docs site publishes from. The "Improve Your Results"
      prompt sends an agent to one of them, so they have to be there before anyone but Andy is invited to the beta.
    - Then a pull request. The commit types matter: the panel's prompt is `feat:` or `fix:`, and the pages are `docs:`.
