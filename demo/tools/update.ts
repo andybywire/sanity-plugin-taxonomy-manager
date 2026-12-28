@@ -138,7 +138,9 @@ const wanted = imported
         offers: offersOf(branchId),
       }))
     fields[document._type] = contentFields[document._type] = tagFields.map((field) => field.name)
-    const key = `${document._type}/${document.slug.current}`
+    // A Shopify product keeps its slug in `store`.
+    const {current: slug} = document.slug ?? document.store.slug
+    const key = `${document._type}/${slug}`
     const read = tagValues(key, intended.get(key) ?? {}, tagFields, conceptsByLabel)
     left.push(...read.left)
     return {...document, ...read.values}
