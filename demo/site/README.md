@@ -1,9 +1,10 @@
 # The demo sites
 
-Two sites for readers, each built from one demo package: its content, its vocabulary and its reviewed tags. They show
+Three sites for readers, each built from one demo package: its content, its vocabulary and its reviewed tags. They show
 what well-applied tags make possible. They run locally and are never published. What they're for, and what was agreed, is
-in [the first site's spec](../../docs/development/demo-packages/demo-site-spec.md) and
-[the university's](../../docs/development/demo-packages/demo-site-university-spec.md).
+in [the first site's spec](../../docs/development/demo-packages/demo-site-spec.md),
+[the university's](../../docs/development/demo-packages/demo-site-university-spec.md) and
+[the shop's](../../docs/development/demo-packages/demo-site-shop-spec.md).
 
 From the repository's root, after `pnpm install`:
 
@@ -15,12 +16,45 @@ pnpm demo:site
 pnpm demo:site university
 ```
 
-The first is the patient library, at http://localhost:3040. The second is Harrow Lake University, at
-http://localhost:3041. Each command installs what both sites need, builds the one, and starts it. Both can run at once.
-While changing one, use `pnpm dev` or `pnpm dev university` in this folder instead.
+```bash
+pnpm demo:site shop
+```
 
-**They read the public `demo` dataset and need no token.** A change to published content shows within about five seconds,
-on the next page load. They write nothing, spend no searches, and call no AI model.
+The first is the patient library, at http://localhost:3040. The second is Harrow Lake University, at
+http://localhost:3041, and the third is the shop, Rill & Thistle, at http://localhost:3042. Each command installs what
+all three need, builds the one, and starts it. All can run at once. While changing one, use `pnpm dev`,
+`pnpm dev university` or `pnpm dev shop` in this folder instead.
+
+**The first two read the public `demo` dataset and need no token.** A change to published content shows within about five
+seconds, on the next page load. **The shop reads its package's files for now,** because none of its tags are in the
+dataset yet: see [below](#the-shops-data). The sites write nothing, spend no searches, and call no AI model.
+
+## What to look at: Rill & Thistle
+
+**Four small vocabularies, each asking one question, fill the blanks in one sentence.**
+
+| Page | Shows |
+|---|---|
+| [Something for dry skin, to cleanse](http://localhost:3042/?help=dry-skin&step=cleanse&open=made) | The sentence with a blank open. Each option has the number of things it would leave, and one that would leave none can't be chosen |
+| [Type "dandruff"](http://localhost:3042/?find=dandruff) | Another name offers its term, and says why |
+| [A sentence that finds nothing](http://localhost:3042/?help=dry-skin&made=peppermint&stand=refillable&step=floss) | What to drop, and what that would find |
+| [Shea Cream Bar, with "why" on](http://localhost:3042/products/shea-cream-bar?why=on) | Tags as a sentence of its own, apart from the facts, and the next step in a routine |
+| [AutoTag's Fragrance-Free tags](http://localhost:3042/?stand=fragrance-free&why=on&judge=on&tags=autotag) | **The best case for reviewing tags:** 50 things, of which 27 list something scented |
+
+**"No added scent" is a fact, not a tag.** It reads each ingredient list against the written one in
+[`lib/scents.ts`](lib/scents.ts), which comes from the package's `scented-ingredients.md`. Change them together.
+**How each term reads in a sentence** is in [`lib/wording.ts`](lib/wording.ts). A term added to a vocabulary needs a line there,
+and a test says so.
+
+### The shop's data
+
+`run.ts` makes `.fixtures/shop.json` from `demo/packages/shop/` each time the site starts: the package's import file, with
+the reviewed tags from its Markdown. The site's own query then reads it, so the pages can't tell the difference. After a
+change to the package, run `pnpm demo:build shop` and start the site again.
+
+**To read the live dataset instead,** once the shop's tags are published in `demo`, change one line in
+[`settings.ts`](settings.ts): `readFrom: 'files'` to `readFrom: 'dataset'`. Until then the shop would open with no tags at all,
+and Presentation can't show an edit.
 
 ## What to look at: Harrow Lake University
 
@@ -51,8 +85,8 @@ site on AutoTag's tags alone, from the package's `results/first-run.json`.
 
 ## Presentation
 
-The Patient Education and University workspaces in Studio each have a Presentation tool that shows their site beside its
-documents and concepts. The site has to be running, and `pnpm dev` for Studio on port 3333.
+The Patient Education, University and Eco Personal Care workspaces in Studio each have a Presentation tool that shows
+their site beside its documents and concepts. The site has to be running, and `pnpm dev` for Studio on port 3333.
 
 **Without a token** it shows what's published, and an edit shows once it's published. **To see drafts as you edit:**
 
@@ -61,16 +95,35 @@ documents and concepts. The site has to be running, and `pnpm dev` for Studio on
 2. In this folder, copy `.env.example` to `.env.local`, and paste the token after `SANITY_API_READ_TOKEN=`. Git ignores
    that file.
 3. Stop the site and start it again.
-4. Open Studio at http://localhost:3333/demo-health, or `/demo-university`, and choose **Presentation**. Opening it writes a short-lived
+4. Open Studio at http://localhost:3333/demo-health, `/demo-university` or `/demo-shop`, and choose **Presentation**. Opening it writes a short-lived
    secret into `demo`, which is how the site knows an editor sent it.
 5. Go to an article or a course, change a topic, and don't publish. The page should change in a second or two. Then discard the draft.
 
 No allowed origin should be needed, because the pages read the dataset from the site's server, not from the browser.
 If Presentation says it's blocked, add the site's address under **CORS origins** on the same page, with credentials allowed.
 
+## The checks: Rill & Thistle
+
+`pnpm test` runs all three sites' tests, and `pnpm check:shop` the rest. Name one or more to run only those. All but
+`typed` need the site running.
+
+| Check | What it does |
+|---|---|
+| `typed` | [Fifteen words people type](checks/shop/words.ts), and the term each should offer, written before typing was built |
+| `sentences` | Every term alone and every pair, on the site: each count is the number of things shown, and no option leads to nothing |
+| `scent` | What "No added scent" shows and leaves out, each with its ingredient list, to be read by someone else |
+| `pages` | Every product, guide, term and collection in three views, and every link on them |
+| `jsonld` | Every page's JSON-LD, and each identifier and price in it, against the vocabularies and the shop |
+| `a11y` | Each kind of page with axe, and the sentence by keyboard and without scripts. Uses the Chrome on your computer |
+| `screens` | Screenshots at three widths, in `.screens/shop/` |
+
+`node checks/shop/sentences.ts --read` prints all 71 terms in a sentence and 60 pairs, to read as English.
+
+**"BO" fails until the vocabulary has it as a hidden label for Body Odor.**
+
 ## The checks: Harrow Lake University
 
-`pnpm test` runs both sites' tests, and `pnpm check:university` the rest. Name one or more to run only those.
+`pnpm test` runs every site's tests, and `pnpm check:university` the rest. Name one or more to run only those.
 
 | Check | What it does |
 |---|---|
@@ -112,13 +165,13 @@ three places through Fatigue, because the vocabulary has nothing closer with an 
 ## How it's put together
 
 - **[`settings.ts`](settings.ts)** holds everything about a package: its types, tag fields, scheme, words and port. There
-  are two kinds of site: a library of articles, and a catalog of things linked to each other. The next package is
-  another entry there, of whichever kind suits it.
-- **`lib/`** is plain functions with tests: the vocabulary, related articles, search, connections, experts, JSON-LD. No
-  React, and only `source.ts` touches the network.
+  are three kinds of site: a library of articles, a catalog of things linked to each other, and a shop. The next package
+  is another entry there, of whichever kind suits it.
+- **`lib/`** is plain functions with tests: the vocabulary, related articles, search, connections, experts, the
+  shop's sentence, JSON-LD. No React, and only `source.ts` touches the network.
 - **`app/`** and **`components/`** draw what those return. The library's pages are `page.tsx`, and the catalog's
-  `page.catalog.tsx` beside them. [`next.config.ts`](next.config.ts) picks one ending for each build, so neither site
-  has the other's pages or styles.
+  `page.catalog.tsx` and the shop's `page.shop.tsx` beside them. [`next.config.ts`](next.config.ts) picks one ending for
+  each build, so no site has another's pages or styles.
 - **[`run.ts`](run.ts)** builds and starts one site, in its own folder and on its own port.
 - **Its own workspace and lockfile.** Install in this folder, never from the root, so none of its dependencies reach the
   plugin's lockfile, CI or security alerts.

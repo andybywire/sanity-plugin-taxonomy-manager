@@ -250,7 +250,11 @@ main:focus,
 .find input::placeholder {
   color: inherit;
   font-weight: 400;
-  opacity: 0.8;
+  opacity: 0.75;
+}
+/* Any fainter than the ink itself, it's too faint on orange. */
+.masthead .find input::placeholder {
+  opacity: 1;
 }
 .find button {
   height: 2.75rem;
