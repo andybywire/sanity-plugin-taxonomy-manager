@@ -29,7 +29,7 @@ Measured on the reviewed tags, 2026-12-28, for products:
   reaches a dead end by itself.
 - **When an address does ask for something that isn't there,** say so and offer what to drop, with the count each would give.
 - **Tags say what a product is about, not everything that's true of it.** Coconut Oil is tagged on 14 products and listed in
-  24. Fragrance-Free is tagged on 13, and several times that many list nothing scented. So the page never says that a product
+  24. Fragrance-Free is tagged on 13, and 39 have no added scent. So the page never says that a product
   *without* a tag lacks the thing.
 - **AutoTag gave Fragrance-Free to 50 products, and at least 18 of them list a scent.** The "why" view should make that easy
   to find, since it's the best case for reviewing tags.
@@ -98,12 +98,13 @@ skin," and never treats it.
 By [the health vocabulary's rules](health-vocabulary-rules.md), where they apply:
 
 - **Hidden labels,** for what people type: "dandruf," "shea," "BO." Three at most, and none is fine.
-- **Related concepts,** within and across the four vocabularies, where a shopper would go next. Three at most.
+- **Related concepts,** within each vocabulary, where a shopper would go next. Three at most. None across vocabularies: the
+  tags already connect Dry Skin with Shea Butter, and the build tool doesn't take them.
 - **No outside links** unless a match is exact and useful. The shop doesn't need them.
 - **Values are checked against the text.** Remove a value a product's or guide's own text and facts don't support. A blind
   reader left out 21 of the Plastic-Free tags for that reason. Add none. List every removal with its reason, and note in
   `results/README.md` that the first run's figures were measured on the earlier set.
-- **Nothing is written to the `demo` dataset** until Andy says yes. None of the shop's tags are published there yet.
+- **Publishing to the `demo` dataset:** Andy said yes on 2026-12-28, once the dry run is checked.
 
 ## How the builder checks the work
 
