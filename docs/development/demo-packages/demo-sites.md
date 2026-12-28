@@ -13,7 +13,7 @@
 - **One color each,** so it's clear at a glance which one is open.
 - **Presentation in Studio,** showing drafts.
 - **The "why" view,** and AutoTag's tags to judge against the reviewed ones. One color is kept for its labels, chosen to
-  stand out on that site: yellow on the first two. On the yellow travel site, consider blue or green, which should
+  stand out on that site: yellow on the first two, and light blue on the shop. On the yellow travel site, consider blue or green, which should
   stand out from black text better than black labels would.
 
 ## The colors
@@ -23,6 +23,6 @@
 | Patient education | Blue, `#1B4375` | Built: [spec](demo-site-spec.md) |
 | University | Green, `#0B4F3C` | Built: [spec](demo-site-university-spec.md) |
 | Travel | Yellow | |
-| Eco personal care shop | Orange, `#E8502A` | |
+| Eco personal care shop | Orange, `#E8502A` | Being built: [spec](demo-site-shop-spec.md) |
 | Museum | Burgundy | |
 | Human Past, the cultural heritage collection | Deep violet | |
