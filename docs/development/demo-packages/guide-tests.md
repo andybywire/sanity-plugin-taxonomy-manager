@@ -269,6 +269,21 @@ should have a tag, and often more of those, so it's worth it only when many of y
 **One Type of Document Does Worse:** put "Look at what the text says" first. Then: "**Tune the types separately,** if they
 need different things. It's a small gain, so don't expect it to close the gap."
 
+## Trying a prompt
+
+*Added the same day. No searches.* An agent got the first version of the "Prepare Your Concepts" prompt, travel's concepts
+and its guides, and nothing else. It was asked to review every concept and rank the problems.
+
+- **It couldn't tell which concepts would go wrong.** Of the eight that did worst in the first run, it flagged three:
+  Hiking, Local Spending and Visitor Limits. It cleared Fair Work, Farm Visits, Off-Season Travel, Conservation Support
+  and Trail Care.
+- **It suggested far too much:** new text for 16 of 26 concepts, in a taxonomy where every one already had a definition and
+  an example.
+- **What it did well:** it noticed where a scope note held something the definition needed.
+
+So the prompt now fixes only clear faults, asks about the rest, and says that a run is what finds the weak concepts. The
+new version hasn't been tried, and neither have the other three. *One agent, on one package.*
+
 ## Limits
 
 - **Test A is small.** Nine concepts, one rewrite each, by one writer. Most were meant for 4 to 17 fields, so one or two
