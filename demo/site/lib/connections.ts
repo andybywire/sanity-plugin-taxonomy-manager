@@ -181,8 +181,14 @@ export function mapAroundItem(catalog: Catalog, item: Item): ConnectionsMap {
 
   const room = MAP_LIMIT - 1
   const subjectRoom = Math.min(SUBJECTS, item.topics.length)
+  const sharing = joined.filter(({kind}) => kind === 'shared').length
+  // One step away in the vocabulary is a weaker point, made only where too few share a subject.
+  const worthShowing = Math.max(sharing, Math.min(JOINED, joined.length))
   const handRoom = Math.min(byHand.length, room - subjectRoom - Math.min(JOINED, joined.length))
-  const picked = choose(joined, room - subjectRoom - handRoom, (one, taken) => {
+  const joinedRoom = Math.min(worthShowing, room - subjectRoom - handRoom)
+  const picked = choose(joined, joinedRoom, (one, taken) => {
+    if (one.kind !== 'shared' && taken.filter(({kind}) => kind === 'shared').length < sharing)
+      return null
     const through = new Set(taken.map(({mine}) => mine.concept))
     if (!through.has(one.mine.concept) && through.size >= SUBJECTS) return null
     const same = (test: (other: Joined) => boolean) => taken.filter(test).length
@@ -284,8 +290,9 @@ function claimForItem(item: Item, picked: readonly Joined[]): string {
   return `Everything that shares a subject with ${item.title} is already linked to it by hand.`
 }
 
-/** Subjects shown around a subject, at most, and things of one kind. */
-const NEAR = 3
+/** Subjects shown around a subject, at most: fewer where the things tagged with it need the room. */
+const nearRoom = (tagged: number) => (tagged > MAP_LIMIT - 4 ? 2 : 3)
+/** Things of one kind, at most. */
 const OF_A_KIND = 4
 
 /**
@@ -303,7 +310,10 @@ export function mapAroundSubject(catalog: Catalog, concept: Concept): Connection
   ]
   // One of each step first, then the rest, so that no step crowds out the others.
   const firsts = steps.filter(({step}, at) => steps.findIndex((s) => s.step === step) === at)
-  const near = [...firsts, ...steps.filter((step) => !firsts.includes(step))].slice(0, NEAR)
+  const near = [...firsts, ...steps.filter((step) => !firsts.includes(step))].slice(
+    0,
+    nearRoom(size(concept)),
+  )
   near.sort((a, b) => steps.indexOf(a) - steps.indexOf(b))
 
   const all = catalog.within(concept)
