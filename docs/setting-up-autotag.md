@@ -94,6 +94,8 @@ A few more things help:
 - **Write scope notes for people.** AutoTag doesn't match on them, so say whatever helps people choose the right concept.
 - **Publish your changes.** AutoTag uses the published version of a concept until you do.
 
+A coding agent can help you find concepts with gaps or clear mistakes. See [Prompts for AutoTag](/autotag-prompts?id=prepare-your-concepts).
+
 ## 4. Check Your Setup
 
 In the Taxonomy tool, open a concept scheme and choose the **AutoTag** tab. The **Configuration** panel lists what's required and what's recommended, and marks what's done. Hover an underlined item for the details.
@@ -104,7 +106,7 @@ In the Taxonomy tool, open a concept scheme and choose the **AutoTag** tab. The 
 
 To hand the rest to a coding agent, choose **Copy AutoTag configuration prompt**. It describes your scheme, what's already in place, and what's left to do.
 
-When everything required is marked done, you're ready for a [first matching run](/tagging-with-autotag).
+When everything required is marked done, you're ready for a [first matching run](/tagging-with-autotag). Expect to do some tuning after it: [Improving AutoTag's Results](/improving-autotag-results) shows you how.
 
 ## Options
 
