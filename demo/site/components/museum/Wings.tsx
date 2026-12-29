@@ -7,7 +7,7 @@ import type {Concept} from '../../lib/vocabulary.ts'
 import {WhyLabel} from '../Why.tsx'
 import {roomPath} from './links.ts'
 import {Cover, type Drawn} from './Picture.tsx'
-import {WingLink, type Ahead} from './WingLink.tsx'
+import {Rooms, WingLink, type Ahead} from './WingLink.tsx'
 
 /** How wide a room's picture is drawn, and that of a room inside one. */
 const ROOM: Drawn = {phone: 360, wide: 280}
@@ -100,7 +100,7 @@ export function Wings({
               {card(wing, {phone: 190, wide: 360})}
             </WingLink>
             {isOpen && (
-              <div className="rooms">
+              <Rooms wing={id}>
                 <p>
                   {wing.definition}{' '}
                   <Link href={viewHref(roomPath(wing), view)}>
@@ -132,7 +132,7 @@ export function Wings({
                     )
                   })}
                 </ul>
-              </div>
+              </Rooms>
             )}
           </li>
         )

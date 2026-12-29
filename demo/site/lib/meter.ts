@@ -39,15 +39,29 @@ const scaleOf = (exact: number): Scale => {
   }
 }
 
-/** The middle one of the works that have a size. */
-const typical = (works: readonly Pick<Work, 'height'>[]): number | undefined => {
+/** The middle height of the works that have one, or between the two in the middle. */
+const middle = (works: readonly Pick<Work, 'height'>[]): number | undefined => {
   const heights = works.flatMap(({height}) => height ?? []).sort((a, b) => a - b)
-  return heights[Math.floor((heights.length - 1) / 2)]
+  if (heights.length === 0) return undefined
+  const [low, high] = [Math.floor, Math.ceil].map((to) => heights[to((heights.length - 1) / 2)])
+  return Math.sqrt(low * high)
+}
+
+/** As many as a wall has at first. */
+const FIRST = 60
+
+/**
+ * A typical height, for the room and for what's seen of it first. The oldest things in a large room
+ * are often its smallest, and a scale for its paintings alone would open on specks.
+ */
+const typical = (works: readonly Pick<Work, 'height'>[]): number => {
+  const all = middle(works) ?? 1
+  return Math.sqrt(all * (middle(works.slice(0, FIRST)) ?? all))
 }
 
 /** #### Suited: the scale that suits a room's works. */
 export const suited = (works: readonly Pick<Work, 'height'>[]): Scale =>
-  scaleOf(TYPICAL / Math.max(0.01, Math.min(2.5, typical(works) ?? 1)))
+  scaleOf(TYPICAL / Math.max(0.01, Math.min(2.5, typical(works))))
 
 /** #### Across: the scale from across the room, or from further back where that's near already. */
 export const across = (works: readonly Pick<Work, 'height'>[]): Scale =>

@@ -2,9 +2,12 @@
 
 import Link from 'next/link'
 import {useRouter} from 'next/navigation'
-import {useRef, type ReactNode} from 'react'
+import {useEffect, useRef, type ReactNode} from 'react'
 
 import {coverSet, type Drawn} from '../../lib/picture.ts'
+
+/** Whether a wing was just opened by hand, and not by an address. */
+const chosen = {id: ''}
 
 export type Ahead = {url: string; width: number; height: number; drawn: Drawn}
 
@@ -51,8 +54,35 @@ export function WingLink({
       onPointerEnter={ask}
       onPointerDown={ask}
       onFocus={ask}
+      onClick={() => (chosen.id = isOpen ? '' : id)}
     >
       {children}
     </Link>
+  )
+}
+
+/**
+ * #### Rooms
+ * What's in an open wing. It's brought into sight when it's opened, since it's beneath the wings
+ * and may be beneath the screen too.
+ */
+export function Rooms({wing, children}: {wing: string; children: ReactNode}) {
+  const panel = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (chosen.id !== wing || !panel.current) return
+    chosen.id = ''
+    const {top, bottom} = panel.current.getBoundingClientRect()
+    if (bottom <= innerHeight) return
+    const isStill = matchMedia('(prefers-reduced-motion: reduce)').matches
+    // As far as its end, or as far as keeps the wing's own name above it.
+    scrollBy({
+      top: Math.min(bottom - innerHeight, top - 180),
+      behavior: isStill ? 'auto' : 'smooth',
+    })
+  }, [wing])
+  return (
+    <div ref={panel} className="rooms">
+      {children}
+    </div>
   )
 }

@@ -1602,6 +1602,9 @@ thead th + th {
     gap: 0.2rem 1.5rem;
     padding-block: 0.6rem 0.5rem;
   }
+  .small-plan svg {
+    display: none;
+  }
   .topbar {
     flex-wrap: nowrap;
     gap: 1rem;

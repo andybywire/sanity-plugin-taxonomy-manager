@@ -233,7 +233,7 @@ test('a work is hung at its real size, without its backdrop', () => {
 test('a wall’s scale suits a typical work in it, and what to measure by follows', () => {
   const of = (...heights: number[]) => suited(heights.map((height) => ({height})))
   // One great tapestry doesn't make the cups around it specks.
-  const cups = of(0.08, 0.1, 0.12, 4)
+  const cups = of(0.08, 0.09, 0.1, 0.12, 4)
   assert.ok(Math.abs(cups.meter.wide * 0.1 - 230) < 10)
   assert.equal(cups.measure, 'coin')
   assert.equal(of(0.25, 0.3, 0.35).measure, 'hand')
