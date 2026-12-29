@@ -40,7 +40,7 @@
     "alt": "Green motorboats tied to a wooden jetty on the wide brown Kinabatangan River at Sukau, with rainforest along the bank.",
     "focalPoint": {
       "x": 0.42,
-      "y": 0.7
+      "y": 0.65
     }
   },
   "bhutans-valley-festivals": {
@@ -64,7 +64,7 @@
     "alt": "A dancer at the Jakar festival in Bumthang wears a carved, fanged mask crowned with small skulls and pleated paper fans.",
     "focalPoint": {
       "x": 0.43,
-      "y": 0.55
+      "y": 0.5
     }
   },
   "boardwalks-of-the-everglades": {
@@ -85,7 +85,11 @@
     "author": "National Park Service",
     "license": "Public domain",
     "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-    "alt": "The Anhinga Trail’s level boardwalk, with wooden rails on both sides, curving through green marsh under a bright sky."
+    "alt": "The Anhinga Trail’s level boardwalk, with wooden rails on both sides, curving through green marsh under a bright sky.",
+    "focalPoint": {
+      "x": 0.5,
+      "y": 0.58
+    }
   },
   "bwindi-an-hour-with-the-gorillas": {
     "file": "File:Mountain gorilla (Gorilla beringei beringei) female eating root.jpg",
@@ -224,7 +228,7 @@
     "alt": "Five people with large packs, seen from behind, walking up a stony trail toward Kilimanjaro’s summit, which has a patch of ice.",
     "focalPoint": {
       "x": 0.37,
-      "y": 0.57
+      "y": 0.53
     }
   },
   "cloud-forest-mornings-in-monteverde": {
@@ -308,7 +312,7 @@
     "alt": "A steep rocky peak above a wide, dry gravel plain in the NamibRand Nature Reserve, by day.",
     "focalPoint": {
       "x": 0.36,
-      "y": 0.4
+      "y": 0.37
     }
   },
   "down-the-danube-by-bicycle": {
@@ -329,7 +333,11 @@
     "author": "Jakub Hałun",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "alt": "The village of Wösendorf seen across the Danube, its church and red roofs below terraced vineyards."
+    "alt": "The village of Wösendorf seen across the Danube, its church and red roofs below terraced vineyards.",
+    "focalPoint": {
+      "x": 0.5,
+      "y": 0.42
+    }
   },
   "haida-gwaii-with-the-watchmen": {
     "file": "File:Gwaii Haanas (28799733376).jpg",
@@ -351,8 +359,8 @@
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
     "alt": "The bow of a loaded canoe floating in clear, shallow water in Gwaii Haanas, with forested islands beyond.",
     "focalPoint": {
-      "x": 0.52,
-      "y": 0.7
+      "x": 0.5,
+      "y": 0.34
     }
   },
   "jokkmokks-winter-market": {
@@ -376,7 +384,7 @@
     "alt": "People in heavy winter coats walking between market stalls on a snowy street in Jokkmokk, under a low yellow sky.",
     "focalPoint": {
       "x": 0.5,
-      "y": 0.75
+      "y": 0.73
     }
   },
   "kamikatsu-the-town-that-sorts-everything": {
@@ -421,7 +429,11 @@
     "author": "Hyppolyte de Saint-Rambert",
     "license": "CC BY 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
-    "alt": "Snow on a tall stone lantern and clipped shrubs in the garden of Ryogen-in, a temple in Kyoto."
+    "alt": "Snow on a tall stone lantern and clipped shrubs in the garden of Ryogen-in, a temple in Kyoto.",
+    "focalPoint": {
+      "x": 0.52,
+      "y": 0.38
+    }
   },
   "ljubljana-without-a-car": {
     "file": "File:Ljubljana Ljubljanica.jpg",
@@ -444,7 +456,7 @@
     "alt": "The Ljubljanica River curving past old houses and trees in Ljubljana, with the castle tower on the hill above.",
     "focalPoint": {
       "x": 0.6,
-      "y": 0.6
+      "y": 0.55
     }
   },
   "luang-prabang-at-dawn": {
@@ -468,7 +480,7 @@
     "alt": "Wat Xieng Thong in Luang Prabang, its tiled roofs sweeping down in tiers almost to the ground.",
     "focalPoint": {
       "x": 0.58,
-      "y": 0.5
+      "y": 0.45
     }
   },
   "naadam-mongolias-summer-games": {
@@ -492,7 +504,7 @@
     "alt": "Wrestlers with their arms spread wide, circling on the grass of the stadium at Naadam in Ulaanbaatar.",
     "focalPoint": {
       "x": 0.5,
-      "y": 0.6
+      "y": 0.55
     }
   },
   "night-trains-from-vienna": {
@@ -513,7 +525,11 @@
     "author": "Mark Smith",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "alt": "Single sleeping pods in two tiers, each with a pillow and a red blanket, along the corridor of a new Nightjet train."
+    "alt": "Single sleeping pods in two tiers, each with a pillow and a red blanket, along the corridor of a new Nightjet train.",
+    "focalPoint": {
+      "x": 0.53,
+      "y": 0.38
+    }
   },
   "oaxacas-markets-and-kitchens": {
     "file": "File:Tlacolula Market 230122 103.jpg",
@@ -628,7 +644,7 @@
     "alt": "The Milky Way over boulders and bare hills in the Atacama Desert, just after twilight.",
     "focalPoint": {
       "x": 0.5,
-      "y": 0.35
+      "y": 0.3
     }
   },
   "teahouse-trails-in-the-langtang-valley": {
@@ -652,7 +668,7 @@
     "alt": "A Buddhist stupa on a rocky rise in the Langtang Valley, facing a line of snowy peaks.",
     "focalPoint": {
       "x": 0.25,
-      "y": 0.6
+      "y": 0.57
     }
   },
   "the-acropolis-step-by-step-and-step-free": {
@@ -676,7 +692,7 @@
     "alt": "The Acropolis from Philopappos Hill: the Parthenon on its walled rock, above trees and an ancient theater.",
     "focalPoint": {
       "x": 0.55,
-      "y": 0.4
+      "y": 0.38
     }
   },
   "the-bergen-line-in-winter": {
@@ -785,7 +801,11 @@
     "author": "E bailey",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "alt": "A marine iguana propped on its front legs on a lava rock on South Plaza Island, with the sea behind."
+    "alt": "A marine iguana propped on its front legs on a lava rock on South Plaza Island, with the sea behind.",
+    "focalPoint": {
+      "x": 0.5,
+      "y": 0.38
+    }
   },
   "the-laugavegur-trail": {
     "file": "File:On the Laugavegur Trek - Iceland (Unsplash).jpg",
@@ -852,7 +872,7 @@
     "alt": "A poler standing at the back of a mokoro with two passengers, crossing calm water in the Okavango Delta.",
     "focalPoint": {
       "x": 0.7,
-      "y": 0.55
+      "y": 0.5
     }
   },
   "the-weavers-of-chinchero": {
@@ -876,7 +896,7 @@
     "alt": "A weaver in Chinchero seen from behind and above, in an embroidered hat, with a striped cloth on her loom and baskets of leaves and wool nearby.",
     "focalPoint": {
       "x": 0.5,
-      "y": 0.45
+      "y": 0.42
     }
   },
   "trekking-the-high-atlas": {
@@ -900,7 +920,7 @@
     "alt": "A village of stone and clay houses stacked on a slope near Imlil, above trees and terraced plots.",
     "focalPoint": {
       "x": 0.5,
-      "y": 0.4
+      "y": 0.38
     }
   },
   "uluru-from-the-ground": {
@@ -921,7 +941,11 @@
     "author": "Andy Maguire",
     "license": "CC BY 2.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-    "alt": "Uluru glowing orange in low sun, seen from a distance across red sand and desert shrubs."
+    "alt": "Uluru glowing orange in low sun, seen from a distance across red sand and desert shrubs.",
+    "focalPoint": {
+      "x": 0.5,
+      "y": 0.45
+    }
   },
   "up-helly-aa-shetlands-fire-festival": {
     "file": "File:Lerwick Up Helly Aa 2019 Galley Burning.jpg",
@@ -968,7 +992,7 @@
     "alt": "Covered gondolas tied up at wooden posts in Venice, the lagoon behind them lost in white fog.",
     "focalPoint": {
       "x": 0.5,
-      "y": 0.7
+      "y": 0.72
     }
   },
   "village-life-on-keralas-backwaters": {
@@ -991,8 +1015,8 @@
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "alt": "A farmer standing in a narrow canoe on Vembanad Lake, herding a great raft of ducks along the bank.",
     "focalPoint": {
-      "x": 0.3,
-      "y": 0.6
+      "x": 0.25,
+      "y": 0.47
     }
   },
   "walking-the-kumano-kodo": {
@@ -1013,6 +1037,10 @@
     "author": "Nekosuki",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "alt": "Log steps climbing through tall, straight cedars on the Kumano Kodo between Hosshinmon-oji and Yunomine."
+    "alt": "Log steps climbing through tall, straight cedars on the Kumano Kodo between Hosshinmon-oji and Yunomine.",
+    "focalPoint": {
+      "x": 0.55,
+      "y": 0.6
+    }
   }
 }
