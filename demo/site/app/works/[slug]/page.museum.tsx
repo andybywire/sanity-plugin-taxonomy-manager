@@ -76,13 +76,14 @@ export default async function WorkPage({params, searchParams}: Props) {
             {picture ? (
               <Large
                 picture={picture}
-                sizes={isScroll ? '2900px' : shape > 2.2 ? '100vw' : '(width < 900px) 100vw, 66vw'}
+                sizes={isScroll ? '3400px' : shape > 2.2 ? '100vw' : '(width < 900px) 100vw, 66vw'}
                 alt={title}
               />
             ) : (
               <p>The museum has no picture of this work.</p>
             )}
           </div>
+          {isScroll && <p className="scroll-note">Longer than the page. Scroll along it.</p>}
           <Beside work={work} view={view} />
           {shows.length > 0 && (
             <section className="shown-in" aria-labelledby="shown-in">

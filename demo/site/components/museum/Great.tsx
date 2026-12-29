@@ -3,6 +3,7 @@ import {ViewTransition, type CSSProperties} from 'react'
 
 import {framing, largeUrl, type Great as Framed} from '../../lib/front.ts'
 import type {Museum, Work} from '../../lib/museum.ts'
+import {shortTitle} from '../../lib/size.ts'
 import {wide} from '../../lib/serif.ts'
 import {viewHref, type View} from '../../lib/view.ts'
 import {WhyLabel} from '../Why.tsx'
@@ -91,7 +92,7 @@ export function Great({
       <div className="great-card">
         <p>
           <Link href={viewHref(workPath(work), view)}>
-            <strong>{work.title}</strong>
+            <strong title={work.title}>{shortTitle(work.title) ?? work.title}</strong>
           </Link>
           {[work.place, work.record.date].filter(Boolean).join(', ')}
         </p>

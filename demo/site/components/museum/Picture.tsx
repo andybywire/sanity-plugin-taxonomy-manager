@@ -89,7 +89,7 @@ const focusOf = ({url, outline}: OnePicture): string | undefined =>
     `${Math.round((outline.x + outline.width / 2) * 100)}% ${Math.round((outline.y + outline.height * 0.3) * 100)}%`)
 
 /** The widths a large picture comes in. */
-const LARGE = [900, 1300, 2000, 2900]
+const LARGE = [900, 1300, 2000, 2900, 3400]
 
 /**
  * #### Large

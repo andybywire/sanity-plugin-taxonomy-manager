@@ -1176,15 +1176,21 @@ body:has(.why-bar) .opening {
 }
 /*
  * A handscroll is unrolled a stretch at a time, so its picture is as tall as it can be and stay
- * sharp, and goes on past the side of the page.
+ * sharp, and goes on past the side of the page. It opens at the right, as one is read.
  */
 .work.is-scroll .work-picture {
   overflow-x: auto;
+  direction: rtl;
+}
+.scroll-note {
+  grid-column: 1 / -1;
+  margin-top: -1.6rem;
+  padding-inline: var(--edge);
 }
 .work.is-scroll .work-picture img {
   width: auto;
   max-width: none;
-  height: min(48svh, calc(5400px / var(--shape)));
+  height: min(48svh, calc(4200px / var(--shape)));
   aspect-ratio: var(--shape);
 }
 .work-says h1.is-long-title {
@@ -1536,6 +1542,15 @@ thead th + th {
   .is-wing {
     height: clamp(11rem, 30svh, 18rem);
   }
+  .collection-head nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-right: calc(-1 * var(--edge));
+    padding: 0.25rem 0.25rem 0.5rem;
+  }
+  .collection-head nav a {
+    flex: none;
+  }
   .rooms {
     order: var(--row2);
   }
@@ -1729,4 +1744,13 @@ thead th + th {
     animation-duration: 0s !important;
     animation-delay: 0s !important;
   }
+}
+
+/* Why a typed word led here. */
+.led-here {
+  width: fit-content;
+  padding: 0.2rem 0.6rem;
+  background: var(--paper);
+  color: var(--b);
+  font-weight: 600;
 }

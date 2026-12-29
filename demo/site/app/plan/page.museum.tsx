@@ -42,7 +42,7 @@ export default async function PlanPage({searchParams}: Props) {
       viewHref(
         offers.only ? onlyPath(offers.only) : PLAN_PATH,
         view,
-        offers.only ? {} : {find: typed},
+        !offers.only ? {find: typed} : offers.only.kind === 'theme' ? {said: typed} : {},
       ),
     )
 
@@ -80,6 +80,11 @@ export default async function PlanPage({searchParams}: Props) {
         <div className="plan-says">
           <h1 id="plan">Floor plan</h1>
           <p>Every theme is a room. Choose a name to go in. A larger room has more in it.</p>
+          <WhyLabel view={view}>
+            {isAutoTag
+              ? 'In yellow, each theme’s share of the works: by the review, then by AutoTag'
+              : `The vocabulary itself: ${vocabulary.concepts.length} themes, in three levels`}
+          </WhyLabel>
         </div>
         <Plan plan={plan} view={view} lit={offers?.themes.map(({theme}) => theme)} />
         <div className="key">
@@ -105,11 +110,6 @@ export default async function PlanPage({searchParams}: Props) {
           </p>
           <ChosenBy view={view} />
         </div>
-        <WhyLabel view={view}>
-          {isAutoTag
-            ? 'A theme’s share of the works that have any, by the review and then by AutoTag'
-            : `The vocabulary itself: ${vocabulary.concepts.length} themes, in three levels`}
-        </WhyLabel>
       </section>
 
       {isAutoTag && (

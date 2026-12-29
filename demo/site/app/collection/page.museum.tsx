@@ -6,7 +6,7 @@ import {More} from '../../components/museum/More.tsx'
 import {Mosaic} from '../../components/museum/Mosaic.tsx'
 import {Behind, ChosenBy, Page} from '../../components/museum/Page.tsx'
 import {WhyLabel} from '../../components/Why.tsx'
-import {shuffled} from '../../lib/front.ts'
+import {greatWorks, shuffled} from '../../lib/front.ts'
 import {collectionJsonLd} from '../../lib/museum-jsonld.ts'
 import {param, readView, viewHref, type SearchParams} from '../../lib/view.ts'
 import {getMuseum} from '../museum-data.ts'
@@ -27,7 +27,13 @@ export default async function CollectionPage({
   const {vocabulary, within} = museum
   const wing = vocabulary.tops.find(({slug}) => slug === param(params, 'wing'))
   const works = wing ? within(wing) : museum.works
-  const pictured = shuffled(works)
+  // Those picked to open the front door open this too.
+  const great = new Set(greatWorks(museum).map(({work}) => work))
+  const mixed = shuffled(works)
+  const pictured = [
+    ...mixed.filter((work) => great.has(work)),
+    ...mixed.filter((work) => !great.has(work)),
+  ]
   const without = works.filter(({picture}) => !picture)
 
   const show = Math.max(BATCH, Math.min(pictured.length, Number(param(params, 'show')) || BATCH))

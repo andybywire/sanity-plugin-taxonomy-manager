@@ -10,12 +10,13 @@ import {readWall, Wall} from '../../../components/museum/Wall.tsx'
 import {WhyLabel} from '../../../components/Why.tsx'
 import {editAttribute} from '../../../lib/edit.ts'
 import {bestFor, PICKED} from '../../../lib/front.ts'
+import {findInMuseum} from '../../../lib/museum-find.ts'
 import {roomJsonLd} from '../../../lib/museum-jsonld.ts'
 import {inRoom} from '../../../lib/museum.ts'
 import {widestPiece} from '../../../lib/serif.ts'
-import {PLAIN_VIEW, readView, type SearchParams} from '../../../lib/view.ts'
+import {param, PLAIN_VIEW, readView, type SearchParams} from '../../../lib/view.ts'
 import {listed} from '../../../lib/words-for.ts'
-import {getEditing, getMuseum} from '../../museum-data.ts'
+import {getEditing, getMuseum, settings} from '../../museum-data.ts'
 
 type Props = {params: Promise<{slug: string}>; searchParams: Promise<SearchParams>}
 
@@ -38,6 +39,10 @@ export default async function RoomPage({params, searchParams}: Props) {
   const edit = editAttribute(editing, theme.id, 'skosConcept')
   const works = museum.within(theme)
   const wall = readWall(asked, works)
+  // The word that led here, if it did and the name doesn't say why. The address may say anything.
+  const said = param(asked, 'said').trim().slice(0, 80)
+  const led =
+    said && findInMuseum(museum, said, settings).themes.find((one) => one.theme === theme)?.why
   const data = roomJsonLd(theme, museum, works.length, wall.shown)
   const path = roomPath(theme)
   const by = view.tags === 'autotag' ? ' by AutoTag' : ''
@@ -72,6 +77,7 @@ export default async function RoomPage({params, searchParams}: Props) {
               >
                 {theme.label}
               </h1>
+              {led && <p className="led-here">{led}</p>}
               <p className="lead" data-sanity={edit('definition')}>
                 {theme.definition}
               </p>
