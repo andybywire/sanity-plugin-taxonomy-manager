@@ -43,7 +43,7 @@ import type {RunConcept} from '../../src/core/autoTag/run'
 import {runSpecs} from '../../src/core/autoTag/status'
 import {DEMO_DATASET, demoPackages} from '../registry.ts'
 import {demoTypes} from '../workspaces'
-import {intendedTags, TOGETHER} from './intended.ts'
+import {divided, intendedTags} from './intended.ts'
 import type {DemoManifest, ImportDocument} from './manifest.ts'
 import {publishedId} from './reset.ts'
 import {
@@ -136,8 +136,6 @@ const offersOf = (branchId?: string) =>
     ? new Set([...branchMembers(runConcepts, branchId)].map((id) => labels.get(id)!))
     : undefined
 const intended = intendedTags(folder, manifest)
-if ([...intended.values()].some((intent) => TOGETHER in intent))
-  fail(`${target.title} plans its fields' tags together, which this can't divide between them.`)
 
 const fields: Record<string, readonly string[]> = {skosConcept: CONCEPT_FIELDS}
 const contentFields: Record<string, readonly string[]> = {}
@@ -160,7 +158,10 @@ const wanted = imported
     const {current: slug} = document.slug ?? document.store.slug
     const key = `${document._type}/${slug}`
     keys.set(document._id, key)
-    const read = tagValues(key, intended.get(key) ?? {}, tagFields, conceptsByLabel)
+    const plan =
+      divided(intended.get(key), fields[document._type]) ??
+      fail(`${target.title} plans its fields' tags together, which this can't divide between them.`)
+    const read = tagValues(key, plan, tagFields, conceptsByLabel)
     left.push(...read.left)
     return {...document, ...read.values}
   })
@@ -277,10 +278,12 @@ if (flags['replace-autotag']) {
       .join(', ') || 'none'
   const replaced = plan.changes.flatMap((step) =>
     'set' in step && published.replaceable.has(step.id)
-      ? Object.keys(step.set).map(
-          (field) =>
-            `${keys.get(step.id)} ${field}: ${labelsOf(step.before[field])} → ${labelsOf(step.set[field])}`,
-        )
+      ? Object.keys(step.set)
+          .filter((field) => contentFields[typeOfDocument.get(step.id)!].includes(field))
+          .map(
+            (field) =>
+              `${keys.get(step.id)} ${field}: ${labelsOf(step.before[field])} → ${labelsOf(step.set[field])}`,
+          )
       : [],
   )
   console.log(

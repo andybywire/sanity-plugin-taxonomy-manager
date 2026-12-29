@@ -9,7 +9,7 @@ import {conceptFingerprint} from '../../src/core/autoTag/fingerprint'
 import {emptyConceptRecord, emptySchemeRecord} from '../../src/core/autoTag/records'
 import type {RunConcept} from '../../src/core/autoTag/run'
 import {humanPast} from '../registry.ts'
-import {intendedFor, intendedTags} from './intended.ts'
+import {divided, intendedFor, intendedTags} from './intended.ts'
 import type {DemoManifest} from './manifest.ts'
 import {range, summarize, summarizeConcepts, type FieldResult} from './measure.ts'
 import {
@@ -258,5 +258,21 @@ describe('intended tags', () => {
     const together = {intent: ['A', 'B']}
     assert.deepEqual(intendedFor(together, 'themes'), ['A', 'B'])
     assert.deepEqual(intendedFor(together, 'methods', new Set(['B', 'C'])), ['B'])
+  })
+})
+
+describe('divided', () => {
+  it('gives a plan for the fields together to the one field a type has', () => {
+    assert.deepEqual(divided({intent: ['A', 'B']}, ['themes']), {themes: ['A', 'B']})
+  })
+  it('doesn’t guess which of several fields a tag is for', () => {
+    assert.equal(divided({intent: ['A']}, ['topics', 'main']), null)
+  })
+  it('leaves a plan by field, and a document nobody judged, as they are', () => {
+    assert.deepEqual(divided({topics: ['A'], main: []}, ['topics', 'main']), {
+      topics: ['A'],
+      main: [],
+    })
+    assert.deepEqual(divided(undefined, ['topics', 'main']), {})
   })
 })

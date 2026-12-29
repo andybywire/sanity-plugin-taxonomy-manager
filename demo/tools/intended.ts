@@ -56,3 +56,17 @@ export function intendedFor(
   const together = intended?.[TOGETHER]
   return together ? together.filter((label) => !offers || offers.has(label)) : null
 }
+
+/**
+ * #### Divided
+ * A plan as each field's own tags. A plan for a type's fields together is its one field's, where it
+ * has one, as the museum's works do. `null` where there are several, since nothing says which is whose.
+ */
+export function divided(
+  intended: Intended | undefined,
+  fields: readonly string[],
+): Intended | null {
+  const together = intended?.[TOGETHER]
+  if (!together || fields.includes(TOGETHER)) return intended ?? {}
+  return fields.length === 1 ? {[fields[0]]: together} : null
+}
