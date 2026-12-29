@@ -24,7 +24,7 @@ const OPEN_LICENSES =
 // Each one's own words, in the list.
 const list = await open('/photographs')
 const listed = new Set<string>()
-for (const [item] of list.matchAll(/<li><img[\s\S]*?<\/li>/g)) {
+for (const [item] of list.matchAll(/<li><span class="frame"[\s\S]*?<\/li>/g)) {
   listed.add(nameOf(item.match(/ src="([^"]+)"/)![1]))
   const title = item.match(/<h2><a[^>]*>([^<]+)/)?.[1]
   const wrong = (problem: string) => problems.push(`${title}: ${problem}`)
@@ -75,7 +75,7 @@ await inParallel(paths, 12, async (path) => {
   // The rows and lists with a guide that has none. What a choice leaves out has no pictures.
   const drawn = html.replace(/<table role="table" class="rows is-outline"[\s\S]*?<\/table>/g, '')
   const items = [
-    ...drawn.matchAll(/<tr role="row" class="row"[\s\S]*?<\/tr>|<li><(?:img|span)[\s\S]*?<\/li>/g),
+    ...drawn.matchAll(/<tr role="row" class="row"[\s\S]*?<\/tr>|<li><span[\s\S]*?<\/li>/g),
   ].map(([item]) => item)
   for (const {slug, title} of without) {
     const isOwn = path === `${documents.travelGuide}/${slug}`

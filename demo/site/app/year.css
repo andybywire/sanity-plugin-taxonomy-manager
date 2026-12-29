@@ -65,9 +65,26 @@ small {
   font-size: 0.875rem;
   font-weight: 400;
 }
-img {
+/*
+ * A photograph cropped to its frame, centered on its hotspot, or as near as its edges allow.
+ * `object-position` alone can't: 20% there is a fifth of the way along what's left over. So the
+ * size it's drawn at is worked out first, from its shape and the frame's.
+ */
+.frame {
   display: block;
+  overflow: hidden;
+  container-type: size;
   background: var(--ink);
+}
+.frame img {
+  --wide: max(100cqw, 100cqh * var(--shape));
+  --high: max(100cqh, 100cqw / var(--shape));
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: clamp(100cqw - var(--wide), 50cqw - var(--x) * var(--wide), 0px)
+    clamp(100cqh - var(--high), 50cqh - var(--y) * var(--high), 0px);
 }
 a {
   color: inherit;
@@ -499,11 +516,9 @@ main:focus,
 .strip.runs-out {
   border-right: 0;
 }
-.strip img {
+.strip .frame {
   position: absolute;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  inset: 0;
 }
 .row:hover {
   background: var(--ink);
@@ -515,6 +530,11 @@ main:focus,
   outline-offset: 0;
   background: var(--ink);
   color: var(--yellow);
+}
+.row:hover .no-picture,
+.row:has(a:focus-visible) .no-picture {
+  background: var(--yellow);
+  color: var(--ink);
 }
 .row th a:focus-visible {
   outline: 4px solid var(--yellow);
@@ -603,6 +623,10 @@ main:focus,
   background: var(--ink);
   color: var(--yellow);
 }
+/* The months in season are black too, so a line keeps them apart from it. */
+.title.is-hero + .season {
+  border-top-color: var(--yellow);
+}
 .title.is-hero h1 {
   max-width: 8em;
   font-size: clamp(3.75rem, 15vw, 16rem);
@@ -633,11 +657,9 @@ main:focus,
 
 /* A guide */
 
-.hero img {
-  width: 100%;
+.hero .frame {
   height: min(56vh, 44vw);
   min-height: 15rem;
-  object-fit: cover;
 }
 .hero figcaption {
   padding: 0.35rem var(--edge) 0.4rem;
@@ -780,14 +802,13 @@ main:focus,
 .near li {
   position: relative;
 }
-.near img,
+.near .frame,
 .near .no-picture,
-.photographs img {
+.photographs .frame {
   width: 100%;
   height: auto;
   aspect-ratio: 3 / 2;
   margin-bottom: 0.7rem;
-  object-fit: cover;
 }
 .near h3 {
   font-size: 1.625rem;
@@ -1212,11 +1233,9 @@ main:focus,
     grid-area: 1 / 1 / -1 / 1;
     padding: 0;
   }
-  .row-photo img {
+  .row-photo .frame {
     width: 100%;
     height: 100%;
-    object-fit: cover;
-    contain: size;
   }
   .strips {
     display: none;

@@ -6,7 +6,6 @@ import {Behind, Page} from '../../components/travel/Page.tsx'
 import {Credit, Picture} from '../../components/travel/Picture.tsx'
 import {photographsJsonLd} from '../../lib/travel-jsonld.ts'
 import {readView, viewHref, type SearchParams} from '../../lib/view.ts'
-import {listed} from '../../lib/words-for.ts'
 import {getTravel} from '../travel-data.ts'
 
 export const metadata: Metadata = {title: 'Photographs'}
@@ -56,7 +55,13 @@ export default async function PhotographsPage({
       </ul>
       {without.length > 0 && (
         <p className="nothing">
-          {listed(without.map(({title}) => title))} {without.length === 1 ? 'has' : 'have'} none.
+          {without.map((guide, at) => (
+            <span key={guide.id}>
+              {at > 0 && ' and '}
+              <Link href={viewHref(guidePath(guide), view)}>{guide.title}</Link>
+            </span>
+          ))}{' '}
+          {without.length === 1 ? 'has' : 'have'} no photograph.
         </p>
       )}
       <Behind view={view} travel={travel} terms={[]} data={data} />

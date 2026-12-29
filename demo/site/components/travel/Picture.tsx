@@ -26,17 +26,28 @@ export const Picture = ({
   /** Whether it's at the top of the page, and shouldn't wait to be scrolled to. */
   first?: boolean
 }) => (
-  // Next's own image component would copy each one onto this server. Sanity sizes them already.
-  <img
-    src={pictureAt(photo, range[0])}
-    srcSet={pictureSet(photo, range)}
-    sizes={sizes}
-    alt={drawing ? '' : photo.alt}
-    style={{objectPosition: photo.focus}}
-    loading={first ? 'eager' : 'lazy'}
-    fetchPriority={first ? 'high' : undefined}
-    decoding="async"
-  />
+  // The frame is what it's cropped to. The styles center it on its hotspot there, at any size.
+  <span
+    className="frame"
+    style={
+      {
+        '--x': photo.focus.x,
+        '--y': photo.focus.y,
+        '--shape': photo.kept.width / photo.kept.height,
+      } as CSSProperties
+    }
+  >
+    {/* Next's own component would copy each one onto this server. Sanity sizes them already. */}
+    <img
+      src={pictureAt(photo, range[0])}
+      srcSet={pictureSet(photo, range)}
+      sizes={sizes}
+      alt={drawing ? '' : photo.alt}
+      loading={first ? 'eager' : 'lazy'}
+      fetchPriority={first ? 'high' : undefined}
+      decoding="async"
+    />
+  </span>
 )
 
 /**

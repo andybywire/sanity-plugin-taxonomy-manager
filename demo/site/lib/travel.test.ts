@@ -221,7 +221,8 @@ test('a photograph is asked for at the size it’s shown, and never larger than 
       .join()
   assert.equal(widths(180, 500), '180w,270w,400w,600w')
   assert.equal(widths(500, 4000), '600w,900w,1300w,1900w')
-  assert.deepEqual([photo.alt, photo.focus], ['A place, from above', '30% 65%'])
+  assert.equal(photo.alt, 'A place, from above')
+  assert.deepEqual(photo.focus, {x: 0.3, y: 0.65})
   assert.deepEqual(photo.credit, {
     author: 'Ann Other',
     license: 'CC BY-SA 4.0',
@@ -235,10 +236,10 @@ test('one an editor has cropped shows only what they kept, and the same place in
   const photo = photoOf({...image, crop})!
   const asked = new URL(pictureAt(photo, 4000)).searchParams
   assert.deepEqual([asked.get('rect'), asked.get('w')], ['380,0,950,900', '950'])
-  assert.equal(photo.focus, '20% 87%')
+  assert.deepEqual(photo.focus, {x: 0.2, y: 0.87})
   // A hotspot outside what was kept is as near as it can be, and with none it's the middle.
-  assert.equal(photoOf({...image, crop, hotspot: {x: 0, y: 1}})!.focus, '0% 100%')
-  assert.equal(photoOf({...image, crop, hotspot: null})!.focus, '50% 50%')
+  assert.deepEqual(photoOf({...image, crop, hotspot: {x: 0, y: 1}})!.focus, {x: 0, y: 1})
+  assert.deepEqual(photoOf({...image, crop, hotspot: null})!.focus, {x: 0.5, y: 0.5})
   assert.equal(
     photoOf({...image, crop: {left: 0, right: 0, top: 0, bottom: 0}})!.kept.isWhole,
     true,

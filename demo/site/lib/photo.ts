@@ -32,8 +32,8 @@ export type Photo = {
   /** The part of the original an editor kept, in its pixels. No copy is wider than that. */
   kept: {left: number; top: number; width: number; height: number; isWhole: boolean}
   alt: string
-  /** What to keep in view, as CSS has it: "50% 40%". */
-  focus: string
+  /** The place to center on when it's cropped, from 0 to 1 across and down what was kept. */
+  focus: {x: number; y: number}
   /** Whose it is, as far as the field says. */
   credit: {author: string; license?: string; licenseUrl?: string; page?: string}
 }
@@ -51,7 +51,7 @@ export function photoOf(image: RawImage | null | undefined): Photo | undefined {
   // The hotspot is a place in the whole original, and the page only has what was kept of it.
   const within = (at: number | null | undefined, before: number, after: number) => {
     const place = ((at ?? 0.5) - before) / (1 - before - after)
-    return `${Math.round(Math.min(1, Math.max(0, at == null ? 0.5 : place)) * 100)}%`
+    return at == null ? 0.5 : Math.round(Math.min(1, Math.max(0, place)) * 100) / 100
   }
   return {
     url,
@@ -63,7 +63,10 @@ export function photoOf(image: RawImage | null | undefined): Photo | undefined {
       isWhole: top + bottom + left + right === 0,
     },
     alt: image.alt?.trim() ?? '',
-    focus: `${within(image.hotspot?.x, left, right)} ${within(image.hotspot?.y, top, bottom)}`,
+    focus: {
+      x: within(image.hotspot?.x, left, right),
+      y: within(image.hotspot?.y, top, bottom),
+    },
     credit: {
       author: image.credit?.trim() ?? '',
       ...(license ? {license} : {}),
