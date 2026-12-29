@@ -13,6 +13,10 @@
  * It deletes each draft that holds only what AutoTag staged, in the same transaction. A document
  * whose draft holds anything else is left alone, and named.
  *
+ * Add `--replace-autotag` instead for a package whose AutoTag run was published. It replaces a
+ * document's tags only where every tag field holds exactly what `results/first-run.json` says AutoTag
+ * gave it. Any other document is left alone, and named.
+ *
  * Otherwise it only adds, only to published documents, and only the fields it names. Anything that isn't as
  * the import left it stops the whole update (`./update-plan`). All the changes go in one
  * transaction, each refused if its document has changed since it was read: they all land, or none.
@@ -39,6 +43,7 @@ import {intendedTags, TOGETHER} from './intended.ts'
 import type {DemoManifest, ImportDocument} from './manifest.ts'
 import {publishedId} from './reset.ts'
 import {
+  autoTagged,
   mutationsOf,
   notLanded,
   planDrafts,
@@ -46,6 +51,7 @@ import {
   planUpdate,
   stagedDrafts,
   tagValues,
+  type AutoTagged,
   type Change,
   type DraftPlan,
   type Removal,
@@ -71,6 +77,7 @@ const {values: flags, positionals} = parseArgs({
     save: {type: 'string'},
     undo: {type: 'string'},
     'replace-drafts': {type: 'boolean'},
+    'replace-autotag': {type: 'boolean'},
   },
 })
 const [name] = positionals
@@ -79,6 +86,8 @@ const target =
   fail(`Name a package: ${demoPackages.map((known) => known.name).join(', ')}`)
 if (flags.run && !flags.save && !flags.undo)
   fail('Name a folder with --save: nothing is written before the originals are kept.')
+if (flags['replace-drafts'] && flags['replace-autotag'])
+  fail("AutoTag's tags are in drafts or published. Replace one or the other.")
 
 const folder = fileURLToPath(new URL(`../packages/${target.name}`, import.meta.url))
 const {manifest} = (await import(join(folder, 'manifest.ts'))) as {manifest: DemoManifest}
@@ -127,6 +136,8 @@ if ([...intended.values()].some((intent) => TOGETHER in intent))
 const fields: Record<string, readonly string[]> = {skosConcept: CONCEPT_FIELDS}
 const contentFields: Record<string, readonly string[]> = {}
 const left: string[] = []
+/** Each content document's `<type>/<slug>`, by its id. */
+const keys = new Map<string, string>()
 const wanted = imported
   .filter(({_type}) => _type === 'skosConcept' || specs.some((spec) => spec.documentType === _type))
   .map((document): ImportDocument => {
@@ -142,6 +153,7 @@ const wanted = imported
     // A Shopify product keeps its slug in `store`.
     const {current: slug} = document.slug ?? document.store.slug
     const key = `${document._type}/${slug}`
+    keys.set(document._id, key)
     const read = tagValues(key, intended.get(key) ?? {}, tagFields, conceptsByLabel)
     left.push(...read.left)
     return {...document, ...read.values}
@@ -168,6 +180,7 @@ const undoing = flags.undo
   ? (JSON.parse(readFileSync(flags.undo, 'utf8')) as (Change | Removal)[])
   : null
 if (undoing && flags['replace-drafts']) fail('An undo puts back the drafts its file holds.')
+if (undoing && flags['replace-autotag']) fail('An undo puts back the tags its file holds.')
 
 /** AutoTag's own records of the package: kept with the originals, and never written. */
 const records =
@@ -183,6 +196,28 @@ const staged = stagedDrafts(records as unknown as SchemeRecord[])
 const {removals, left: alone}: DraftPlan = flags['replace-drafts']
   ? planDrafts(stored, contentFields, staged)
   : {removals: [], left: []}
+/** What the recorded run gave each document, as the ids of its concepts. */
+function givenTags() {
+  const file = join(folder, 'results', 'first-run.json')
+  if (!existsSync(file)) return fail(`${target.title} has no results/first-run.json to go by.`)
+  const {documents} = JSON.parse(readFileSync(file, 'utf8')) as {
+    documents: Record<string, {given: Record<string, string[]>}>
+  }
+  const idOf = (label: string) =>
+    conceptsByLabel.get(label)?.id ?? fail(`first-run.json gave "${label}", which isn't a concept.`)
+  return new Map(
+    wanted.flatMap((document): [string, Record<string, string[]>][] => {
+      const run = documents[keys.get(document._id) ?? '']
+      if (!run) return []
+      const fieldsGiven = Object.entries(run.given)
+      return [[document._id, Object.fromEntries(fieldsGiven.map(([f, l]) => [f, l.map(idOf)]))]]
+    }),
+  )
+}
+const published: AutoTagged = flags['replace-autotag']
+  ? autoTagged(wanted, stored, contentFields, givenTags())
+  : {replaceable: new Set(), left: []}
+alone.push(...published.left)
 const leftAlone = new Set(alone.map(({id}) => id))
 const updated = wanted.filter(({_id}) => !leftAlone.has(_id))
 const removed = new Set(removals.map(({id}) => id))
@@ -195,6 +230,7 @@ const plan = undoing
       updated,
       kept(stored).filter(({_id}) => !removed.has(_id)),
       fields,
+      published.replaceable,
     )
 const {problems} = plan
 const steps: Step[] = [...plan.changes, ...removals]
@@ -218,6 +254,23 @@ console.log(`  Changes  ${plan.changes.length - returned} documents`)
 for (const [field, count] of counts) console.log(`           ${field} on ${count}`)
 if (removals.length > 0) console.log(`  Deletes  ${removals.length} drafts of AutoTag's`)
 if (returned > 0) console.log(`  Restores ${returned} drafts`)
+if (flags['replace-autotag']) {
+  const labelsOf = (value: unknown) =>
+    ([value ?? []].flat() as {_ref: string}[])
+      .map(({_ref}) => labels.get(_ref) ?? _ref)
+      .join(', ') || 'none'
+  const replaced = plan.changes.flatMap((step) =>
+    'set' in step && published.replaceable.has(step.id)
+      ? Object.keys(step.set).map(
+          (field) =>
+            `${keys.get(step.id)} ${field}: ${labelsOf(step.before[field])} → ${labelsOf(step.set[field])}`,
+        )
+      : [],
+  )
+  console.log(
+    `\nReplaces AutoTag's tags on ${published.replaceable.size} documents:\n${list(replaced)}`,
+  )
+}
 if (left.length > 0)
   console.log(`\n${left.length} tag(s) don't fit, and are left out:\n${list(left)}`)
 if (alone.length > 0)

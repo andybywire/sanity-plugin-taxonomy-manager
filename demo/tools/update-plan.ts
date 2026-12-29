@@ -45,11 +45,14 @@ const entries = (value: unknown) => (Array.isArray(value) ? value : [value]).map
  *
  * @param wanted - the documents as the package's files have them
  * @param fields - the fields to bring up to date, by document type
+ * @param replaceable - the documents whose named fields may be replaced outright, and emptied where
+ *   the files have nothing ({@link autoTagged})
  */
 export function planUpdate(
   wanted: readonly ImportDocument[],
   stored: readonly StoredDocument[],
   fields: Readonly<Record<string, readonly string[]>>,
+  replaceable: ReadonlySet<string> = new Set(),
 ): UpdatePlan {
   const problems: string[] = []
   const byId = new Map(stored.map((document) => [document._id, document]))
@@ -78,15 +81,16 @@ export function planUpdate(
     for (const field of named) {
       const [value, holds] = [document[field], held[field]]
       if (isEmpty(value) && isEmpty(holds)) continue
-      const extra = isEmpty(holds)
-        ? []
-        : entries(holds).filter((entry) => isEmpty(value) || !entries(value).includes(entry))
+      const extra =
+        isEmpty(holds) || replaceable.has(_id)
+          ? []
+          : entries(holds).filter((entry) => isEmpty(value) || !entries(value).includes(entry))
       if (extra.length > 0) {
         problems.push(`${_id}: ${field} holds ${extra.join(', ')}, which the files don't`)
         continue
       }
       if (isDeepStrictEqual(entries(value), isEmpty(holds) ? [] : entries(holds))) continue
-      set[field] = value
+      set[field] = value ?? null
       before[field] = holds ?? null
     }
     return Object.keys(set).length > 0 ? [{id: _id, rev: held._rev, set, before}] : []
@@ -176,6 +180,56 @@ export function planDrafts(
     removals: removals.filter(({id}) => !left.has(publishedId(id))),
     left: [...left].map(([id, why]) => ({id, why})),
   }
+}
+
+export type AutoTagged = {
+  /** Documents whose tags are exactly AutoTag's, which may be replaced. */
+  replaceable: ReadonlySet<string>
+  /** Documents whose tags may be someone's own, and why. */
+  left: {id: string; why: string}[]
+}
+
+/**
+ * #### Auto Tagged
+ * The documents whose published tags the reviewed ones can replace: every tag field holds exactly
+ * what a recorded run gave it, in the run's order, and there's no unpublished copy. **Anything else
+ * may be someone's own work,** so it's listed, for the caller to leave alone altogether. A document
+ * that has the reviewed tags already is neither, and nor is one that isn't in the dataset, which
+ * {@link planUpdate} reports.
+ *
+ * @param tagFields - each content type's tag fields
+ * @param given - the concepts the run gave each document's fields, by document id
+ */
+export function autoTagged(
+  wanted: readonly ImportDocument[],
+  stored: readonly StoredDocument[],
+  tagFields: Readonly<Record<string, readonly string[]>>,
+  given: ReadonlyMap<string, Readonly<Record<string, readonly string[]>>>,
+): AutoTagged {
+  const replaceable = new Set<string>()
+  const left: AutoTagged['left'] = []
+  const holding = (value: unknown) => (isEmpty(value) ? [] : entries(value))
+  for (const document of wanted) {
+    const {_id, _type} = document
+    const fields = tagFields[_type]
+    const held = stored.find((other) => other._id === _id)
+    if (!fields || !held) continue
+    const copy = stored.find((other) => other._id !== _id && publishedId(other._id) === _id)
+    const tags = given.get(_id)
+    const other = fields.filter(
+      (field) => !isDeepStrictEqual(holding(held[field]), [...(tags?.[field] ?? [])]),
+    )
+    if (copy) left.push({id: _id, why: `it has an unpublished copy, ${copy._id}`})
+    else if (
+      fields.every((field) => isDeepStrictEqual(holding(held[field]), holding(document[field])))
+    )
+      continue
+    else if (!tags) left.push({id: _id, why: 'there is no record of what AutoTag gave it'})
+    else if (other.length > 0)
+      left.push({id: _id, why: `its ${other.join(' and ')} aren't exactly what AutoTag gave`})
+    else replaceable.add(_id)
+  }
+  return {replaceable, left}
 }
 
 export type UndoPlan = {changes: (Change | Return)[]; problems: string[]}

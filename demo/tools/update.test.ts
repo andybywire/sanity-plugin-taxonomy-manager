@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {describe, it} from 'node:test'
 
 import {
+  autoTagged,
   mutationsOf,
   notLanded,
   patchOf,
@@ -241,6 +242,98 @@ describe('planDrafts', () => {
         ['q', [{rev: 'b', hadDraft: true}]],
       ]),
     )
+  })
+})
+
+describe('autoTagged', () => {
+  const tags = {page: ['topics', 'primary']}
+  const given = new Map([['p', {topics: ['x', 'y'], primary: ['z']}]])
+  const single = (_ref: string) => ({_ref, _type: 'reference'})
+  const reviewed = {
+    _id: 'p',
+    _type: 'page',
+    title: 'P',
+    topics: [ref('y'), ref('w')],
+  }
+  const asGiven = page('p', {
+    title: 'P',
+    topics: [ref('x', 'k1'), ref('y', 'k2')],
+    primary: single('z'),
+  })
+  const plan = (held: StoredDocument[], from: typeof given = given) =>
+    autoTagged([reviewed], held, tags, from)
+
+  it('lets a document’s tags be replaced where every field holds what AutoTag gave', () => {
+    assert.deepEqual(plan([asGiven]), {replaceable: new Set(['p']), left: []})
+  })
+  const leaves = (name: string, held: StoredDocument[], pattern: RegExp, from?: typeof given) =>
+    it(`leaves alone ${name}`, () => {
+      const {replaceable, left} = plan(held, from)
+      assert.deepEqual([...replaceable], [])
+      assert.deepEqual(
+        left.map(({id}) => id),
+        ['p'],
+      )
+      assert.match(left[0].why, pattern)
+    })
+  leaves('one with a tag added', [{...asGiven, topics: [ref('x'), ref('y'), ref('v')]}], /topics/)
+  leaves('one with a tag taken away', [{...asGiven, topics: [ref('x')]}], /topics/)
+  leaves(
+    'one with its tags in another order',
+    [{...asGiven, topics: [ref('y'), ref('x')]}],
+    /topics/,
+  )
+  leaves('one where only one field was changed', [{...asGiven, primary: single('v')}], /primary/)
+  leaves('one whose tags were cleared', [{...asGiven, topics: undefined}], /topics/)
+  leaves(
+    'one with the reviewed tags in one field only',
+    [{...asGiven, topics: reviewed.topics}],
+    /topics/,
+  )
+  leaves('one AutoTag has no result for', [asGiven], /no record/, new Map())
+  leaves('one with a draft', [asGiven, page('drafts.p', {title: 'P'})], /drafts\.p/)
+  leaves('one in a release', [asGiven, page('versions.r1.p', {title: 'P'})], /versions\.r1\.p/)
+  it('says nothing of one that has the reviewed tags already, or isn’t there', () => {
+    const nothing = {replaceable: new Set(), left: []}
+    assert.deepEqual(plan([page('p', {title: 'P', topics: [ref('y', 'k'), ref('w')]})]), nothing)
+    assert.deepEqual(plan([]), nothing)
+  })
+
+  it('replaces them, empties a field that should have none, and undoes both', () => {
+    const {changes, problems} = planUpdate([reviewed], [asGiven], FIELDS, new Set(['p']))
+    assert.deepEqual(problems, [])
+    assert.deepEqual(changes, [
+      {
+        id: 'p',
+        rev: 'rev-p',
+        set: {topics: reviewed.topics, primary: null},
+        before: {topics: asGiven.topics, primary: asGiven.primary},
+      },
+    ])
+    const {primary: _, ...rest} = asGiven
+    const after = {...rest, topics: reviewed.topics, _rev: 'later'}
+    assert.deepEqual(notLanded(changes, [after]), [])
+    const undo = planUndo(changes, [after])
+    assert.deepEqual(undo.problems, [])
+    assert.deepEqual(mutationsOf(undo.changes[0]), [
+      {
+        patch: {
+          id: 'p',
+          ifRevisionID: 'later',
+          set: {topics: asGiven.topics, primary: asGiven.primary},
+        },
+      },
+    ])
+  })
+  it('replaces nothing without being told to', () => {
+    const {changes, problems} = planUpdate([reviewed], [asGiven], FIELDS)
+    assert.deepEqual(changes, [])
+    assert.equal(problems.length, 2)
+  })
+  it('still stops on another field that was edited', () => {
+    const edited = {...asGiven, title: 'Mine'}
+    const {problems} = planUpdate([reviewed], [edited], FIELDS, new Set(['p']))
+    assert.match(problems[0], /title isn't as it was/)
   })
 })
 

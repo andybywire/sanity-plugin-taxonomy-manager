@@ -33,3 +33,12 @@ Acropolis lift, the Cinque Terre paths, Langtang's guide rule and the wheelchair
   and Ethical Wildlife Viewing, Train Journeys and Lower-Carbon Transport.
 
 After an edit, run `pnpm demo:build travel`.
+
+## For the demo site
+
+- **Hidden labels and related concepts** are in the taxonomy files, by [the health vocabulary's
+  rules](../../../docs/development/demo-packages/health-vocabulary-rules.md). "Leave no trace" is a hidden label of Trail
+  Care: people type it, and we never display it. Related concepts stay within one vocabulary.
+- **`photos.json`** has a photograph from Wikimedia Commons for each guide, with its page, its author, its license and
+  alternative text. Commons serves fixed sizes, so `large` is 1,920 pixels wide and `small` is 960. A focal point is where
+  the subject is, from the top left. `pnpm demo:photos travel` puts them in the dataset.

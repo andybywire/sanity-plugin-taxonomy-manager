@@ -51,6 +51,10 @@ export const imageField = defineField({
   fields: [
     defineField({name: 'alt', title: 'Alternative Text', type: 'string'}),
     defineField({name: 'credit', title: 'Credit', type: 'string'}),
+    // For a picture that needs them, such as one from Wikimedia Commons (`tools/photos.ts`).
+    defineField({name: 'license', title: 'License', type: 'string'}),
+    defineField({name: 'licenseUrl', title: 'License Link', type: 'url'}),
+    defineField({name: 'sourceUrl', title: 'Source Link', type: 'url'}),
   ],
 })
 
