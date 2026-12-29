@@ -58,7 +58,8 @@ await inParallel(Object.entries(samplePages), 6, async ([name, path]) => {
     const at = await page.evaluate(() => {
       const element = document.activeElement
       if (!element || element === document.body) return null
-      const all = [...document.querySelectorAll('*')]
+      // Only the page's body: Next takes tags out of its head as it goes.
+      const all = [...document.body.querySelectorAll('*')]
       const style = getComputedStyle(element)
       return {
         index: all.indexOf(element),
