@@ -94,7 +94,7 @@ uses `Article`, about a `Place` with its coordinates, and tags as defined terms.
   picture has to be the guide's own, and the picture has to suit what the guide says: no elephant rides, for one. No
   close-ups of people who can be recognized, and no children. Each has its page, its author, its license with a link, and
   alternative text written for it. A second reader checks every one.
-- **Nothing is published or downloaded until Andy says yes to it.** Neither has a yes yet.
+- **Andy said yes to publishing both** on 2026-12-28, once the dry runs are checked. The coordinating session does it.
 
 ## How the builder checks the work
 
