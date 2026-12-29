@@ -1,5 +1,5 @@
 import {sites, type Way} from '../settings.ts'
-import type {PhotoRecord} from './photo.ts'
+import type {RawImage} from './photo.ts'
 import {
   buildTravel,
   buildVocabularies,
@@ -91,15 +91,15 @@ export const travelOf = (guides: RawTravelGuide[], stories?: RawStory[]) => {
   return buildTravel(raw, buildVocabularies(raw, sites.travel))
 }
 
-export const record: PhotoRecord = {
-  small: {
-    url: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/A_place.jpg/960px-A_place.jpg?utm_source=x',
-  },
-  page: 'https://commons.wikimedia.org/wiki/File:A_place.jpg',
-  author: 'Ann Other',
+/** A photograph, as its field has it. */
+export const image: RawImage = {
+  url: 'https://cdn.sanity.io/images/p/d/abc-1900x1200.jpg',
+  width: 1900,
+  height: 1200,
+  alt: ' A place, from above ',
+  credit: 'Ann Other',
   license: 'CC BY-SA 4.0',
   licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
-  alt: 'A place, from above',
-  width: 1840,
-  focalPoint: {x: 0.3, y: 0.655},
+  sourceUrl: 'https://commons.wikimedia.org/wiki/File:A_place.jpg',
+  hotspot: {x: 0.3, y: 0.65},
 }

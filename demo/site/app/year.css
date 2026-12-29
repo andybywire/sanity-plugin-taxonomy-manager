@@ -455,10 +455,10 @@ main:focus,
   grid-area: 1 / calc(var(--month) + 1);
   background: var(--paper);
 }
-.has-month .found:not(.is-empty) + .rows .strips {
+.has-month .found:not(.is-empty) ~ .rows .strips {
   padding-block: 0.6rem;
 }
-.has-month .found:not(.is-empty) + .rows .strips::before {
+.has-month .found:not(.is-empty) ~ .rows .strips::before {
   margin-block: -0.6rem;
 }
 .strip {
@@ -468,6 +468,29 @@ main:focus,
   border: solid var(--ink);
   border-width: 0 6px;
   background: var(--ink);
+}
+/* A guide with no photograph: where it is, in type, as large as its box lets it be. */
+.no-picture {
+  display: grid;
+  align-content: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  container-type: inline-size;
+  background: var(--ink);
+  color: var(--yellow);
+  font-family: var(--display);
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.no-picture > span {
+  padding: 0 4cqw;
+  font-size: min(5rem, calc(185cqw / var(--longest)));
+  line-height: 0.88;
+}
+.no-picture.is-line > span {
+  font-size: min(4.25rem, calc(185cqw / var(--longest)));
+  white-space: nowrap;
 }
 /* A season over the new year runs off one side of the page, and in at the other. */
 .strip.runs-in {
@@ -504,7 +527,7 @@ main:focus,
 .row:has(.row-why) {
   min-height: 7.5rem;
 }
-.found:not(.is-empty) + .rows .row:has(.row-why) {
+.found:not(.is-empty) ~ .rows .row:has(.row-why) {
   min-height: 9.75rem;
 }
 .year-why {
@@ -518,7 +541,7 @@ main:focus,
   position: absolute;
   inset: auto auto 0.5rem 0.75rem;
 }
-.found:not(.is-empty) + .rows .row {
+.found:not(.is-empty) ~ .rows .row {
   min-height: 7.5rem;
 }
 
@@ -571,6 +594,19 @@ main:focus,
   max-width: 13em;
   font-size: clamp(3.25rem, 8.6vw, 8.5rem);
   line-height: 0.86;
+}
+.title.is-hero {
+  display: grid;
+  align-content: end;
+  gap: 1rem;
+  min-height: min(66vh, 50vw);
+  background: var(--ink);
+  color: var(--yellow);
+}
+.title.is-hero h1 {
+  max-width: 8em;
+  font-size: clamp(3.75rem, 15vw, 16rem);
+  line-height: 0.9;
 }
 .title-kind {
   margin-bottom: 0.6rem;
@@ -745,8 +781,10 @@ main:focus,
   position: relative;
 }
 .near img,
+.near .no-picture,
 .photographs img {
   width: 100%;
+  height: auto;
   aspect-ratio: 3 / 2;
   margin-bottom: 0.7rem;
   object-fit: cover;
@@ -1150,7 +1188,7 @@ main:focus,
 
   /* With nothing chosen: a small picture beside the name, and the year as a line. */
   .row,
-  .found:not(.is-empty) + .rows .row {
+  .found:not(.is-empty) ~ .rows .row {
     grid-template-columns: 6.5rem minmax(0, 1fr);
     grid-template-rows: 1fr auto auto auto 1fr;
     column-gap: 0.8rem;
@@ -1215,32 +1253,32 @@ main:focus,
 
   /* With something chosen: only what fits, each photograph as wide as the screen. */
   .row:has(.row-why),
-  .found:not(.is-empty) + .rows .row:has(.row-why) {
+  .found:not(.is-empty) ~ .rows .row:has(.row-why) {
     min-height: 0;
   }
-  .found:not(.is-empty) + .rows .row {
+  .found:not(.is-empty) ~ .rows .row {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
     padding-bottom: 0.35rem;
   }
-  .found:not(.is-empty) + .rows .row th {
+  .found:not(.is-empty) ~ .rows .row th {
     grid-area: 2 / 1;
     padding: 0.65rem var(--edge) 0;
     font-size: 1.75rem;
   }
-  .found:not(.is-empty) + .rows .row-where {
+  .found:not(.is-empty) ~ .rows .row-where {
     grid-area: 3 / 1;
     padding-left: var(--edge);
   }
-  .found:not(.is-empty) + .rows .row-season {
+  .found:not(.is-empty) ~ .rows .row-season {
     grid-area: 4 / 1;
     padding-left: var(--edge);
   }
-  .found:not(.is-empty) + .rows .row-photo {
+  .found:not(.is-empty) ~ .rows .row-photo {
     grid-area: 1 / 1;
     height: 11.5rem;
   }
-  .found:not(.is-empty) + .rows + .rest {
+  .found:not(.is-empty) ~ .rows + .rest {
     display: none;
   }
   .is-outline .row {

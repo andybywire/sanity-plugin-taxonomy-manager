@@ -13,8 +13,9 @@ import {sites} from '../../settings.ts'
 /**
  * Makes `.fixtures/travel.json` from the package's own folder: its import file, with the reviewed
  * tags added to each document as they'd be stored. **The site's own query then reads them,** so
- * the query is the one the dataset gets, and the pages can't tell the difference. `run.ts` does
- * this by itself while the settings say the site `readsFrom` the package. It needs no network.
+ * the query is the one the dataset gets. The site doesn't need this. It's for trying a change to
+ * the package before it's published: run the site with `SITE_FIXTURES=1` to use it. It has no
+ * photographs, which are only in the dataset, and each page's text still comes from there.
  *
  *   node checks/travel/make-fixture.ts [folder]   `../packages/travel`, by default
  */

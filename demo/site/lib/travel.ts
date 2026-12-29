@@ -1,6 +1,6 @@
 import {WAYS, type TravelSettings, type Way} from '../settings.ts'
 import type {AutoTagRun} from './library.ts'
-import {photoOf, type Photo, type PhotoRecords, type RawImage} from './photo.ts'
+import {photoOf, type Photo, type RawImage} from './photo.ts'
 import {bySeason, readSeason, type Season} from './season.ts'
 import {
   buildVocabulary,
@@ -22,7 +22,6 @@ type RawPage = {
   slug: string
   title: string
   shortDescription?: string | null
-  body?: unknown[] | null
   tags?: RawTags | null
 }
 
@@ -56,7 +55,6 @@ export type Tagged = {
   slug: string
   title: string
   description: string
-  body: unknown[]
   /** In the order an editor put them: the first is what it's most about. */
   tags: Tags
 }
@@ -125,7 +123,6 @@ export function buildVocabularies(
 export function buildTravel(
   raw: Pick<RawTravel, 'guides' | 'stories'>,
   known: Vocabularies,
-  photographs: PhotoRecords = {},
   tagsOf?: (type: 'guide' | 'story', slug: string) => RawTags,
 ): Travel {
   const page = (type: 'guide' | 'story', one: RawPage): Tagged => {
@@ -135,7 +132,6 @@ export function buildTravel(
       slug: one.slug,
       title: one.title,
       description: one.shortDescription ?? '',
-      body: one.body ?? [],
       tags: Object.fromEntries(
         WAYS.map((way) => [
           way,
@@ -162,7 +158,7 @@ export function buildTravel(
         region: one.region ?? '',
         season: readSeason(one.bestSeason),
         location: typeof lat === 'number' && typeof lng === 'number' ? {lat, lng} : undefined,
-        photo: photoOf(one.image, photographs[one.slug]),
+        photo: photoOf(one.image),
         picked: [],
       }
     })

@@ -143,12 +143,6 @@ export type Way = (typeof WAYS)[number]
 
 /** Travel's settings: guides and stories, each tagged from two small vocabularies. */
 export type TravelSettings = BaseSettings & {
-  /**
-   * Where the content and tags come from: the package's own files, or the `demo` dataset. The
-   * tags published there are still AutoTag's. **Once the reviewed ones are, make this `dataset`.**
-   * Nothing else changes.
-   */
-  readsFrom: 'package' | 'dataset'
   types: {guide: string; story: string}
   ways: Readonly<
     Record<
@@ -166,8 +160,6 @@ export type TravelSettings = BaseSettings & {
   >
   /** What people type for a country, where it isn't the name the guides use. */
   countryNames: Readonly<Record<string, readonly string[]>>
-  /** Each guide's photograph and its credit, from the repository's `demo/` folder. */
-  photographs: string
 }
 
 const patientEducation: SiteSettings = {
@@ -411,7 +403,6 @@ const [interests, practices] = travel.schemes
 const theLongWay: TravelSettings = {
   package: travel,
   port: 3043,
-  readsFrom: 'package',
   conceptPrefix: 'travel-concept-',
   paths: {documents: {travelGuide: '/guides', travelStory: '/stories'}, concept: '/terms'},
   types: {guide: 'travelGuide', story: 'travelStory'},
@@ -433,7 +424,6 @@ const theLongWay: TravelSettings = {
     'United States': ['USA', 'US', 'America'],
     'United Kingdom': ['UK', 'Britain', 'Great Britain'],
   },
-  photographs: 'packages/travel/photos.json',
   autoTagRun: 'packages/travel/results/first-run.json',
   name: 'The Long Way',
   welcome: 'Guides to real places, by when to go, what for, and how it’s done responsibly.',

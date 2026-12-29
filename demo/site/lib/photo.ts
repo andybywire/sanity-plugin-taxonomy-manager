@@ -1,29 +1,9 @@
 /**
  * #### Photo
- * A guide's photograph: where its picture comes from, and whose it is. It's at Wikimedia Commons
- * until it has been uploaded, and then in Sanity, in the guide's `image` field. **`pictureAt` is
- * the only thing that knows which,** so the pages don't change when it moves.
+ * A guide's photograph, from its `image` field: the picture, what to keep in view when it's
+ * cropped, and whose it is. Sanity makes each copy at the size it's shown, so the pages ask
+ * nobody else for a picture. A guide with none has none: nothing stands in from anywhere else.
  */
-
-/**
- * What's known of a photograph, by its guide's slug: the package's `photos.json`, which was written
- * by hand from each one's page at Commons.
- */
-export type PhotoRecord = {
-  /** Its page there, which has its author, license and history. */
-  page: string
-  /** A copy of it 960 pixels wide. Its address gives the others'. */
-  small: {url: string}
-  /** The original's. */
-  width: number
-  author: string
-  license: string
-  licenseUrl: string
-  alt: string
-  /** What to keep in view when it's cropped, from 0 to 1. The middle, if it isn't said. */
-  focalPoint?: {x: number; y: number}
-}
-export type PhotoRecords = Readonly<Record<string, PhotoRecord>>
 
 /** The `image` field, as the site's query reads it. */
 export type RawImage = {
@@ -32,106 +12,101 @@ export type RawImage = {
   credit?: string | null
   license?: string | null
   licenseUrl?: string | null
-  /** Its page at Commons. */
+  /** The page it came from. */
   sourceUrl?: string | null
   hotspot?: {x?: number | null; y?: number | null} | null
+  crop?: {
+    top?: number | null
+    bottom?: number | null
+    left?: number | null
+    right?: number | null
+  } | null
   url?: string | null
   width?: number | null
+  height?: number | null
 }
 
 export type Photo = {
-  source: 'commons' | 'sanity'
   /** Read it through `pictureAt`. */
   url: string
-  /** The original's, which no copy is wider than. */
-  width: number
+  /** The part of the original an editor kept, in its pixels. No copy is wider than that. */
+  kept: {left: number; top: number; width: number; height: number; isWhole: boolean}
   alt: string
-  /** What to keep in view when it's cropped, as CSS has it: "50% 40%". */
+  /** What to keep in view, as CSS has it: "50% 40%". */
   focus: string
-  /** Whose it is. Only the words, where the license and page aren't known. */
-  credit: {
-    author: string
-    license?: string
-    licenseUrl?: string
-    page?: string
-  }
+  /** Whose it is, as far as the field says. */
+  credit: {author: string; license?: string; licenseUrl?: string; page?: string}
 }
 
-/** #### Photo Of: a guide's photograph, from its own field if it's there, or from Commons. */
-export function photoOf(
-  image: RawImage | null | undefined,
-  record: PhotoRecord | undefined,
-): Photo | undefined {
-  const known = record && {
-    author: record.author,
-    license: record.license,
-    licenseUrl: record.licenseUrl,
-    page: record.page,
+/** #### Photo Of: a guide's photograph, or `undefined` if its field has no picture. */
+export function photoOf(image: RawImage | null | undefined): Photo | undefined {
+  if (!image?.url || !image.width || !image.height) return undefined
+  const {url, width, height, license, licenseUrl, sourceUrl} = image
+  const {top, bottom, left, right} = {
+    top: image.crop?.top ?? 0,
+    bottom: image.crop?.bottom ?? 0,
+    left: image.crop?.left ?? 0,
+    right: image.crop?.right ?? 0,
   }
-  if (image?.url) {
-    const said = image.credit?.trim() ?? ''
-    const {license, licenseUrl, sourceUrl} = image
-    const own = {
-      author: said,
+  // The hotspot is a place in the whole original, and the page only has what was kept of it.
+  const within = (at: number | null | undefined, before: number, after: number) => {
+    const place = ((at ?? 0.5) - before) / (1 - before - after)
+    return `${Math.round(Math.min(1, Math.max(0, at == null ? 0.5 : place)) * 100)}%`
+  }
+  return {
+    url,
+    kept: {
+      left: Math.round(left * width),
+      top: Math.round(top * height),
+      width: Math.round((1 - left - right) * width),
+      height: Math.round((1 - top - bottom) * height),
+      isWhole: top + bottom + left + right === 0,
+    },
+    alt: image.alt?.trim() ?? '',
+    focus: `${within(image.hotspot?.x, left, right)} ${within(image.hotspot?.y, top, bottom)}`,
+    credit: {
+      author: image.credit?.trim() ?? '',
       ...(license ? {license} : {}),
       ...(licenseUrl ? {licenseUrl} : {}),
       ...(sourceUrl ? {page: sourceUrl} : {}),
-    }
-    // An editor may have changed the picture since. The record is only for the one it names.
-    const isKnown = known && said.includes(known.author)
-    const {x, y} = image.hotspot ?? {}
-    return {
-      source: 'sanity',
-      url: image.url,
-      width: image.width ?? Infinity,
-      alt: image.alt?.trim() || (isKnown ? record.alt : ''),
-      focus: focus(x, y),
-      credit: isKnown ? {...known, ...own} : own,
-    }
-  }
-  if (!record || !known) return undefined
-  const {small, width, alt, focalPoint} = record
-  return {
-    source: 'commons',
-    url: small.url,
-    width,
-    alt,
-    focus: focus(focalPoint?.x, focalPoint?.y),
-    credit: known,
+    },
   }
 }
 
-const focus = (x?: number | null, y?: number | null) =>
-  `${Math.round((x ?? 0.5) * 100)}% ${Math.round((y ?? 0.5) * 100)}%`
-
-/** The widths Commons makes copies at. It refuses others. */
-const COMMONS_WIDTHS = [250, 330, 500, 960, 1280, 1920, 3840]
-
-/** The width of the copy that `pictureAt` gives. */
-const widthAt = ({source, width}: Photo, wanted: number): number => {
-  if (source === 'sanity') return Math.min(wanted, width)
-  const offered = COMMONS_WIDTHS.filter((one) => one < width)
-  return offered.find((one) => one >= wanted) ?? offered.at(-1) ?? width
+/** #### Picture At: the address of a photograph this many pixels wide, or as wide as there is. */
+export function pictureAt({url, kept}: Photo, width: number): string {
+  const address = new URL(url)
+  const {left, top, isWhole} = kept
+  address.search = new URLSearchParams({
+    ...(isWhole ? {} : {rect: [left, top, kept.width, kept.height].join()}),
+    w: String(Math.min(width, kept.width)),
+    fit: 'max',
+    auto: 'format',
+    q: '70',
+  }).toString()
+  return address.href
 }
+
+/** Close enough together that a screen never fetches much more than it shows. */
+const WIDTHS = [180, 270, 400, 600, 900, 1300, 1920]
+
+/** The narrowest and widest a picture is ever shown, in a screen's own pixels. */
+export type Range = readonly [least: number, most: number]
 
 /**
- * #### Picture At
- * The address of a photograph at least this wide, or as wide as there is.
+ * #### Picture Set
+ * Its copies for screens of different sizes, as `srcset` has them. Only the ones its place on the
+ * page could need, since the year has a hundred of these lists in it.
  */
-export function pictureAt(photo: Photo, wanted: number): string {
-  const address = new URL(photo.url)
-  const width = widthAt(photo, wanted)
-  address.search =
-    photo.source === 'sanity'
-      ? new URLSearchParams({w: String(width), fit: 'max', auto: 'format'}).toString()
-      : ''
-  return photo.source === 'sanity'
-    ? address.href
-    : address.href.replace(/\/\d+px-(?=[^/]*$)/, `/${width}px-`)
-}
-
-/** #### Picture Set: its copies for screens of different sizes, as `srcset` has them. */
-export const pictureSet = (photo: Photo): string =>
-  [...new Set([500, 960, 1280, 1920].map((wanted) => widthAt(photo, wanted)))]
+export function pictureSet(photo: Photo, [least, most]: Range): string {
+  const enough = WIDTHS.findIndex((width) => width >= most)
+  return [
+    ...new Set(
+      WIDTHS.filter((width, at) => width >= least && (enough < 0 || at <= enough)).map((width) =>
+        Math.min(width, photo.kept.width),
+      ),
+    ),
+  ]
     .map((width) => `${pictureAt(photo, width)} ${width}w`)
     .join(', ')
+}

@@ -3,7 +3,7 @@ import {test} from 'node:test'
 
 import {sites} from '../settings.ts'
 import {photoOf, pictureAt, pictureSet} from './photo.ts'
-import {guide, rawTravel, record, story, travelOf} from './travel-fixture.ts'
+import {guide, image, rawTravel, story, travelOf} from './travel-fixture.ts'
 import {findOffers, whyChosen} from './travel-find.ts'
 import {guideJsonLd, storyJsonLd, termJsonLd} from './travel-jsonld.ts'
 import {
@@ -203,7 +203,7 @@ test('AutoTag’s tags are read by label, in their own vocabulary', () => {
   const given = {interests: ['Cycling', 'Fair Work', 'Gone'], practices: ['Fair Work']}
   const run = {documents: {'travelGuide/a': {given}}} as never
   const tagsOf = autoTagTravelTags(run, known, sites.travel)
-  const [reviewed, autotag] = [buildTravel(raw, known), buildTravel(raw, known, {}, tagsOf)]
+  const [reviewed, autotag] = [buildTravel(raw, known), buildTravel(raw, known, tagsOf)]
   const {kept, added, removed} = compareTravelTags(reviewed.guides[0], autotag.guides[0])
   assert.deepEqual(
     [kept, added, removed].map((list) => list.map(({label}) => label).join()),
@@ -211,43 +211,44 @@ test('AutoTag’s tags are read by label, in their own vocabulary', () => {
   )
 })
 
-test('a photograph at Commons is asked for at a width it has', () => {
-  const photo = photoOf(null, record)!
-  const at = (width: number) => pictureAt(photo, width).match(/(\d+)px-A_place\.jpg$/)?.[1]
-  assert.deepEqual([at(100), at(500), at(501), at(1920)], ['250', '500', '960', '1280'])
-  assert.equal(pictureSet(photo).match(/\d+w/g)!.join(), '500w,960w,1280w')
-  assert.equal(photo.credit.license, 'CC BY-SA 4.0')
-  assert.equal(photo.focus, '30% 66%')
-  assert.equal(photoOf(undefined, undefined), undefined)
+test('a photograph is asked for at the size it’s shown, and never larger than it is', () => {
+  const photo = photoOf(image)!
+  assert.equal(pictureAt(photo, 480), `${image.url}?w=480&fit=max&auto=format&q=70`)
+  assert.equal(new URL(pictureAt(photo, 4000)).searchParams.get('w'), '1900')
+  const widths = (least: number, most: number) =>
+    pictureSet(photo, [least, most])
+      .match(/\d+w(?=,|$)/g)!
+      .join()
+  assert.equal(widths(180, 500), '180w,270w,400w,600w')
+  assert.equal(widths(500, 4000), '600w,900w,1300w,1900w')
+  assert.deepEqual([photo.alt, photo.focus], ['A place, from above', '30% 65%'])
+  assert.deepEqual(photo.credit, {
+    author: 'Ann Other',
+    license: 'CC BY-SA 4.0',
+    licenseUrl: image.licenseUrl,
+    page: image.sourceUrl,
+  })
 })
 
-test('one in Sanity comes from there, with its own words', () => {
-  const image = {
-    url: 'https://cdn.sanity.io/images/p/d/abc-1840x1200.jpg',
-    width: 1840,
-    alt: 'The place',
-    credit: 'Ann Other, CC BY-SA 4.0, Wikimedia Commons',
-    hotspot: {x: 0.25, y: 0.8},
-  }
-  const photo = photoOf(image, record)!
-  assert.equal(pictureAt(photo, 960), `${image.url}?w=960&fit=max&auto=format`)
-  assert.equal(pictureAt(photo, 4000), `${image.url}?w=1840&fit=max&auto=format`)
-  assert.deepEqual([photo.alt, photo.focus], ['The place', '25% 80%'])
-  assert.equal(photo.credit.page, record.page)
-  // What the image says of itself is enough, with no record at all.
-  const own = photoOf(
-    {...image, credit: 'Bo', license: 'CC0 1.0', licenseUrl: 'https://l', sourceUrl: 'https://p'},
-    undefined,
-  )!
-  assert.deepEqual(own.credit, {
-    author: 'Bo',
-    license: 'CC0 1.0',
-    licenseUrl: 'https://l',
-    page: 'https://p',
-  })
-  // Someone put another picture there. The record isn't about that one.
-  const other = photoOf({...image, alt: null, credit: 'Someone Else'}, record)!
-  assert.deepEqual([other.credit, other.alt], [{author: 'Someone Else'}, ''])
+test('one an editor has cropped shows only what they kept, and the same place in it', () => {
+  const crop = {left: 0.2, right: 0.3, top: 0, bottom: 0.25}
+  const photo = photoOf({...image, crop})!
+  const asked = new URL(pictureAt(photo, 4000)).searchParams
+  assert.deepEqual([asked.get('rect'), asked.get('w')], ['380,0,950,900', '950'])
+  assert.equal(photo.focus, '20% 87%')
+  // A hotspot outside what was kept is as near as it can be, and with none it's the middle.
+  assert.equal(photoOf({...image, crop, hotspot: {x: 0, y: 1}})!.focus, '0% 100%')
+  assert.equal(photoOf({...image, crop, hotspot: null})!.focus, '50% 50%')
+  assert.equal(
+    photoOf({...image, crop: {left: 0, right: 0, top: 0, bottom: 0}})!.kept.isWhole,
+    true,
+  )
+})
+
+test('a guide with no photograph has none, and its credit says only what’s known', () => {
+  assert.equal(photoOf(null), undefined)
+  assert.equal(photoOf({alt: 'A place', credit: 'Ann Other'}), undefined)
+  assert.deepEqual(photoOf({url: image.url, width: 10, height: 10})!.credit, {author: ''})
 })
 
 test('the data says where a place is apart from its tags', () => {

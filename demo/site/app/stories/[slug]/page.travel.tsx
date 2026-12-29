@@ -11,7 +11,7 @@ import {editAttribute} from '../../../lib/edit.ts'
 import {storyJsonLd} from '../../../lib/travel-jsonld.ts'
 import {allTags, compareTravelTags} from '../../../lib/travel.ts'
 import {PLAIN_VIEW, readView, type SearchParams} from '../../../lib/view.ts'
-import {getBothTravels, getEditing, getTravel, settings} from '../../travel-data.ts'
+import {getBody, getBothTravels, getEditing, getTravel, settings} from '../../travel-data.ts'
 
 type Props = {params: Promise<{slug: string}>; searchParams: Promise<SearchParams>}
 
@@ -32,6 +32,7 @@ export default async function StoryPage({params, searchParams}: Props) {
   const {on: editing} = await getEditing()
   const edit = editAttribute(editing, story.id, settings.types.story)
   const data = storyJsonLd(story, travel)
+  const body = await getBody('story', slug)
   const both = view.judge ? await getBothTravels() : undefined
   const comparison =
     both && compareTravelTags(both.reviewed.story(slug)!, both.autotag.story(slug)!)
@@ -56,7 +57,7 @@ export default async function StoryPage({params, searchParams}: Props) {
             <Tags one={story} view={view} edit={edit} />
           </div>
           <div className="text" data-sanity={edit('body')}>
-            <PortableText value={story.body as PortableTextBlock[]} />
+            <PortableText value={body as PortableTextBlock[]} />
           </div>
         </div>
         {comparison && <Judging comparison={comparison} view={view} />}

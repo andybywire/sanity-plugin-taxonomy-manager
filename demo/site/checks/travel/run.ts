@@ -5,7 +5,7 @@ import {join} from 'node:path'
  * Runs the travel site's checks, all of them or those named. All but `typed`, `seasons` and
  * `related` need the site running.
  *
- *   pnpm check:travel [typed|seasons|related|choices|pages|jsonld|photos|a11y|screens …]
+ *   pnpm check:travel [typed|seasons|related|choices|pages|jsonld|photos|speed|a11y|screens …]
  */
 const checks = {
   typed: 'travel/typed.ts',
@@ -15,6 +15,7 @@ const checks = {
   pages: 'travel/pages.ts',
   jsonld: 'travel/jsonld.ts',
   photos: 'travel/photos.ts',
+  speed: 'travel/speed.ts',
   a11y: 'accessibility.ts',
   screens: 'screens.ts',
 }

@@ -201,6 +201,8 @@ export default async function Year({searchParams}: Props) {
         {found.length > 0 && (
           <YearRows
             guides={found}
+            isWide={isAsked}
+            ahead={isAsked ? {wide: 5, phone: 2} : {wide: 7, phone: 4}}
             view={view}
             name={isAsked ? `Guides ${inWords(choices)}` : 'Every guide, by when its season starts'}
             why={isAsked ? reasons : undefined}

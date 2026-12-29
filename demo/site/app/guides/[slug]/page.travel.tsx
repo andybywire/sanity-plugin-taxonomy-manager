@@ -5,7 +5,7 @@ import {notFound} from 'next/navigation'
 
 import {guidePath, yearHref} from '../../../components/travel/links.ts'
 import {Behind, Page} from '../../../components/travel/Page.tsx'
-import {Credit, Picture} from '../../../components/travel/Picture.tsx'
+import {Credit, NoPicture, Picture} from '../../../components/travel/Picture.tsx'
 import {StoryRows} from '../../../components/travel/Stories.tsx'
 import {Judging, Tags} from '../../../components/travel/Tags.tsx'
 import {Squares} from '../../../components/travel/Year.tsx'
@@ -16,7 +16,7 @@ import {alike, allTags, compareTravelTags, storiesOf} from '../../../lib/travel.
 import {PLAIN_VIEW, readView, viewHref, type SearchParams} from '../../../lib/view.ts'
 import {count, listed} from '../../../lib/words-for.ts'
 import {fitting, inCountry, monthOptions} from '../../../lib/year.ts'
-import {getBothTravels, getEditing, getTravel, settings} from '../../travel-data.ts'
+import {getBody, getBothTravels, getEditing, getTravel, settings} from '../../travel-data.ts'
 
 type Props = {params: Promise<{slug: string}>; searchParams: Promise<SearchParams>}
 
@@ -41,6 +41,7 @@ export default async function GuidePage({params, searchParams}: Props) {
   const {on: editing} = await getEditing()
   const edit = editAttribute(editing, guide.id, settings.types.guide)
   const data = guideJsonLd(guide, travel)
+  const body = await getBody('guide', slug)
   const near = alike(travel, guide)
   const stories = storiesOf(travel, guide)
   const {photo, season, location, country, region} = guide
@@ -54,14 +55,20 @@ export default async function GuidePage({params, searchParams}: Props) {
       <article>
         {photo && (
           <figure className="hero" data-sanity={edit('image')}>
-            <Picture photo={photo} width={1920} sizes="100vw" first />
+            <Picture photo={photo} size={{sizes: '100vw', range: [600, 1920]}} first />
             <figcaption>
               <Credit photo={photo} />
             </figcaption>
           </figure>
         )}
-        <header className="title">
+        {/* With no photograph, the title has its place, and is as large as one. */}
+        <header className={photo ? 'title' : 'title is-hero'}>
           <h1 data-sanity={edit('title')}>{guide.title}</h1>
+          {!photo && (
+            <WhyLabel view={view}>
+              No photograph in this guide’s own field, so none is shown
+            </WhyLabel>
+          )}
         </header>
 
         <section className="season" aria-labelledby="season">
@@ -82,7 +89,7 @@ export default async function GuidePage({params, searchParams}: Props) {
             <p className="lead" data-sanity={edit('shortDescription')}>
               {guide.description}
             </p>
-            <PortableText value={guide.body as PortableTextBlock[]} />
+            <PortableText value={body as PortableTextBlock[]} />
           </div>
           <div className="beside">
             <Tags one={guide} view={view} edit={edit} />
@@ -119,8 +126,13 @@ export default async function GuidePage({params, searchParams}: Props) {
           <ul>
             {near.map(({guide: other, shared}) => (
               <li key={other.id}>
-                {other.photo && (
-                  <Picture photo={other.photo} width={500} sizes="(width < 700px) 50vw, 25vw" />
+                {other.photo ? (
+                  <Picture
+                    photo={other.photo}
+                    size={{sizes: '(width < 1000px) 50vw, 25vw', range: [180, 1000]}}
+                  />
+                ) : (
+                  <NoPicture guide={other} />
                 )}
                 <h3>
                   <Link href={viewHref(guidePath(other), view)}>{other.title}</Link>

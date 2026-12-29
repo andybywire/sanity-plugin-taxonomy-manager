@@ -17,7 +17,6 @@ import {
 } from '../settings.ts'
 import type {RawItem} from './catalog.ts'
 import type {AutoTagRun, RawArticle} from './library.ts'
-import type {PhotoRecords} from './photo.ts'
 import type {RawShop} from './shop.ts'
 import type {RawTravel} from './travel.ts'
 import type {RawConcept, RawScheme} from './vocabulary.ts'
@@ -171,24 +170,26 @@ export async function readShop(
 }
 
 /**
- * Travel's two schemes with their concepts, its guides and its stories. A guide's photograph is
- * in its `image` field, once it has been uploaded.
+ * Travel's two schemes with their concepts, its guides and its stories, each guide with its
+ * photograph. Their texts are most of what there is, and only a page of its own shows one, so
+ * `readBody` reads that.
  */
 export const travelQuery = ({types, ways}: TravelSettings) => {
   const tags = `"tags": {${WAYS.map((way) => `"${way}": ${ways[way].field}[]._ref`).join(', ')}}`
   return `{
   ${VOCABULARIES},
   "guides": *[_type == "${types.guide}" && defined(slug.current)]{
-    _id, "slug": slug.current, title, shortDescription, body, country, region, bestSeason,
+    _id, "slug": slug.current, title, shortDescription, country, region, bestSeason,
     "location": location{lat, lng},
     "image": image{
-      alt, credit, license, licenseUrl, sourceUrl, "hotspot": hotspot{x, y}, "url": asset->url,
-      "width": asset->metadata.dimensions.width
+      alt, credit, license, licenseUrl, sourceUrl, "hotspot": hotspot{x, y},
+      "crop": crop{top, bottom, left, right}, "url": asset->url,
+      "width": asset->metadata.dimensions.width, "height": asset->metadata.dimensions.height
     },
     "related": relatedGuides[]._ref, ${tags}
   },
   "stories": *[_type == "${types.story}" && defined(slug.current)]{
-    _id, "slug": slug.current, title, shortDescription, body, author, publishedOn,
+    _id, "slug": slug.current, title, shortDescription, author, publishedOn,
     "guides": guides[]._ref, ${tags}
   }
 }`
@@ -203,26 +204,9 @@ export async function readTravel(
   settings: TravelSettings,
   options: ReadOptions = {},
 ): Promise<RawTravel> {
-  if (usesFixtures() || settings.readsFrom === 'package') return readFixture(settings.package.name)
+  if (usesFixtures()) return readFixture(settings.package.name)
   return reader(options).fetch<RawTravel>(travelQuery(settings), travelParams(settings))
 }
-
-/**
- * #### Read Photographs
- * Where each one is, whose it is, and its license, from the repository. Without the list, the
- * site has no photographs and says so, unless there's a copy of it in `.fixtures/` to try.
- */
-export const readPhotographs = async ({photographs}: TravelSettings): Promise<PhotoRecords> =>
-  readFromDemo<PhotoRecords>(photographs)
-    .catch(ifMissing(() => readFixture('travel-photos') as Promise<PhotoRecords>))
-    .catch(ifMissing(async () => ({})))
-
-const ifMissing =
-  <Content>(instead: () => Promise<Content>) =>
-  (error: NodeJS.ErrnoException) => {
-    if (error.code !== 'ENOENT') throw error
-    return instead()
-  }
 
 /** #### Read Body: one document's text, with its formatting. */
 export const readBody = (

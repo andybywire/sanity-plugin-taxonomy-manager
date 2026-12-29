@@ -6,7 +6,6 @@ import {
   readAutoTagRun,
   readCatalog,
   readLibrary,
-  readPhotographs,
   readShop,
   readTravel,
   type ReadOptions,
@@ -72,24 +71,15 @@ export async function openShops(settings: ShopSettings, options: ReadOptions = {
   }
 }
 
-/** #### Open Travels: the same, for the travel guides, with their photographs. */
+/** #### Open Travels: the same, for the travel guides. */
 export async function openTravels(
   settings: TravelSettings,
   options: ReadOptions = {},
 ): Promise<Travels> {
-  const [raw, run, photographs] = await Promise.all([
-    readTravel(settings, options),
-    readAutoTagRun(settings),
-    readPhotographs(settings),
-  ])
+  const [raw, run] = await Promise.all([readTravel(settings, options), readAutoTagRun(settings)])
   const known = travels.buildVocabularies(raw, settings)
   return {
-    reviewed: travels.buildTravel(raw, known, photographs),
-    autotag: travels.buildTravel(
-      raw,
-      known,
-      photographs,
-      travels.autoTagTravelTags(run, known, settings),
-    ),
+    reviewed: travels.buildTravel(raw, known),
+    autotag: travels.buildTravel(raw, known, travels.autoTagTravelTags(run, known, settings)),
   }
 }

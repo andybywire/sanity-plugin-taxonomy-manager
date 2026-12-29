@@ -1,14 +1,14 @@
 import Link from 'next/link'
 import type {ReactNode} from 'react'
 
-import {MONTHS, strips, type Month} from '../../lib/season.ts'
+import {MONTHS, strips, type Month, type Strip} from '../../lib/season.ts'
 import type {Guide} from '../../lib/travel.ts'
 import {viewHref, type View} from '../../lib/view.ts'
 import {count} from '../../lib/words-for.ts'
 import type {Choices, Option} from '../../lib/year.ts'
 import {WhyLabel} from '../Why.tsx'
 import {guidePath, yearHref} from './links.ts'
-import {Picture} from './Picture.tsx'
+import {Ahead, NoPicture, Picture, type Size} from './Picture.tsx'
 
 /** #### Months: the year across the top, which stays in view. Each month is a choice. */
 export function Months({
@@ -60,16 +60,36 @@ export function Months({
   )
 }
 
+/**
+ * How wide a strip is, on a screen that draws them. One month's is taller than its picture is at
+ * that width, so nothing is fetched smaller than the first number.
+ */
+const stripSize = ({from, to}: Strip): Size => {
+  const months = to - from + 1
+  return {
+    sizes: `max(180px, ${Math.ceil(months * 6.7)}vw)`,
+    range: [180, Math.max(400, months * 230)],
+  }
+}
+/** How wide a phone shows the picture beside a name, and above one once something is chosen. */
+const photoSize = (isWide: boolean): Size =>
+  isWide ? {sizes: '100vw', range: [400, 1300]} : {sizes: '180px', range: [180, 600]}
+
 /** Its season as strips of its photograph, or as outlines. Only drawing: the words are beside it. */
 const Strips = ({guide, outline = false}: {guide: Guide; outline?: boolean}) => (
   <span className="strips" aria-hidden="true">
-    {strips(guide.season).map(({from, to, runs}) => (
+    {strips(guide.season).map((strip) => (
       <span
-        key={from}
-        className={runs ? `strip runs-${runs}` : 'strip'}
-        style={{gridColumn: `${from + 1} / ${to + 2}`}}
+        key={strip.from}
+        className={strip.runs ? `strip runs-${strip.runs}` : 'strip'}
+        style={{gridColumn: `${strip.from + 1} / ${strip.to + 2}`}}
       >
-        {!outline && guide.photo && <Picture photo={guide.photo} width={960} drawing />}
+        {!outline &&
+          (guide.photo ? (
+            <Picture photo={guide.photo} size={stripSize(strip)} drawing />
+          ) : (
+            <NoPicture guide={guide} line />
+          ))}
       </span>
     ))}
   </span>
@@ -105,6 +125,8 @@ export function YearRows({
   view,
   name,
   outline = false,
+  isWide = false,
+  ahead,
   why,
 }: {
   guides: readonly Guide[]
@@ -113,49 +135,74 @@ export function YearRows({
   name: string
   /** For guides that don't fit: they stay, but only as outlines. */
   outline?: boolean
+  /** Whether a phone gives each photograph the width of the screen. */
+  isWide?: boolean
+  /** How many rows' photographs to ask for first, on a wide screen and on a phone. */
+  ahead?: {wide: number; phone: number}
   why?: (guide: Guide) => string
 }) {
+  const first = (count = 0) =>
+    guides.slice(0, count).flatMap(({photo, season}) => (photo ? [{photo, season}] : []))
   return (
-    <table role="table" className={outline ? 'rows is-outline' : 'rows'} aria-label={name}>
-      <thead role="rowgroup" className="unseen">
-        <tr role="row">
-          <th role="columnheader">Guide</th>
-          <th role="columnheader">Country</th>
-          <th role="columnheader">Best season</th>
-        </tr>
-      </thead>
-      <tbody role="rowgroup">
-        {guides.map((guide) => (
-          <tr role="row" className="row" key={guide.id}>
-            <th role="rowheader" scope="row">
-              <Link href={viewHref(guidePath(guide), view)}>{guide.title}</Link>
-            </th>
-            <td role="cell" className="row-where">
-              {guide.country}
-            </td>
-            <td role="cell" className="row-season">
-              <span className={guide.season.months.length > 0 ? 'unseen' : 'row-unread'}>
-                {guide.season.text || 'No season given'}
-              </span>
-              <Strips guide={guide} outline={outline} />
-              <Letters guide={guide} />
-              {why && view.why && (
-                <div className="row-why">
-                  <div style={underStrips(guide)}>
-                    <WhyLabel view={view}>{why(guide)}</WhyLabel>
-                  </div>
-                </div>
-              )}
-            </td>
-            {!outline && guide.photo && (
-              <td role="presentation" className="row-photo" aria-hidden="true">
-                <Picture photo={guide.photo} width={500} drawing />
-              </td>
-            )}
+    <>
+      {first(ahead?.wide).flatMap(({photo, season}) =>
+        strips(season).map((strip) => (
+          <Ahead
+            key={photo.url + strip.from}
+            photo={photo}
+            size={stripSize(strip)}
+            media="(width >= 700px)"
+          />
+        )),
+      )}
+      {first(ahead?.phone).map(({photo}) => (
+        <Ahead key={photo.url} photo={photo} size={photoSize(isWide)} media="(width < 700px)" />
+      ))}
+      <table role="table" className={outline ? 'rows is-outline' : 'rows'} aria-label={name}>
+        <thead role="rowgroup" className="unseen">
+          <tr role="row">
+            <th role="columnheader">Guide</th>
+            <th role="columnheader">Country</th>
+            <th role="columnheader">Best season</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody role="rowgroup">
+          {guides.map((guide) => (
+            <tr role="row" className="row" key={guide.id}>
+              <th role="rowheader" scope="row">
+                <Link href={viewHref(guidePath(guide), view)}>{guide.title}</Link>
+              </th>
+              <td role="cell" className="row-where">
+                {guide.country}
+              </td>
+              <td role="cell" className="row-season">
+                <span className={guide.season.months.length > 0 ? 'unseen' : 'row-unread'}>
+                  {guide.season.text || 'No season given'}
+                </span>
+                <Strips guide={guide} outline={outline} />
+                <Letters guide={guide} />
+                {why && view.why && (
+                  <div className="row-why">
+                    <div style={underStrips(guide)}>
+                      <WhyLabel view={view}>{why(guide)}</WhyLabel>
+                    </div>
+                  </div>
+                )}
+              </td>
+              {!outline && (
+                <td role="presentation" className="row-photo" aria-hidden="true">
+                  {guide.photo ? (
+                    <Picture photo={guide.photo} size={photoSize(isWide)} drawing />
+                  ) : (
+                    <NoPicture guide={guide} />
+                  )}
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
   )
 }
 

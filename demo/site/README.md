@@ -31,9 +31,8 @@ guides, The Long Way, at http://localhost:3043. Each command installs what all f
 All can run at once. While changing one, use `pnpm dev`, `pnpm dev university`, `pnpm dev shop` or `pnpm dev travel` in
 this folder instead.
 
-**They read the public `demo` dataset and need no token,** except the travel site, which reads its package's files until its
-reviewed tags are published. A change to published content shows within about five seconds, on the next page load. They write
-nothing, spend no searches, and call no AI model.
+**They read the public `demo` dataset and need no token.** A change to published content shows within about five seconds,
+on the next page load. They write nothing, spend no searches, and call no AI model.
 
 ## What to look at: The Long Way
 
@@ -53,17 +52,18 @@ are tags, from two small flat vocabularies.
 **Related guides, measured:** the guides' writers picked 90 by hand. With the reviewed tags, 84 of them are among the four
 shown. With AutoTag's own tags, 35 are. `alike` in [`lib/travel.ts`](lib/travel.ts) knows nothing about the picks.
 
-**To read the dataset instead,** once the reviewed tags are published, change `readsFrom: 'package'` to `readsFrom: 'dataset'`
-in [`settings.ts`](settings.ts). Nothing else changes. Until then, `run.ts` gathers the package's files into
-`.fixtures/travel.json` each time the site is built or started, through the query the dataset would get. **Changes made in Studio
-don't show until then,** and the page says so in Presentation.
-
 **Seasons are text,** such as "March to May, October." [`lib/season.ts`](lib/season.ts) reads them into months. All of the text
 has to make sense, or none of it is used: the guide comes last, with its text and no strip, and `pnpm check:travel seasons` fails.
 
-**Photographs** come from Wikimedia Commons, by the addresses in the package's `photos.json`, so they need a network
-connection. Once one is uploaded, the guide's own `image` field is used instead. `pictureAt` in
-[`lib/photo.ts`](lib/photo.ts) is the only thing that knows which.
+**Photographs** are in each guide's `image` field, with the author, the license and where it came from. Sanity makes a copy
+for each place one is shown, around its hotspot and within its crop: `pictureAt` in [`lib/photo.ts`](lib/photo.ts) has its
+address. The year loads only the ones near the screen, and none much larger than it's drawn.
+
+**A guide can have none, on purpose.** [Uluru from the Ground](http://localhost:3043/guides/uluru-from-the-ground) hasn't, since
+the park asks for a permit to show one. Its region stands in, in type, wherever a photograph would be.
+
+**To try a change to the package before it's published,** run `node checks/travel/make-fixture.ts`, then start the site with
+`SITE_FIXTURES=1`. It reads the package's tags and terms instead, through the same query, and has no photographs.
 
 ## What to look at: Rill & Thistle
 
@@ -151,11 +151,10 @@ If Presentation says it's blocked, add the site's address under **CORS origins**
 | `choices` | Every month, interest, practice and country, alone and in pairs, on the site: each count is the number shown, and nothing that can be chosen leads to nothing |
 | `pages` | Every guide, story and term in three views, and every link on them |
 | `jsonld` | Every page's JSON-LD, and each identifier, place and license in it |
-| `photos` | Every photograph shown has a credit, a license link and alternative text |
+| `photos` | Every photograph shown comes from Sanity, with a credit, a license link and alternative text. A guide with none has something in its place |
+| `speed` | How soon the first screen has its pictures, on two sizes of screen and two connections. Fails if any is fetched far off, or much larger than it's drawn |
 | `a11y` | Each kind of page with axe, and the year by keyboard and without scripts. Uses the Chrome on your computer |
 | `screens` | Screenshots at four widths, in `.screens/travel/`, and nothing wider than its screen |
-
-**Two of the typed words,** "hikeing" and "wheelchair," are found only through hidden labels, so they fail without them.
 
 **After changing something the sites share,** `node checks/unchanged.ts <before> <after>` compares every page of a site with
 another build of it, on two spare ports.

@@ -23,6 +23,7 @@ export default async function Layout({children}: {children: ReactNode}) {
   return (
     <html lang="en">
       <body>
+        <link rel="preconnect" href="https://cdn.sanity.io" />
         {children}
         {on && <VisualEditing />}
       </body>
