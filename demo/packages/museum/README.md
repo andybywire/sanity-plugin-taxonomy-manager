@@ -19,6 +19,17 @@ and could have missed one.
 217 objects, every fifth, were tagged by reading their text. The rest have none, so results are judged on that
 sample and the exhibitions. 13 of the 217 fit nothing, which is realistic. Eight concepts turned up in neither.
 
+## Hidden labels and related concepts
+
+They're in the taxonomy file, by [the health vocabulary's
+rules](../../../docs/development/demo-packages/health-vocabulary-rules.md): 184 hidden labels on 82 themes, and 48
+related pairs. A second reader wrote 110 searches from the themes' own text, before seeing any of them, and ran them
+through the sites' search.
+
+- **Wikipedia redirects back the misspellings,** all but "alterpiece" and "pilgrimmage", which are judgment.
+- **A word that would mislead on its own was left out.** "Chinese export" would answer a search for "chinese", and
+  "silk road" one for "silk".
+
 ## Pictures and real sizes
 
 Each object's `catalog` has its picture's address, its size in pixels, and the work's real height in meters.
