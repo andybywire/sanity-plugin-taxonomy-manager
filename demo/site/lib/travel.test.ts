@@ -28,14 +28,24 @@ import {
 const travel = travelOf(
   [
     guide('inca-walk', 'May to September', {for: ['hiking'], how: ['trail-care', 'fair-work']}),
-    guide('winter-path', 'November to February', {for: ['hiking'], how: ['trail-care']}, {
-      country: 'United States',
-      region: 'Maine',
-    }),
-    guide('river-ride', 'May', {for: ['cycling'], how: ['slow-travel']}, {
-      country: 'Côte d’Ivoire',
-      region: 'Tanda',
-    }),
+    guide(
+      'winter-path',
+      'November to February',
+      {for: ['hiking'], how: ['trail-care']},
+      {
+        country: 'United States',
+        region: 'Maine',
+      },
+    ),
+    guide(
+      'river-ride',
+      'May',
+      {for: ['cycling'], how: ['slow-travel']},
+      {
+        country: 'Côte d’Ivoire',
+        region: 'Tanda',
+      },
+    ),
     guide('night-trains', 'Summer', {}, {country: 'Austria', region: 'Vienna'}),
   ],
   [
@@ -114,7 +124,10 @@ test('when nothing fits, it says what to let go of, and what that would give', (
 })
 
 test('the choices read as English', () => {
-  assert.equal(said({for: term('hiking'), how: term('trail-care'), in: 'Peru', when: 9}), 'for Hiking, with Trail Care, in Peru in October')
+  assert.equal(
+    said({for: term('hiking'), how: term('trail-care'), in: 'Peru', when: 9}),
+    'for Hiking, with Trail Care, in Peru in October',
+  )
   assert.equal(said({in: 'United States'}), 'in the United States')
   assert.equal(said({}), '')
 })
@@ -140,7 +153,10 @@ test('a typed word finds countries, by what people call them, months, and guides
   assert.equal(offers('usa').choices[0].why, 'The guides call it United States.')
   assert.equal(offers('per').choices[0].name, 'Peru')
   assert.equal(offers('october').choices[0].name, 'October')
-  assert.deepEqual(offers('night train').guides.map(({guide: one}) => one.slug), ['night-trains'])
+  assert.deepEqual(
+    offers('night train').guides.map(({guide: one}) => one.slug),
+    ['night-trains'],
+  )
   assert.deepEqual(offers('maine').guides[0].why, 'In Maine.')
   // Two letters have to be a whole name.
   assert.equal(offers('us').choices.length, 1)
@@ -170,8 +186,14 @@ test('the guides most alike share the most tags, and then the rarest', () => {
     guide('none', 'May', {for: ['cycling']}),
   ])
   const near = alike(some, some.guide('a')!)
-  assert.deepEqual(near.map(({guide: one}) => one.slug), ['two', 'rare', 'common'])
-  assert.deepEqual(near[0].shared.map(({label}) => label), ['Hiking', 'Trail Care'])
+  assert.deepEqual(
+    near.map(({guide: one}) => one.slug),
+    ['two', 'rare', 'common'],
+  )
+  assert.deepEqual(
+    near[0].shared.map(({label}) => label),
+    ['Hiking', 'Trail Care'],
+  )
   assert.equal(alike(some, some.guide('a')!, 1).length, 1)
 })
 
@@ -195,6 +217,7 @@ test('a photograph at Commons is asked for at a width it has', () => {
   assert.deepEqual([at(100), at(500), at(501), at(1920)], ['250', '500', '960', '1280'])
   assert.equal(pictureSet(photo).match(/\d+w/g)!.join(), '500w,960w,1280w')
   assert.equal(photo.credit.license, 'CC BY-SA 4.0')
+  assert.equal(photo.focus, '30% 66%')
   assert.equal(photoOf(undefined, undefined), undefined)
 })
 
@@ -224,7 +247,10 @@ test('the data says where a place is apart from its tags', () => {
   const data = guideJsonLd(some.guides[0], some) as Record<string, any>
   assert.equal(data.about['@type'], 'Place')
   assert.deepEqual(data.about.geo, {'@type': 'GeoCoordinates', latitude: -13, longitude: -72})
-  assert.deepEqual(data.keywords.map((one: any) => one['@id']), ['https://example.com/travel/HIKING'])
+  assert.deepEqual(
+    data.keywords.map((one: any) => one['@id']),
+    ['https://example.com/travel/HIKING'],
+  )
   const told = storyJsonLd(some.stories[0], some) as Record<string, any>
   assert.deepEqual([told.author.name, told.datePublished], ['A Writer', '2026-01-05'])
   assert.equal(told.mentions[0]['@id'], '/guides/a')

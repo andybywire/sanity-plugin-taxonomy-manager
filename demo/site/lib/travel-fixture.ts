@@ -92,12 +92,14 @@ export const travelOf = (guides: RawTravelGuide[], stories?: RawStory[]) => {
 }
 
 export const record: PhotoRecord = {
-  title: 'A place.jpg',
-  url: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/A_place.jpg/960px-A_place.jpg?utm_source=x',
+  small: {
+    url: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/A_place.jpg/960px-A_place.jpg?utm_source=x',
+  },
   page: 'https://commons.wikimedia.org/wiki/File:A_place.jpg',
   author: 'Ann Other',
   license: 'CC BY-SA 4.0',
   licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
   alt: 'A place, from above',
   width: 1840,
+  focalPoint: {x: 0.3, y: 0.655},
 }

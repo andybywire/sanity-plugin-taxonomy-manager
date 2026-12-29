@@ -5,19 +5,23 @@
  * the only thing that knows which,** so the pages don't change when it moves.
  */
 
-/** What's known of a photograph, by its guide's slug. Kept in the package's own folder. */
+/**
+ * What's known of a photograph, by its guide's slug: the package's `photos.json`, which was written
+ * by hand from each one's page at Commons.
+ */
 export type PhotoRecord = {
-  /** Its file name at Commons. */
-  title: string
-  /** An address at Commons for a small copy of it. */
-  url: string
   /** Its page there, which has its author, license and history. */
   page: string
+  /** A copy of it 960 pixels wide. Its address gives the others'. */
+  small: {url: string}
+  /** The original's. */
+  width: number
   author: string
   license: string
   licenseUrl: string
   alt: string
-  width: number
+  /** What to keep in view when it's cropped, from 0 to 1. The middle, if it isn't said. */
+  focalPoint?: {x: number; y: number}
 }
 export type PhotoRecords = Readonly<Record<string, PhotoRecord>>
 
@@ -74,12 +78,19 @@ export function photoOf(
     }
   }
   if (!record || !known) return undefined
-  const {url, width, alt} = record
-  return {source: 'commons', url, width, alt, focus: focus(), credit: known}
+  const {small, width, alt, focalPoint} = record
+  return {
+    source: 'commons',
+    url: small.url,
+    width,
+    alt,
+    focus: focus(focalPoint?.x, focalPoint?.y),
+    credit: known,
+  }
 }
 
 const focus = (x?: number | null, y?: number | null) =>
-  `${Math.round((x ?? 0.5) * 100)}% ${Math.round((y ?? 0.45) * 100)}%`
+  `${Math.round((x ?? 0.5) * 100)}% ${Math.round((y ?? 0.5) * 100)}%`
 
 /** The widths Commons makes copies at. It refuses others. */
 const COMMONS_WIDTHS = [250, 330, 500, 960, 1280, 1920, 3840]

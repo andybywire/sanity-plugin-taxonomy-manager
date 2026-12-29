@@ -88,9 +88,11 @@ export async function Page({
           </p>
           {editing.on && (
             <p>
-              {editing.drafts
-                ? 'Showing drafts, for Presentation. '
-                : 'Showing published content beside Studio. Drafts need a token: see demo/site/README.md. '}
+              {settings.readsFrom === 'package'
+                ? 'Showing the package’s own files beside Studio, so changes made there don’t show yet. '
+                : editing.drafts
+                  ? 'Showing drafts, for Presentation. '
+                  : 'Showing published content beside Studio. Drafts need a token: see demo/site/README.md. '}
               <a href="/api/draft-mode/disable">Leave this mode</a>
             </p>
           )}
