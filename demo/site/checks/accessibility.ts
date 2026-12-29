@@ -37,12 +37,14 @@ let stops = 0
 await inParallel(Object.entries(samplePages), 6, async ([name, path]) => {
   const page = await browser.newPage({viewport: {width: 1280, height: 900}})
   await page.goto(site + path)
-  const expected = await page.evaluate(
-    () =>
-      [
-        ...document.querySelectorAll('a[href], button, input:not([type=hidden]), [tabindex="0"]'),
-      ].filter((element) => element.checkVisibility()).length,
-  )
+  const controls = () =>
+    page.evaluate(
+      () =>
+        [
+          ...document.querySelectorAll('a[href], button, input:not([type=hidden]), [tabindex="0"]'),
+        ].filter((element) => element.checkVisibility()).length,
+    )
+  let expected = await controls()
   const reached = new Set<number>()
   let last = -1
   for (let press = 0; press < expected + 5; press++) {
@@ -63,6 +65,8 @@ await inParallel(Object.entries(samplePages), 6, async ([name, path]) => {
     if (!at.outlined) problems.push(`${name}: no outline on "${at.text}"`)
     last = at.index
     reached.add(at.index)
+    // A long wall in the museum hangs more as its end comes near.
+    if (checked === 'museum') expected = Math.max(expected, await controls())
   }
   stops += reached.size
   if (reached.size !== expected)
@@ -74,6 +78,8 @@ console.log(`Keyboard: ${stops} stops`)
 if (checked === 'shop') await (await import('./shop/keyboard.ts')).keyboard(browser, problems)
 else if (checked === 'travel')
   await (await import('./travel/keyboard.ts')).keyboard(browser, problems)
+else if (checked === 'museum')
+  await (await import('./museum/keyboard.ts')).keyboard(browser, problems)
 else await searchByKeyboard(checked)
 await browser.close()
 

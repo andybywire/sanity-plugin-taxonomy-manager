@@ -1,0 +1,125 @@
+import {writeFileSync} from 'node:fs'
+
+import {METER} from '../../lib/meter.ts'
+import {roomPath, workPath} from '../../lib/museum-jsonld.ts'
+import {openMuseums} from '../../lib/open.ts'
+import {hung, type Near} from '../../lib/size.ts'
+import {sites} from '../../settings.ts'
+import {inParallel, openBrowser, site} from '../browser.ts'
+
+/**
+ * The walls as they're drawn, against the records: each work's height in pixels is its height in
+ * meters times the wall's scale, one work is as large beside another as it should be, and the rule
+ * and the figure are to the same scale. One that's drawn smaller has to say so. Every work is on a
+ * wall that's big enough to press, whatever its size.
+ *
+ *   node checks/museum/wall.ts [--sample]   also writes 40 to `.fixtures/sizes.json`, for someone
+ *                                           else to compare with the museum's own pages
+ */
+const {reviewed, autotag} = await openMuseums(sites.museum)
+const problems: string[] = []
+const browser = await openBrowser()
+let measured = 0
+let smaller = 0
+
+const rooms = [
+  ...reviewed.vocabulary.tops.map((theme) => ({theme, museum: reviewed, view: ''})),
+  ...['portraits', 'jewelry', 'big-cats', 'furnishing'].map((slug) => ({
+    theme: autotag.vocabulary.bySlug.get(slug)!,
+    museum: autotag,
+    view: '&why=on&judge=on&tags=autotag',
+  })),
+]
+const jobs = rooms.flatMap((room) =>
+  (['far', 'close'] as const).flatMap((near) =>
+    (
+      [
+        ['phone', 375],
+        ['wide', 1440],
+      ] as const
+    ).map(([screen, width]) => ({...room, near, screen, width})),
+  ),
+)
+await inParallel(jobs, 5, async ({theme, museum, view, near, screen, width}) => {
+  const page = await browser.newPage({viewport: {width, height: 900}})
+  // The pictures aren't needed: the page knows each one's size without it.
+  await page.route('**/_next/image**', (route) => route.abort())
+  await page.goto(`${site}${roomPath(theme)}?wall=${near}&show=60${view}`)
+  const drawn = await page.evaluate(() => ({
+    rule: document.querySelector('.measure-rule')!.getBoundingClientRect().width,
+    figure: document.querySelector('.is-figure .figure')!.getBoundingClientRect().height,
+    works: [...document.querySelectorAll('.hung:not(.is-figure)')].map((one) => {
+      const link = one.querySelector('a')!
+      const {width: across, height, bottom} = one.querySelector('.frame')!.getBoundingClientRect()
+      const target = link.getBoundingClientRect()
+      const notes = [...one.querySelectorAll('.label-note')].filter((note) =>
+        note.checkVisibility(),
+      )
+      return {
+        path: new URL(link.href).pathname,
+        across,
+        height,
+        bottom,
+        ledge: one.querySelector('.label')!.getBoundingClientRect().top,
+        target: Math.min(target.width, target.height),
+        note: notes.map((note) => note.textContent).join(' '),
+      }
+    }),
+  }))
+  await page.close()
+  const at = `${theme.label}, ${near}, ${width}`
+  const meter = METER[near as Near][screen]
+  const [rule, figure] = near === 'far' ? [0.5, 1.7] : [0.1, 0.19]
+  if (Math.abs(drawn.rule - rule * meter) > 0.5)
+    problems.push(`${at}: the rule is ${drawn.rule} px`)
+  if (Math.abs(drawn.figure - figure * meter) > 1)
+    problems.push(`${at}: the figure is ${drawn.figure} px`)
+  const byPath = new Map(museum.works.map((work) => [workPath(work), work]))
+  for (const one of drawn.works) {
+    const work = byPath.get(one.path)!
+    const real = hung(work)
+    const wrong = (problem: string) => problems.push(`${at}: ${work.title.slice(0, 50)} ${problem}`)
+    if (one.target < 44) wrong(`is only ${Math.round(one.target)} px to press`)
+    if (Math.abs(one.bottom - one.ledge) > 1) wrong('isn’t on its ledge')
+    if (!real) {
+      if (!/Size not recorded/.test(one.note)) wrong('has no size, and doesn’t say so')
+      continue
+    }
+    const [should, across] = [real.height * meter, real.width * meter]
+    if (Math.abs(one.height - should) <= 1 && Math.abs(one.across - across) <= 1) measured += 1
+    else if (one.height < should && /Drawn smaller/.test(one.note)) smaller += 1
+    else wrong(`is ${one.height.toFixed(1)} px high, not ${should.toFixed(1)}`)
+  }
+})
+await browser.close()
+
+if (process.argv.includes('--sample')) {
+  const sized = reviewed.works.filter(({height}) => height)
+  const sample = Array.from(
+    {length: 40},
+    (_, at) => sized[Math.floor(((at + 0.5) * sized.length) / 40)],
+  )
+  writeFileSync(
+    '.fixtures/sizes.json',
+    JSON.stringify(
+      sample.map((work) => ({
+        title: work.title,
+        url: work.record.url,
+        picture: work.picture?.url,
+        siteSaysHeightInMeters: work.height,
+        from: work.heightNote,
+        page: `${site}${workPath(work)}`,
+      })),
+      null,
+      2,
+    ),
+  )
+  console.log('40 are in .fixtures/sizes.json, to compare with the museum’s own pages')
+}
+console.log(
+  `${jobs.length} walls: ${measured} works at their real size, and ${smaller} smaller that say so`,
+)
+console.log(
+  problems.length > 0 ? problems.slice(0, 40).join('\n') : 'Every size follows its record',
+)
+process.exitCode = problems.length > 0 ? 1 : 0
