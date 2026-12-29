@@ -8,6 +8,8 @@
  *   pnpm demo:photos <package> --undo <file>         say what undoing would change
  *   pnpm demo:photos <package> --undo <file> --run   take the images off again
  *
+ * Add `--except <slug>`, as often as needed, to leave a listed photograph out.
+ *
  * A document that has any image already, or an unpublished copy, is left alone and named. The images
  * are set in one transaction, each refused if its document has changed since it was read. Uploads
  * come first and are found again by their Commons file, so a run that stops partway can be repeated,
@@ -50,7 +52,12 @@ const list = (lines: readonly string[]) => lines.map((line) => `  ${line}`).join
 const {values: flags, positionals} = parseArgs({
   args: process.argv.slice(2).filter((arg) => arg !== '--'),
   allowPositionals: true,
-  options: {run: {type: 'boolean'}, save: {type: 'string'}, undo: {type: 'string'}},
+  options: {
+    run: {type: 'boolean'},
+    save: {type: 'string'},
+    undo: {type: 'string'},
+    except: {type: 'string', multiple: true, default: []},
+  },
 })
 const [name] = positionals
 const target =
@@ -122,7 +129,11 @@ const assets = await client.fetch<PhotoAsset[]>(
   '*[_type == "sanity.imageAsset" && source.name == $source]{_id, source}',
   {source: SOURCE},
 )
-const {steps, left} = planPhotos(photos, documents, stored, assets)
+const unknown = flags.except.filter((slug) => !Object.hasOwn(photos, slug))
+if (unknown.length > 0) fail(`Not in photos.json: ${unknown.join(', ')}`)
+const plan = planPhotos(photos, documents, stored, assets)
+const steps = plan.steps.filter(({slug}) => !flags.except.includes(slug))
+const left = [...plan.left, ...flags.except.map((slug) => ({slug, why: 'left out with --except'}))]
 const fetching = steps.filter(({asset}) => !asset)
 
 // --- Say what it would do --------------------------------------------------------------------
