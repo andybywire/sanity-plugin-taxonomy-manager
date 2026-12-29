@@ -65,13 +65,17 @@ async function seePictures(page: Page) {
   await page.evaluate(() =>
     document.querySelectorAll('img').forEach((image) => (image.loading = 'eager')),
   )
-  await page
-    .waitForFunction(
-      () => [...document.images].every((one) => one.complete || !one.checkVisibility()),
-      undefined,
-      {timeout: 30_000},
+  // Drawn as well as fetched, or a large one can still be missing from the picture.
+  const drawn = page.evaluate(() =>
+    Promise.all(
+      [...document.images].filter((one) => one.checkVisibility()).map((one) => one.decode()),
     )
-    .catch(() => console.log(`Some photographs on ${page.url()} didn't come`))
+      .then(() => true)
+      .catch(() => false),
+  )
+  const late = new Promise<false>((resolve) => setTimeout(() => resolve(false), 30_000).unref())
+  if (!(await Promise.race([drawn, late])))
+    console.log(`Some photographs on ${page.url()} didn't come`)
 }
 console.log(`${jobs.length} screenshots in demo/site/${folder}/`)
 console.log(
