@@ -19,7 +19,8 @@ something finished. Hand the building to other sessions, check what comes back y
 | Menu, `llms.txt` and links | Done, with the menu in the order Andy set in the main checkout. That checkout still has its own uncommitted copy of the change, and one to `studio/schemaTypes.tsx`: both are Andy's to keep |
 | The beta session's last three commits | Done, merged in [#331](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/331) and brought into this branch |
 | Shop site | Done, as The Sentence, with Andy's review in it: [spec](demo-site-shop-spec.md). Merged into this branch, not pushed. Its reviewed tags are published in `demo`, with a backup and an undo in `_local/backups/demo-shop-before-update-2026-12-28/`. Presentation shows drafts (Andy, 2026-12-28) |
-| The other three sites, load states | Not started |
+| Travel site | Being built, as The Year (Andy, 2026-12-28): [spec](demo-site-travel-spec.md). One session has the data and photographs, and another the site. **Replacing travel's published tags, and downloading and uploading the photographs, both still need Andy's yes** |
+| The museum and Human Past sites, load states | Not started |
 
 **You're in** the worktree `.claude/worktrees/demo-packages`, on `chore/demo-next`. Nothing on it is pushed.
 
