@@ -1,0 +1,1142 @@
+/*
+ * Harbor Museum: a building, and the rooms in it. Burgundy floors and white walls, edge to edge.
+ * A wall is a white line, a door is a gap in one, and a closed room is dark with no door. The
+ * plan, the small plan and each room's own doors are all drawn that way, so that going in feels
+ * like walking in. Young Serif is for names, and the typed letters for everything recorded.
+ *
+ * Pictures are the only other color, apart from yellow, which says why, and nothing else.
+ */
+:root {
+  --b: #6e1127;
+  --dark: #430716;
+  --paper: #fff;
+  --ink: #1c0a0f;
+  --why: #ffd23f;
+  --edge: clamp(1rem, 2.4vw, 2.5rem);
+  --serif: 'Young Serif', Georgia, serif;
+  --mono: 'IBM Plex Mono', Menlo, monospace;
+  /* A meter on a wall, as `lib/meter.ts` has it, and the height of works all one size. */
+  --far: 240px;
+  --close: 800px;
+  --same: 210px;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--b);
+  color: var(--paper);
+  font: 400 1rem/1.5 var(--mono);
+}
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd,
+table {
+  margin: 0;
+  padding: 0;
+}
+ul {
+  list-style: none;
+}
+h1,
+h2,
+h3,
+caption {
+  font-family: var(--serif);
+  font-weight: 400;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+h2,
+caption {
+  font-size: 1.75rem;
+}
+p {
+  text-wrap: pretty;
+}
+strong {
+  font-weight: 600;
+}
+small {
+  font: 400 0.875rem/1.3 var(--mono);
+}
+a {
+  color: inherit;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
+}
+a:hover {
+  text-decoration-thickness: 4px;
+}
+button,
+input {
+  border-radius: 0;
+  color: inherit;
+  font: inherit;
+}
+:focus-visible {
+  outline: 4px solid var(--paper);
+  outline-offset: 3px;
+}
+main:focus {
+  outline: none;
+}
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.hung .label > .on-phone {
+  display: none;
+}
+.lead {
+  font: 400 1.375rem/1.35 var(--serif);
+}
+
+/* The top of every page */
+
+.skip {
+  position: absolute;
+  top: -6rem;
+  left: 0;
+  z-index: 9;
+  padding: 0.7rem 1rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+.skip:focus {
+  top: 0;
+}
+.topbar,
+.why-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.75rem;
+  padding: 0.2rem var(--edge);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.topbar p,
+.why-bar p {
+  flex: 1 1 20rem;
+  padding: 0.35rem 0;
+}
+.topbar :focus-visible,
+.why-bar :focus-visible {
+  outline-color: var(--ink);
+  outline-offset: -2px;
+}
+.why-bar {
+  background: var(--why);
+}
+.why-bar > p + p,
+.why-bar > div + p {
+  flex-basis: 100%;
+}
+.why-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+}
+.choice {
+  display: flex;
+}
+.choice button {
+  min-height: 2.5rem;
+  padding: 0 0.8rem;
+  border: 2px solid var(--ink);
+  background: none;
+  font-weight: 600;
+  cursor: pointer;
+}
+.choice form + form button {
+  border-left: 0;
+}
+.choice button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--why);
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.switch-track {
+  position: relative;
+  width: 2.6rem;
+  height: 1.4rem;
+  border: 2px solid;
+}
+.switch-track::after {
+  content: '';
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 0.85rem;
+  background: currentColor;
+}
+.switch[aria-checked='true'] .switch-track::after {
+  transform: translateX(1.15rem);
+}
+.topbar .switch[aria-checked='true'] .switch-track {
+  background: var(--why);
+}
+.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 2rem;
+  padding: 0.9rem var(--edge) 0.8rem;
+}
+.site-name {
+  font: 400 clamp(1.75rem, 2.6vw, 2.5rem)/1 var(--serif);
+  text-decoration: none;
+}
+.masthead nav {
+  flex: 1;
+}
+.masthead nav a {
+  display: inline-block;
+  padding: 0.5rem 0;
+  font-weight: 600;
+}
+.masthead nav a[aria-current] {
+  text-decoration: none;
+}
+.find {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.8rem;
+}
+.find input[type='search'] {
+  width: 13rem;
+  min-width: 0;
+  height: 2.6rem;
+  padding: 0 0.6rem;
+  border: 2px solid var(--paper);
+  background: var(--paper);
+  color: var(--ink);
+  appearance: none;
+}
+.find input::placeholder {
+  color: #6b5a5f;
+  opacity: 1;
+}
+.find button {
+  height: 2.6rem;
+  margin-left: -0.8rem;
+  padding: 0 0.9rem;
+  border: 2px solid var(--paper);
+  background: var(--b);
+  font-weight: 600;
+  cursor: pointer;
+}
+.find button:hover {
+  background: var(--paper);
+  color: var(--b);
+}
+.small-plan {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 600;
+}
+.small-plan svg {
+  display: block;
+  width: 7.75rem;
+}
+.small-plan .walls,
+.small-plan .here {
+  fill: var(--paper);
+}
+.small-plan .floors {
+  fill: var(--b);
+}
+
+/* What a typed word finds */
+
+.offers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 3rem;
+  margin: 0 var(--edge) 1.2rem;
+  padding: 1rem 1.2rem 1.1rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+.offers > p {
+  grid-column: 1 / -1;
+}
+.offers :focus-visible {
+  outline-color: var(--ink);
+}
+.offer {
+  display: inline-block;
+  padding: 0.2rem 0;
+  color: var(--b);
+  font: 400 1.6rem/1.15 var(--serif);
+}
+.offers-works li {
+  padding: 0.2rem 0;
+}
+
+/* The plan. Each width has numbers of its own, and a unit that fits it to the page. */
+
+.plan {
+  padding: 0 var(--edge) 2.5rem;
+}
+.plan-says {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 1.5rem;
+}
+.plan-says h2 {
+  font-size: 1.375rem;
+}
+.building {
+  container-type: inline-size;
+  margin: 0.7rem 0 1.2rem;
+}
+.floor {
+  --u: calc(100cqw / 300);
+  position: relative;
+  height: calc(var(--pt) * var(--u));
+  outline: calc(4 * var(--u)) solid var(--paper);
+  outline-offset: calc(-4 * var(--u));
+  background: var(--paper);
+}
+.box {
+  --x: var(--px);
+  --y: var(--py);
+  --w: var(--pw);
+  --h: var(--ph);
+  --f: var(--pf);
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+  padding: calc(7 * var(--u));
+  background: var(--b);
+  color: var(--paper);
+  font: 400 calc(var(--f) * var(--u)) / 1.08 var(--serif);
+  text-decoration: none;
+}
+.box .name {
+  display: block;
+}
+.box small {
+  display: block;
+  font-size: calc(12 * var(--u));
+  line-height: calc(16 * var(--u));
+}
+.box.is-closed {
+  background: var(--dark);
+}
+.box:hover,
+.box:focus-visible,
+.box.is-lit {
+  background: var(--paper);
+  color: var(--b);
+}
+.box:focus-visible {
+  z-index: 2;
+  outline: 4px solid var(--ink);
+  outline-offset: 0;
+}
+.box-note {
+  padding: 0 0.25em;
+  background: var(--why);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.doors {
+  position: absolute;
+  inset: 0;
+  display: none;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.doors path {
+  fill: var(--b);
+}
+.doors.is-phone {
+  display: block;
+}
+.key {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem 2.5rem;
+  font-size: 0.9375rem;
+}
+@media (width >= 480px) {
+  .floor {
+    --u: calc(100cqw / 460);
+    height: calc(var(--st) * var(--u));
+  }
+  .box {
+    --x: var(--sx);
+    --y: var(--sy);
+    --w: var(--sw);
+    --h: var(--sh);
+    --f: var(--sf);
+  }
+  .doors.is-phone {
+    display: none;
+  }
+  .doors.is-small {
+    display: block;
+  }
+}
+@media (width >= 820px) {
+  .floor {
+    --u: calc(100cqw / 780);
+    height: calc(var(--mt) * var(--u));
+  }
+  .box {
+    --x: var(--mx);
+    --y: var(--my);
+    --w: var(--mw);
+    --h: var(--mh);
+    --f: var(--mf);
+  }
+  .doors.is-small {
+    display: none;
+  }
+  .doors.is-middle {
+    display: block;
+  }
+}
+@media (width >= 1240px) {
+  .floor {
+    --u: calc(100cqw / 1200);
+    height: calc(var(--wt) * var(--u));
+  }
+  .box {
+    --x: var(--wx);
+    --y: var(--wy);
+    --w: var(--ww);
+    --h: var(--wh);
+    --f: var(--wf);
+  }
+  .doors.is-middle {
+    display: none;
+  }
+  .doors.is-wide {
+    display: block;
+  }
+}
+
+/* A room: its name, its doors, and its wall */
+
+.title {
+  font-size: clamp(2.75rem, calc((100vw - 2 * var(--edge)) / (var(--wide, 9) * 1.02)), 11rem);
+  line-height: 0.98;
+  letter-spacing: -0.012em;
+}
+.room {
+  background: var(--b);
+}
+.room-head {
+  padding: 1.4rem var(--edge) 1.8rem;
+}
+.room-says {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 1rem 4rem;
+  margin-top: 1.4rem;
+}
+.room-head > .title + div:not(.room-says) {
+  max-width: 60rem;
+  margin-top: 1.2rem;
+}
+.chosen-by {
+  margin-top: 0.2rem;
+}
+/* A wall is a thick white line, and each door is a gap in it with jambs at its sides. */
+.doors-wall {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.doors-wall + .doors-wall {
+  margin-top: 0.9rem;
+}
+.room-head ~ .doors-wall:last-child {
+  margin-bottom: 1.3rem;
+}
+.doors-name {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding: 0 1rem 0 var(--edge);
+  background: var(--paper);
+  color: var(--b);
+  font-weight: 600;
+}
+.doors-wall ul {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 0.6rem;
+}
+.doors-wall li {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+}
+.doors-wall li::before,
+.doors-wall li::after {
+  content: '';
+  flex: 1 0 0.9rem;
+  height: 0.9rem;
+  background: var(--paper);
+}
+.doors-wall li a {
+  padding: 0.55rem 0.9rem;
+  border: solid var(--paper);
+  border-width: 0 0.35rem;
+  font: 400 1.25rem/1.3 var(--serif);
+  text-decoration: none;
+}
+.doors-wall li a:hover,
+.doors-wall li.is-closed a {
+  background: var(--paper);
+  color: var(--b);
+}
+.doors-wall li.is-closed a:hover {
+  text-decoration: underline;
+}
+.doors-wall .why-label {
+  flex-basis: 100%;
+  margin: 0.6rem var(--edge) 0;
+}
+.closed {
+  padding: 3rem var(--edge) 5rem;
+  background: var(--dark);
+  font: 400 1.75rem/1.3 var(--serif);
+}
+
+.wall-bar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 2rem;
+  padding: 0.5rem var(--edge);
+  border-block: 3px solid var(--paper);
+  background: var(--b);
+}
+.wall-bar h2 {
+  flex: 1 1 auto;
+  font: 600 1rem/1.4 var(--mono);
+}
+.wall-bar nav {
+  display: flex;
+}
+.wall-bar nav a {
+  padding: 0.35rem 0.7rem;
+  border: 2px solid var(--paper);
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+.wall-bar nav a + a {
+  border-left: 0;
+}
+.wall-bar nav a:hover,
+.wall-bar nav a[aria-current] {
+  background: var(--paper);
+  color: var(--b);
+}
+.measure {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 11.5rem;
+  font-size: 0.9375rem;
+}
+.measure-rule {
+  width: var(--rule);
+  height: 0.8rem;
+  border: solid var(--paper);
+  border-width: 0 2px;
+  background: linear-gradient(var(--paper) 0 0) center / 100% 2px no-repeat;
+}
+.wall.is-far {
+  --m: var(--far);
+  --rule: calc(var(--far) / 2);
+}
+.wall.is-close {
+  --m: var(--close);
+  --rule: calc(var(--close) / 10);
+}
+/*
+ * Works stand on a ledge, one for each row. The label's first line is the row's baseline, so
+ * whatever is over it stands at one height, and the ledge is drawn just above the words.
+ */
+.works {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3.2rem 2.4rem;
+  overflow: clip;
+  padding: 2.4rem var(--edge) 3.5rem;
+}
+.hung {
+  max-width: 100%;
+  min-width: 10.5rem;
+}
+.hung > a {
+  display: block;
+  text-decoration: none;
+}
+.frame {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--dark);
+  /* Nothing in it can set the row's baseline. */
+  contain: layout;
+}
+.frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.wall .hung:not(.is-figure) .frame {
+  width: min(100vw - 2 * var(--edge), calc(var(--w) * var(--m)));
+  aspect-ratio: var(--w) / var(--h);
+}
+.wall.is-same .hung .frame,
+.elsewhere .frame,
+.wall .hung.is-unknown .frame {
+  width: min(100vw - 2 * var(--edge), calc(var(--by) * var(--same)));
+  aspect-ratio: var(--shape);
+}
+.wall .hung.is-unknown .frame {
+  outline: 2px dashed var(--paper);
+  outline-offset: -2px;
+}
+.frame.is-empty {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--paper);
+  background: none;
+  font-size: 0.875rem;
+}
+.label {
+  position: relative;
+  display: block;
+  width: min-content;
+  min-width: 100%;
+  max-width: 100%;
+  padding-top: 0.95rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.hung .label > * {
+  display: block;
+  max-width: 24rem;
+}
+/* The ledge, from the edge of the page to the other. */
+.label::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -4rem;
+  width: 200vw;
+  height: 4px;
+  background: var(--paper);
+}
+.hung strong {
+  font: 400 1rem/1.25 var(--serif);
+}
+.hung > a:hover strong {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+.hung > a:hover .frame,
+.hung > a:focus-visible .frame {
+  box-shadow: 0 0 0 4px var(--paper);
+}
+.hung .why-label {
+  max-width: 14rem;
+}
+.is-figure {
+  min-width: 0;
+}
+.is-figure .label {
+  white-space: nowrap;
+}
+.figure {
+  display: block;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.is-far .is-figure .figure {
+  height: calc(1.7 * var(--m));
+}
+.is-close .is-figure .figure {
+  height: calc(0.19 * var(--m));
+}
+.figure-line {
+  fill: none;
+  stroke: var(--paper);
+}
+.figure-inside {
+  fill: none;
+  stroke: var(--b);
+}
+.figure-line .filled {
+  fill: var(--paper);
+}
+.figure-inside .filled {
+  fill: var(--b);
+}
+.more {
+  display: block;
+  margin: 0 var(--edge) 3rem;
+  padding: 1rem;
+  border: 3px solid var(--paper);
+  font-weight: 600;
+  text-align: center;
+}
+.more:hover {
+  background: var(--paper);
+  color: var(--b);
+}
+
+/* A work */
+
+.work {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: 2.5rem 3rem;
+  padding: 0 var(--edge) 3rem 0;
+}
+.work-seen,
+.work-told {
+  display: grid;
+  gap: 2.2rem;
+  align-content: start;
+}
+.work-told {
+  padding-top: 0.6rem;
+}
+.work-seen > :not(.work-picture) {
+  padding-left: var(--edge);
+}
+.work-picture {
+  display: grid;
+  place-items: center;
+  min-height: 20rem;
+  background: var(--dark);
+}
+.work-picture img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 88vh;
+}
+.work-says h1 {
+  font-size: clamp(2rem, 3.4vw, 3.25rem);
+}
+.work-line {
+  margin-top: 0.6rem;
+}
+.work h2 {
+  font-size: 1.375rem;
+}
+.themes {
+  margin: 1.6rem 0;
+  padding: 0.9rem 0 1rem;
+  border-block: 4px solid var(--paper);
+}
+.themes li a {
+  font: 400 1.75rem/1.3 var(--serif);
+}
+.themes h2 {
+  font: 600 1rem/1.4 var(--mono);
+}
+.text {
+  display: grid;
+  gap: 1rem;
+  max-width: 44rem;
+}
+.beside,
+.record,
+.shown-in,
+.judging {
+  display: grid;
+  gap: 0.8rem;
+  align-content: start;
+}
+.beside-drawing {
+  container-type: inline-size;
+  --m: calc(min(100cqw, var(--most)) / var(--all));
+  display: flex;
+  align-items: flex-end;
+  border-bottom: 4px solid var(--paper);
+}
+.beside-drawing .figure {
+  flex: none;
+  width: calc(var(--fw) * var(--m));
+  height: calc(var(--fh) * var(--m));
+  margin-right: calc(var(--gap) * var(--m));
+}
+.beside-drawing .frame {
+  flex: none;
+  width: calc(var(--w) * var(--m));
+  height: calc(var(--h) * var(--m));
+}
+.record dl > div,
+.judging dl > div {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: 0 1rem;
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--paper);
+}
+dt {
+  font-weight: 600;
+}
+.judging dl > div {
+  grid-template-columns: 1fr;
+}
+.shown-in li a {
+  font: 400 1.5rem/1.3 var(--serif);
+}
+.elsewhere {
+  padding-top: 2rem;
+  border-top: 8px solid var(--paper);
+}
+.elsewhere > h2,
+.elsewhere > p {
+  margin-inline: var(--edge);
+}
+.elsewhere .hung {
+  max-width: 24rem;
+}
+.shared {
+  margin-top: 0.4rem;
+  max-width: 24rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Exhibitions */
+
+.plain {
+  padding: 1.4rem var(--edge) 2.5rem;
+}
+.plain .title {
+  --wide: 9;
+  margin-bottom: 1rem;
+}
+.dates {
+  font-weight: 600;
+}
+.is-exhibition .dates {
+  margin-bottom: 0.6rem;
+}
+.exhibition {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: 2rem 4rem;
+  padding: 0 var(--edge) 2.5rem;
+}
+.exhibition .themes {
+  margin-top: 0;
+}
+.exhibitions {
+  padding: 1.6rem var(--edge) 2.5rem;
+  border-top: 8px solid var(--paper);
+}
+.exhibitions > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+  gap: 2.2rem 3rem;
+  margin: 1.2rem 0;
+}
+.exhibition-row {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+}
+.exhibition-row h3 {
+  font-size: 2rem;
+}
+.strip {
+  display: flex;
+  gap: 0.6rem;
+  height: 130px;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  flex-wrap: wrap;
+}
+.strip .frame {
+  flex: none;
+}
+
+/* What grew, and what shrank */
+
+.changes {
+  padding: 1.6rem var(--edge) 2.5rem;
+  border-top: 8px solid var(--paper);
+}
+.changes > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: 2rem 4rem;
+  margin-top: 1.4rem;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+caption {
+  padding-bottom: 0.5rem;
+  font-size: 1.375rem;
+  text-align: left;
+}
+th,
+td {
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--paper);
+  text-align: left;
+}
+thead th {
+  border-top: 0;
+}
+td,
+thead th + th {
+  width: 6.5rem;
+  text-align: right;
+}
+
+/* Why */
+
+.why-label {
+  width: fit-content;
+  margin-top: 0.45rem;
+  padding: 0.12rem 0.45rem;
+  background: var(--why);
+  color: var(--ink);
+  font: 400 0.8125rem/1.4 var(--mono);
+}
+.behind {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 2rem 4rem;
+  padding: 1.8rem var(--edge) 2.5rem;
+  background: var(--why);
+  color: var(--ink);
+}
+.behind :focus-visible {
+  outline-color: var(--ink);
+}
+.behind-data:only-child {
+  grid-column: 1 / -1;
+}
+.behind h2 {
+  margin-bottom: 0.8rem;
+}
+.behind-tree ul ul {
+  margin-left: 0.4rem;
+  padding-left: 1rem;
+  border-left: 2px solid var(--ink);
+}
+.behind-tree > p {
+  margin-top: 1rem;
+}
+.behind li a {
+  display: inline-block;
+  padding: 0.12rem 0;
+}
+.tree-here {
+  padding: 0 0.3rem;
+  background: var(--ink);
+  color: var(--why);
+}
+.tree-more {
+  margin-left: 0.6rem;
+  font-size: 0.875rem;
+}
+.behind pre {
+  max-height: 32rem;
+  margin: 1rem 0 0;
+  overflow: auto;
+  padding: 1rem;
+  background: var(--ink);
+  color: var(--paper);
+  font: 400 0.8125rem/1.5 var(--mono);
+}
+.json-key {
+  color: #e8b9c4;
+}
+.json-id {
+  color: var(--why);
+}
+
+.site-footer {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 1rem 4rem;
+  padding: 1.8rem var(--edge) 2.5rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+.site-footer :focus-visible {
+  outline-color: var(--ink);
+}
+.site-footer div {
+  display: grid;
+  gap: 0.7rem;
+  max-width: 48rem;
+}
+
+@media (width < 1340px) {
+  .find {
+    max-width: 18.5rem;
+  }
+  .find label {
+    flex-basis: 100%;
+    font-size: 0.875rem;
+  }
+}
+@media (width < 900px) {
+  :root {
+    --far: 110px;
+    --close: 290px;
+    --same: 150px;
+  }
+  .wall .hung:not(.is-figure) .frame {
+    width: min(100vw - 2 * var(--edge), calc(var(--pw, var(--w)) * var(--m)));
+  }
+  .hung .label > .on-phone {
+    display: block;
+  }
+  .title {
+    font-size: clamp(2.2rem, calc((100vw - 2 * var(--edge)) / (var(--widest, 5) * 1.03)), 5.5rem);
+  }
+  .key,
+  .room-says,
+  .exhibition,
+  .behind,
+  .site-footer,
+  .offers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .work {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 0 2.5rem;
+  }
+  .work-seen,
+  .work-told {
+    display: contents;
+  }
+  .work-seen > :not(.work-picture),
+  .work-told > :not(.work-says) {
+    order: 1;
+    padding-inline: var(--edge);
+  }
+  .work-says {
+    padding-inline: var(--edge);
+  }
+  .work-picture {
+    min-height: 0;
+  }
+  .masthead nav {
+    flex: 1 1 auto;
+  }
+  .masthead .find {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .find input[type='search'] {
+    flex: 1;
+  }
+  .works {
+    gap: 2.4rem 1.4rem;
+  }
+  .hung {
+    min-width: 8.5rem;
+  }
+  .is-figure {
+    min-width: 0;
+  }
+  .wall-bar {
+    position: static;
+  }
+  .measure {
+    min-width: 0;
+  }
+  .doors-wall li a {
+    font-size: 1.125rem;
+  }
+  .doors-name {
+    flex-basis: 100%;
+    padding-block: 0.15rem;
+  }
+}
+
+/*
+ * Walking in: a room on the plan grows until it's the page, and gives way to it on the way. Going
+ * back to the plan, or through a door, does the same.
+ */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(.walk) {
+  animation-duration: 450ms;
+  animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+}
+::view-transition-old(.walk) {
+  animation-duration: 160ms;
+}
+::view-transition-new(.walk) {
+  animation-duration: 260ms;
+  animation-delay: 80ms;
+}
+::view-transition-group(.rebuild) {
+  animation-duration: 600ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}

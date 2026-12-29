@@ -1,0 +1,154 @@
+import {PortableText, type PortableTextBlock} from '@portabletext/react'
+import type {Metadata} from 'next'
+import Link from 'next/link'
+import {notFound} from 'next/navigation'
+
+import {Beside} from '../../../components/museum/Beside.tsx'
+import {exhibitionPath, placePath, workPath} from '../../../components/museum/links.ts'
+import {Behind, Page} from '../../../components/museum/Page.tsx'
+import {Picture} from '../../../components/museum/Picture.tsx'
+import {Judging, Themes} from '../../../components/museum/Themes.tsx'
+import {Hung} from '../../../components/museum/Wall.tsx'
+import {WhyLabel} from '../../../components/Why.tsx'
+import {editAttribute} from '../../../lib/edit.ts'
+import {workJsonLd} from '../../../lib/museum-jsonld.ts'
+import {compareThemes, elsewhere, exhibitionsWith} from '../../../lib/museum.ts'
+import {PLAIN_VIEW, readView, viewHref, type SearchParams} from '../../../lib/view.ts'
+import {listed} from '../../../lib/words-for.ts'
+import {getBody, getBothMuseums, getEditing, getMuseum, settings} from '../../museum-data.ts'
+
+type Props = {params: Promise<{slug: string}>; searchParams: Promise<SearchParams>}
+
+const slugIn = async (params: Props['params']) => decodeURIComponent((await params).slug)
+
+export async function generateMetadata({params}: Props): Promise<Metadata> {
+  const work = (await getMuseum(PLAIN_VIEW)).work(await slugIn(params))
+  return {title: work?.title ?? 'No page here', description: work?.description}
+}
+
+export default async function WorkPage({params, searchParams}: Props) {
+  const view = readView(await searchParams)
+  const slug = await slugIn(params)
+  const museum = await getMuseum(view)
+  const work = museum.work(slug)
+  if (!work) notFound()
+
+  const {on: editing} = await getEditing()
+  const edit = editAttribute(editing, work.id, settings.types.work)
+  const {title, record, picture, place, themes} = work
+  const shows = exhibitionsWith(museum, work)
+  const others = elsewhere(museum, work)
+  const data = workJsonLd(work, museum, shows)
+  const body = await getBody('work', slug)
+  const both = view.judge ? await getBothMuseums() : undefined
+  const comparison = both && compareThemes(both.reviewed.work(slug)!, both.autotag.work(slug)!)
+  const facts: [string, string][] = [
+    ['Date', record.date],
+    ['Culture', record.culture],
+    ['Type', record.type],
+    ['Made of', record.technique],
+    ['Department', record.department],
+    ['Number', record.number],
+    ['Credit', record.credit],
+  ]
+
+  return (
+    <Page view={view} here={{path: workPath(work)}} data={data} at={themes}>
+      <article className="work">
+        <div className="work-seen">
+          <div className="work-picture">
+            {picture ? (
+              <Picture picture={picture} drawn={{phone: 375, wide: 800}} alt={title} first />
+            ) : (
+              <p>The museum has no picture of this work.</p>
+            )}
+          </div>
+          <Beside work={work} view={view} />
+          {shows.length > 0 && (
+            <section className="shown-in" aria-labelledby="shown-in">
+              <h2 id="shown-in">In {shows.length === 1 ? 'an exhibition' : 'exhibitions'}</h2>
+              <ul>
+                {shows.map((exhibition) => (
+                  <li key={exhibition.id}>
+                    <Link href={viewHref(exhibitionPath(exhibition), view)}>
+                      {exhibition.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <WhyLabel view={view}>Picked by hand</WhyLabel>
+            </section>
+          )}
+        </div>
+        <div className="work-told">
+          <div className="work-says">
+            <h1 data-sanity={edit('title')}>{title}</h1>
+            <p className="work-line">{[place, record.date].filter(Boolean).join(', ')}</p>
+            <Themes
+              themes={themes}
+              view={view}
+              none={
+                view.tags === 'autotag'
+                  ? 'AutoTag gave this one none.'
+                  : 'None yet, so it’s in no room.'
+              }
+              edit={edit(settings.themes)}
+            />
+            <div className="text" data-sanity={edit('body')}>
+              <PortableText value={body as PortableTextBlock[]} />
+              <WhyLabel view={view}>The museum’s own text</WhyLabel>
+            </div>
+          </div>
+          <section className="record" aria-labelledby="record">
+            <h2 id="record">Record</h2>
+            <dl>
+              {facts.map(
+                ([name, value]) =>
+                  value && (
+                    <div key={name}>
+                      <dt>{name}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ),
+              )}
+            </dl>
+            <p>
+              <a href={record.url}>The Cleveland Museum of Art’s page for this work</a>. Its picture
+              and record are CC0.
+            </p>
+            {place && (
+              <p>
+                <Link href={viewHref(placePath(place), view)}>More from {place}</Link>
+              </p>
+            )}
+            <WhyLabel view={view}>Facts, from the museum’s own record</WhyLabel>
+          </section>
+          {comparison && <Judging comparison={comparison} view={view} />}
+        </div>
+      </article>
+
+      {others.length > 0 && (
+        <section className="elsewhere" aria-labelledby="elsewhere">
+          <h2 id="elsewhere">The same themes, from somewhere else</h2>
+          <WhyLabel view={view}>
+            Works from another department and another place that share the most themes with this
+            one, found by a rule
+          </WhyLabel>
+          <ul className="works">
+            {others.map(({work: other, shared}) => (
+              <Hung key={other.id} work={other} hanging="same" view={view}>
+                <p className="shared">
+                  {listed(shared.map(({label}) => label))}. In {other.record.department}.
+                </p>
+                <WhyLabel view={view}>
+                  {shared.length === 1 ? 'One shared tag' : `${shared.length} shared tags`}
+                </WhyLabel>
+              </Hung>
+            ))}
+          </ul>
+        </section>
+      )}
+      <Behind view={view} vocabulary={museum.vocabulary} themes={themes} data={data} />
+    </Page>
+  )
+}
