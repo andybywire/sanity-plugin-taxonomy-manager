@@ -3,14 +3,18 @@
 import {useRouter} from 'next/navigation'
 import {useEffect, useRef} from 'react'
 
-import {sent} from './places.ts'
+/**
+ * The word just sent from the box, until something is done with it. Kept outside the page, because
+ * that redirects, and draws the page again. Empty on any address opened directly.
+ */
+export const sent = {word: ''}
 
 /** Long enough that a word being typed asks once, and short enough to feel immediate. */
 const PAUSE = 160
 
 /**
  * #### Find Box
- * Where a shopper types a word. The server does the finding, so that hidden labels never reach
+ * Where someone types a word. The server does the finding, so that hidden labels never reach
  * the browser: this only asks again as the word changes. Without scripts it's a plain form.
  */
 export function FindBox({

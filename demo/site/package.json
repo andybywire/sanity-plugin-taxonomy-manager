@@ -18,7 +18,8 @@
     "check:screens": "node checks/screens.ts",
     "check:jsonld": "node checks/jsonld.ts",
     "check:university": "DEMO_PACKAGE=university node checks/catalog/run.ts",
-    "check:shop": "DEMO_PACKAGE=shop node checks/shop/run.ts"
+    "check:shop": "DEMO_PACKAGE=shop node checks/shop/run.ts",
+    "check:travel": "DEMO_PACKAGE=travel node checks/travel/run.ts"
   },
   "engines": {
     "node": ">=22.18"
@@ -26,7 +27,9 @@
   "packageManager": "pnpm@12.14.0",
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.0",
+    "@fontsource-variable/big-shoulders-display": "^6.0.1",
     "@fontsource-variable/bricolage-grotesque": "^6.0.1",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
     "@fontsource-variable/overpass": "^6.0.0",
     "@portabletext/react": "^8.0.3",
     "@sanity/client": "^8.18.0",

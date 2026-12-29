@@ -3,7 +3,8 @@
 import {useRouter} from 'next/navigation'
 import {useEffect, useRef} from 'react'
 
-import {ASK_ID, blankId, sent} from './places.ts'
+import {sent} from '../FindBox.tsx'
+import {ASK_ID, blankId} from './places.ts'
 
 /**
  * #### Keep Place

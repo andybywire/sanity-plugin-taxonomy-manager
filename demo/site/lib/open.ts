@@ -1,8 +1,16 @@
-import type {CatalogSettings, ShopSettings, SiteSettings} from '../settings.ts'
+import type {CatalogSettings, ShopSettings, SiteSettings, TravelSettings} from '../settings.ts'
 import {autoTagItemTags, buildCatalog, type Catalog} from './catalog.ts'
 import {autoTagTags, buildLibrary, type Library} from './library.ts'
 import {autoTagShopTags, buildShop, buildVocabularies, type Shop} from './shop.ts'
-import {readAutoTagRun, readCatalog, readLibrary, readShop, type ReadOptions} from './source.ts'
+import {
+  readAutoTagRun,
+  readCatalog,
+  readLibrary,
+  readShop,
+  readTravel,
+  type ReadOptions,
+} from './source.ts'
+import * as travels from './travel.ts'
 import {buildVocabulary} from './vocabulary.ts'
 
 /** Both sets of tags on the same content and vocabulary, so they can be compared. */
@@ -10,6 +18,7 @@ export type Both<Content> = {reviewed: Content; autotag: Content}
 export type Libraries = Both<Library>
 export type Catalogs = Both<Catalog>
 export type Shops = Both<Shop>
+export type Travels = Both<travels.Travel>
 
 /** #### Open Libraries: read everything, and link it up once for each set of tags. */
 export async function openLibraries(
@@ -59,5 +68,18 @@ export async function openShops(settings: ShopSettings, options: ReadOptions = {
   return {
     reviewed: buildShop(raw, vocabularies),
     autotag: buildShop(raw, vocabularies, autoTagShopTags(run, raw, settings)),
+  }
+}
+
+/** #### Open Travels: the same, for the travel guides. */
+export async function openTravels(
+  settings: TravelSettings,
+  options: ReadOptions = {},
+): Promise<Travels> {
+  const [raw, run] = await Promise.all([readTravel(settings, options), readAutoTagRun(settings)])
+  const known = travels.buildVocabularies(raw, settings)
+  return {
+    reviewed: travels.buildTravel(raw, known),
+    autotag: travels.buildTravel(raw, known, travels.autoTagTravelTags(run, known, settings)),
   }
 }

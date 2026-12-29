@@ -72,6 +72,8 @@ await inParallel(Object.entries(samplePages), 6, async ([name, path]) => {
 console.log(`Keyboard: ${stops} stops`)
 
 if (checked === 'shop') await (await import('./shop/keyboard.ts')).keyboard(browser, problems)
+else if (checked === 'travel')
+  await (await import('./travel/keyboard.ts')).keyboard(browser, problems)
 else await searchByKeyboard(checked)
 await browser.close()
 

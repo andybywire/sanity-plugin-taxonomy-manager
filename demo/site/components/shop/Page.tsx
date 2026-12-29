@@ -10,7 +10,7 @@ import {viewHref, viewParams, type View} from '../../lib/view.ts'
 import type {Concept} from '../../lib/vocabulary.ts'
 import {WhyBar, WhySwitch, type Here} from '../ViewControls.tsx'
 import {JsonLdScript, JsonText, Tree} from '../Why.tsx'
-import {FindBox} from './FindBox.tsx'
+import {FindBox} from '../FindBox.tsx'
 import {collectionPath, termPath} from './links.ts'
 
 /** Where AutoTag's Fragrance-Free tags can be seen beside what each product lists. */

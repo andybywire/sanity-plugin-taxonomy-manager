@@ -12,10 +12,13 @@ import {
   type Kind,
   type ShopSettings,
   type SiteSettings,
+  type TravelSettings,
+  WAYS,
 } from '../settings.ts'
 import type {RawItem} from './catalog.ts'
 import type {AutoTagRun, RawArticle} from './library.ts'
 import type {RawShop} from './shop.ts'
+import type {RawTravel} from './travel.ts'
 import type {RawConcept, RawScheme} from './vocabulary.ts'
 
 export type Source = {scheme: RawScheme; concepts: RawConcept[]; articles: RawArticle[]}
@@ -29,6 +32,18 @@ const VOCABULARY = `"scheme": *[_type == "skosConceptScheme" && schemeId == $sch
   "concepts": *[_type == "skosConcept" && _id in
     array::compact(*[_type == "skosConceptScheme" && schemeId == $schemeId][0]
       {"ids": [...coalesce(topConcepts, [])[]._ref, ...coalesce(concepts, [])[]._ref]}.ids)
+  ]{
+    _id, conceptId, prefLabel, altLabel, hiddenLabel, definition, baseIri, exactMatch,
+    ${ids('broader')}, ${ids('related')}
+  }`
+
+/** The same for several schemes together, for a query that has `$schemeIds`. */
+const VOCABULARIES = `"schemes": *[_type == "skosConceptScheme" && schemeId in $schemeIds]{
+    _id, schemeId, title, baseIri, ${ids('topConcepts')}, ${ids('concepts')}
+  },
+  "concepts": *[_type == "skosConcept" && _id in
+    array::compact(*[_type == "skosConceptScheme" && schemeId in $schemeIds]
+      {"ids": [...coalesce(topConcepts, [])[]._ref, ...coalesce(concepts, [])[]._ref]}.ids[])
   ]{
     _id, conceptId, prefLabel, altLabel, hiddenLabel, definition, baseIri, exactMatch,
     ${ids('broader')}, ${ids('related')}
@@ -122,16 +137,7 @@ export const shopQuery = ({types, questions}: ShopSettings) => {
       })
       .join(', ')}}`
   return `{
-  "schemes": *[_type == "skosConceptScheme" && schemeId in $schemeIds]{
-    _id, schemeId, title, baseIri, ${ids('topConcepts')}, ${ids('concepts')}
-  },
-  "concepts": *[_type == "skosConcept" && _id in
-    array::compact(*[_type == "skosConceptScheme" && schemeId in $schemeIds]
-      {"ids": [...coalesce(topConcepts, [])[]._ref, ...coalesce(concepts, [])[]._ref]}.ids[])
-  ]{
-    _id, conceptId, prefLabel, altLabel, hiddenLabel, definition, baseIri, exactMatch,
-    ${ids('broader')}, ${ids('related')}
-  },
+  ${VOCABULARIES},
   "products": *[_type == "${types.product}" && defined(store.slug.current) && store.isDeleted != true]{
     _id, "slug": store.slug.current, "title": store.title, "kind": store.productType,
     shortDescription, "storeText": store.descriptionHtml, body, ingredientList, certifications,
@@ -163,6 +169,45 @@ export async function readShop(
   return reader(options).fetch<RawShop>(shopQuery(settings), shopParams(settings))
 }
 
+/**
+ * Travel's two schemes with their concepts, its guides and its stories, each guide with its
+ * photograph. Their texts are most of what there is, and only a page of its own shows one, so
+ * `readBody` reads that.
+ */
+export const travelQuery = ({types, ways}: TravelSettings) => {
+  const tags = `"tags": {${WAYS.map((way) => `"${way}": ${ways[way].field}[]._ref`).join(', ')}}`
+  return `{
+  ${VOCABULARIES},
+  "guides": *[_type == "${types.guide}" && defined(slug.current)]{
+    _id, "slug": slug.current, title, shortDescription, country, region, bestSeason,
+    "location": location{lat, lng},
+    "image": image{
+      alt, credit, license, licenseUrl, sourceUrl, "hotspot": hotspot{x, y},
+      "crop": crop{top, bottom, left, right}, "url": asset->url,
+      "width": asset->metadata.dimensions.width, "height": asset->metadata.dimensions.height
+    },
+    "related": relatedGuides[]._ref, ${tags}
+  },
+  "stories": *[_type == "${types.story}" && defined(slug.current)]{
+    _id, "slug": slug.current, title, shortDescription, author, publishedOn,
+    "guides": guides[]._ref, ${tags}
+  }
+}`
+}
+
+export const travelParams = ({ways}: TravelSettings) => ({
+  schemeIds: WAYS.map((way) => ways[way].schemeId),
+})
+
+/** #### Read Travel: its two vocabularies, its guides and its stories. */
+export async function readTravel(
+  settings: TravelSettings,
+  options: ReadOptions = {},
+): Promise<RawTravel> {
+  if (usesFixtures()) return readFixture(settings.package.name)
+  return reader(options).fetch<RawTravel>(travelQuery(settings), travelParams(settings))
+}
+
 /** #### Read Body: one document's text, with its formatting. */
 export const readBody = (
   type: string,
@@ -171,9 +216,13 @@ export const readBody = (
 ): Promise<unknown[] | null> =>
   reader(options).fetch(`*[_type == "${type}" && slug.current == $slug][0].body`, {slug})
 
-/** #### Read AutoTag's Run: the tags it gave, from the repository. Not in the dataset. */
-export async function readAutoTagRun(settings: {autoTagRun: string}): Promise<AutoTagRun> {
+/** A JSON file in the repository's `demo/` folder. */
+async function readFromDemo<Content>(file: string): Promise<Content> {
   // Next would otherwise trace, and copy, the whole folder above this one.
-  const path = join(/* turbopackIgnore: true */ process.cwd(), '..', settings.autoTagRun)
+  const path = join(/* turbopackIgnore: true */ process.cwd(), '..', file)
   return JSON.parse(await readFile(path, 'utf8'))
 }
+
+/** #### Read AutoTag's Run: the tags it gave, from the repository. Not in the dataset. */
+export const readAutoTagRun = ({autoTagRun}: {autoTagRun: string}): Promise<AutoTagRun> =>
+  readFromDemo(autoTagRun)

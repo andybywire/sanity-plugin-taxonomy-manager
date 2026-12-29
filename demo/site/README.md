@@ -1,10 +1,11 @@
 # The demo sites
 
-Three sites for readers, each built from one demo package: its content, its vocabulary and its reviewed tags. They show
+Four sites for readers, each built from one demo package: its content, its vocabulary and its reviewed tags. They show
 what well-applied tags make possible. They run locally and are never published. What they're for, and what was agreed, is
 in [the first site's spec](../../docs/development/demo-packages/demo-site-spec.md),
-[the university's](../../docs/development/demo-packages/demo-site-university-spec.md) and
-[the shop's](../../docs/development/demo-packages/demo-site-shop-spec.md).
+[the university's](../../docs/development/demo-packages/demo-site-university-spec.md),
+[the shop's](../../docs/development/demo-packages/demo-site-shop-spec.md) and
+[the travel site's](../../docs/development/demo-packages/demo-site-travel-spec.md).
 
 From the repository's root, after `pnpm install`:
 
@@ -20,13 +21,49 @@ pnpm demo:site university
 pnpm demo:site shop
 ```
 
+```bash
+pnpm demo:site travel
+```
+
 The first is the patient library, at http://localhost:3040. The second is Harrow Lake University, at
-http://localhost:3041, and the third is the shop, Rill & Thistle, at http://localhost:3042. Each command installs what
-all three need, builds the one, and starts it. All can run at once. While changing one, use `pnpm dev`,
-`pnpm dev university` or `pnpm dev shop` in this folder instead.
+http://localhost:3041. The third is the shop, Rill & Thistle, at http://localhost:3042, and the fourth is the travel
+guides, The Long Way, at http://localhost:3043. Each command installs what all four need, builds the one, and starts it.
+All can run at once. While changing one, use `pnpm dev`, `pnpm dev university`, `pnpm dev shop` or `pnpm dev travel` in
+this folder instead.
 
 **They read the public `demo` dataset and need no token.** A change to published content shows within about five seconds,
 on the next page load. They write nothing, spend no searches, and call no AI model.
+
+## What to look at: The Long Way
+
+**Start from when you can go, and narrow it by why, and by how it's done responsibly.** The months are facts. The other two
+are tags, from two small flat vocabularies.
+
+| Page | Shows |
+|---|---|
+| [Hiking in October](http://localhost:3043/?when=october&for=hiking) | The guides that fit rise to the top, and the rest stay as outlines. Each choice has the number of guides it would leave, and one that would leave none can't be chosen |
+| [The year](http://localhost:3043) | Every guide as a strip of its photograph, in the months to go. A season over the new year runs off one side and in at the other |
+| [Type "trekking"](http://localhost:3043/?find=trekking) | Another name offers its term, and says why. Months, countries and guides can be typed too, and Enter chooses when there's one match |
+| [Dark Nights in the Namib, with "why" on](http://localhost:3043/guides/dark-nights-in-the-namib?why=on) | **The best case for tagging:** four guides to go to for the same reasons, from shared tags alone |
+| [The same on AutoTag's tags](http://localhost:3043/guides/dark-nights-in-the-namib?why=on&judge=on&tags=autotag) | What the review changed. See the figures below |
+| [Fair Work](http://localhost:3043/terms/fair-work) | A term, and its guides on a year of their own |
+| [Photographs](http://localhost:3043/photographs) | Every one, with its author and license |
+
+**Related guides, measured:** the guides' writers picked 90 by hand. With the reviewed tags, 84 of them are among the four
+shown. With AutoTag's own tags, 35 are. `alike` in [`lib/travel.ts`](lib/travel.ts) knows nothing about the picks.
+
+**Seasons are text,** such as "March to May, October." [`lib/season.ts`](lib/season.ts) reads them into months. All of the text
+has to make sense, or none of it is used: the guide comes last, with its text and no strip, and `pnpm check:travel seasons` fails.
+
+**Photographs** are in each guide's `image` field, with the author, the license and where it came from. Sanity makes a copy
+for each place one is shown, around its hotspot and within its crop: `pictureAt` in [`lib/photo.ts`](lib/photo.ts) has its
+address. The year loads only the ones near the screen, and none much larger than it's drawn.
+
+**A guide can have none, on purpose.** [Uluru from the Ground](http://localhost:3043/guides/uluru-from-the-ground) hasn't, since
+the park asks for a permit to show one. Its region stands in, in type, wherever a photograph would be.
+
+**To try a change to the package before it's published,** run `node checks/travel/make-fixture.ts`, then start the site with
+`SITE_FIXTURES=1`. It reads the package's tags and terms instead, through the same query, and has no photographs.
 
 ## What to look at: Rill & Thistle
 
@@ -83,8 +120,8 @@ site on AutoTag's tags alone, from the package's `results/first-run.json`.
 
 ## Presentation
 
-The Patient Education, University and Eco Personal Care workspaces in Studio each have a Presentation tool that shows
-their site beside its documents and concepts. The site has to be running, and `pnpm dev` for Studio on port 3333.
+The Patient Education, University, Eco Personal Care and Responsible Travel workspaces in Studio each have a Presentation
+tool that shows their site beside its documents and concepts. The site has to be running, and `pnpm dev` for Studio on port 3333.
 
 **Without a token** it shows what's published, and an edit shows once it's published. **To see drafts as you edit:**
 
@@ -93,16 +130,38 @@ their site beside its documents and concepts. The site has to be running, and `p
 2. In this folder, copy `.env.example` to `.env.local`, and paste the token after `SANITY_API_READ_TOKEN=`. Git ignores
    that file.
 3. Stop the site and start it again.
-4. Open Studio at http://localhost:3333/demo-health, `/demo-university` or `/demo-shop`, and choose **Presentation**. Opening it writes a short-lived
+4. Open Studio at http://localhost:3333/demo-health, `/demo-university`,
+   `/demo-shop` or `/demo-travel`, and choose **Presentation**. Opening it writes a short-lived
    secret into `demo`, which is how the site knows an editor sent it.
 5. Go to an article or a course, change a topic, and don't publish. The page should change in a second or two. Then discard the draft.
 
 No allowed origin should be needed, because the pages read the dataset from the site's server, not from the browser.
 If Presentation says it's blocked, add the site's address under **CORS origins** on the same page, with credentials allowed.
 
+## The checks: The Long Way
+
+`pnpm test` runs every site's tests, and `pnpm check:travel` the rest. Name one or more to run only those. All but `typed`,
+`seasons` and `related` need the site running.
+
+| Check | What it does |
+|---|---|
+| `typed` | [Fifteen words people type](checks/travel/words.ts), and what each should offer, written before typing was built |
+| `seasons` | Every season's text beside its months, to be read by someone else |
+| `related` | How many of the writers' own picks are among the four shown, with each set of tags. A measure, and not a target |
+| `choices` | Every month, interest, practice and country, alone and in pairs, on the site: each count is the number shown, and nothing that can be chosen leads to nothing |
+| `pages` | Every guide, story and term in three views, and every link on them |
+| `jsonld` | Every page's JSON-LD, and each identifier, place and license in it |
+| `photos` | Every photograph shown comes from Sanity, with a credit, a license link and alternative text. A guide with none has something in its place |
+| `speed` | How soon the first screen has its pictures, on two sizes of screen and two connections. Fails if any is fetched far off, or much larger than it's drawn |
+| `a11y` | Each kind of page with axe, and the year by keyboard and without scripts. Uses the Chrome on your computer |
+| `screens` | Screenshots at four widths, in `.screens/travel/`, and nothing wider than its screen |
+
+**After changing something the sites share,** `node checks/unchanged.ts <before> <after>` compares every page of a site with
+another build of it, on two spare ports.
+
 ## The checks: Rill & Thistle
 
-`pnpm test` runs all three sites' tests, and `pnpm check:shop` the rest. Name one or more to run only those. All but
+`pnpm test` runs every site's tests, and `pnpm check:shop` the rest. Name one or more to run only those. All but
 `typed` and `next` need the site running.
 
 | Check | What it does |
@@ -162,12 +221,12 @@ three places through Fatigue, because the vocabulary has nothing closer with an 
 ## How it's put together
 
 - **[`settings.ts`](settings.ts)** holds everything about a package: its types, tag fields, scheme, words and port. There
-  are three kinds of site: a library of articles, a catalog of things linked to each other, and a shop. The next package
-  is another entry there, of whichever kind suits it.
+  are four kinds of site: a library of articles, a catalog of things linked to each other, a shop, and a year of travel
+  guides. The next package is another entry there, of whichever kind suits it.
 - **`lib/`** is plain functions with tests: the vocabulary, related articles, search, connections, experts, the
-  shop's sentence, JSON-LD. No React, and only `source.ts` touches the network.
-- **`app/`** and **`components/`** draw what those return. The library's pages are `page.tsx`, and the catalog's
-  `page.catalog.tsx` and the shop's `page.shop.tsx` beside them. [`next.config.ts`](next.config.ts) picks one ending for
+  shop's sentence, the year, JSON-LD. No React, and only `source.ts` touches the network.
+- **`app/`** and **`components/`** draw what those return. The library's pages are `page.tsx`, with the catalog's
+  `page.catalog.tsx`, the shop's `page.shop.tsx` and travel's `page.travel.tsx` beside them. [`next.config.ts`](next.config.ts) picks one ending for
   each build, so no site has another's pages or styles.
 - **[`run.ts`](run.ts)** builds and starts one site, in its own folder and on its own port.
 - **Its own workspace and lockfile.** Install in this folder, never from the root, so none of its dependencies reach the
