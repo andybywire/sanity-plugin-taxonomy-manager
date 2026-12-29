@@ -19,7 +19,7 @@ something finished. Hand the building to other sessions, check what comes back y
 | Menu, `llms.txt` and links | Done, with the menu in the order Andy set in the main checkout. That checkout still has its own uncommitted copy of the change, and one to `studio/schemaTypes.tsx`: both are Andy's to keep |
 | The beta session's last three commits | Done, merged in [#331](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/331) and brought into this branch |
 | Shop site | Done, as The Sentence, with Andy's review in it: [spec](demo-site-shop-spec.md). Merged into this branch, not pushed. Its reviewed tags are published in `demo`, with a backup and an undo in `_local/backups/demo-shop-before-update-2026-12-28/`. Presentation shows drafts (Andy, 2026-12-28) |
-| Travel site | Done, as The Year: [spec](demo-site-travel-spec.md). Merged into this branch, not pushed. Its reviewed tags and 44 of its 45 photographs are published in `demo`, with backups and undos in `_local/backups/demo-travel-before-update-2026-12-28/` and `demo-travel-photos-2026-12-28/`. Uluru's guide has no photograph, since the park asks for a permit for public display. **Andy hasn't confirmed that Presentation shows drafts** |
+| Travel site | Done, as The Year: [spec](demo-site-travel-spec.md). Merged into this branch, not pushed. Its reviewed tags and 44 of its 45 photographs are published in `demo`, with backups and undos in `_local/backups/demo-travel-before-update-2026-12-28/` and `demo-travel-photos-2026-12-28/`. Uluru's guide has no photograph, since the park asks for a permit for public display. Presentation shows drafts (Andy, 2026-12-29) |
 | The museum and Human Past sites, load states | Not started |
 
 **You're in** the worktree `.claude/worktrees/demo-packages`, on `chore/demo-next`. Nothing on it is pushed.
@@ -89,7 +89,7 @@ file, and say plainly not to copy the last site.
   scores give. That's expected.
 - **`demo/site/.env.local` holds Andy's token.** It's ignored by git and only in this worktree. Never print or copy it.
 - **The sites' servers** (3040 to 3043) belong to the session that started them, and stop when it's archived. Start them
-  with `pnpm demo:site`, `pnpm demo:site university` `pnpm demo:site shop` and `pnpm demo:site travel`. Tell a session before you take over its port.
+  with `pnpm demo:site`, `pnpm demo:site university`, `pnpm demo:site shop` and `pnpm demo:site travel`. Tell a session before you take over its port.
 - **A new worktree needs `pnpm build`** before the demo tools work. `_local/` isn't copied to one.
 - **Studio only shows this worktree's code** when `pnpm dev` runs from here. After a restart, a new workspace tool needs a
   reload.
