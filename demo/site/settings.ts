@@ -1,12 +1,21 @@
-import {branches, DEMO_DATASET, health, shop, university, type DemoPackage} from '../registry.ts'
+import {
+  branches,
+  DEMO_DATASET,
+  health,
+  shop,
+  travel,
+  university,
+  type DemoPackage,
+} from '../registry.ts'
 
 /**
  * #### Site Settings
  * Everything about a package its site needs to know: its types, tag fields and scheme, its names,
  * its words and its look. The pages read this and nothing else about a package.
  *
- * There are three kinds of site: a library of articles, a catalog of things linked to each
- * other, and a shop. The next package is another entry here, of whichever kind suits it.
+ * There are four kinds of site: a library of articles, a catalog of things linked to each
+ * other, a shop, and a year of travel guides. The next package is another entry here, of
+ * whichever kind suits it.
  *
  * Data only. The Studio reads it too, for Presentation (`../presentation.ts`).
  */
@@ -126,6 +135,39 @@ export type ShopSettings = BaseSettings & {
   scentFree: string
   brand: string
   currency: string
+}
+
+/** The two questions a travel guide's tags answer: why you'd go, and how it's done responsibly. */
+export const WAYS = ['for', 'how'] as const
+export type Way = (typeof WAYS)[number]
+
+/** Travel's settings: guides and stories, each tagged from two small vocabularies. */
+export type TravelSettings = BaseSettings & {
+  /**
+   * Where the content and tags come from: the package's own files, or the `demo` dataset. The
+   * tags published there are still AutoTag's. **Once the reviewed ones are, make this `dataset`.**
+   * Nothing else changes.
+   */
+  readsFrom: 'package' | 'dataset'
+  types: {guide: string; story: string}
+  ways: Readonly<
+    Record<
+      Way,
+      {
+        schemeId: string
+        /** The field holding its tags. */
+        field: string
+        /** What it asks, over its terms. */
+        ask: string
+        /** What it says of a guide or a story, over its tags. */
+        says: string
+      }
+    >
+  >
+  /** What people type for a country, where it isn't the name the guides use. */
+  countryNames: Readonly<Record<string, readonly string[]>>
+  /** Each guide's photograph and its credit, from the repository's `demo/` folder. */
+  photographs: string
 }
 
 const patientEducation: SiteSettings = {
@@ -364,11 +406,55 @@ const rillAndThistle: ShopSettings = {
   currency: 'USD',
 }
 
+const [interests, practices] = travel.schemes
+
+const theLongWay: TravelSettings = {
+  package: travel,
+  port: 3043,
+  readsFrom: 'package',
+  conceptPrefix: 'travel-concept-',
+  paths: {documents: {travelGuide: '/guides', travelStory: '/stories'}, concept: '/terms'},
+  types: {guide: 'travelGuide', story: 'travelStory'},
+  ways: {
+    for: {
+      schemeId: interests.schemeId,
+      field: 'interests',
+      ask: 'What would you go for?',
+      says: 'Why you’d go',
+    },
+    how: {
+      schemeId: practices.schemeId,
+      field: 'practices',
+      ask: 'What’s done responsibly?',
+      says: 'What’s done responsibly',
+    },
+  },
+  countryNames: {
+    'United States': ['USA', 'US', 'America'],
+    'United Kingdom': ['UK', 'Britain', 'Great Britain'],
+  },
+  photographs: 'packages/travel/photos.json',
+  autoTagRun: 'packages/travel/results/first-run.json',
+  name: 'The Long Way',
+  welcome: 'Guides to real places, by when to go, what for, and how it’s done responsibly.',
+  notice:
+    'For demonstration only. The Long Way and its writers are invented. The places are real, but check the details before you travel.',
+  about:
+    'This site demonstrates two small taxonomies at work. The Long Way doesn’t exist, and neither do its writers. An AI wrote the guides and the stories. The places are real, and another AI checked the facts against public sources in December 2026. Prices, rules, paths and timetables change, so check them before anyone travels.',
+  aboutTags: {
+    reviewed:
+      'The “reviewed” tags are the ones each page was written to have. They stand in for a person’s review, which hasn’t happened.',
+    autotag: 'The tags on every page now are the ones AutoTag gave it. No one has changed them.',
+  },
+  trySearches: ['trekking', 'Japan', 'safari', 'plastic free'],
+}
+
 /** One entry per package that has a site. */
 export const sites = {
   health: patientEducation,
   university: harrowLake,
   shop: rillAndThistle,
+  travel: theLongWay,
 } as const
 
 export const PROJECT_ID = 'zw90ihi2'

@@ -169,9 +169,15 @@ importers:
       '@fontsource-variable/archivo':
         specifier: ^6.0.0
         version: 6.0.0
+      '@fontsource-variable/big-shoulders-display':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource-variable/bricolage-grotesque':
         specifier: ^6.0.1
         version: 6.0.1
+      '@fontsource-variable/instrument-sans':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource-variable/overpass':
         specifier: ^6.0.0
         version: 6.0.0
@@ -251,8 +257,14 @@ packages:
   '@fontsource-variable/archivo@6.0.0':
     resolution: {integrity: sha512-dWLt400bTsv722kvSHbtY82TljY6zreUEJijKQtJfbrR3hv9jO/xknO0wrYQegcWAe0Ymf3HGjjJ6cuAb01QyA==}
 
+  '@fontsource-variable/big-shoulders-display@6.0.1':
+    resolution: {integrity: sha512-bLl6i+MDr3tVVe4Cs3faaGfFgNkXfFNZ8FPyC7h6+cUbFOOHjE2sxYo2y5bFBB6oRhhSaPTxRavCihUCQzyO0w==}
+
   '@fontsource-variable/bricolage-grotesque@6.0.1':
     resolution: {integrity: sha512-329Nr6FZzTYvsL07LhjmZIGAgT+ep3sDwHl1OAIyYPZ8HN7SAWDSIJili++NNrrNRYxFGKhnTHHq5lbvlOvYRA==}
+
+  '@fontsource-variable/instrument-sans@6.0.0':
+    resolution: {integrity: sha512-UJWJYFz3JCywONO20dGkJZKIUUgQqQ0RmjMrI57pbz+YbujPUWU1bwyvLo+/mNy/e0Hi6H7qJwVdtkD0zrQn2A==}
 
   '@fontsource-variable/overpass@6.0.0':
     resolution: {integrity: sha512-IL3F5TzR4kLalmqfgcB2APJhZdZW7e8YptV6emyS38l44sRbCh9LTOuy2h7YASABUVcAZD2ZMoesc0fBNnER2Q==}
@@ -1055,7 +1067,11 @@ snapshots:
 
   '@fontsource-variable/archivo@6.0.0': {}
 
+  '@fontsource-variable/big-shoulders-display@6.0.1': {}
+
   '@fontsource-variable/bricolage-grotesque@6.0.1': {}
+
+  '@fontsource-variable/instrument-sans@6.0.0': {}
 
   '@fontsource-variable/overpass@6.0.0': {}
 
