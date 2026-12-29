@@ -32,6 +32,15 @@ const idOf = new Map(
     .map(({_id, prefLabel}) => [prefLabel as string, _id]),
 )
 const intended = intendedTags(folder, manifest)
+// The works that AutoTag isn't judged by have theirs in a file of their own.
+const themed = join(folder, 'data', 'themed.json')
+if (existsSync(themed)) {
+  const given = JSON.parse(readFileSync(themed, 'utf8')) as Record<string, {themes: string[]}>
+  for (const [slug, {themes}] of Object.entries(given)) {
+    const name = `${settings.types.work}/${slug}`
+    if (!intended.has(name)) intended.set(name, {[TOGETHER]: themes})
+  }
+}
 const unknown: string[] = []
 
 const tagged = documents.map((document) => {

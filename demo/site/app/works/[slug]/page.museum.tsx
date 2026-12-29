@@ -90,7 +90,7 @@ export default async function WorkPage({params, searchParams}: Props) {
               none={
                 view.tags === 'autotag'
                   ? 'AutoTag gave this one none.'
-                  : 'None yet, so it’s in no room.'
+                  : 'None, so it’s in no room.'
               }
               edit={edit(settings.themes)}
             />

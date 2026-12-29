@@ -82,7 +82,7 @@ export default async function PlanPage({searchParams}: Props) {
               <>
                 <strong>
                   {placed.toLocaleString('en-US')} of the {works.length.toLocaleString('en-US')}{' '}
-                  works have a theme so far.
+                  works have a theme.
                 </strong>{' '}
                 The rest are in no room, and can be found by title or place.
               </>

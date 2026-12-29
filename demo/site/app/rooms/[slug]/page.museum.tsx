@@ -107,7 +107,7 @@ export default async function RoomPage({params, searchParams}: Props) {
       ) : (
         <p className="closed">
           This room is closed. No work here has been given its theme
-          {view.tags === 'autotag' ? ' by AutoTag.' : ' yet.'}
+          {view.tags === 'autotag' && ' by AutoTag'}.
         </p>
       )}
       <Behind view={view} vocabulary={vocabulary} themes={[theme]} data={data} />
