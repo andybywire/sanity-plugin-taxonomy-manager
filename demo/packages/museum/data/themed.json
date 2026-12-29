@@ -523,9 +523,9 @@
     "batch": 13
   },
   "british-manufactory-a-sketch-1919-1018": {
-    "themes": ["Labor", "Allegories"],
+    "themes": ["Labor", "Allegories", "Preparatory Studies"],
     "from": "both",
-    "note": "Handwork by women in classical dress, with no machines, so Labor and not Industrial Work.",
+    "note": "One of nine sketches, copied as a mural. Handwork by women in classical dress, with no machines, so Labor and not Industrial Work.",
     "batch": 6
   },
   "brocaded-silk-cushion-cover-iranian-striped-2007-13": {
@@ -729,9 +729,10 @@
     "batch": 12
   },
   "cloth-of-gold-with-winged-lions-1989-50": {
-    "themes": ["Big Cats", "Hybrid Creatures", "Rulership"],
+    "themes": ["Hybrid Creatures", "Rulership"],
     "from": "both",
-    "batch": 3
+    "batch": 3,
+    "note": "The lions have wings, so Hybrid Creatures and not Big Cats."
   },
   "coffee-urn-2021-121": {
     "themes": ["Tea Drinking"],
@@ -1550,9 +1551,9 @@
     "batch": 6
   },
   "hanging-with-christian-images-1982-73": {
-    "themes": ["Christian Subjects", "Hebrew Bible Stories", "Furnishing"],
+    "themes": ["Christian Subjects", "Furnishing"],
     "from": "both",
-    "note": "The record says only that the three men may be the Hebrews in the fiery furnace, and that it hung in a church or a home.",
+    "note": "The record says only that the three men may be the Hebrews in the fiery furnace, so Hebrew Bible Stories was taken off.",
     "batch": 4
   },
   "hat-1915-466-a": {
@@ -1667,9 +1668,9 @@
     "batch": 9
   },
   "hexafoil-shaped-table-with-mother-of-2026-4": {
-    "themes": ["Altar Furnishings"],
+    "themes": ["Furnishing"],
     "from": "record",
-    "note": "The record says 'likely used' in Buddhist offering ceremonies, holding sutras or small statues. Torn on Offerings, Furnishing and, for the chrysanthemum scrolls, Flowers.",
+    "note": "The record says only that it was 'likely used' in Buddhist offering ceremonies, so Altar Furnishings was taken off. It is a table.",
     "batch": 1
   },
   "hillside-1951-432": {
@@ -3807,9 +3808,9 @@
     "batch": 4
   },
   "tea-caddy-with-stamped-floral-decoration-1962-498": {
-    "themes": ["Tea Drinking", "Export Goods"],
+    "themes": ["Tea Drinking"],
     "from": "record",
-    "note": "The record hedges the tea use and the sale to Japan with 'may have', but both are what it's about.",
+    "note": "The record says only that such ware 'may have' been sold to Japan, so Export Goods was taken off.",
     "batch": 1
   },
   "tea-pot-1980-74-4": {

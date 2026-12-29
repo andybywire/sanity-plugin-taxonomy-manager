@@ -19,6 +19,14 @@ and could have missed one.
 217 objects, every fifth, were tagged by reading their text. The rest have none, so results are judged on that
 sample and the exhibitions. 13 of the 217 fit nothing, which is realistic. Eight concepts turned up in neither.
 
+**The other 868 were themed later,** from each one's record and its picture, and are kept apart in
+`data/themed.json`. `demo:update` puts them on the works, and `demo:compare` doesn't read them. 55 fit nothing.
+
+- **An AI chose them, and no curator has checked them.**
+- **A blind check of 80** by separate agents gave 93% of the same tags, and exactly the same ones on 68 works. The same
+  model did both, so it shows that the rules are followed alike, not that a curator would agree.
+- **`from` says what each was seen in,** and `note` what the tagger was torn on.
+
 ## Hidden labels and related concepts
 
 They're in the taxonomy file, by [the health vocabulary's
