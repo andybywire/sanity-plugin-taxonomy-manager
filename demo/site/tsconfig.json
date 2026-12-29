@@ -30,7 +30,9 @@
     ".next-university/types/**/*.ts",
     ".next-university/dev/types/**/*.ts",
     ".next-shop/types/**/*.ts",
-    ".next-shop/dev/types/**/*.ts"
+    ".next-shop/dev/types/**/*.ts",
+    ".next-travel/types/**/*.ts",
+    ".next-travel/dev/types/**/*.ts"
   ],
   "exclude": ["node_modules"]
 }
