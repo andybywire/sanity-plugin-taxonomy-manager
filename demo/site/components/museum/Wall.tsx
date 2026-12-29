@@ -1,9 +1,9 @@
 import Link from 'next/link'
 import type {CSSProperties, ReactNode} from 'react'
 
-import {METER} from '../../lib/meter.ts'
+import {across, drawnAt, suited, type Scale} from '../../lib/meter.ts'
 import type {Work} from '../../lib/museum.ts'
-import {drawnAt, howNear, hung, length, type Near} from '../../lib/size.ts'
+import {hung, length, shortTitle} from '../../lib/size.ts'
 import {param, viewHref, type SearchParams, type View} from '../../lib/view.ts'
 import {count} from '../../lib/words-for.ts'
 import {WhyLabel} from '../Why.tsx'
@@ -12,8 +12,8 @@ import {workPath} from './links.ts'
 import {More} from './More.tsx'
 import {Picture} from './Picture.tsx'
 
-/** How a wall is hung: at real size, from across the room or up close, or all at one size. */
-export type Hanging = Near | 'same'
+/** How a wall is hung: at the scale that suits it, from across the room, or all at one size. */
+export type Hanging = 'close' | 'far' | 'same'
 
 /** How tall every work is where they're all one size, in the same way. */
 const SAME = {phone: 150, wide: 210}
@@ -24,35 +24,34 @@ const BATCH = 60
 /** What an address asks of a wall. */
 export function readWall(params: SearchParams, works: readonly Work[]) {
   const asked = param(params, 'wall')
-  const usual = howNear(works)
-  const hanging: Hanging = asked === 'far' || asked === 'close' || asked === 'same' ? asked : usual
+  const hanging: Hanging = asked === 'far' || asked === 'same' ? asked : 'close'
   const show = Math.max(BATCH, Math.min(works.length, Number(param(params, 'show')) || BATCH))
   return {
     hanging,
-    usual,
+    scale: hanging === 'same' ? undefined : hanging === 'far' ? across(works) : suited(works),
     shown: works.slice(0, show),
     /** What the page's other controls have to keep. */
     kept: {
-      ...(hanging === usual ? {} : {wall: hanging}),
+      ...(hanging === 'close' ? {} : {wall: hanging}),
       ...(show > BATCH ? {show: String(show)} : {}),
     } as Record<string, string>,
   }
 }
 
 const WAYS: readonly [Hanging, string][] = [
-  ['far', 'Across the room'],
   ['close', 'Up close'],
+  ['far', 'Across the room'],
   ['same', 'All one size'],
 ]
 
 /**
  * #### Wall
- * Works beside each other, standing on a ledge, so that their heights can be compared. A person or
- * a hand is there to measure by, and a rule stays in view on the bar.
+ * Works beside each other, standing on a ledge, so that their heights can be compared. A person, a
+ * hand or a coin is there to measure by, and a rule stays in view on the bar.
  */
 export function Wall({
   works,
-  wall: {hanging, usual, shown},
+  wall: {hanging, scale, shown},
   path,
   view,
   said,
@@ -69,12 +68,23 @@ export function Wall({
 }) {
   const href = (to: Hanging, show?: number) =>
     viewHref(path, view, {
-      ...(to === usual ? {} : {wall: to}),
+      ...(to === 'close' ? {} : {wall: to}),
       ...(show && show > BATCH ? {show: String(show)} : {}),
     })
   const next = Math.min(works.length, shown.length + BATCH)
   return (
-    <section className={`wall is-${hanging}`} aria-labelledby="wall">
+    <section
+      className={`wall is-${hanging}`}
+      aria-labelledby="wall"
+      style={
+        scale &&
+        ({
+          '--wide': `${scale.meter.wide}px`,
+          '--phone': `${scale.meter.phone}px`,
+          '--rule': scale.rule,
+        } as CSSProperties)
+      }
+    >
       <div className="wall-bar">
         <h2 id="wall">
           {count(works.length, 'work')}
@@ -94,29 +104,34 @@ export function Wall({
           ))}
         </nav>
         <p className="measure">
-          {hanging === 'same' ? (
-            'Not at real size'
-          ) : (
+          {scale ? (
             <>
               <span className="measure-rule" aria-hidden="true" />
-              <span className="unseen">At about real size beside each other. The rule is </span>
-              {hanging === 'far' ? '50 cm' : '10 cm'}
+              <span className="unseen">
+                All to one scale, at about real size beside each other.{' '}
+              </span>
+              {length(scale.rule)}
             </>
+          ) : (
+            'Not to scale'
           )}
         </p>
       </div>
       <ul className="works">
-        {hanging !== 'same' && (
-          <li className="hung is-figure" aria-hidden="true">
-            <Figure kind={hanging === 'far' ? 'person' : 'hand'} />
+        {scale && (
+          <li
+            className="hung is-figure"
+            aria-hidden="true"
+            style={{'--tall': FIGURES[scale.measure].height} as CSSProperties}
+          >
+            <Figure kind={scale.measure} />
             <p className="label">
-              {hanging === 'far' ? 'A person, ' : 'A hand, '}
-              {FIGURES[hanging === 'far' ? 'person' : 'hand'].said}
+              A {scale.measure}, {FIGURES[scale.measure].said}
             </p>
           </li>
         )}
         {shown.map((work, at) => (
-          <Hung key={work.id} work={work} hanging={hanging} view={view} first={at < 3}>
+          <Hung key={work.id} work={work} scale={scale} view={view} first={at < 3}>
             <WhyLabel view={view}>{why(work)}</WhyLabel>
           </Hung>
         ))}
@@ -133,32 +148,33 @@ export function Wall({
 /** One work on a wall, with its label. All of it is one link, however small the work is. */
 export function Hung({
   work,
-  hanging,
+  scale,
   view,
   first = false,
   children,
 }: {
   work: Work
-  hanging: Hanging
+  /** None where works are all one size. */
+  scale?: Scale
   view: View
   first?: boolean
   children?: ReactNode
 }) {
   const {title, place, record, picture, height} = work
   const real = hung(work)
-  const drawn = real && hanging !== 'same' ? drawnAt(real, hanging) : undefined
-  const isUnknown = hanging !== 'same' && !real
+  const drawn = real && scale && drawnAt(real, scale)
+  const isUnknown = scale !== undefined && !real
+  const short = shortTitle(title)
 
   let wide: {phone: number; wide: number}
   let style: CSSProperties
-  if (drawn && hanging !== 'same') {
+  if (drawn) {
     const {wide: usual, phone = usual} = drawn
-    const meter = METER[hanging]
-    wide = {phone: phone.width * meter.phone, wide: usual.width * meter.wide}
+    wide = {phone: phone.width * scale.meter.phone, wide: usual.width * scale.meter.wide}
     style = {
       '--w': round(usual.width),
       '--h': round(usual.height),
-      ...(drawn.phone ? {'--pw': round(phone.width), '--ph': round(phone.height)} : {}),
+      ...(drawn.phone ? {'--pw': round(phone.width)} : {}),
     } as CSSProperties
   } else {
     const shape = hung({picture, height: 1})!.width
@@ -178,16 +194,23 @@ export function Hung({
           )}
         </span>
         <span className="label">
-          <strong>{title}</strong>
+          {short ? (
+            <strong title={title}>
+              <span aria-hidden="true">{short}</span>
+              <span className="unseen">{title}</span>
+            </strong>
+          ) : (
+            <strong>{title}</strong>
+          )}
           <span>{[place, record.date].filter(Boolean).join(', ')}</span>
-          {height !== undefined && hanging !== 'same' && <span>About {length(height)} high</span>}
+          {height !== undefined && scale && <span>About {length(height)} high</span>}
           {drawn?.isSmaller && (
             <span className="label-note">
               Drawn smaller than it is, to fit
               {real!.width > real!.height && `. It’s ${length(real!.width)} wide`}
             </span>
           )}
-          {drawn?.phone && !drawn.isSmaller && (
+          {drawn?.isSmallerOnPhone && !drawn.isSmaller && (
             <span className="label-note on-phone">Drawn smaller than it is, to fit</span>
           )}
           {isUnknown && <span className="label-note">Size not recorded, so not to scale</span>}

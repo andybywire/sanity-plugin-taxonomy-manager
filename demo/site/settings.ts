@@ -165,11 +165,6 @@ export type TravelSettings = BaseSettings & {
 
 /** A museum's settings: works and exhibitions, each with its themes from one vocabulary. */
 export type MuseumSettings = BaseSettings & {
-  /**
-   * Where the content and themes come from: the package's own files, or the `demo` dataset. No
-   * work has a theme there yet. **Once they do, make this `dataset`.** Nothing else changes.
-   */
-  readsFrom: 'package' | 'dataset'
   schemeId: string
   types: {work: string; exhibition: string}
   /** The field holding their themes. */
@@ -463,7 +458,6 @@ const theLongWay: TravelSettings = {
 const harborMuseum: MuseumSettings = {
   package: museum,
   port: 3044,
-  readsFrom: 'package',
   schemeId: museum.schemes[0].schemeId,
   conceptPrefix: 'museum-concept-',
   paths: {

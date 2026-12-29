@@ -15,9 +15,7 @@
   --edge: clamp(1rem, 2.4vw, 2.5rem);
   --serif: 'Young Serif', Georgia, serif;
   --mono: 'IBM Plex Mono', Menlo, monospace;
-  /* A meter on a wall, as `lib/meter.ts` has it, and the height of works all one size. */
-  --far: 240px;
-  --close: 800px;
+  /* How tall works are where they're all one size. */
   --same: 210px;
 }
 *,
@@ -609,6 +607,27 @@ body:has(.why-bar) .great-stage {
   background: var(--dark);
   text-decoration: none;
 }
+/* Until a picture is there, a light goes across its place, so it's plainly on its way. */
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, #7d2438 35%, #a24a5e 50%, #7d2438 65%) 0 0 / 220% 100%;
+  animation: on-its-way 1.6s linear infinite;
+}
+@keyframes on-its-way {
+  from {
+    background-position: 160% 0;
+  }
+  to {
+    background-position: -60% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card::before {
+    animation: none;
+  }
+}
 .card-name {
   position: absolute;
   bottom: 0;
@@ -803,19 +822,84 @@ body:has(.why-bar) .great-stage {
 .room-head {
   padding: 1.4rem var(--edge) 1.8rem;
 }
-.room-says {
-  display: grid;
-  grid-template-columns: 3fr 2fr;
-  gap: 1rem 4rem;
-  margin-top: 1.4rem;
-}
-.room-head > .title + div:not(.room-says) {
-  max-width: 60rem;
-  margin-top: 1.2rem;
-}
 .chosen-by {
   margin-top: 0.2rem;
 }
+/* A page's first screen: a work, large, beside the page's name */
+
+.opening {
+  --high: calc(100svh - 13rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(44vw, calc(var(--high) * var(--shape)), 62vw);
+  min-height: max(30rem, var(--high));
+}
+body:has(.why-bar) .opening {
+  --high: calc(100svh - 16rem);
+}
+.opening.has-none {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+.opening-says {
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+}
+.opening .room-head {
+  display: grid;
+  align-content: center;
+  gap: 0.7rem;
+  flex: 1;
+  padding: 1rem var(--edge) 1.2rem;
+}
+.opening .room-head > p {
+  margin: 0;
+}
+.opening .title {
+  font-size: clamp(2.5rem, calc((100cqw - 2 * var(--edge)) / (var(--widest) * 1.03)), 8.5rem);
+  margin-bottom: 0.1em;
+}
+.opening .lead {
+  font-size: 1.25rem;
+}
+.opening .themes {
+  margin: 0.4rem 0 0;
+}
+.opening-picture {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  background: var(--dark);
+}
+.opening-picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 25%;
+}
+.opening-picture figcaption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  max-width: 22rem;
+  padding: 0.55rem var(--edge) 0.6rem 0.9rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.8125rem;
+}
+.opening-picture figcaption strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: 400 1rem/1.25 var(--serif);
+}
+.opening-picture :focus-visible {
+  outline-color: var(--ink);
+}
+
 /* A wall is a thick white line, and each door is a gap in it with jambs at its sides. */
 .doors-wall {
   display: grid;
@@ -823,10 +907,10 @@ body:has(.why-bar) .great-stage {
   align-items: center;
 }
 .doors-wall + .doors-wall {
-  margin-top: 0.9rem;
+  margin-top: 0.5rem;
 }
 .room-head ~ .doors-wall:last-child {
-  margin-bottom: 1.3rem;
+  margin-bottom: 1rem;
 }
 .doors-name {
   align-self: stretch;
@@ -840,7 +924,7 @@ body:has(.why-bar) .great-stage {
 .doors-wall ul {
   display: flex;
   flex-wrap: wrap;
-  row-gap: 0.6rem;
+  row-gap: 0.35rem;
 }
 .doors-wall li {
   flex: 1 1 auto;
@@ -850,15 +934,15 @@ body:has(.why-bar) .great-stage {
 .doors-wall li::before,
 .doors-wall li::after {
   content: '';
-  flex: 1 0 0.9rem;
-  height: 0.9rem;
+  flex: 1 0 0.45rem;
+  height: 0.55rem;
   background: var(--paper);
 }
 .doors-wall li a {
-  padding: 0.55rem 0.9rem;
+  padding: 0.32rem 0.6rem;
   border: solid var(--paper);
-  border-width: 0 0.35rem;
-  font: 400 1.25rem/1.3 var(--serif);
+  border-width: 0 0.25rem;
+  font: 400 1.0625rem/1.3 var(--serif);
   text-decoration: none;
 }
 .doors-wall li a:hover,
@@ -920,19 +1004,15 @@ body:has(.why-bar) .great-stage {
   font-size: 0.9375rem;
 }
 .measure-rule {
-  width: var(--rule);
+  width: calc(var(--rule) * var(--m));
   height: 0.8rem;
   border: solid var(--paper);
   border-width: 0 2px;
   background: linear-gradient(var(--paper) 0 0) center / 100% 2px no-repeat;
 }
-.wall.is-far {
-  --m: var(--far);
-  --rule: calc(var(--far) / 2);
-}
-.wall.is-close {
-  --m: var(--close);
-  --rule: calc(var(--close) / 10);
+.wall {
+  /* A meter on this wall, from `lib/meter.ts`. */
+  --m: var(--wide);
 }
 /*
  * Works stand on a ledge, one for each row. The label's first line is the row's baseline, so
@@ -1000,7 +1080,7 @@ body:has(.why-bar) .great-stage {
 }
 .hung .label > * {
   display: block;
-  max-width: 24rem;
+  max-width: 22rem;
 }
 /* The ledge, from the edge of the page to the other. */
 .label::before {
@@ -1037,11 +1117,8 @@ body:has(.why-bar) .great-stage {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.is-far .is-figure .figure {
-  height: calc(1.7 * var(--m));
-}
-.is-close .is-figure .figure {
-  height: calc(0.19 * var(--m));
+.is-figure .figure {
+  height: calc(var(--tall) * var(--m));
 }
 .figure-line {
   fill: none;
@@ -1074,14 +1151,36 @@ body:has(.why-bar) .great-stage {
 
 .work {
   display: grid;
-  grid-template-columns: 7fr 5fr;
-  gap: 2.5rem 3rem;
+  /* As wide as makes it as tall as the window, and never less than half the page. */
+  grid-template-columns: clamp(50vw, calc((100svh - 7.5rem) * var(--shape)), 66vw) minmax(0, 1fr);
+  gap: 2.5rem 2.5rem;
   padding: 0 var(--edge) 3rem 0;
+}
+.work.is-tall {
+  grid-template-columns: 38vw minmax(0, 1fr);
+}
+/* A scroll or a frieze goes the whole way across, with the words beneath it. */
+.work.is-long {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.work.is-long .work-seen {
+  display: contents;
+}
+.work.is-long .work-picture {
+  grid-column: 1 / -1;
+  margin-right: calc(-1 * var(--edge));
+}
+.work.is-long .work-told {
+  order: 1;
+}
+.work.is-long .beside,
+.work.is-long .shown-in {
+  order: 2;
 }
 .work-seen,
 .work-told {
   display: grid;
-  gap: 2.2rem;
+  gap: 2rem;
   align-content: start;
 }
 .work-told {
@@ -1091,17 +1190,21 @@ body:has(.why-bar) .great-stage {
   padding-left: var(--edge);
 }
 .work-picture {
-  display: grid;
-  place-items: center;
-  min-height: 20rem;
+  position: relative;
   background: var(--dark);
+}
+.work-picture p {
+  padding: 4rem var(--edge);
 }
 .work-picture img {
   display: block;
-  width: auto;
-  max-width: 100%;
+  width: 100%;
   height: auto;
-  max-height: 88vh;
+}
+/* The small copy is beneath the large one, in the same place. */
+.work-picture img + img {
+  position: absolute;
+  inset: 0;
 }
 .work-says h1 {
   font-size: clamp(2rem, 3.4vw, 3.25rem);
@@ -1232,7 +1335,7 @@ dt {
 .strip {
   display: flex;
   gap: 0.6rem;
-  height: 130px;
+  height: 200px;
   margin-top: 0.5rem;
   overflow: hidden;
   flex-wrap: wrap;
@@ -1430,9 +1533,10 @@ thead th + th {
     grid-row: auto;
   }
   :root {
-    --far: 110px;
-    --close: 290px;
     --same: 150px;
+  }
+  .wall {
+    --m: var(--phone);
   }
   .wall .hung:not(.is-figure) .frame {
     width: min(100vw - 2 * var(--edge), calc(var(--pw, var(--w)) * var(--m)));
@@ -1443,8 +1547,31 @@ thead th + th {
   .title {
     font-size: clamp(2.2rem, calc((100vw - 2 * var(--edge)) / (var(--widest, 5) * 1.03)), 5.5rem);
   }
+  .opening,
+  body:has(.why-bar) .opening {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .opening-picture {
+    order: -1;
+    height: min(54svh, calc(100vw / var(--shape)));
+    min-height: 15rem;
+  }
+  .opening-says {
+    display: block;
+  }
+  .opening .title {
+    font-size: clamp(2.75rem, calc((100cqw - 2 * var(--edge)) / (var(--widest) * 1.03)), 5.5rem);
+  }
+  .work.is-tall,
+  .work.is-long {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .work.is-long .work-picture {
+    margin-right: 0;
+  }
   .key,
-  .room-says,
   .exhibition,
   .behind,
   .site-footer,
@@ -1466,9 +1593,6 @@ thead th + th {
   }
   .work-says {
     padding-inline: var(--edge);
-  }
-  .work-picture {
-    min-height: 0;
   }
   .masthead nav {
     flex: 1 1 auto;

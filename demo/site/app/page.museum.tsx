@@ -1,6 +1,8 @@
 import {randomInt} from 'node:crypto'
 
 import Link from 'next/link'
+import {headers} from 'next/headers'
+import {after} from 'next/server'
 
 import {ExhibitionRow} from '../components/museum/ExhibitionRow.tsx'
 import {Great} from '../components/museum/Great.tsx'
@@ -16,6 +18,7 @@ import {homeJsonLd} from '../lib/museum-jsonld.ts'
 import {showing} from '../lib/museum.ts'
 import {param, readView, viewHref, type SearchParams} from '../lib/view.ts'
 import {getMuseum} from './museum-data.ts'
+import {warm} from './warm.ts'
 
 type Props = {searchParams: Promise<SearchParams>}
 
@@ -42,6 +45,17 @@ export default async function Home({searchParams}: Props) {
   const pictures = picturesFor(museum, [...vocabulary.tops, ...roomThemes(museum)], taken)
   const used = new Set([...taken, ...pictures.values(), ...now.flatMap((one) => one.works)])
   const mosaic = shuffled(works.filter((work) => !used.has(work))).slice(0, SOME)
+
+  // Once the page has gone out, the wings' own pictures are made ready.
+  const host = (await headers()).get('host') ?? ''
+  after(() =>
+    warm(
+      host,
+      [...pictures].flatMap(([, {picture}]) =>
+        picture ? [{...picture, drawn: {phone: 180, wide: 280}}] : [],
+      ),
+    ),
+  )
 
   const kept: Record<string, string> = shown ? {work: shown.work.slug} : {}
   const data = homeJsonLd(vocabulary)

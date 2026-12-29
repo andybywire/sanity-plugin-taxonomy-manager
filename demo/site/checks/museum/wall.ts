@@ -1,9 +1,9 @@
 import {writeFileSync} from 'node:fs'
 
-import {METER} from '../../lib/meter.ts'
+import {across, suited} from '../../lib/meter.ts'
 import {roomPath, workPath} from '../../lib/museum-jsonld.ts'
 import {openMuseums} from '../../lib/open.ts'
-import {hung, type Near} from '../../lib/size.ts'
+import {hung} from '../../lib/size.ts'
 import {sites} from '../../settings.ts'
 import {inParallel, openBrowser, site} from '../browser.ts'
 
@@ -17,7 +17,10 @@ import {inParallel, openBrowser, site} from '../browser.ts'
  *                                           else to compare with the museum's own pages
  */
 const {reviewed, autotag} = await openMuseums(sites.museum)
+/** What there is to measure by, as `Figure.tsx` draws it. */
+const FIGURES = {person: {height: 1.7}, hand: {height: 0.19}, coin: {height: 0.024}}
 const problems: string[] = []
+const typical: number[] = []
 const browser = await openBrowser()
 let measured = 0
 let smaller = 0
@@ -31,7 +34,7 @@ const rooms = [
   })),
 ]
 const jobs = rooms.flatMap((room) =>
-  (['far', 'close'] as const).flatMap((near) =>
+  (['close', 'far'] as const).flatMap((near) =>
     (
       [
         ['phone', 375],
@@ -68,12 +71,23 @@ await inParallel(jobs, 5, async ({theme, museum, view, near, screen, width}) => 
   }))
   await page.close()
   const at = `${theme.label}, ${near}, ${width}`
-  const meter = METER[near as Near][screen]
-  const [rule, figure] = near === 'far' ? [0.5, 1.7] : [0.1, 0.19]
+  const all = museum.within(theme)
+  const scale = near === 'far' ? across(all) : suited(all)
+  const meter = scale.meter[screen]
+  const [rule, figure] = [scale.rule, FIGURES[scale.measure].height]
   if (Math.abs(drawn.rule - rule * meter) > 0.5)
     problems.push(`${at}: the rule is ${drawn.rule} px`)
   if (Math.abs(drawn.figure - figure * meter) > 1)
     problems.push(`${at}: the figure is ${drawn.figure} px`)
+  if (near === 'close' && screen === 'wide') {
+    const sized = drawn.works
+      .filter(({note}) => !/not recorded/.test(note))
+      .map(({height}) => height)
+      .sort((a, b) => a - b)
+    const middle = sized[Math.floor(sized.length / 2)]
+    typical.push(middle)
+    console.log(`${at}: a typical work is ${Math.round(middle)} px high, beside a ${scale.measure}`)
+  }
   const byPath = new Map(museum.works.map((work) => [workPath(work), work]))
   for (const one of drawn.works) {
     const work = byPath.get(one.path)!

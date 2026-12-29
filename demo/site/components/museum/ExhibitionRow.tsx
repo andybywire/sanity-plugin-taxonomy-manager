@@ -19,7 +19,7 @@ export function dates({opensOn, closesOn}: Pick<Exhibition, 'opensOn' | 'closesO
 }
 
 /** How tall a picture is here, in CSS pixels. */
-const TALL = 130
+const TALL = 200
 
 /** #### Exhibition Row: one exhibition, with a few of its works. */
 export function ExhibitionRow({

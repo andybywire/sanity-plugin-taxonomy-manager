@@ -2,11 +2,12 @@ import {PortableText, type PortableTextBlock} from '@portabletext/react'
 import type {Metadata} from 'next'
 import Link from 'next/link'
 import {notFound} from 'next/navigation'
+import type {CSSProperties} from 'react'
 
 import {Beside} from '../../../components/museum/Beside.tsx'
 import {exhibitionPath, placePath, workPath} from '../../../components/museum/links.ts'
 import {Behind, Page} from '../../../components/museum/Page.tsx'
-import {Picture} from '../../../components/museum/Picture.tsx'
+import {Large} from '../../../components/museum/Picture.tsx'
 import {Judging, Themes} from '../../../components/museum/Themes.tsx'
 import {Hung} from '../../../components/museum/Wall.tsx'
 import {WhyLabel} from '../../../components/Why.tsx'
@@ -36,6 +37,7 @@ export default async function WorkPage({params, searchParams}: Props) {
   const {on: editing} = await getEditing()
   const edit = editAttribute(editing, work.id, settings.types.work)
   const {title, record, picture, place, themes} = work
+  const shape = picture ? Math.round((picture.width / picture.height) * 100) / 100 : 1
   const shows = exhibitionsWith(museum, work)
   const others = elsewhere(museum, work)
   const data = workJsonLd(work, museum, shows)
@@ -54,11 +56,18 @@ export default async function WorkPage({params, searchParams}: Props) {
 
   return (
     <Page view={view} here={{path: workPath(work)}} data={data} at={themes}>
-      <article className="work">
+      <article
+        className={`work${shape > 2.2 ? ' is-long' : ''}${shape < 0.55 ? ' is-tall' : ''}`}
+        style={{'--shape': shape} as CSSProperties}
+      >
         <div className="work-seen">
           <div className="work-picture">
             {picture ? (
-              <Picture picture={picture} drawn={{phone: 375, wide: 800}} alt={title} first />
+              <Large
+                picture={picture}
+                sizes={shape > 2.2 ? '100vw' : '(width < 900px) 100vw, 66vw'}
+                alt={title}
+              />
             ) : (
               <p>The museum has no picture of this work.</p>
             )}
@@ -136,7 +145,7 @@ export default async function WorkPage({params, searchParams}: Props) {
           </WhyLabel>
           <ul className="works">
             {others.map(({work: other, shared}) => (
-              <Hung key={other.id} work={other} hanging="same" view={view}>
+              <Hung key={other.id} work={other} view={view}>
                 <p className="shared">
                   Also {listed(shared.map(({label}) => label))}. From {other.record.department}.
                 </p>

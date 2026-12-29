@@ -27,12 +27,23 @@ const HAND: readonly Part[] = [
 const PALM =
   'M41 104L92.5 112C93 130 88 146 83 158C81 166 81 175 82 200H50C51 184 50 176 44 166C38 156 36 140 41 104Z'
 
+/** A coin has no parts to join, so it's only its edge and its rim. */
 export const FIGURES = {
   person: {height: 1.7, width: 0.6, said: '1.7 m'},
   hand: {height: 0.19, width: 0.11, said: '19 cm'},
+  coin: {height: 0.024, width: 0.024, said: '2.4 cm'},
 } as const
 
 export function Figure({kind}: {kind: keyof typeof FIGURES}) {
+  if (kind === 'coin')
+    return (
+      <svg className="figure" viewBox="0 0 24 24" aria-hidden="true">
+        <g className="figure-line" strokeWidth="0.25">
+          <circle cx="12" cy="12" r="11.85" />
+          <circle cx="12" cy="12" r="10.6" />
+        </g>
+      </svg>
+    )
   const isPerson = kind === 'person'
   const line = isPerson ? 0.55 : 1
   const layer = (more: number, className: string) => (

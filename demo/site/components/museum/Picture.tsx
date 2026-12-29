@@ -1,21 +1,10 @@
 import type {CSSProperties} from 'react'
 
-import {FOCUS} from '../../lib/front.ts'
+import {FOCUS, largeUrl} from '../../lib/front.ts'
+import {coverSet, enough, pictureUrl, type Drawn} from '../../lib/picture.ts'
 import type {Picture as OnePicture} from '../../lib/museum.ts'
 
-/** The widths the site's server makes, from `next.config.ts`. */
-const WIDTHS = [32, 64, 120, 200, 300, 440, 640, 900, 1300]
-const QUALITY = 72
-
-export const pictureUrl = (url: string, width: number) =>
-  `/_next/image?${new URLSearchParams({url, w: String(width), q: String(QUALITY)})}`
-
-/** The least that's enough for a width in a screen's own pixels. */
-export const enough = (width: number) =>
-  WIDTHS.find((one) => one >= Math.ceil(width)) ?? WIDTHS.at(-1)!
-
-/** How wide it's drawn in CSS pixels, on a phone and on a wider screen. */
-export type Drawn = {phone: number; wide: number}
+export type {Drawn}
 
 /**
  * #### Picture
@@ -70,7 +59,7 @@ export function Picture({
  * A picture that fills whatever holds it, with the work in the middle of what's seen.
  */
 export function Cover({
-  picture: {url, width, height, outline},
+  picture,
   drawn,
   alt = '',
 }: {
@@ -79,21 +68,12 @@ export function Cover({
   drawn: Drawn
   alt?: string
 }) {
-  // Nearer the top of a work than its middle, since that's where a head is.
-  const focus =
-    FOCUS[url.split('/').at(-2)!] ??
-    (outline &&
-      `${Math.round((outline.x + outline.width / 2) * 100)}% ${Math.round((outline.y + outline.height * 0.3) * 100)}%`)
-  // A tall picture in a wide place is drawn no wider, and a wide one in a tall place is.
-  const wider = Math.max(1, Math.min(2, width / height))
-  const [phone, wide] = [drawn.phone * wider, drawn.wide * wider]
-  const widths = [...new Set([phone, phone * 2, wide, wide * 2].map(enough))].sort((a, b) => a - b)
+  const {url, width, height} = picture
+  const focus = focusOf(picture)
   return (
     <img
       className="cover"
-      src={pictureUrl(url, enough(wide))}
-      srcSet={widths.map((one) => `${pictureUrl(url, one)} ${one}w`).join(', ')}
-      sizes={`(width < 900px) ${Math.ceil(phone)}px, ${Math.ceil(wide)}px`}
+      {...coverSet({url, width, height}, drawn)}
       width={width}
       height={height}
       alt={alt}
@@ -101,5 +81,49 @@ export function Cover({
       decoding="async"
       style={focus ? {objectPosition: focus} : undefined}
     />
+  )
+}
+
+/** What to keep in sight when a picture is cropped, as `object-position` has it. */
+const focusOf = ({url, outline}: OnePicture): string | undefined =>
+  FOCUS[url.split('/').at(-2)!] ??
+  // Nearer the top of a work than its middle, since that's where a head is.
+  (outline &&
+    `${Math.round((outline.x + outline.width / 2) * 100)}% ${Math.round((outline.y + outline.height * 0.3) * 100)}%`)
+
+/** The widths a large picture comes in. */
+const LARGE = [900, 1300, 2000, 2900]
+
+/**
+ * #### Large
+ * A picture that leads its page, as sharp as its museum has it. A small copy is there almost at
+ * once, and the large one is drawn over it.
+ */
+export function Large({
+  picture,
+  sizes,
+  alt = '',
+}: {
+  picture: OnePicture
+  /** How wide it's drawn, as `sizes` has it. */
+  sizes: string
+  alt?: string
+}) {
+  const large = largeUrl(picture)
+  const focus = focusOf(picture)
+  const {width, height} = picture
+  const shared = {width, height, style: focus ? {objectPosition: focus} : undefined}
+  return (
+    <>
+      <img {...shared} src={pictureUrl(picture.url, 640)} alt="" fetchPriority="high" />
+      <img
+        {...shared}
+        src={pictureUrl(large, 1300)}
+        srcSet={LARGE.map((one) => `${pictureUrl(large, one)} ${one}w`).join(', ')}
+        sizes={sizes}
+        alt={alt}
+        fetchPriority="high"
+      />
+    </>
   )
 }

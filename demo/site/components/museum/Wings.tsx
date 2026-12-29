@@ -7,6 +7,11 @@ import type {Concept} from '../../lib/vocabulary.ts'
 import {WhyLabel} from '../Why.tsx'
 import {roomPath} from './links.ts'
 import {Cover, type Drawn} from './Picture.tsx'
+import {WingLink, type Ahead} from './WingLink.tsx'
+
+/** How wide a room's picture is drawn, and that of a room inside one. */
+const ROOM: Drawn = {phone: 360, wide: 280}
+const INSIDE: Drawn = {phone: 180, wide: 240}
 
 /**
  * #### Wings
@@ -57,6 +62,19 @@ export function Wings({
       </ViewTransition>
     )
   }
+  /** What opening a wing will show. */
+  const aheadOf = (wing: Concept): Ahead[] =>
+    withWorks(wing.narrower).flatMap((theme) =>
+      [
+        {theme, drawn: ROOM},
+        ...withWorks(theme.narrower).map((one) => ({theme: one, drawn: INSIDE})),
+      ].flatMap(({theme: one, drawn}) => {
+        const picture = pictures.get(one)?.picture
+        if (!picture) return []
+        const {url, width, height} = picture
+        return [{url, width, height, drawn}]
+      }),
+    )
   const withWorks = (themes: readonly Concept[]) =>
     themes.filter((theme) => within(theme).length > 0)
 
@@ -73,16 +91,14 @@ export function Wings({
         } as CSSProperties
         return (
           <li key={wing.id} style={order}>
-            <Link
+            <WingLink
               id={id}
-              className={`card is-wing${isOpen ? ' is-open' : ''}`}
               href={`${viewHref('/', view, {...kept, ...(isOpen ? {} : {wing: wing.slug})})}#${id}`}
-              scroll={false}
-              prefetch={false}
-              aria-expanded={isOpen}
+              isOpen={isOpen}
+              ahead={isOpen ? [] : aheadOf(wing)}
             >
               {card(wing, {phone: 190, wide: 360})}
-            </Link>
+            </WingLink>
             {isOpen && (
               <div className="rooms">
                 <p>
@@ -104,11 +120,11 @@ export function Wings({
                         className={inside.length > 0 ? 'has-rooms' : undefined}
                         style={{'--rooms': 1 + inside.length} as CSSProperties}
                       >
-                        {room(theme, {phone: 360, wide: 330})}
+                        {room(theme, ROOM)}
                         {inside.length > 0 && (
                           <ul>
                             {inside.map((one) => (
-                              <li key={one.id}>{room(one, {phone: 180, wide: 260})}</li>
+                              <li key={one.id}>{room(one, INSIDE)}</li>
                             ))}
                           </ul>
                         )}

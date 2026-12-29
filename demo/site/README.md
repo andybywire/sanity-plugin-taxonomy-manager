@@ -37,8 +37,7 @@ installs what all five need, builds the one, and starts it. All can run at once.
 `pnpm dev university`, `pnpm dev shop`, `pnpm dev travel` or `pnpm dev museum` in this folder instead.
 
 **They read the public `demo` dataset and need no token.** A change to published content shows within about five seconds,
-on the next page load. They write nothing, spend no searches, and call no AI model. **The museum is the exception for now:**
-it reads its themes from this repository, until they're published. See below.
+on the next page load. They write nothing, spend no searches, and call no AI model.
 
 ## What to look at: Harbor Museum
 
@@ -76,9 +75,8 @@ that a wall has no room for is drawn smaller, and says so.
 page first shows it, and keeps copies at the sizes they're drawn in `.next-museum/`. So the first look at a page is slower
 than the next. The great works use the larger, 3,400 pixels wide.
 
-**Where the themes come from** is one setting, `readsFrom` in [`settings.ts`](settings.ts). It says `package` now, so starting
-the site gathers the package's files into `.fixtures/museum.json`. When the works' themes and sizes are published in `demo`,
-make it `dataset`. The query is the same one. Each page's text comes from the dataset already.
+**To try a change to the package before it's published,** run `node checks/museum/make-fixture.ts`, then start the site with
+`SITE_FIXTURES=1`. It reads the package's files instead, through the same query.
 
 ## What to look at: The Long Way
 
@@ -183,8 +181,6 @@ have a Presentation tool that shows their site beside its documents and concepts
 
 No allowed origin should be needed, because the pages read the dataset from the site's server, not from the browser.
 If Presentation says it's blocked, add the site's address under **CORS origins** on the same page, with credentials allowed.
-
-**In the museum, a changed theme doesn’t show yet,** published or not, while it reads them from this repository.
 
 ## The checks: Harbor Museum
 

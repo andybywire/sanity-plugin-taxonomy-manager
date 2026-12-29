@@ -234,12 +234,29 @@ export const museumQuery = ({types, themes}: MuseumSettings) => `{
   }
 }`
 
+/**
+ * #### Museum Stamp
+ * Something that's different whenever anything in the museum is: when the latest change was, and
+ * how many documents there are. Reading everything takes over half a second, and this far less.
+ */
+export async function readMuseumStamp({types}: MuseumSettings): Promise<string> {
+  if (usesFixtures()) return ''
+  const stamp = await reader({}).fetch<{at: string; count: number}>(
+    `{
+      "at": *[_type in $types] | order(_updatedAt desc)[0]._updatedAt,
+      "count": count(*[_type in $types])
+    }`,
+    {types: [types.work, types.exhibition, 'skosConcept', 'skosConceptScheme']},
+  )
+  return `${stamp.at} ${stamp.count}`
+}
+
 /** #### Read Museum: its vocabulary, its works and its exhibitions. */
 export async function readMuseum(
   settings: MuseumSettings,
   options: ReadOptions = {},
 ): Promise<RawMuseum> {
-  if (usesFixtures() || settings.readsFrom === 'package') return readFixture(settings.package.name)
+  if (usesFixtures()) return readFixture(settings.package.name)
   const source = await reader(options).fetch<RawMuseum>(museumQuery(settings), {
     schemeId: settings.schemeId,
   })

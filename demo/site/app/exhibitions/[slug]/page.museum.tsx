@@ -5,14 +5,16 @@ import type {CSSProperties} from 'react'
 
 import {dates} from '../../../components/museum/ExhibitionRow.tsx'
 import {exhibitionPath} from '../../../components/museum/links.ts'
+import {Opening} from '../../../components/museum/Opening.tsx'
 import {Behind, Page} from '../../../components/museum/Page.tsx'
 import {Judging, Themes} from '../../../components/museum/Themes.tsx'
 import {Hung, readWall, Wall} from '../../../components/museum/Wall.tsx'
 import {WhyLabel} from '../../../components/Why.tsx'
 import {editAttribute} from '../../../lib/edit.ts'
+import {leadOf} from '../../../lib/front.ts'
 import {exhibitionJsonLd} from '../../../lib/museum-jsonld.ts'
 import {compareThemes, leftOut} from '../../../lib/museum.ts'
-import {wide, widestPiece} from '../../../lib/serif.ts'
+import {widestPiece} from '../../../lib/serif.ts'
 import {PLAIN_VIEW, readView, type SearchParams} from '../../../lib/view.ts'
 import {listed} from '../../../lib/words-for.ts'
 import {getBody, getBothMuseums, getEditing, getMuseum, settings} from '../../museum-data.ts'
@@ -51,26 +53,25 @@ export default async function ExhibitionPage({params, searchParams}: Props) {
 
   return (
     <Page view={view} here={{path, params: wall.kept}} data={data} at={themes}>
-      <header className="room-head is-exhibition">
-        <p className="dates" data-sanity={edit('opensOn')}>
-          {dates(exhibition)}
-        </p>
-        <h1
-          className="title"
-          style={{'--wide': wide(title), '--widest': widestPiece(title)} as CSSProperties}
-          data-sanity={edit('title')}
-        >
-          {title}
-        </h1>
-      </header>
-      <div className="exhibition">
-        <div className="text" data-sanity={edit('body')}>
+      <Opening
+        work={leadOf(works)}
+        view={view}
+        why="One of its works, picked by a rule for how it looks"
+      >
+        <header className="room-head is-exhibition">
+          <p className="dates" data-sanity={edit('opensOn')}>
+            {dates(exhibition)}
+          </p>
+          <h1
+            className="title"
+            style={{'--widest': widestPiece(title)} as CSSProperties}
+            data-sanity={edit('title')}
+          >
+            {title}
+          </h1>
           <p className="lead" data-sanity={edit('shortDescription')}>
             {description}
           </p>
-          <PortableText value={body as PortableTextBlock[]} />
-        </div>
-        <div>
           <Themes
             themes={themes}
             view={view}
@@ -81,9 +82,8 @@ export default async function ExhibitionPage({params, searchParams}: Props) {
             }
             edit={edit(settings.themes)}
           />
-          {comparison && <Judging comparison={comparison} view={view} />}
-        </div>
-      </div>
+        </header>
+      </Opening>
       <Wall
         works={works}
         wall={wall}
@@ -92,6 +92,12 @@ export default async function ExhibitionPage({params, searchParams}: Props) {
         said="picked by hand"
         why={() => 'Picked by hand, by whoever wrote the exhibition'}
       />
+      <div className="exhibition">
+        <div className="text" data-sanity={edit('body')}>
+          <PortableText value={body as PortableTextBlock[]} />
+        </div>
+        {comparison && <Judging comparison={comparison} view={view} />}
+      </div>
       {others.length > 0 && (
         <section className="elsewhere" aria-labelledby="left-out">
           <h2 id="left-out">On its themes, and left out</h2>
@@ -105,7 +111,7 @@ export default async function ExhibitionPage({params, searchParams}: Props) {
           </WhyLabel>
           <ul className="works">
             {others.slice(0, FEW).map(({work, shared}) => (
-              <Hung key={work.id} work={work} hanging="same" view={view}>
+              <Hung key={work.id} work={work} view={view}>
                 <p className="shared">{listed(shared.map(({label}) => label))}</p>
               </Hung>
             ))}

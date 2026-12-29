@@ -28,43 +28,21 @@ export const shapeOf = ({picture}: Pick<Work, 'picture'>): number => {
 export const hung = (work: Pick<Work, 'picture' | 'height'>): Hung | undefined =>
   work.height === undefined ? undefined : {height: work.height, width: work.height * shapeOf(work)}
 
-/** How near a wall is seen from: across the room, or up close. */
-export type Near = 'far' | 'close'
-
-/** The tallest that most of a room's works can be, for it to be worth standing close. */
-const HANDHELD = 0.42
+/** Longer than this, and a title is a paragraph under a small picture. */
+const LONG = 62
 
 /**
- * #### How Near
- * Where to stand to see a room's works: up close if three in four are small enough to hold.
- * Someone can always choose the other.
+ * #### Short Title
+ * A title as a wall's label has it. A long one stops at its first natural break, or else at a word,
+ * and says that there's more. `undefined` if the whole of it is short enough.
  */
-export function howNear(works: readonly Pick<Work, 'picture' | 'height'>[]): Near {
-  const heights = works.flatMap(({height}) => height ?? []).sort((a, b) => a - b)
-  if (heights.length === 0) return 'far'
-  return heights[Math.ceil(heights.length * 0.75) - 1] < HANDHELD ? 'close' : 'far'
-}
-
-/** The largest that a wall has room for, in meters, on a wide screen and on a phone. */
-const ROOM: Readonly<Record<Near, {wide: Hung; phone: Hung}>> = {
-  far: {wide: {width: 5, height: 5}, phone: {width: 3, height: 5}},
-  close: {wide: {width: 1.15, height: 1.15}, phone: {width: 1.15, height: 1.15}},
-}
-
-/**
- * #### Drawn At
- * What to draw a work at, where a wall has no room for it at its real size. `phone` is there only
- * where that's smaller still.
- */
-export function drawnAt(real: Hung, near: Near): {wide: Hung; phone?: Hung; isSmaller: boolean} {
-  const within = ({width, height}: Hung): Hung => {
-    const by = Math.min(1, width / real.width, height / real.height)
-    return {width: real.width * by, height: real.height * by}
-  }
-  const [wide, phone] = [within(ROOM[near].wide), within(ROOM[near].phone)]
-  return {
-    wide,
-    ...(phone.width < wide.width ? {phone} : {}),
-    isSmaller: wide.width < real.width,
-  }
+export function shortTitle(title: string): string | undefined {
+  if (title.length <= LONG) return undefined
+  const start = title.slice(0, LONG)
+  const breaks = [...start.matchAll(/(?:\s*[;:(]|,? from (?:a|the) |, )/g)].map(({index}) => index)
+  const at = breaks.filter((one) => one >= 14).at(-1) ?? start.lastIndexOf(' ')
+  return `${title
+    .slice(0, at)
+    .trimEnd()
+    .replace(/[,;:]$/, '')}…`
 }

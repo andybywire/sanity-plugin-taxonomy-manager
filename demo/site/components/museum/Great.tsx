@@ -7,7 +7,7 @@ import {wide} from '../../lib/serif.ts'
 import {viewHref, type View} from '../../lib/view.ts'
 import {WhyLabel} from '../Why.tsx'
 import {roomPath, workPath} from './links.ts'
-import {pictureUrl} from './Picture.tsx'
+import {pictureUrl} from '../../lib/picture.ts'
 
 const LARGE = [1300, 2000, 2900]
 const round = (n: number) => Math.round(n * 10_000) / 10_000

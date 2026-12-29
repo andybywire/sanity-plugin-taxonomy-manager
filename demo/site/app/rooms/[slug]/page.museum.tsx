@@ -4,13 +4,15 @@ import {ViewTransition, type CSSProperties} from 'react'
 
 import {Doors} from '../../../components/museum/Doors.tsx'
 import {roomPath} from '../../../components/museum/links.ts'
+import {Opening} from '../../../components/museum/Opening.tsx'
 import {Behind, ChosenBy, Page} from '../../../components/museum/Page.tsx'
 import {readWall, Wall} from '../../../components/museum/Wall.tsx'
 import {WhyLabel} from '../../../components/Why.tsx'
 import {editAttribute} from '../../../lib/edit.ts'
+import {bestFor, PICKED} from '../../../lib/front.ts'
 import {roomJsonLd} from '../../../lib/museum-jsonld.ts'
 import {inRoom} from '../../../lib/museum.ts'
-import {wide, widestPiece} from '../../../lib/serif.ts'
+import {widestPiece} from '../../../lib/serif.ts'
 import {PLAIN_VIEW, readView, type SearchParams} from '../../../lib/view.ts'
 import {listed} from '../../../lib/words-for.ts'
 import {getEditing, getMuseum} from '../../museum-data.ts'
@@ -44,55 +46,59 @@ export default async function RoomPage({params, searchParams}: Props) {
     <Page view={view} here={{path, params: wall.kept}} data={data} at={[theme]}>
       <ViewTransition name={`room-${theme.slug}`} share="walk" default="none">
         <div className="room">
-          <Doors
-            themes={theme.broader}
-            museum={museum}
+          <Opening
+            work={bestFor(museum, theme)[0]}
             view={view}
-            name="Part of"
-            arrow="↑"
-            why="The themes above this one in the vocabulary"
-            edit={edit('broader')}
-          />
-          <header className="room-head">
-            <h1
-              className="title"
-              style={
-                {'--wide': wide(theme.label), '--widest': widestPiece(theme.label)} as CSSProperties
-              }
-              data-sanity={edit('prefLabel')}
-            >
-              {theme.label}
-            </h1>
-            <div className="room-says">
+            why={
+              theme.slug in PICKED
+                ? 'A work with this theme, picked by eye to stand for it'
+                : 'A work with this theme, picked by a rule to stand for it'
+            }
+          >
+            <Doors
+              themes={theme.broader}
+              museum={museum}
+              view={view}
+              name="Part of"
+              arrow="↑"
+              why="The themes above this one in the vocabulary"
+              edit={edit('broader')}
+            />
+            <header className="room-head">
+              <h1
+                className="title"
+                style={{'--widest': widestPiece(theme.label)} as CSSProperties}
+                data-sanity={edit('prefLabel')}
+              >
+                {theme.label}
+              </h1>
               <p className="lead" data-sanity={edit('definition')}>
                 {theme.definition}
               </p>
-              <div>
-                {theme.altLabels.length > 0 && (
-                  <p data-sanity={edit('altLabel')}>Also called {listed(theme.altLabels)}.</p>
-                )}
-                <ChosenBy view={view} />
-                <WhyLabel view={view}>
-                  The vocabulary’s own words, from {vocabulary.scheme.title}
-                </WhyLabel>
-              </div>
-            </div>
-          </header>
-          <Doors
-            themes={theme.narrower}
-            museum={museum}
-            view={view}
-            name="Inside it"
-            why="The themes beneath this one in the vocabulary"
-          />
-          <Doors
-            themes={theme.related}
-            museum={museum}
-            view={view}
-            name="Related"
-            why="Marked as related in the vocabulary"
-            edit={edit('related')}
-          />
+              {theme.altLabels.length > 0 && (
+                <p data-sanity={edit('altLabel')}>Also called {listed(theme.altLabels)}.</p>
+              )}
+              <ChosenBy view={view} />
+              <WhyLabel view={view}>
+                The vocabulary’s own words, from {vocabulary.scheme.title}
+              </WhyLabel>
+            </header>
+            <Doors
+              themes={theme.narrower}
+              museum={museum}
+              view={view}
+              name="Inside it"
+              why="The themes beneath this one in the vocabulary"
+            />
+            <Doors
+              themes={theme.related}
+              museum={museum}
+              view={view}
+              name="Related"
+              why="Marked as related in the vocabulary"
+              edit={edit('related')}
+            />
+          </Opening>
         </div>
       </ViewTransition>
       {works.length > 0 ? (

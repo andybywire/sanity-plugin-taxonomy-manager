@@ -18,7 +18,8 @@ import {
   type RawExhibition,
   type RawWork,
 } from './museum.ts'
-import {drawnAt, howNear, hung, length} from './size.ts'
+import {across, drawnAt, suited} from './meter.ts'
+import {hung, length, shortTitle} from './size.ts'
 import {buildVocabulary, type RawConcept} from './vocabulary.ts'
 
 const concept = (id: string, broader: string[] = [], more: Partial<RawConcept> = {}) => ({
@@ -227,17 +228,48 @@ test('a work is hung at its real size, without its backdrop', () => {
   const {width} = hung({picture: {...picture, outline}, height: 0.3})!
   assert.ok(Math.abs(width - 0.2) < 1e-9)
   assert.equal(hung({picture, height: undefined}), undefined)
-  assert.equal(drawnAt({height: 0.37, width: 28}, 'far').isSmaller, true)
-  assert.equal(drawnAt({height: 0.03, width: 0.03}, 'far').wide.height, 0.03)
-  assert.equal(drawnAt({height: 1.7, width: 3.6}, 'far').phone?.width, 3)
 })
 
-test('stands close where most works are small', () => {
-  const picture = {url: 'x', width: 1, height: 1}
-  const near = (...heights: number[]) => howNear(heights.map((height) => ({picture, height})))
-  assert.equal(near(0.02, 0.05, 0.1, 2), 'close')
-  assert.equal(near(0.02, 1, 1.5, 2), 'far')
-  assert.equal(howNear([]), 'far')
+test('a wall’s scale suits a typical work in it, and what to measure by follows', () => {
+  const of = (...heights: number[]) => suited(heights.map((height) => ({height})))
+  // One great tapestry doesn't make the cups around it specks.
+  const cups = of(0.08, 0.1, 0.12, 4)
+  assert.ok(Math.abs(cups.meter.wide * 0.1 - 230) < 10)
+  assert.equal(cups.measure, 'coin')
+  assert.equal(of(0.25, 0.3, 0.35).measure, 'hand')
+  assert.equal(of(1.2, 1.5, 2).measure, 'person')
+  for (const scale of [cups, of(0.3), of(2), of(), of(0.005)]) {
+    assert.ok(scale.rule * scale.meter.wide <= 130 && scale.rule * scale.meter.wide > 45)
+    assert.ok(scale.meter.phone < scale.meter.wide)
+  }
+  assert.equal(across([{height: 0.3}]).measure, 'person')
+  assert.ok(
+    across([{height: 1}]).meter.wide < 240,
+    'further back than where it’s seen from already',
+  )
+})
+
+test('a work that a wall has no room for is drawn smaller, and says so', () => {
+  const scale = suited([{height: 0.3}])
+  assert.equal(drawnAt({height: 0.03, width: 0.03}, scale).wide.height, 0.03)
+  assert.equal(drawnAt({height: 0.3, width: 0.4}, scale).isSmaller, false)
+  const scroll = drawnAt({height: 0.37, width: 28}, scale)
+  assert.ok(scroll.isSmaller && scroll.isSmallerOnPhone)
+  assert.ok(Math.abs(scroll.wide.width / scroll.wide.height - 28 / 0.37) < 0.01, 'its own shape')
+})
+
+test('a long title stops where it breaks, and says there’s more', () => {
+  assert.equal(shortTitle('Bowl with Flying Birds'), undefined)
+  assert.equal(
+    shortTitle(
+      'Bahram Gur Slays a Dragon (verso), from a Shahnama (Book of Kings) of Firdausi (940–1019 or 1025)',
+    ),
+    'Bahram Gur Slays a Dragon (verso), from a Shahnama…',
+  )
+  const one = shortTitle(
+    'An unbroken title that goes on and on without a comma or a bracket anywhere in it',
+  )!
+  assert.ok(one.length <= 63 && one.endsWith('…') && !one.includes('  '))
 })
 
 test('says a length as someone would', () => {

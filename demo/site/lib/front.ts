@@ -361,6 +361,20 @@ export function bestFor({within, directly, work}: Museum, theme: Concept): Work[
   return [...new Set([...picked, ...ruled, ...all])].filter(({picture}) => picture)
 }
 
+/** #### Lead Of: the one of some works that's best to look at large, whatever it shows. */
+export const leadOf = (works: readonly Work[]): Work | undefined =>
+  works
+    .filter(({picture}) => picture)
+    .map((work, at) => ({
+      work,
+      // Its curator put the first ones first, and that decides between two much alike.
+      score:
+        (AT_A_GLANCE[work.record.type] ?? 0) * 2 -
+        Math.abs(Math.log(shapeOf(work) / 1.05)) -
+        at * 0.02,
+    }))
+    .sort((a, b) => b.score - a.score)[0]?.work
+
 /**
  * #### Pictures For
  * One work for each theme that has any, and none of them twice. Those with the least to choose
