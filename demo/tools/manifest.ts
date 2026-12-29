@@ -46,7 +46,17 @@ export type DemoManifest = {
    * Records from outside, one JSON object a line in `data/`: `slug`, `title`, `shortDescription`,
    * `paragraphs`, and `intent` for those judged by hand. `fields` are imported as they are.
    */
-  records?: {file: string; type: string; idPrefix: string; intentScheme: string}
+  records?: {
+    file: string
+    type: string
+    idPrefix: string
+    intentScheme: string
+    /**
+     * More tags for the records, in a file of their own in `data/` ({@link ThemedRecords}). AutoTag
+     * isn't judged by them, so its results stay about the records with an `intent`.
+     */
+    themed?: string
+  }
   /** Types whose ids aren't ours to choose, such as Shopify's. */
   foreignIds?: readonly string[]
   /** `report` counts the concepts no document intends. `every`, the default, fails on one. */
@@ -59,3 +69,9 @@ export type DemoManifest = {
 }
 
 export type ImportDocument = {_id: string; _type: string; [field: string]: any}
+
+/** Tags given to records after AutoTag was judged, by slug, and what each was seen in. */
+export type ThemedRecords = Record<
+  string,
+  {themes: string[]; from: 'picture' | 'record' | 'both'; note?: string; batch: number}
+>

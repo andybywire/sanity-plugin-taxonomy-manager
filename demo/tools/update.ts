@@ -43,7 +43,7 @@ import type {RunConcept} from '../../src/core/autoTag/run'
 import {runSpecs} from '../../src/core/autoTag/status'
 import {DEMO_DATASET, demoPackages} from '../registry.ts'
 import {demoTypes} from '../workspaces'
-import {divided, intendedTags} from './intended.ts'
+import {divided, reviewedTags} from './intended.ts'
 import type {DemoManifest, ImportDocument} from './manifest.ts'
 import {publishedId} from './reset.ts'
 import {
@@ -135,7 +135,7 @@ const offersOf = (branchId?: string) =>
   branchId
     ? new Set([...branchMembers(runConcepts, branchId)].map((id) => labels.get(id)!))
     : undefined
-const intended = intendedTags(folder, manifest)
+const intended = reviewedTags(folder, manifest)
 
 const fields: Record<string, readonly string[]> = {skosConcept: CONCEPT_FIELDS}
 const contentFields: Record<string, readonly string[]> = {}

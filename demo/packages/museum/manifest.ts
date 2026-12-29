@@ -28,6 +28,7 @@ export const manifest: DemoManifest = {
     type: 'museumObject',
     idPrefix: 'museum-object-',
     intentScheme: schemeId,
+    themed: 'themed.json',
   },
   // Only a sample of the objects has intended tags.
   coverage: 'report',
