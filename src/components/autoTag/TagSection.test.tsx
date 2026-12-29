@@ -979,14 +979,22 @@ describe('Tag: the Staging Preview', () => {
     const drafts = () => within(screen.getByTestId('tagged-drafts'))
     const rows = () =>
       within(drafts().getByRole('list', {name: 'Tagged drafts'})).getAllByRole('button')
+    /**
+     * Waits for the rows to be these drafts. They're listed with the status, but can't be opened
+     * until the plan gives their types, and each reads its title once it's drawn.
+     */
+    const expectRows = (ids: string[]) =>
+      waitFor(() =>
+        expect(rows().map((row) => row.textContent)).toEqual(
+          ids.map((id) => expect.stringMatching(new RegExp(`^Title ${id}`))),
+        ),
+      )
 
     it('lists them while they wait, with how many of the eligible, four rows and then the rest', async () => {
       renderPanel(createFakeDataPort(waiting()), {article: SCHEMA.article})
       expect(await screen.findByRole('heading', {name: 'Tagged drafts'})).toBeInTheDocument()
       expect(drafts().getByText('5 of 12 eligible documents')).toBeInTheDocument()
-      expect(rows().map((row) => row.textContent)).toEqual(
-        ['d1', 'd2', 'd3', 'd4'].map((d) => expect.stringMatching(new RegExp(`^Title ${d}`))),
-      )
+      await expectRows(['d1', 'd2', 'd3', 'd4'])
       fireEvent.click(drafts().getByRole('button', {name: 'Show all 5 items'}))
       expect(rows()).toHaveLength(5)
       fireEvent.click(drafts().getByRole('button', {name: 'Show fewer items'}))
@@ -996,6 +1004,7 @@ describe('Tag: the Staging Preview', () => {
     it('opens a draft in the pane to the right', async () => {
       renderPanel(createFakeDataPort(waiting()), {article: SCHEMA.article})
       await screen.findByRole('heading', {name: 'Tagged drafts'})
+      await expectRows(['d1', 'd2', 'd3', 'd4'])
       fireEvent.click(rows()[1])
       expect(mocks.handleEditReference).toHaveBeenCalledWith(
         expect.objectContaining({id: 'd2', type: 'article'}),
@@ -1089,7 +1098,8 @@ describe('Tag: the Staging Preview', () => {
       publish.focus()
       fireEvent.click(publish)
       await waitFor(() => expect(screen.queryByRole('heading', {name: 'Tagged drafts'})).toBeNull())
-      expect(screen.getByRole('group', {name: 'Staging'})).toHaveFocus()
+      // Moved just after they go.
+      await waitFor(() => expect(screen.getByRole('group', {name: 'Staging'})).toHaveFocus())
     })
 
     it('plans again once they’re published', async () => {
@@ -1188,7 +1198,7 @@ describe('Tag: the Staging Preview', () => {
       )
       fireEvent.click(screen.getByRole('button', {name: 'Create 4 draft documents'}))
       expect(await screen.findByText('4 of 4 eligible documents')).toBeInTheDocument()
-      expect(rows()).toHaveLength(4)
+      await waitFor(() => expect(rows()).toHaveLength(4))
     })
 
     // D106: beside a title in a narrow pane, the pill left a few letters of it.
@@ -1219,13 +1229,13 @@ describe('Tag: the Staging Preview', () => {
       const fake = createFakeDataPort(waiting())
       renderPanel(fake, {article: SCHEMA.article})
       expect(await screen.findByRole('button', {name: 'Publish 5 documents'})).toBeInTheDocument()
-      expect(pills()).toEqual([false, false, false, false])
+      await waitFor(() => expect(pills()).toEqual([false, false, false, false]))
       expect(screen.queryByText(/^Documents with unpublished edits/)).toBeNull()
 
       act(() => fake.editDraft('d2', 'someone-else'))
       expect(await screen.findByRole('button', {name: 'Publish 4 documents'})).toBeInTheDocument()
       expect(drafts().getByText('5 of 12 eligible documents')).toBeInTheDocument()
-      expect(pills()).toEqual([false, true, false, false])
+      await waitFor(() => expect(pills()).toEqual([false, true, false, false]))
       expect(screen.getByText('Pre-existing unpublished edits')).toBeInTheDocument()
       expect(
         screen.getByText(/^Documents with unpublished edits made outside of AutoTag/),
@@ -1249,7 +1259,7 @@ describe('Tag: the Staging Preview', () => {
         {article: SCHEMA.article},
       )
       expect(await screen.findByRole('button', {name: 'Publish 4 documents'})).toBeInTheDocument()
-      expect(pills()).toEqual([true, false, false, false])
+      await waitFor(() => expect(pills()).toEqual([true, false, false, false]))
     })
 
     // Andy (D92): the drafts left are published by hand or cleared before the next batch.
@@ -1291,7 +1301,7 @@ describe('Tag: the Staging Preview', () => {
       await screen.findByRole('button', {name: 'Publish 4 documents'})
       // The drafts are listed with the status; their types come with the plan, a moment later.
       await waitFor(() => expect(rows()[1]).toHaveTextContent(/^Title d2/))
-      expect(pills()).toEqual([false, true, false, false])
+      await waitFor(() => expect(pills()).toEqual([false, true, false, false]))
       expect(screen.queryByText(/isn't in this Studio's schema/)).toBeNull()
     })
 
@@ -1302,7 +1312,7 @@ describe('Tag: the Staging Preview', () => {
       act(() => fake.editDraft('d2', 'someone-else'))
       fireEvent.click(await screen.findByRole('button', {name: 'Publish 4 documents'}))
       expect(await screen.findByRole('button', {name: 'Clear draft documents'})).toBeInTheDocument()
-      expect(rows().map((row) => row.textContent)).toEqual([expect.stringMatching(/^Title d2/)])
+      await expectRows(['d2'])
     })
 
     // Andy (D92): "Discard changes" in the next pane takes the edits, not the document's place.
@@ -1316,7 +1326,7 @@ describe('Tag: the Staging Preview', () => {
       act(() => fake.discardDraft('d2'))
       expect(await screen.findByRole('button', {name: 'Publish 1 document'})).toBeEnabled()
       expect(fake.draftStagings.map((s) => s.changes.map((c) => c.document))).toEqual([['d2']])
-      expect(pills()).toEqual([true, false, true, true])
+      await waitFor(() => expect(pills()).toEqual([true, false, true, true]))
       expect(await screen.findByText('AutoTag’s tags restored')).toBeInTheDocument()
     })
 
