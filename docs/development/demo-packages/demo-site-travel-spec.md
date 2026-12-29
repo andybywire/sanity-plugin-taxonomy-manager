@@ -94,7 +94,9 @@ uses `Article`, about a `Place` with its coordinates, and tags as defined terms.
   picture has to be the guide's own, and the picture has to suit what the guide says: no elephant rides, for one. No
   close-ups of people who can be recognized, and no children. Each has its page, its author, its license with a link, and
   alternative text written for it. A second reader checks every one.
-- **Andy said yes to publishing both** on 2026-12-28, once the dry runs are checked. The coordinating session does it.
+- **Both are published,** with Andy's yes, on 2026-12-28, except Uluru's photograph. The park's site asks for a media permit
+  for "public display" and doesn't define it, so that guide has none until Andy decides. A guide without a photograph has
+  to look deliberate.
 
 ## How the builder checks the work
 

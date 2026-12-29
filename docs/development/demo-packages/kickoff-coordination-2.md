@@ -19,7 +19,7 @@ something finished. Hand the building to other sessions, check what comes back y
 | Menu, `llms.txt` and links | Done, with the menu in the order Andy set in the main checkout. That checkout still has its own uncommitted copy of the change, and one to `studio/schemaTypes.tsx`: both are Andy's to keep |
 | The beta session's last three commits | Done, merged in [#331](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/331) and brought into this branch |
 | Shop site | Done, as The Sentence, with Andy's review in it: [spec](demo-site-shop-spec.md). Merged into this branch, not pushed. Its reviewed tags are published in `demo`, with a backup and an undo in `_local/backups/demo-shop-before-update-2026-12-28/`. Presentation shows drafts (Andy, 2026-12-28) |
-| Travel site | Being built, as The Year (Andy, 2026-12-28): [spec](demo-site-travel-spec.md). One session has the data and photographs, and another the site. **Andy said yes (2026-12-28) to replacing travel's published tags with the reviewed ones, and to downloading the 45 photographs from Wikimedia Commons and uploading them to `demo`,** once both dry runs are checked. Save a backup and an undo first |
+| Travel site | Built, as The Year (Andy, 2026-12-28): [spec](demo-site-travel-spec.md). Its reviewed tags and 44 of its 45 photographs are **published in `demo`,** with backups and undos in `_local/backups/demo-travel-before-update-2026-12-28/` and `demo-travel-photos-2026-12-28/`. The site is being switched to live data. The branches are `claude/travel-demo-data-97c3f1` and `claude/travel-demo-site-9ccd23`, neither merged here yet. **Uluru's photograph is held for Andy:** the park asks for a permit for public display |
 | The museum and Human Past sites, load states | Not started |
 
 **You're in** the worktree `.claude/worktrees/demo-packages`, on `chore/demo-next`. Nothing on it is pushed.
@@ -84,7 +84,9 @@ file, and say plainly not to copy the last site.
   package's scores, the undo files for health and the university, and the session notes, which include the lists of near
   misses for MeSH and Library of Congress terms.
 - **AutoTag brings back drafts deleted outside its panel.** Use Discard in the panel. The beta session hasn't been told.
-- **`demo:compare` stops for health, the university, the shop and the museum,** since their documents hold other tags than their
+- **`demo:update travel` stops now,** since its guides have photographs that the import doesn't. To change its tags again, take
+  the photographs off first with their undo, and put them back after.
+- **`demo:compare` stops for health, the university, the shop, travel and the museum,** since their documents hold other tags than their
   scores give. That's expected.
 - **`demo/site/.env.local` holds Andy's token.** It's ignored by git and only in this worktree. Never print or copy it.
 - **The sites' servers** (3040, 3041 and 3042) belong to the session that started them, and stop when it's archived. Start them
