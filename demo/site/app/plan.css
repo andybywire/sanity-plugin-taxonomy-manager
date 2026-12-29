@@ -1172,6 +1172,23 @@ body:has(.why-bar) .opening {
 }
 .work.is-long .work-told {
   order: 1;
+  padding-left: var(--edge);
+}
+/*
+ * A handscroll is unrolled a stretch at a time, so its picture is as tall as it can be and stay
+ * sharp, and goes on past the side of the page.
+ */
+.work.is-scroll .work-picture {
+  overflow-x: auto;
+}
+.work.is-scroll .work-picture img {
+  width: auto;
+  max-width: none;
+  height: min(48svh, calc(5400px / var(--shape)));
+  aspect-ratio: var(--shape);
+}
+.work-says h1.is-long-title {
+  font-size: clamp(1.375rem, 1.9vw, 1.75rem);
 }
 .work.is-long .beside,
 .work.is-long .shown-in {
@@ -1338,7 +1355,6 @@ dt {
   height: 200px;
   margin-top: 0.5rem;
   overflow: hidden;
-  flex-wrap: wrap;
 }
 .strip .frame {
   flex: none;
@@ -1562,7 +1578,7 @@ thead th + th {
     display: block;
   }
   .opening .title {
-    font-size: clamp(2.75rem, calc((100cqw - 2 * var(--edge)) / (var(--widest) * 1.03)), 5.5rem);
+    font-size: clamp(1.75rem, calc((100cqw - 2 * var(--edge)) / (var(--widest) * 1.04)), 5.5rem);
   }
   .work.is-tall,
   .work.is-long {

@@ -38,6 +38,8 @@ export default async function WorkPage({params, searchParams}: Props) {
   const edit = editAttribute(editing, work.id, settings.types.work)
   const {title, record, picture, place, themes} = work
   const shape = picture ? Math.round((picture.width / picture.height) * 100) / 100 : 1
+  /** Too long to be made out if all of it is on the page at once. */
+  const isScroll = shape > 5
   const shows = exhibitionsWith(museum, work)
   const others = elsewhere(museum, work)
   const data = workJsonLd(work, museum, shows)
@@ -57,15 +59,24 @@ export default async function WorkPage({params, searchParams}: Props) {
   return (
     <Page view={view} here={{path: workPath(work)}} data={data} at={themes}>
       <article
-        className={`work${shape > 2.2 ? ' is-long' : ''}${shape < 0.55 ? ' is-tall' : ''}`}
+        className={`work${shape > 2.2 ? ' is-long' : ''}${isScroll ? ' is-scroll' : ''}${shape < 0.55 ? ' is-tall' : ''}`}
         style={{'--shape': shape} as CSSProperties}
       >
         <div className="work-seen">
-          <div className="work-picture">
+          <div
+            className="work-picture"
+            {...(isScroll
+              ? {
+                  role: 'region',
+                  'aria-label': 'Its picture, which goes on to the right',
+                  tabIndex: 0,
+                }
+              : {})}
+          >
             {picture ? (
               <Large
                 picture={picture}
-                sizes={shape > 2.2 ? '100vw' : '(width < 900px) 100vw, 66vw'}
+                sizes={isScroll ? '2900px' : shape > 2.2 ? '100vw' : '(width < 900px) 100vw, 66vw'}
                 alt={title}
               />
             ) : (
@@ -91,7 +102,12 @@ export default async function WorkPage({params, searchParams}: Props) {
         </div>
         <div className="work-told">
           <div className="work-says">
-            <h1 data-sanity={edit('title')}>{title}</h1>
+            <h1
+              className={title.length > 90 ? 'is-long-title' : undefined}
+              data-sanity={edit('title')}
+            >
+              {title}
+            </h1>
             <p className="work-line">{[place, record.date].filter(Boolean).join(', ')}</p>
             <Themes
               themes={themes}

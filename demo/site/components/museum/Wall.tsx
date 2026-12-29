@@ -130,8 +130,8 @@ export function Wall({
             </p>
           </li>
         )}
-        {shown.map((work, at) => (
-          <Hung key={work.id} work={work} scale={scale} view={view} first={at < 3}>
+        {shown.map((work) => (
+          <Hung key={work.id} work={work} scale={scale} view={view}>
             <WhyLabel view={view}>{why(work)}</WhyLabel>
           </Hung>
         ))}
@@ -150,14 +150,12 @@ export function Hung({
   work,
   scale,
   view,
-  first = false,
   children,
 }: {
   work: Work
   /** None where works are all one size. */
   scale?: Scale
   view: View
-  first?: boolean
   children?: ReactNode
 }) {
   const {title, place, record, picture, height} = work
@@ -187,11 +185,7 @@ export function Hung({
     <li className={`hung${isUnknown ? ' is-unknown' : ''}`} style={style}>
       <Link href={viewHref(workPath(work), view)} prefetch={false}>
         <span className={`frame${picture ? '' : ' is-empty'}`}>
-          {picture ? (
-            <Picture picture={picture} drawn={wide} cropped first={first} />
-          ) : (
-            <span>No picture</span>
-          )}
+          {picture ? <Picture picture={picture} drawn={wide} cropped /> : <span>No picture</span>}
         </span>
         <span className="label">
           {short ? (

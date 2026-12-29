@@ -16,15 +16,12 @@ export function Picture({
   drawn,
   alt = '',
   cropped = false,
-  first = false,
 }: {
   picture: OnePicture
   drawn: Drawn
   /** Empty where the title is beside it. */
   alt?: string
   cropped?: boolean
-  /** On the first screen, so it's asked for at once. */
-  first?: boolean
 }) {
   const {url, width, height, outline} = picture
   const crop = cropped ? outline : undefined
@@ -47,7 +44,7 @@ export function Picture({
       width={width}
       height={height}
       alt={alt}
-      loading={first ? 'eager' : 'lazy'}
+      loading="lazy"
       decoding="async"
       style={style}
     />
