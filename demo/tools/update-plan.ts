@@ -33,6 +33,27 @@ const said = (entry: unknown) =>
   typeof entry === 'object' && entry !== null && '_ref' in entry ? entry._ref : entry
 const entries = (value: unknown) => (Array.isArray(value) ? value : [value]).map(said)
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/**
+ * #### Only Adds
+ * Whether one value has everything another does, exactly, and only more besides. A missing value has
+ * nothing to lose. A list, a text and a number have no gaps to fill, so each has to be the same.
+ */
+function onlyAdds(held: unknown, value: unknown): boolean {
+  if (held === undefined || held === null) return value !== undefined
+  if (!isRecord(held) || !isRecord(value)) return isDeepStrictEqual(held, value)
+  return Object.keys(held).every((key) => onlyAdds(held[key], value[key]))
+}
+
+/** #### Added Facts: the path of each value that one has and the other doesn't, for a report. */
+export function addedFacts(held: unknown, value: unknown, path: string): string[] {
+  if (held === undefined || held === null) return isEmpty(value) ? [] : [path]
+  if (!isRecord(held) || !isRecord(value)) return []
+  return Object.keys(value).flatMap((key) => addedFacts(held[key], value[key], `${path}.${key}`))
+}
+
 /**
  * #### Plan Update
  * The changes that bring stored documents up to their package's files, in the named fields alone.
@@ -40,19 +61,22 @@ const entries = (value: unknown) => (Array.isArray(value) ? value : [value]).map
  * the caller must stop on, anything that says otherwise:
  *
  * - a document that isn't there, or has a draft or a release version, which would later undo it
- * - any other field that isn't what the files say
+ * - any other field that isn't what the files say, or, with `addFacts`, that says anything they don't
  * - a named field holding something the files don't, which someone may have chosen
  *
  * @param wanted - the documents as the package's files have them
  * @param fields - the fields to bring up to date, by document type
  * @param replaceable - the documents whose named fields may be replaced outright, and emptied where
  *   the files have nothing ({@link autoTagged})
+ * @param addFacts - fill in what a document's other fields don't have yet, where everything they do
+ *   have is as the files say. A document with anything else different gets none of them.
  */
 export function planUpdate(
   wanted: readonly ImportDocument[],
   stored: readonly StoredDocument[],
   fields: Readonly<Record<string, readonly string[]>>,
   replaceable: ReadonlySet<string> = new Set(),
+  addFacts = false,
 ): UpdatePlan {
   const problems: string[] = []
   const byId = new Map(stored.map((document) => [document._id, document]))
@@ -70,10 +94,17 @@ export function planUpdate(
       problems.push(`${_id} isn't in the dataset`)
       return []
     }
-    for (const field of new Set([...Object.keys(document), ...Object.keys(held)]))
-      if (!OWN.has(field) && !named.includes(field))
-        if (!isDeepStrictEqual(document[field], held[field]))
-          problems.push(`${_id}: ${field} isn't as it was imported`)
+    const facts: string[] = []
+    let edited = false
+    for (const field of new Set([...Object.keys(document), ...Object.keys(held)])) {
+      if (OWN.has(field) || named.includes(field)) continue
+      if (isDeepStrictEqual(document[field], held[field])) continue
+      if (addFacts && onlyAdds(held[field], document[field])) facts.push(field)
+      else {
+        edited = true
+        problems.push(`${_id}: ${field} isn't as it was imported`)
+      }
+    }
     if (held._type !== _type) problems.push(`${_id} is a ${held._type}, not a ${_type}`)
 
     const set: Change['set'] = {}
@@ -92,6 +123,10 @@ export function planUpdate(
       if (isDeepStrictEqual(entries(value), isEmpty(holds) ? [] : entries(holds))) continue
       set[field] = value ?? null
       before[field] = holds ?? null
+    }
+    for (const field of edited ? [] : facts) {
+      set[field] = document[field]
+      before[field] = held[field] ?? null
     }
     return Object.keys(set).length > 0 ? [{id: _id, rev: held._rev, set, before}] : []
   })

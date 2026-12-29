@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {describe, it} from 'node:test'
 
 import {
+  addedFacts,
   autoTagged,
   mutationsOf,
   notLanded,
@@ -99,6 +100,92 @@ describe('planUpdate', () => {
     )
     assert.deepEqual(changes, [])
     assert.match(problems[0], /primary holds y/)
+  })
+})
+
+describe('planUpdate, told to add facts', () => {
+  const record = {number: '1927.1', url: 'https://example.com/1'}
+  const facts = {...record, height: 1.013, outline: {x: 0.1, y: 0.2}}
+  const add = (file: Record<string, unknown>, held: Record<string, unknown>, facts = true) =>
+    planUpdate(
+      [wanted('a', {title: 'A', ...file})],
+      [stored('a', {title: 'A', ...held})],
+      FIELDS,
+      new Set(),
+      facts,
+    )
+
+  it('adds what a record doesn’t have yet, and keeps what it held', () => {
+    const {changes, problems} = add({record: facts}, {record})
+    assert.deepEqual(problems, [])
+    assert.deepEqual(changes, [{id: 'a', rev: 'rev-a', set: {record: facts}, before: {record}}])
+  })
+  it('stops on the same document without being told to', () => {
+    const {changes, problems} = add({record: facts}, {record}, false)
+    assert.deepEqual(changes, [])
+    assert.deepEqual(problems, ["a: record isn't as it was imported"])
+  })
+  it('adds a field that isn’t there at all, and one that’s empty', () => {
+    const {changes} = add({record, height: 2}, {record: null})
+    assert.deepEqual(changes[0].set, {record, height: 2})
+    assert.deepEqual(changes[0].before, {record: null, height: null})
+  })
+  it('adds within an object inside a record', () => {
+    const {changes, problems} = add({record: facts}, {record: {...record, outline: {x: 0.1}}})
+    assert.deepEqual(problems, [])
+    assert.deepEqual(changes[0].set, {record: facts})
+  })
+  it('adds them along with the fields it’s told to bring up to date, in one change', () => {
+    const {changes} = add({record: facts, altLabel: ['One']}, {record})
+    assert.equal(changes.length, 1)
+    assert.deepEqual(changes[0].set, {altLabel: ['One'], record: facts})
+  })
+  const stops = (name: string, held: Record<string, unknown>, file = {record: facts} as object) =>
+    it(`stops on ${name}`, () => {
+      const {changes, problems} = add({...file}, held)
+      assert.deepEqual(changes, [])
+      assert.equal(problems.length, 1)
+      assert.match(problems[0], /record isn't as it was imported/)
+    })
+  stops('a fact someone changed', {record: {...record, number: '1927.2'}})
+  stops('a fact someone changed deeper in', {record: {...record, outline: {x: 0.5}}})
+  stops('a fact someone added', {record: {...record, note: 'mine'}})
+  stops('a fact the files no longer have', {record: facts}, {record})
+  stops('a record the files no longer have', {record}, {})
+  stops('a fact with its text cleared', {record: {...record, number: ''}})
+  stops(
+    'a list with fewer entries, which someone may have cut',
+    {record: ['a']},
+    {record: ['a', 'b']},
+  )
+  it('says nothing of a record that has them already, in any order', () => {
+    const {url, number, ...rest} = facts
+    assert.deepEqual(add({record: facts}, {record: {...rest, url, number}}), {
+      changes: [],
+      problems: [],
+    })
+  })
+  it('still stops on another field that was edited, and adds nothing to that document', () => {
+    const {changes, problems} = add({record: facts}, {record, title: 'Mine'})
+    assert.deepEqual(changes, [])
+    assert.match(problems[0], /title isn't as it was/)
+  })
+  it('is undone to exactly what was there', () => {
+    const {changes} = add({record: facts, height: 2}, {record})
+    const after = stored('a', {title: 'A', record: facts, height: 2})
+    assert.deepEqual(notLanded(changes, [after]), [])
+    const undo = planUndo(changes, [after])
+    assert.deepEqual(undo.problems, [])
+    assert.deepEqual(patchOf(undo.changes[0] as Change), {
+      patch: {id: 'a', ifRevisionID: 'rev-a', set: {record}, unset: ['height']},
+    })
+    const edited = stored('a', {title: 'A', record: {...facts, number: 'mine'}, height: 2})
+    assert.match(planUndo(changes, [edited]).problems[0], /record changed since/)
+  })
+  it('names each fact added, however deep', () => {
+    assert.deepEqual(addedFacts(record, facts, 'record'), ['record.height', 'record.outline'])
+    assert.deepEqual(addedFacts(null, 2, 'height'), ['height'])
+    assert.deepEqual(addedFacts({outline: {x: 1}}, {outline: {x: 1, y: 2}}, 'r'), ['r.outline.y'])
   })
 })
 
