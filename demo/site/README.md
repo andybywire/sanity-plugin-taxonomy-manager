@@ -51,8 +51,8 @@ size.** The works are real, and belong to the Cleveland Museum of Art.
 | [The whole collection](http://localhost:3044/collection) | Every picture, edge to edge, or one wing's |
 | [The floor plan](http://localhost:3044/plan) | All 88 themes as rooms, with doors between them. A larger room has more works. Go in by any name: the room grows into its page |
 | [The plan with AutoTag's themes](http://localhost:3044/plan?why=on&judge=on&tags=autotag) | **The best case for reviewing tags:** the same building, drawn again. Portraits and Nudes swell, and a table says what grew and what shrank |
-| [Animals](http://localhost:3044/rooms/animals) | A room of small things, seen up close, beside a hand. Its doors lead to the themes above, inside and related |
-| [Portraits, by AutoTag](http://localhost:3044/rooms/portraits?why=on&judge=on&tags=autotag) | Hundreds of works, hung as you scroll, and a person to measure by. Many aren't portraits |
+| [Animals](http://localhost:3044/rooms/animals) | A room opens on one of its works, large. Its doors lead to the themes above, inside and related. Then its wall, at a scale that suits it |
+| [Portraits, by AutoTag](http://localhost:3044/rooms/portraits?why=on&judge=on&tags=autotag) | Hundreds of works, hung as you scroll. Many aren't portraits |
 | [Type "mermaid"](http://localhost:3044/plan?find=mermaid) | A word lights up the room it finds, and says why. Places and titles can be typed too, and Enter opens the one match |
 | [Bowl with Flying Birds, with "why" on](http://localhost:3044/works/bowl-with-flying-birds-1915-589?why=on) | Its real size, its record, and works that share its themes from another department and another place |
 | [Here Be Dragons](http://localhost:3044/exhibitions/here-be-dragons) | Works picked by hand, and then the ones on its themes that were left out |
@@ -68,12 +68,16 @@ should. It knows how wide each letter of Young Serif is, from [`lib/serif.ts`](l
 that again,** or names will run out of their rooms.
 
 **Real sizes** come from each work's `catalog`: how tall it is as its picture shows it, and where it is in a picture with a
-backdrop. A wall is drawn at one of two scales, in [`lib/meter.ts`](lib/meter.ts) and `app/plan.css`: change them together. A work
-that a wall has no room for is drawn smaller, and says so.
+backdrop. Everything on a wall is to one scale, which [`lib/meter.ts`](lib/meter.ts) chooses to suit the room: a typical work is about 230
+pixels high. What there is to measure by follows, from a person to a hand to a coin. A work that a wall has no room for is
+drawn smaller, and says so.
 
 **Pictures** are on the Cleveland Museum of Art's own server, which has each at two sizes. The site's server asks for one when a
 page first shows it, and keeps copies at the sizes they're drawn in `.next-museum/`. So the first look at a page is slower
-than the next. The great works use the larger, 3,400 pixels wide.
+than the next. Once the front door has gone out, it makes the wings' pictures ready, and pointing at a wing asks for them. The great works use the larger, 3,400 pixels wide.
+
+**A thousand works take over half a second to read,** so the site first asks the dataset whether anything has changed, and reads
+them again only if it has. A change still shows within about five seconds, on the next page load.
 
 **To try a change to the package before it's published,** run `node checks/museum/make-fixture.ts`, then start the site with
 `SITE_FIXTURES=1`. It reads the package's files instead, through the same query.
