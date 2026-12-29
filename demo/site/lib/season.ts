@@ -33,7 +33,8 @@ export type Season = {
 }
 
 /** Part of a month: "early", "mid-", "the first week of". The whole month is drawn. */
-const PART = /^(?:(?:early|mid|late)[ -]|(?:the )?(?:first|second|third|fourth|last) (?:week|half) of )/i
+const PART =
+  /^(?:(?:early|mid|late)[ -]|(?:the )?(?:first|second|third|fourth|last) (?:week|half) of )/i
 
 const monthIn = (text: string): Month | undefined => {
   const name = text.trim().replace(PART, '').trim().toLowerCase()
@@ -65,24 +66,23 @@ export function readSeason(text: string | null | undefined): Season {
   return {text: said, stretches: read, months}
 }
 
-/** A season to be drawn on one year, January at the left. */
+/** A stretch as it's drawn on one year, January at the left. */
 export type Strip = Stretch & {
-  /** How many months of its stretch come before this strip, and how many it has in all. */
-  before: number
-  whole: number
+  /** Which end carries on over the new year, if it does: in from December, or out to January. */
+  runs?: 'in' | 'out'
 }
 
 /** #### Strips: a season's stretches as they're drawn. One over the new year is in two. */
 export const strips = ({stretches}: Pick<Season, 'stretches'>): Strip[] =>
   stretches
-    .flatMap((stretch): Strip[] => {
-      const whole = monthsIn(stretch).length
-      if (stretch.from <= stretch.to) return [{...stretch, before: 0, whole}]
-      return [
-        {from: 0, to: stretch.to, before: 12 - stretch.from, whole},
-        {from: stretch.from, to: 11, before: 0, whole},
-      ]
-    })
+    .flatMap(({from, to}): Strip[] =>
+      from <= to
+        ? [{from, to}]
+        : [
+            {from: 0, to, runs: 'in'},
+            {from, to: 11, runs: 'out'},
+          ],
+    )
     .sort((a, b) => a.from - b.from)
 
 /**

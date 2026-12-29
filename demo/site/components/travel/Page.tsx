@@ -67,7 +67,7 @@ export async function Page({
           <FindBox
             value=""
             keep={viewParams(view)}
-            label="Find a place, a month or a reason to go"
+            label="Find a place or a reason to go"
             placeholder={settings.trySearches[0]}
           />
         </header>

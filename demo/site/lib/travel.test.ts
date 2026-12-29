@@ -126,7 +126,7 @@ test('when nothing fits, it says what to let go of, and what that would give', (
 test('the choices read as English', () => {
   assert.equal(
     said({for: term('hiking'), how: term('trail-care'), in: 'Peru', when: 9}),
-    'for Hiking, with Trail Care, in Peru in October',
+    'for Hiking with Trail Care in Peru in October',
   )
   assert.equal(said({in: 'United States'}), 'in the United States')
   assert.equal(said({}), '')
@@ -150,7 +150,7 @@ test('a hidden name finds its term and is never said', () => {
 
 test('a typed word finds countries, by what people call them, months, and guides', () => {
   assert.equal(offers('usa').choices[0].name, 'United States')
-  assert.equal(offers('usa').choices[0].why, 'The guides call it United States.')
+  assert.equal(offers('usa').choices[0].why, 'The guides call it the United States.')
   assert.equal(offers('per').choices[0].name, 'Peru')
   assert.equal(offers('october').choices[0].name, 'October')
   assert.deepEqual(

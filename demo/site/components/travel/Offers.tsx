@@ -50,7 +50,7 @@ export function Offers({
             )}
             {one.why && <p>{one.why}</p>}
             {hasOthers && one.count === 0 && one.alone > 0 && (
-              <p>None of them fit what you’ve chosen, so this starts again.</p>
+              <p>It doesn’t fit with what you’ve chosen, so choosing it clears that.</p>
             )}
           </li>
         ))}

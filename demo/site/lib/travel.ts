@@ -2,7 +2,13 @@ import {WAYS, type TravelSettings, type Way} from '../settings.ts'
 import type {AutoTagRun} from './library.ts'
 import {photoOf, type Photo, type PhotoRecords, type RawImage} from './photo.ts'
 import {bySeason, readSeason, type Season} from './season.ts'
-import {buildVocabulary, type Concept, type RawConcept, type RawScheme, type Vocabulary} from './vocabulary.ts'
+import {
+  buildVocabulary,
+  type Concept,
+  type RawConcept,
+  type RawScheme,
+  type Vocabulary,
+} from './vocabulary.ts'
 
 /**
  * #### Travel
@@ -176,8 +182,7 @@ export function buildTravel(
       guides: guidesOf(one.guides),
     }))
     .sort(
-      (a, b) =>
-        b.publishedOn.localeCompare(a.publishedOn) || a.title.localeCompare(b.title, 'en'),
+      (a, b) => b.publishedOn.localeCompare(a.publishedOn) || a.title.localeCompare(b.title, 'en'),
     )
 
   return {
@@ -208,8 +213,7 @@ export function autoTagTravelTags(
   }
 }
 
-export const allTags = ({tags}: Pick<Tagged, 'tags'>): Concept[] =>
-  WAYS.flatMap((way) => tags[way])
+export const allTags = ({tags}: Pick<Tagged, 'tags'>): Concept[] => WAYS.flatMap((way) => tags[way])
 
 export type TravelComparison = Record<'kept' | 'added' | 'removed', Concept[]>
 
@@ -242,11 +246,7 @@ export type Alike = {guide: Guide; shared: Concept[]}
  * many, the one whose tags fewer guides have comes first, since a rare tag says more. No search,
  * and nothing an editor picked.
  */
-export function alike(
-  {guides}: Pick<Travel, 'guides'>,
-  guide: Guide,
-  most = 4,
-): Alike[] {
+export function alike({guides}: Pick<Travel, 'guides'>, guide: Guide, most = 4): Alike[] {
   const rarity = (concept: Concept) => 1 / taggedWith(guides, concept).length
   const own = allTags(guide)
   return guides

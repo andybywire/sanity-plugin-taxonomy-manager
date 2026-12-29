@@ -45,7 +45,10 @@ const image = (photo: Photo): JsonLd => {
     contentUrl: pictureAt(photo, 1280),
     ...(photo.alt ? {description: photo.alt} : {}),
     ...(author
-      ? {creditText: license ? `${author}, ${license}` : author, creator: {'@type': 'Person', name: author}}
+      ? {
+          creditText: license ? `${author}, ${license}` : author,
+          creator: {'@type': 'Person', name: author},
+        }
       : {}),
     ...(licenseUrl ? {license: licenseUrl} : {}),
     ...(page ? {acquireLicensePage: page} : {}),

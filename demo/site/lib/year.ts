@@ -47,10 +47,7 @@ export const without = (choices: Choices, drop: readonly Asked[]): Choices =>
   Object.fromEntries(Object.entries(choices).filter(([asked]) => !drop.includes(asked as Asked)))
 
 /** A vocabulary's terms in its scheme's order, and then any that it isn't in. */
-const termsOf = ({tops, concepts}: Vocabulary) => [
-  ...tops,
-  ...concepts.filter(({isTop}) => !isTop),
-]
+const termsOf = ({tops, concepts}: Vocabulary) => [...tops, ...concepts.filter(({isTop}) => !isTop)]
 
 /** Something to choose, with how many guides that would leave, with everything else as it is. */
 export type Option<Value> = {value: Value; count: number; isChosen: boolean}
@@ -142,21 +139,21 @@ export function drops(travel: Pick<Travel, 'guides'>, choices: Choices): Drop[] 
   return []
 }
 
-/** A country as a sentence has it: "in the United States". */
-export const inCountry = (country: string): string =>
-  `in ${/^United /.test(country) ? 'the ' : ''}${country}`
+/** A country as a sentence has it: "the United States". */
+export const theCountry = (country: string): string =>
+  `${/^United /.test(country) ? 'the ' : ''}${country}`
+export const inCountry = (country: string): string => `in ${theCountry(country)}`
 
 /**
  * #### Said
- * The choices in words, to follow "guides": "for Hiking, with Trail Care, in Japan in October".
+ * The choices in words, to follow "guides": "for Hiking with Trail Care in Japan in October".
  */
 export const said = (choices: Choices): string =>
   [
     choices.for && `for ${choices.for.label}`,
     choices.how && `with ${choices.how.label}`,
-    [choices.in && inCountry(choices.in), choices.when !== undefined && `in ${MONTHS[choices.when]}`]
-      .filter(Boolean)
-      .join(' '),
+    choices.in && inCountry(choices.in),
+    choices.when !== undefined && `in ${MONTHS[choices.when]}`,
   ]
     .filter(Boolean)
-    .join(', ')
+    .join(' ')

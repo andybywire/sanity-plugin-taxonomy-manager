@@ -87,7 +87,7 @@ export default async function TermPage({params, searchParams}: Props) {
       )}
       {stories.length > 0 && (
         <section className="stories" aria-labelledby="stories">
-          <h2 id="stories">{stories.length === 1 ? 'A story' : `${stories.length} stories`}</h2>
+          <h2 id="stories">{count(stories.length, 'story', 'stories')}</h2>
           <StoryRows stories={stories} view={view} why={() => taggedBy([concept], view)} />
         </section>
       )}

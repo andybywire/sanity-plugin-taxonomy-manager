@@ -137,7 +137,9 @@ export default async function GuidePage({params, searchParams}: Props) {
       )}
       {stories.length > 0 && (
         <section className="stories" aria-labelledby="stories">
-          <h2 id="stories">{stories.length === 1 ? 'A story from here' : 'Stories from here'}</h2>
+          <h2 id="stories">
+            {stories.length === 1 ? 'A story that mentions it' : 'Stories that mention it'}
+          </h2>
           <StoryRows
             stories={stories}
             view={view}

@@ -52,10 +52,10 @@ export async function keyboard(browser: Browser, problems: string[]): Promise<vo
     wrong('choosing a month loses the keyboard’s place')
   await page.getByRole('link', {name: /^Hiking \d+$/}).focus()
   await page.keyboard.press('Enter')
-  await said('for Hiking, in October')
+  await said('for Hiking in October')
   await page.getByRole('link', {name: /^Trail Care \d+$/}).focus()
   await page.keyboard.press('Enter')
-  await said('for Hiking, with Trail Care, in October')
+  await said('for Hiking with Trail Care in October')
   // One that would leave nothing is no link.
   if ((await page.getByRole('link', {name: /^Cycling 0$/}).count()) > 0)
     wrong('something that leaves nothing can be chosen')
@@ -105,7 +105,7 @@ export async function keyboard(browser: Browser, problems: string[]): Promise<vo
   await reach('Enter on one match', (url) => url.searchParams.get('in') === 'united-states')
   await focused('Enter on one match', 'found')
   await said('2 guides in the United States')
-  if ((await page.getByText('The guides call it United States.').count()) !== 1)
+  if ((await page.getByText('The guides call it the United States.').count()) !== 1)
     wrong('Enter does not say why')
   // From another page too. With a guide, it opens it, and with several things it lists them.
   await page.goto(`${site}/stories/low-tide`)

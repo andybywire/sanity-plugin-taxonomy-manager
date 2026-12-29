@@ -4,7 +4,7 @@ import {MONTHS, type Month} from './season.ts'
 import type {Guide, Travel} from './travel.ts'
 import type {Concept} from './vocabulary.ts'
 import {nameKeys} from './words.ts'
-import {countriesIn, fitting, type Asked, type Choices} from './year.ts'
+import {countriesIn, fitting, theCountry, type Asked, type Choices} from './year.ts'
 
 /**
  * #### Offers
@@ -36,7 +36,10 @@ export type Offers = {
 export function findOffers(
   travel: Pick<Travel, 'guides' | 'vocabularies'>,
   typed: string,
-  {chosen, countryNames}: {chosen: Choices; countryNames: Readonly<Record<string, readonly string[]>>},
+  {
+    chosen,
+    countryNames,
+  }: {chosen: Choices; countryNames: Readonly<Record<string, readonly string[]>>},
 ): Offers {
   const named = isNamed(typed)
   const wholes = nameKeys(typed)
@@ -79,7 +82,7 @@ export function findOffers(
       choice('in', country, {
         name: country,
         whole: other !== undefined || isWhole(country),
-        ...(other ? {why: `The guides call it ${country}.`} : {}),
+        ...(other ? {why: `The guides call it ${theCountry(country)}.`} : {}),
       }),
     ]
   })
@@ -115,4 +118,3 @@ export function whyChosen(offers: Offers, typed: string, choices: Choices): stri
   const found = offers.choices.find((one) => choices[one.asked] === one.choices[one.asked])
   return found && (found.why ?? `“${typed}” found ${found.name}.`)
 }
-

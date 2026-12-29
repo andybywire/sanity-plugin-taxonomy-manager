@@ -64,7 +64,7 @@ export default async function StoryPage({params, searchParams}: Props) {
       {story.guides.length > 0 && (
         <section className="own-year" aria-labelledby="mentions">
           <h2 id="mentions">
-            {story.guides.length === 1 ? 'The guide to it' : 'The guides to it'}
+            {story.guides.length === 1 ? 'The guide it mentions' : 'The guides it mentions'}
           </h2>
           <YearRows
             guides={story.guides}

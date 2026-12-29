@@ -403,7 +403,7 @@ main:focus,
   display: grid;
   grid-template-columns: var(--names) minmax(0, 1fr);
   grid-template-rows: 1fr auto auto 1fr;
-  min-height: 4.75rem;
+  min-height: 5.25rem;
   border-bottom: 2px solid var(--ink);
 }
 .row th {
@@ -414,7 +414,10 @@ main:focus,
   text-wrap: balance;
 }
 .row th a {
+  display: inline-block;
   text-decoration: none;
+  /* Clear of the months, when the keyboard moves up the page. */
+  scroll-margin-top: 7rem;
 }
 .row th a::after {
   content: '';
@@ -431,16 +434,32 @@ main:focus,
 .row-season {
   grid-area: 1 / 2 / -1 / 2;
   position: relative;
+  display: flex;
+  flex-direction: column;
   padding: 0;
 }
-.has-month .row-season {
-  background: linear-gradient(var(--paper), var(--paper)) calc(var(--month) * 100% / 11) 0 /
-    calc(100% / 12) 100% no-repeat;
-}
-.strips {
+.strips,
+.row-why {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  height: 100%;
+}
+.strips {
+  flex: 1;
+}
+.letters {
+  display: none;
+}
+/* The month that's chosen, from top to bottom of every row. */
+.has-month .strips::before {
+  content: '';
+  grid-area: 1 / calc(var(--month) + 1);
+  background: var(--paper);
+}
+.has-month .found:not(.is-empty) + .rows .strips {
+  padding-block: 0.6rem;
+}
+.has-month .found:not(.is-empty) + .rows .strips::before {
+  margin-block: -0.6rem;
 }
 .strip {
   position: relative;
@@ -459,9 +478,7 @@ main:focus,
 }
 .strip img {
   position: absolute;
-  top: 0;
-  left: var(--before);
-  width: var(--picture);
+  width: 100%;
   height: 100%;
   object-fit: cover;
 }
@@ -480,10 +497,16 @@ main:focus,
   outline: 4px solid var(--yellow);
   outline-offset: 0;
 }
-.row-season .why-label {
-  position: absolute;
-  left: 0.5rem;
-  bottom: 0.4rem;
+.row-why {
+  padding: 0.4rem 0;
+}
+/* Room for a label, and as much of the photograph as before. */
+.found:not(.is-empty) + .rows .row:has(.row-why) {
+  min-height: 9.75rem;
+}
+.year-why {
+  padding: 0.5rem var(--edge);
+  border-bottom: 2px solid var(--ink);
 }
 .row-photo {
   display: none;
@@ -517,6 +540,9 @@ main:focus,
 }
 .is-outline .strips {
   padding: 0.35rem 0;
+}
+.has-month .is-outline .strips::before {
+  margin-block: -0.35rem;
 }
 .is-outline .strip {
   border: 1px solid var(--ink);
@@ -1037,8 +1063,9 @@ main:focus,
     content: '\2212';
   }
   .on-phone strong {
-    display: inline-block;
-    margin-left: 0.4rem;
+    display: block;
+    width: fit-content;
+    margin-top: 0.3rem;
     padding: 0.1rem 0.4rem 0.15rem;
     background: var(--ink);
     color: var(--paper);
@@ -1097,6 +1124,9 @@ main:focus,
     flex: 1 1 0;
   }
 
+  .row th a {
+    scroll-margin-top: 21rem;
+  }
   .months {
     display: block;
   }
@@ -1136,9 +1166,6 @@ main:focus,
     grid-area: 4 / 2;
     padding: 0.4rem var(--edge) 0.7rem 0;
   }
-  .has-month .row-season {
-    background: none;
-  }
   .row-photo {
     display: block;
     grid-area: 1 / 1 / -1 / 1;
@@ -1150,37 +1177,43 @@ main:focus,
     object-fit: cover;
     contain: size;
   }
-  .strips,
-  .is-outline .strips {
-    height: 0.9rem;
-    padding: 0;
-    border: 2px solid var(--ink);
-  }
-  .strip,
-  .is-outline .strip {
-    border: 0;
-    background: var(--ink);
-  }
-  .strip img {
+  .strips {
     display: none;
   }
-  .row:hover .strips,
-  .row:has(a:focus-visible) .strips {
+  .letters {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    border: 2px solid var(--ink);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.35;
+    text-align: center;
+  }
+  .letters .is-in {
+    background: var(--ink);
+    color: var(--yellow);
+  }
+  .row:hover .letters,
+  .row:has(a:focus-visible) .letters {
     border-color: var(--yellow);
   }
-  .row:hover .strip,
-  .row:has(a:focus-visible) .strip {
+  .row:hover .letters .is-in,
+  .row:has(a:focus-visible) .letters .is-in {
     background: var(--yellow);
+    color: var(--ink);
   }
-  .row-season .why-label {
-    position: static;
-    margin-top: 0.45rem;
+  .row-why {
+    display: block;
+    padding: 0.45rem 0 0;
   }
   .row-unread {
     position: static;
   }
 
   /* With something chosen: only what fits, each photograph as wide as the screen. */
+  .found:not(.is-empty) + .rows .row:has(.row-why) {
+    min-height: 0;
+  }
   .found:not(.is-empty) + .rows .row {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;

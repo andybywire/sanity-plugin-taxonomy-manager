@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import type {CSSProperties, ReactNode} from 'react'
+import type {ReactNode} from 'react'
 
 import {MONTHS, strips, type Month} from '../../lib/season.ts'
 import type {Guide} from '../../lib/travel.ts'
@@ -60,35 +60,40 @@ export function Months({
   )
 }
 
-const stripStyle = ({from, to, before, whole}: ReturnType<typeof strips>[number]) => {
-  const months = to - from + 1
-  // The picture is as wide as the whole season, and each strip shows its own part of it.
-  return {
-    gridColumn: `${from + 1} / ${to + 2}`,
-    '--picture': `${(whole / months) * 100}%`,
-    '--before': `${(-before / months) * 100}%`,
-  } as CSSProperties
-}
-
 /** Its season as strips of its photograph, or as outlines. Only drawing: the words are beside it. */
 const Strips = ({guide, outline = false}: {guide: Guide; outline?: boolean}) => (
   <span className="strips" aria-hidden="true">
-    {strips(guide.season).map((strip) => {
-      const runsOn = strip.whole > strip.to - strip.from + 1
-      return (
-        <span
-          key={strip.from}
-          className={['strip', runsOn && (strip.from === 0 ? 'runs-in' : 'runs-out')]
-            .filter(Boolean)
-            .join(' ')}
-          style={stripStyle(strip)}
-        >
-          {!outline && guide.photo && <Picture photo={guide.photo} width={960} drawing />}
-        </span>
-      )
-    })}
+    {strips(guide.season).map(({from, to, runs}) => (
+      <span
+        key={from}
+        className={runs ? `strip runs-${runs}` : 'strip'}
+        style={{gridColumn: `${from + 1} / ${to + 2}`}}
+      >
+        {!outline && guide.photo && <Picture photo={guide.photo} width={960} drawing />}
+      </span>
+    ))}
   </span>
 )
+
+/** The same on a phone, which has no room for pictures there: a letter for each month. */
+const Letters = ({guide: {season}}: {guide: Guide}) => (
+  <span className="letters" aria-hidden="true">
+    {MONTHS.map((name, month) => (
+      <span key={name} className={season.months.includes(month) ? 'is-in' : undefined}>
+        {name[0]}
+      </span>
+    ))}
+  </span>
+)
+
+/** Where a label goes to be under the first strip it explains, or to end with it late in the year. */
+const underStrips = ({season}: Guide) => {
+  const [first] = strips(season)
+  if (!first) return undefined
+  return first.from < 7
+    ? {gridColumn: `${first.from + 1} / -1`}
+    : {gridColumn: `1 / ${first.to + 2}`, justifySelf: 'end'}
+}
 
 /**
  * #### Year Rows
@@ -133,7 +138,14 @@ export function YearRows({
                 {guide.season.text || 'No season given'}
               </span>
               <Strips guide={guide} outline={outline} />
-              {why && <WhyLabel view={view}>{why(guide)}</WhyLabel>}
+              <Letters guide={guide} />
+              {why && view.why && (
+                <div className="row-why">
+                  <div style={underStrips(guide)}>
+                    <WhyLabel view={view}>{why(guide)}</WhyLabel>
+                  </div>
+                </div>
+              )}
             </td>
             {!outline && guide.photo && (
               <td role="presentation" className="row-photo" aria-hidden="true">

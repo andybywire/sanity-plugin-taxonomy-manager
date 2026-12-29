@@ -65,9 +65,7 @@ export function findNamed(concepts: readonly Concept[], typed: string): Named[] 
         if (telling.some((word) => word.length < SHORTEST) && telling.length === 1) return []
         if (!telling.every((word) => one.keys.some(starts(word)))) return []
         // The term's own name says more than another, and the start of one more than its end.
-        return [
-          {one, rank: 10 + 2 * how + (starts(telling[0])(one.keys[0]) ? 0 : 1), whole: false},
-        ]
+        return [{one, rank: 10 + 2 * how + (starts(telling[0])(one.keys[0]) ? 0 : 1), whole: false}]
       })
       .sort((a, b) => a.rank - b.rank)[0]
     if (!best) return []

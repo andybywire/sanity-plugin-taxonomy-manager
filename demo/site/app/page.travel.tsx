@@ -9,6 +9,7 @@ import {guidePath, termPath, yearHref, type Open} from '../components/travel/lin
 import {Offers} from '../components/travel/Offers.tsx'
 import {Behind, Page, taggedBy} from '../components/travel/Page.tsx'
 import {Months, YearRows} from '../components/travel/Year.tsx'
+import {WhyLabel} from '../components/Why.tsx'
 import {MONTHS} from '../lib/season.ts'
 import {findOffers, whyChosen} from '../lib/travel-find.ts'
 import {yearJsonLd} from '../lib/travel-jsonld.ts'
@@ -75,7 +76,7 @@ export default async function Year({searchParams}: Props) {
         ? []
         : [`In season in ${MONTHS[choices.when]}: “${guide.season.text}”`]),
       ...(choices.in ? [`Its country is ${choices.in}`] : []),
-    ].join('. ') || `Drawn from “${guide.season.text}”`
+    ].join('. ')
 
   const here = {
     path: '/',
@@ -104,7 +105,7 @@ export default async function Year({searchParams}: Props) {
             <FindBox
               value={typed}
               keep={{...choiceParams(choices), ...(open ? {open} : {}), ...viewParams(view)}}
-              label="Or type a word"
+              label="Find a place or a reason to go"
               placeholder={settings.trySearches[0]}
               live
               filled={why ? said : undefined}
@@ -189,12 +190,20 @@ export default async function Year({searchParams}: Props) {
           )}
         </div>
 
+        {!isAsked && view.why && (
+          <div className="year-why">
+            <WhyLabel view={view}>
+              Each strip is a guide’s best season, a fact filled in by hand. The rows run by when
+              each season starts
+            </WhyLabel>
+          </div>
+        )}
         {found.length > 0 && (
           <YearRows
             guides={found}
             view={view}
             name={isAsked ? `Guides ${inWords(choices)}` : 'Every guide, by when its season starts'}
-            why={reasons}
+            why={isAsked ? reasons : undefined}
           />
         )}
         {rest.length > 0 && (

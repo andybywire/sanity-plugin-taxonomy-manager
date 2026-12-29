@@ -3,7 +3,10 @@ import {test} from 'node:test'
 
 import {bySeason, readSeason, strips} from './season.ts'
 
-const months = (text: string) => readSeason(text).months.map((month) => month + 1).join(' ')
+const months = (text: string) =>
+  readSeason(text)
+    .months.map((month) => month + 1)
+    .join(' ')
 
 test('one month, and a run of them', () => {
   assert.equal(months('July'), '7')
@@ -43,24 +46,21 @@ test('text it cannot read is given back, with no months', () => {
   ]) {
     assert.deepEqual(readSeason(text), {text, stretches: [], months: []}, text)
   }
-  for (const nothing of ['', '  ', null, undefined]) assert.deepEqual(readSeason(nothing).months, [])
+  for (const nothing of ['', '  ', null, undefined])
+    assert.deepEqual(readSeason(nothing).months, [])
 })
 
-test('a season over the new year is drawn as two strips of one picture', () => {
+test('a season over the new year is drawn as two strips, each open at one end', () => {
   assert.deepEqual(strips(readSeason('November to February')), [
-    {from: 0, to: 1, before: 2, whole: 4},
-    {from: 10, to: 11, before: 0, whole: 4},
-  ])
-  assert.deepEqual(strips(readSeason('December to January')), [
-    {from: 0, to: 0, before: 1, whole: 2},
-    {from: 11, to: 11, before: 0, whole: 2},
+    {from: 0, to: 1, runs: 'in'},
+    {from: 10, to: 11, runs: 'out'},
   ])
 })
 
-test('two seasons are two strips, each with the whole picture', () => {
+test('two seasons are two strips', () => {
   assert.deepEqual(strips(readSeason('March to May, October')), [
-    {from: 2, to: 4, before: 0, whole: 3},
-    {from: 9, to: 9, before: 0, whole: 1},
+    {from: 2, to: 4},
+    {from: 9, to: 9},
   ])
 })
 
