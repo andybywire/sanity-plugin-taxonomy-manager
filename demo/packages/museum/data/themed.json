@@ -10,6 +10,12 @@
     "from": "both",
     "batch": 16
   },
+  "a-couple-from-the-series-costumes-2001-164": {
+    "themes": ["Clothing", "Export Goods"],
+    "from": "both",
+    "note": "Clothing is for the subject of the series, costumes. Export Goods is for a picture made by Indian artists to suit a British buyer, though the buyer may have been in India.",
+    "batch": 19
+  },
   "a-heavenly-general-one-of-the-1988-53": {
     "themes": ["Guardian Deities"],
     "from": "both",
@@ -31,6 +37,11 @@
     "from": "both",
     "note": "Offerings is for what the woman is shown doing; Shiva is present as a linga. Calligraphy is for the verso.",
     "batch": 9
+  },
+  "a-raven-brings-food-to-elijah-2005-145-72-a": {
+    "themes": ["Hebrew Bible Stories"],
+    "from": "both",
+    "batch": 18
   },
   "a-rooster-and-turkey-fighting-1986-59": {
     "themes": ["Birds"],
@@ -60,6 +71,12 @@
     "from": "both",
     "note": "Torn on Labor: it's housework, not work for a living.",
     "batch": 15
+  },
+  "achala-king-of-the-wrathful-ones-1992-72": {
+    "themes": ["Buddhist Figures"],
+    "from": "both",
+    "note": "Torn on Private Devotion: the record calls it devotional and speaks of meditation, but not of where or by whom it was used.",
+    "batch": 19
   },
   "adoration-of-the-magi-1923-274": {
     "themes": ["Christian Subjects"],
@@ -108,11 +125,22 @@
     "from": "both",
     "batch": 8
   },
+  "amphoriskos-small-amphora-1919-12": {
+    "themes": ["Grooming"],
+    "from": "record",
+    "note": "Likely held perfumed oil.",
+    "batch": 20
+  },
   "amulet-in-the-form-of-a-1953-628": {
     "themes": ["Hybrid Creatures", "Protection"],
     "from": "both",
     "note": "Protection rests on the title's amulet; the text describes a shaman's ritual pendant. Torn on Jewelry, since wearing it is only presumed.",
     "batch": 3
+  },
+  "an-october-day-in-the-white-1967-5": {
+    "themes": ["Mountains", "Seasons"],
+    "from": "both",
+    "batch": 17
   },
   "and-now-they-never-meet-in-1954-651": {
     "themes": ["Literary Scenes", "Spirits"],
@@ -124,10 +152,20 @@
     "from": "both",
     "batch": 9
   },
+  "animal-headed-figure-pendant-1948-18": {
+    "themes": ["Jewelry", "Hybrid Creatures"],
+    "from": "both",
+    "batch": 17
+  },
   "animal-headed-figure-pendant-1998-1": {
     "themes": ["Jewelry", "Hybrid Creatures"],
     "from": "both",
     "batch": 4
+  },
+  "aphrodite-torso-1988-9": {
+    "themes": ["Classical Myths", "Nudes"],
+    "from": "both",
+    "batch": 18
   },
   "apollo-on-parnassus-1963-231": {
     "themes": ["Classical Myths"],
@@ -177,6 +215,12 @@
     "from": "both",
     "batch": 11
   },
+  "backrest-of-a-litter-1952-233": {
+    "themes": ["Regalia"],
+    "from": "both",
+    "note": "A seat of rank, close to a throne. The record says honored members of society, and only perhaps a lord.",
+    "batch": 18
+  },
   "bahram-gur-and-azada-from-a-1915-597": {
     "themes": ["Literary Scenes", "Hunting"],
     "from": "both",
@@ -188,16 +232,39 @@
     "note": "The record describes Bahram Gur killing a dragon, but the picture is a page of text only. Torn on Literary Scenes, which is for pictures, and Calligraphy, since the record doesn't value the script.",
     "batch": 15
   },
+  "bahram-gur-slays-a-dragon-verso-1943-658-b": {
+    "themes": ["Dragons", "Literary Scenes"],
+    "from": "both",
+    "batch": 19
+  },
+  "balustrade-fragment-with-animals-from-the-1938-15": {
+    "themes": ["Big Cats"],
+    "from": "both",
+    "note": "Big Cats is for the lion attacking a bull at the center; Animals is for the bull and the many other beasts around them.",
+    "batch": 19
+  },
   "banks-of-the-oise-at-dawn-2019-18": {
     "themes": ["Landscape"],
     "from": "both",
     "batch": 11
+  },
+  "barbarian-1987-64": {
+    "themes": [],
+    "from": "both",
+    "note": "A foreign type, not a particular person. Torn on War: the record mentions the Dacian campaigns only as background.",
+    "batch": 18
   },
   "barber-cleaning-a-womans-ear-2003-117": {
     "themes": ["Domestic Life"],
     "from": "both",
     "note": "Torn on Grooming, whose top theme covers objects rather than pictures of people, and on Romantic Love, for the flirtation the record describes.",
     "batch": 10
+  },
+  "baron-fitzgibbon-1919-910": {
+    "themes": ["Portraits", "Regalia"],
+    "from": "both",
+    "note": "Regalia for the Lord Chancellor's mace, purse and robes, which fill much of the picture and the record.",
+    "batch": 20
   },
   "basin-with-feathered-serpent-1965-20": {
     "themes": ["Hybrid Creatures"],
@@ -210,16 +277,32 @@
     "from": "picture",
     "batch": 12
   },
+  "bastille-day-1954-337": {
+    "themes": ["City Life", "Leisure"],
+    "from": "both",
+    "batch": 19
+  },
   "bat-nosed-figures-pendant-1951-153": {
     "themes": ["Jewelry", "Hybrid Creatures"],
     "from": "both",
     "batch": 16
+  },
+  "bato-horse-headed-kannon-1981-1-a": {
+    "themes": ["Bodhisattvas"],
+    "from": "both",
+    "batch": 17
   },
   "battle-of-ravana-and-jatayu-from-2013-306": {
     "themes": ["Literary Scenes"],
     "from": "both",
     "note": "Torn on Hindu Deities: it's a Ramayana story, but the fight is between a demon king and a vulture, and Sita is barely visible.",
     "batch": 6
+  },
+  "beach-scene-1917-63": {
+    "themes": ["Leisure", "Seascapes"],
+    "from": "both",
+    "note": "The water can hardly be seen; Seascapes is for the coast and its weather.",
+    "batch": 19
   },
   "bell-push-1966-472": {
     "themes": ["Furnishing"],
@@ -232,6 +315,12 @@
     "from": "both",
     "note": "Grooming rests on its being a mirror; the record speaks of mirrors as ritual tools and court gifts.",
     "batch": 14
+  },
+  "belt-for-a-ladys-dress-1930-742": {
+    "themes": ["Jewelry", "Clothing", "Status Symbols"],
+    "from": "both",
+    "note": "Torn between Jewelry and Clothing: a dress accessory made as a jeweler's work, so both. The courtly love scenes are too small to be a subject.",
+    "batch": 20
   },
   "berthe-morisot-with-a-muff-1958-34": {
     "themes": ["Portraits"],
@@ -265,11 +354,23 @@
     "note": "Torn on Bacchic Revels: the revelers carry staffs and a drinking horn, but neither the picture nor the record shows Dionysus or his followers.",
     "batch": 10
   },
+  "black-figure-lekythos-oil-vessel-pan-1985-1": {
+    "themes": ["Classical Myths"],
+    "from": "both",
+    "note": "Torn on Grooming: it's an oil vessel, but the record doesn't say what the oil was for.",
+    "batch": 19
+  },
   "black-figure-neck-amphora-storage-vessel-1926-241": {
     "themes": ["War", "Bacchic Revels"],
     "from": "both",
     "note": "The picture shows only the warriors; Dionysos is on the other side. Torn on Wine Drinking, but the record says only that it's a storage vessel.",
     "batch": 4
+  },
+  "black-figure-neck-amphora-storage-vessel-1929-979": {
+    "themes": ["Battle Scenes", "Horses"],
+    "from": "both",
+    "note": "The picture shows the side with the chariot team; the combat is on the other side, known from the record.",
+    "batch": 19
   },
   "black-figure-white-ground-lekythos-oil-1929-135": {
     "themes": ["Horses", "War"],
@@ -310,6 +411,12 @@
     "note": "Dining rests on the bowl's form; the record doesn't give a use.",
     "batch": 16
   },
+  "bowl-with-fish-and-waves-in-1918-445": {
+    "themes": ["Tea Drinking", "Animals"],
+    "from": "both",
+    "note": "The fish are on the inner wall and can't be seen in the picture; Animals rests on the record.",
+    "batch": 17
+  },
   "bowl-with-flowering-vines-design-in-1928-175": {
     "themes": ["Tea Drinking", "Flowers"],
     "from": "record",
@@ -320,6 +427,11 @@
     "themes": ["Tea Drinking", "Birds"],
     "from": "both",
     "batch": 16
+  },
+  "bowl-with-inlaid-chrysanthemum-and-lychee-1918-459": {
+    "themes": ["Tea Drinking", "Flowers"],
+    "from": "both",
+    "batch": 20
   },
   "bowl-with-inlaid-chrysanthemum-and-peony-1921-685": {
     "themes": ["Tea Drinking", "Flowers"],
@@ -351,6 +463,17 @@
     "note": "Games includes sport. Nudes left off: a small statue whose subject is the boxer.",
     "batch": 5
   },
+  "boy-drinking-1994-4": {
+    "themes": ["Leisure"],
+    "from": "picture",
+    "note": "Torn on Childhood, since he looks like a youth rather than a child, and on Wine Drinking, which is for vessels in use, not pictures of drinkers.",
+    "batch": 17
+  },
+  "bridal-robe-hwarot-1918-552": {
+    "themes": ["Rites of Passage", "Clothing", "Flowers"],
+    "from": "both",
+    "batch": 18
+  },
   "bridal-veil-yosemite-1992-12": {
     "themes": ["Mountains"],
     "from": "both",
@@ -378,6 +501,12 @@
     "from": "both",
     "note": "Figures in relief around the bell aren't identified in the record, so no theme is given for them.",
     "batch": 10
+  },
+  "buktawurs-tank-ulwur-2022-58-1": {
+    "themes": ["City Life", "Landscape"],
+    "from": "picture",
+    "note": "A view of palace buildings on the water beneath a rocky hill; the record is about the album, not this view.",
+    "batch": 18
   },
   "bull-calf-polemount-1970-61": {
     "themes": ["Animals", "Worship"],
@@ -429,6 +558,11 @@
     "note": "Tagged as a fashionable accessory.",
     "batch": 1
   },
+  "capri-1975-4": {
+    "themes": ["Seascapes"],
+    "from": "both",
+    "batch": 19
+  },
   "captain-bailwards-horses-recto-bottom-2023-121-13-4": {
     "themes": ["Horses"],
     "from": "both",
@@ -450,6 +584,11 @@
     "from": "record",
     "note": "The carved creature is hard to read in the picture; the record says it's a firefly. The vessel's use isn't given.",
     "batch": 6
+  },
+  "caryatid-mirror-1983-196": {
+    "themes": ["Grooming"],
+    "from": "both",
+    "batch": 19
   },
   "cat-1942-776": {
     "themes": ["Animals", "Offerings"],
@@ -482,6 +621,17 @@
     "from": "both",
     "batch": 2
   },
+  "chintz-door-curtain-2014-20": {
+    "themes": ["Furnishing", "Flowers", "Birds"],
+    "from": "both",
+    "batch": 18
+  },
+  "cho-jae-ho-from-punhyang-cho-1999-15-2": {
+    "themes": ["Portraits", "Ancestor Veneration"],
+    "from": "both",
+    "note": "The record describes two portraits; the picture shows one.",
+    "batch": 19
+  },
   "christ-holding-a-chalice-and-cross-1982-121": {
     "themes": ["Christian Subjects"],
     "from": "both",
@@ -509,6 +659,11 @@
     "themes": ["Big Cats", "Hybrid Creatures", "Rulership"],
     "from": "both",
     "batch": 3
+  },
+  "coffee-urn-2021-121": {
+    "themes": ["Tea Drinking"],
+    "from": "both",
+    "batch": 18
   },
   "col-carpendale-and-family-neemuch-recto-2023-121-3-2": {
     "themes": ["Portraits", "Childhood"],
@@ -596,11 +751,22 @@
     "note": "Torn on Hardship: the record mentions thin off-season pay, but the picture is of people at work.",
     "batch": 1
   },
+  "cover-for-a-qingbai-ware-bowl-2020-173-1-b": {
+    "themes": ["Dining", "Flowers"],
+    "from": "both",
+    "note": "The record allows either a Buddhist use or food at banquets; the Buddhist use isn't settled, so no Worship.",
+    "batch": 18
+  },
   "cover-for-a-two-handled-cup-1958-422-b": {
     "themes": ["Wine Drinking", "Flowers"],
     "from": "both",
     "note": "The record speaks of foliage and birds; the picture shows flowers as the main ornament. Torn on Rites of Passage: the childbirth use is only a maybe.",
     "batch": 15
+  },
+  "covered-tureen-on-stand-pot-a-1952-592": {
+    "themes": ["Dining"],
+    "from": "both",
+    "batch": 17
   },
   "creamer-1966-500-7": {
     "themes": ["Tea Drinking", "Flowers"],
@@ -611,6 +777,12 @@
     "themes": ["Hindu Deities"],
     "from": "both",
     "batch": 11
+  },
+  "crocodile-pendant-1990-160": {
+    "themes": ["Jewelry", "Hybrid Creatures"],
+    "from": "both",
+    "note": "Titled a crocodile, but the record describes a being that combines crocodile, lizard and perhaps bat, so not Animals.",
+    "batch": 20
   },
   "crucifix-2010-444": {
     "themes": ["Passion of Christ"],
@@ -670,6 +842,12 @@
     "note": "Torn on Furnishing: the tenons suggest it was fitted to something, but the record doesn't say what.",
     "batch": 6
   },
+  "demon-intoning-the-name-of-the-1991-77": {
+    "themes": ["Spirits"],
+    "from": "both",
+    "note": "Torn on Buddhist Figures: he wears a monk's robe and recites Amida's name, but he's a folk demon, not a sacred being.",
+    "batch": 17
+  },
   "descent-from-the-cross-1925-984": {
     "themes": ["Passion of Christ"],
     "from": "both",
@@ -680,6 +858,12 @@
     "from": "both",
     "note": "Torn on Nudes: the record mentions a controversy over the nudity, but the subject is the goddess with her bow.",
     "batch": 12
+  },
+  "ding-ware-bowl-of-the-xing-2020-186": {
+    "themes": ["Tea Drinking"],
+    "from": "both",
+    "note": "Torn on Export Goods: the type was traded as far as Samarra, but nothing says it was shaped for foreign buyers.",
+    "batch": 17
   },
   "diptych-with-twelve-apostles-st-paul-2023-4": {
     "themes": ["Saints"],
@@ -781,6 +965,11 @@
     "from": "both",
     "batch": 14
   },
+  "effect-of-moon-at-dieppe-2009-553": {
+    "themes": ["Seascapes"],
+    "from": "both",
+    "batch": 17
+  },
   "electrotype-replica-of-tetradrachm-owl-panathenaic-1916-977-b": {
     "themes": ["Money", "Birds"],
     "from": "both",
@@ -809,6 +998,16 @@
     "note": "A satirical type, not a particular sitter, so not Portraits. Torn on Leisure for the hookah and Status Symbols for the dandy's finery; neither is clearly the subject.",
     "batch": 5
   },
+  "enthroned-planetary-deity-1935-147": {
+    "themes": ["Guardian Deities", "Worship"],
+    "from": "both",
+    "batch": 18
+  },
+  "equestrian-portrait-of-the-emperor-maximilian-1950-72": {
+    "themes": ["Ruler Portraits", "Horses"],
+    "from": "both",
+    "batch": 17
+  },
   "europe-in-an-uproar-over-the-2026-21": {
     "themes": ["Rulership"],
     "from": "both",
@@ -833,17 +1032,34 @@
     "note": "The picture shows only the covers and box. Torn on Scholar's Studio: the circle of educated friends is background in the record.",
     "batch": 14
   },
+  "fancy-group-indore-i-2016-266-34": {
+    "themes": ["Leisure", "Literary Scenes"],
+    "from": "both",
+    "note": "The novel or play isn't named in the record.",
+    "batch": 17
+  },
   "fata-morgana-2025-18": {
     "themes": ["Nudes"],
     "from": "both",
     "note": "Torn on Literary Scenes and Spirits for the fairy of Arthurian legend; no moment from a story is shown, so both left off.",
     "batch": 11
   },
+  "feast-ladle-1953-386": {
+    "themes": ["Dining", "Birds", "Status Symbols"],
+    "from": "both",
+    "batch": 19
+  },
   "feige-waterfall-feigefossen-lysterfjord-norway-2019-76": {
     "themes": ["Mountains"],
     "from": "both",
     "note": "Torn between Mountains and Landscape: the waterfall is the subject, but it falls from high cliffs in a mountain valley.",
     "batch": 14
+  },
+  "feline-incense-burner-1948-308": {
+    "themes": ["Animals"],
+    "from": "both",
+    "note": "Perhaps a caracal, so not Big Cats. Torn on Worship: its verses speak of prayer, but the record doesn't say it was used in worship.",
+    "batch": 17
   },
   "feline-pendant-2015-11": {
     "themes": ["Big Cats", "Jewelry"],
@@ -873,6 +1089,11 @@
     "from": "both",
     "note": "She nurses a small infant. Torn on Rites of Passage: the record says only that the pair may commemorate a marriage.",
     "batch": 3
+  },
+  "fibula-with-solar-design-1999-9": {
+    "themes": ["Jewelry"],
+    "from": "both",
+    "batch": 20
   },
   "fifth-tier-for-a-flower-pyramid-2024-27-f": {
     "themes": ["Furnishing"],
@@ -914,6 +1135,12 @@
     "note": "The picture shows only a goat; the Nativity scene it belonged to is from the record. Torn on Private Devotion: made for homes, but the record doesn't speak of prayer.",
     "batch": 15
   },
+  "figure-iginga-2005-3": {
+    "themes": ["Rites of Passage"],
+    "from": "record",
+    "note": "For advancement through the Bwami grades. Torn on Status Symbols: reserved for the highest grades, but the record doesn't say display was the point.",
+    "batch": 20
+  },
   "figure-in-flower-ornament-1967-155-2": {
     "themes": ["Flowers"],
     "from": "both",
@@ -937,6 +1164,12 @@
     "from": "both",
     "note": "Torn on Jewelry: the record says only that it may have been worn as a pendant.",
     "batch": 1
+  },
+  "figure-of-pantalone-1948-54": {
+    "themes": ["Leisure"],
+    "from": "both",
+    "note": "A stock character of the popular theater, so Leisure for shows. Torn on Literary Scenes (the plays were improvised, not written) and Masquerade (he's masked, but it's a figurine).",
+    "batch": 18
   },
   "figure-of-winter-from-the-four-1917-611-4": {
     "themes": ["Seasons", "Childhood"],
@@ -977,11 +1210,29 @@
     "note": "A figurine with no stated subject or use. Unclothed, but the body isn't clearly the point, so no Nudes.",
     "batch": 1
   },
+  "floral-shaped-cup-stand-1921-617": {
+    "themes": ["Tea Drinking", "Wine Drinking"],
+    "from": "both",
+    "note": "The record speaks of both tea and wine, and calls the piece a tea bowl at the end; the picture shows a stand.",
+    "batch": 19
+  },
+  "flowers-and-grasses-1968-193": {
+    "themes": ["Flowers", "Furnishing"],
+    "from": "both",
+    "note": "Torn on Seasons: neither the picture nor the record settles a season.",
+    "batch": 18
+  },
   "fluelen-from-the-lake-of-lucerne-1954-129": {
     "themes": ["Landscape"],
     "from": "both",
     "note": "Torn between Landscape and Mountains: the Alps are there, but the lake, the town and the light take up most of the picture.",
     "batch": 10
+  },
+  "fluted-cup-with-dragon-handle-1964-163": {
+    "themes": ["Wine Drinking", "Dragons"],
+    "from": "both",
+    "note": "The record doesn't name the drink; the use is from the cup's form. The dragon is hard to make out in the picture.",
+    "batch": 17
   },
   "flywhisk-2010-435": {
     "themes": ["Regalia"],
@@ -998,6 +1249,12 @@
     "from": "both",
     "note": "Worship is for the Buddhist monument the panels came from. Torn on Bacchic Revels, but Dionysus and his followers aren't shown.",
     "batch": 4
+  },
+  "fourth-tier-for-a-flower-pyramid-2024-27-e": {
+    "themes": ["Furnishing"],
+    "from": "both",
+    "note": "Torn on Flowers: made to hold them, but they aren't what it shows. The allegorical figures are on the base, not this tier.",
+    "batch": 20
   },
   "fragment-1952-83": {
     "themes": ["Animals"],
@@ -1138,6 +1395,11 @@
     "note": "The picture shows only the halo, not the figure. The text says Buddha of the Future, but the title names Miroku as a bosatsu (bodhisattva).",
     "batch": 3
   },
+  "hampstead-heath-looking-toward-harrow-1916-1027": {
+    "themes": ["Landscape"],
+    "from": "both",
+    "batch": 17
+  },
   "hand-mirror-1978-43": {
     "themes": ["Grooming", "Classical Myths"],
     "from": "both",
@@ -1169,6 +1431,12 @@
     "from": "both",
     "note": "Torn on Big Cats, since the record says it may be a caracal, and on Worship, since the verses urge prayer but no use in worship is stated; both left off.",
     "batch": 13
+  },
+  "head-of-a-female-figure-in-2008-363": {
+    "themes": ["Preparatory Studies"],
+    "from": "both",
+    "note": "An expressive head, a standard artist's exercise; not a portrait of a particular person.",
+    "batch": 18
   },
   "head-of-a-foreign-warrior-1929-440": {
     "themes": ["War"],
@@ -1237,6 +1505,12 @@
     "from": "both",
     "batch": 7
   },
+  "herdboys-and-buffalo-in-landscape-1999-216-2": {
+    "themes": ["Animals", "Farm Work"],
+    "from": "both",
+    "note": "Torn on Landscape: the setting is large, but the buffalo are the subject. The herdboys are hard to make out in the picture.",
+    "batch": 20
+  },
   "hermes-ordering-calypso-to-release-odysseus-1992-2": {
     "themes": ["Heroic Deeds", "Romantic Love"],
     "from": "both",
@@ -1258,6 +1532,12 @@
     "from": "both",
     "batch": 15
   },
+  "horse-and-rider-2009-123": {
+    "themes": ["Horses"],
+    "from": "both",
+    "note": "Torn on Preparatory Studies: it's a sketch with revised legs, but the record names no finished work or study purpose.",
+    "batch": 17
+  },
   "horse-bit-with-winged-ibex-cheekpieces-1980-102": {
     "themes": ["Horses", "Hybrid Creatures"],
     "from": "both",
@@ -1272,6 +1552,12 @@
     "themes": ["Horses", "Hunting"],
     "from": "both",
     "batch": 7
+  },
+  "hotei-with-daoist-immortals-immortal-riding-1989-8-1": {
+    "themes": ["Animals"],
+    "from": "both",
+    "note": "No theme covers Daoist immortals; Animals is for the giant carp. Hotei is on another scroll of the set, so no Buddhist Figures.",
+    "batch": 19
   },
   "hours-of-charles-the-noble-king-1964-40-100-a": {
     "themes": ["Private Devotion"],
@@ -1292,6 +1578,11 @@
     "themes": ["Private Devotion"],
     "from": "both",
     "batch": 5
+  },
+  "hours-of-charles-the-noble-king-1964-40-151-b": {
+    "themes": ["Private Devotion"],
+    "from": "both",
+    "batch": 17
   },
   "hours-of-charles-the-noble-king-1964-40-171-a": {
     "themes": ["Private Devotion"],
@@ -1343,6 +1634,11 @@
     "themes": ["Hunting"],
     "from": "both",
     "batch": 12
+  },
+  "ibex-eating-1941-24": {
+    "themes": ["Animals"],
+    "from": "both",
+    "batch": 18
   },
   "ibex-standard-finial-1992-246": {
     "themes": ["Animals"],
@@ -1441,11 +1737,22 @@
     "note": "The record calls it a portrait but doesn't name the monk. No theme fits Jainism.",
     "batch": 3
   },
+  "jam-varenye-sifter-1966-500-9": {
+    "themes": ["Tea Drinking"],
+    "from": "both",
+    "batch": 17
+  },
   "jar-1989-1": {
     "themes": [],
     "from": "both",
     "note": "A storage jar; the record doesn't say what it stored, and no theme covers storage.",
     "batch": 14
+  },
+  "jar-with-cover-1957-36-a": {
+    "themes": [],
+    "from": "both",
+    "note": "The record doesn't say what the jar was for. The picture shows it without its cover.",
+    "batch": 19
   },
   "jar-with-peonies-2022-200-a": {
     "themes": ["Flowers"],
@@ -1456,6 +1763,11 @@
     "themes": ["Portraits"],
     "from": "both",
     "batch": 9
+  },
+  "john-browne-1919-1019": {
+    "themes": ["Portraits"],
+    "from": "both",
+    "batch": 20
   },
   "jonah-cast-out-by-the-whale-2024-28": {
     "themes": ["Hebrew Bible Stories", "Preparatory Studies"],
@@ -1468,16 +1780,39 @@
     "note": "Torn on Wine Drinking: the record doesn't say what the jug held. Rulership is for the inscription praising the king.",
     "batch": 9
   },
+  "jug-with-oblong-body-sueki-ware-1999-121": {
+    "themes": [],
+    "from": "both",
+    "note": "The record doesn't say what the jug was for.",
+    "batch": 19
+  },
+  "kamanche-incomplete-1918-353": {
+    "themes": ["Music"],
+    "from": "both",
+    "batch": 20
+  },
   "kero-waisted-cup-1946-233": {
     "themes": ["Wine Drinking", "Battle Scenes"],
     "from": "both",
     "note": "The record covers two cups. The picture shows the one with figures, where two armies meet.",
     "batch": 12
   },
+  "khyber-side-of-sarkai-hill-2024-6-i": {
+    "themes": ["Mountains", "War"],
+    "from": "both",
+    "note": "The picture shows a steep hillside with a few figures; War comes from the album's subject, the Second Anglo-Afghan War.",
+    "batch": 20
+  },
   "kohl-container-1914-671": {
     "themes": ["Grooming"],
     "from": "both",
     "batch": 5
+  },
+  "krishna-summoning-the-cows-1989-339": {
+    "themes": ["Hindu Deities", "Animals"],
+    "from": "both",
+    "note": "Torn on Music: the flute is how he calls the cows, but not the main subject.",
+    "batch": 20
   },
   "lace-lappet-1933-326": {
     "themes": ["Clothing"],
@@ -1494,6 +1829,11 @@
     "from": "record",
     "batch": 10
   },
+  "lampas-silk-cushion-cover-2007-13-1": {
+    "themes": ["Furnishing"],
+    "from": "both",
+    "batch": 17
+  },
   "landscape-1963-262": {
     "themes": ["Landscape"],
     "from": "both",
@@ -1504,11 +1844,22 @@
     "from": "both",
     "batch": 2
   },
+  "landscape-with-cottage-recto-studies-of-2005-300": {
+    "themes": ["Landscape"],
+    "from": "both",
+    "note": "Torn on Preparatory Studies for the heads on the back; the record calls them whimsical caricatures.",
+    "batch": 19
+  },
   "landscape-with-woodcutters-returning-home-1988-20": {
     "themes": ["Landscape", "Labor"],
     "from": "both",
     "note": "The woodcutters can't be made out in the small picture; Labor rests on the title and record. Torn between Landscape and Mountains for the steep slope.",
     "batch": 10
+  },
+  "large-dish-with-artichokes-1995-17": {
+    "themes": ["Dining", "Flowers"],
+    "from": "both",
+    "batch": 20
   },
   "large-flowering-sensitive-plant-plate-16-1955-479": {
     "themes": ["Flowers", "Learning"],
@@ -1532,6 +1883,12 @@
     "from": "both",
     "note": "Torn on Spirits: he's a Daoist immortal who sends out his own spirit, not clearly a spirit of folklore. No theme covers Daoist figures.",
     "batch": 4
+  },
+  "lid-for-a-teapot-from-tea-2022-170-1-b": {
+    "themes": ["Tea Drinking"],
+    "from": "both",
+    "note": "The set's orchids aren't visible on the lid, so not Flowers.",
+    "batch": 20
   },
   "lidded-vessel-with-loop-handles-1999-228": {
     "themes": [],
@@ -1567,6 +1924,11 @@
     "from": "both",
     "batch": 6
   },
+  "low-tide-at-pourville-near-dieppe-1947-196": {
+    "themes": ["Seascapes"],
+    "from": "both",
+    "batch": 20
+  },
   "lower-section-of-a-tunic-1993-177": {
     "themes": ["Clothing"],
     "from": "both",
@@ -1582,6 +1944,22 @@
     "themes": ["Music"],
     "from": "both",
     "batch": 11
+  },
+  "madame-case-1967-126": {
+    "themes": ["Portraits"],
+    "from": "both",
+    "batch": 20
+  },
+  "mahant-of-tarakeshwar-rides-on-an-2003-104": {
+    "themes": ["Animals"],
+    "from": "both",
+    "note": "Torn on Portraits (a real priest, but an imagined scene) and Status Symbols (the elephant signals his power, but isn't a thing made for display); left both off. The sheet seems to be inscribed \"Indra\", which the record doesn't mention.",
+    "batch": 19
+  },
+  "male-figure-2010-428": {
+    "themes": ["Ancestor Veneration"],
+    "from": "record",
+    "batch": 19
   },
   "male-figure-2010-431": {
     "themes": [],
@@ -1622,6 +2000,12 @@
     "from": "both",
     "batch": 14
   },
+  "mandala-of-the-three-shrines-at-1953-16": {
+    "themes": ["Pilgrimage"],
+    "from": "both",
+    "note": "Torn on Buddhist Figures: they appear only in small discs above the halls.",
+    "batch": 19
+  },
   "manjushri-1989-67": {
     "themes": ["Bodhisattvas"],
     "from": "both",
@@ -1636,6 +2020,12 @@
     "themes": ["Portraits", "Games"],
     "from": "both",
     "batch": 2
+  },
+  "matchlock-musket-1916-828": {
+    "themes": ["Arms"],
+    "from": "both",
+    "note": "Torn on Hunting: the record says it of muskets in general, not of this one.",
+    "batch": 18
   },
   "mausoleum-of-the-emperor-hoomayoon-delhi-2022-58-15": {
     "themes": ["City Life"],
@@ -1661,11 +2051,22 @@
     "note": "Torn on Allegories: the title suggests the woman stands for Melancholy, but the record doesn't say so.",
     "batch": 14
   },
+  "melon-shaped-wine-ewer-1928-173-a": {
+    "themes": ["Wine Drinking"],
+    "from": "both",
+    "batch": 18
+  },
   "minai-beaker-with-seated-princes-1917-977": {
     "themes": ["Court Life", "Wine Drinking"],
     "from": "both",
     "note": "Wine Drinking rests on the beaker's form; the record doesn't say what was drunk from it.",
     "batch": 2
+  },
+  "mirror-1950-7": {
+    "themes": ["Grooming"],
+    "from": "both",
+    "note": "Torn on Classical Myths: the woman may be Aphrodite or a mortal, and the Nikai are small.",
+    "batch": 17
   },
   "mirror-case-with-lid-1932-13": {
     "themes": ["Grooming", "Battle Scenes", "Romantic Love"],
@@ -1677,6 +2078,11 @@
     "themes": ["Grooming", "Calligraphy"],
     "from": "both",
     "batch": 6
+  },
+  "mirror-support-siren-1967-204": {
+    "themes": ["Hybrid Creatures", "Grooming"],
+    "from": "both",
+    "batch": 17
   },
   "mirror-with-pair-of-cranes-in-1917-646": {
     "themes": ["Grooming", "Flowers", "Birds"],
@@ -1700,6 +2106,17 @@
     "themes": ["Portraits"],
     "from": "both",
     "batch": 12
+  },
+  "model-canoe-and-paddles-1929-350": {
+    "themes": [],
+    "from": "both",
+    "note": "No theme covers boats or models of them. Torn on War: only old museum documents call it a war canoe.",
+    "batch": 17
+  },
+  "mold-for-a-eulogia-blessing-bread-1951-152": {
+    "themes": ["Pilgrimage"],
+    "from": "both",
+    "batch": 18
   },
   "mold-for-a-male-head-1920-172": {
     "themes": [],
@@ -1732,6 +2149,12 @@
     "from": "both",
     "note": "A French revival piece from a collector's holdings, not made for a mosque, so Worship is left off. Torn on Calligraphy: the inscriptions are prominent, but as ornament on a lamp.",
     "batch": 8
+  },
+  "mountain-market-clear-with-rising-mist-2015-517": {
+    "themes": ["Mountains", "Scholar's Studio"],
+    "from": "both",
+    "note": "Scholar's Studio comes from the record, which reads the scene as a scholar-hermit's visits; the figures are tiny in the picture.",
+    "batch": 20
   },
   "mouse-1985-177": {
     "themes": ["Animals"],
@@ -1782,6 +2205,12 @@
     "note": "Offerings is what's shown; Worship is because the blocks come from a temple wall. Torn on Allegories: the figures personify provinces, but they're gods.",
     "batch": 11
   },
+  "north-and-east-corner-of-the-2026-57": {
+    "themes": ["City Life", "War"],
+    "from": "both",
+    "note": "The picture shows only the city wall and tower; War rests on the record, which places it in an album of a military campaign.",
+    "batch": 19
+  },
   "nose-ornament-with-serpents-and-long-2005-177": {
     "themes": ["Jewelry", "Regalia", "Birds"],
     "from": "both",
@@ -1807,6 +2236,12 @@
     "from": "both",
     "note": "Torn on Childhood: the record names three children, but this panel shows only carriages, two caped women, dogs and part of a hoop.",
     "batch": 7
+  },
+  "nursing-woman-with-child-1961-198": {
+    "themes": ["Ancestor Veneration"],
+    "from": "both",
+    "note": "Torn on Rites of Passage: the record links the Great Mother to initiation, but doesn't say the figure was used in it.",
+    "batch": 18
   },
   "octagonal-mirror-case-with-lid-1918-785": {
     "themes": ["Grooming", "Court Life"],
@@ -1857,6 +2292,12 @@
     "note": "Torn on City Life: there are houses at the edge of Paris, but the record calls it a landscape and the water, trees and sky dominate.",
     "batch": 5
   },
+  "overmantel-decoration-1943-654": {
+    "themes": ["Furnishing", "Flowers"],
+    "from": "both",
+    "note": "Torn on Birds for the eagle at the top; the garlands of flowers and fruit are the main feature.",
+    "batch": 19
+  },
   "page-from-a-quran-sura-al-1939-507-a": {
     "themes": ["Worship", "Calligraphy"],
     "from": "both",
@@ -1868,10 +2309,22 @@
     "note": "A text page with no picture, so not Literary Scenes. The record praises its script.",
     "batch": 12
   },
+  "painting-of-one-hundred-themes-obverse-1998-286-a": {
+    "themes": ["Birds", "Flowers", "Landscape"],
+    "from": "record",
+    "note": "The small pictures can't be made out, so the subjects are from the record. Torn on Furnishing, as it's a folding screen. The poems on the seasons are on the reverse.",
+    "batch": 17
+  },
   "pair-of-bottle-coolers-seaux-a-1944-226": {
     "themes": ["Wine Drinking"],
     "from": "both",
     "batch": 8
+  },
+  "pair-of-bottle-coolers-seaux-a-1947-60": {
+    "themes": ["Wine Drinking", "Horses"],
+    "from": "both",
+    "note": "The record stresses towering vegetation; the picture shows mounted archers and little foliage. Torn on Hunting: they shoot upward, but the quarry isn't clear.",
+    "batch": 19
   },
   "pair-of-figures-2010-459": {
     "themes": [],
@@ -1893,6 +2346,17 @@
     "themes": ["Clothing"],
     "from": "both",
     "batch": 3
+  },
+  "pair-of-lace-lappets-1936-491": {
+    "themes": ["Clothing"],
+    "from": "both",
+    "batch": 20
+  },
+  "pair-of-paintings-the-colonnade-of-1976-97": {
+    "themes": ["City Life"],
+    "from": "both",
+    "note": "Given for views of buildings; the second painting is a road tunnel.",
+    "batch": 17
   },
   "pair-of-potpourri-vases-with-covers-1962-360": {
     "themes": ["Furnishing", "Flowers"],
@@ -1939,6 +2403,11 @@
     "themes": ["Landscape"],
     "from": "both",
     "batch": 3
+  },
+  "paul-lafond-and-alphonse-cherfils-examining-1958-25": {
+    "themes": ["Portraits"],
+    "from": "both",
+    "batch": 17
   },
   "peacock-shaped-hand-washing-device-illustration-1945-383-a": {
     "themes": ["Learning", "Birds"],
@@ -1990,6 +2459,11 @@
     "from": "both",
     "note": "No theme fits the sleeping youth; the record says such pictures don't illustrate a text.",
     "batch": 4
+  },
+  "persian-quatrains-rubayi-and-calligraphic-exercises-1983-1115-a": {
+    "themes": ["Calligraphy"],
+    "from": "both",
+    "batch": 18
   },
   "persian-verses-the-fortieth-year-of-1959-330-a": {
     "themes": [],
@@ -2091,6 +2565,12 @@
     "note": "Torn on Still Life: fruit laid out on a plate for identifying it, not a table arrangement; kept, as the fruit is the whole picture.",
     "batch": 13
   },
+  "pont-de-buis-on-the-doufine-1996-242": {
+    "themes": ["Industrial Work"],
+    "from": "both",
+    "note": "A railroad viaduct under construction; the building work is the subject more than any workers.",
+    "batch": 20
+  },
   "pony-wisteria-lamp-2018-261": {
     "themes": ["Furnishing", "Flowers"],
     "from": "both",
@@ -2106,10 +2586,31 @@
     "from": "both",
     "batch": 9
   },
+  "portrait-of-a-man-2009-157": {
+    "themes": ["Portraits"],
+    "from": "both",
+    "batch": 18
+  },
+  "portrait-of-a-man-possibly-girolamo-1950-250": {
+    "themes": ["Portraits"],
+    "from": "both",
+    "batch": 19
+  },
   "portrait-of-a-woman-1941-561": {
     "themes": ["Portraits"],
     "from": "both",
     "batch": 13
+  },
+  "portrait-of-a-woman-1941-569": {
+    "themes": ["Portraits", "Preparatory Studies"],
+    "from": "both",
+    "note": "The record says her head is turned to the right; in the picture she faces the viewer's left.",
+    "batch": 20
+  },
+  "portrait-of-a-woman-1948-183": {
+    "themes": ["Portraits"],
+    "from": "both",
+    "batch": 20
   },
   "portrait-of-a-woman-1951-358": {
     "themes": ["Portraits"],
@@ -2120,6 +2621,11 @@
     "themes": ["Portraits"],
     "from": "both",
     "batch": 12
+  },
+  "portrait-of-a-young-woman-2022-12": {
+    "themes": ["Portraits"],
+    "from": "both",
+    "batch": 17
   },
   "portrait-of-an-qi-1971-17": {
     "themes": ["Portraits", "Scholar's Studio", "Gardens"],
@@ -2173,6 +2679,11 @@
     "from": "both",
     "batch": 3
   },
+  "portrait-of-the-artists-children-emma-2012-56-a": {
+    "themes": ["Childhood", "Portraits"],
+    "from": "both",
+    "batch": 18
+  },
   "portrait-of-the-jester-calabazas-1965-15": {
     "themes": ["Portraits", "Court Life"],
     "from": "both",
@@ -2209,6 +2720,18 @@
     "note": "Torn on Dining: modeled on food bowls, but this one was made for the collectors' market.",
     "batch": 15
   },
+  "presentation-bowl-1917-492": {
+    "themes": [],
+    "from": "both",
+    "note": "Torn on Dining: the record doesn't say what the basket was for. The figures holding hands aren't said to be dancing.",
+    "batch": 20
+  },
+  "prestige-cap-mpu-ngola-1997-180": {
+    "themes": ["Clothing", "Status Symbols"],
+    "from": "both",
+    "note": "Torn on Regalia: the record says a high-status man, not an officeholder.",
+    "batch": 17
+  },
   "prestige-chair-1983-33": {
     "themes": ["Regalia", "Big Cats"],
     "from": "both",
@@ -2235,6 +2758,12 @@
     "from": "both",
     "note": "Torn on Calligraphy for the verses on the back; the record doesn't speak of their script, so left off.",
     "batch": 11
+  },
+  "principal-and-teachers-of-bishop-cotton-2023-121-23": {
+    "themes": ["Portraits"],
+    "from": "both",
+    "note": "Torn on Learning: a school's staff and students, but posed for a group portrait, not studying.",
+    "batch": 18
   },
   "prunus-vase-meiping-with-blossoming-lotus-1942-716": {
     "themes": ["Flowers"],
@@ -2308,6 +2837,11 @@
     "from": "both",
     "batch": 8
   },
+  "return-of-the-prodigal-son-1927-361": {
+    "themes": ["Christian Subjects"],
+    "from": "both",
+    "batch": 18
+  },
   "reverberations-of-taiga-volume-2-leaf-1979-73-2-25": {
     "themes": ["Literary Scenes", "Landscape"],
     "from": "both",
@@ -2318,6 +2852,12 @@
     "from": "both",
     "note": "Torn: the guesthouse fills the picture, and no theme covers a country building. Labor is for the servants lined up in front of it.",
     "batch": 15
+  },
+  "righteousness-from-the-five-virtues-1985-307": {
+    "themes": ["Domestic Life", "Allegories"],
+    "from": "both",
+    "note": "Allegories rests on the title and poem, which make the scene stand for a virtue; the figures themselves are ordinary people reading.",
+    "batch": 17
   },
   "ring-base-vessel-1990-170": {
     "themes": ["Animals"],
@@ -2402,6 +2942,12 @@
     "from": "both",
     "batch": 14
   },
+  "saint-sebastian-1958-411": {
+    "themes": ["Saints", "Preparatory Studies", "Nudes"],
+    "from": "both",
+    "note": "The picture shows a nude without arrows; the saint is known from the record.",
+    "batch": 19
+  },
   "salome-with-the-head-of-st-1948-440": {
     "themes": ["Christian Subjects"],
     "from": "both",
@@ -2452,6 +2998,12 @@
     "from": "both",
     "batch": 7
   },
+  "sculptress-1986-136": {
+    "themes": ["Allegories"],
+    "from": "both",
+    "note": "Torn on Labor: she's shown carving, but as a figure of Sculpture.",
+    "batch": 18
+  },
   "self-portrait-1970-17": {
     "themes": ["Self-Portraits"],
     "from": "both",
@@ -2484,6 +3036,11 @@
     "note": "The record doesn't say what it was for; Dining rests on its form as an open bowl.",
     "batch": 11
   },
+  "sheet-of-studies-and-sketches-1951-430": {
+    "themes": ["Preparatory Studies"],
+    "from": "both",
+    "batch": 18
+  },
   "shimla-17th-may-1887-viceregal-party-2023-121-26": {
     "themes": ["Portraits"],
     "from": "both",
@@ -2494,6 +3051,12 @@
     "from": "picture",
     "note": "The title names a town's main road, but the picture shows a path through wooded hills.",
     "batch": 7
+  },
+  "shimla-view-from-oakover-house-2024-5-7": {
+    "themes": ["City Life", "Landscape"],
+    "from": "both",
+    "note": "A view of a hill town across wooded slopes. Torn on Mountains: no peaks are shown.",
+    "batch": 20
   },
   "shinto-deity-1978-3-1": {
     "themes": ["Worship"],
@@ -2527,6 +3090,11 @@
     "themes": ["Furnishing"],
     "from": "both",
     "batch": 11
+  },
+  "side-drawer-for-cabinet-1949-539-i": {
+    "themes": ["Furnishing"],
+    "from": "both",
+    "batch": 20
   },
   "silk-panel-with-dragon-and-cloud-1976-1087": {
     "themes": ["Dragons"],
@@ -2573,11 +3141,29 @@
     "note": "No theme covers snuff or chinoiserie. Made in France in an imagined East Asian style, so not Export Goods.",
     "batch": 7
   },
+  "snuff-container-2010-202": {
+    "themes": [],
+    "from": "both",
+    "note": "No theme covers snuff or tobacco. Torn on Status Symbols and Ancestor Veneration: the record ties both to cattle and tobacco in general, not to this container's use.",
+    "batch": 18
+  },
   "snuff-container-2016-60": {
     "themes": [],
     "from": "both",
     "note": "No theme covers snuff or tobacco.",
     "batch": 10
+  },
+  "snuff-spoon-comb-intshengula-or-izintshengula-2010-233": {
+    "themes": ["Adornment", "Status Symbols"],
+    "from": "both",
+    "note": "Torn between Grooming and Jewelry for a comb worn as a hair ornament; used the broader Adornment. No theme covers snuff.",
+    "batch": 19
+  },
+  "snuff-spoon-intshengula-or-izintshengula-2010-234": {
+    "themes": ["Adornment", "Status Symbols"],
+    "from": "record",
+    "note": "Worn in the hair as an ornament; neither Jewelry nor Grooming quite fits. No theme covers snuff.",
+    "batch": 20
   },
   "somebodys-luggage-miniature-wedding-album-of-2015-51": {
     "themes": ["Portraits", "Rites of Passage", "Jewelry"],
@@ -2621,6 +3207,16 @@
     "themes": ["Dining"],
     "from": "both",
     "batch": 8
+  },
+  "spoon-with-fish-tail-design-1921-664": {
+    "themes": ["Dining"],
+    "from": "both",
+    "batch": 18
+  },
+  "spoon-with-fish-tail-design-1921-666": {
+    "themes": ["Dining"],
+    "from": "both",
+    "batch": 20
   },
   "square-shaped-bottle-with-the-scenery-1986-86": {
     "themes": ["Landscape", "Scholar's Studio"],
@@ -2713,6 +3309,18 @@
     "from": "both",
     "batch": 8
   },
+  "stele-of-the-high-priest-of-1914-669": {
+    "themes": ["Worship"],
+    "from": "both",
+    "note": "The record doesn't say it stood in a temple; Worship is for what it shows and says, a priest worshipping Ptah and a hymn to Ra. Torn on Hybrid Creatures for the lioness-headed Sekhmet and winged Maat; left off as secondary.",
+    "batch": 19
+  },
+  "stele-with-shakyamuni-and-maitreya-1993-108": {
+    "themes": ["Buddhas"],
+    "from": "both",
+    "note": "Torn on Bodhisattvas: two flank the Buddha, but as attendants, and the record calls Maitreya the future Buddha.",
+    "batch": 18
+  },
   "stemless-kylix-1977-166": {
     "themes": ["Wine Drinking"],
     "from": "both",
@@ -2728,10 +3336,21 @@
     "from": "both",
     "batch": 5
   },
+  "storage-jar-1973-18": {
+    "themes": [],
+    "from": "both",
+    "note": "Made to store grain, which no theme covers. Torn on Tea Drinking: tea enthusiasts prized such jars, but it wasn't made for tea.",
+    "batch": 18
+  },
   "street-corner-seen-from-above-1948-156-13": {
     "themes": ["City Life"],
     "from": "both",
     "batch": 5
+  },
+  "studies-of-an-archangel-and-a-2025-132-b": {
+    "themes": ["Preparatory Studies", "Christian Subjects"],
+    "from": "both",
+    "batch": 20
   },
   "study-for-mehmet-ali-pasha-1986-78": {
     "themes": ["Ruler Portraits", "Preparatory Studies"],
@@ -2742,6 +3361,12 @@
     "themes": ["Saints", "Preparatory Studies"],
     "from": "both",
     "batch": 9
+  },
+  "study-north-conway-new-hampshire-1967-125": {
+    "themes": ["Landscape"],
+    "from": "both",
+    "note": "Torn on Preparatory Studies: the title says study, but the record doesn't say it was made to plan another work.",
+    "batch": 18
   },
   "study-of-a-tulip-wit-en-2020-130": {
     "themes": ["Flowers", "Trade"],
@@ -2765,6 +3390,11 @@
     "note": "Torn on Leisure, for the bathing, and Landscape.",
     "batch": 1
   },
+  "summer-and-winter-landscapes-2015-481": {
+    "themes": ["Seasons", "Landscape"],
+    "from": "both",
+    "batch": 20
+  },
   "sunny-autumn-day-1956-578": {
     "themes": ["Landscape", "Seasons"],
     "from": "both",
@@ -2776,17 +3406,45 @@
     "note": "Torn on Flowers: a flower of autumn by tradition, but the picture shows only blades of grass.",
     "batch": 15
   },
+  "sword-1919-69": {
+    "themes": ["Arms"],
+    "from": "both",
+    "batch": 18
+  },
   "sword-kalis-or-sundang-and-scabbard-1916-751": {
     "themes": ["Arms"],
     "from": "both",
     "note": "Torn on Status Symbols: the pommel type is linked to elite owners, but display isn't said to be the point.",
     "batch": 15
   },
+  "talatat-men-hoeing-the-earth-1959-187": {
+    "themes": ["Labor", "Worship"],
+    "from": "both",
+    "note": "Not Farm Work: the men are digging clay for mud bricks. Worship because the block is from the wall of a temple to the Aten.",
+    "batch": 18
+  },
+  "talatat-nefertiti-offers-to-the-aten-1959-186": {
+    "themes": ["Ruler Portraits", "Worship"],
+    "from": "both",
+    "note": "Worship because it was carved for a temple to the Aten. Torn on Offerings: the title names the act, but the fragment shows only the head and raised hands.",
+    "batch": 20
+  },
   "talatat-portrait-of-nefertiti-1959-188": {
     "themes": ["Ruler Portraits", "Worship"],
     "from": "both",
     "note": "Worship comes from the record: the relief was part of a temple to the Aten.",
     "batch": 2
+  },
+  "tall-bamboo-and-distant-mountains-after-1953-629": {
+    "themes": ["Landscape"],
+    "from": "both",
+    "note": "Torn on Mountains: they're a low, distant band behind the bamboo.",
+    "batch": 20
+  },
+  "tanbur-1918-347": {
+    "themes": ["Music"],
+    "from": "both",
+    "batch": 17
   },
   "tannhauser-1916-1038": {
     "themes": ["Literary Scenes"],
@@ -2811,6 +3469,12 @@
     "note": "The record hedges the tea use and the sale to Japan with 'may have', but both are what it's about.",
     "batch": 1
   },
+  "tea-pot-1980-74-4": {
+    "themes": ["Tea Drinking", "Animals"],
+    "from": "both",
+    "note": "Torn between Animals and Hybrid Creatures: a boar-like head, though the record says some of the set's motifs suggest mythical beasts.",
+    "batch": 17
+  },
   "tea-table-1991-45": {
     "themes": ["Tea Drinking", "Furnishing"],
     "from": "both",
@@ -2828,6 +3492,12 @@
     "from": "both",
     "note": "The picture shows only the book's cover, so the fruit prints inside (Still Life) are left off.",
     "batch": 8
+  },
+  "ten-bamboo-studio-painting-and-calligraphy-1984-45-2-9": {
+    "themes": ["Learning", "Flowers"],
+    "from": "record",
+    "note": "The picture shows only the book's cover; Flowers rests on the title, the volume on orchids.",
+    "batch": 19
   },
   "terpsichore-lyran-muse-of-lyric-poetry-1968-212": {
     "themes": ["Classical Myths"],
@@ -2850,6 +3520,11 @@
     "themes": ["Worship"],
     "from": "both",
     "batch": 6
+  },
+  "text-folio-13-recto-from-a-1942-152-13-a": {
+    "themes": ["Worship"],
+    "from": "both",
+    "batch": 19
   },
   "text-folio-152-recto-from-a-1942-152-152-a": {
     "themes": ["Worship"],
@@ -2883,6 +3558,11 @@
     "from": "both",
     "batch": 8
   },
+  "text-folio-192-verso-from-a-1942-152-192-b": {
+    "themes": ["Worship"],
+    "from": "record",
+    "batch": 20
+  },
   "text-folio-213-recto-from-a-1942-152-213-a": {
     "themes": ["Learning"],
     "from": "both",
@@ -2893,6 +3573,11 @@
     "themes": ["Worship"],
     "from": "both",
     "batch": 9
+  },
+  "text-folio-245-verso-from-a-1942-152-245-b": {
+    "themes": ["Worship"],
+    "from": "both",
+    "batch": 19
   },
   "text-folio-264-recto-from-a-1942-152-264-a": {
     "themes": ["Worship"],
@@ -2952,6 +3637,12 @@
     "from": "both",
     "batch": 8
   },
+  "textile-fragment-binakol-1921-1596": {
+    "themes": [],
+    "from": "both",
+    "note": "The record doesn't say what the cloth was for.",
+    "batch": 19
+  },
   "textile-with-phoenixes-and-dragons-1995-73": {
     "themes": ["Dragons", "Hybrid Creatures"],
     "from": "both",
@@ -2961,6 +3652,18 @@
     "themes": ["Nudes"],
     "from": "both",
     "batch": 8
+  },
+  "the-amir-yakub-khan-general-daod-2024-6-b": {
+    "themes": ["Ruler Portraits", "War"],
+    "from": "both",
+    "note": "The amir sits at the center and is named first; the other four sitters are officers and officials. Torn between Ruler Portraits and Portraits.",
+    "batch": 18
+  },
+  "the-apple-gatherers-1926-485": {
+    "themes": ["Farm Work"],
+    "from": "both",
+    "note": "The record calls the apple picking leisurely; the picture shows a harvest.",
+    "batch": 19
   },
   "the-archangel-michael-piercing-the-dragon-1952-99": {
     "themes": ["Christian Subjects", "Dragons", "Protection"],
@@ -2973,6 +3676,17 @@
     "from": "both",
     "note": "Torn on Mountains: the Alps are only the background to the figures.",
     "batch": 3
+  },
+  "the-bag-of-gold-which-he-1962-279-306-a": {
+    "themes": ["Literary Scenes"],
+    "from": "both",
+    "batch": 20
+  },
+  "the-biglin-brothers-turning-the-stake-1927-1984": {
+    "themes": ["Games"],
+    "from": "both",
+    "note": "Torn on Portraits: the rowers are named men, but the race is the subject.",
+    "batch": 17
   },
   "the-boatyard-1977-123": {
     "themes": ["Labor"],
@@ -3011,6 +3725,12 @@
     "from": "both",
     "batch": 16
   },
+  "the-fall-and-redemption-of-man-1952-38-b": {
+    "themes": ["Christian Subjects"],
+    "from": "both",
+    "note": "Joachim is the Virgin's father, so a Christian story and not a Hebrew Bible one.",
+    "batch": 20
+  },
   "the-five-hundred-arhats-1971-16": {
     "themes": ["Buddhist Figures"],
     "from": "record",
@@ -3028,6 +3748,12 @@
     "from": "both",
     "note": "Torn between Battle Scenes and War: one soldier rather than armies, but he's shown in combat.",
     "batch": 15
+  },
+  "the-gardener-1948-176-1": {
+    "themes": ["Gardens", "Furnishing"],
+    "from": "both",
+    "note": "Torn on Labor: a whimsical pastoral figure rather than a picture of work.",
+    "batch": 18
   },
   "the-ghost-story-1923-416": {
     "themes": ["Domestic Life"],
@@ -3069,6 +3795,18 @@
     "note": "Torn on Court Life: the party is a duke's, but the king is at the table.",
     "batch": 13
   },
+  "the-manor-house-cresswells-2024-60": {
+    "themes": ["Landscape", "Preparatory Studies"],
+    "from": "both",
+    "note": "Torn on Gardens: the avenue and rows of young trees are planted, but the subject is the house in its grounds.",
+    "batch": 19
+  },
+  "the-moscow-tavern-2008-355": {
+    "themes": ["Leisure"],
+    "from": "both",
+    "note": "The record calls it a pleasure garden, but the picture shows a rustic tavern building, so not Gardens.",
+    "batch": 17
+  },
   "the-mountain-of-five-cataracts-1966-366": {
     "themes": ["Mountains"],
     "from": "both",
@@ -3102,6 +3840,12 @@
     "from": "both",
     "batch": 1
   },
+  "the-parrot-addresses-khujasta-at-the-1962-279-95-a": {
+    "themes": ["Literary Scenes", "Romantic Love"],
+    "from": "both",
+    "note": "Romantic Love rests on the record: her longing for her lover. Torn on Birds: the parrot is there as a character in the story.",
+    "batch": 17
+  },
   "the-pie-wagon-1953-371": {
     "themes": ["Industrial Work"],
     "from": "both",
@@ -3112,6 +3856,18 @@
     "from": "both",
     "note": "Torn on Flowers: the plum tree matters to the story, but its blossoms hardly show.",
     "batch": 16
+  },
+  "the-pope-from-the-tarocchi-series-1924-432-10": {
+    "themes": ["Allegories"],
+    "from": "both",
+    "note": "A type standing for the highest human rank, not a particular pope, so not Portraits. Torn on Regalia for the tiara, keys and throne, and on Games, which the record doesn't support.",
+    "batch": 20
+  },
+  "the-pranksters-les-espiegles-2015-150": {
+    "themes": ["Nudes", "Leisure"],
+    "from": "both",
+    "note": "Leisure is for the bathing.",
+    "batch": 19
   },
   "the-prince-and-nikfal-are-joined-1962-279-134-b": {
     "themes": ["Literary Scenes"],
@@ -3128,11 +3884,29 @@
     "from": "both",
     "batch": 16
   },
+  "the-red-kerchief-1958-39": {
+    "themes": ["Seasons"],
+    "from": "both",
+    "note": "Torn on Portraits (it's Monet's wife, but her face is a few daubs and she's a passing figure) and Domestic Life (seen from inside the home, but she's outdoors).",
+    "batch": 19
+  },
   "the-ruin-of-huis-t-sant-2020-142": {
     "themes": ["Landscape"],
     "from": "both",
     "note": "Torn between Landscape and City Life: the subject is a ruined building, but in open country and not a town.",
     "batch": 11
+  },
+  "the-sacrifice-of-isaac-1937-577": {
+    "themes": ["Hebrew Bible Stories"],
+    "from": "both",
+    "note": "Unfinished, but a painting rather than a study, so not Preparatory Studies.",
+    "batch": 20
+  },
+  "the-saltmakers-story-1972-12-2": {
+    "themes": ["Literary Scenes"],
+    "from": "record",
+    "note": "The picture is a sliver of the whole scroll, too small to read.",
+    "batch": 18
   },
   "the-story-of-nushirwan-and-his-1944-487-b": {
     "themes": ["Calligraphy"],
@@ -3163,10 +3937,20 @@
     "note": "The record mostly describes the series; this sheet shows only a bust of Mantegna and a dedication, not the triumph.",
     "batch": 9
   },
+  "the-troubadour-1958-23": {
+    "themes": ["Music"],
+    "from": "both",
+    "batch": 18
+  },
   "the-two-erring-cooks-dressed-as-1962-279-30-a": {
     "themes": ["Literary Scenes"],
     "from": "both",
     "batch": 8
+  },
+  "the-upper-himmalayahs-view-on-the-2024-5-19": {
+    "themes": ["Mountains"],
+    "from": "both",
+    "batch": 19
   },
   "the-vine-1966-185": {
     "themes": ["Bacchic Revels", "Literary Scenes", "Preparatory Studies"],
@@ -3195,10 +3979,27 @@
     "from": "both",
     "batch": 1
   },
+  "three-part-pitcher-1942-1081": {
+    "themes": ["Animals"],
+    "from": "both",
+    "note": "Torn on Dining and Offerings: the record says it's functional but may have had a ritual purpose.",
+    "batch": 17
+  },
   "three-pronged-vajra-pestle-sankosho-1974-264": {
     "themes": ["Worship"],
     "from": "both",
     "batch": 12
+  },
+  "three-studies-of-a-woman-wearing-1987-31": {
+    "themes": ["Preparatory Studies", "Clothing"],
+    "from": "both",
+    "batch": 18
+  },
+  "tiraz-with-gold-1950-550": {
+    "themes": ["Birds"],
+    "from": "record",
+    "note": "The falcons are too small to see in the picture. Torn on Clothing, as the record doesn't say what the fragment came from, and on Calligraphy, as the script is mostly indecipherable.",
+    "batch": 17
   },
   "tiraz-with-gold-1982-103": {
     "themes": [],
@@ -3212,10 +4013,27 @@
     "note": "Kouroi stood in sanctuaries and cemeteries; the record doesn't say which for this one.",
     "batch": 13
   },
+  "torso-of-amenpayom-1948-141": {
+    "themes": ["Portraits"],
+    "from": "both",
+    "note": "The head is lost; the inscription names the sitter. Not Nudes: he wears a kilt.",
+    "batch": 17
+  },
+  "tremissis-of-honorius-obverse-1968-51-a": {
+    "themes": ["Money", "Ruler Portraits"],
+    "from": "both",
+    "batch": 17
+  },
   "trial-piece-worked-on-both-sides-1920-1975": {
     "themes": ["Preparatory Studies"],
     "from": "both",
     "batch": 3
+  },
+  "tripod-bowl-1990-171": {
+    "themes": ["Status Symbols", "Animals"],
+    "from": "both",
+    "note": "Torn on Dining: the record gives luxury and wealth as its point, and no use for food.",
+    "batch": 18
   },
   "tripod-cauldron-ding-1960-288": {
     "themes": ["Ancestor Veneration", "Offerings"],
@@ -3228,6 +4046,12 @@
     "note": "Torn on Hybrid Creatures for the taotie mask, which the record calls an animal mask, and on Ancestor Veneration, which it doesn't mention.",
     "batch": 4
   },
+  "trissotin-reading-to-philaminte-belise-and-2008-401": {
+    "themes": ["Literary Scenes"],
+    "from": "both",
+    "note": "Torn on Preparatory Studies: a design for a print, but a finished drawing.",
+    "batch": 20
+  },
   "trophy-cup-1968-30-a": {
     "themes": ["Status Symbols", "Horses", "Games"],
     "from": "both",
@@ -3238,6 +4062,16 @@
     "themes": ["Dining", "Status Symbols"],
     "from": "both",
     "batch": 11
+  },
+  "turtle-baby-1923-724": {
+    "themes": ["Childhood", "Animals"],
+    "from": "both",
+    "batch": 18
+  },
+  "turtle-bell-push-1966-473": {
+    "themes": ["Animals", "Furnishing", "Status Symbols"],
+    "from": "both",
+    "batch": 19
   },
   "twilight-in-the-wilderness-1965-233": {
     "themes": ["Landscape"],
@@ -3274,6 +4108,11 @@
     "note": "Torn on War: the album is about the Second Anglo-Afghan War, but this picture shows only wooded ridges, and the record doesn't tie it to an event.",
     "batch": 8
   },
+  "untitled-portrait-of-a-woman-in-2017-11": {
+    "themes": ["Portraits"],
+    "from": "both",
+    "batch": 19
+  },
   "valley-of-the-yosemite-from-rocky-1990-133": {
     "themes": ["Mountains"],
     "from": "both",
@@ -3304,6 +4143,18 @@
     "themes": ["Classical Myths", "Nudes"],
     "from": "both",
     "batch": 2
+  },
+  "vessel-with-ballplayer-1990-180": {
+    "themes": ["Games"],
+    "from": "both",
+    "note": "The record doesn't say what the vessel held.",
+    "batch": 19
+  },
+  "vessel-with-feline-1948-477": {
+    "themes": ["Animals"],
+    "from": "both",
+    "note": "Torn on Big Cats: neither the picture nor the record says which feline it is.",
+    "batch": 17
   },
   "vessel-with-reclining-dog-2021-129": {
     "themes": ["Animals"],
@@ -3364,11 +4215,22 @@
     "from": "both",
     "batch": 7
   },
+  "vishnu-with-shri-and-bhu-1963-104": {
+    "themes": ["Hindu Deities"],
+    "from": "both",
+    "batch": 17
+  },
   "volume-from-the-great-perfection-of-1969-130-2-c": {
     "themes": ["Worship"],
     "from": "record",
     "note": "Torn on Calligraphy: the scroll is shown closed, and the record doesn't speak of its script.",
     "batch": 16
+  },
+  "votive-pin-with-decorated-disc-1963-257": {
+    "themes": ["Offerings", "Hybrid Creatures"],
+    "from": "both",
+    "note": "Offerings rests on the word votive in the title. Torn on Jewelry: the record doesn't say it was worn.",
+    "batch": 20
   },
   "warrior-vessel-1989-90": {
     "themes": ["War"],
@@ -3455,6 +4317,11 @@
     "note": "The record calls it a Roman street scene; the picture shows the crowd but little of the street.",
     "batch": 16
   },
+  "womans-bridal-dress-tabard-2005-135-3": {
+    "themes": ["Clothing", "Rites of Passage", "Dragons"],
+    "from": "both",
+    "batch": 20
+  },
   "womans-skirt-2013-5": {
     "themes": ["Clothing"],
     "from": "both",
@@ -3465,6 +4332,12 @@
     "from": "both",
     "note": "Torn on Landscape: trees and grass fill much of the picture, but the gathering is the subject.",
     "batch": 2
+  },
+  "workman-in-red-flannel-shirt-and-2024-15": {
+    "themes": ["Portraits"],
+    "from": "both",
+    "note": "Torn on Labor: he's in work clothes, but no work or tools are shown and his occupation is unknown.",
+    "batch": 17
   },
   "wrapper-lamba-akotifahana-2025-271": {
     "themes": ["Clothing"],
