@@ -48,8 +48,8 @@ Each object's `catalog` has its picture's address, its size in pixels, and the w
 - **`data/sizes-by-hand.json` has the ones the rule read wrongly,** each with why, and each still from one of the
   museum's measurements.
 
-A separate reader measured 60 works from their pictures without seeing these, most of them
-chosen for being strange. 57 agreed within 5%. The other three are a canoe and a pendant with no height recorded, and a print
-with a margin.
+A separate reader measured 60 works from their pictures without seeing these, most of them chosen for being
+strange. 52 agreed within 5%, and 57 do since the corrections it led to. The other three are a canoe and a
+pendant with no height recorded, and a print with a margin.
 
 After a change, run `node demo/packages/museum/add-pictures.ts`, then `pnpm demo:build museum`.
