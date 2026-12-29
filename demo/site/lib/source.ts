@@ -182,7 +182,7 @@ export const travelQuery = ({types, ways}: TravelSettings) => {
     _id, "slug": slug.current, title, shortDescription, body, country, region, bestSeason,
     "location": location{lat, lng},
     "image": image{
-      alt, credit, "hotspot": hotspot{x, y}, "url": asset->url,
+      alt, credit, license, licenseUrl, sourceUrl, "hotspot": hotspot{x, y}, "url": asset->url,
       "width": asset->metadata.dimensions.width
     },
     "related": relatedGuides[]._ref, ${tags}

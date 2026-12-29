@@ -28,7 +28,12 @@ export type PhotoRecords = Readonly<Record<string, PhotoRecord>>
 /** The `image` field, as the site's query reads it. */
 export type RawImage = {
   alt?: string | null
+  /** The author. */
   credit?: string | null
+  license?: string | null
+  licenseUrl?: string | null
+  /** Its page at Commons. */
+  sourceUrl?: string | null
   hotspot?: {x?: number | null; y?: number | null} | null
   url?: string | null
   width?: number | null
@@ -65,6 +70,13 @@ export function photoOf(
   }
   if (image?.url) {
     const said = image.credit?.trim() ?? ''
+    const {license, licenseUrl, sourceUrl} = image
+    const own = {
+      author: said,
+      ...(license ? {license} : {}),
+      ...(licenseUrl ? {licenseUrl} : {}),
+      ...(sourceUrl ? {page: sourceUrl} : {}),
+    }
     // An editor may have changed the picture since. The record is only for the one it names.
     const isKnown = known && said.includes(known.author)
     const {x, y} = image.hotspot ?? {}
@@ -74,7 +86,7 @@ export function photoOf(
       width: image.width ?? Infinity,
       alt: image.alt?.trim() || (isKnown ? record.alt : ''),
       focus: focus(x, y),
-      credit: isKnown ? known : {author: said},
+      credit: isKnown ? {...known, ...own} : own,
     }
   }
   if (!record || !known) return undefined

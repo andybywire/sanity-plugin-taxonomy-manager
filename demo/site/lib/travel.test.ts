@@ -234,6 +234,17 @@ test('one in Sanity comes from there, with its own words', () => {
   assert.equal(pictureAt(photo, 4000), `${image.url}?w=1840&fit=max&auto=format`)
   assert.deepEqual([photo.alt, photo.focus], ['The place', '25% 80%'])
   assert.equal(photo.credit.page, record.page)
+  // What the image says of itself is enough, with no record at all.
+  const own = photoOf(
+    {...image, credit: 'Bo', license: 'CC0 1.0', licenseUrl: 'https://l', sourceUrl: 'https://p'},
+    undefined,
+  )!
+  assert.deepEqual(own.credit, {
+    author: 'Bo',
+    license: 'CC0 1.0',
+    licenseUrl: 'https://l',
+    page: 'https://p',
+  })
   // Someone put another picture there. The record isn't about that one.
   const other = photoOf({...image, alt: null, credit: 'Someone Else'}, record)!
   assert.deepEqual([other.credit, other.alt], [{author: 'Someone Else'}, ''])
