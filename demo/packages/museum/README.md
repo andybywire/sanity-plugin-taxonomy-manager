@@ -19,4 +19,20 @@ and could have missed one.
 217 objects, every fifth, were tagged by reading their text. The rest have none, so results are judged on that
 sample and the exhibitions. 13 of the 217 fit nothing, which is realistic. Eight concepts turned up in neither.
 
-`imageUrl` in the data isn't imported yet: images are a later step.
+## Pictures and real sizes
+
+Each object's `catalog` has its picture's address, its size in pixels, and the work's real height in meters.
+**Pictures load from the museum's own servers.** Two works have none.
+
+- **1,035 works have a real height.** The museum records no size for 39, and none of its measurements fits
+  the picture of 11 more. `realHeightNote` says why.
+- **It's the height of the work as its picture shows it,** so a plate seen face on is as tall as it is wide, and
+  a sword on its side is as tall as it is thick. `realHeightFrom` names the measurement.
+- **`real-size.ts` picks the measurement whose shape matches the work's in the picture.** Where two match, it
+  takes a painting without its frame, and a print's whole sheet.
+- **`imageOutline` says where the work is in its picture,** for the works in front of a backdrop. A picture
+  drawn at `realHeight / imageOutline.height` shows its work at its real size.
+- **`data/sizes-by-hand.json` has the ones the rule read wrongly,** each with why, and each still from one of the
+  museum's measurements.
+
+After a change, run `node demo/packages/museum/add-pictures.ts`, then `pnpm demo:build museum`.
