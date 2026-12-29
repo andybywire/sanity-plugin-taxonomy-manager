@@ -72,6 +72,8 @@ The sketch is `museum-site/home.html`, in the shared notes.
 
 ### The wall
 
+- **A room leads with its pictures too:** one of its works, large, with its name on the first screen. The wall opens at a scale
+  that suits the room, so a typical work is a good size, and says what the scale is.
 - **Works at their real size beside each other,** oldest first, on burgundy, with a figure for scale. The figure shouldn't take
   over: it's a measure, not a work.
 - **A switch shows them all one size,** for small things and small screens. The address holds it.
@@ -117,8 +119,8 @@ of Art had any part in it. Say so on every page that shows them, briefly, and in
 - **Hidden labels and related concepts,** by [the health vocabulary's rules](health-vocabulary-rules.md).
 - **Picture address, picture size and real size** for each work, in its `catalog`, with which measurement the size came from.
 - **The first run's files don't change.** Its figures are for the 217 works and 15 exhibitions.
-- **Andy said yes to publishing** on 2026-12-29, once the dry run is checked. No work in `demo` has a theme now, so nothing is
-  replaced.
+- **Published** on 2026-12-29, with Andy's yes. That included replacing AutoTag's themes on 20 works, published in Studio on
+  2026-12-27.
 
 ## How the builder checks the work
 
