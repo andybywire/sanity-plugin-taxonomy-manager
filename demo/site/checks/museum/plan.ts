@@ -1,5 +1,5 @@
 import {planOf, SHAPES, type Width} from '../../lib/building.ts'
-import {roomPath} from '../../lib/museum-jsonld.ts'
+import {PLAN_PATH, roomPath} from '../../lib/museum-jsonld.ts'
 import {openMuseums} from '../../lib/open.ts'
 import {everyRoom} from '../../lib/plan.ts'
 import {sites} from '../../settings.ts'
@@ -52,7 +52,7 @@ await inParallel(
     const rooms = wings.flatMap(everyRoom)
     const at = `${set} at ${across}`
     const page = await browser.newPage({viewport: {width: across, height: 900}})
-    await page.goto(`${site}/${VIEWS[set]}`)
+    await page.goto(`${site}${PLAN_PATH}${VIEWS[set]}`)
     await page.evaluate(() => document.fonts.ready)
     const drawn = await page.evaluate(() => {
       const floor = document.querySelector('.floor')!.getBoundingClientRect()

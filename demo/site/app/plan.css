@@ -218,6 +218,11 @@ main:focus {
 .masthead nav {
   flex: 1;
 }
+.masthead nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+}
 .masthead nav a {
   display: inline-block;
   padding: 0.5rem 0;
@@ -269,11 +274,11 @@ main:focus {
   display: block;
   width: 7.75rem;
 }
-.small-plan .walls,
-.small-plan .here {
+.floor-plan .walls,
+.floor-plan .here {
   fill: var(--paper);
 }
-.small-plan .floors {
+.floor-plan .floors {
   fill: var(--b);
 }
 
@@ -315,8 +320,8 @@ main:focus {
   align-items: baseline;
   gap: 0.2rem 1.5rem;
 }
-.plan-says h2 {
-  font-size: 1.375rem;
+.plan-says h1 {
+  font-size: 1.75rem;
 }
 .building {
   container-type: inline-size;
@@ -451,6 +456,338 @@ main:focus {
   .doors.is-wide {
     display: block;
   }
+}
+
+/* The front door: one work, and its themes over it */
+
+.great {
+  position: relative;
+}
+.great-stage {
+  position: relative;
+  /* The header above it, the question, and enough of the wings to see that there's more. */
+  height: calc(100svh - 14.75rem);
+  min-height: 24rem;
+  overflow: hidden;
+  container-type: size;
+  background: var(--dark);
+}
+body:has(.why-bar) .great-stage {
+  height: calc(100svh - 17.75rem);
+}
+/*
+ * The part of the picture within its margins fills the stage, and what matters in it is brought to
+ * the middle of what the doors don't cover, or as near as the picture's edges allow.
+ */
+.great-picture img {
+  --wide: max(100cqw, 100cqh * var(--shape));
+  --high: max(100cqh, 100cqw / var(--shape));
+  position: absolute;
+  left: calc(
+    clamp(100cqw - var(--wide), 50cqw - var(--fx) * var(--wide), 0px) - var(--cx) / var(--cw) *
+      var(--wide)
+  );
+  top: calc(
+    clamp(100cqh - var(--high), var(--level) - var(--fy) * var(--high), 0px) - var(--cy) /
+      var(--ch) * var(--high)
+  );
+  width: calc(var(--wide) / var(--cw));
+  height: calc(var(--high) / var(--ch));
+  max-width: none;
+}
+.great-doors {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+.is-right .great-doors {
+  left: auto;
+  right: 0;
+  align-items: flex-end;
+}
+.great-doors a {
+  padding: 0.06em 0.24em 0.16em;
+  background: var(--b);
+  font: 400 min(6.75rem, 7cqw, 62cqw / var(--longest), 27cqh / var(--doors)) / 0.98 var(--serif);
+  letter-spacing: -0.015em;
+  text-decoration: none;
+}
+.is-left .great-doors a {
+  padding-left: max(0.24em, var(--edge));
+}
+.is-right .great-doors a {
+  padding-right: max(0.24em, var(--edge));
+}
+.great-doors a small {
+  font-size: max(0.875rem, 0.17em);
+  letter-spacing: 0;
+}
+.great-doors a:hover {
+  background: var(--paper);
+  color: var(--b);
+}
+.great-doors .why-label {
+  order: -1;
+  margin: 0;
+}
+.great-card {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  max-width: 20rem;
+  padding: 0.7rem var(--edge) 0.8rem 1rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+.is-right .great-card {
+  right: auto;
+  left: 0;
+  padding: 0.7rem 1rem 0.8rem var(--edge);
+}
+.great-card strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: 400 1.0625rem/1.2 var(--serif);
+}
+.great-card :focus-visible {
+  outline-color: var(--ink);
+}
+.great-next {
+  display: inline-block;
+  margin-top: 0.4rem;
+  padding: 0.35rem 0;
+  font-weight: 600;
+}
+/* At the bottom of the first screen, whatever its size, until it's scrolled to. */
+.ask {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 2rem;
+  padding: 0.7rem var(--edge);
+  background: var(--b);
+}
+.ask h2 {
+  font-size: clamp(1.75rem, 3.2vw, 3rem);
+}
+
+/* The wings, in pictures */
+
+.cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 28%;
+}
+.wings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0 6px;
+}
+.wings > li {
+  display: contents;
+}
+.card {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  background: var(--dark);
+  text-decoration: none;
+}
+.card-name {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  max-width: 100%;
+  padding: 0.25em 0.5em 0.35em;
+  background: var(--b);
+  font: 400 1.25rem/1.1 var(--serif);
+}
+.card:hover .card-name,
+.card:focus-visible .card-name,
+.card.is-open .card-name {
+  background: var(--paper);
+  color: var(--b);
+}
+.card:focus-visible {
+  outline-offset: -4px;
+  z-index: 1;
+}
+.is-wing {
+  order: var(--at);
+  height: clamp(15rem, 40svh, 26rem);
+}
+.is-wing .card-name {
+  font-size: clamp(1.375rem, 2.1vw, 2.1rem);
+}
+.is-wing.is-open {
+  outline: 6px solid var(--paper);
+  outline-offset: -6px;
+}
+.rooms {
+  order: var(--row4);
+  grid-column: 1 / -1;
+  padding: 1rem 0 1.6rem;
+}
+.rooms > p {
+  max-width: 62rem;
+  margin: 0 calc(var(--edge) - 6px) 1rem;
+}
+.rooms > p:first-child {
+  font: 400 1.25rem/1.4 var(--serif);
+}
+.rooms > p a {
+  white-space: nowrap;
+}
+.rooms > ul,
+.rooms li ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* A room with rooms inside it is as wide as all of them, with one wall around it, as on the plan. */
+.rooms > ul > li {
+  flex: var(--rooms) 1 calc(var(--rooms) * 13.5rem);
+  /* Not so wide that a picture is only a strip of itself. */
+  max-width: calc(var(--rooms) * 25rem);
+  display: flex;
+  gap: 6px;
+  height: 16rem;
+}
+.rooms > ul > li > .card {
+  flex: 1 1 0;
+}
+.rooms li ul {
+  flex: calc(var(--rooms) - 1) 1 0;
+  flex-wrap: nowrap;
+}
+.rooms li li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.rooms .has-rooms {
+  padding: 6px;
+  background: var(--paper);
+}
+.rooms li li .card-name {
+  font-size: 1.0625rem;
+}
+.wings-note {
+  padding: 0.8rem var(--edge) 2rem;
+}
+
+/* The whole collection, edge to edge */
+
+.whole h2 {
+  padding: 0 var(--edge) 0.8rem;
+}
+.mosaic {
+  --tall: clamp(110px, 22svh, 230px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+/* What's left of the last row, so that nothing in it is stretched. */
+.mosaic::after {
+  content: '';
+  flex: 100 1 0;
+}
+.mosaic li {
+  position: relative;
+  flex: var(--r) 1 calc(var(--tall) * var(--r));
+  height: var(--tall);
+}
+.mosaic a {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--dark);
+}
+.mosaic a span {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  max-width: 100%;
+  padding: 0.25rem 0.5rem;
+  background: var(--b);
+  font: 400 0.875rem/1.25 var(--serif);
+  opacity: 0;
+}
+.mosaic a:hover span,
+.mosaic a:focus-visible span {
+  opacity: 1;
+}
+.mosaic a:focus-visible {
+  outline-offset: -4px;
+}
+.mosaic + .more,
+.mosaic + p {
+  margin-top: 2rem;
+}
+.whole {
+  padding-bottom: 2.5rem;
+}
+.collection-head {
+  padding: 0.6rem var(--edge) 1.1rem;
+}
+.collection-head h1 {
+  font-size: clamp(2rem, 4.4vw, 4rem);
+}
+.collection-head nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 1.5rem;
+  margin: 0.7rem 0;
+}
+.collection-head nav a {
+  padding: 0.25rem 0;
+  font: 400 1.25rem/1.3 var(--serif);
+}
+.collection-head nav a[aria-current] {
+  padding-inline: 0.5rem;
+  background: var(--paper);
+  color: var(--b);
+  text-decoration: none;
+}
+
+.to-plan {
+  border-top: 8px solid var(--paper);
+}
+.to-plan a {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 0.6rem 3rem;
+  align-items: end;
+  padding: 2rem var(--edge) 2.5rem;
+  text-decoration: none;
+}
+.to-plan svg {
+  grid-row: 1 / 3;
+  width: 100%;
+}
+.to-plan h2 {
+  font-size: clamp(2.2rem, 4.4vw, 4rem);
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.12em;
+}
+.to-plan p {
+  align-self: start;
 }
 
 /* A room: its name, its doors, and its wall */
@@ -1022,16 +1359,98 @@ thead th + th {
   max-width: 48rem;
 }
 
-@media (width < 1340px) {
-  .find {
+@media (width < 1580px) {
+  .masthead .find {
     max-width: 18.5rem;
   }
-  .find label {
+  .masthead .find label {
     flex-basis: 100%;
     font-size: 0.875rem;
   }
 }
+/* A window that's taller than it's wide has less of the picture to show. */
+@media (width < 900px), (aspect-ratio < 1) {
+  .great-picture img {
+    --fx: var(--nx);
+    --fy: var(--ny);
+    --level: 36cqh;
+  }
+}
 @media (width < 900px) {
+  .great-stage,
+  body:has(.why-bar) .great-stage {
+    height: calc(100svh - 17.5rem);
+    min-height: 17rem;
+  }
+  .great-doors a {
+    font-size: min(5rem, 86cqw / var(--longest), 32cqh / var(--doors));
+  }
+  .great-card,
+  .is-right .great-card {
+    position: static;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    max-width: none;
+    padding: 0.5rem var(--edge);
+  }
+  .great-card strong {
+    -webkit-line-clamp: 1;
+  }
+  .great-next {
+    flex: none;
+    margin: 0;
+  }
+  /* Only the question stays in sight, and not the box beneath it. */
+  .ask {
+    bottom: -4.9rem;
+    padding-block: 0.5rem 0.7rem;
+  }
+  .ask .find {
+    max-width: none;
+    width: 100%;
+  }
+  .wings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .is-wing {
+    height: clamp(11rem, 30svh, 18rem);
+  }
+  .rooms {
+    order: var(--row2);
+  }
+  .rooms > ul > li {
+    flex: 1 1 calc(50% - 6px);
+    max-width: none;
+    height: 11rem;
+  }
+  .rooms > ul > .has-rooms {
+    flex-wrap: wrap;
+    flex-basis: 100%;
+    height: auto;
+  }
+  .rooms .has-rooms > .card {
+    flex: 1 0 100%;
+    height: 13rem;
+  }
+  .rooms li ul {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+  }
+  .rooms li li {
+    flex: 1 1 calc(50% - 6px);
+    height: 9.5rem;
+  }
+  .rooms > p a {
+    white-space: normal;
+  }
+  .to-plan a {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .to-plan svg {
+    grid-row: auto;
+  }
   :root {
     --far: 110px;
     --close: 290px;
@@ -1075,6 +1494,20 @@ thead th + th {
   }
   .masthead nav {
     flex: 1 1 auto;
+    gap: 0 1.1rem;
+  }
+  .masthead {
+    gap: 0.2rem 1.5rem;
+    padding-block: 0.6rem 0.5rem;
+  }
+  .topbar {
+    flex-wrap: nowrap;
+    gap: 1rem;
+    font-size: 0.75rem;
+    line-height: 1.35;
+  }
+  .topbar p {
+    flex: 1;
   }
   .masthead .find {
     order: 3;

@@ -22,7 +22,7 @@ const others: Readonly<Record<string, NextConfig>> = {
     // server asks for one when a page first shows it, and passes on a copy at the size it's drawn.
     images: {
       remotePatterns: [{protocol: 'https', hostname: sites.museum.source.pictures}],
-      deviceSizes: [640, 900, 1300],
+      deviceSizes: [640, 900, 1300, 2000, 2900],
       imageSizes: [32, 64, 120, 200, 300, 440],
       qualities: [72],
       minimumCacheTTL: 60 * 60 * 24 * 30,

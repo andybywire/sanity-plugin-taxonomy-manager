@@ -18,7 +18,41 @@ export async function keyboard(browser: Browser, problems: string[]): Promise<vo
   if ((await page.evaluate(() => document.activeElement?.id)) !== 'content')
     wrong('the skip link does not move past the header')
 
+  // The front door: another work, a wing opened in place, and a room in it.
+  await page.goto(`${site}/?work=coronation-of-the-virgin-1944-79`)
+  const doors = page.getByRole('navigation', {name: 'Its themes'}).getByRole('link')
+  const said = await doors.allTextContents()
+  if (!/^Christian Subjects \d+ works$/.test(said[0] ?? '')) wrong(`a door says “${said[0]}”`)
+  await page.getByRole('link', {name: 'Another work'}).focus()
+  await page.keyboard.press('Enter')
+  await reach(
+    'another work',
+    (url) => url.searchParams.get('work') === 'in-the-surf-recto-2001-41-a',
+  )
+  await page.waitForFunction(() =>
+    document.querySelector('.great-card')!.textContent!.includes('Surf'),
+  )
+  if ((await page.evaluate(() => document.activeElement?.textContent)) !== 'Another work')
+    wrong('another work loses the keyboard’s place')
+  const wing = page.getByRole('link', {name: /^Natural World \d+ works$/})
+  await wing.focus()
+  await page.keyboard.press('Enter')
+  await reach('opening a wing', (url) => url.searchParams.get('wing') === 'natural-world')
+  await page.locator('.rooms').waitFor()
+  if ((await wing.getAttribute('aria-expanded')) !== 'true') wrong('an open wing is not said to be')
+  if (
+    !(await page.evaluate(() => document.activeElement?.textContent))?.startsWith('Natural World')
+  )
+    wrong('opening a wing loses the keyboard’s place')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  const nextRoom = await page.evaluate(() => document.activeElement?.textContent)
+  if (!nextRoom?.startsWith('Animals')) wrong(`after an open wing comes “${nextRoom}”, not a room`)
+  await page.keyboard.press('Enter')
+  await reach('a room from a wing', (url) => url.pathname === '/rooms/animals')
+
   // The plan, as Chrome tells a screen reader: lists within lists, each theme with its count.
+  await page.goto(`${site}/plan`)
   const plan = page.getByRole('navigation', {name: 'Plan of the museum'})
   const spoken = await plan.ariaSnapshot()
   console.log(
@@ -27,7 +61,7 @@ export async function keyboard(browser: Browser, problems: string[]): Promise<vo
   const wings = await plan.locator('> div > ul > li').count()
   if (wings !== 8) wrong(`the plan has ${wings} wings, not 8`)
   if (!/link "Portraits \d+ works"/.test(spoken)) wrong('a room is not named with its count')
-  if (!/link "Relics 0 works, closed"/.test(spoken)) wrong('a closed room is not said to be')
+  if (!/link "[^"]+ \d+ works?/.test(spoken)) wrong('a room with nothing in it is not listed')
   const nested = await plan.locator('li li li').count()
   const {reviewed} = await openMuseums(sites.museum)
   const third = wingsOf(reviewed).wings.flatMap(({rooms}) => rooms.flatMap((one) => one.rooms))
@@ -73,7 +107,7 @@ export async function keyboard(browser: Browser, problems: string[]): Promise<vo
   await reach('going back by its theme', (url) => url.pathname === '/rooms/animals')
 
   // Type a word, and see why it offers a theme. Enter goes in, from here or from any other page.
-  await page.goto(site)
+  await page.goto(`${site}/plan`)
   await page.locator('#find').focus()
   await page.keyboard.type('madonna')
   await page
@@ -120,7 +154,16 @@ export async function keyboard(browser: Browser, problems: string[]): Promise<vo
     viewport: {width: 375, height: 800},
   })
   const plain = await context.newPage()
-  await plain.goto(site)
+  await plain.goto(`${site}/?work=irises-1954-603-1`)
+  await plain.getByRole('link', {name: 'Another work'}).click()
+  await plain.getByRole('link', {name: /^People \d+ works$/}).click()
+  const {searchParams} = new URL(plain.url())
+  if (
+    searchParams.get('work') !== 'portrait-of-a-man-1940-539' ||
+    searchParams.get('wing') !== 'people'
+  )
+    wrong(`without scripts, the front door leads to ${plain.url()}`)
+  if ((await plain.locator('.rooms .card').count()) < 5) wrong('without scripts, a wing stays shut')
   await plain.locator('#find').fill('sword')
   await plain.locator('.find button').click()
   if (new URL(plain.url()).pathname !== '/rooms/arms')

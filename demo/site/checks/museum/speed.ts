@@ -8,7 +8,10 @@ import {openBrowser, site} from '../browser.ts'
  * a picture's copy before.
  */
 const PAGES = {
-  plan: '/',
+  home: '/?work=coronation-of-the-virgin-1944-79',
+  'home, a wing open': '/?work=irises-1954-603-1&wing=natural-world',
+  collection: '/collection',
+  plan: '/plan',
   'large room': '/rooms/portraits?why=on&judge=on&tags=autotag',
   'large room, one size': '/rooms/portraits?why=on&judge=on&tags=autotag&wall=same',
 }
@@ -68,7 +71,10 @@ for (const [name, path] of Object.entries(PAGES))
           reach: Math.max(0, ...got.map((one) => one.getBoundingClientRect().top)) / innerHeight,
           large: got
             .map((one) => {
-              const {width} = one.getBoundingClientRect()
+              const {width: across, height} = one.getBoundingClientRect()
+              // One that covers its place is drawn as wide as its shape needs, and cropped.
+              const shape = one.naturalWidth / one.naturalHeight
+              const width = one.matches('.cover') ? Math.max(across, height * shape) : across
               const asked = Number(new URL(one.currentSrc).searchParams.get('w'))
               // The server's smallest is wide enough for anything small.
               return {url: one.currentSrc, times: asked / Math.max(width, 32), by: asked - width}

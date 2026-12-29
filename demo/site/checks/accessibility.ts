@@ -42,12 +42,18 @@ await inParallel(Object.entries(samplePages), 6, async ([name, path]) => {
       () =>
         [
           ...document.querySelectorAll('a[href], button, input:not([type=hidden]), [tabindex="0"]'),
-        ].filter((element) => element.checkVisibility()).length,
+        ].filter(
+          // One that's only for a mouse, such as a picture beside its own title's link, isn't a stop.
+          (element) => element.checkVisibility() && element.getAttribute('tabindex') !== '-1',
+        ).length,
     )
   let expected = await controls()
   const reached = new Set<number>()
   let last = -1
   for (let press = 0; press < expected + 5; press++) {
+    // More of a long wall in the museum comes near its end, in less time than a person takes there.
+    if (checked === 'museum' && expected - press < 25 && (await page.locator('.more').count()) > 0)
+      await page.waitForTimeout(250)
     await page.keyboard.press('Tab')
     const at = await page.evaluate(() => {
       const element = document.activeElement

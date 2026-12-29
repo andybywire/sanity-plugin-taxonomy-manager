@@ -17,6 +17,8 @@ export const workPath = ({slug}: {slug: string}) => `${documents.museumObject}/$
 export const exhibitionPath = ({slug}: {slug: string}) => `${documents.museumExhibition}/${slug}`
 export const roomPath = ({slug}: {slug: string}) => `${rooms}/${slug}`
 export const placePath = (place: string) => `/places/${slugged(place)}`
+export const PLAN_PATH = '/plan'
+export const COLLECTION_PATH = '/collection'
 export const EXHIBITIONS_PATH = documents.museumExhibition
 
 export const CC0 = 'https://creativecommons.org/publicdomain/zero/1.0/'
@@ -124,6 +126,14 @@ export const placeJsonLd = (place: string, total: number, shown: readonly Work[]
   mainEntity: itemList(total, shown.map(mentionWork)),
 })
 
+export const collectionJsonLd = (total: number, shown: readonly Work[]): JsonLd => ({
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'The whole collection',
+  url: COLLECTION_PATH,
+  mainEntity: itemList(total, shown.map(mentionWork)),
+})
+
 export const exhibitionsJsonLd = (exhibitions: readonly Exhibition[]): JsonLd => ({
   '@context': 'https://schema.org',
   '@type': 'CollectionPage',
@@ -132,16 +142,26 @@ export const exhibitionsJsonLd = (exhibitions: readonly Exhibition[]): JsonLd =>
   mainEntity: itemList(exhibitions.length, exhibitions.map(mentionExhibition)),
 })
 
-export const planJsonLd = ({scheme, tops}: Vocabulary): JsonLd => ({
+const themeSet = ({scheme, tops}: Vocabulary): JsonLd => ({
+  '@type': 'DefinedTermSet',
+  '@id': scheme.iri,
+  name: scheme.title,
+  hasDefinedTerm: tops.map((theme) => ({'@type': 'DefinedTerm', ...mention(theme)})),
+})
+
+export const planJsonLd = (vocabulary: Vocabulary): JsonLd => ({
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: 'Floor plan',
+  url: PLAN_PATH,
+  about: themeSet(vocabulary),
+})
+
+export const homeJsonLd = (vocabulary: Vocabulary): JsonLd => ({
   '@context': 'https://schema.org',
   '@type': 'WebSite',
   name: sites.museum.name,
   description: sites.museum.welcome,
   url: '/',
-  about: {
-    '@type': 'DefinedTermSet',
-    '@id': scheme.iri,
-    name: scheme.title,
-    hasDefinedTerm: tops.map((theme) => ({'@type': 'DefinedTerm', ...mention(theme)})),
-  },
+  about: themeSet(vocabulary),
 })

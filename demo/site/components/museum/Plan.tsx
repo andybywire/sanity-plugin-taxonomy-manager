@@ -5,7 +5,7 @@ import {PLAN_WIDTHS, SHAPES, type Plan as Drawing, type Width} from '../../lib/b
 import type {Box, DrawnRoom, PlanRoom} from '../../lib/plan.ts'
 import {viewHref, type View} from '../../lib/view.ts'
 import type {Concept} from '../../lib/vocabulary.ts'
-import {roomPath} from './links.ts'
+import {PLAN_PATH, roomPath} from './links.ts'
 
 const round = (n: number) => Math.round(n * 10) / 10
 /** Each width's numbers are properties of their own, and the styles choose between them. */
@@ -129,17 +129,15 @@ const rect = ({x, y, w, h}: Box) => {
   return `M${round(x - dx)} ${round(y - dy)}h${round(w + 2 * dx)}v${round(h + 2 * dy)}h${round(-w - 2 * dx)}z`
 }
 
-/** #### Small Plan: where a room is in the building, and the way back to it. */
-export function SmallPlan({
+/** #### Floor Plan: the building alone, drawn small, with some of its rooms marked. */
+export function FloorPlan({
   plan: {buildings, themeOf},
-  view,
-  here,
+  here = [],
 }: {
   plan: Drawing
-  view: View
-  here: readonly Concept[]
+  here?: readonly Concept[]
 }) {
-  const {width, height, rooms, wings} = buildings.wide
+  const {width, height, rooms, wings, doors} = buildings.wide
   const isHere = ({id}: {id: string}) => {
     const theme = themeOf.get(id)
     return theme !== undefined && here.includes(theme)
@@ -153,13 +151,30 @@ export function SmallPlan({
       .map(({x, y, w, h}) => `M${round(x)} ${round(y)}h${round(w)}v${round(h)}h${round(-w)}z`)
       .join('')
   return (
-    <Link className="small-plan" href={viewHref('/', view)}>
-      <svg viewBox={`-6 -6 ${width + 12} ${round(height) + 12}`} aria-hidden="true">
-        <path className="walls" d={`M-6 -6h${width + 12}v${round(height) + 12}h${-width - 12}z`} />
-        <path className="floors" d={path(rooms)} />
-        <path className="here" d={path(marked)} />
-      </svg>
-      <span>Plan</span>
-    </Link>
+    <svg
+      className="floor-plan"
+      viewBox={`-6 -6 ${width + 12} ${round(height) + 12}`}
+      aria-hidden="true"
+    >
+      <path className="walls" d={`M-6 -6h${width + 12}v${round(height) + 12}h${-width - 12}z`} />
+      <path className="floors" d={path(rooms) + doors.map(rect).join('')} />
+      <path className="here" d={path(marked)} />
+    </svg>
   )
 }
+
+/** #### Small Plan: where a room is in the building, and the way to it. */
+export const SmallPlan = ({
+  plan,
+  view,
+  here,
+}: {
+  plan: Drawing
+  view: View
+  here: readonly Concept[]
+}) => (
+  <Link className="small-plan" href={viewHref(PLAN_PATH, view)}>
+    <FloorPlan plan={plan} here={here} />
+    <span>Floor plan</span>
+  </Link>
+)

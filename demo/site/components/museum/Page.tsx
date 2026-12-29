@@ -11,10 +11,10 @@ import type {Concept, Vocabulary} from '../../lib/vocabulary.ts'
 import {FindBox} from '../FindBox.tsx'
 import {WhyBar, WhySwitch, type Here} from '../ViewControls.tsx'
 import {JsonLdScript, JsonText, Tree} from '../Why.tsx'
-import {EXHIBITIONS_PATH, roomPath} from './links.ts'
+import {COLLECTION_PATH, EXHIBITIONS_PATH, PLAN_PATH, roomPath} from './links.ts'
 import {SmallPlan} from './Plan.tsx'
 
-/** #### Page: what every page has: the notice, the way back to the plan, a place to type, and the switch. */
+/** #### Page: what every page has: the notice, the way home, a place to type, and the switch. */
 export async function Page({
   view,
   here,
@@ -34,7 +34,8 @@ export async function Page({
 }) {
   const editing = await getEditing()
   const {reviewed, autotag} = await getBothMuseums()
-  const isPlan = here.path === '/'
+  const isPlan = here.path === PLAN_PATH
+  const isHome = here.path === '/'
   const judged = reviewed.works.filter(({themes}) => themes.length > 0)
   const exact = judged.filter((work) => {
     const {added, removed} = compareThemes(work, autotag.work(work.slug)!)
@@ -56,7 +57,7 @@ export async function Page({
           ` AutoTag gave exactly the reviewed themes to ${exact} of the ${judged.length} works that have any.`}
       </WhyBar>
       <header className="masthead">
-        {isPlan ? (
+        {isHome ? (
           <h1 className="site-name">{settings.name}</h1>
         ) : (
           <Link className="site-name" href={viewHref('/', view)}>
@@ -64,21 +65,26 @@ export async function Page({
           </Link>
         )}
         <nav aria-label="Site">
-          <Link
-            href={viewHref(EXHIBITIONS_PATH, view)}
-            aria-current={here.path === EXHIBITIONS_PATH ? 'page' : undefined}
-          >
-            Exhibitions
-          </Link>
+          {(
+            [
+              [COLLECTION_PATH, 'Collection'],
+              [EXHIBITIONS_PATH, 'Exhibitions'],
+              ...(isHome || isPlan ? [[PLAN_PATH, 'Floor plan']] : []),
+            ] as const
+          ).map(([path, name]) => (
+            <Link
+              key={path}
+              href={viewHref(path, view)}
+              aria-current={here.path === path ? 'page' : undefined}
+            >
+              {name}
+            </Link>
+          ))}
         </nav>
-        <FindBox
-          value={typed}
-          keep={viewParams(view)}
-          label="Find a theme, a place or a work"
-          placeholder={settings.trySearches[0]}
-          live={isPlan}
-        />
-        {!isPlan && <SmallPlan plan={planOf(await getMuseum(view))} view={view} here={at} />}
+        {!isHome && <Find view={view} typed={typed} live={isPlan} />}
+        {!isPlan && !isHome && (
+          <SmallPlan plan={planOf(await getMuseum(view))} view={view} here={at} />
+        )}
       </header>
       <main id="content" tabIndex={-1}>
         {data && <JsonLdScript data={data} />}
@@ -106,6 +112,26 @@ export async function Page({
     </>
   )
 }
+
+/** #### Find: the word box. What a word finds is on the plan, where it lights up its rooms. */
+export const Find = ({
+  view,
+  typed = '',
+  live = false,
+}: {
+  view: View
+  typed?: string
+  live?: boolean
+}) => (
+  <FindBox
+    value={typed}
+    keep={viewParams(view)}
+    label="Find a theme, a place or a work"
+    placeholder={settings.trySearches[0]}
+    live={live}
+    action={PLAN_PATH}
+  />
+)
 
 /** Who chose the themes, beside wherever they're shown. */
 export const ChosenBy = ({view}: {view: View}) => (

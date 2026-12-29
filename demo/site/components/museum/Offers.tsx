@@ -4,7 +4,7 @@ import type {MuseumOffers} from '../../lib/museum-find.ts'
 import type {Museum} from '../../lib/museum.ts'
 import {viewHref, type View} from '../../lib/view.ts'
 import {count} from '../../lib/words-for.ts'
-import {exhibitionPath, placePath, roomPath, workPath} from './links.ts'
+import {exhibitionPath, PLAN_PATH, placePath, roomPath, workPath} from './links.ts'
 
 /** How many works by title to list before asking. */
 const FEW = 8
@@ -76,7 +76,7 @@ export function Offers({
           ))}
           {listed.length < works.length && (
             <li>
-              <Link href={viewHref('/', view, {find: typed, all: 'on'})} scroll={false}>
+              <Link href={viewHref(PLAN_PATH, view, {find: typed, all: 'on'})} scroll={false}>
                 <strong>All {works.length} works with it in their titles</strong>
               </Link>
             </li>

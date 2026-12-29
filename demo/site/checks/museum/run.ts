@@ -5,10 +5,11 @@ import {join} from 'node:path'
  * Runs the museum site's checks, all of them or those named. All but `typed` and `elsewhere` need
  * the site running.
  *
- *   pnpm check:museum [typed|plan|wall|elsewhere|pages|jsonld|speed|a11y|screens …]
+ *   pnpm check:museum [typed|front|plan|wall|elsewhere|pages|jsonld|speed|a11y|screens …]
  */
 const checks = {
   typed: 'museum/typed.ts',
+  front: 'museum/front.ts',
   plan: 'museum/plan.ts',
   wall: 'museum/wall.ts',
   elsewhere: 'museum/elsewhere.ts',

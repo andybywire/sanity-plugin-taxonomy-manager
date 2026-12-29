@@ -1,6 +1,9 @@
+import {greatWorks} from '../../lib/front.ts'
 import {
+  COLLECTION_PATH,
   EXHIBITIONS_PATH,
   exhibitionPath,
+  PLAN_PATH,
   placePath,
   roomPath,
   workPath,
@@ -14,8 +17,11 @@ import {crawl, VIEWS} from '../crawl.ts'
 const {reviewed: museum} = await openMuseums(sites.museum)
 const paths = [
   '/',
-  '/?find=dragons',
-  '/?find=nothing+like+this',
+  ...greatWorks(museum).map(({work}) => `/?work=${work.slug}`),
+  PLAN_PATH,
+  `${PLAN_PATH}?find=dragons`,
+  `${PLAN_PATH}?find=nothing+like+this`,
+  COLLECTION_PATH,
   EXHIBITIONS_PATH,
   ...museum.vocabulary.concepts.map(roomPath),
   ...museum.exhibitions.map(exhibitionPath),

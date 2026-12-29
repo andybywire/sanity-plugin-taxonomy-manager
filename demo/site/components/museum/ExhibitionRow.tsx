@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import type {Exhibition} from '../../lib/museum.ts'
+import type {Exhibition, Work} from '../../lib/museum.ts'
 import {shapeOf} from '../../lib/size.ts'
 import {viewHref, type View} from '../../lib/view.ts'
 import {exhibitionPath} from './links.ts'
@@ -22,9 +22,20 @@ export function dates({opensOn, closesOn}: Pick<Exhibition, 'opensOn' | 'closesO
 const TALL = 130
 
 /** #### Exhibition Row: one exhibition, with a few of its works. */
-export function ExhibitionRow({exhibition, view}: {exhibition: Exhibition; view: View}) {
+export function ExhibitionRow({
+  exhibition,
+  view,
+  without = [],
+}: {
+  exhibition: Exhibition
+  view: View
+  /** Works that the page has already. */
+  without?: readonly Work[]
+}) {
   const {title, description, works} = exhibition
-  const seen = works.filter(({picture}) => picture && shapeOf({picture}) < 3).slice(0, 5)
+  const seen = works
+    .filter((work) => work.picture && shapeOf(work) < 3 && !without.includes(work))
+    .slice(0, 5)
   return (
     <li className="exhibition-row">
       <h3>

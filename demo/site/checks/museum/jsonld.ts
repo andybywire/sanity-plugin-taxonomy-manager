@@ -1,6 +1,8 @@
 import {
+  COLLECTION_PATH,
   EXHIBITIONS_PATH,
   exhibitionPath,
+  PLAN_PATH,
   placePath,
   roomPath,
   workPath,
@@ -51,6 +53,8 @@ function visit(value: unknown, wrong: (problem: string) => void): void {
 const byPath = new Map(works.map((work) => [workPath(work), work]))
 const pages = [
   '/',
+  PLAN_PATH,
+  COLLECTION_PATH,
   EXHIBITIONS_PATH,
   ...titles.keys(),
   ...vocabulary.concepts.map(roomPath),

@@ -2,8 +2,10 @@ import type {Only} from '../../lib/museum-find.ts'
 import {exhibitionPath, placePath, roomPath, workPath} from '../../lib/museum-jsonld.ts'
 
 export {
+  COLLECTION_PATH,
   EXHIBITIONS_PATH,
   exhibitionPath,
+  PLAN_PATH,
   placePath,
   roomPath,
   workPath,
