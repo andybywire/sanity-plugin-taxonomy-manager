@@ -19,7 +19,7 @@ something finished. Hand the building to other sessions, check what comes back y
 | Menu, `llms.txt` and links | Done, with the menu in the order Andy set in the main checkout. That checkout still has its own uncommitted copy of the change, and one to `studio/schemaTypes.tsx`: both are Andy's to keep |
 | The beta session's last three commits | Done, merged in [#331](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/331) and brought into this branch |
 | Shop site | Done, as The Sentence, with Andy's review in it: [spec](demo-site-shop-spec.md). Merged into this branch, not pushed. Its reviewed tags are published in `demo`, with a backup and an undo in `_local/backups/demo-shop-before-update-2026-12-28/`. Presentation shows drafts (Andy, 2026-12-28) |
-| Travel site | Built, as The Year (Andy, 2026-12-28): [spec](demo-site-travel-spec.md). Its reviewed tags and 44 of its 45 photographs are **published in `demo`,** with backups and undos in `_local/backups/demo-travel-before-update-2026-12-28/` and `demo-travel-photos-2026-12-28/`. The site is being switched to live data. The branches are `claude/travel-demo-data-97c3f1` and `claude/travel-demo-site-9ccd23`, neither merged here yet. **Uluru's photograph is held for Andy:** the park asks for a permit for public display |
+| Travel site | Done, as The Year: [spec](demo-site-travel-spec.md). Merged into this branch, not pushed. Its reviewed tags and 44 of its 45 photographs are published in `demo`, with backups and undos in `_local/backups/demo-travel-before-update-2026-12-28/` and `demo-travel-photos-2026-12-28/`. Uluru's guide has no photograph, since the park asks for a permit for public display. **Andy hasn't confirmed that Presentation shows drafts** |
 | The museum and Human Past sites, load states | Not started |
 
 **You're in** the worktree `.claude/worktrees/demo-packages`, on `chore/demo-next`. Nothing on it is pushed.
@@ -37,8 +37,7 @@ something finished. Hand the building to other sessions, check what comes back y
      prompt sends an agent to one of them, so they have to be there before anyone but Andy is invited to the beta.
    - Then a pull request. The commit types matter: the panel's prompt is `feat:` or `fix:`, and the pages are `docs:`.
    - Still open in #310: "Copy as prompt" on the panel's messages. It needs a design from Andy.
-2. **The travel site,** in yellow. The shop is done. Travel is small enough to run AutoTag live. **Images, decided by Andy (2026-12-28):** openly
-   licensed photographs, with credits.
+2. **The shop and travel sites are done.**
 3. **The museum site,** burgundy, then **Human Past,** deep violet, last if at all. The museum has 1,085 objects and
    reviewed tags for only about 150, plus its exhibitions. Its images are addresses in the package's data file.
 4. **Load states (C).** `demo:capture` saves a package's scores and tags, so it can be reset for a live demo. Whether
@@ -89,8 +88,8 @@ file, and say plainly not to copy the last site.
 - **`demo:compare` stops for health, the university, the shop, travel and the museum,** since their documents hold other tags than their
   scores give. That's expected.
 - **`demo/site/.env.local` holds Andy's token.** It's ignored by git and only in this worktree. Never print or copy it.
-- **The sites' servers** (3040, 3041 and 3042) belong to the session that started them, and stop when it's archived. Start them
-  with `pnpm demo:site`, `pnpm demo:site university` and `pnpm demo:site shop`. Tell a session before you take over its port.
+- **The sites' servers** (3040 to 3043) belong to the session that started them, and stop when it's archived. Start them
+  with `pnpm demo:site`, `pnpm demo:site university` `pnpm demo:site shop` and `pnpm demo:site travel`. Tell a session before you take over its port.
 - **A new worktree needs `pnpm build`** before the demo tools work. `_local/` isn't copied to one.
 - **Studio only shows this worktree's code** when `pnpm dev` runs from here. After a restart, a new workspace tool needs a
   reload.
@@ -98,6 +97,9 @@ file, and say plainly not to copy the last site.
 
 ## 6. Left for later
 
+- **A test in the plugin fails now and then,** when the computer is busy: "lists them while they wait, with how many of the
+  eligible" in `src/components/autoTag/TagSection.test.tsx` reads the titles before they load. It needs to wait for them.
+- Alternate labels suggested for the shop and travel are in the two data sessions' reports, for Andy to choose from.
 - [#321](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/321) and #318, after the beta.
 - `closeMatch` and `broadMatch`, planned by Andy for a later release.
 - The stress test at 500 to 2,000 concepts.
