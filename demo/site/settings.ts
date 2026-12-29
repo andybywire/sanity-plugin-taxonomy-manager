@@ -519,7 +519,7 @@ const harborMuseum: MuseumSettings = {
     France: {also: ['French']},
     Japan: {also: ['Japanese']},
     Korea: {also: ['Korean']},
-    Netherlands: {also: ['Dutch', 'Holland']},
+    Netherlands: {from: ['Rembrandt'], also: ['Dutch', 'Holland']},
     Russia: {also: ['Russian']},
     Spain: {also: ['Spanish']},
     Ireland: {also: ['Irish']},

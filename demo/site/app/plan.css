@@ -842,9 +842,6 @@ dt {
 .elsewhere > p {
   margin-inline: var(--edge);
 }
-.elsewhere .hung {
-  max-width: 24rem;
-}
 .shared {
   margin-top: 0.4rem;
   max-width: 24rem;

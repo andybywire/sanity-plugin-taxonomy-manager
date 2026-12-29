@@ -53,7 +53,7 @@ export async function keyboard(browser: Browser, problems: string[]): Promise<vo
   const wall = page.getByRole('region', {name: /^\d+ works, oldest first$/})
   const works = await wall.getByRole('list').ariaSnapshot()
   console.log(`A wall, as a screen reader is told:\n${works.split('\n').slice(0, 6).join('\n')}`)
-  if (!/link "Statue of Heqat, the Frog Goddess Egypt, c\. 2950 BCE \d+ cm high"/.test(works))
+  if (!/link "Statue of Heqat, the Frog Goddess Egypt, c\. 2950 BCE About \d+ cm high"/.test(works))
     wrong('a work is not named with its place, date and size')
   if (/A hand/.test(works)) wrong('the hand to measure by is read out as a work')
   await page.getByRole('link', {name: 'All one size'}).focus()

@@ -30,6 +30,8 @@ export function findInMuseum(
   typed: string,
   {places: known}: Pick<MuseumSettings, 'places'>,
 ): MuseumOffers {
+  // One letter starts too many names to say anything.
+  if (typed.trim().length < 2) return {themes: [], places: [], exhibitions: [], works: []}
   const named = isNamed(typed)
   const wholes = nameKeys(typed)
   const isWhole = (name: string) => nameKeys(name).some((key) => key !== '' && wholes.includes(key))

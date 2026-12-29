@@ -180,7 +180,7 @@ export function Hung({
         <span className="label">
           <strong>{title}</strong>
           <span>{[place, record.date].filter(Boolean).join(', ')}</span>
-          {height !== undefined && hanging !== 'same' && <span>{length(height)} high</span>}
+          {height !== undefined && hanging !== 'same' && <span>About {length(height)} high</span>}
           {drawn?.isSmaller && (
             <span className="label-note">
               Drawn smaller than it is, to fit
@@ -190,7 +190,7 @@ export function Hung({
           {drawn?.phone && !drawn.isSmaller && (
             <span className="label-note on-phone">Drawn smaller than it is, to fit</span>
           )}
-          {isUnknown && <span className="label-note">Size not recorded</span>}
+          {isUnknown && <span className="label-note">Size not recorded, so not to scale</span>}
           {!picture && <span className="label-note">No picture</span>}
         </span>
       </Link>

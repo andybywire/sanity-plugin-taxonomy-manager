@@ -138,7 +138,7 @@ export default async function WorkPage({params, searchParams}: Props) {
             {others.map(({work: other, shared}) => (
               <Hung key={other.id} work={other} hanging="same" view={view}>
                 <p className="shared">
-                  {listed(shared.map(({label}) => label))}. In {other.record.department}.
+                  Also {listed(shared.map(({label}) => label))}. From {other.record.department}.
                 </p>
                 <WhyLabel view={view}>
                   {shared.length === 1 ? 'One shared tag' : `${shared.length} shared tags`}

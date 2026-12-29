@@ -10,14 +10,21 @@ import {WhyLabel} from '../components/Why.tsx'
 import {PLAN_WIDTHS, planOf} from '../lib/building.ts'
 import {findInMuseum} from '../lib/museum-find.ts'
 import {planJsonLd} from '../lib/museum-jsonld.ts'
-import {changes, showing, themed} from '../lib/museum.ts'
+import {changes, showing, themed, type Museum} from '../lib/museum.ts'
 import {param, readView, viewHref, type SearchParams} from '../lib/view.ts'
+import type {Concept} from '../lib/vocabulary.ts'
 import {getBothMuseums, getMuseum, settings} from './museum-data.ts'
 
 type Props = {searchParams: Promise<SearchParams>}
 
 const percent = (share: number) =>
   share > 0 && share < 0.005 ? 'under 1%' : `${Math.round(share * 100)}%`
+
+/** A theme's share of the works that have any, in as few letters as a room has space for. */
+const short = (museum: Museum, theme: Concept) => {
+  const share = museum.within(theme).length / Math.max(1, themed(museum))
+  return share > 0 && share < 0.005 ? '<1%' : `${Math.round(share * 100)}%`
+}
 
 export default async function PlanPage({searchParams}: Props) {
   const params = await searchParams
@@ -37,7 +44,7 @@ export default async function PlanPage({searchParams}: Props) {
   const {reviewed, autotag} = await getBothMuseums()
   const plan = planOf(
     museum,
-    isAutoTag ? (theme) => `was ${reviewed.within(theme).length}` : undefined,
+    isAutoTag ? (theme) => `${short(reviewed, theme)} to ${short(autotag, theme)}` : undefined,
   )
   const trueFrom = Math.max(...PLAN_WIDTHS.map((width) => plan.buildings[width].trueFrom))
   const placed = themed(museum)
@@ -74,8 +81,9 @@ export default async function PlanPage({searchParams}: Props) {
         <div className="key">
           <p>
             <strong>The number is the works in a room,</strong> with those in the rooms inside it. A
-            work with two themes is in two rooms. Floors are drawn to the works in them, but a room
-            with fewer than {trueFrom} can be larger than it should be, so that its name fits.
+            work with two themes is in two rooms. Floors are drawn to the works in them, but one
+            with fewer than {trueFrom} can be larger than it should be, so that its name fits, and
+            so can a room with small rooms inside it.
           </p>
           <p>
             {placed < works.length ? (
@@ -95,8 +103,8 @@ export default async function PlanPage({searchParams}: Props) {
         </div>
         <WhyLabel view={view}>
           {isAutoTag
-            ? 'The vocabulary, and how many works AutoTag gave each theme. “Was” is how many the review did'
-            : `The vocabulary itself: ${vocabulary.concepts.length} themes, each inside the one above it`}
+            ? 'A theme’s share of the works that have any, by the review and then by AutoTag'
+            : `The vocabulary itself: ${vocabulary.concepts.length} themes, in three levels`}
         </WhyLabel>
       </section>
 
@@ -144,9 +152,7 @@ export default async function PlanPage({searchParams}: Props) {
       {now.length > 0 && (
         <section className="exhibitions" aria-labelledby="now">
           <h2 id="now">On now</h2>
-          <WhyLabel view={view}>
-            Exhibitions open today, by their dates. Each was picked by hand
-          </WhyLabel>
+          <WhyLabel view={view}>Exhibitions open today, by their dates</WhyLabel>
           <ul>
             {now.map((exhibition) => (
               <ExhibitionRow key={exhibition.id} exhibition={exhibition} view={view} />
