@@ -24,5 +24,5 @@
 | University | Green, `#0B4F3C` | Built: [spec](demo-site-university-spec.md) |
 | Travel | Yellow, `#FFD21F` | Built: [spec](demo-site-travel-spec.md) |
 | Eco personal care shop | Orange, `#E8502A` | Built: [spec](demo-site-shop-spec.md) |
-| Museum | Burgundy | |
+| Museum | Burgundy, `#6E1127` | Being built: [spec](demo-site-museum-spec.md) |
 | Human Past, the cultural heritage collection | Deep violet | |

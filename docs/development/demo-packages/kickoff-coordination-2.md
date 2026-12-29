@@ -20,7 +20,8 @@ something finished. Hand the building to other sessions, check what comes back y
 | The beta session's last three commits | Done, merged in [#331](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/331) and brought into this branch |
 | Shop site | Done, as The Sentence, with Andy's review in it: [spec](demo-site-shop-spec.md). Merged into this branch, not pushed. Its reviewed tags are published in `demo`, with a backup and an undo in `_local/backups/demo-shop-before-update-2026-12-28/`. Presentation shows drafts (Andy, 2026-12-28) |
 | Travel site | Done, as The Year: [spec](demo-site-travel-spec.md). Merged into this branch, not pushed. Its reviewed tags and 44 of its 45 photographs are published in `demo`, with backups and undos in `_local/backups/demo-travel-before-update-2026-12-28/` and `demo-travel-photos-2026-12-28/`. Uluru's guide has no photograph, since the park asks for a permit for public display. Presentation shows drafts (Andy, 2026-12-29) |
-| The museum and Human Past sites, load states | Not started |
+| Museum site | Being built, as the Floor Plan and True Size together (Andy, 2026-12-29): [spec](demo-site-museum-spec.md). One session has the data, and another the site. **Tagging the other 868 works, and publishing anything, still need Andy's yes** |
+| The Human Past site, load states | Not started |
 
 **You're in** the worktree `.claude/worktrees/demo-packages`, on `chore/demo-next`. Nothing on it is pushed.
 
