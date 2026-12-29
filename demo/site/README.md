@@ -155,8 +155,7 @@ If Presentation says it's blocked, add the site's address under **CORS origins**
 | `a11y` | Each kind of page with axe, and the year by keyboard and without scripts. Uses the Chrome on your computer |
 | `screens` | Screenshots at four widths, in `.screens/travel/`, and nothing wider than its screen |
 
-**Two typed words fail,** and are left failing: "hikeing" and "wheelchair" need hidden labels that the vocabularies don't have
-yet.
+**Two of the typed words,** "hikeing" and "wheelchair," are found only through hidden labels, so they fail without them.
 
 **After changing something the sites share,** `node checks/unchanged.ts <before> <after>` compares every page of a site with
 another build of it, on two spare ports.

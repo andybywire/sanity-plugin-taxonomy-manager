@@ -501,6 +501,9 @@ main:focus,
   padding: 0.4rem 0;
 }
 /* Room for a label, and as much of the photograph as before. */
+.row:has(.row-why) {
+  min-height: 7.5rem;
+}
 .found:not(.is-empty) + .rows .row:has(.row-why) {
   min-height: 9.75rem;
 }
@@ -1211,6 +1214,7 @@ main:focus,
   }
 
   /* With something chosen: only what fits, each photograph as wide as the screen. */
+  .row:has(.row-why),
   .found:not(.is-empty) + .rows .row:has(.row-why) {
     min-height: 0;
   }

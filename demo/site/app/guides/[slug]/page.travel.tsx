@@ -114,7 +114,7 @@ export default async function GuidePage({params, searchParams}: Props) {
         <section className="near" aria-labelledby="near">
           <h2 id="near">For the same reasons</h2>
           <WhyLabel view={view}>
-            The guides that share the most tags with this one. Nobody picked them
+            The guides that share the most tags with this one, found by a rule
           </WhyLabel>
           <ul>
             {near.map(({guide: other, shared}) => (
