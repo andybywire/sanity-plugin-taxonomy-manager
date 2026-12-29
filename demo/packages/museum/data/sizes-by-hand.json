@@ -26,7 +26,7 @@
     "from": "overall height",
     "scale": 0.5,
     "why": "The stole is folded in half.",
-    "outline": [0.2332, 0, 0.4663, 0.97]
+    "outline": [0.2332, 0.0, 0.4663, 0.97]
   },
   "1916.1604": {
     "none": "Two spurs lie at angles, and the record measures one."
@@ -174,8 +174,9 @@
   },
   "1964.41": {
     "from": "overall depth",
-    "scale": 0.69,
-    "why": "The record’s height doesn’t match its shape: worked out from its depth."
+    "scale": 0.68,
+    "why": "The record’s height doesn’t match its shape: worked out from its depth.",
+    "outline": [0.14, 0.15, 0.71, 0.65]
   },
   "1965.322": {
     "from": "overall width",
@@ -210,8 +211,9 @@
   },
   "1976.1087": {
     "from": "overall width",
-    "scale": 4.107,
-    "why": "The picture shows part of the silk: worked out from its width."
+    "scale": 4.037,
+    "why": "The picture shows part of the silk: worked out from its width.",
+    "outline": [0.16, 0.04, 0.68, 0.96]
   },
   "1976.51": {
     "from": "overall width",
@@ -258,13 +260,14 @@
     "why": "It’s seen from above, with its long side across."
   },
   "2005.300": {
-    "from": "sheet height",
-    "why": "Front and back, side by side.",
+    "from": "sheet width",
+    "why": "Front and back, side by side, with the back upright.",
     "outline": null
   },
   "2008.393": {
-    "from": "secondary support height",
-    "why": "The picture shows the mount."
+    "from": "sheet height",
+    "why": "The picture shows some of the mount.",
+    "outline": [0.05, 0.035, 0.9, 0.927]
   },
   "2010.233": {
     "from": "overall height",
@@ -276,6 +279,11 @@
     "scale": 0.441,
     "why": "It lies at a slant.",
     "outline": [0.11, 0.24, 0.68, 0.56]
+  },
+  "2014.388.1": {
+    "from": "overall width",
+    "scale": 0.72,
+    "why": "The record’s height is for the whole tent, and the picture shows its roof: worked out from its width."
   },
   "2015.11": {
     "from": "overall length",
@@ -292,7 +300,8 @@
   },
   "2022.12": {
     "from": "overall width",
-    "why": "The case is open, and each half is this wide."
+    "why": "The case is open, and each half is this wide.",
+    "outline": [0.12, 0.185, 0.765, 0.695]
   },
   "2022.188": {
     "from": "width (each)",
@@ -300,24 +309,16 @@
     "why": "Five saucers: worked out from the width of one."
   },
   "2022.58.1": {
-    "from": "mounted width",
-    "why": "The mount lies the other way, and the picture trims its sides.",
-    "outline": null
+    "none": "The record measures only the photograph’s mount, and the picture trims it."
   },
   "2022.58.15": {
-    "from": "mounted width",
-    "why": "The mount lies the other way, and the picture trims its sides.",
-    "outline": null
+    "none": "The record measures only the photograph’s mount, and the picture trims it."
   },
   "2022.58.7": {
-    "from": "mounted width",
-    "why": "The mount lies the other way, and the picture trims its sides.",
-    "outline": null
+    "none": "The record measures only the photograph’s mount, and the picture trims it."
   },
   "2022.58.8": {
-    "from": "mounted width",
-    "why": "The mount lies the other way, and the picture trims its sides.",
-    "outline": null
+    "none": "The record measures only the photograph’s mount, and the picture trims it."
   },
   "2023.104": {
     "none": "The record’s height and width don’t match the shape of the lamp."
@@ -340,7 +341,7 @@
     "outline": [0.05, 0.05, 0.86, 0.92]
   },
   "2026.4": {
-    "from": "No Extent Specified width",
+    "from": "No Extent Specified depth",
     "why": "The record has the table’s length as its height."
   }
 }

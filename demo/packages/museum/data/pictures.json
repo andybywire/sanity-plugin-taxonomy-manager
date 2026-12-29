@@ -3,7 +3,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1914.612/1914.612_web.jpg",
     "width": 720,
     "height": 900,
-    "found": [0.0, 0.2, 0.858, 0.738],
+    "found": [0.13, 0.2, 0.728, 0.738],
     "backdrop": true,
     "measured": {
       "diameter": {"width": 0.054},
@@ -15,7 +15,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1914.662/1914.662_web.jpg",
     "width": 714,
     "height": 893,
-    "found": [0.12, 0.076, 0.88, 0.89],
+    "found": [0.12, 0.076, 0.76, 0.89],
     "backdrop": true,
     "measured": {"overall": {"height": 0.215, "width": 0.15}}
   },
@@ -57,7 +57,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1915.1/1915.1_web.jpg",
     "width": 687,
     "height": 900,
-    "found": [0.315, 0.144, 0.48, 0.774],
+    "found": [0.315, 0.144, 0.415, 0.774],
     "backdrop": true,
     "measured": {"overall": {"height": 0.29}}
   },
@@ -364,7 +364,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1916.2011/1916.2011_web.jpg",
     "width": 750,
     "height": 632,
-    "found": [0.198, 0.052, 0.802, 0.895],
+    "found": [0.2, 0.04, 0.56, 0.63],
     "backdrop": true,
     "measured": {"overall": {"height": 0.334, "width": 0.315, "depth": 0.32}}
   },
@@ -454,7 +454,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1917.334/1917.334_web.jpg",
     "width": 617,
     "height": 893,
-    "found": [0.176, 0.096, 0.74, 0.822],
+    "found": [0.176, 0.096, 0.614, 0.822],
     "backdrop": true,
     "measured": {
       "overall": {"length": 0.231},
@@ -467,6 +467,7 @@
     "width": 754,
     "height": 893,
     "found": [0.0, 0.162, 0.91, 0.838],
+    "backdrop": true,
     "measured": {"overall": {"height": 1.829, "width": 0.984, "depth": 1.422}}
   },
   "1917.482": {
@@ -556,7 +557,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1917.976/1917.976_web.jpg",
     "width": 887,
     "height": 893,
-    "found": [0.0, 0.098, 0.839, 0.856],
+    "found": [0.17, 0.098, 0.669, 0.856],
     "backdrop": true,
     "measured": {"overall": {"height": 0.162, "width": 0.149, "depth": 0.178}}
   },
@@ -573,6 +574,7 @@
     "width": 900,
     "height": 461,
     "found": [0.05, 0.121, 0.936, 0.879],
+    "backdrop": true,
     "measured": {"diameter": {"width": 0.02}}
   },
   "1918.328": {
@@ -776,7 +778,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1920.170/1920.170_web.jpg",
     "width": 552,
     "height": 893,
-    "found": [0.129, 0.04, 0.871, 0.89],
+    "found": [0.129, 0.04, 0.764, 0.89],
     "backdrop": true,
     "measured": {"overall": {"length": 0.33}}
   },
@@ -784,7 +786,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1920.172/1920.172_web.jpg",
     "width": 827,
     "height": 893,
-    "found": [0.22, 0.188, 0.626, 0.756],
+    "found": [0.22, 0.188, 0.54, 0.756],
     "backdrop": true,
     "measured": {"overall": {"height": 0.099, "width": 0.064, "depth": 0.048}}
   },
@@ -808,7 +810,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1920.1976/1920.1976_web.jpg",
     "width": 1228,
     "height": 893,
-    "found": [0.176, 0.206, 0.824, 0.703],
+    "found": [0.134, 0.206, 0.584, 0.703],
     "backdrop": true,
     "measured": {"overall": {"height": 0.067, "width": 0.077, "depth": 0.028}}
   },
@@ -1096,7 +1098,8 @@
     "url": "https://openaccess-cdn.clevelandart.org/1923.724/1923.724_web.jpg",
     "width": 600,
     "height": 900,
-    "found": [0.0, 0.036, 1.0, 0.964],
+    "found": [0.3, 0.04, 0.46, 0.8],
+    "backdrop": true,
     "measured": {"overall": {"height": 1.042}}
   },
   "1923.726": {
@@ -1111,6 +1114,7 @@
     "width": 473,
     "height": 893,
     "found": [0.113, 0.05, 0.811, 0.95],
+    "backdrop": true,
     "measured": {
       "overall": {"height": 1.739},
       "platform": {"height": 0.229, "width": 0.686, "depth": 0.533}
@@ -1152,7 +1156,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1924.197/1924.197_web.jpg",
     "width": 900,
     "height": 843,
-    "found": [0.134, 0.179, 0.756, 0.719],
+    "found": [0.176, 0.179, 0.64, 0.719],
     "backdrop": true,
     "measured": {"overall": {"height": 0.41}, "diameter": {"width": 0.404}}
   },
@@ -1160,7 +1164,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1924.355/1924.355_web.jpg",
     "width": 690,
     "height": 900,
-    "found": [0.18, 0.226, 0.56, 0.704],
+    "found": [0.35, 0.226, 0.39, 0.704],
     "backdrop": true,
     "measured": {"overall": {"height": 0.355}}
   },
@@ -1273,7 +1277,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1926.241/1926.241_web.jpg",
     "width": 668,
     "height": 893,
-    "found": [0.163, 0.206, 0.837, 0.696],
+    "found": [0.163, 0.206, 0.679, 0.696],
     "backdrop": true,
     "measured": {"overall": {"height": 0.173}}
   },
@@ -1531,7 +1535,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1930.730/1930.730_web.jpg",
     "width": 537,
     "height": 893,
-    "found": [0.309, 0.116, 0.601, 0.788],
+    "found": [0.309, 0.116, 0.429, 0.788],
     "backdrop": true,
     "measured": {"overall": {"height": 0.131}}
   },
@@ -1574,7 +1578,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1932.13/1932.13_web.jpg",
     "width": 640,
     "height": 893,
-    "found": [0.106, 0.078, 0.894, 0.842],
+    "found": [0.106, 0.078, 0.794, 0.842],
     "backdrop": true,
     "measured": {"overall": {"height": 0.244, "width": 0.16}}
   },
@@ -1672,7 +1676,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1935.306/1935.306_web.jpg",
     "width": 750,
     "height": 673,
-    "found": [0.194, 0.131, 0.638, 0.775],
+    "found": [0.194, 0.131, 0.716, 0.775],
     "backdrop": true,
     "measured": {"overall": {"height": 0.052, "length": 0.07}}
   },
@@ -1879,6 +1883,7 @@
     "width": 670,
     "height": 893,
     "found": [0.053, 0.026, 0.947, 0.974],
+    "backdrop": true,
     "measured": {
       "framed": {"height": 0.085, "width": 0.072},
       "sight": {"height": 0.08, "width": 0.065}
@@ -2252,7 +2257,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1943.279/1943.279_web.jpg",
     "width": 691,
     "height": 893,
-    "found": [0.0, 0.08, 0.917, 0.92],
+    "found": [0.1, 0.08, 0.817, 0.92],
     "backdrop": true,
     "measured": {"overall": {"height": 0.53, "width": 0.436}}
   },
@@ -2284,6 +2289,8 @@
     "url": "https://openaccess-cdn.clevelandart.org/1943.384/1943.384_web.jpg",
     "width": 600,
     "height": 900,
+    "found": [0.28, 0.3, 0.48, 0.56],
+    "backdrop": true,
     "measured": {"without base": {"height": 1.727, "width": 1.372}}
   },
   "1943.56": {
@@ -2393,7 +2400,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1944.287/1944.287_web.jpg",
     "width": 712,
     "height": 900,
-    "found": [0.222, 0.162, 0.692, 0.724],
+    "found": [0.222, 0.162, 0.581, 0.724],
     "backdrop": true,
     "measured": {"overall": {"height": 0.304, "width": 0.197}, "diameter of rim": {"width": 0.197}}
   },
@@ -2549,7 +2556,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1945.37/1945.37_web.jpg",
     "width": 687,
     "height": 900,
-    "found": [0.226, 0.134, 0.575, 0.784],
+    "found": [0.226, 0.134, 0.53, 0.784],
     "backdrop": true,
     "measured": {"overall": {"height": 0.245}}
   },
@@ -2757,7 +2764,8 @@
     "url": "https://openaccess-cdn.clevelandart.org/1948.308/1948.308_web.jpg",
     "width": 759,
     "height": 900,
-    "found": [0.252, 0.144, 0.541, 0.856],
+    "found": [0.252, 0.144, 0.541, 0.716],
+    "backdrop": true,
     "measured": {
       "overall": {"height": 0.355, "width": 0.11, "depth": 0.325, "length": 0.337},
       "head": {"height": 0.178, "width": 0.095, "depth": 0.125}
@@ -3109,7 +3117,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1952.513/1952.513_web.jpg",
     "width": 795,
     "height": 900,
-    "found": [0.157, 0.116, 0.664, 0.884],
+    "found": [0.157, 0.116, 0.664, 0.784],
     "backdrop": true,
     "measured": {"overall": {"height": 0.391, "width": 0.303, "depth": 0.277}}
   },
@@ -3117,7 +3125,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1952.592/1952.592_web.jpg",
     "width": 900,
     "height": 600,
-    "found": [0.14, 0.144, 0.71, 0.731],
+    "found": [0.12, 0.144, 0.81, 0.731],
     "backdrop": true,
     "measured": {"overall": {"height": 0.262, "width": 0.291}, "average": {"height": 0.226}}
   },
@@ -3150,7 +3158,8 @@
     "url": "https://openaccess-cdn.clevelandart.org/1953.125/1953.125_web.jpg",
     "width": 753,
     "height": 900,
-    "found": [0.26, 0.166, 0.489, 0.834],
+    "found": [0.26, 0.166, 0.489, 0.784],
+    "backdrop": true,
     "measured": {"overall": {"height": 0.625}}
   },
   "1953.16": {
@@ -3407,6 +3416,7 @@
     "width": 690,
     "height": 893,
     "found": [0.072, 0.15, 0.847, 0.832],
+    "backdrop": true,
     "measured": {
       "overall": {"height": 0.97, "width": 0.81, "depth": 0.29},
       "base": {"height": 0.235, "width": 0.271},
@@ -3546,6 +3556,7 @@
     "width": 1263,
     "height": 736,
     "found": [0.06, 0.131, 0.894, 0.852],
+    "backdrop": true,
     "measured": {"overall": {"height": 0.205, "width": 0.412}}
   },
   "1959.187": {
@@ -3598,7 +3609,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1959.334.a/1959.334.a_web.jpg",
     "width": 866,
     "height": 900,
-    "found": [0.129, 0.0, 0.79, 0.928],
+    "found": [0.129, 0.155, 0.79, 0.773],
     "backdrop": true,
     "measured": {"overall": {"height": 0.318, "width": 0.308, "depth": 0.122}}
   },
@@ -3795,7 +3806,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1962.244/1962.244_web.jpg",
     "width": 1263,
     "height": 848,
-    "found": [0.186, 0.208, 0.814, 0.637],
+    "found": [0.186, 0.208, 0.62, 0.637],
     "backdrop": true,
     "measured": {"overall": {"height": 0.024, "width": 0.014, "depth": 0.012}}
   },
@@ -4027,7 +4038,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1963.95/1963.95_web.jpg",
     "width": 690,
     "height": 893,
-    "found": [0.184, 0.226, 0.655, 0.69],
+    "found": [0.189, 0.226, 0.609, 0.69],
     "backdrop": true,
     "measured": {"diameter": {"width": 0.077}, "overall": {"height": 0.101}}
   },
@@ -4252,6 +4263,7 @@
     "width": 708,
     "height": 900,
     "found": [0.234, 0.142, 0.485, 0.858],
+    "backdrop": true,
     "measured": {"overall": {"height": 1.03}}
   },
   "1965.233": {
@@ -4384,7 +4396,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1966.472/1966.472_web.jpg",
     "width": 868,
     "height": 893,
-    "found": [0.136, 0.17, 0.792, 0.706],
+    "found": [0.136, 0.17, 0.704, 0.706],
     "backdrop": true,
     "measured": {"diameter": {"height": 0.035, "width": 0.058}}
   },
@@ -4571,6 +4583,7 @@
     "width": 688,
     "height": 900,
     "found": [0.178, 0.11, 0.644, 0.89],
+    "backdrop": true,
     "measured": {
       "overall": {"height": 1.775, "width": 0.781, "depth": 0.61},
       "No Extent Specified": {"height": 1.781, "width": 0.784, "depth": 0.613}
@@ -4640,7 +4653,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1968.51.a/1968.51.a_web.jpg",
     "width": 817,
     "height": 893,
-    "found": [0.134, 0.182, 0.733, 0.712],
+    "found": [0.134, 0.182, 0.733, 0.663],
     "backdrop": true,
     "measured": {"diameter": {"width": 0.015}}
   },
@@ -4736,7 +4749,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1970.33/1970.33_web.jpg",
     "width": 645,
     "height": 893,
-    "found": [0.13, 0.082, 0.87, 0.874],
+    "found": [0.13, 0.082, 0.77, 0.874],
     "backdrop": true,
     "measured": {"overall": {"height": 0.232, "width": 0.181, "depth": 0.149}}
   },
@@ -5098,6 +5111,7 @@
     "width": 713,
     "height": 893,
     "found": [0.12, 0.118, 0.732, 0.882],
+    "backdrop": true,
     "measured": {"overall": {"height": 0.832, "width": 0.585, "depth": 0.394}}
   },
   "1975.6": {
@@ -5144,6 +5158,7 @@
     "width": 750,
     "height": 600,
     "found": [0.176, 0.08, 0.764, 0.903],
+    "backdrop": true,
     "measured": {"overall": {"height": 0.154, "width": 0.147, "depth": 0.155}}
   },
   "1976.51": {
@@ -5158,6 +5173,7 @@
     "width": 594,
     "height": 893,
     "found": [0.207, 0.032, 0.652, 0.968],
+    "backdrop": true,
     "measured": {"overall": {"height": 0.854}}
   },
   "1976.89": {
@@ -5310,7 +5326,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1977.72/1977.72_web.jpg",
     "width": 598,
     "height": 893,
-    "found": [0.242, 0.072, 0.525, 0.888],
+    "found": [0.284, 0.072, 0.4, 0.888],
     "backdrop": true,
     "measured": {"overall": {"height": 0.228}}
   },
@@ -5388,7 +5404,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1980.123/1980.123_web.jpg",
     "width": 1116,
     "height": 893,
-    "found": [0.324, 0.385, 0.676, 0.542],
+    "found": [0.31, 0.385, 0.57, 0.542],
     "backdrop": true,
     "measured": {"overall": {"height": 0.008, "width": 0.009, "length": 0.011}}
   },
@@ -5509,7 +5525,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1982.142/1982.142_web.jpg",
     "width": 569,
     "height": 893,
-    "found": [0.122, 0.144, 0.878, 0.788],
+    "found": [0.122, 0.144, 0.737, 0.788],
     "backdrop": true,
     "measured": {
       "diameter": {"width": 0.186},
@@ -5523,6 +5539,7 @@
     "width": 557,
     "height": 893,
     "found": [0.103, 0.03, 0.804, 0.97],
+    "backdrop": true,
     "measured": {"overall": {"height": 0.762}}
   },
   "1982.256": {
@@ -5610,6 +5627,7 @@
     "width": 540,
     "height": 893,
     "found": [0.099, 0.042, 0.901, 0.946],
+    "backdrop": true,
     "measured": {
       "overall": {"height": 0.389, "width": 0.2},
       "figure": {"height": 0.167, "width": 0.04},
@@ -5674,7 +5692,8 @@
     "url": "https://openaccess-cdn.clevelandart.org/1983.98/1983.98_web.jpg",
     "width": 583,
     "height": 893,
-    "found": [0.301, 0.046, 0.699, 0.932],
+    "found": [0.301, 0.046, 0.599, 0.932],
+    "backdrop": true,
     "measured": {"overall": {"height": 0.233, "width": 0.069, "depth": 0.046}}
   },
   "1984.177": {
@@ -5696,7 +5715,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1984.36/1984.36_web.jpg",
     "width": 751,
     "height": 893,
-    "found": [0.119, 0.118, 0.701, 0.834],
+    "found": [0.162, 0.118, 0.657, 0.834],
     "backdrop": true,
     "measured": {"overall": {"height": 0.105, "width": 0.066, "depth": 0.025, "length": 0.105}}
   },
@@ -5746,7 +5765,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1985.1/1985.1_web.jpg",
     "width": 573,
     "height": 893,
-    "found": [0.215, 0.162, 0.785, 0.798],
+    "found": [0.215, 0.162, 0.589, 0.798],
     "backdrop": true,
     "measured": {
       "diameter": {"width": 0.061},
@@ -5771,6 +5790,7 @@
     "width": 556,
     "height": 893,
     "found": [0.299, 0.03, 0.441, 0.95],
+    "backdrop": true,
     "measured": {"overall": {"height": 0.18, "width": 0.045, "depth": 0.086}}
   },
   "1985.137": {
@@ -5845,6 +5865,7 @@
     "width": 750,
     "height": 641,
     "found": [0.102, 0.028, 0.804, 0.958],
+    "backdrop": true,
     "measured": {
       "diameter": {"width": 0.383},
       "overall": {"height": 0.079},
@@ -5888,7 +5909,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1986.46.a/1986.46.a_web.jpg",
     "width": 728,
     "height": 900,
-    "found": [0.201, 0.264, 0.666, 0.596],
+    "found": [0.201, 0.264, 0.539, 0.596],
     "backdrop": true,
     "measured": {
       "diameter": {"width": 0.099},
@@ -5901,7 +5922,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1986.46.b/1986.46.b_web.jpg",
     "width": 900,
     "height": 816,
-    "found": [0.224, 0.249, 0.524, 0.546],
+    "found": [0.282, 0.249, 0.466, 0.546],
     "backdrop": true,
     "measured": {
       "diameter": {"width": 0.099},
@@ -6107,7 +6128,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1988.71/1988.71_web.jpg",
     "width": 900,
     "height": 173,
-    "found": [0.014, 0.167, 0.976, 0.833],
+    "found": [0.014, 0.2, 0.976, 0.57],
     "measured": {"overall": {"height": 0.076, "width": 0.676, "depth": 0.012}}
   },
   "1988.8": {
@@ -6545,6 +6566,7 @@
     "width": 621,
     "height": 893,
     "found": [0.147, 0.06, 0.695, 0.92],
+    "backdrop": true,
     "measured": {"overall": {"height": 1.19}}
   },
   "1993.165": {
@@ -6634,7 +6656,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1995.13/1995.13_web.jpg",
     "width": 714,
     "height": 893,
-    "found": [0.168, 0.118, 0.698, 0.84],
+    "found": [0.168, 0.118, 0.657, 0.84],
     "backdrop": true,
     "measured": {"overall": {"height": 0.093, "width": 0.061, "depth": 0.041}}
   },
@@ -6769,6 +6791,7 @@
     "width": 750,
     "height": 608,
     "found": [0.0, 0.118, 1.0, 0.881],
+    "backdrop": true,
     "measured": {"overall": {"height": 1.27, "length": 1.524}}
   },
   "1997.180": {
@@ -6828,7 +6851,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/1998.123/1998.123_web.jpg",
     "width": 607,
     "height": 893,
-    "found": [0.215, 0.16, 0.474, 0.752],
+    "found": [0.288, 0.16, 0.4, 0.752],
     "backdrop": true,
     "measured": {"overall": {"height": 0.178, "width": 0.066}}
   },
@@ -7180,6 +7203,7 @@
     "width": 554,
     "height": 900,
     "found": [0.305, 0.148, 0.552, 0.852],
+    "backdrop": true,
     "measured": {
       "overall": {"height": 1.5, "width": 0.503, "depth": 0.668},
       "base": {"height": 0.005, "width": 0.473, "depth": 0.407},
@@ -7207,7 +7231,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/2004.67/2004.67_web.jpg",
     "width": 785,
     "height": 893,
-    "found": [0.0, 0.184, 0.941, 0.758],
+    "found": [0.13, 0.184, 0.81, 0.758],
     "backdrop": true,
     "measured": {"overall": {"height": 0.198, "width": 0.214, "depth": 0.084}}
   },
@@ -7609,7 +7633,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/2011.110/2011.110_web.jpg",
     "width": 741,
     "height": 900,
-    "found": [0.224, 0.174, 0.506, 0.718],
+    "found": [0.229, 0.174, 0.447, 0.718],
     "backdrop": true,
     "measured": {"overall": {"height": 0.762, "width": 0.483, "depth": 0.365}}
   },
@@ -7670,6 +7694,7 @@
     "width": 943,
     "height": 893,
     "found": [0.018, 0.032, 0.928, 0.968],
+    "backdrop": true,
     "measured": {"diameter": {"width": 0.063}, "diameter of frame": {"width": 0.08}}
   },
   "2013.257": {
@@ -8160,6 +8185,7 @@
     "width": 900,
     "height": 539,
     "found": [0.0, 0.161, 1.0, 0.823],
+    "backdrop": true,
     "measured": {"No Extent Specified": {"height": 0.63, "width": 1.02, "depth": 0.42}}
   },
   "2018.261": {
@@ -8199,7 +8225,7 @@
     "url": "https://openaccess-cdn.clevelandart.org/2018.264/2018.264_web.jpg",
     "width": 828,
     "height": 900,
-    "found": [0.0, 0.274, 0.961, 0.554],
+    "found": [0.23, 0.274, 0.5, 0.554],
     "backdrop": true,
     "measured": {
       "shade": {"height": 0.19, "width": 0.566, "depth": 0.566},
