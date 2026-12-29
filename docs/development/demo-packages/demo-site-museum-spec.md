@@ -1,7 +1,8 @@
 # The museum demo site: what done looks like
 
-*Andy chose the look on 2026-12-29, from two working sketches: both together, the Floor Plan as the way in and True Size for
-each room. It follows [what every site shares](demo-sites.md) and [the first site's spec](demo-site-spec.md), and this file
+*Andy chose the look on 2026-12-29, from two working sketches: the Floor Plan and True Size together. The same day they asked
+for **a home page that leads with pictures,** with the plan as another way to explore, and not the way in. That page is being
+chosen from sketches. It follows [what every site shares](demo-sites.md) and [the first site's spec](demo-site-spec.md), and this file
 holds only what's different.*
 
 **A museum files its works by who made them, where and when. Visitors ask what a work shows, and what it was for.** The 88
@@ -39,7 +40,8 @@ Cleveland Museum of Art. Every page has the "why" switch.
 
 | Page | What it has |
 |---|---|
-| **The plan** (home) | The vocabulary as a building. See below |
+| **Home** | To be chosen. Visually striking, and led by the pictures |
+| **The plan** (`/plan`) | The vocabulary as a building: another way to explore. See below |
 | **Room** (a theme) | Its name, very large, its definition and other names. **Doors** to the themes above, beneath and related. Then its wall. See below |
 | **Work** | Its picture, large, with its record, its themes as links, its real size beside a figure or a hand, the museum's text, and the exhibitions it's in. Then a few works that share its themes **and come from somewhere else,** by department or culture, with what they share |
 | **Exhibition** | Its text, its dates, and its works on a wall of their own. **Picked by hand, and labeled so.** Works on its themes that it left out |
@@ -100,12 +102,12 @@ of Art had any part in it. Say so on every page that shows them, briefly, and in
 
 - **Themes for the other 868 works,** from each work's record **and its picture.** Precision over recall, five at most, and
   none is a fine answer. A second agent tags a sample without seeing the first one's answers, and the report says how often they
-  agree. The 217 stay as they are, since AutoTag was judged by them: list anything their pictures would add. **Not started
-  until Andy says yes to it.**
+  agree. The 217 stay as they are, since AutoTag was judged by them: list anything their pictures would add.
 - **Hidden labels and related concepts,** by [the health vocabulary's rules](health-vocabulary-rules.md).
 - **Picture address, picture size and real size** for each work, in its `catalog`, with which measurement the size came from.
 - **The first run's files don't change.** Its figures are for the 217 works and 15 exhibitions.
-- **Nothing is published until Andy says yes.** No work in `demo` has a theme now, so nothing is replaced.
+- **Andy said yes to publishing** on 2026-12-29, once the dry run is checked. No work in `demo` has a theme now, so nothing is
+  replaced.
 
 ## How the builder checks the work
 
