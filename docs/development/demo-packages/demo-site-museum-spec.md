@@ -1,8 +1,8 @@
 # The museum demo site: what done looks like
 
 *Andy chose the look on 2026-12-29, from two working sketches: the Floor Plan and True Size together. The same day they asked
-for **a home page that leads with pictures,** with the plan as another way to explore, and not the way in. That page is being
-chosen from sketches. It follows [what every site shares](demo-sites.md) and [the first site's spec](demo-site-spec.md), and this file
+for **a home page that leads with pictures,** with the plan as another way to explore, and not the way in, and chose
+it from sketches: one great work, then the wings in pictures. It follows [what every site shares](demo-sites.md) and [the first site's spec](demo-site-spec.md), and this file
 holds only what's different.*
 
 **A museum files its works by who made them, where and when. Visitors ask what a work shows, and what it was for.** The 88
@@ -40,12 +40,23 @@ Cleveland Museum of Art. Every page has the "why" switch.
 
 | Page | What it has |
 |---|---|
-| **Home** | To be chosen. Visually striking, and led by the pictures |
+| **Home** | One great work, then the eight wings in pictures. See below |
 | **The plan** (`/plan`) | The vocabulary as a building: another way to explore. See below |
 | **Room** (a theme) | Its name, very large, its definition and other names. **Doors** to the themes above, beneath and related. Then its wall. See below |
 | **Work** | Its picture, large, with its record, its themes as links, its real size beside a figure or a hand, the museum's text, and the exhibitions it's in. Then a few works that share its themes **and come from somewhere else,** by department or culture, with what they share |
 | **Exhibition** | Its text, its dates, and its works on a wall of their own. **Picked by hand, and labeled so.** Works on its themes that it left out |
 | **Exhibitions** | All 15 |
+
+### Home
+
+The sketch is `museum-site/home.html`, in the shared notes.
+
+- **One great work fills the first screen,** from a short list picked by eye, and changes on each visit. Its themes are the doors,
+  very large. "What do you want to see?" shows at the bottom edge, so it's plain that the page goes on.
+- **Then the eight wings, in pictures.** Choosing one opens it in place, with a picture for each of its rooms.
+- **At the end,** the whole collection on one wall, the exhibitions, and the floor plan.
+- **Every picture shows its theme at a glance,** and none appears twice. Faces and details are never cut off or covered.
+- **The first picture shows quickly,** and is sharp on a large screen.
 
 ### The plan
 
