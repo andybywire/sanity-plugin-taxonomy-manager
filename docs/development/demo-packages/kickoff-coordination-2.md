@@ -97,8 +97,6 @@ file, and say plainly not to copy the last site.
 
 ## 6. Left for later
 
-- **A test in the plugin fails now and then,** when the computer is busy: "lists them while they wait, with how many of the
-  eligible" in `src/components/autoTag/TagSection.test.tsx` reads the titles before they load. It needs to wait for them.
 - Alternate labels suggested for the shop and travel are in the two data sessions' reports, for Andy to choose from.
 - [#321](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/321) and #318, after the beta.
 - `closeMatch` and `broadMatch`, planned by Andy for a later release.
