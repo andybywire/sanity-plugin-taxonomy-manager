@@ -481,9 +481,8 @@ main:focus {
 }
 /* A wall is a thick white line, and each door is a gap in it with jambs at its sides. */
 .doors-wall {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
 }
 .doors-wall + .doors-wall {
@@ -502,7 +501,6 @@ main:focus {
   font-weight: 600;
 }
 .doors-wall ul {
-  flex: 1;
   display: flex;
   flex-wrap: wrap;
   row-gap: 0.6rem;
@@ -535,7 +533,7 @@ main:focus {
   text-decoration: underline;
 }
 .doors-wall .why-label {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
   margin: 0.6rem var(--edge) 0;
 }
 .closed {
@@ -861,6 +859,7 @@ dt {
 }
 .plain .title {
   --wide: 9;
+  --widest: 6.1;
   margin-bottom: 1rem;
 }
 .dates {
@@ -906,6 +905,7 @@ dt {
 }
 .strip .frame {
   flex: none;
+  max-width: 100%;
 }
 
 /* What grew, and what shrank */
@@ -956,7 +956,7 @@ thead th + th {
 }
 .behind {
   display: grid;
-  grid-template-columns: 1fr 2fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: 2rem 4rem;
   padding: 1.8rem var(--edge) 2.5rem;
   background: var(--why);
@@ -1105,8 +1105,10 @@ thead th + th {
   .doors-wall li a {
     font-size: 1.125rem;
   }
+  .doors-wall {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .doors-name {
-    flex-basis: 100%;
     padding-block: 0.15rem;
   }
 }

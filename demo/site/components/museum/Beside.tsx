@@ -58,8 +58,9 @@ export function Beside({work, view}: {work: Work; view: View}) {
         </span>
       </div>
       <p>
-        About {length(real.height)} high, beside {kind === 'hand' ? 'a hand' : 'a person'} of{' '}
-        {figure.said}.
+        About {length(real.height)} high
+        {real.width > 3 * real.height && ` and ${length(real.width)} wide`}, beside{' '}
+        {kind === 'hand' ? 'a hand' : 'a person'} of {figure.said}.
       </p>
       <WhyLabel view={view}>
         A fact, from the museum’s record: {work.heightNote.toLowerCase() || 'its height'}

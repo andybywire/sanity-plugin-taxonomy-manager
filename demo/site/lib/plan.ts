@@ -104,7 +104,8 @@ type Cut = {kind: 'cut'; isSideBySide: boolean; first: Tree; second: Tree; share
 type Tree = Leaf | {kind: 'inset'; inset: number; inside: Tree} | Cut
 
 const textHeight = (leaf: Leaf, size: number, width: number): number => {
-  const inner = width - 2 * (PAD + leaf.inset)
+  // A little less than there is, since a browser rounds letters to its own grid.
+  const inner = width - 2 * (PAD + leaf.inset) - 1
   if (inner < widestPiece(leaf.name) * size || inner < leaf.countWidth) return Infinity
   const lines = linesIn(leaf.name, size, inner)
   return lines * size * LINE + COUNT.height + 2 * (PAD + leaf.inset)

@@ -1,11 +1,12 @@
 # The demo sites
 
-Four sites for readers, each built from one demo package: its content, its vocabulary and its reviewed tags. They show
+Five sites for readers, each built from one demo package: its content, its vocabulary and its reviewed tags. They show
 what well-applied tags make possible. They run locally and are never published. What they're for, and what was agreed, is
 in [the first site's spec](../../docs/development/demo-packages/demo-site-spec.md),
 [the university's](../../docs/development/demo-packages/demo-site-university-spec.md),
-[the shop's](../../docs/development/demo-packages/demo-site-shop-spec.md) and
-[the travel site's](../../docs/development/demo-packages/demo-site-travel-spec.md).
+[the shop's](../../docs/development/demo-packages/demo-site-shop-spec.md),
+[the travel site's](../../docs/development/demo-packages/demo-site-travel-spec.md) and
+[the museum's](../../docs/development/demo-packages/demo-site-museum-spec.md).
 
 From the repository's root, after `pnpm install`:
 
@@ -25,14 +26,50 @@ pnpm demo:site shop
 pnpm demo:site travel
 ```
 
+```bash
+pnpm demo:site museum
+```
+
 The first is the patient library, at http://localhost:3040. The second is Harrow Lake University, at
 http://localhost:3041. The third is the shop, Rill & Thistle, at http://localhost:3042, and the fourth is the travel
-guides, The Long Way, at http://localhost:3043. Each command installs what all four need, builds the one, and starts it.
-All can run at once. While changing one, use `pnpm dev`, `pnpm dev university`, `pnpm dev shop` or `pnpm dev travel` in
-this folder instead.
+guides, The Long Way, at http://localhost:3043. The fifth is Harbor Museum, at http://localhost:3044. Each command
+installs what all five need, builds the one, and starts it. All can run at once. While changing one, use `pnpm dev`,
+`pnpm dev university`, `pnpm dev shop`, `pnpm dev travel` or `pnpm dev museum` in this folder instead.
 
 **They read the public `demo` dataset and need no token.** A change to published content shows within about five seconds,
-on the next page load. They write nothing, spend no searches, and call no AI model.
+on the next page load. They write nothing, spend no searches, and call no AI model. **The museum is the exception for now:**
+it reads its themes from this repository, until they're published. See below.
+
+## What to look at: Harbor Museum
+
+**The vocabulary as a building, and each theme's works on a wall at their real size.** The works are real, and belong to the
+Cleveland Museum of Art.
+
+| Page | Shows |
+|---|---|
+| [The plan](http://localhost:3044) | All 88 themes as rooms, with doors between them. A larger room has more works, and a dark one with no door has none. Go in by any name: the room grows into its page |
+| [The plan with AutoTag's themes](http://localhost:3044/?why=on&judge=on&tags=autotag) | **The best case for reviewing tags:** the same building, drawn again. Portraits and Nudes swell, and a table says what grew and what shrank |
+| [Animals](http://localhost:3044/rooms/animals) | A room of small things, seen up close, beside a hand. Its doors lead to the themes above, inside and related |
+| [Portraits, by AutoTag](http://localhost:3044/rooms/portraits?why=on&judge=on&tags=autotag) | Hundreds of works, hung as you scroll, and a person to measure by. Many aren't portraits |
+| [Type "mermaid"](http://localhost:3044/?find=mermaid) | A word lights up the room it finds, and says why. Places and titles can be typed too, and Enter opens the one match |
+| [Bowl with Flying Birds, with "why" on](http://localhost:3044/works/bowl-with-flying-birds-1915-589?why=on) | Its real size, its record, and works that share its themes from another department and another place |
+| [Here Be Dragons](http://localhost:3044/exhibitions/here-be-dragons) | Works picked by hand, and then the ones on its themes that were left out |
+
+**The plan is worked out on the server,** by [`lib/plan.ts`](lib/plan.ts), for four widths of screen. A room's floor is as
+large as the works in it, unless its name needs more, and the page says below how many works a room can be larger than it
+should. It knows how wide each letter of Young Serif is, from [`lib/serif.ts`](lib/serif.ts). **With another typeface, measure
+that again,** or names will run out of their rooms.
+
+**Real sizes** come from each work's `catalog`: how tall it is as its picture shows it, and where it is in a picture with a
+backdrop. A wall is drawn at one of two scales, in [`lib/meter.ts`](lib/meter.ts) and `app/plan.css`: change them together. A work
+that a wall has no room for is drawn smaller, and says so.
+
+**Pictures** are on the Cleveland Museum of Art's own server, which has each at one size. The site's server asks for one when a
+page first shows it, and keeps small copies in `.next-museum/`. So the first look at a room is slower than the next.
+
+**Where the themes come from** is one setting, `readsFrom` in [`settings.ts`](settings.ts). It says `package` now, so starting
+the site gathers the package's files into `.fixtures/museum.json`. When the works' themes and sizes are published in `demo`,
+make it `dataset`. The query is the same one. Each page's text comes from the dataset already.
 
 ## What to look at: The Long Way
 
@@ -120,8 +157,8 @@ site on AutoTag's tags alone, from the package's `results/first-run.json`.
 
 ## Presentation
 
-The Patient Education, University, Eco Personal Care and Responsible Travel workspaces in Studio each have a Presentation
-tool that shows their site beside its documents and concepts. The site has to be running, and `pnpm dev` for Studio on port 3333.
+The Patient Education, University, Eco Personal Care, Responsible Travel and Museum Collection workspaces in Studio each
+have a Presentation tool that shows their site beside its documents and concepts. The site has to be running, and `pnpm dev` for Studio on port 3333.
 
 **Without a token** it shows what's published, and an edit shows once it's published. **To see drafts as you edit:**
 
@@ -131,12 +168,33 @@ tool that shows their site beside its documents and concepts. The site has to be
    that file.
 3. Stop the site and start it again.
 4. Open Studio at http://localhost:3333/demo-health, `/demo-university`,
-   `/demo-shop` or `/demo-travel`, and choose **Presentation**. Opening it writes a short-lived
+   `/demo-shop`, `/demo-travel` or `/demo-museum`, and choose **Presentation**. Opening it writes a short-lived
    secret into `demo`, which is how the site knows an editor sent it.
 5. Go to an article or a course, change a topic, and don't publish. The page should change in a second or two. Then discard the draft.
 
 No allowed origin should be needed, because the pages read the dataset from the site's server, not from the browser.
 If Presentation says it's blocked, add the site's address under **CORS origins** on the same page, with credentials allowed.
+
+**In the museum, a changed theme doesn’t show yet,** published or not, while it reads them from this repository.
+
+## The checks: Harbor Museum
+
+`pnpm test` runs every site's tests, and `pnpm check:museum` the rest. Name one or more to run only those. All but
+`typed` and `elsewhere` need the site running.
+
+| Check | What it does |
+|---|---|
+| `typed` | [Fifteen words people type](checks/museum/words.ts), and what each should offer, written before typing was built |
+| `plan` | Every room at ten widths, with both sets of themes: its number against its own page's, whether its name fits, and its floor against the rule |
+| `wall` | Every work on 48 walls, against its record: its height in pixels, the rule, the figure, and how much of it there is to press. `node checks/museum/wall.ts --sample` also writes 40 to compare with the museum's own pages |
+| `elsewhere` | What every work's page shows as sharing its themes: that it does, and that it's from another department and place. Twenty to be read by someone else |
+| `pages` | Every room, work, exhibition and place in three views, and every link on them. About a minute |
+| `jsonld` | Every page's JSON-LD, and each identifier, height and real museum in it |
+| `speed` | How soon the plan and a large room can be read, on two sizes of screen and two connections. Fails if a picture is fetched far off, or much larger than it's drawn |
+| `a11y` | Each kind of page with axe, and the plan and a wall by keyboard and without scripts. Uses the Chrome on your computer |
+| `screens` | Screenshots at four widths, in `.screens/museum/`, and nothing wider than its screen |
+
+**One word fails,** and is left failing: "jewlery." The vocabulary has two other misspellings of Jewelry, and not that one.
 
 ## The checks: The Long Way
 
@@ -221,12 +279,12 @@ three places through Fatigue, because the vocabulary has nothing closer with an 
 ## How it's put together
 
 - **[`settings.ts`](settings.ts)** holds everything about a package: its types, tag fields, scheme, words and port. There
-  are four kinds of site: a library of articles, a catalog of things linked to each other, a shop, and a year of travel
-  guides. The next package is another entry there, of whichever kind suits it.
+  are five kinds of site: a library of articles, a catalog of things linked to each other, a shop, a year of travel
+  guides, and a museum. The next package is another entry there, of whichever kind suits it.
 - **`lib/`** is plain functions with tests: the vocabulary, related articles, search, connections, experts, the
-  shop's sentence, the year, JSON-LD. No React, and only `source.ts` touches the network.
+  shop's sentence, the year, the museum's plan, JSON-LD. No React, and only `source.ts` touches the network.
 - **`app/`** and **`components/`** draw what those return. The library's pages are `page.tsx`, with the catalog's
-  `page.catalog.tsx`, the shop's `page.shop.tsx` and travel's `page.travel.tsx` beside them. [`next.config.ts`](next.config.ts) picks one ending for
+  `page.catalog.tsx`, the shop's `page.shop.tsx`, travel's `page.travel.tsx` and the museum's `page.museum.tsx` beside them. [`next.config.ts`](next.config.ts) picks one ending for
   each build, so no site has another's pages or styles.
 - **[`run.ts`](run.ts)** builds and starts one site, in its own folder and on its own port.
 - **Its own workspace and lockfile.** Install in this folder, never from the root, so none of its dependencies reach the
