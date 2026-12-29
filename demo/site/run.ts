@@ -18,6 +18,15 @@ if (!steps || !Object.hasOwn(sites, name)) {
 }
 const settings = sites[name as keyof typeof sites]
 
+// A site that reads its package's own files needs them gathered first.
+if ('readsFrom' in settings && settings.readsFrom === 'package') {
+  const {status} = spawnSync(process.execPath, [`checks/${name}/make-fixture.ts`], {
+    cwd: import.meta.dirname,
+    stdio: 'inherit',
+  })
+  if (status !== 0) process.exit(status ?? 1)
+}
+
 for (const step of steps) {
   const port = step === 'build' ? [] : ['--port', String(settings.port)]
   if (step !== 'build') console.log(`${settings.name}: ${siteUrl(settings)}`)

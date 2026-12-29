@@ -2,6 +2,7 @@ import {
   branches,
   DEMO_DATASET,
   health,
+  museum,
   shop,
   travel,
   university,
@@ -13,9 +14,9 @@ import {
  * Everything about a package its site needs to know: its types, tag fields and scheme, its names,
  * its words and its look. The pages read this and nothing else about a package.
  *
- * There are four kinds of site: a library of articles, a catalog of things linked to each
- * other, a shop, and a year of travel guides. The next package is another entry here, of
- * whichever kind suits it.
+ * There are five kinds of site: a library of articles, a catalog of things linked to each
+ * other, a shop, a year of travel guides, and a museum. The next package is another entry here,
+ * of whichever kind suits it.
  *
  * Data only. The Studio reads it too, for Presentation (`../presentation.ts`).
  */
@@ -160,6 +161,26 @@ export type TravelSettings = BaseSettings & {
   >
   /** What people type for a country, where it isn't the name the guides use. */
   countryNames: Readonly<Record<string, readonly string[]>>
+}
+
+/** A museum's settings: works and exhibitions, each with its themes from one vocabulary. */
+export type MuseumSettings = BaseSettings & {
+  /**
+   * Where the content and themes come from: the package's own files, or the `demo` dataset. No
+   * work has a theme there yet. **Once they do, make this `dataset`.** Nothing else changes.
+   */
+  readsFrom: 'package' | 'dataset'
+  schemeId: string
+  types: {work: string; exhibition: string}
+  /** The field holding their themes. */
+  themes: string
+  /** The museum the works really belong to, and the server its pictures are on. */
+  source: {name: string; url: string; pictures: string}
+  /**
+   * The places the records name in more than one way: the name to show, the ways a record starts
+   * with, and what else people type for it.
+   */
+  places: Readonly<Record<string, {from?: readonly string[]; also?: readonly string[]}>>
 }
 
 const patientEducation: SiteSettings = {
@@ -439,12 +460,94 @@ const theLongWay: TravelSettings = {
   trySearches: ['trekking', 'Japan', 'safari', 'plastic free'],
 }
 
+const harborMuseum: MuseumSettings = {
+  package: museum,
+  port: 3044,
+  readsFrom: 'package',
+  schemeId: museum.schemes[0].schemeId,
+  conceptPrefix: 'museum-concept-',
+  paths: {
+    documents: {museumObject: '/works', museumExhibition: '/exhibitions'},
+    concept: '/rooms',
+  },
+  types: {work: 'museumObject', exhibition: 'museumExhibition'},
+  themes: 'themes',
+  source: {
+    name: 'The Cleveland Museum of Art',
+    url: 'https://www.clevelandart.org',
+    pictures: 'openaccess-cdn.clevelandart.org',
+  },
+  places: {
+    'United States': {from: ['America'], also: ['USA', 'US', 'American']},
+    India: {
+      from: [
+        'Mughal India',
+        'Northern India',
+        'North India',
+        'Northwestern India',
+        'South India',
+        'Southern India',
+        'Eastern India',
+        'Western India',
+        'Central India',
+      ],
+      also: ['Indian'],
+    },
+    China: {from: ['South China', 'Southeast China', 'Northeast China'], also: ['Chinese']},
+    Greece: {from: ['Greek', 'Greek/South Italian'], also: ['Greek']},
+    Italy: {
+      from: ['South Italian', 'Roman', 'Etruscan', 'Northern Italy'],
+      also: ['Italian', 'Rome'],
+    },
+    Iran: {from: ['Seljuk Iran', 'Northern Iran', 'Sasanian'], also: ['Persia', 'Persian']},
+    Turkey: {
+      from: ['Ottoman Turkey', 'Anatolia', 'Eastern Anatolia', 'Western Anatolia'],
+      also: ['Turkish', 'Ottoman'],
+    },
+    Mexico: {from: ['Central Mexico'], also: ['Mexican', 'Aztec', 'Maya']},
+    Byzantium: {from: ['Byzantine Empire'], also: ['Byzantine']},
+    England: {from: ['Britain'], also: ['UK', 'British', 'English']},
+    Flanders: {from: ['Flemish'], also: ['Flemish']},
+    Germany: {from: ['Southern Germany', 'Rhenish'], also: ['German']},
+    Syria: {from: ['probably Syria']},
+    Tibet: {from: ['Central Tibet'], also: ['Tibetan']},
+    Vietnam: {from: ['Central Vietnam'], also: ['Vietnamese']},
+    Honduras: {from: ['Northwest Honduras']},
+    'Native North America': {from: ['Native North American'], also: ['Native American']},
+    Africa: {from: ['Central Africa', 'North Africa'], also: ['African']},
+    Egypt: {also: ['Egyptian']},
+    France: {also: ['French']},
+    Japan: {also: ['Japanese']},
+    Korea: {also: ['Korean']},
+    Netherlands: {also: ['Dutch', 'Holland']},
+    Russia: {also: ['Russian']},
+    Spain: {also: ['Spanish']},
+    Ireland: {also: ['Irish']},
+    Peru: {also: ['Peruvian']},
+  },
+  autoTagRun: 'packages/museum/results/first-run.json',
+  name: 'Harbor Museum',
+  welcome: 'Works of art by what they show and what they were for.',
+  notice:
+    'For demonstration only. Harbor Museum is invented. The works are real, from the Cleveland Museum of Art.',
+  about:
+    'This site demonstrates a taxonomy at work. Harbor Museum doesn’t exist, and an AI wrote its exhibitions. The works, their pictures and their records are the Cleveland Museum of Art’s, released under CC0. It had no part in this site.',
+  aboutTags: {
+    reviewed:
+      'An AI chose the themes. No curator has checked them, and nobody at the Cleveland Museum of Art had any part in it.',
+    autotag:
+      'The themes now are the ones AutoTag gave each work from its text alone. No one has changed them, and nobody at the Cleveland Museum of Art had any part in it.',
+  },
+  trySearches: ['crowns', 'Madonna', 'Korea', 'teapots'],
+}
+
 /** One entry per package that has a site. */
 export const sites = {
   health: patientEducation,
   university: harrowLake,
   shop: rillAndThistle,
   travel: theLongWay,
+  museum: harborMuseum,
 } as const
 
 export const PROJECT_ID = 'zw90ihi2'

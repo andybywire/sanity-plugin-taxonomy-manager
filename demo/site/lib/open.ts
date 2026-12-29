@@ -1,11 +1,19 @@
-import type {CatalogSettings, ShopSettings, SiteSettings, TravelSettings} from '../settings.ts'
+import type {
+  CatalogSettings,
+  MuseumSettings,
+  ShopSettings,
+  SiteSettings,
+  TravelSettings,
+} from '../settings.ts'
 import {autoTagItemTags, buildCatalog, type Catalog} from './catalog.ts'
 import {autoTagTags, buildLibrary, type Library} from './library.ts'
+import * as museums from './museum.ts'
 import {autoTagShopTags, buildShop, buildVocabularies, type Shop} from './shop.ts'
 import {
   readAutoTagRun,
   readCatalog,
   readLibrary,
+  readMuseum,
   readShop,
   readTravel,
   type ReadOptions,
@@ -19,6 +27,7 @@ export type Libraries = Both<Library>
 export type Catalogs = Both<Catalog>
 export type Shops = Both<Shop>
 export type Travels = Both<travels.Travel>
+export type Museums = Both<museums.Museum>
 
 /** #### Open Libraries: read everything, and link it up once for each set of tags. */
 export async function openLibraries(
@@ -81,5 +90,23 @@ export async function openTravels(
   return {
     reviewed: travels.buildTravel(raw, known),
     autotag: travels.buildTravel(raw, known, travels.autoTagTravelTags(run, known, settings)),
+  }
+}
+
+/** #### Open Museums: the same, for the museum. */
+export async function openMuseums(
+  settings: MuseumSettings,
+  options: ReadOptions = {},
+): Promise<Museums> {
+  const [raw, run] = await Promise.all([readMuseum(settings, options), readAutoTagRun(settings)])
+  const vocabulary = buildVocabulary(raw.scheme, raw.concepts, settings.conceptPrefix)
+  return {
+    reviewed: museums.buildMuseum(raw, vocabulary, settings),
+    autotag: museums.buildMuseum(
+      raw,
+      vocabulary,
+      settings,
+      museums.autoTagThemes(run, vocabulary, settings),
+    ),
   }
 }
