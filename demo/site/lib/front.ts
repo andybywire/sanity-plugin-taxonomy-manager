@@ -29,7 +29,16 @@ export type Great = {
   level?: number
 }
 
-/** The great works, picked and framed by eye. Each needs a theme to be shown. */
+/**
+ * The great works, picked and framed by eye from every work with a theme, on 2026-12-30. Each needs a
+ * theme to be shown. **To be one, a work has to:**
+ *
+ * - be striking at the full width of a screen, and large enough in its museum's picture to be sharp
+ * - have nothing important cut off or covered, at any shape of window (`checks/museum/front.ts`)
+ * - have at least one theme to go in by
+ * - add to the spread: every wing, and many cultures and centuries, with no two alike side by side
+ * - not be sacred to a living Indigenous people, or show human remains
+ */
 export const GREAT: readonly Great[] = [
   {
     work: 'coronation-of-the-virgin-1944-79',
@@ -41,6 +50,36 @@ export const GREAT: readonly Great[] = [
     keep: {x: 0.33, y: 0.45, width: 0.26, height: 0.3},
     doors: 'right',
     level: 0.5,
+  },
+  {
+    work: 'south-wind-clear-sky-from-thirty-1930-189',
+    keep: {x: 0.62, y: 0.18, width: 0.22, height: 0.27},
+    within: {x: 0.02, y: 0.028, width: 0.96, height: 0.945},
+    doors: 'left',
+  },
+  {
+    work: 'nereid-sea-nymph-from-a-hanging-1953-18',
+    keep: {x: 0.41, y: 0.19, width: 0.19, height: 0.2},
+    within: {x: 0.02, y: 0.02, width: 0.965, height: 0.93},
+    doors: 'left',
+  },
+  {
+    work: 'fight-between-a-tiger-and-a-1949-186',
+    keep: {x: 0.28, y: 0.6, width: 0.25, height: 0.22},
+    doors: 'right',
+    level: 0.4,
+  },
+  {
+    work: 'royal-reception-in-a-landscape-left-1956-10',
+    keep: {x: 0.62, y: 0.41, width: 0.2, height: 0.12},
+    within: {x: 0.06, y: 0.135, width: 0.88, height: 0.74},
+    doors: 'left',
+  },
+  {
+    work: 'violette-heymann-1926-1976',
+    keep: {x: 0.62, y: 0.23, width: 0.24, height: 0.27},
+    within: {x: 0.005, y: 0.005, width: 0.99, height: 0.99},
+    doors: 'left',
   },
   {
     work: 'irises-1954-603-1',
@@ -55,9 +94,27 @@ export const GREAT: readonly Great[] = [
     level: 0.5,
   },
   {
+    work: 'wearing-blanket-1921-560',
+    keep: {x: 0.32, y: 0.16, width: 0.42, height: 0.3},
+    keepNarrow: {x: 0.42, y: 0.17, width: 0.2, height: 0.28},
+    within: {x: 0.08, y: 0.13, width: 0.86, height: 0.74},
+    doors: 'left',
+  },
+  {
+    work: 'twilight-in-the-wilderness-1965-233',
+    keep: {x: 0.32, y: 0.52, width: 0.4, height: 0.2},
+    within: {x: 0.006, y: 0.01, width: 0.988, height: 0.98},
+    doors: 'left',
+  },
+  {
     work: 'prayer-niche-mihrab-1962-23',
     keep: {x: 0.35, y: 0.25, width: 0.3, height: 0.17},
     within: {x: 0.045, y: 0.035, width: 0.92, height: 0.86},
+    doors: 'left',
+  },
+  {
+    work: 'church-street-el-1977-43',
+    keep: {x: 0.4, y: 0.16, width: 0.23, height: 0.25},
     doors: 'left',
   },
   {
@@ -67,32 +124,27 @@ export const GREAT: readonly Great[] = [
     doors: 'left',
   },
   {
+    work: 'red-figure-fish-plate-octopi-mullet-1985-50',
+    keep: {x: 0.62, y: 0.19, width: 0.21, height: 0.21},
+    within: {x: 0.1, y: 0.03, width: 0.81, height: 0.94},
+    doors: 'left',
+  },
+  {
     work: 'gift-cover-fukusa-with-tale-of-1916-1319',
     keep: {x: 0.33, y: 0.24, width: 0.25, height: 0.16},
     within: {x: 0.025, y: 0.02, width: 0.945, height: 0.96},
     doors: 'left',
   },
   {
-    work: 'mount-sainte-victoire-1958-21',
-    keep: {x: 0.35, y: 0.15, width: 0.35, height: 0.25},
-    doors: 'left',
-  },
-  {
-    work: 'royal-reception-in-a-landscape-left-1956-10',
-    keep: {x: 0.62, y: 0.41, width: 0.2, height: 0.12},
-    within: {x: 0.06, y: 0.135, width: 0.88, height: 0.74},
-    doors: 'left',
-  },
-  {
-    work: 'mandala-base-1987-58',
-    keep: {x: 0.45, y: 0.41, width: 0.17, height: 0.2},
-    within: {x: 0.2, y: 0.12, width: 0.65, height: 0.77},
-    doors: 'left',
-    level: 0.42,
-  },
-  {
     work: 'bathers-playing-with-a-crab-1939-269',
     keep: {x: 0.46, y: 0.3, width: 0.2, height: 0.2},
+    doors: 'left',
+  },
+  {
+    work: 'diptych-with-twelve-apostles-st-paul-2023-4',
+    keep: {x: 0.1, y: 0.53, width: 0.76, height: 0.13},
+    keepNarrow: {x: 0.09, y: 0.53, width: 0.38, height: 0.13},
+    within: {x: 0.06, y: 0.105, width: 0.89, height: 0.85},
     doors: 'left',
   },
   {
@@ -103,6 +155,25 @@ export const GREAT: readonly Great[] = [
     doors: 'left',
   },
   {
+    work: 'green-tara-1970-156',
+    keep: {x: 0.44, y: 0.31, width: 0.15, height: 0.15},
+    within: {x: 0.02, y: 0.02, width: 0.96, height: 0.96},
+    doors: 'left',
+    level: 0.34,
+  },
+  {
+    work: 'mount-sainte-victoire-1958-21',
+    keep: {x: 0.35, y: 0.15, width: 0.35, height: 0.25},
+    doors: 'left',
+  },
+  {
+    work: 'royal-women-celebrating-diwali-1971-82',
+    keep: {x: 0.32, y: 0.52, width: 0.24, height: 0.2},
+    within: {x: 0.055, y: 0.06, width: 0.9, height: 0.875},
+    doors: 'right',
+    level: 0.38,
+  },
+  {
     work: 'womans-cloak-chyrpy-1916-1468',
     keep: {x: 0.44, y: 0.035, width: 0.16, height: 0.16},
     within: {x: 0.13, y: 0.01, width: 0.74, height: 0.97},
@@ -110,17 +181,11 @@ export const GREAT: readonly Great[] = [
     level: 0.5,
   },
   {
-    work: 'a-family-of-tartars-2011-137',
-    keep: {x: 0.13, y: 0.27, width: 0.77, height: 0.2},
-    keepNarrow: {x: 0.13, y: 0.27, width: 0.28, height: 0.18},
-    within: {x: 0.03, y: 0.04, width: 0.94, height: 0.92},
-    doors: 'left',
-  },
-  {
-    work: 'the-kiss-of-peace-and-justice-1971-102',
-    keep: {x: 0.16, y: 0.46, width: 0.2, height: 0.2},
+    work: 'still-life-with-birds-and-fruit-1955-140',
+    keep: {x: 0.09, y: 0.22, width: 0.3, height: 0.27},
+    within: {x: 0.015, y: 0.03, width: 0.97, height: 0.94},
     doors: 'right',
-    level: 0.5,
+    level: 0.4,
   },
 ]
 
