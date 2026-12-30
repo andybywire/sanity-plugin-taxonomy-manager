@@ -24,6 +24,7 @@ export function FindBox({
   placeholder,
   live = false,
   filled,
+  action = '/',
 }: {
   value: string
   /** The rest of the address, which typing keeps. */
@@ -34,6 +35,8 @@ export function FindBox({
   live?: boolean
   /** The word that just filled a blank, and so has done its work. */
   filled?: string
+  /** The page that says what a word finds. */
+  action?: string
 }) {
   const router = useRouter()
   const input = useRef<HTMLInputElement>(null)
@@ -51,12 +54,12 @@ export function FindBox({
       ...keep,
       ...(find ? {find, ...(go ? {go: 'on'} : {})} : {}),
     }).toString()
-    return query ? `/?${query}` : '/'
+    return query ? `${action}?${query}` : action
   }
   return (
     <form
       className="find"
-      action="/"
+      action={action}
       role="search"
       onSubmit={(event) => {
         event.preventDefault()

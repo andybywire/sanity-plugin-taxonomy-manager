@@ -15,7 +15,7 @@ const WIDTHS = {
   tablet: 820,
   desktop: 1440,
   // The narrowest that WCAG asks a page to fit without scrolling sideways.
-  ...(checked === 'shop' || checked === 'travel' ? {narrow: 320} : {}),
+  ...(checked === 'health' || checked === 'university' ? {} : {narrow: 320}),
 }
 const only = process.argv.slice(2)
 
@@ -29,7 +29,7 @@ const jobs = Object.entries(samplePages)
   )
 const wide: string[] = []
 // One set of pages, so that a photograph many of them show is asked for once.
-const shared = checked === 'travel' ? await browser.newContext() : undefined
+const shared = checked === 'travel' || checked === 'museum' ? await browser.newContext() : undefined
 await inParallel(jobs, 6, async ({name, path, size, width}) => {
   const page = shared
     ? await shared.newPage()

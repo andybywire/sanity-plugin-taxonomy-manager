@@ -32,7 +32,9 @@
     ".next-shop/types/**/*.ts",
     ".next-shop/dev/types/**/*.ts",
     ".next-travel/types/**/*.ts",
-    ".next-travel/dev/types/**/*.ts"
+    ".next-travel/dev/types/**/*.ts",
+    ".next-museum/types/**/*.ts",
+    ".next-museum/dev/types/**/*.ts"
   ],
   "exclude": ["node_modules"]
 }

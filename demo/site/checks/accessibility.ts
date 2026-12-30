@@ -37,20 +37,29 @@ let stops = 0
 await inParallel(Object.entries(samplePages), 6, async ([name, path]) => {
   const page = await browser.newPage({viewport: {width: 1280, height: 900}})
   await page.goto(site + path)
-  const expected = await page.evaluate(
-    () =>
-      [
-        ...document.querySelectorAll('a[href], button, input:not([type=hidden]), [tabindex="0"]'),
-      ].filter((element) => element.checkVisibility()).length,
-  )
+  const controls = () =>
+    page.evaluate(
+      () =>
+        [
+          ...document.querySelectorAll('a[href], button, input:not([type=hidden]), [tabindex="0"]'),
+        ].filter(
+          // One that's only for a mouse, such as a picture beside its own title's link, isn't a stop.
+          (element) => element.checkVisibility() && element.getAttribute('tabindex') !== '-1',
+        ).length,
+    )
+  let expected = await controls()
   const reached = new Set<number>()
   let last = -1
   for (let press = 0; press < expected + 5; press++) {
+    // More of a long wall in the museum comes near its end, in less time than a person takes there.
+    if (checked === 'museum' && expected - press < 25 && (await page.locator('.more').count()) > 0)
+      await page.waitForTimeout(250)
     await page.keyboard.press('Tab')
     const at = await page.evaluate(() => {
       const element = document.activeElement
       if (!element || element === document.body) return null
-      const all = [...document.querySelectorAll('*')]
+      // Only the page's body: Next takes tags out of its head as it goes.
+      const all = [...document.body.querySelectorAll('*')]
       const style = getComputedStyle(element)
       return {
         index: all.indexOf(element),
@@ -63,6 +72,8 @@ await inParallel(Object.entries(samplePages), 6, async ([name, path]) => {
     if (!at.outlined) problems.push(`${name}: no outline on "${at.text}"`)
     last = at.index
     reached.add(at.index)
+    // A long wall in the museum hangs more as its end comes near.
+    if (checked === 'museum') expected = Math.max(expected, await controls())
   }
   stops += reached.size
   if (reached.size !== expected)
@@ -74,6 +85,8 @@ console.log(`Keyboard: ${stops} stops`)
 if (checked === 'shop') await (await import('./shop/keyboard.ts')).keyboard(browser, problems)
 else if (checked === 'travel')
   await (await import('./travel/keyboard.ts')).keyboard(browser, problems)
+else if (checked === 'museum')
+  await (await import('./museum/keyboard.ts')).keyboard(browser, problems)
 else await searchByKeyboard(checked)
 await browser.close()
 

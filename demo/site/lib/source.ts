@@ -10,6 +10,7 @@ import {
   QUESTIONS,
   type CatalogSettings,
   type Kind,
+  type MuseumSettings,
   type ShopSettings,
   type SiteSettings,
   type TravelSettings,
@@ -17,6 +18,7 @@ import {
 } from '../settings.ts'
 import type {RawItem} from './catalog.ts'
 import type {AutoTagRun, RawArticle} from './library.ts'
+import type {RawMuseum} from './museum.ts'
 import type {RawShop} from './shop.ts'
 import type {RawTravel} from './travel.ts'
 import type {RawConcept, RawScheme} from './vocabulary.ts'
@@ -206,6 +208,61 @@ export async function readTravel(
 ): Promise<RawTravel> {
   if (usesFixtures()) return readFixture(settings.package.name)
   return reader(options).fetch<RawTravel>(travelQuery(settings), travelParams(settings))
+}
+
+/**
+ * The museum's scheme with its concepts, its works and its exhibitions. A work's record, its
+ * picture's address and its real height are all in `catalog`. The picture stays on its real
+ * museum's server.
+ */
+export const museumQuery = ({types, themes}: MuseumSettings) => `{
+  ${VOCABULARY},
+  "works": *[_type == "${types.work}" && defined(slug.current)]{
+    _id, "slug": slug.current, title, shortDescription, "tags": ${themes}[]._ref,
+    "record": catalog{
+      accessionNumber, department, objectType, culture, technique, creationDate, creditLine, url,
+      makers[]{name, details, role, qualifier}
+    },
+    "picture": catalog{
+      "url": imageUrl, "width": imageWidth, "height": imageHeight,
+      "outline": imageOutline{x, y, width, height}
+    },
+    "height": catalog{"real": realHeight, "from": realHeightFrom, "note": realHeightNote}
+  },
+  "exhibitions": *[_type == "${types.exhibition}" && defined(slug.current)]{
+    _id, "slug": slug.current, title, shortDescription, opensOn, closesOn,
+    "works": objects[]._ref, "tags": ${themes}[]._ref
+  }
+}`
+
+/**
+ * #### Museum Stamp
+ * Something that's different whenever anything in the museum is: when the latest change was, and
+ * how many documents there are. Reading everything takes over half a second, and this far less.
+ */
+export async function readMuseumStamp({types}: MuseumSettings): Promise<string> {
+  if (usesFixtures()) return ''
+  const stamp = await reader({}).fetch<{at: string; count: number}>(
+    `{
+      "at": *[_type in $types] | order(_updatedAt desc)[0]._updatedAt,
+      "count": count(*[_type in $types])
+    }`,
+    {types: [types.work, types.exhibition, 'skosConcept', 'skosConceptScheme']},
+  )
+  return `${stamp.at} ${stamp.count}`
+}
+
+/** #### Read Museum: its vocabulary, its works and its exhibitions. */
+export async function readMuseum(
+  settings: MuseumSettings,
+  options: ReadOptions = {},
+): Promise<RawMuseum> {
+  if (usesFixtures()) return readFixture(settings.package.name)
+  const source = await reader(options).fetch<RawMuseum>(museumQuery(settings), {
+    schemeId: settings.schemeId,
+  })
+  if (!source.scheme) throw new Error(`No scheme ${settings.schemeId} in ${DATASET}`)
+  return source
 }
 
 /** #### Read Body: one document's text, with its formatting. */
