@@ -200,15 +200,13 @@ If Presentation says it's blocked, add the site's address under **CORS origins**
 | `typed` | [Sixteen words people type](checks/museum/words.ts), and what each should offer, written before typing was built |
 | `front` | Every great work at nine shapes of window: what matters is in view with nothing over it, and so is what to type. Then that no picture is on the page twice, with each wing open |
 | `plan` | Every room at ten widths, with both sets of themes: its number against its own page's, whether its name fits, and its floor against the rule |
-| `wall` | Every work on 48 walls, against its record: its height in pixels, the rule, and how much of it there is to press. `node checks/museum/wall.ts --sample` also writes 40 to compare with the museum's own pages |
+| `wall` | Every work on 48 walls, against its record: its height in pixels, the rule, how much of it there is to press, and that no caption runs two lines together. `node checks/museum/wall.ts --sample` also writes 40 to compare with the museum's own pages |
 | `elsewhere` | What every work's page shows as sharing its themes: that it does, and that it's from another department and place. Twenty to be read by someone else |
 | `pages` | Every room, work, exhibition and place in three views, and every link on them. About a minute |
 | `jsonld` | Every page's JSON-LD, and each identifier, height and real museum in it |
 | `speed` | How soon the front door, the collection, the plan and a large room can be read, on two sizes of screen and two connections. Fails if a picture is fetched far off, or much larger than it's drawn |
 | `a11y` | Each kind of page with axe, and the front door, the plan and a wall by keyboard and without scripts. Uses the Chrome on your computer |
 | `screens` | Screenshots at four widths, in `.screens/museum/`, and nothing wider than its screen |
-
-**One word fails,** and is left failing: "jewlery." The vocabulary has two other misspellings of Jewelry, and not that one.
 
 ## The checks: The Long Way
 

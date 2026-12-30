@@ -54,6 +54,17 @@ await inParallel(jobs, 5, async ({theme, museum, view, asked, screen, width}) =>
   await page.goto(`${site}${roomPath(theme)}?show=60&wall=${asked}${view}`)
   const drawn = await page.evaluate(() => ({
     rule: document.querySelector('.measure-rule')!.getBoundingClientRect().width,
+    // The maker, and then the place and date: each on a line of its own.
+    joined: [...document.querySelectorAll('.opening-picture figcaption, .hung .label')].filter(
+      (label) => {
+        const lines = [...label.querySelectorAll(':scope > span')].map((line) =>
+          line.getBoundingClientRect(),
+        )
+        return lines.some(
+          (line, at) => at > 0 && line.top < lines[at - 1].bottom - 1 && line.height > 0,
+        )
+      },
+    ).length,
     chosen: document.querySelector('.wall-bar nav [aria-current]')!.textContent,
     works: [...document.querySelectorAll('.hung')].map((one) => {
       const link = one.querySelector('a')!
@@ -80,6 +91,7 @@ await inParallel(jobs, 5, async ({theme, museum, view, asked, screen, width}) =>
   const meter = meters[screen]
   if (Math.abs(drawn.rule - rule * meter) > 0.5)
     problems.push(`${at}: the rule is ${drawn.rule} px`)
+  if (drawn.joined > 0) problems.push(`${at}: ${drawn.joined} captions run two lines together`)
   if (drawn.chosen !== 'Relative size') problems.push(`${at}: opens on “${drawn.chosen}”`)
   if (asked === 'relative' && screen === 'wide') {
     const sized = drawn.works

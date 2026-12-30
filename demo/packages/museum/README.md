@@ -30,7 +30,7 @@ sample and the exhibitions. 13 of the 217 fit nothing, which is realistic. Eight
 ## Hidden labels and related concepts
 
 They're in the taxonomy file, by [the health vocabulary's
-rules](../../../docs/development/demo-packages/health-vocabulary-rules.md): 184 hidden labels on 82 themes, and 48
+rules](../../../docs/development/demo-packages/health-vocabulary-rules.md): 180 hidden labels on 82 themes, and 48
 related pairs. A second reader wrote 110 searches from the themes' own text, before seeing any of them, and ran them
 through the sites' search.
 
