@@ -136,12 +136,12 @@ export const Find = ({
 /** Who made the exhibitions, wherever one is shown. The words are Andy's. */
 export const GENERATED = 'Exhibition inclusion lists and descriptions are LLM generated.'
 
-/** Where the themes came from, beside wherever they're shown. The words are Andy's choice. */
+/** Where the themes came from, beside wherever they're shown. The words are Andy's. */
 export const ChosenBy = async ({view}: {view: View}) => (
   <p className="chosen-by">
     {view.tags === 'autotag'
       ? 'Themes given by AutoTag, from each work’s text. Nobody has checked them.'
-      : `From a taxonomy of ${(await getMuseum(view)).vocabulary.concepts.length} themes. An LLM matched them to the works, and no curator has checked them.`}
+      : `From a taxonomy of ${(await getMuseum(view)).vocabulary.concepts.length} themes, matched using LLM assistance.`}
   </p>
 )
 

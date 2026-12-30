@@ -85,7 +85,9 @@ export function Great({
             </ViewTransition>
           ))}
           <WhyLabel view={view}>
-            {view.tags === 'autotag' ? 'Its tags, given by AutoTag' : 'Its tags, chosen by an LLM'}
+            {view.tags === 'autotag'
+              ? 'Its tags, given by AutoTag'
+              : 'Its tags, matched using LLM assistance'}
           </WhyLabel>
         </nav>
       </div>

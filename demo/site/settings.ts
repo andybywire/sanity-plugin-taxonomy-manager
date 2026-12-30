@@ -528,7 +528,7 @@ const harborMuseum: MuseumSettings = {
     'This site demonstrates a taxonomy at work. Harbor Museum doesn’t exist, and an LLM generated its exhibitions. The works, their pictures and their records are the Cleveland Museum of Art’s, released under CC0. It had no part in this site.',
   aboutTags: {
     reviewed:
-      'The themes are from a taxonomy, and an LLM matched them to the works. No curator has checked them, and nobody at the Cleveland Museum of Art had any part in it.',
+      'The themes are from a taxonomy, matched using LLM assistance. Nobody at the Cleveland Museum of Art had any part in it.',
     autotag:
       'The themes now are the ones AutoTag gave each work from its text alone. No one has changed them, and nobody at the Cleveland Museum of Art had any part in it.',
   },

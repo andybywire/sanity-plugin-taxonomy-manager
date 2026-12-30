@@ -52,10 +52,7 @@ export const Judging = ({
 }) => (
   <section className="judging" aria-labelledby="judging">
     <h2 id="judging">AutoTag and the review</h2>
-    <p>
-      “The review” is the themes an LLM chose for each work, standing in for a person’s. No curator
-      has checked them.
-    </p>
+    <p>“The review” is the themes an LLM chose for each work, standing in for a person’s.</p>
     {kept.length + added.length === 0 && (
       <p>
         <strong>The review has none for this one.</strong> Not every work has been given its themes,
