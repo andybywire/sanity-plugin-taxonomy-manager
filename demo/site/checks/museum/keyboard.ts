@@ -82,14 +82,13 @@ export async function keyboard(browser: Browser, problems: string[]): Promise<vo
   // The doors, then the wall.
   const above = page.getByRole('navigation', {name: 'Part of'}).getByRole('link')
   if (!/Natural World/.test((await above.textContent()) ?? '')) wrong('no door leads up')
-  const inside = page.getByRole('navigation', {name: 'Inside it'}).getByRole('link')
+  const inside = page.getByRole('navigation', {name: 'Contains'}).getByRole('link')
   if ((await inside.count()) !== 3) wrong('Animals has not three rooms inside it')
   const wall = page.getByRole('region', {name: /^\d+ works, oldest first$/})
   const works = await wall.getByRole('list').ariaSnapshot()
   console.log(`A wall, as a screen reader is told:\n${works.split('\n').slice(0, 6).join('\n')}`)
   if (!/link "Statue of Heqat, the Frog Goddess Egypt, c\. 2950 BCE About \d+ cm high"/.test(works))
     wrong('a work is not named with its place, date and size')
-  if (/A hand/.test(works)) wrong('the hand to measure by is read out as a work')
   await page.getByRole('link', {name: 'All one size'}).focus()
   await page.keyboard.press('Enter')
   await reach('showing them all one size', (url) => url.searchParams.get('wall') === 'same')
@@ -138,11 +137,11 @@ export async function keyboard(browser: Browser, problems: string[]): Promise<vo
 
   // A long wall hangs more as its end comes near.
   await page.goto(`${site}/rooms/portraits?why=on&judge=on&tags=autotag`)
-  const hung = page.locator('.hung:not(.is-figure)')
+  const hung = page.locator('.hung')
   const first = await hung.count()
   await page.locator('.more').scrollIntoViewIfNeeded()
   await page
-    .waitForFunction((before) => document.querySelectorAll('.hung').length > before + 1, first, {
+    .waitForFunction((before) => document.querySelectorAll('.hung').length > before, first, {
       timeout: 8000,
     })
     .catch(() => wrong('a long wall hangs no more as it’s scrolled'))
@@ -170,8 +169,7 @@ export async function keyboard(browser: Browser, problems: string[]): Promise<vo
     wrong(`without scripts, a word leads to ${plain.url()}`)
   await plain.goto(`${site}/rooms/portraits?why=on&judge=on&tags=autotag`)
   await plain.locator('.more').click()
-  if ((await plain.locator('.hung:not(.is-figure)').count()) !== 120)
-    wrong('without scripts, no more are hung')
+  if ((await plain.locator('.hung').count()) !== 120) wrong('without scripts, no more are hung')
   await context.close()
   console.log('The plan and a wall, by keyboard and without scripts: tried')
 }

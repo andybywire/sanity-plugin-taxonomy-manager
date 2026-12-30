@@ -4,10 +4,10 @@ import Link from 'next/link'
 import {notFound} from 'next/navigation'
 import type {CSSProperties} from 'react'
 
-import {Beside} from '../../../components/museum/Beside.tsx'
 import {exhibitionPath, placePath, workPath} from '../../../components/museum/links.ts'
 import {Behind, Page} from '../../../components/museum/Page.tsx'
 import {Large} from '../../../components/museum/Picture.tsx'
+import {RealSize} from '../../../components/museum/RealSize.tsx'
 import {Judging, Themes} from '../../../components/museum/Themes.tsx'
 import {Hung} from '../../../components/museum/Wall.tsx'
 import {WhyLabel} from '../../../components/Why.tsx'
@@ -84,7 +84,7 @@ export default async function WorkPage({params, searchParams}: Props) {
             )}
           </div>
           {isScroll && <p className="scroll-note">Longer than the page. Scroll along it.</p>}
-          <Beside work={work} view={view} />
+          <RealSize work={work} view={view} />
           {shows.length > 0 && (
             <section className="shown-in" aria-labelledby="shown-in">
               <h2 id="shown-in">In {shows.length === 1 ? 'an exhibition' : 'exhibitions'}</h2>

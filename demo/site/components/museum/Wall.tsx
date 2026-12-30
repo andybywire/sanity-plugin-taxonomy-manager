@@ -1,19 +1,18 @@
 import Link from 'next/link'
 import type {CSSProperties, ReactNode} from 'react'
 
-import {across, drawnAt, suited, type Scale} from '../../lib/meter.ts'
+import {drawnAt, suited, type Scale} from '../../lib/meter.ts'
 import type {Work} from '../../lib/museum.ts'
 import {hung, length, shortTitle} from '../../lib/size.ts'
 import {param, viewHref, type SearchParams, type View} from '../../lib/view.ts'
 import {count} from '../../lib/words-for.ts'
 import {WhyLabel} from '../Why.tsx'
-import {Figure, FIGURES} from './Figure.tsx'
 import {workPath} from './links.ts'
 import {More} from './More.tsx'
 import {Picture} from './Picture.tsx'
 
-/** How a wall is hung: at the scale that suits it, from across the room, or all at one size. */
-export type Hanging = 'close' | 'far' | 'same'
+/** How a wall is hung: all to one scale, which suits it, or all at one size. */
+export type Hanging = 'relative' | 'same'
 
 /** How tall every work is where they're all one size, in the same way. */
 const SAME = {phone: 150, wide: 210}
@@ -21,33 +20,31 @@ const SAME = {phone: 150, wide: 210}
 /** How many are hung at a time. */
 const BATCH = 60
 
-/** What an address asks of a wall. */
+/** What an address asks of a wall. An older one may ask for "far," which is relative size now. */
 export function readWall(params: SearchParams, works: readonly Work[]) {
-  const asked = param(params, 'wall')
-  const hanging: Hanging = asked === 'far' || asked === 'same' ? asked : 'close'
+  const hanging: Hanging = param(params, 'wall') === 'same' ? 'same' : 'relative'
   const show = Math.max(BATCH, Math.min(works.length, Number(param(params, 'show')) || BATCH))
   return {
     hanging,
-    scale: hanging === 'same' ? undefined : hanging === 'far' ? across(works) : suited(works),
+    scale: hanging === 'same' ? undefined : suited(works),
     shown: works.slice(0, show),
     /** What the page's other controls have to keep. */
     kept: {
-      ...(hanging === 'close' ? {} : {wall: hanging}),
+      ...(hanging === 'same' ? {wall: hanging} : {}),
       ...(show > BATCH ? {show: String(show)} : {}),
     } as Record<string, string>,
   }
 }
 
 const WAYS: readonly [Hanging, string][] = [
-  ['close', 'Up close'],
-  ['far', 'Across the room'],
+  ['relative', 'Relative size'],
   ['same', 'All one size'],
 ]
 
 /**
  * #### Wall
- * Works beside each other, standing on a ledge, so that their heights can be compared. A person, a
- * hand or a coin is there to measure by, and a rule stays in view on the bar.
+ * Works beside each other, standing on a ledge, so that their heights can be compared. A rule on the
+ * bar says what the scale is.
  */
 export function Wall({
   works,
@@ -68,7 +65,7 @@ export function Wall({
 }) {
   const href = (to: Hanging, show?: number) =>
     viewHref(path, view, {
-      ...(to === 'close' ? {} : {wall: to}),
+      ...(to === 'same' ? {wall: to} : {}),
       ...(show && show > BATCH ? {show: String(show)} : {}),
     })
   const next = Math.min(works.length, shown.length + BATCH)
@@ -118,18 +115,6 @@ export function Wall({
         </p>
       </div>
       <ul className="works">
-        {scale && (
-          <li
-            className="hung is-figure"
-            aria-hidden="true"
-            style={{'--tall': FIGURES[scale.measure].height} as CSSProperties}
-          >
-            <Figure kind={scale.measure} />
-            <p className="label">
-              A {scale.measure}, {FIGURES[scale.measure].said}
-            </p>
-          </li>
-        )}
         {shown.map((work) => (
           <Hung key={work.id} work={work} scale={scale} view={view}>
             <WhyLabel view={view}>{why(work)}</WhyLabel>

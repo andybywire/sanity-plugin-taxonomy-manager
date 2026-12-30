@@ -1047,7 +1047,7 @@ body:has(.why-bar) .opening {
   width: 100%;
   height: 100%;
 }
-.wall .hung:not(.is-figure) .frame {
+.wall .hung .frame {
   width: min(100vw - 2 * var(--edge), calc(var(--w) * var(--m)));
   aspect-ratio: var(--w) / var(--h);
 }
@@ -1105,34 +1105,6 @@ body:has(.why-bar) .opening {
 }
 .hung .why-label {
   max-width: 14rem;
-}
-.is-figure {
-  min-width: 0;
-}
-.is-figure .label {
-  white-space: nowrap;
-}
-.figure {
-  display: block;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.is-figure .figure {
-  height: calc(var(--tall) * var(--m));
-}
-.figure-line {
-  fill: none;
-  stroke: var(--paper);
-}
-.figure-inside {
-  fill: none;
-  stroke: var(--b);
-}
-.figure-line .filled {
-  fill: var(--paper);
-}
-.figure-inside .filled {
-  fill: var(--b);
 }
 .more {
   display: block;
@@ -1196,7 +1168,7 @@ body:has(.why-bar) .opening {
 .work-says h1.is-long-title {
   font-size: clamp(1.375rem, 1.9vw, 1.75rem);
 }
-.work.is-long .beside,
+.work.is-long .real-size,
 .work.is-long .shown-in {
   order: 2;
 }
@@ -1254,31 +1226,13 @@ body:has(.why-bar) .opening {
   gap: 1rem;
   max-width: 44rem;
 }
-.beside,
+.real-size,
 .record,
 .shown-in,
 .judging {
   display: grid;
   gap: 0.8rem;
   align-content: start;
-}
-.beside-drawing {
-  container-type: inline-size;
-  --m: calc(min(100cqw, var(--most)) / var(--all));
-  display: flex;
-  align-items: flex-end;
-  border-bottom: 4px solid var(--paper);
-}
-.beside-drawing .figure {
-  flex: none;
-  width: calc(var(--fw) * var(--m));
-  height: calc(var(--fh) * var(--m));
-  margin-right: calc(var(--gap) * var(--m));
-}
-.beside-drawing .frame {
-  flex: none;
-  width: calc(var(--w) * var(--m));
-  height: calc(var(--h) * var(--m));
 }
 .record dl > div,
 .judging dl > div {
@@ -1569,7 +1523,7 @@ thead th + th {
   .wall {
     --m: var(--phone);
   }
-  .wall .hung:not(.is-figure) .frame {
+  .wall .hung .frame {
     width: min(100vw - 2 * var(--edge), calc(var(--pw, var(--w)) * var(--m)));
   }
   .hung .label > .on-phone {
@@ -1666,9 +1620,6 @@ thead th + th {
   }
   .hung {
     min-width: 8.5rem;
-  }
-  .is-figure {
-    min-width: 0;
   }
   .wall-bar {
     position: static;

@@ -93,7 +93,7 @@ export default async function RoomPage({params, searchParams}: Props) {
               themes={theme.narrower}
               museum={museum}
               view={view}
-              name="Inside it"
+              name="Contains"
               why="The themes beneath this one in the vocabulary"
             />
             <Doors

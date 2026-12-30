@@ -18,7 +18,7 @@ import {
   type RawExhibition,
   type RawWork,
 } from './museum.ts'
-import {across, drawnAt, suited} from './meter.ts'
+import {drawnAt, suited} from './meter.ts'
 import {hung, length, shortTitle} from './size.ts'
 import {buildVocabulary, type RawConcept} from './vocabulary.ts'
 
@@ -230,23 +230,15 @@ test('a work is hung at its real size, without its backdrop', () => {
   assert.equal(hung({picture, height: undefined}), undefined)
 })
 
-test('a wall’s scale suits a typical work in it, and what to measure by follows', () => {
+test('a wall’s scale suits a typical work in it, and its rule is a good length', () => {
   const of = (...heights: number[]) => suited(heights.map((height) => ({height})))
   // One great tapestry doesn't make the cups around it specks.
   const cups = of(0.08, 0.09, 0.1, 0.12, 4)
   assert.ok(Math.abs(cups.meter.wide * 0.1 - 230) < 10)
-  assert.equal(cups.measure, 'coin')
-  assert.equal(of(0.25, 0.3, 0.35).measure, 'hand')
-  assert.equal(of(1.2, 1.5, 2).measure, 'person')
   for (const scale of [cups, of(0.3), of(2), of(), of(0.005)]) {
     assert.ok(scale.rule * scale.meter.wide <= 130 && scale.rule * scale.meter.wide > 45)
     assert.ok(scale.meter.phone < scale.meter.wide)
   }
-  assert.equal(across([{height: 0.3}]).measure, 'person')
-  assert.ok(
-    across([{height: 1}]).meter.wide < 240,
-    'further back than where it’s seen from already',
-  )
 })
 
 test('a work that a wall has no room for is drawn smaller, and says so', () => {
