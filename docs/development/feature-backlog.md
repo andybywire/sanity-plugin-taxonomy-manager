@@ -139,10 +139,6 @@ these are what it set aside.
 Release markers, the all-versions tooltip and release-aware edits shipped in
 [ADR 0008](decisions/0008-releases-across-the-plugin.md); these are what it set aside.
 
-- **The listener URL limit.** Every id-scoped watch sends the ids on screen in its listener's URL,
-  which `@sanity/client` caps at 14,800 characters. Observed against Content Lake: Stats loses its
-  counts at 323 concepts on screen, and the version watch shares the ceiling. Being worked on as
-  its own fix.
 - **A concept created and removed in the same release** leaves its version in the release, listed
   by no scheme, for the release to publish. The drafts view leaves a draft the same way. Removing a
   concept the release itself created could discard its version too.

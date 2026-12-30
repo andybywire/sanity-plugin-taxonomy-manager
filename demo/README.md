@@ -13,8 +13,11 @@ with its own Studio workspace at `/demo-<name>`. The plan is in
 | `pnpm demo:ids <package>` | Gives new concepts an identifier: leave `conceptId` blank, then run this |
 | `pnpm demo:compare <package>` | Compares its AutoTag run with the tags its documents were written to have, and writes `results/first-run.json`. Reads `demo`, writes nothing to it, and spends no searches. `--check` only prints |
 | `pnpm demo:site` | Builds and starts [the demo site](site/README.md) for patient education, at http://localhost:3040. Reads `demo`, writes nothing |
-| `pnpm demo:site university` | The same for the university, at http://localhost:3041. Both can run at once |
-| `pnpm demo:photos <package>` | Says which photographs in its `photos.json` it would download from Wikimedia Commons, upload to `demo`, and set as its documents' images. Downloads and writes nothing. `--save <folder> --run` does it and keeps an undo there. It never replaces an image. **Run `demo:update` first:** it stops on a document whose image was set since the import |
+| `pnpm demo:site university` | The same for the university, at http://localhost:3041. All five sites can run at once |
+| `pnpm demo:site shop` | The same for the shop, at http://localhost:3042 |
+| `pnpm demo:site travel` | The same for the travel guides, at http://localhost:3043 |
+| `pnpm demo:site museum` | The same for the museum, at http://localhost:3044 |
+| `pnpm demo:photos <package>` | Says which photographs in its `photos.json` it would download from Wikimedia Commons, upload to `demo`, and set as its documents' images. Downloads and writes nothing. `--save <folder> --run` does it and keeps an undo there. It never replaces an image. `--except <slug>` leaves one out. **For travel, always add `--except uluru-from-the-ground`:** the park asks for a permit to show that photograph publicly |
 | `pnpm demo:test` | Tests the tools |
 
 They need Node 22.18 or later. Loading, updating, comparing and photographs need `sanity login`.

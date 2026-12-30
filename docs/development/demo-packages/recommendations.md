@@ -1,5 +1,9 @@
 # Recommendations for AutoTag
 
+> **What became of these, as of 2026-12-30.** #319 is built, and will be in the first beta. #318 and #320 were built, then set aside: Andy
+> chose a simpler panel over the measured gains, until others have used the beta. #321 waits for the beta too. The rest of this is as
+> it was written.
+
 *2026-12-26. From six demo packages, with the evidence in [`logic-experiments.md`](logic-experiments.md). Filed
 the same day: [#318](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/318#issuecomment-8102871704) (updated), [#319](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/319), [#320](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/320) and
 [#321](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/321). Nothing is built.*

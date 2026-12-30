@@ -83,19 +83,17 @@ and the steps are in `_local/backups/demo-labels-2026-12-30/` and `demo-labels-2
 |---|---|---|
 | T1 | **Done 2026-12-30:** `demo:update` moves a hidden label that the files now show, and takes out a label or link named with `--remove` | `demo/tools/update-plan.ts` |
 | T2 | **Done 2026-12-30:** `demo:update travel` accepts the photographs we published, exactly as they are, and still stops on any other | `withPhotos` in `demo/tools/photos-plan.ts` |
-| T3 | Say `--except uluru-from-the-ground` in the README. A plain `demo:photos travel --run` would add the picture the park wants a permit for | `demo/README.md` |
-| T4 | **Museum:** typing "the" or "and" offers odd themes, such as Buddhas and Nudes | `demo/site/lib/museum-find.ts` |
-| T5 | **Museum:** 50 works say only "Africa," though some records name the country. Do it before a client sees the site | `placeOf` in `demo/site/lib/museum.ts` |
+| T3 | **Done 2026-12-30:** the README says how to leave Uluru's photograph out | `demo/README.md` |
+| T4 | **Done 2026-12-30:** typing only common words, such as "the," offers nothing on the museum's site | `demo/site/lib/museum-find.ts` |
+| T5 | **Done 2026-12-30:** 39 of the museum's 50 African works show their country. The other 11 name several, guess, or name none. Africa's page has all 97 works from there, Egypt's included | `placeOf` in `demo/site/lib/museum.ts`, and `places` in `settings.ts` |
 | T6 | **Museum:** 12 of 40 works checked are drawn 6% to 21% too small, from margins or mounts. Works dated "before 1968" sort as 1968 | `demo/packages/museum/data/`. The list is `museum-sizes-second-check.md`, in the shared notes |
-| T7 | **Shop:** add a test that compares the two lists of scented ingredients. If only one changes, "No added scent" could show a scented product | `demo/site/lib/scents.ts`, and the package's `scented-ingredients.md` |
-| T8 | "Foodies" finds nothing, and "foodie" does. Shared by the sites' search | `singular` in `demo/site/lib/words.ts` |
+| T7 | **Done 2026-12-30:** a test compares the shop's two lists of scented ingredients | `demo/site/lib/shop.test.ts` |
+| T8 | **Done 2026-12-30:** "foodies," and any word that ends in "-ie," is compared like its plural | `singular` in `demo/site/lib/words.ts` |
 | T9 | **Put AutoTag's docs pages online before inviting anyone to the beta.** They're published from `main`, and the "Improve Your Results" prompt links to one that isn't there yet | `docs/` |
 | T10 | Commit the near misses for MeSH (101) and Library of Congress (36). They're the starting set for `closeMatch` and `broadMatch` | From the shared notes, to beside their taxonomies |
 | T11 | Reword "How We Write and Review These Articles," which says real people check everything. Before filming | Patient education |
 
-**Words to correct, in one commit:** `demo/README.md` lists two of the five site commands. Travel's spec says that the published tags are AutoTag's, and 82 of 90 picks: they're
-the reviewed ones, and it's 84. `plan.md` says six sites, and 150 museum objects. `recommendations.md` still recommends #318 and #320.
-`feature-backlog.md`, line 144, says Stats fails at 323 concepts, which #176 fixed.
+The outdated words found on 2026-12-30 are corrected.
 
 ### Later
 
@@ -117,13 +115,14 @@ the reviewed ones, and it's 84. `plan.md` says six sites, and 150 museum objects
 The beta session reported on 2026-12-30. The steps are in [`beta-releases.md`](../beta-releases.md). **The first beta is a quiet one, for Andy
 only, so it doesn't wait for the guides, the docs pages or the demos.**
 
-1. Merge `main` into `feat/embeddings-tagging`. It's 2 commits ahead, from #332. **Needs a yes.**
+1. **Ready, on this Mac only** (2026-12-30): `main` is merged into the feature branch at 4229418, on `chore/183-beta-ready`, and everything passes,
+   the Studio install test included. A dry run gives 7.0.0-beta.1. Pushing it, and its pull request, **need a yes,** in the beta session.
 2. Create `beta`, open the pull request into it, and merge that. **The merge publishes 7.0.0-beta.1,** and a version can't be reused. The setup
    and the publish each need a yes from Andy.
 3. Andy tries it in the consulting site's Studio, on a test dataset. Separately: stage to a release and clear it in the Studio whose plan has
    Content Releases, after updating it. That has never been tried on a real plan.
 4. **Before inviting anyone else:**
-   - T9, with a docs-only pull request to `main`, since the feature branch can't go there yet. Mark the pages Beta.
+   - T9: five of AutoTag's pages aren't online, and the panel links to two of them. It needs a docs-only pull request to `main`, since the feature branch can't go there yet. Mark the pages Beta.
    - Six new screenshots, where the pages have placeholders: cost, configuration, scheme, preview, document and pin.
    - One place for feedback, which Andy chooses, and the message to testers.
    - Studio's help for Definition and Example should say what each does for matching (`src/skosConcept.tsx`). Andy's wording.

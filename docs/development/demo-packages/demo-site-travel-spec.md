@@ -24,13 +24,13 @@ Measured on the reviewed tags, 2026-12-28:
 - **There's a guide for every month,** from 9 in December to 26 in May. Seasons are text, such as "November to February," so
   they're read into months by one tested function. One it can't read is reported, and never guessed. Nine or so run over the
   new year, or have two seasons.
-- **Related guides work from tags alone.** Of the 90 an editor picked, all share a tag with their guide, and 82 are among its
-  four closest by shared tags. This is the site's best case for tagging: show it.
+- **Related guides work from tags alone.** Of the 90 an editor picked, all share a tag with their guide, and 84 are among the
+  four the site shows. With AutoTag's own tags, 35 are. This is the site's best case for tagging: show it.
 - **An interest and a practice together** match something in 69 of 168 pairs, six at most. So every option has its count, and
   one that would leave nothing can't be chosen.
 - **Three documents have no interest and four no practice,** on purpose. Say "Nothing tagged," and don't hide them.
-- **The tags in the `demo` dataset are AutoTag's own,** published during the first tests. They match the reviewed set on 3
-  documents of 60.
+- **The reviewed tags are published** in the `demo` dataset, since 2026-12-28. Before that it held AutoTag's own, which matched the
+  reviewed set on 3 documents of 60.
 
 ## The pages
 

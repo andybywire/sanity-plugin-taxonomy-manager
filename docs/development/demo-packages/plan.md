@@ -153,8 +153,8 @@ The build fails if a package breaks one of these:
 - No run of six words is shared between a taxonomy and its documents, or between two documents.
   Two concepts may share one: "X is a form of Y that…" repeats by design.
 - Every `intent` names a real concept, and every concept is intended by at least one document or listed
-  as an edge case. The museum is the exception: about 150 of its 1,085 objects get an `intent`, enough
-  to judge results by.
+  as an edge case. The museum is the exception: 217 of its 1,085 objects, every fifth, got an
+  `intent` to judge results by. The rest were themed later, for its site.
 - The demonstration notice is on every health document.
 - Saved scores still match the text they were scored from.
 
@@ -236,7 +236,8 @@ and 4 split well, because the packages don't depend on each other.
 
 ## Demo sites, later
 
-**Recommended: one Next.js app (App Router) serving all six sites,** each with its own look.
+**Recommended: one Next.js app (App Router) serving all the sites,** each with its own look. *There are five:
+Human Past won't have one (2026-12-30).*
 
 - Sanity supports Presentation in both Next.js and Astro. In Next.js, `next-sanity` supplies the live
   updates and draft mode. In Astro you write the draft-mode routes and query helper yourself, and
