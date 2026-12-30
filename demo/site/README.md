@@ -208,8 +208,6 @@ If Presentation says it's blocked, add the site's address under **CORS origins**
 | `a11y` | Each kind of page with axe, and the front door, the plan and a wall by keyboard and without scripts. Uses the Chrome on your computer |
 | `screens` | Screenshots at four widths, in `.screens/museum/`, and nothing wider than its screen |
 
-**One word fails,** and is left failing: "jewlery." The vocabulary has two other misspellings of Jewelry, and not that one.
-
 ## The checks: The Long Way
 
 `pnpm test` runs every site's tests, and `pnpm check:travel` the rest. Name one or more to run only those. All but `typed`,
