@@ -905,6 +905,10 @@ body:has(.why-bar) .opening {
   -webkit-line-clamp: 2;
   font: 400 1rem/1.25 var(--serif);
 }
+/* Who made it, then where and when. */
+.opening-picture figcaption > span {
+  display: block;
+}
 .opening-picture :focus-visible {
   outline-color: var(--ink);
 }
