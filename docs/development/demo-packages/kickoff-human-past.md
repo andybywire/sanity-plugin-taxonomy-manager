@@ -1,5 +1,8 @@
 # Kickoff: the last demo site, Human Past
 
+> **Closed, 2026-12-30.** Andy dropped this site, because it had no clear audience. Start from
+> [`coordination.md`](coordination.md), which says what became of the work and what's still open. This is history.
+
 *Written 2026-12-29, by the session that coordinated the guides, the shop, travel and the museum. It takes over from
 [`kickoff-coordination-2.md`](kickoff-coordination-2.md), whose status table, traps and "Left for later" still hold.*
 

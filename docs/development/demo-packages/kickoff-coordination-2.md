@@ -1,7 +1,7 @@
 # Kickoff: coordinating what's left of the demo sites and guides
 
-> **Start from [`kickoff-human-past.md`](kickoff-human-past.md),** written 2026-12-29. This file's status table, traps and list for
-> later are current, and the rest is history.
+> **Start from [`coordination.md`](coordination.md),** the working document since 2026-12-30. Sections 4 and 5 below, how Andy
+> works and the traps, still hold. The rest is history.
 
 *Written 2026-12-28, at the end of the session that coordinated the first two sites and the results guide. It replaces
 [`kickoff-coordination.md`](kickoff-coordination.md), which is kept for its history.*

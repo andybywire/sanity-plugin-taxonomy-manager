@@ -4,6 +4,7 @@
 
 ## Every site
 
+- **An audience, and what they came to do.** If neither is clear, don't build it.
 - **A brutalist aesthetic, not a shared design.** Plain, bold and undecorated, with the structure in full view. It makes
   the sites a set, and keeps attention on their information architecture. Each works it out in its own way: they don't
   have to share typefaces, grids or ways of interacting, and shouldn't by default.
@@ -25,4 +26,6 @@
 | Travel | Yellow, `#FFD21F` | Built: [spec](demo-site-travel-spec.md) |
 | Eco personal care shop | Orange, `#E8502A` | Built: [spec](demo-site-shop-spec.md) |
 | Museum | Burgundy, `#6E1127` | Built: [spec](demo-site-museum-spec.md) |
-| Human Past, the cultural heritage collection | Deep violet | |
+
+**Human Past won't have a site.** Andy dropped it on 2026-12-30, because it had no clear audience. The package stays, as
+AutoTag's test collection: see [`coordination.md`](coordination.md).
