@@ -10,11 +10,12 @@ import {
   sameSize,
   SOURCE,
   waitFor,
+  withPhotos,
   type Photo,
   type Photos,
   type PhotoAsset,
 } from './photos-plan.ts'
-import {notLanded, planUndo, type StoredDocument} from './update-plan.ts'
+import {notLanded, planUndo, planUpdate, type StoredDocument} from './update-plan.ts'
 
 const photo = (over: Partial<Photo> = {}): Photo => ({
   file: 'File:A.jpg',
@@ -245,5 +246,40 @@ describe('travel’s own list', () => {
   it('has an allowed, credited, described photograph for every guide', () => {
     assert.equal(slugs.length, 45)
     assert.deepEqual(checkPhotos(photos, wanted(...slugs)), [])
+  })
+})
+
+describe('withPhotos', () => {
+  const photos = {a: photo({focalPoint: {x: 0.37, y: 0.53}}), b: photo({file: 'File:B.jpg'})}
+  const assets = [asset('image-a'), asset('image-b', 'File:B.jpg')]
+  const published = imageOf(photos.a, 'image-a')
+
+  it('expects the photograph on a document that holds exactly it', () => {
+    const [a, b] = withPhotos(
+      photos,
+      wanted('a', 'b'),
+      [guide('a', {image: published}), guide('b')],
+      assets,
+    )
+    assert.deepEqual(a.image, published)
+    assert.ok(!('image' in b), 'one without its photograph isn’t expected to have it')
+  })
+  const update = (image: unknown, list: readonly PhotoAsset[] = assets) => {
+    const stored = [guide('a', {image})]
+    return planUpdate(withPhotos(photos, wanted('a'), stored, list), stored, {guide: ['topics']})
+  }
+  it('lets an update past it', () => {
+    assert.deepEqual(update(published).problems, [])
+  })
+  for (const [name, image] of [
+    ['another picture', {...published, asset: {_type: 'reference', _ref: 'image-z'}}],
+    ['a crop someone changed', {...published, crop: {...published.crop, top: 0.2}}],
+    ['a credit someone changed', {...published, credit: 'Bob'}],
+    ['anything added to it', {...published, caption: 'Mine'}],
+  ] as const)
+    it(`stops an update on ${name}`, () =>
+      assert.deepEqual(update(image).problems, ["guide-a: image isn't as it was imported"]))
+  it('stops on an upload that isn’t the listed file', () => {
+    assert.equal(update(published, [asset('image-a', 'File:Other.jpg')]).problems.length, 1)
   })
 })

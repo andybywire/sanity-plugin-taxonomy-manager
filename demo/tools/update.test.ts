@@ -102,6 +102,99 @@ describe('planUpdate', () => {
   })
 })
 
+describe('planUpdate, where the files dropped a label', () => {
+  const LABELS = {concept: ['altLabel', 'hiddenLabel', 'related', 'exactMatch']}
+  const plan = (
+    file: Record<string, unknown>,
+    held: Record<string, unknown>,
+    ...remove: string[]
+  ) =>
+    planUpdate([wanted('a', file)], [stored('a', held)], LABELS, new Set(), {
+      remove: new Set(remove),
+    })
+
+  it('moves a hidden label that the files show now, whatever its capitals', () => {
+    const {changes, problems, removed} = plan(
+      {altLabel: ['Pimples', 'Whiteheads'], hiddenLabel: ['zits']},
+      {altLabel: ['Pimples'], hiddenLabel: ['zits', 'whiteheads']},
+    )
+    assert.deepEqual(problems, [])
+    assert.deepEqual(changes[0].set, {
+      altLabel: ['Pimples', 'Whiteheads'],
+      hiddenLabel: ['zits'],
+    })
+    assert.deepEqual(changes[0].before, {
+      altLabel: ['Pimples'],
+      hiddenLabel: ['zits', 'whiteheads'],
+    })
+    assert.deepEqual(removed, [
+      {id: 'a', field: 'hiddenLabel', entry: 'whiteheads', shownAs: 'Whiteheads'},
+    ])
+  })
+  it('empties the field when its only hidden label moved', () => {
+    const {changes} = plan({altLabel: ['Carpets']}, {hiddenLabel: ['carpets']})
+    assert.deepEqual(changes[0].set, {altLabel: ['Carpets'], hiddenLabel: null})
+  })
+  it('stops on the other way round, since someone may have chosen to show it', () => {
+    const {changes, problems} = plan({hiddenLabel: ['whiteheads']}, {altLabel: ['Whiteheads']})
+    assert.deepEqual(changes[0]?.set.altLabel, undefined)
+    assert.match(problems[0], /altLabel holds Whiteheads/)
+  })
+  it('stops on a dropped label, or a dropped link, that isn’t named', () => {
+    const {problems} = plan(
+      {hiddenLabel: ['smelly breath']},
+      {hiddenLabel: ['halitosis', 'smelly breath'], exactMatch: ['http://id.example/1']},
+    )
+    assert.equal(problems.length, 2)
+    assert.match(problems[0], /hiddenLabel holds halitosis/)
+    assert.match(problems[1], /exactMatch holds http:\/\/id\.example\/1/)
+  })
+  it('removes one that is named, and keeps what the field held for the undo', () => {
+    const {changes, problems, removed} = plan(
+      {hiddenLabel: ['smelly breath']},
+      {hiddenLabel: ['halitosis', 'smelly breath'], exactMatch: ['http://id.example/1']},
+      'halitosis',
+      'http://id.example/1',
+    )
+    assert.deepEqual(problems, [])
+    assert.deepEqual(changes[0].set, {hiddenLabel: ['smelly breath'], exactMatch: null})
+    assert.deepEqual(changes[0].before, {
+      hiddenLabel: ['halitosis', 'smelly breath'],
+      exactMatch: ['http://id.example/1'],
+    })
+    assert.deepEqual(
+      removed.map(({field, entry, shownAs}) => [field, entry, shownAs]),
+      [
+        ['hiddenLabel', 'halitosis', undefined],
+        ['exactMatch', 'http://id.example/1', undefined],
+      ],
+    )
+  })
+  it('still stops on anything else in the same field', () => {
+    const {changes, problems} = plan({}, {hiddenLabel: ['halitosis', 'mine']}, 'halitosis')
+    assert.deepEqual(changes, [])
+    assert.match(problems[0], /hiddenLabel holds mine, /)
+  })
+  it('takes a name exactly as it’s written', () => {
+    assert.match(plan({}, {hiddenLabel: ['BO']}, 'bo').problems[0], /hiddenLabel holds BO/)
+  })
+  it('never removes a relation or a tag by name', () => {
+    assert.match(plan({}, {related: [ref('b')]}, 'b').problems[0], /related holds b/)
+  })
+  it('says when a name removes nothing', () => {
+    const {problems} = plan({hiddenLabel: ['zits']}, {hiddenLabel: ['zits']}, 'zits', 'halitosys')
+    assert.deepEqual(problems, [
+      '"zits" can’t be removed: no concept holds it that the files don’t give it',
+      '"halitosys" can’t be removed: no concept holds it that the files don’t give it',
+    ])
+  })
+  it('is undone like any other change', () => {
+    const {changes} = plan({}, {hiddenLabel: ['halitosis']}, 'halitosis')
+    const {changes: back} = planUndo(changes, [stored('a')])
+    assert.deepEqual((back[0] as Change).set, {hiddenLabel: ['halitosis']})
+  })
+})
+
 describe('planUndo', () => {
   const made = [{id: 'a', rev: 'old', set: {altLabel: ['One']}, before: {altLabel: null}}]
   it('puts back what was there, and takes away what wasn’t', () => {

@@ -21,7 +21,10 @@ export type Removal = {id: string; rev: string; removed: StoredDocument}
 export type Return = {id: string; restored: StoredDocument}
 export type Step = Change | Removal | Return
 
-export type UpdatePlan = {changes: Change[]; problems: string[]}
+/** A label or an outside link the files have dropped, and what a moved label is shown as now. */
+export type Removed = {id: string; field: string; entry: string; shownAs?: string}
+
+export type UpdatePlan = {changes: Change[]; problems: string[]; removed: Removed[]}
 
 /** What Sanity keeps on a document itself. A draft's `_system` names the revision it began from. */
 const OWN = new Set(['_id', '_type', '_rev', '_createdAt', '_updatedAt', '_system'])
@@ -33,28 +36,43 @@ const said = (entry: unknown) =>
   typeof entry === 'object' && entry !== null && '_ref' in entry ? entry._ref : entry
 const entries = (value: unknown) => (Array.isArray(value) ? value : [value]).map(said)
 
+/** The alternate label a document's files have for a hidden one, whatever its capitals. */
+const shownLabel = (document: ImportDocument, hidden: string) =>
+  entries(document.altLabel ?? []).find(
+    (label): label is string =>
+      typeof label === 'string' && label.toLowerCase() === hidden.toLowerCase(),
+  )
+
 /**
  * #### Plan Update
  * The changes that bring stored documents up to their package's files, in the named fields alone.
- * **It only adds.** It's for documents nobody has touched since the import, so it reports, and
- * the caller must stop on, anything that says otherwise:
+ * **It adds, and takes nothing away unless told to.** It's for documents nobody has touched since the
+ * import, so it reports, and the caller must stop on, anything that says otherwise:
  *
  * - a document that isn't there, or has a draft or a release version, which would later undo it
  * - any other field that isn't what the files say
  * - a named field holding something the files don't, which someone may have chosen
  *
+ * Two things a field holds and the files don't are taken out, and listed in `removed`. One is a hidden
+ * label that the files show on the same concept now, as `altLabel`, whatever its capitals: nothing is
+ * lost. The other is a label or an outside link named in `remove`, exactly. Relations and tags are
+ * never removed by name.
+ *
  * @param wanted - the documents as the package's files have them
  * @param fields - the fields to bring up to date, by document type
  * @param replaceable - the documents whose named fields may be replaced outright, and emptied where
  *   the files have nothing ({@link autoTagged})
+ * @param remove - labels and outside links to take out, where the files don't have them
  */
 export function planUpdate(
   wanted: readonly ImportDocument[],
   stored: readonly StoredDocument[],
   fields: Readonly<Record<string, readonly string[]>>,
   replaceable: ReadonlySet<string> = new Set(),
+  {remove = new Set()}: {remove?: ReadonlySet<string>} = {},
 ): UpdatePlan {
   const problems: string[] = []
+  const removed: Removed[] = []
   const byId = new Map(stored.map((document) => [document._id, document]))
   const ids = new Set(wanted.map(({_id}) => _id))
   for (const {_id} of stored)
@@ -84,9 +102,20 @@ export function planUpdate(
       const extra =
         isEmpty(holds) || replaceable.has(_id)
           ? []
-          : entries(holds).filter((entry) => isEmpty(value) || !entries(value).includes(entry))
-      if (extra.length > 0) {
-        problems.push(`${_id}: ${field} holds ${extra.join(', ')}, which the files don't`)
+          : [holds]
+              .flat()
+              .filter((entry) => isEmpty(value) || !entries(value).includes(said(entry)))
+      const dropped = extra.flatMap((entry): Removed[] => {
+        if (typeof entry !== 'string') return []
+        const shownAs = field === 'hiddenLabel' ? shownLabel(document, entry) : undefined
+        if (shownAs !== undefined) return [{id: _id, field, entry, shownAs}]
+        return remove.has(entry) ? [{id: _id, field, entry}] : []
+      })
+      removed.push(...dropped)
+      const chosen = extra.filter((entry) => !dropped.some((one) => one.entry === entry))
+      if (chosen.length > 0) {
+        const holding = chosen.map(said).join(', ')
+        problems.push(`${_id}: ${field} holds ${holding}, which the files don't`)
         continue
       }
       if (isDeepStrictEqual(entries(value), isEmpty(holds) ? [] : entries(holds))) continue
@@ -95,7 +124,10 @@ export function planUpdate(
     }
     return Object.keys(set).length > 0 ? [{id: _id, rev: held._rev, set, before}] : []
   })
-  return {changes, problems}
+  for (const name of remove)
+    if (!removed.some(({entry}) => entry === name))
+      problems.push(`"${name}" can’t be removed: no concept holds it that the files don’t give it`)
+  return {changes, problems, removed}
 }
 
 /** What AutoTag's scheme record says of a draft it wrote: the revision it left. */

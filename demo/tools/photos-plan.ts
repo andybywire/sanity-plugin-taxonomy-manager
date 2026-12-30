@@ -1,3 +1,5 @@
+import {isDeepStrictEqual} from 'node:util'
+
 import type {ImportDocument} from './manifest.ts'
 import {publishedId} from './reset.ts'
 import type {StoredDocument} from './update-plan.ts'
@@ -159,6 +161,32 @@ export function imageOf(photo: Photo, asset: string) {
         }
       : {}),
   }
+}
+
+/**
+ * #### With Photos
+ * The documents as their files have them, each with the photograph `demo:photos` gave it, where the
+ * dataset holds exactly that and nothing else. So an update can tell our own photograph from an
+ * image someone chose, or a crop or a credit they changed, which should still stop it.
+ */
+export function withPhotos(
+  photos: Photos,
+  documents: readonly ImportDocument[],
+  stored: readonly StoredDocument[],
+  assets: readonly PhotoAsset[],
+): ImportDocument[] {
+  const uploads = new Map(
+    assets.flatMap(({_id, source}) => (source?.name === SOURCE ? [[_id, source.id] as const] : [])),
+  )
+  const held = new Map(stored.map((document) => [document._id, document.image]))
+  return documents.map((document) => {
+    const photo = photos[slugOf(document)]
+    const image = held.get(document._id) as {asset?: {_ref?: string}} | null | undefined
+    const asset = image?.asset?._ref
+    if (!photo || !asset || uploads.get(asset) !== photo.file) return document
+    const ours = imageOf(photo, asset)
+    return isDeepStrictEqual(image, ours) ? {...document, image: ours} : document
+  })
 }
 
 /**

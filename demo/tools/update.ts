@@ -17,6 +17,13 @@
  * document's tags only where every tag field holds exactly what `results/first-run.json` says AutoTag
  * gave it. Any other document is left alone, and named.
  *
+ * Add `--remove <text>`, as often as needed, to take out a label or an outside link that the files
+ * have dropped, written exactly as the concept holds it. A hidden label that the files show now, as an
+ * alternate one, moves without being named. Relations are never removed.
+ *
+ * A photograph is no obstacle where it's exactly the one `demo:photos` gave the document. Any other
+ * image, or a crop or a credit someone changed, stops the update.
+ *
  * Otherwise it only adds, only to published documents, and only the fields it names. Anything that isn't as
  * the import left it stops the whole update (`./update-plan`). All the changes go in one
  * transaction, each refused if its document has changed since it was read: they all land, or none.
@@ -41,6 +48,7 @@ import {DEMO_DATASET, demoPackages} from '../registry.ts'
 import {demoTypes} from '../workspaces'
 import {intendedTags, TOGETHER} from './intended.ts'
 import type {DemoManifest, ImportDocument} from './manifest.ts'
+import {SOURCE, withPhotos, type PhotoAsset, type Photos} from './photos-plan.ts'
 import {publishedId} from './reset.ts'
 import {
   autoTagged,
@@ -78,6 +86,7 @@ const {values: flags, positionals} = parseArgs({
     undo: {type: 'string'},
     'replace-drafts': {type: 'boolean'},
     'replace-autotag': {type: 'boolean'},
+    remove: {type: 'string', multiple: true, default: []},
   },
 })
 const [name] = positionals
@@ -181,6 +190,21 @@ const undoing = flags.undo
   : null
 if (undoing && flags['replace-drafts']) fail('An undo puts back the drafts its file holds.')
 if (undoing && flags['replace-autotag']) fail('An undo puts back the tags its file holds.')
+if (undoing && flags.remove.length > 0)
+  fail('An undo puts back the labels and links its file holds.')
+
+/** The photographs `demo:photos` gave the documents, for a package that has any. */
+const photosFile = join(folder, 'photos.json')
+const photos = existsSync(photosFile)
+  ? (JSON.parse(readFileSync(photosFile, 'utf8')) as Photos)
+  : {}
+const assets =
+  Object.keys(photos).length > 0
+    ? await client.fetch<PhotoAsset[]>(
+        '*[_type == "sanity.imageAsset" && source.name == $source]{_id, source}',
+        {source: SOURCE},
+      )
+    : []
 
 /** AutoTag's own records of the package: kept with the originals, and never written. */
 const records =
@@ -219,18 +243,19 @@ const published: AutoTagged = flags['replace-autotag']
   : {replaceable: new Set(), left: []}
 alone.push(...published.left)
 const leftAlone = new Set(alone.map(({id}) => id))
-const updated = wanted.filter(({_id}) => !leftAlone.has(_id))
+const updated = withPhotos(photos, wanted, stored, assets).filter(({_id}) => !leftAlone.has(_id))
 const removed = new Set(removals.map(({id}) => id))
 const kept = (documents: readonly StoredDocument[]) =>
   documents.filter(({_id}) => !leftAlone.has(publishedId(_id)))
 
 const plan = undoing
-  ? planUndo(undoing, stored)
+  ? {...planUndo(undoing, stored), removed: []}
   : planUpdate(
       updated,
       kept(stored).filter(({_id}) => !removed.has(_id)),
       fields,
       published.replaceable,
+      {remove: new Set(flags.remove)},
     )
 const {problems} = plan
 const steps: Step[] = [...plan.changes, ...removals]
@@ -271,6 +296,19 @@ if (flags['replace-autotag']) {
     `\nReplaces AutoTag's tags on ${published.replaceable.size} documents:\n${list(replaced)}`,
   )
 }
+if (plan.removed.length > 0)
+  console.log(
+    `\n${plan.removed.length} label(s) or link(s) the files have dropped:\n` +
+      list(
+        plan.removed.map(
+          ({id, field, entry, shownAs}) =>
+            `${labels.get(id) ?? id}: ` +
+            (shownAs
+              ? `"${entry}" moves from ${field} to altLabel, as "${shownAs}"`
+              : `"${entry}" leaves ${field}`),
+        ),
+      ),
+  )
 if (left.length > 0)
   console.log(`\n${left.length} tag(s) don't fit, and are left out:\n${list(left)}`)
 if (alone.length > 0)
@@ -278,7 +316,10 @@ if (alone.length > 0)
     `\n${alone.length} document(s) left alone:\n${list(alone.map(({id, why}) => `${id}: ${why}`))}`,
   )
 if (problems.length > 0)
-  fail(`\nNothing was written. ${problems.length} thing(s) aren't as expected:\n${list(problems)}`)
+  fail(
+    `\nNothing was written. ${problems.length} thing(s) aren't as expected:\n${list(problems)}` +
+      '\n\nTo take out a label or a link the files have dropped, name it with --remove.',
+  )
 
 // --- Keep the originals ----------------------------------------------------------------------
 
