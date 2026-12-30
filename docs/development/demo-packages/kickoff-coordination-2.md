@@ -1,5 +1,8 @@
 # Kickoff: coordinating what's left of the demo sites and guides
 
+> **Start from [`kickoff-human-past.md`](kickoff-human-past.md),** written 2026-12-29. This file's status table, traps and list for
+> later are current, and the rest is history.
+
 *Written 2026-12-28, at the end of the session that coordinated the first two sites and the results guide. It replaces
 [`kickoff-coordination.md`](kickoff-coordination.md), which is kept for its history.*
 
@@ -20,8 +23,9 @@ something finished. Hand the building to other sessions, check what comes back y
 | The beta session's last three commits | Done, merged in [#331](https://github.com/andybywire/sanity-plugin-taxonomy-manager/pull/331) and brought into this branch |
 | Shop site | Done, as The Sentence, with Andy's review in it: [spec](demo-site-shop-spec.md). Merged into this branch, not pushed. Its reviewed tags are published in `demo`, with a backup and an undo in `_local/backups/demo-shop-before-update-2026-12-28/`. Presentation shows drafts (Andy, 2026-12-28) |
 | Travel site | Done, as The Year: [spec](demo-site-travel-spec.md). Merged into this branch, not pushed. Its reviewed tags and 44 of its 45 photographs are published in `demo`, with backups and undos in `_local/backups/demo-travel-before-update-2026-12-28/` and `demo-travel-photos-2026-12-28/`. Uluru's guide has no photograph, since the park asks for a permit for public display. Presentation shows drafts (Andy, 2026-12-29) |
-| Museum site | Being finished: [spec](demo-site-museum-spec.md). All 1,085 works are tagged from their records and pictures, and a blind check of 80 agreed on 93% of themes. Themes, labels, related terms, picture addresses and sizes are **published in `demo`,** with backups, undos and steps in `_local/backups/demo-museum-before-update-2026-12-29/`: undo the second run first. The site is on port 3044, switching to live data, with its rooms and works being made to lead with pictures. The branches are `claude/museum-demo-data-5ce3a3` and `claude/museum-demo-site-546a6e`, neither merged here yet. **Never pass the five-hour limit:** pause at 80%, and carry on after it resets |
-| The Human Past site, load states | Not started |
+| Museum site | Finished, as one great work, then wings in pictures, rooms at true size, and a floor plan: [spec](demo-site-museum-spec.md). All 1,085 works are tagged from their records and pictures, and a blind check of 80 agreed on 93% of themes. Everything is **published in `demo`,** with backups, undos and steps in `_local/backups/demo-museum-before-update-2026-12-29/`: undo the second run first. The branches are `claude/museum-demo-data-5ce3a3` and `claude/museum-demo-site-546a6e`. **Not merged: Andy has feedback coming.** Presentation is unchecked |
+| The Human Past site | Next: [kickoff](kickoff-human-past.md) |
+| Load states | Not started |
 
 **You're in** the worktree `.claude/worktrees/demo-packages`, on `chore/demo-next`. Nothing on it is pushed.
 
@@ -39,8 +43,7 @@ something finished. Hand the building to other sessions, check what comes back y
    - Then a pull request. The commit types matter: the panel's prompt is `feat:` or `fix:`, and the pages are `docs:`.
    - Still open in #310: "Copy as prompt" on the panel's messages. It needs a design from Andy.
 2. **The shop and travel sites are done.**
-3. **The museum site,** burgundy, then **Human Past,** deep violet, last if at all. The museum has 1,085 objects and
-   reviewed tags for only about 150, plus its exhibitions. Its images are addresses in the package's data file.
+3. **Human Past,** deep violet, the last one.
 4. **Load states (C).** `demo:capture` saves a package's scores and tags, so it can be reset for a live demo. Whether
    saved scores survive a reset is untested, and testing it on Human Past takes up to about 110 searches. Ask first.
 5. **The rest of the test plan** in [`taxonomy-forms.md`](taxonomy-forms.md): tests 4 to 6 are free.
@@ -86,7 +89,7 @@ file, and say plainly not to copy the last site.
 - **AutoTag brings back drafts deleted outside its panel.** Use Discard in the panel. The beta session hasn't been told.
 - **`demo:update travel` stops now,** since its guides have photographs that the import doesn't. To change its tags again, take
   the photographs off first with their undo, and put them back after.
-- **`demo:compare` stops for health, the university, the shop, travel and the museum,** since their documents hold other tags than their
+- **`demo:compare` stops for every package but Human Past,** since their documents hold other tags than their
   scores give. That's expected.
 - **`demo/site/.env.local` holds Andy's token.** It's ignored by git and only in this worktree. Never print or copy it.
 - **The sites' servers** (3040 to 3043) belong to the session that started them, and stop when it's archived. Start them
