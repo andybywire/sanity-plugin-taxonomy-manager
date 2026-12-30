@@ -111,7 +111,7 @@ const EMPTY: Readonly<Record<Question, readonly [lead: string, words: string]>> 
   help: ['for', 'any use'],
   made: ['made with', 'any ingredient'],
   stand: ['with', 'any features'],
-  step: ['to', 'use at any step'],
+  step: ['for', 'any step'],
 }
 
 type Named = Pick<Concept, 'slug' | 'label'>

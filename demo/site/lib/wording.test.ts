@@ -66,7 +66,7 @@ test('each term makes a whole sentence, with one lead and no stray spaces or cap
     const text = sentenceText({[question]: concept})
     assert.match(text, /^Shop products for [a-z]/, text)
     assert.match(text, /, made with [a-z]/, text)
-    assert.match(text, /, to [a-z][^,]*\.$/, text)
+    assert.match(text, question === 'step' ? /, to [a-z][^,]*\.$/ : /, for any step\.$/, text)
     assert.match(text, /, (that are|that|with) [a-z]/, text)
     assert.doesNotMatch(text, / {2}|undefined| ,|\.\./, text)
     assert.doesNotMatch(text.slice(1), /[A-Z]/, text)
@@ -88,7 +88,7 @@ test('the spec’s own examples read as it has them', () => {
 test('an empty sentence says what each blank is for', () => {
   assert.equal(
     sentenceText({}),
-    'Shop products for any use, made with any ingredient, with any features, to use at any step.',
+    'Shop products for any use, made with any ingredient, with any features, for any step.',
   )
 })
 

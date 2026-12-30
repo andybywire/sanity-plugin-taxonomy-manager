@@ -27,8 +27,8 @@ No medical claims, and the brand, makers and cooperatives are invented.
 ## For the demo site
 
 - **Hidden labels and related concepts** are in the taxonomy files, by [the health vocabulary's
-  rules](../../../docs/development/demo-packages/health-vocabulary-rules.md). Related concepts stay within one vocabulary,
-  since the build looks each one up in its own file.
+  rules](../../../docs/development/demo-packages/health-vocabulary-rules.md), with one more: no medical terms as
+  hidden labels (Andy). Related concepts stay within one vocabulary, since the tags already connect them across the four.
 - **[Scented ingredients](scented-ingredients.md)** is what the site's "No added scent" switch goes by.
 
 ## Do the documents earn their intended tags?
