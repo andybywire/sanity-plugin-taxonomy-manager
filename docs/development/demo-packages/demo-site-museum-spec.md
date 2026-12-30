@@ -15,7 +15,7 @@ documentation. It runs in the same app, locally, and is never published.
 
 - 1,085 real works from the Cleveland Museum of Art's open access collection, all CC0, with the museum's own text and record.
   **They belong to an invented museum here,** called Harbor Museum, and every work credits the real one and links to its record.
-- 15 exhibitions, written for the demo, each with its works picked by hand.
+- 15 exhibitions, written for the demo, each with a list of works that an LLM generated.
 - **One vocabulary, 88 themes in 3 levels:** 8 top concepts and 80 beneath them. A concept can have two broader ones.
 - **Facts:** department, type, culture, technique, date, accession number, credit line, and each work's real size.
 
@@ -42,7 +42,7 @@ Cleveland Museum of Art. Every page has the "why" switch.
 | **The plan** (home) | The vocabulary as a building. See below |
 | **Room** (a theme) | Its name, very large, its definition and other names. **Doors** to the themes above, beneath and related. Then its wall. See below |
 | **Work** | Its picture, large, with its record, its themes as links, its real size beside a figure or a hand, the museum's text, and the exhibitions it's in. Then a few works that share its themes **and come from somewhere else,** by department or culture, with what they share |
-| **Exhibition** | Its text, its dates, and its works on a wall of their own. **Picked by hand, and labeled so.** Works on its themes that it left out |
+| **Exhibition** | Its text, its dates, and its works on a wall of their own. **An LLM generated the list and the text, and the page says so.** Works on its themes that it left out |
 | **Exhibitions** | All 15 |
 
 ### The plan

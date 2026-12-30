@@ -100,7 +100,9 @@ export default async function WorkPage({params, searchParams}: Props) {
                   </li>
                 ))}
               </ul>
-              <WhyLabel view={view}>Picked by hand</WhyLabel>
+              <WhyLabel view={view}>
+                {shows.length === 1 ? 'On its list' : 'On their lists'}, which an LLM generated
+              </WhyLabel>
             </section>
           )}
         </div>

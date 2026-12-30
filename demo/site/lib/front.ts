@@ -432,7 +432,7 @@ export const leadOf = (works: readonly Work[]): Work | undefined =>
     .filter(({picture}) => picture)
     .map((work, at) => ({
       work,
-      // Its curator put the first ones first, and that decides between two much alike.
+      // An exhibition's list has its first ones first, and that decides between two much alike.
       score:
         (AT_A_GLANCE[work.record.type] ?? 0) * 2 -
         Math.abs(Math.log(shapeOf(work) / 1.05)) -

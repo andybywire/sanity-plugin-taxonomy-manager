@@ -133,6 +133,9 @@ export const Find = ({
   />
 )
 
+/** Who made the exhibitions, wherever one is shown. The words are Andy's. */
+export const GENERATED = 'Exhibition inclusion lists and descriptions are LLM generated.'
+
 /** Who chose the themes, beside wherever they're shown. */
 export const ChosenBy = ({view}: {view: View}) => (
   <p className="chosen-by">

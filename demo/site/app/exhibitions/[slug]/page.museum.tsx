@@ -6,7 +6,7 @@ import type {CSSProperties} from 'react'
 import {dates} from '../../../components/museum/ExhibitionRow.tsx'
 import {exhibitionPath} from '../../../components/museum/links.ts'
 import {Opening} from '../../../components/museum/Opening.tsx'
-import {Behind, Page} from '../../../components/museum/Page.tsx'
+import {Behind, GENERATED, Page} from '../../../components/museum/Page.tsx'
 import {Judging, Themes} from '../../../components/museum/Themes.tsx'
 import {Hung, readWall, Wall} from '../../../components/museum/Wall.tsx'
 import {WhyLabel} from '../../../components/Why.tsx'
@@ -72,6 +72,7 @@ export default async function ExhibitionPage({params, searchParams}: Props) {
           <p className="lead" data-sanity={edit('shortDescription')}>
             {description}
           </p>
+          <p className="chosen-by">{GENERATED}</p>
           <Themes
             themes={themes}
             view={view}
@@ -89,8 +90,8 @@ export default async function ExhibitionPage({params, searchParams}: Props) {
         wall={wall}
         path={path}
         view={view}
-        said="picked by hand"
-        why={() => 'Picked by hand, by whoever wrote the exhibition'}
+        said="in the exhibition’s order"
+        why={() => 'On the exhibition’s list, which an LLM generated'}
       />
       <div className="exhibition">
         <div className="text" data-sanity={edit('body')}>

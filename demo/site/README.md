@@ -56,7 +56,7 @@ size.** The works are real, and belong to the Cleveland Museum of Art.
 | [Type "renoir"](http://localhost:3044/plan?find=renoir) | Artists can be typed too. A maker's name is with the title wherever a work is listed, if its record has one |
 | [Type "mermaid"](http://localhost:3044/plan?find=mermaid) | A word lights up the room it finds, and says why. Places and titles can be typed too, and Enter opens the one match |
 | [Bowl with Flying Birds, with "why" on](http://localhost:3044/works/bowl-with-flying-birds-1915-589?why=on) | Its real size, its record, and works that share its themes from another department and another place |
-| [Here Be Dragons](http://localhost:3044/exhibitions/here-be-dragons) | Works picked by hand, and then the ones on its themes that were left out |
+| [Here Be Dragons](http://localhost:3044/exhibitions/here-be-dragons) | Works from a list that an LLM generated, as the page says, and then the ones on its themes that were left out |
 
 **The front door's works and pictures were picked by eye,** in [`lib/front.ts`](lib/front.ts), which says what makes a work
 one of them. Each great work says what in it can never be cut off or covered, such as a face, and `pnpm check:museum front` holds it to that at nine shapes of window. To

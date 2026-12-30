@@ -14,7 +14,7 @@ import {readYears, type Years} from './when.ts'
  * #### Museum
  * Works and exhibitions, each with its themes: what it shows and what it was for. Who made a work,
  * where and when are facts from its record, and kept apart from those. An exhibition's works were
- * picked by hand.
+ * chosen one by one, by an LLM, and not by a rule.
  */
 type RawPage = {
   _id: string
@@ -338,7 +338,7 @@ export function elsewhere(
 
 /**
  * #### Left Out
- * Works on an exhibition's themes that its curator didn't pick: those with the most of its themes
+ * Works on an exhibition's themes that aren't on its list: those with the most of its themes
  * first, a rare one counting for more. An exhibition with no themes has none.
  */
 export function leftOut(

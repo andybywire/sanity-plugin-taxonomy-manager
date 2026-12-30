@@ -2,7 +2,7 @@ import type {Metadata} from 'next'
 
 import {ExhibitionRow} from '../../components/museum/ExhibitionRow.tsx'
 import {EXHIBITIONS_PATH} from '../../components/museum/links.ts'
-import {Behind, Page} from '../../components/museum/Page.tsx'
+import {Behind, GENERATED, Page} from '../../components/museum/Page.tsx'
 import {WhyLabel} from '../../components/Why.tsx'
 import {exhibitionsJsonLd} from '../../lib/museum-jsonld.ts'
 import {showing} from '../../lib/museum.ts'
@@ -24,7 +24,7 @@ export default async function ExhibitionsPage({
     <Page view={view} here={{path: EXHIBITIONS_PATH}} data={data}>
       <header className="plain">
         <h1 className="title">Exhibitions</h1>
-        <p className="lead">Each one’s works were picked by hand, and an AI wrote the text.</p>
+        <p className="lead">{GENERATED}</p>
       </header>
       {(
         [
