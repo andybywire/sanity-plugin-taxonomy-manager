@@ -119,7 +119,7 @@ up, and get on with the rest.
 
 ## 4. How to work
 
-- **Do it yourself, here.** It's a day of small changes in one place, and doesn't need new sessions. The artists' names are data, so
+- **Do it yourself, here.** It's many small changes in one place, and doesn't need new sessions. The artists' names are data, so
   they go on the data branch, in its worktree: the package, its schema, its README and the import. With Andy's yes to the merge, the
   two can become one.
 - Tests first for the logic, then `pnpm test` and `pnpm check:museum` in `demo/site/`, and the other four sites' tests. Look at every
