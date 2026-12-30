@@ -1500,6 +1500,10 @@ thead th + th {
   .ask .find {
     flex-wrap: wrap;
   }
+  /* With the "why" bar there too, it would cover the doors. */
+  body:has(.why-bar) .ask {
+    position: static;
+  }
   .ask .find label {
     font-size: min(1.25rem, 4.9vw);
   }

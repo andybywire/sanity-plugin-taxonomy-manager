@@ -46,19 +46,20 @@ size.** The works are real, and belong to the Cleveland Museum of Art.
 
 | Page | Shows |
 |---|---|
-| [The front door](http://localhost:3044) | A different work each visit, from 15. Its themes are the doors, and "Another work" brings the next. [This one](http://localhost:3044/?work=coronation-of-the-virgin-1944-79) has an address of its own, as each does |
+| [The front door](http://localhost:3044) | A different work each visit, from 24. Its themes are the doors, and "Another work" brings the next. [This one](http://localhost:3044/?work=coronation-of-the-virgin-1944-79) has an address of its own, as each does |
 | [A wing, opened](http://localhost:3044/?wing=natural-world) | The eight top themes, in pictures. Choosing one opens it in place, with a picture for each room |
 | [The whole collection](http://localhost:3044/collection) | Every picture, edge to edge, or one wing's |
 | [The floor plan](http://localhost:3044/plan) | All 88 themes as rooms, with doors between them. A larger room has more works. Go in by any name: the room grows into its page |
 | [The plan with AutoTag's themes](http://localhost:3044/plan?why=on&judge=on&tags=autotag) | **The best case for reviewing tags:** the same building, drawn again. Portraits and Nudes swell, and a table says what grew and what shrank |
-| [Animals](http://localhost:3044/rooms/animals) | A room opens on one of its works, large. Its doors lead to the themes above, inside and related. Then its wall, at a scale that suits it |
+| [Animals](http://localhost:3044/rooms/animals) | A room opens on one of its works, large. Its doors lead to the themes it's part of, those it contains, and those related. Then its wall, at relative size or all one size |
 | [Portraits, by AutoTag](http://localhost:3044/rooms/portraits?why=on&judge=on&tags=autotag) | Hundreds of works, hung as you scroll. Many aren't portraits |
+| [Type "renoir"](http://localhost:3044/plan?find=renoir) | Artists can be typed too. A maker's name is with the title wherever a work is listed, if its record has one |
 | [Type "mermaid"](http://localhost:3044/plan?find=mermaid) | A word lights up the room it finds, and says why. Places and titles can be typed too, and Enter opens the one match |
 | [Bowl with Flying Birds, with "why" on](http://localhost:3044/works/bowl-with-flying-birds-1915-589?why=on) | Its real size, its record, and works that share its themes from another department and another place |
 | [Here Be Dragons](http://localhost:3044/exhibitions/here-be-dragons) | Works picked by hand, and then the ones on its themes that were left out |
 
-**The front door's works and pictures were picked by eye,** in [`lib/front.ts`](lib/front.ts). Each great work says what in it
-can never be cut off or covered, such as a face, and `pnpm check:museum front` holds it to that at nine shapes of window. To
+**The front door's works and pictures were picked by eye,** in [`lib/front.ts`](lib/front.ts), which says what makes a work
+one of them. Each great work says what in it can never be cut off or covered, such as a face, and `pnpm check:museum front` holds it to that at nine shapes of window. To
 add one, give it a theme, a `keep` and a corner for its doors, then run that. A rule chooses the picture for any room that
 isn't in the list, and no picture is on the page twice.
 
@@ -69,11 +70,14 @@ that again,** or names will run out of their rooms.
 
 **Real sizes** come from each work's `catalog`: how tall it is as its picture shows it, and where it is in a picture with a
 backdrop. Everything on a wall is to one scale, which [`lib/meter.ts`](lib/meter.ts) chooses to suit the room: a typical work is about 230
-pixels high. What there is to measure by follows, from a person to a hand to a coin. A work that a wall has no room for is
-drawn smaller, and says so.
+pixels high, and the rule on the bar says what the scale is. A work that a wall has no room for is drawn smaller, and says so.
+
+**Who made a work** comes from its record, as `catalog.makers`, and [`lib/makers.ts`](lib/makers.ts) puts it into words. **A
+qualifier is never dropped,** such as "after" or "attributed to," and a factory or a publisher is never passed off as an artist.
+About half the works name nobody, and show their place and date alone.
 
 **Pictures** are on the Cleveland Museum of Art's own server, which has each at two sizes. The site's server asks for one when a
-page first shows it, and keeps copies at the sizes they're drawn in `.next-museum/`. So the first look at a page is slower
+page first shows it, and keeps copies at the sizes they're drawn in `.next-museum/`, for 30 days. The browser keeps them as long. So the first look at a page is slower
 than the next. Once the front door has gone out, it makes the wings' pictures ready, and pointing at a wing asks for them. The great works use the larger, 3,400 pixels wide.
 
 **A thousand works take over half a second to read,** so the site first asks the dataset whether anything has changed, and reads
@@ -193,10 +197,10 @@ If Presentation says it's blocked, add the site's address under **CORS origins**
 
 | Check | What it does |
 |---|---|
-| `typed` | [Fifteen words people type](checks/museum/words.ts), and what each should offer, written before typing was built |
-| `front` | Every great work at nine shapes of window: what matters is in view with nothing over it, and so is the question beneath. Then that no picture is on the page twice, with each wing open |
+| `typed` | [Sixteen words people type](checks/museum/words.ts), and what each should offer, written before typing was built |
+| `front` | Every great work at nine shapes of window: what matters is in view with nothing over it, and so is what to type. Then that no picture is on the page twice, with each wing open |
 | `plan` | Every room at ten widths, with both sets of themes: its number against its own page's, whether its name fits, and its floor against the rule |
-| `wall` | Every work on 48 walls, against its record: its height in pixels, the rule, the figure, and how much of it there is to press. `node checks/museum/wall.ts --sample` also writes 40 to compare with the museum's own pages |
+| `wall` | Every work on 48 walls, against its record: its height in pixels, the rule, and how much of it there is to press. `node checks/museum/wall.ts --sample` also writes 40 to compare with the museum's own pages |
 | `elsewhere` | What every work's page shows as sharing its themes: that it does, and that it's from another department and place. Twenty to be read by someone else |
 | `pages` | Every room, work, exhibition and place in three views, and every link on them. About a minute |
 | `jsonld` | Every page's JSON-LD, and each identifier, height and real museum in it |
