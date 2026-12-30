@@ -1,7 +1,7 @@
 # Alternate labels to choose from
 
 *Collected 2026-12-30 from the sessions that prepared each package. An alternate label is shown on the site as another name, and is
-searched. **The nine marked Yes for the shop and travel are in the files** (Andy, 2026-12-30), and not published yet. None of the others has
+searched. **All 18 marked Yes, for the shop, travel and the museum, are published** (Andy, 2026-12-30). None of the others has
 been added. Decision D4 in [`coordination.md`](coordination.md).*
 
 **Search today** says what typing the word does now. "Hidden" means that it works, but the site can't say why it matched.
@@ -45,7 +45,7 @@ been added. Decision D4 in [`coordination.md`](coordination.md).*
 | Nativity | Christian Subjects | Hidden | Yes |
 | Books of Hours | Private Devotion | Hidden | Yes |
 
-"Jewlery" goes in as a hidden label for Jewelry at the same time.
+**All nine are published, with "jewlery" as a hidden label for Jewelry** (Andy, 2026-12-30).
 
 ## University
 

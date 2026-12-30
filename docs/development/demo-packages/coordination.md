@@ -27,8 +27,8 @@ Leave out what's finished, and anything already below.
 |---|---|---|
 | D1 | **Settled 2026-12-30:** `chore/demo-next`, both museum branches and `claude/318-minimum-under-strong` are pushed, as a backup and with no pull request | Push again after each day's work. A branch that isn't pushed exists only on this Mac |
 | D2 | **Read the three guides:** `docs/creating-taxonomies.md`, `docs/autotag-prompts.md`, `docs/improving-autotag-results.md` | One round of edits, then the pull request. The beta needs them online first: see T9 |
-| D3 | **The museum: three left.** Add artists' names to 527 records in `demo`; choose the wording for who chose the themes; merge both branches. **Settled 2026-12-30:** the exhibitions' wording, which is on the site; no copy of the pictures; and "All one size" as the first view | Its session asks for these itself. Merge when it says it's done |
-| D4 | **Which alternate labels to add,** for all five sites: [`alternate-labels.md`](alternate-labels.md) | The ones marked Yes. The tool is ready for them |
+| D3 | **Settled: the museum is finished** (2026-12-30). It's merged here, its artists' names are published on 527 works, and Presentation shows drafts (Andy). Andy's words: "From a taxonomy of 88 themes, matched using LLM assistance," and "Exhibition inclusion lists and descriptions are LLM generated." The other four sites keep "AI" | Before showing it to anyone, run the checks not yet run on the merged site: plan, elsewhere, speed and screens |
+| D4 | **Alternate labels:** all 18 recommended for the shop, travel and the museum are published (2026-12-30). Left: the university's eleven and patient education's five, which nobody has rated: [`alternate-labels.md`](alternate-labels.md) | I rate them, and Andy chooses |
 | D5 | **Settled 2026-12-30:** the small ones, below | |
 | D6 | **How the demos are run and looked after:** section 3 | One conversation, after D1 to D3 |
 | D7 | **How much more checking the museum's themes need** before a museum client sees them. No person has checked the 868 that an AI chose | Look through the three or four rooms you'd open. Have the first 217 compared with their pictures, as a list only: about 6 agents, and at most 9% of a five-hour limit |
@@ -38,25 +38,17 @@ Leave out what's finished, and anything already below.
 | | Decision | State |
 |---|---|---|
 | a | Discard four leftover drafts in `demo`: Brewer's Grain Bar, Natural Sciences, Climbing Kilimanjaro Fairly and The Original Affluent Society | Done. `demo` has no drafts of content or concepts |
-| b | Drop "halitosis," and allow no medical terms as the shop's hidden labels | In the files, and the rule is in the shop package's README. **Not published** |
+| b | Drop "halitosis," and allow no medical terms as the shop's hidden labels | Published 2026-12-30. The rule is in the shop package's README |
 | c | Keep the daytime photograph on Dark Nights in the Namib | Nothing to do |
 | d | Leave Uluru's guide without a photograph | Ask the park before any public showing or recording |
 | e | The shop's empty sentence ends "for any step" | In the code. The site on 3042 shows it once it's rebuilt |
-| f | Remove "eco travel" from Conservation Support | In the files. **Not published** |
-| g | Drop the link from the university's Natural Sciences to the Library of Congress's "Science" | In the files. **Not published** |
+| f | Remove "eco travel" from Conservation Support | Published 2026-12-30 |
+| g | Drop the link from the university's Natural Sciences to the Library of Congress's "Science" | Published 2026-12-30 |
 | h | Keep the names The Long Way and Harbor Museum | Nothing to do |
 | i | Keep the white frame around rooms on the museum's home page | Nothing to do |
 
-**Ready to publish, with a yes:** b, f and g, and nine alternate labels for the shop and travel. It's 12 concepts, and all three dry runs
-passed on 2026-12-30. Until then, a plain `demo:update` stops for these packages.
-
-| Package | Add to its update |
-|---|---|
-| Shop | `--remove halitosis --remove "scent free"` |
-| Travel | `--remove "eco travel" --remove wheelchair` |
-| University | `--remove http://id.loc.gov/authorities/subjects/sh85118553` |
-
-"Scent-Free" and "Wheelchair Access" already find what "scent free" and "wheelchair" did. "Halitosis" and "eco travel" will find nothing.
+The labels and these removals changed 12 concepts. The backup, the undos and the steps are in `_local/backups/demo-labels-2026-12-30/`, in the
+main checkout. "Halitosis" and "eco travel" now find nothing, as agreed.
 
 ### I'd leave these as they are
 
@@ -77,9 +69,7 @@ passed on 2026-12-30. Until then, a plain `demo:update` stops for these packages
 
 1. ~~Push the backups.~~ Done.
 2. Hear from the sessions that haven't reported: section 6.
-3. Merge the museum, **with a yes,** then Andy checks that Presentation shows its drafts. Its data branch conflicts with T1 and T2 in
-   `update.ts`, `update-plan.ts` and `update.test.ts`: both add an option to `planUpdate`, so keep both. Then the review session brings
-   the museum's spec up to date, and 3044 is rebuilt: it still shows the site from before the review.
+3. ~~Merge the museum.~~ Done. The spec is up to date, 3044 runs the merged site, and Presentation shows drafts.
 4. One pull request into `feat/embeddings-tagging`, once the guides are read. **Needs a yes.**
 5. Publish the labels, in one update to `demo` for each package. **Needs a yes.**
 6. **With a yes,** archive the finished sessions, and clear their worktrees and branches. Keep
@@ -178,14 +168,15 @@ use case driven example."
 | University, 3041 | The same | AutoTag and demos |
 | Shop, 3042 | Merged here. Presentation shows drafts (Andy, 2026-12-28) | Demo sites and guides |
 | Travel, 3043 | Merged here. Presentation shows drafts (Andy, 2026-12-29) | Demo sites and guides |
-| Museum, 3044 | On two branches of its own, not merged. Andy's review is being worked on | A museum session |
+| Museum, 3044 | Merged here. The server runs the merged build, with the token, and Presentation shows drafts (Andy, 2026-12-30). Tell that session before rebuilding `.next-museum` | Museum site kickoff review |
 
 The docs site, on 3055, and old sketches, on 3056 to 3058, belong to "Demo sites and guides" too. A server stops when its session is
 archived.
 
 **To know**
 
-- **Undos.** Museum: undo the second run first. Shop: Beard and Ends Oil is only in `originals.ndjson`. Travel: the photographs can stay on for
+- **Undos.** Museum: undo the labels first (`demo-museum-labels-2026-12-30/`), then the artists' names (`demo-museum-before-makers-2026-12-30/`), then 2026-12-29's
+  second run, then its first. Shop: Beard and Ends Oil is only in `originals.ndjson`. Travel: the photographs can stay on for
   `demo:update travel` now.
 - **Before `demo:update --replace-drafts` on the shop or travel,** compare the drafts' tags with `first-run.json`. In a rare case it takes a
   person's draft for AutoTag's, and deletes it. `--save` keeps an undo.
@@ -203,7 +194,7 @@ archived.
 
 | Session | Id | Reported |
 |---|---|---|
-| Museum site kickoff review: working. Its build is on 3144 | `local_ac42ccd2-8246-48f1-9ade-03721e06d7ee` | 2026-12-30: four items, all here |
+| Museum site kickoff review: finished. Runs 3044 | `local_ac42ccd2-8246-48f1-9ade-03721e06d7ee` | 2026-12-30: nothing open |
 | Next search indexing and taxonomy | `local_b42a6001-a325-4ec1-b9cd-c519938e6bb6` | Not yet |
 | AutoTag: set up the beta release | `local_4d32cc4f-f795-4206-95ea-ab7ddfc40f04` | Not yet |
 | Museum site | `local_57b9d0bd-8050-47a4-9f00-93d3620704ca` | 2026-12-30 |

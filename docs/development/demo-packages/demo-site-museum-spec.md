@@ -3,11 +3,11 @@
 *Andy chose the look on 2026-12-29, from two working sketches: the Floor Plan and True Size together. The same day they asked
 for **a home page that leads with pictures,** with the plan as another way to explore, and not the way in, and chose
 it from sketches: one great work, then the wings in pictures. It follows [what every site shares](demo-sites.md) and [the first site's spec](demo-site-spec.md), and this file
-holds only what's different.*
+holds only what's different. Andy reviewed the site on 2026-12-30, and this has what they changed.*
 
 **A museum files its works by who made them, where and when. Visitors ask what a work shows, and what it was for.** The 88
-themes answer that, across 5,000 years and 19 departments. The site draws the whole vocabulary as a building, and hangs each
-theme's works on a wall at their real size.
+themes answer that, across 5,000 years and 19 departments. The site opens on pictures, draws the whole vocabulary as a building,
+and hangs each theme's works on a wall.
 
 It has the other sites' three uses: judging the demo content and its tags, showing the work to people, and illustrating the
 documentation. It runs in the same app, locally, and is never published.
@@ -18,7 +18,8 @@ documentation. It runs in the same app, locally, and is never published.
   **They belong to an invented museum here,** called Harbor Museum, and every work credits the real one and links to its record.
 - 15 exhibitions, written for the demo, each with a list of works that an LLM generated.
 - **One vocabulary, 88 themes in 3 levels:** 8 top concepts and 80 beneath them. A concept can have two broader ones.
-- **Facts:** department, type, culture, technique, date, accession number, credit line, and each work's real size.
+- **Facts:** who made it, department, type, culture, technique, date, accession number, credit line, and each work's real size.
+  527 works name a maker.
 
 ## What the data says, and what follows from it
 
@@ -42,8 +43,8 @@ Cleveland Museum of Art. Every page has the "why" switch.
 |---|---|
 | **Home** | One great work, then the eight wings in pictures. See below |
 | **The plan** (`/plan`) | The vocabulary as a building: another way to explore. See below |
-| **Room** (a theme) | Its name, very large, its definition and other names. **Doors** to the themes above, beneath and related. Then its wall. See below |
-| **Work** | Its picture, large, with its record, its themes as links, its real size beside a figure or a hand, the museum's text, and the exhibitions it's in. Then a few works that share its themes **and come from somewhere else,** by department or culture, with what they share |
+| **Room** (a theme) | Its name, very large, its definition and other names. **Doors** to the themes it's part of, those it contains, and those related. Then its wall. See below |
+| **Work** | Its picture, large, with its record, its themes as links, its maker, its real size in words, the museum's text, and the exhibitions it's in. Then a few works that share its themes **and come from somewhere else,** by department or culture, with what they share |
 | **Exhibition** | Its text, its dates, and its works on a wall of their own. **An LLM generated the list and the text, and the page says so.** Works on its themes that it left out |
 | **Exhibitions** | All 15 |
 
@@ -51,8 +52,10 @@ Cleveland Museum of Art. Every page has the "why" switch.
 
 The sketch is `museum-site/home.html`, in the shared notes.
 
-- **One great work fills the first screen,** from a short list picked by eye, and changes on each visit. Its themes are the doors,
-  very large. "What do you want to see?" shows at the bottom edge, so it's plain that the page goes on.
+- **One great work fills the first screen,** from 24 picked by eye, and changes on each visit. Its themes are the doors, very
+  large. What makes a work one of the 24 is written in `demo/site/lib/front.ts`.
+- **The word box is next,** and says what to type. It and the tops of the wings show at the bottom edge, so it's plain that the
+  page goes on. On a short phone, only its first line does.
 - **Then the eight wings, in pictures.** Choosing one opens it in place, with a picture for each of its rooms.
 - **At the end,** the whole collection on one wall, the exhibitions, and the floor plan.
 - **Every picture shows its theme at a glance,** and none appears twice. Faces and details are never cut off or covered.
@@ -67,16 +70,18 @@ The sketch is `museum-site/home.html`, in the shared notes.
 - **Every name can be read.** Nothing is cut off, at any width. If a name doesn't fit its room, the plan has to change.
 - **With AutoTag's themes** the building redraws itself, and it's easy to see what grew and what shrank.
 - **It's a nested list** to a screen reader and by keyboard, with each theme's count. On a phone it can be that list, drawn well.
-- **The word box** finds themes by their other names, works by title, and cultures: "mermaid" offers Hybrid Creatures and says
+- **The word box** finds themes by their other names, works by title or by who made them, and cultures: "mermaid" offers Hybrid Creatures and says
   why, if the vocabulary has it. One match and Enter opens the room.
 
 ### The wall
 
-- **A room leads with its pictures too:** one of its works, large, with its name on the first screen. The wall opens at a scale
-  that suits the room, so a typical work is a good size, and says what the scale is.
-- **Works at their real size beside each other,** oldest first, on burgundy, with a figure for scale. The figure shouldn't take
-  over: it's a measure, not a work.
-- **A switch shows them all one size,** for small things and small screens. The address holds it.
+- **A room leads with its pictures too:** one of its works, large, with its name on the first screen.
+- **The works are all one size,** oldest first, on burgundy, and the wall says that it isn't to scale. Andy made this the
+  default: it's a better balance of pictures for a first look.
+- **A switch shows them at relative size,** all to one scale. The scale suits the room, so that a typical work is a good size, and
+  a rule on the bar says what it is. There's no person, hand or coin to compare them with. The address holds the choice.
+- **A maker's name is with the title,** here and wherever a work is listed. "After" and "attributed to" are never dropped, and a
+  factory or a publisher is never passed off as an artist. With no name, the place and date stand alone.
 - **Tiny things have to be findable.** A 3 cm inlay can be drawn at 3 cm and still have a target that's big enough to press.
 - **A room with hundreds of works** loads as it's scrolled, and says how many there are.
 
@@ -98,8 +103,10 @@ The "why" switch, judging AutoTag's tags against the reviewed ones, building the
 the first spec's rules: hidden labels are never shown, and no claims about search rankings. JSON-LD uses `VisualArtwork`, with
 its real museum as the source, and themes as defined terms.
 
-**The themes are labeled for what they are.** An LLM chose them. No curator has checked them, and nobody at the Cleveland Museum
-of Art had any part in it. Say so on every page that shows them, briefly, and in full in "About this site."
+**The site says where its themes came from,** on every page that shows them: "From a taxonomy of 88 themes, matched using LLM
+assistance." "About this site" adds that nobody at the Cleveland Museum of Art had any part in it. The exhibition pages say
+"Exhibition inclusion lists and descriptions are LLM generated." The words are Andy's. **No page says that a curator hasn't
+checked it:** nobody expects one behind a demo that's never published.
 
 ## How it fits the app
 
@@ -107,7 +114,8 @@ of Art had any part in it. Say so on every page that shows them, briefly, and in
   sites share.
 - `pnpm demo:site museum`, on port 3044. All five can run at once.
 - **Pictures load from the museum's own servers,** at `openaccess-cdn.clevelandart.org`, resized for where they're shown.
-  Nothing is uploaded to Sanity, and none is committed.
+  Nothing is uploaded to Sanity, and none is committed. The site's server and the browser each keep them for 30 days, so that
+  they aren't fetched on every visit. Andy chose that over a copy of our own.
 - Presentation in the museum workspace.
 - Commits are `chore:`. Nothing in the plugin's `src/` changes.
 
@@ -121,6 +129,7 @@ of Art had any part in it. Say so on every page that shows them, briefly, and in
 - **The first run's files don't change.** Its figures are for the 217 works and 15 exhibitions.
 - **Published** on 2026-12-29, with Andy's yes. That included replacing AutoTag's themes on 20 works, published in Studio on
   2026-12-27.
+- **Who made each work** was published on 2026-12-30, with Andy's yes.
 
 ## How the builder checks the work
 
