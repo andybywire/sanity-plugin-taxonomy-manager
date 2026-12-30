@@ -26,12 +26,14 @@ Leave out what's finished, and anything already below.
 | # | Decision | Recommendation |
 |---|---|---|
 | D1 | **Settled 2026-12-30:** `chore/demo-next`, both museum branches and `claude/318-minimum-under-strong` are pushed, as a backup and with no pull request | Push again after each day's work. A branch that isn't pushed exists only on this Mac |
-| D2 | **Read the three guides:** `docs/creating-taxonomies.md`, `docs/autotag-prompts.md`, `docs/improving-autotag-results.md` | One round of edits, then the pull request. The beta needs them online first: see T9 |
-| D3 | **Settled: the museum is finished** (2026-12-30). It's merged here, its artists' names are published on 527 works, and Presentation shows drafts (Andy). Andy's words: "From a taxonomy of 88 themes, matched using LLM assistance," and "Exhibition inclusion lists and descriptions are LLM generated." The other four sites keep "AI" | Before showing it to anyone, run the checks not yet run on the merged site: plan, elsewhere, speed and screens |
-| D4 | **Alternate labels:** all 18 recommended for the shop, travel and the museum are published (2026-12-30). Left: the university's eleven and patient education's five, which nobody has rated: [`alternate-labels.md`](alternate-labels.md) | I rate them, and Andy chooses |
+| D2 | **Read the three guides:** `docs/creating-taxonomies.md`, `docs/autotag-prompts.md`, `docs/improving-autotag-results.md` | One round of edits, then the pull request. The quiet first beta doesn't wait for them, but inviting anyone else does: see T9 |
+| D3 | **Settled: the museum is finished** (2026-12-30). It's merged here, its artists' names are published on 527 works, and Presentation shows drafts (Andy). Andy's words: "From a taxonomy of 88 themes, matched using LLM assistance," and "Exhibition inclusion lists and descriptions are LLM generated." The other four sites keep "AI" | Nothing. Its checks pass on the merged site |
+| D4 | **Settled 2026-12-30:** all 29 recommended labels are published, across the five sites. The ratings, and why five were left out, are in [`alternate-labels.md`](alternate-labels.md) | An article on staying independent and one on medical records would make two of those five worth adding |
 | D5 | **Settled 2026-12-30:** the small ones, below | |
 | D6 | **How the demos are run and looked after:** section 3 | One conversation, after D1 to D3 |
 | D7 | **How much more checking the museum's themes need** before a museum client sees them. No person has checked the 868 that an AI chose | Look through the three or four rooms you'd open. Have the first 217 compared with their pictures, as a list only: about 6 agents, and at most 9% of a five-hour limit |
+| D8 | **Have the search checks' answers judged again?** The pages each search should find were chosen from files that show the tags, so the lists lean toward them. They're fine for catching mistakes. Totals such as "73 of 73" can't be published as success rates | Yes, if you want the article: by an agent that can't see the tags, then a rerun. Otherwise leave it |
+| D9 | **Publish the first beta, 7.0.0-beta.1?** A quiet one, for Andy to try. See "The beta" in section 2 | Yes, after `main` is merged into the feature branch |
 
 ### D5: the small ones, settled
 
@@ -47,8 +49,8 @@ Leave out what's finished, and anything already below.
 | h | Keep the names The Long Way and Harbor Museum | Nothing to do |
 | i | Keep the white frame around rooms on the museum's home page | Nothing to do |
 
-The labels and these removals changed 12 concepts. The backup, the undos and the steps are in `_local/backups/demo-labels-2026-12-30/`, in the
-main checkout. "Halitosis" and "eco travel" now find nothing, as agreed.
+The labels and these removals changed 12 concepts, and the later labels for the university and patient education 12 more. The backups, the undos
+and the steps are in `_local/backups/demo-labels-2026-12-30/` and `demo-labels-2026-12-30-second/`, in the main checkout. "Halitosis" and "eco travel" now find nothing, as agreed.
 
 ### I'd leave these as they are
 
@@ -68,10 +70,10 @@ main checkout. "Halitosis" and "eco travel" now find nothing, as agreed.
 ### In this order
 
 1. ~~Push the backups.~~ Done.
-2. Hear from the sessions that haven't reported: section 6.
+2. ~~Hear from every session.~~ Done.
 3. ~~Merge the museum.~~ Done. The spec is up to date, 3044 runs the merged site, and Presentation shows drafts.
 4. One pull request into `feat/embeddings-tagging`, once the guides are read. **Needs a yes.**
-5. Publish the labels, in one update to `demo` for each package. **Needs a yes.**
+5. ~~Publish the labels.~~ Done.
 6. **With a yes,** archive the finished sessions, and clear their worktrees and branches. Keep
    `claude/318-minimum-under-strong`.
 
@@ -102,22 +104,38 @@ the reviewed ones, and it's 84. `plan.md` says six sites, and 150 museum objects
 - **Free tests:** 4 to 6 in [`taxonomy-forms.md`](taxonomy-forms.md), and two untried lines in the prompts: the five-question limit, and
   very general words.
 - **The stress test,** at 500 to 2,000 concepts.
-- **Search, as an article.** One session measured what labels, tags and hierarchy each add. It wants semantic search compared first.
+- **Search, as an article.** [`search-comparison.md`](search-comparison.md) has what labels, tags and hierarchy each add, from 15 searches on
+  each of two sites. Its files stay uncommitted until Andy says so. Two things come before publishing any figure: D8, and comparing
+  semantic search, which is billed.
 - **Threads of their own,** which Andy set aside: how a maintained vocabulary improves a Sanity Knowledge Base; creating content from the
   vocabulary, and where Canvas fits; a coverage map of topics against content types and audiences. No chat assistant.
 - "Copy as prompt" on the panel's messages (#310). It needs a design from Andy.
 - #318, #320 and #321, after others have used the beta. Don't raise the first two before then.
 
-### For the beta session
+### The beta
 
-It hasn't been told any of these.
+The beta session reported on 2026-12-30. The steps are in [`beta-releases.md`](../beta-releases.md). **The first beta is a quiet one, for Andy
+only, so it doesn't wait for the guides, the docs pages or the demos.**
 
-- AutoTag's drafts, deleted outside its panel, can come back when the panel opens. It happened with three university drafts.
-- Studio's help for Definition and Example doesn't say what each does for matching (`src/skosConcept.tsx`).
-- A scheme opened from the wrong workspace says that no field has AutoTag on. It could suggest another workspace.
-- Staging to a release has never been tried on a project whose plan includes Content Releases.
+1. Merge `main` into `feat/embeddings-tagging`. It's 2 commits ahead, from #332. **Needs a yes.**
+2. Create `beta`, open the pull request into it, and merge that. **The merge publishes 7.0.0-beta.1,** and a version can't be reused. The setup
+   and the publish each need a yes from Andy.
+3. Andy tries it in the consulting site's Studio, on a test dataset. Separately: stage to a release and clear it in the Studio whose plan has
+   Content Releases, after updating it. That has never been tried on a real plan.
+4. **Before inviting anyone else:**
+   - T9, with a docs-only pull request to `main`, since the feature branch can't go there yet. Mark the pages Beta.
+   - Six new screenshots, where the pages have placeholders: cost, configuration, scheme, preview, document and pin.
+   - One place for feedback, which Andy chooses, and the message to testers.
+   - Studio's help for Definition and Example should say what each does for matching (`src/skosConcept.tsx`). Andy's wording.
 
-**Not here:** the beta release itself, the plugin's issues, and six open Dependabot alerts on `main`, which have a session of
+**After the beta:** a scheme opened in the wrong workspace could suggest another one. In Figma, "Semantic Search Embedding Queries" should say
+"searches."
+
+**Known limits, left alone until there's feedback:** two people refreshing at once both pay. A refresh within about a minute of an edit can
+score the old text. Deleted documents' scores stay. A pin can outlive its tag. Staging to a release takes about 1.2 seconds a document, from
+one sample of 10. A draft AutoTag made and someone deletes in Studio is staged again (D92, approved): use Discard in the panel.
+
+**Not here:** the plugin's issues, and six open Dependabot alerts on `main`, which have a session of
 their own (`local_04f5d408-9293-4508-9852-d756ba8baf52`) and pull request #332.
 
 ## 3. Running and looking after the demos
@@ -195,8 +213,8 @@ archived.
 | Session | Id | Reported |
 |---|---|---|
 | Museum site kickoff review: finished. Runs 3044 | `local_ac42ccd2-8246-48f1-9ade-03721e06d7ee` | 2026-12-30: nothing open |
-| Next search indexing and taxonomy | `local_b42a6001-a325-4ec1-b9cd-c519938e6bb6` | Not yet |
-| AutoTag: set up the beta release | `local_4d32cc4f-f795-4206-95ea-ab7ddfc40f04` | Not yet |
+| Next search indexing and taxonomy | `local_b42a6001-a325-4ec1-b9cd-c519938e6bb6` | 2026-12-30: one item, D8. Four of its files are uncommitted here, as Andy asked |
+| AutoTag: set up the beta release | `local_4d32cc4f-f795-4206-95ea-ab7ddfc40f04` | 2026-12-30: eight items, under "The beta" |
 | Museum site | `local_57b9d0bd-8050-47a4-9f00-93d3620704ca` | 2026-12-30 |
 | Museum data | `local_5e453457-54e9-4ee6-8473-145d62e070f4` | 2026-12-30 |
 | Travel site | `local_6cab95c5-c9d7-4f64-b997-25ab526c7ac2` | 2026-12-30 |
