@@ -41,8 +41,8 @@ on the next page load. They write nothing, spend no searches, and call no AI mod
 
 ## What to look at: Harbor Museum
 
-**One great work, whose themes are the way in. Then the vocabulary in pictures, and each theme's works on a wall at their real
-size.** The works are real, and belong to the Cleveland Museum of Art.
+**One great work, whose themes are the way in. Then the vocabulary in pictures, and each theme's works on a wall.**
+The works are real, and belong to the Cleveland Museum of Art.
 
 | Page | Shows |
 |---|---|
@@ -51,7 +51,7 @@ size.** The works are real, and belong to the Cleveland Museum of Art.
 | [The whole collection](http://localhost:3044/collection) | Every picture, edge to edge, or one wing's |
 | [The floor plan](http://localhost:3044/plan) | All 88 themes as rooms, with doors between them. A larger room has more works. Go in by any name: the room grows into its page |
 | [The plan with AutoTag's themes](http://localhost:3044/plan?why=on&judge=on&tags=autotag) | **The best case for reviewing tags:** the same building, drawn again. Portraits and Nudes swell, and a table says what grew and what shrank |
-| [Animals](http://localhost:3044/rooms/animals) | A room opens on one of its works, large. Its doors lead to the themes it's part of, those it contains, and those related. Then its wall, at relative size or all one size |
+| [Animals](http://localhost:3044/rooms/animals) | A room opens on one of its works, large. Its doors lead to the themes it's part of, those it contains, and those related. Then its wall, all one size, or at [relative size](http://localhost:3044/rooms/animals?wall=relative) |
 | [Portraits, by AutoTag](http://localhost:3044/rooms/portraits?why=on&judge=on&tags=autotag) | Hundreds of works, hung as you scroll. Many aren't portraits |
 | [Type "renoir"](http://localhost:3044/plan?find=renoir) | Artists can be typed too. A maker's name is with the title wherever a work is listed, if its record has one |
 | [Type "mermaid"](http://localhost:3044/plan?find=mermaid) | A word lights up the room it finds, and says why. Places and titles can be typed too, and Enter opens the one match |
@@ -69,7 +69,7 @@ should. It knows how wide each letter of Young Serif is, from [`lib/serif.ts`](l
 that again,** or names will run out of their rooms.
 
 **Real sizes** come from each work's `catalog`: how tall it is as its picture shows it, and where it is in a picture with a
-backdrop. Everything on a wall is to one scale, which [`lib/meter.ts`](lib/meter.ts) chooses to suit the room: a typical work is about 230
+backdrop. A wall opens with its works all one size. At relative size everything on it is to one scale, which [`lib/meter.ts`](lib/meter.ts) chooses to suit the room: a typical work is about 230
 pixels high, and the rule on the bar says what the scale is. A work that a wall has no room for is drawn smaller, and says so.
 
 **Who made a work** comes from its record, as `catalog.makers`, and [`lib/makers.ts`](lib/makers.ts) puts it into words. **A

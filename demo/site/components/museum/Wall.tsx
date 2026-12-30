@@ -11,7 +11,7 @@ import {workPath} from './links.ts'
 import {More} from './More.tsx'
 import {Picture} from './Picture.tsx'
 
-/** How a wall is hung: all to one scale, which suits it, or all at one size. */
+/** How a wall is hung: all at one size, or all to one scale, which suits it. */
 export type Hanging = 'relative' | 'same'
 
 /** How tall every work is where they're all one size, in the same way. */
@@ -20,9 +20,12 @@ const SAME = {phone: 150, wide: 210}
 /** How many are hung at a time. */
 const BATCH = 60
 
-/** What an address asks of a wall. An older one may ask for "far," which is relative size now. */
+/**
+ * What an address asks of a wall. It's all one size unless it says otherwise, which is a better
+ * balance of pictures for a first look. An older one may say "far," which is relative size now.
+ */
 export function readWall(params: SearchParams, works: readonly Work[]) {
-  const hanging: Hanging = param(params, 'wall') === 'same' ? 'same' : 'relative'
+  const hanging: Hanging = ['relative', 'far'].includes(param(params, 'wall')) ? 'relative' : 'same'
   const show = Math.max(BATCH, Math.min(works.length, Number(param(params, 'show')) || BATCH))
   return {
     hanging,
@@ -30,21 +33,21 @@ export function readWall(params: SearchParams, works: readonly Work[]) {
     shown: works.slice(0, show),
     /** What the page's other controls have to keep. */
     kept: {
-      ...(hanging === 'same' ? {wall: hanging} : {}),
+      ...(hanging === 'relative' ? {wall: hanging} : {}),
       ...(show > BATCH ? {show: String(show)} : {}),
     } as Record<string, string>,
   }
 }
 
 const WAYS: readonly [Hanging, string][] = [
-  ['relative', 'Relative size'],
   ['same', 'All one size'],
+  ['relative', 'Relative size'],
 ]
 
 /**
  * #### Wall
- * Works beside each other, standing on a ledge, so that their heights can be compared. A rule on the
- * bar says what the scale is.
+ * Works beside each other, standing on a ledge. At relative size their heights can be compared, and
+ * a rule on the bar says what the scale is.
  */
 export function Wall({
   works,
@@ -65,7 +68,7 @@ export function Wall({
 }) {
   const href = (to: Hanging, show?: number) =>
     viewHref(path, view, {
-      ...(to === 'same' ? {wall: to} : {}),
+      ...(to === 'relative' ? {wall: to} : {}),
       ...(show && show > BATCH ? {show: String(show)} : {}),
     })
   const next = Math.min(works.length, shown.length + BATCH)

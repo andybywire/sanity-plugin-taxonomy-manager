@@ -13,7 +13,7 @@ const PAGES = {
   collection: '/collection',
   plan: '/plan',
   'large room': '/rooms/portraits?why=on&judge=on&tags=autotag',
-  'large room, one size': '/rooms/portraits?why=on&judge=on&tags=autotag&wall=same',
+  'large room, relative size': '/rooms/portraits?why=on&judge=on&tags=autotag&wall=relative',
 }
 const problems: string[] = []
 const browser = await openBrowser()

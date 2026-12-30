@@ -198,7 +198,7 @@ const museumPages: Readonly<Record<string, string>> = {
   room: '/rooms/hybrid-creatures',
   'room-why': '/rooms/animals?why=on',
   'room-top': '/rooms/objects-in-use',
-  'room-one-size': '/rooms/animals?wall=same',
+  'room-relative': '/rooms/animals?wall=relative',
   'room-far': '/rooms/jewelry?wall=far',
   'room-long-name': '/rooms/preparatory-studies',
   'room-longest-word': '/rooms/commemoration',

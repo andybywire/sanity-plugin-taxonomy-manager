@@ -12,6 +12,7 @@ import {inParallel, openBrowser, site} from '../browser.ts'
  * meters times the wall's scale, one work is as large beside another as it should be, and the rule
  * is to the same scale. One that's drawn smaller has to say so. Every work is on a wall that's big
  * enough to press, whatever its size. An old address, with "far," opens on the same wall.
+ * With nothing asked, a wall is all one size and says that it isn't to scale.
  *
  *   node checks/museum/wall.ts [--sample]   also writes 40 to `.fixtures/sizes.json`, for someone
  *                                           else to compare with the museum's own pages
@@ -32,7 +33,7 @@ const rooms = [
   })),
 ]
 const jobs = rooms.flatMap((room) =>
-  (['', 'far'] as const).flatMap((asked) =>
+  (['relative', 'far'] as const).flatMap((asked) =>
     (
       [
         ['phone', 375],
@@ -41,11 +42,16 @@ const jobs = rooms.flatMap((room) =>
     ).map(([screen, width]) => ({...room, asked, screen, width})),
   ),
 )
+for (const {theme, view} of rooms) {
+  const html = await (await fetch(`${site}${roomPath(theme)}?${view.slice(1)}`)).text()
+  if (!html.includes('class="wall is-same"') || !html.includes('Not to scale'))
+    problems.push(`${theme.label} doesn’t open at one size`)
+}
 await inParallel(jobs, 5, async ({theme, museum, view, asked, screen, width}) => {
   const page = await browser.newPage({viewport: {width, height: 900}})
   // The pictures aren't needed: the page knows each one's size without it.
   await page.route('**/_next/image**', (route) => route.abort())
-  await page.goto(`${site}${roomPath(theme)}?show=60${asked && `&wall=${asked}`}${view}`)
+  await page.goto(`${site}${roomPath(theme)}?show=60&wall=${asked}${view}`)
   const drawn = await page.evaluate(() => ({
     rule: document.querySelector('.measure-rule')!.getBoundingClientRect().width,
     chosen: document.querySelector('.wall-bar nav [aria-current]')!.textContent,
@@ -68,14 +74,14 @@ await inParallel(jobs, 5, async ({theme, museum, view, asked, screen, width}) =>
     }),
   }))
   await page.close()
-  const at = `${theme.label}, ${asked || 'as it opens'}, ${width}`
+  const at = `${theme.label}, ${asked}, ${width}`
   const all = museum.within(theme)
   const {rule, meter: meters} = suited(all)
   const meter = meters[screen]
   if (Math.abs(drawn.rule - rule * meter) > 0.5)
     problems.push(`${at}: the rule is ${drawn.rule} px`)
   if (drawn.chosen !== 'Relative size') problems.push(`${at}: opens on “${drawn.chosen}”`)
-  if (!asked && screen === 'wide') {
+  if (asked === 'relative' && screen === 'wide') {
     const sized = drawn.works
       .filter(({note}) => !/not recorded/.test(note))
       .map(({height}) => height)

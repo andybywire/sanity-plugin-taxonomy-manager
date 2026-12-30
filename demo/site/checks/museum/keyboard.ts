@@ -87,16 +87,18 @@ export async function keyboard(browser: Browser, problems: string[]): Promise<vo
   const wall = page.getByRole('region', {name: /^\d+ works, oldest first$/})
   const works = await wall.getByRole('list').ariaSnapshot()
   console.log(`A wall, as a screen reader is told:\n${works.split('\n').slice(0, 6).join('\n')}`)
-  if (!/link "Statue of Heqat, the Frog Goddess Egypt, c\. 2950 BCE About \d+ cm high"/.test(works))
-    wrong('a work is not named with its place, date and size')
-  await page.getByRole('link', {name: 'All one size'}).focus()
+  if (!/link "Statue of Heqat, the Frog Goddess Egypt, c\. 2950 BCE"/.test(works))
+    wrong('a work is not named with its place and date')
+  await page.getByRole('link', {name: 'Relative size'}).focus()
   await page.keyboard.press('Enter')
-  await reach('showing them all one size', (url) => url.searchParams.get('wall') === 'same')
-  await page.waitForFunction(() => document.querySelector('.wall.is-same'), undefined, {
+  await reach('showing them at relative size', (url) => url.searchParams.get('wall') === 'relative')
+  await page.waitForFunction(() => document.querySelector('.wall.is-relative'), undefined, {
     timeout: 5000,
   })
-  if ((await page.evaluate(() => document.activeElement?.textContent)) !== 'All one size')
+  if ((await page.evaluate(() => document.activeElement?.textContent)) !== 'Relative size')
     wrong('changing the wall loses the keyboard’s place')
+  if (!/c\. 2950 BCE About \d+ cm high"/.test(await wall.getByRole('list').ariaSnapshot()))
+    wrong('at relative size, a work is not named with its height')
 
   await wall.getByRole('link', {name: /^Statue of Heqat/}).focus()
   await page.keyboard.press('Enter')
