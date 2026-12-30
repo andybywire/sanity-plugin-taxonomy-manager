@@ -38,6 +38,16 @@ through the sites' search.
 - **A word that would mislead on its own was left out.** "Chinese export" would answer a search for "chinese", and
   "silk road" one for "silk".
 
+## Who made each work
+
+**527 works name a maker,** in their `catalog`, as the museum's own captions do. `role` says what each did, and
+`qualifier` how sure it is: 30 are "attributed to," and others "after," "circle of" or "style of." **Never show
+a name without its qualifier,** or it claims what the museum doesn't.
+
+They're from the museum's open access API, on 2026-12-29, in `data/makers.json`. Three makers it leaves out of its
+captions are left out here. After a change, run `node demo/packages/museum/add-makers.ts`, then
+`pnpm demo:build museum`.
+
 ## Pictures and real sizes
 
 Each object's `catalog` has its picture's address, its size in pixels, and the work's real height in meters.

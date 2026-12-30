@@ -1,4 +1,4 @@
-import {defineField, defineType} from 'sanity'
+import {defineArrayMember, defineField, defineType} from 'sanity'
 
 import {
   contentReferences,
@@ -46,6 +46,26 @@ const object = defineType({
         stringField('department', 'Department'),
         stringField('objectType', 'Type'),
         stringField('culture', 'Culture'),
+        defineField({
+          name: 'makers',
+          title: 'Made By',
+          description: "In the museum's order, as its captions name them. Many works have none.",
+          type: 'array',
+          of: [
+            defineArrayMember({
+              name: 'maker',
+              title: 'Maker',
+              type: 'object',
+              fields: [
+                stringField('name', 'Name'),
+                stringField('details', 'Where and When They Lived'),
+                stringField('role', 'Role'),
+                stringField('qualifier', 'Qualifier'),
+              ],
+              preview: {select: {title: 'name', subtitle: 'details'}},
+            }),
+          ],
+        }),
         stringField('technique', 'Technique'),
         stringField('creationDate', 'Date'),
         stringField('creditLine', 'Credit Line'),
