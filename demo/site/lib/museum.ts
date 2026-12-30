@@ -1,5 +1,6 @@
 import type {MuseumSettings} from '../settings.ts'
 import type {AutoTagRun} from './library.ts'
+import {byLine, type Maker} from './makers.ts'
 import {
   descendants,
   type Concept,
@@ -33,6 +34,7 @@ export type RawWork = RawPage & {
     creationDate?: string | null
     creditLine?: string | null
     url?: string | null
+    makers?: Partial<Record<keyof Maker, string | null>>[] | null
   } | null
   picture?: {
     url?: string | null
@@ -84,6 +86,10 @@ export type Work = Themed & {
     credit: string
     url: string
   }
+  /** Everyone its record names, in the museum's order. */
+  makers: Maker[]
+  /** Who made it, as a caption has it: "After Raphael." Empty if nobody's named. */
+  by: string
   /** Where it's from, in the fewest words: "Korea." It's the culture's first part. */
   place: string
   years: Years | undefined
@@ -109,6 +115,10 @@ export type Museum = {
   /** Those with the theme itself. */
   directly: (theme: Concept) => Work[]
 }
+
+/** #### Line Of: what a listing says of a work beneath its title: who, where from and when. */
+export const lineOf = ({by, place, record}: Work): string[] =>
+  [by, [place, record.date].filter(Boolean).join(', ')].filter(Boolean)
 
 /** #### Place Of: where a record says a work is from, by one name for each place. */
 export function placeOf(culture: string, places: MuseumSettings['places']): string {
@@ -169,6 +179,17 @@ export function buildMuseum(
     .map((one): Work => {
       const {record, picture, height} = one
       const culture = record?.culture ?? ''
+      const makers = (record?.makers ?? []).flatMap(({name, details, role, qualifier}) =>
+        name
+          ? {
+              // A few have a stray space after a hyphen.
+              name: name.replace(/(?<=\p{L}-) (?=\p{Lu})/gu, ''),
+              details: details ?? '',
+              role: role ?? '',
+              qualifier: qualifier ?? '',
+            }
+          : [],
+      )
       const date = record?.creationDate ?? ''
       return {
         ...page('work', one),
@@ -182,6 +203,8 @@ export function buildMuseum(
           credit: record?.creditLine ?? '',
           url: record?.url ?? '',
         },
+        makers,
+        by: byLine(makers),
         place: placeOf(culture, places),
         years: readYears(date),
         picture: pictureOf(picture),

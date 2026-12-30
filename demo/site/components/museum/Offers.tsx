@@ -1,12 +1,12 @@
 import Link from 'next/link'
 
 import type {MuseumOffers} from '../../lib/museum-find.ts'
-import type {Museum} from '../../lib/museum.ts'
+import {lineOf, type Museum} from '../../lib/museum.ts'
 import {viewHref, type View} from '../../lib/view.ts'
 import {count} from '../../lib/words-for.ts'
 import {exhibitionPath, PLAN_PATH, placePath, roomPath, workPath} from './links.ts'
 
-/** How many works by title to list before asking. */
+/** How many works to list before asking. */
 const FEW = 8
 
 /** #### Offers: what a typed word finds, and why, where a name doesn't say. */
@@ -30,8 +30,8 @@ export function Offers({
     <section className="offers" aria-label={`Found for “${typed}”`} role="status">
       {total === 0 && (
         <p>
-          Nothing here is called “{typed}.” Try something a work might show, where it’s from, or its
-          title. Who made it isn’t in these records.
+          Nothing here is called “{typed}.” Try something a work might show, where it’s from, its
+          title, or who made it. Many works have no maker’s name.
         </p>
       )}
       {themes.length + places.length + exhibitions.length > 0 && (
@@ -71,13 +71,13 @@ export function Offers({
               <Link href={viewHref(workPath(work), view)} prefetch={false}>
                 {work.title}
               </Link>{' '}
-              <small>{[work.place, work.record.date].filter(Boolean).join(', ')}</small>
+              <small>{lineOf(work).join('. ')}</small>
             </li>
           ))}
           {listed.length < works.length && (
             <li>
               <Link href={viewHref(PLAN_PATH, view, {find: typed, all: 'on'})} scroll={false}>
-                <strong>All {works.length} works with it in their titles</strong>
+                <strong>All {works.length} works with it in their titles, or by that name</strong>
               </Link>
             </li>
           )}

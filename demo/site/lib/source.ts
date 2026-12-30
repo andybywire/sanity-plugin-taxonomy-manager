@@ -220,7 +220,8 @@ export const museumQuery = ({types, themes}: MuseumSettings) => `{
   "works": *[_type == "${types.work}" && defined(slug.current)]{
     _id, "slug": slug.current, title, shortDescription, "tags": ${themes}[]._ref,
     "record": catalog{
-      accessionNumber, department, objectType, culture, technique, creationDate, creditLine, url
+      accessionNumber, department, objectType, culture, technique, creationDate, creditLine, url,
+      makers[]{name, details, role, qualifier}
     },
     "picture": catalog{
       "url": imageUrl, "width": imageWidth, "height": imageHeight,

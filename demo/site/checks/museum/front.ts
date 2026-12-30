@@ -5,7 +5,7 @@ import {inParallel, openBrowser, site} from '../browser.ts'
 
 /**
  * The home page's first screen, for every great work at every shape of window: what matters in the
- * picture is in view, whole, with no door, card, or question over it, and the question can be read
+ * picture is in view, whole, with no door, card or word box over it, and what to type can be read
  * without scrolling. Then the page as a whole: no picture is on it twice, and with each wing open,
  * every room with works has its picture. The site has to be running, on the same data as this reads.
  */
@@ -65,12 +65,15 @@ await inParallel(
           ),
         ),
         over: over.map(({name}) => name),
-        question: box('.ask h2').bottom <= innerHeight + 1,
+        asks: box('.ask label').bottom <= innerHeight + 1,
         share: stage.height / innerHeight,
         fills: picture.left <= 0 && picture.right >= stage.right - 1,
         doors: [...document.querySelectorAll('.great-doors a')].every(
           (one) => one.getBoundingClientRect().right <= innerWidth + 1,
         ),
+        hidden: [...document.querySelectorAll('.great-doors a')].filter(
+          (one) => one.getBoundingClientRect().bottom > box('.ask').top + 1,
+        ).length,
       }
     }, keep)
     await page.close()
@@ -78,9 +81,10 @@ await inParallel(
       problems.push(`${work.title.slice(0, 40)} at ${width}×${height}: ${problem}`)
     if (seen.cut > 2) wrong(`${seen.cut} px of what matters is cut off`)
     if (seen.over.length > 0) wrong(`what matters is under ${seen.over.join(', ')}`)
-    if (!seen.question) wrong('the question isn’t in sight')
+    if (!seen.asks) wrong('what to type isn’t in sight')
     if (!seen.fills) wrong('the picture doesn’t fill the screen')
     if (!seen.doors) wrong('a door is wider than the screen')
+    if (seen.hidden > 0) wrong('a door is under the word box')
     if (seen.share < 0.5)
       wrong(`the picture has only ${Math.round(seen.share * 100)}% of the screen`)
   },

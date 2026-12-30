@@ -1,4 +1,5 @@
 import type {MuseumSettings} from '../settings.ts'
+import {namesToFind} from './makers.ts'
 import {byAge, placesIn, type Exhibition, type Museum, type Work} from './museum.ts'
 import {explain, findNamed, isNamed} from './names.ts'
 import type {Concept} from './vocabulary.ts'
@@ -7,7 +8,7 @@ import {nameKeys} from './words.ts'
 /**
  * #### Museum Offers
  * What a typed word finds: themes by any of their names, then the places works are from, then
- * exhibitions and works by title. A theme has a room. The others are facts, and have pages.
+ * exhibitions by title, and works by title or by who made them. A theme has a room. The others are facts, and have pages.
  */
 export type MuseumOffers = {
   /** With why it was found, where its name doesn't say. **It never says a hidden name.** */
@@ -52,7 +53,9 @@ export function findInMuseum(
     ]
   })
   const exhibitions = museum.exhibitions.filter(({title}) => named(title))
-  const works = museum.works.filter(({title}) => named(title)).sort(byAge)
+  const works = museum.works
+    .filter(({title, makers}) => named(title) || namesToFind(makers).some(named))
+    .sort(byAge)
 
   const could: {only: Only; isWhole: boolean}[] = [
     ...found.map(({concept: theme, whole}) => ({

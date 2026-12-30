@@ -126,7 +126,7 @@ export const Find = ({
   <FindBox
     value={typed}
     keep={viewParams(view)}
-    label="Find a theme, a place or a work"
+    label="Find a theme, place, artist or work"
     placeholder={settings.trySearches[0]}
     live={live}
     action={PLAN_PATH}

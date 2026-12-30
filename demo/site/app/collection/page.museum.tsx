@@ -86,6 +86,7 @@ export default async function CollectionPage({
               <span key={work.id}>
                 {at > 0 && ', '}
                 <Link href={viewHref(workPath(work), view)}>{work.title}</Link>
+                {work.by && ` (${work.by})`}
               </span>
             ))}
             .

@@ -26,7 +26,7 @@ for (const {typed, offers, also = [], not = [], why} of typedWords) {
     ...themes.map(({theme, why: reason}) => (reason ? `${theme.label} (${reason})` : theme.label)),
     ...places.map(({place, works: from}) => `From ${place}, ${from.length} works`),
     ...exhibitions.map(({title}) => `${title}, an exhibition`),
-    ...(works.length > 0 ? [`${works.length} works by title`] : []),
+    ...(works.length > 0 ? [`${works.length} works by title or maker`] : []),
   ]
   console.log(
     `${wrong.length > 0 ? 'FAIL' : 'ok  '} "${typed}": ${said.join('; ') || 'nothing'}${only ? '. Enter opens it' : ''}`,

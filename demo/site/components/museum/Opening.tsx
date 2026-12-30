@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import type {CSSProperties, ReactNode} from 'react'
 
-import type {Work} from '../../lib/museum.ts'
+import {lineOf, type Work} from '../../lib/museum.ts'
 import {viewHref, type View} from '../../lib/view.ts'
 import {WhyLabel} from '../Why.tsx'
 import {workPath} from './links.ts'
@@ -43,7 +43,9 @@ export function Opening({
             <Link href={viewHref(workPath(work), view)}>
               <strong>{work.title}</strong>
             </Link>
-            <span>{[work.place, work.record.date].filter(Boolean).join(', ')}</span>
+            {lineOf(work).map((line) => (
+              <span key={line}>{line}</span>
+            ))}
             <WhyLabel view={view}>{why}</WhyLabel>
           </figcaption>
         </figure>

@@ -13,6 +13,7 @@ import {Hung} from '../../../components/museum/Wall.tsx'
 import {WhyLabel} from '../../../components/Why.tsx'
 import {editAttribute} from '../../../lib/edit.ts'
 import {workJsonLd} from '../../../lib/museum-jsonld.ts'
+import {makerLines} from '../../../lib/makers.ts'
 import {compareThemes, elsewhere, exhibitionsWith} from '../../../lib/museum.ts'
 import {PLAIN_VIEW, readView, viewHref, type SearchParams} from '../../../lib/view.ts'
 import {listed} from '../../../lib/words-for.ts'
@@ -24,7 +25,8 @@ const slugIn = async (params: Props['params']) => decodeURIComponent((await para
 
 export async function generateMetadata({params}: Props): Promise<Metadata> {
   const work = (await getMuseum(PLAIN_VIEW)).work(await slugIn(params))
-  return {title: work?.title ?? 'No page here', description: work?.description}
+  const title = [work?.title, work?.by].filter(Boolean).join(', ')
+  return {title: title || 'No page here', description: work?.description}
 }
 
 export default async function WorkPage({params, searchParams}: Props) {
@@ -36,7 +38,7 @@ export default async function WorkPage({params, searchParams}: Props) {
 
   const {on: editing} = await getEditing()
   const edit = editAttribute(editing, work.id, settings.types.work)
-  const {title, record, picture, place, themes} = work
+  const {title, record, picture, place, themes, by, makers} = work
   const shape = picture ? Math.round((picture.width / picture.height) * 100) / 100 : 1
   /** Too long to be made out if all of it is on the page at once. */
   const isScroll = shape > 5
@@ -46,7 +48,8 @@ export default async function WorkPage({params, searchParams}: Props) {
   const body = await getBody('work', slug)
   const both = view.judge ? await getBothMuseums() : undefined
   const comparison = both && compareThemes(both.reviewed.work(slug)!, both.autotag.work(slug)!)
-  const facts: [string, string][] = [
+  const facts: [string, string | string[]][] = [
+    [makers.length > 1 ? 'Makers' : 'Maker', makerLines(makers)],
     ['Date', record.date],
     ['Culture', record.culture],
     ['Type', record.type],
@@ -109,6 +112,7 @@ export default async function WorkPage({params, searchParams}: Props) {
             >
               {title}
             </h1>
+            {by && <p className="work-by">{by}</p>}
             <p className="work-line">{[place, record.date].filter(Boolean).join(', ')}</p>
             <Themes
               themes={themes}
@@ -130,10 +134,12 @@ export default async function WorkPage({params, searchParams}: Props) {
             <dl>
               {facts.map(
                 ([name, value]) =>
-                  value && (
+                  value.length > 0 && (
                     <div key={name}>
                       <dt>{name}</dt>
-                      <dd>{value}</dd>
+                      {[value].flat().map((one) => (
+                        <dd key={one}>{one}</dd>
+                      ))}
                     </div>
                   ),
               )}

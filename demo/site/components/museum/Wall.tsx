@@ -2,7 +2,7 @@ import Link from 'next/link'
 import type {CSSProperties, ReactNode} from 'react'
 
 import {drawnAt, suited, type Scale} from '../../lib/meter.ts'
-import type {Work} from '../../lib/museum.ts'
+import {lineOf, type Work} from '../../lib/museum.ts'
 import {hung, length, shortTitle} from '../../lib/size.ts'
 import {param, viewHref, type SearchParams, type View} from '../../lib/view.ts'
 import {count} from '../../lib/words-for.ts'
@@ -143,7 +143,7 @@ export function Hung({
   view: View
   children?: ReactNode
 }) {
-  const {title, place, record, picture, height} = work
+  const {title, picture, height} = work
   const real = hung(work)
   const drawn = real && scale && drawnAt(real, scale)
   const isUnknown = scale !== undefined && !real
@@ -181,7 +181,9 @@ export function Hung({
           ) : (
             <strong>{title}</strong>
           )}
-          <span>{[place, record.date].filter(Boolean).join(', ')}</span>
+          {lineOf(work).map((line) => (
+            <span key={line}>{line}</span>
+          ))}
           {height !== undefined && scale && <span>About {length(height)} high</span>}
           {drawn?.isSmaller && (
             <span className="label-note">

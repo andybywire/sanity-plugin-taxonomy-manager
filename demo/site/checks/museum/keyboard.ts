@@ -124,9 +124,9 @@ export async function keyboard(browser: Browser, problems: string[]): Promise<vo
   await page.keyboard.press('Enter')
   await reach('Enter elsewhere', (url) => url.pathname === '/places/egypt')
   await page.locator('#find').focus()
-  await page.keyboard.type('monet')
+  await page.keyboard.type('spaceship')
   await page.keyboard.press('Enter')
-  await reach('Enter on nothing', (url) => url.search === '?find=monet')
+  await reach('Enter on nothing', (url) => url.search === '?find=spaceship')
 
   await page.goto(`${site}/rooms/animals`)
   await page.getByRole('switch', {name: 'Show why'}).focus()

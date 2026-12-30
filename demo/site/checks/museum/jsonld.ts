@@ -27,6 +27,7 @@ const titles = new Map<string, string>([
 const hidden = vocabulary.concepts.flatMap(({hiddenLabels}) => hiddenLabels)
 const problems: string[] = []
 let identifiers = 0
+let made = 0
 
 type Node = {[key: string]: unknown}
 function visit(value: unknown, wrong: (problem: string) => void): void {
@@ -79,9 +80,14 @@ await inParallel(pages, 12, async (path) => {
   const tags = ((data.keywords as Node[]) ?? []).map((tag) => tag['@id'])
   if (tags.join() !== work.themes.map(({iri}) => iri).join()) wrong('has other themes')
   if ((data.sourceOrganization as Node).name !== sites.museum.source.name) wrong('hides its museum')
+  const creators = ((data.creator as Node[]) ?? []).map(({name}) => name)
+  const sure = work.makers.filter(({qualifier}) => !qualifier).map(({name}) => name)
+  if (creators.some((name) => !sure.includes(name as string)))
+    wrong(`claims ${creators.join(' and ')} made it`)
+  if (creators.length > 0) made += 1
   if (data.sameAs !== work.record.url) wrong('has another record')
   if ((data.height as Node | undefined)?.value !== work.height) wrong('has another height')
 })
-console.log(`${pages.length} pages, ${identifiers} identifiers`)
+console.log(`${pages.length} pages, ${identifiers} identifiers, and ${made} works with a creator`)
 console.log(problems.length > 0 ? problems.slice(0, 40).join('\n') : 'All parse, and all match')
 process.exitCode = problems.length > 0 ? 1 : 0

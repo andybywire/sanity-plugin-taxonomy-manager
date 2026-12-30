@@ -75,9 +75,9 @@ export default async function Home({searchParams}: Props) {
         />
       )}
       <div className="ask">
-        <h2>What do you want to see?</h2>
         <Find view={view} />
       </div>
+      <h2 className="unseen">Themes</h2>
       <Wings
         museum={museum}
         pictures={pictures}

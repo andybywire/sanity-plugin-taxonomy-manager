@@ -26,7 +26,10 @@ export const Mosaic = ({works, view}: {works: readonly Work[]; view: View}) => (
                 wide: (TALL.wide * shape) / Math.max(1, shape),
               }}
             />
-            <span>{work.title}</span>
+            <span>
+              {work.title}
+              {work.by && <small>{work.by}</small>}
+            </span>
           </Link>
         </li>
       )

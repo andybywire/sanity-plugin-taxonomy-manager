@@ -1,5 +1,6 @@
 import {sites} from '../settings.ts'
 import {mention, SKOS, term, wholeTerm, type Json, type JsonLd} from './jsonld.ts'
+import {creatorsOf} from './makers.ts'
 import type {Exhibition, Museum, Work} from './museum.ts'
 import type {Concept, Vocabulary} from './vocabulary.ts'
 import {slugged} from './year.ts'
@@ -60,6 +61,13 @@ export function workJsonLd(
   return {
     '@context': 'https://schema.org',
     ...mentionWork(work),
+    ...some(
+      'creator',
+      creatorsOf(work.makers).map(({name, isGroup}) => ({
+        '@type': isGroup ? 'Organization' : 'Person',
+        name,
+      })),
+    ),
     ...given('artform', record.type),
     ...given('artMedium', record.technique),
     ...given('dateCreated', record.date),

@@ -2,7 +2,7 @@ import Link from 'next/link'
 import {ViewTransition, type CSSProperties} from 'react'
 
 import {framing, largeUrl, type Great as Framed} from '../../lib/front.ts'
-import type {Museum, Work} from '../../lib/museum.ts'
+import {lineOf, type Museum, type Work} from '../../lib/museum.ts'
 import {shortTitle} from '../../lib/size.ts'
 import {wide} from '../../lib/serif.ts'
 import {viewHref, type View} from '../../lib/view.ts'
@@ -94,7 +94,9 @@ export function Great({
           <Link href={viewHref(workPath(work), view)}>
             <strong title={work.title}>{shortTitle(work.title) ?? work.title}</strong>
           </Link>
-          {[work.place, work.record.date].filter(Boolean).join(', ')}
+          {lineOf(work).map((line) => (
+            <span key={line}>{line}</span>
+          ))}
         </p>
         <Link href={viewHref('/', view, {work: next.slug})} scroll={false} className="great-next">
           Another work

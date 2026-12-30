@@ -1,8 +1,11 @@
 /**
  * #### Words People Type
- * Fifteen things a visitor might type into the museum's box, and what each should offer first.
+ * Sixteen things a visitor might type into the museum's box, and what each should offer first.
  * **Written before the feature was built,** and not changed to suit it. A miss may be a gap in
  * the vocabulary's names, in the matching, or in this list.
+ *
+ * One was changed when the records gained their makers, on 2026-12-30. "Monet" was to offer nothing,
+ * and now has two works. "Renoir" was added then, before typing found makers.
  */
 export type TypedWord = {
   typed: string
@@ -78,7 +81,14 @@ export const typedWords: readonly TypedWord[] = [
   },
   {
     typed: 'Monet',
-    offers: null,
-    why: 'The records here have no field for who made a work. Saying so beats offering Money',
+    offers: {work: 'the-red-kerchief-1958-39'},
+    not: ['money'],
+    why: 'An artist, from the records. The theme Money only starts the same way',
+  },
+  {
+    typed: 'renoir',
+    offers: {work: 'laundress-and-her-child-aline-and-1977-167'},
+    also: ['bathers-playing-with-a-crab-1939-269', 'roses-in-a-vase-1941-14'],
+    why: 'An artist, and none of the titles says so',
   },
 ]

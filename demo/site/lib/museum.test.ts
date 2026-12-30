@@ -214,6 +214,41 @@ test('a word finds a place by any of its names, and a work by its title', () => 
   assert.equal(none.themes.length + none.places.length + none.works.length, 0)
 })
 
+test('a word finds a work by who made it, but not by where they were from', () => {
+  const made = buildMuseum(
+    {
+      works: [
+        work('red-kerchief', [], ['Paintings', 'France', '1870'], {
+          record: {makers: [{name: 'Claude Monet', details: 'French, 1840–1926', role: 'artist'}]},
+        }),
+        work('triumph', [], ['Prints', 'Italy', '1520'], {
+          record: {
+            makers: [
+              {name: 'Ugo da Carpi', role: 'artist'},
+              {name: 'Raphael', role: 'artist', qualifier: 'after'},
+            ],
+          },
+        }),
+      ],
+      exhibitions: [],
+    },
+    vocabulary,
+    settings,
+  )
+  assert.equal(made.work('triumph')!.by, 'Ugo da Carpi, after Raphael')
+  assert.deepEqual(findInMuseum(made, 'monet', settings).only, {
+    kind: 'work',
+    work: made.work('red-kerchief'),
+  })
+  assert.deepEqual(slugs(findInMuseum(made, 'raphael', settings).works), ['triumph'])
+  assert.deepEqual(findInMuseum(made, 'french', settings).works, [])
+  assert.deepEqual(workJsonLd(made.work('triumph')!, made, []).creator, [
+    {'@type': 'Person', name: 'Ugo da Carpi'},
+  ])
+  assert.equal(museum.work('lion')!.by, '')
+  assert.equal('creator' in workJsonLd(museum.work('lion')!, museum, []), false)
+})
+
 test('names a place once, however the record says it', () => {
   assert.equal(placeOf('America, Ohio, Cleveland', settings.places), 'United States')
   assert.equal(placeOf('Korea, Joseon dynasty (1392–1910)', settings.places), 'Korea')
