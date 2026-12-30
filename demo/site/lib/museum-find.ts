@@ -3,7 +3,7 @@ import {namesToFind} from './makers.ts'
 import {byAge, placesIn, type Exhibition, type Museum, type Work} from './museum.ts'
 import {explain, findNamed, isNamed} from './names.ts'
 import type {Concept} from './vocabulary.ts'
-import {nameKeys} from './words.ts'
+import {isCommon, nameKeys} from './words.ts'
 
 /**
  * #### Museum Offers
@@ -31,8 +31,9 @@ export function findInMuseum(
   typed: string,
   {places: known}: Pick<MuseumSettings, 'places'>,
 ): MuseumOffers {
-  // One letter starts too many names to say anything.
-  if (typed.trim().length < 2) return {themes: [], places: [], exhibitions: [], works: []}
+  // One letter starts too many names to say anything, and "the" is in too many.
+  if (typed.trim().length < 2 || isCommon(typed))
+    return {themes: [], places: [], exhibitions: [], works: []}
   const named = isNamed(typed)
   const wholes = nameKeys(typed)
   const isWhole = (name: string) => nameKeys(name).some((key) => key !== '' && wholes.includes(key))

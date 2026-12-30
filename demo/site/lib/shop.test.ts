@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {test} from 'node:test'
 
 import {QUESTIONS, sites} from '../settings.ts'
 import {guidesBeside, nextStep, othersLike} from './alongside.ts'
 import {findAll, findCollections, findTerms, whyFilled} from './find.ts'
-import {contradictsItsList, scentOf} from './scents.ts'
+import {contradictsItsList, SCENTED, scentOf} from './scents.ts'
 import {
   countNoScent,
   drops,
@@ -491,4 +492,14 @@ test('a filled blank says why, and never says a hidden name', () => {
   assert.equal(why('shea', 'shea-butter'), '“shea” found Shea Butter.')
   // Not for an address that says something untrue.
   assert.equal(why('unscented', 'dry-skin'), undefined)
+})
+
+test('the scented ingredients are the ones the package lists', () => {
+  const file = new URL('../../packages/shop/scented-ingredients.md', import.meta.url)
+  const [, section] = readFileSync(file, 'utf8').split('## Counts as scent')
+  const listed = [...section.split('\n## ')[0].matchAll(/^\| `([^`]+)` \|/gm)].map(([, name]) =>
+    name.toLowerCase(),
+  )
+  assert.ok(listed.length > 20, 'the list couldn’t be read')
+  assert.deepEqual([...SCENTED].sort(), listed.sort())
 })

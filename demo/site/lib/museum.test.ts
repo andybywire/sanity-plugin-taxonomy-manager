@@ -13,11 +13,13 @@ import {
   inRoom,
   leftOut,
   placeOf,
+  placesIn,
   showing,
   themed,
   type RawExhibition,
   type RawWork,
 } from './museum.ts'
+import {sites} from '../settings.ts'
 import {drawnAt, suited} from './meter.ts'
 import {hung, length, shortTitle} from './size.ts'
 import {buildVocabulary, type RawConcept} from './vocabulary.ts'
@@ -253,6 +255,75 @@ test('names a place once, however the record says it', () => {
   assert.equal(placeOf('America, Ohio, Cleveland', settings.places), 'United States')
   assert.equal(placeOf('Korea, Joseon dynasty (1392–1910)', settings.places), 'Korea')
   assert.equal(placeOf('unknown weaver', settings.places), '')
+})
+
+test('a work from Africa shows its country, where its record names one for certain', () => {
+  const {places} = sites.museum
+  const from = (culture: string) => placeOf(culture, places)
+  assert.equal(from('Africa, West Africa, Ghana, Akan-style artist'), 'Ghana')
+  assert.equal(from("Africa, West Africa, Côte d'Ivoire, reportedly Korhogo area"), 'Côte d’Ivoire')
+  // One country, written two ways.
+  for (const congo of ['Democratic Republic of Congo', 'Democratic Republic of the Congo'])
+    assert.equal(
+      from(`Africa, Central Africa, ${congo}, Kuba-style maker`),
+      'Democratic Republic of the Congo',
+    )
+  assert.equal(
+    from('Central Africa, Democratic Republic of the Congo, Nyanga'),
+    'Democratic Republic of the Congo',
+  )
+  assert.equal(
+    from('Africa, Central Africa, Republic of the Congo, Beembe-style'),
+    'Republic of the Congo',
+  )
+  assert.equal(from('Africa, East Africa, probably Harar, Ethiopia'), 'Ethiopia')
+  for (const unsure of [
+    'Africa, Central Africa, Angola, or Democratic Republic of Congo, Chokwe-style',
+    'Africa, Central Africa, Democratic Republic of Congo (most likely), Cabinda, or Republic of the Congo',
+    'Africa, East Africa, probably Uganda, unknown maker',
+    'Africa, Southern Africa, South Africa, Zulu-style carver; Africa, Southern Africa, South Africa, Kingdom of Eswatini, Swazi-style carver',
+    'Africa, Central Africa, Kongo Kingdom, Kongo-style maker(s)',
+    'North Africa, Aghlabid or Abbasid',
+  ])
+    assert.equal(from(unsure), 'Africa', unsure)
+})
+
+test('Africa’s page has every work from there, its countries’ included', () => {
+  const made = buildMuseum(
+    {
+      works: [
+        work('mask', [], ['African Art', 'Africa, Central Africa, Kongo Kingdom', '1800s']),
+        work('stool', [], ['African Art', 'Africa, West Africa, Ghana, Asante', '1800s']),
+        work('statue', [], ['Egyptian Art', 'Egypt, New Kingdom', 'c. 1400 BCE']),
+        work('vase', [], ['Asian Art', 'Korea', '1100s']),
+      ],
+      exhibitions: [],
+    },
+    vocabulary,
+    sites.museum,
+  )
+  const counts = Object.fromEntries(placesIn(made).map(({place, works}) => [place, works.length]))
+  assert.deepEqual(counts, {Africa: 3, Ghana: 1, Egypt: 1, Korea: 1})
+  assert.deepEqual(
+    findInMuseum(made, 'africa', sites.museum).places.map(({works}) => works.length),
+    [3],
+  )
+})
+
+test('a word too common to mean anything offers nothing', () => {
+  const made = buildMuseum(
+    {works: [work('the-lion-and-the-horse', [], ['Drawings', 'France', '1840'])], exhibitions: []},
+    vocabulary,
+    settings,
+  )
+  for (const typed of ['the', 'and', 'of the', 'The'])
+    assert.deepEqual(findInMuseum(made, typed, settings), {
+      themes: [],
+      places: [],
+      exhibitions: [],
+      works: [],
+    })
+  assert.equal(findInMuseum(made, 'the lion', settings).works.length, 1)
 })
 
 test('a work is hung at its real size, without its backdrop', () => {

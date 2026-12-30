@@ -173,9 +173,15 @@ export type MuseumSettings = BaseSettings & {
   source: {name: string; url: string; pictures: string}
   /**
    * The places the records name in more than one way: the name to show, the ways a record starts
-   * with, and what else people type for it.
+   * with, and what else people type for it. A region can hold countries, with the other ways a
+   * record spells each: its works then show their country, and the region's page has them all.
    */
-  places: Readonly<Record<string, {from?: readonly string[]; also?: readonly string[]}>>
+  places: Readonly<Record<string, Place>>
+}
+export type Place = {
+  from?: readonly string[]
+  also?: readonly string[]
+  holds?: Readonly<Record<string, readonly string[]>>
 }
 
 const patientEducation: SiteSettings = {
@@ -508,7 +514,31 @@ const harborMuseum: MuseumSettings = {
     Vietnam: {from: ['Central Vietnam'], also: ['Vietnamese']},
     Honduras: {from: ['Northwest Honduras']},
     'Native North America': {from: ['Native North American'], also: ['Native American']},
-    Africa: {from: ['Central Africa', 'North Africa'], also: ['African']},
+    Africa: {
+      from: ['Central Africa', 'North Africa'],
+      also: ['African'],
+      // Every country its records name, so that one naming two is seen to.
+      holds: {
+        Angola: [],
+        Cameroon: [],
+        'Central African Republic': [],
+        'Côte d’Ivoire': [],
+        'Democratic Republic of the Congo': ['Democratic Republic of Congo'],
+        Egypt: [],
+        Eswatini: [],
+        Ethiopia: [],
+        Ghana: [],
+        Guinea: [],
+        Kenya: [],
+        Lesotho: [],
+        Madagascar: [],
+        Nigeria: [],
+        'Republic of the Congo': ['Republic of Congo'],
+        'South Africa': [],
+        Sudan: [],
+        Uganda: [],
+      },
+    },
     Egypt: {also: ['Egyptian']},
     France: {also: ['French']},
     Japan: {also: ['Japanese']},

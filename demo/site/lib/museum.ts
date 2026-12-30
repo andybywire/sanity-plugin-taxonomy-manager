@@ -1,4 +1,4 @@
-import type {MuseumSettings} from '../settings.ts'
+import type {MuseumSettings, Place} from '../settings.ts'
 import type {AutoTagRun} from './library.ts'
 import {byLine, type Maker} from './makers.ts'
 import {
@@ -90,8 +90,10 @@ export type Work = Themed & {
   makers: Maker[]
   /** Who made it, as a caption has it: "After Raphael." Empty if nobody's named. */
   by: string
-  /** Where it's from, in the fewest words: "Korea." It's the culture's first part. */
+  /** Where it's from, in the fewest words: "Korea," "Ghana." */
   place: string
+  /** The wider place that has a page of its own with this one's works: Africa, for Ghana. */
+  region?: string
   years: Years | undefined
   picture: Picture | undefined
   /** Its real height in meters, as its picture shows it. `undefined` if the record has none. */
@@ -120,13 +122,46 @@ export type Museum = {
 export const lineOf = ({by, place, record}: Work): string[] =>
   [by, [place, record.date].filter(Boolean).join(', ')].filter(Boolean)
 
-/** #### Place Of: where a record says a work is from, by one name for each place. */
+/** A country named only as a guess: "probably Uganda." */
+const GUESSED = /\b(probably|possibly|presumably|perhaps|reportedly)\s+$/i
+
+/**
+ * The one country a record names, of those a region holds. None if it names several, or guesses.
+ * The longest name is read first, so one Congo isn't found inside the other's.
+ */
+function countryIn(culture: string, holds: NonNullable<Place['holds']>): string | undefined {
+  const spelled = Object.entries(holds)
+    .flatMap(([country, others]) => [country, ...others].map((name) => ({country, name})))
+    .sort((a, b) => b.name.length - a.name.length)
+  let rest = culture.replaceAll("'", '’')
+  const named = new Set<string>()
+  let isGuess = false
+  for (const {country, name} of spelled)
+    rest = rest.replaceAll(name, (_, at: number) => {
+      named.add(country)
+      if (GUESSED.test(rest.slice(0, at))) isGuess = true
+      return '…'
+    })
+  return named.size === 1 && !isGuess ? [...named][0] : undefined
+}
+
+/**
+ * #### Place Of
+ * Where a record says a work is from, by one name for each place. That's the first thing it names,
+ * or the country within it, for a region whose records start with the region.
+ */
 export function placeOf(culture: string, places: MuseumSettings['places']): string {
   const first = culture.split(/[,;(]/)[0].trim()
   if (/^unknown/i.test(first)) return ''
   const known = Object.entries(places).find(([, {from}]) => from?.includes(first))
-  return known ? known[0] : first
+  const place = known ? known[0] : first
+  const holds = places[place]?.holds
+  return (holds && countryIn(culture, holds)) ?? place
 }
+
+/** The region that a place's works are also shown under. */
+const regionOf = (place: string, places: MuseumSettings['places']) =>
+  Object.entries(places).find(([, {holds}]) => holds && Object.hasOwn(holds, place))?.[0]
 
 function pictureOf(picture: RawWork['picture']): Picture | undefined {
   if (!picture?.url || !picture.width || !picture.height) return undefined
@@ -191,6 +226,8 @@ export function buildMuseum(
           : [],
       )
       const date = record?.creationDate ?? ''
+      const place = placeOf(culture, places)
+      const region = regionOf(place, places)
       return {
         ...page('work', one),
         record: {
@@ -205,7 +242,8 @@ export function buildMuseum(
         },
         makers,
         by: byLine(makers),
-        place: placeOf(culture, places),
+        place,
+        ...(region ? {region} : {}),
         years: readYears(date),
         picture: pictureOf(picture),
         height: height?.real || undefined,
@@ -368,11 +406,16 @@ export const exhibitionsWith = (
   work: Work,
 ): Exhibition[] => exhibitions.filter(({works}) => works.includes(work))
 
-/** #### Places: everywhere works are from, with how many, the most first. */
+/**
+ * #### Places
+ * Everywhere works are from, with how many, the most first. A work is under its country, and under
+ * its region too where that has a page of its own.
+ */
 export function placesIn({works}: Pick<Museum, 'works'>): {place: string; works: Work[]}[] {
   const places = new Map<string, Work[]>()
   for (const work of works)
-    if (work.place) places.set(work.place, [...(places.get(work.place) ?? []), work])
+    for (const place of [work.place, work.region])
+      if (place) places.set(place, [...(places.get(place) ?? []), work])
   return [...places]
     .map(([place, list]) => ({place, works: list}))
     .sort((a, b) => b.works.length - a.works.length || a.place.localeCompare(b.place, 'en'))

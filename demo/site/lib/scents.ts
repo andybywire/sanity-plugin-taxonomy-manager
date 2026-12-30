@@ -8,11 +8,11 @@ import type {Product, RawProduct} from './shop.ts'
  * simply have none.
  *
  * The lists are the package's own (`demo/packages/shop/scented-ingredients.md`, which has the
- * reason for each). An ingredient counts when it's an aromatic oil, or an extract or powder that's
+ * reason for each), and a test says so if the first one differs. An ingredient counts when it's an aromatic oil, or an extract or powder that's
  * there for its scent or flavor. A close call counts, because showing a scented product as
  * unscented is the worse mistake.
  */
-const SCENTED = new Set([
+export const SCENTED: ReadonlySet<string> = new Set([
   'lavender essential oil',
   'bergamot essential oil',
   'cedarwood essential oil',
