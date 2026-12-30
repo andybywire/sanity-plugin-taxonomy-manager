@@ -27,28 +27,41 @@ Leave out what's finished, and anything already below.
 |---|---|---|
 | D1 | **Settled 2026-12-30:** `chore/demo-next`, both museum branches and `claude/318-minimum-under-strong` are pushed, as a backup and with no pull request | Push again after each day's work. A branch that isn't pushed exists only on this Mac |
 | D2 | **Read the three guides:** `docs/creating-taxonomies.md`, `docs/autotag-prompts.md`, `docs/improving-autotag-results.md` | One round of edits, then the pull request. The beta needs them online first: see T9 |
-| D3 | **The museum.** Its review session asks for its own yeses: artists' names, downloading pictures, and who chose the themes. **Settle one more wording with those:** an exhibition's works are "picked by hand," and an AI picked them | "Picked one by one, by an AI." Merge both branches when that session says it's done |
-| D4 | **Which alternate labels to add,** for all five sites: [`alternate-labels.md`](alternate-labels.md) | The ones marked Yes. It waits for T1 and T2 |
-| D5 | **The small ones,** below | As marked. "Yes to all" is enough |
+| D3 | **The museum: three left.** Add artists' names to 527 records in `demo`; choose the wording for who chose the themes; merge both branches. **Settled 2026-12-30:** the exhibitions' wording, which is on the site; no copy of the pictures; and "All one size" as the first view | Its session asks for these itself. Merge when it says it's done |
+| D4 | **Which alternate labels to add,** for all five sites: [`alternate-labels.md`](alternate-labels.md) | The ones marked Yes. The tool is ready for them |
+| D5 | **Settled 2026-12-30:** the small ones, below | |
 | D6 | **How the demos are run and looked after:** section 3 | One conversation, after D1 to D3 |
 | D7 | **How much more checking the museum's themes need** before a museum client sees them. No person has checked the 868 that an AI chose | Look through the three or four rooms you'd open. Have the first 217 compared with their pictures, as a list only: about 6 agents, and at most 9% of a five-hour limit |
 
-### D5: the small ones
+### D5: the small ones, settled
 
-| | Question | Recommendation |
+| | Decision | State |
 |---|---|---|
-| a | Discard four leftover drafts in `demo`: Brewer's Grain Bar, Natural Sciences, Climbing Kilimanjaro Fairly and The Original Affluent Society? Each is the same as its published version | Yes. They can stop the update tool, and cost a guide its photograph |
-| b | Drop "halitosis" as a hidden label for Bad Breath? | Yes. The shop's data session says you ruled out medical terms. That isn't in the written rules, so it should go there too |
-| c | Keep the daytime photograph on Dark Nights in the Namib? | Yes. A search of Commons found no night picture from inside the reserve |
-| d | Leave Uluru's guide without a photograph? The park asks for a permit for "public display" | Yes, and ask the park before any public showing or recording |
-| e | The shop's sentence says "for any use … to use at any step." Change the end? | Yes: "for any step" |
-| f | Remove "eco travel," a hidden label on Conservation Support? A checker found it too broad | Yes |
-| g | The university's site says that Natural Sciences is the same thing as the Library of Congress's "Science." Drop that link? | Yes. Keep the two other loose ones, Health Policy and Special Education |
-| h | Keep the invented names, The Long Way and Harbor Museum? | Yes |
-| i | On the museum's home page, a white frame means "these rooms are inside that one," and one reader took it for a selection. Keep it? | Look once, at `/?wing=myth-and-legend` |
+| a | Discard four leftover drafts in `demo`: Brewer's Grain Bar, Natural Sciences, Climbing Kilimanjaro Fairly and The Original Affluent Society | Done. `demo` has no drafts of content or concepts |
+| b | Drop "halitosis," and allow no medical terms as the shop's hidden labels | In the files, and the rule is in the shop package's README. **Not published** |
+| c | Keep the daytime photograph on Dark Nights in the Namib | Nothing to do |
+| d | Leave Uluru's guide without a photograph | Ask the park before any public showing or recording |
+| e | The shop's empty sentence ends "for any step" | In the code. The site on 3042 shows it once it's rebuilt |
+| f | Remove "eco travel" from Conservation Support | In the files. **Not published** |
+| g | Drop the link from the university's Natural Sciences to the Library of Congress's "Science" | In the files. **Not published** |
+| h | Keep the names The Long Way and Harbor Museum | Nothing to do |
+| i | Keep the white frame around rooms on the museum's home page | Nothing to do |
+
+**Ready to publish, with a yes:** b, f and g, and nine alternate labels for the shop and travel. It's 12 concepts, and all three dry runs
+passed on 2026-12-30. Until then, a plain `demo:update` stops for these packages.
+
+| Package | Add to its update |
+|---|---|
+| Shop | `--remove halitosis --remove "scent free"` |
+| Travel | `--remove "eco travel" --remove wheelchair` |
+| University | `--remove http://id.loc.gov/authorities/subjects/sh85118553` |
+
+"Scent-Free" and "Wheelchair Access" already find what "scent free" and "wheelchair" did. "Halitosis" and "eco travel" will find nothing.
 
 ### I'd leave these as they are
 
+- **Museum:** two exhibitions' texts speak as a curator, "We chose each one for its blue" and "Curators usually regret wear." It's the
+  invented museum's voice, and the page now says that an LLM wrote it. (`blue.md` and `small-gods.md`)
 - **Shop:** its 8 shaving products have no next step, and about ten other next steps are doubtful. Fixing it needs new facts, such as
   where on the body a product is used. It's a fair example of what a missing facet costs.
 - **Shop:** no related terms across its four vocabularies. The spec settled it: the tags already connect them. Ignore the drafted pairs.
@@ -64,9 +77,11 @@ Leave out what's finished, and anything already below.
 
 1. ~~Push the backups.~~ Done.
 2. Hear from the sessions that haven't reported: section 6.
-3. Merge the museum, **with a yes,** then Andy checks that Presentation shows its drafts.
+3. Merge the museum, **with a yes,** then Andy checks that Presentation shows its drafts. Its data branch conflicts with T1 and T2 in
+   `update.ts`, `update-plan.ts` and `update.test.ts`: both add an option to `planUpdate`, so keep both. Then the review session brings
+   the museum's spec up to date, and 3044 is rebuilt: it still shows the site from before the review.
 4. One pull request into `feat/embeddings-tagging`, once the guides are read. **Needs a yes.**
-5. Make the tool and site fixes below, then the labels, in one update to `demo`. **Needs a yes.**
+5. Publish the labels, in one update to `demo` for each package. **Needs a yes.**
 6. **With a yes,** archive the finished sessions, and clear their worktrees and branches. Keep
    `claude/318-minimum-under-strong`.
 
@@ -74,8 +89,8 @@ Leave out what's finished, and anything already below.
 
 | # | Fix | Where |
 |---|---|---|
-| T1 | **Let `demo:update` move or remove a hidden label.** Today it only adds, and stops | `demo/tools/update-plan.ts` |
-| T2 | **Let `demo:update travel` accept the photographs we published.** Today it stops on 43 guides | `planUpdate`, in the same file |
+| T1 | **Done 2026-12-30:** `demo:update` moves a hidden label that the files now show, and takes out a label or link named with `--remove` | `demo/tools/update-plan.ts` |
+| T2 | **Done 2026-12-30:** `demo:update travel` accepts the photographs we published, exactly as they are, and still stops on any other | `withPhotos` in `demo/tools/photos-plan.ts` |
 | T3 | Say `--except uluru-from-the-ground` in the README. A plain `demo:photos travel --run` would add the picture the park wants a permit for | `demo/README.md` |
 | T4 | **Museum:** typing "the" or "and" offers odd themes, such as Buddhas and Nudes | `demo/site/lib/museum-find.ts` |
 | T5 | **Museum:** 50 works say only "Africa," though some records name the country. Do it before a client sees the site | `placeOf` in `demo/site/lib/museum.ts` |
@@ -86,8 +101,7 @@ Leave out what's finished, and anything already below.
 | T10 | Commit the near misses for MeSH (101) and Library of Congress (36). They're the starting set for `closeMatch` and `broadMatch` | From the shared notes, to beside their taxonomies |
 | T11 | Reword "How We Write and Review These Articles," which says real people check everything. Before filming | Patient education |
 
-**Words to correct, in one commit:** `demo/README.md` lists two of the five site commands. The shop's package README gives the wrong
-reason for keeping related terms in one vocabulary. Travel's spec says that the published tags are AutoTag's, and 82 of 90 picks: they're
+**Words to correct, in one commit:** `demo/README.md` lists two of the five site commands. Travel's spec says that the published tags are AutoTag's, and 82 of 90 picks: they're
 the reviewed ones, and it's 84. `plan.md` says six sites, and 150 museum objects. `recommendations.md` still recommends #318 and #320.
 `feature-backlog.md`, line 144, says Stats fails at 323 concepts, which #176 fixed.
 
@@ -114,7 +128,7 @@ It hasn't been told any of these.
 - Staging to a release has never been tried on a project whose plan includes Content Releases.
 
 **Not here:** the beta release itself, the plugin's issues, and six open Dependabot alerts on `main`, which have a session of
-their own (`local_04f5d408-9293-4508-9852-d756ba8baf52`).
+their own (`local_04f5d408-9293-4508-9852-d756ba8baf52`) and pull request #332.
 
 ## 3. Running and looking after the demos
 
@@ -130,7 +144,7 @@ their own (`local_04f5d408-9293-4508-9852-d756ba8baf52`).
 | **Checks** | Each site has its own set. Four searches are left failing on purpose: section 1 | When to run them: before a demo, after a data change, and before a plugin release? |
 | **Backups** | In `_local/backups/` in the main checkout, on this Mac only. The undos have an order: see "To know" | Whether that's enough |
 | **What the sites say about themselves** | Each says it's a demonstration. The museum says an AI chose its themes | One rule for all five, once the museum's wording is chosen |
-| **Pictures and licenses** | Travel's are from Wikimedia Commons, with credits. The museum's are CC0, from Cleveland's servers | Whether to keep our own copies |
+| **Pictures and licenses** | Travel's are from Wikimedia Commons, with credits, and are uploaded to `demo`. The museum's are CC0, from Cleveland's servers, with no copy of our own (Andy, 2026-12-30) | Settled, unless the sites are ever published |
 | **Updates** | `demo/site/` has its own packages and lockfile | Who updates Next.js there, and how often |
 
 ## 4. Human Past: dropped as a site, 2026-12-30
@@ -171,8 +185,8 @@ archived.
 
 **To know**
 
-- **Undos.** Museum: undo the second run first. Shop: Beard and Ends Oil is only in `originals.ndjson`. Travel: until T2 is done, take the
-  photographs off before `demo:update travel`, and discard the Kilimanjaro draft first, or that guide loses its picture.
+- **Undos.** Museum: undo the second run first. Shop: Beard and Ends Oil is only in `originals.ndjson`. Travel: the photographs can stay on for
+  `demo:update travel` now.
 - **Before `demo:update --replace-drafts` on the shop or travel,** compare the drafts' tags with `first-run.json`. In a rare case it takes a
   person's draft for AutoTag's, and deletes it. `--save` keeps an undo.
 - **The shop's AutoTag panel may offer drafts that were deleted.** Choose Discard, not Publish.
@@ -189,7 +203,7 @@ archived.
 
 | Session | Id | Reported |
 |---|---|---|
-| Museum site kickoff review: working | `local_ac42ccd2-8246-48f1-9ade-03721e06d7ee` | Not yet |
+| Museum site kickoff review: working. Its build is on 3144 | `local_ac42ccd2-8246-48f1-9ade-03721e06d7ee` | 2026-12-30: four items, all here |
 | Next search indexing and taxonomy | `local_b42a6001-a325-4ec1-b9cd-c519938e6bb6` | Not yet |
 | AutoTag: set up the beta release | `local_4d32cc4f-f795-4206-95ea-ab7ddfc40f04` | Not yet |
 | Museum site | `local_57b9d0bd-8050-47a4-9f00-93d3620704ca` | 2026-12-30 |

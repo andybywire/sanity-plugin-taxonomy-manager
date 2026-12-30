@@ -87,7 +87,7 @@ uses `Article`, about a `Place` with its coordinates, and tags as defined terms.
 ## The data
 
 - **Hidden labels and related concepts,** by [the health vocabulary's rules](health-vocabulary-rules.md): what people type,
-  such as "hikeing" and "eco travel." Three at most, and none is fine. Related concepts stay within each vocabulary.
+  such as "hikeing" and "ecotourism." Three at most, and none is fine. Related concepts stay within each vocabulary.
 - **The update tool has to learn to replace published tags,** and only where they're exactly the ones AutoTag gave. Anything
   else may be someone's own work, so it's left alone and listed.
 - **Photographs:** one for each guide, from Wikimedia Commons. Public domain, CC0, CC BY and CC BY-SA only. The place in the

@@ -1,7 +1,8 @@
 # Alternate labels to choose from
 
 *Collected 2026-12-30 from the sessions that prepared each package. An alternate label is shown on the site as another name, and is
-searched. None of these has been added. Decision D4 in [`coordination.md`](coordination.md).*
+searched. **The nine marked Yes for the shop and travel are in the files** (Andy, 2026-12-30), and not published yet. None of the others has
+been added. Decision D4 in [`coordination.md`](coordination.md).*
 
 **Search today** says what typing the word does now. "Hidden" means that it works, but the site can't say why it matched.
 
@@ -15,7 +16,6 @@ searched. None of these has been added. Decision D4 in [`coordination.md`](coord
 | Handcrafted | Small-Batch | Hidden | Yes |
 | Bicarbonate of Soda | Baking Soda | Hidden | Yes |
 | Ashy Skin | Dry Skin | Not checked | Optional |
-| Halitosis | Bad Breath | Hidden | No. See D5 |
 
 ## Travel
 
@@ -71,8 +71,8 @@ The session that suggested these didn't rate them one by one.
 
 Memory loss, Aging in place, Emergency room, Telemedicine and Medical records. Which concept each belongs to wasn't sent.
 
-## Before adding any
+## Adding them
 
-`demo:update` only adds, so it stops when a published hidden label becomes an alternate one. It also stops on travel's photographs.
-Both need a small, tested change to the tool: T1 and T2 in [`coordination.md`](coordination.md). Then every package can be done at
-once. AutoTag doesn't match on alternate labels, so its scores stay current.
+Put each choice in its package's taxonomy file. If it's a hidden label there, take it out of that column, since the build refuses a label
+that's both. `demo:update` then moves it by itself, whatever its capitals. **If the words differ at all,** such as "phoenix" and
+"Phoenixes," the hidden one can stay, or be named with `--remove`. AutoTag doesn't match on alternate labels, so its scores stay current.

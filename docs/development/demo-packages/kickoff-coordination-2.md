@@ -87,8 +87,7 @@ file, and say plainly not to copy the last site.
   package's scores, the undo files for health and the university, and the session notes, which include the lists of near
   misses for MeSH and Library of Congress terms.
 - **AutoTag brings back drafts deleted outside its panel.** Use Discard in the panel. The beta session hasn't been told.
-- **`demo:update travel` stops now,** since its guides have photographs that the import doesn't. To change its tags again, take
-  the photographs off first with their undo, and put them back after.
+- **`demo:update travel` no longer stops on its photographs** (fixed 2026-12-30). Leave them on.
 - **`demo:compare` stops for every package but Human Past,** since their documents hold other tags than their
   scores give. That's expected.
 - **`demo/site/.env.local` holds Andy's token.** It's ignored by git and only in this worktree. Never print or copy it.
