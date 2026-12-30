@@ -1,0 +1,347 @@
+{
+  "1914.666.b": {
+    "from": "overall width",
+    "why": "This side of the relief is carved the other way round."
+  },
+  "1914.671": {
+    "from": "overall height",
+    "scale": 2.846,
+    "why": "The record measures the tube, and the picture has the stick standing in it.",
+    "outline": [0.36, 0.12, 0.27, 0.82]
+  },
+  "1915.533.f": {
+    "none": "The record gives 1.1 cm, too small for a painted fragment like this one, and probably a slip."
+  },
+  "1915.589": {
+    "from": "overall width",
+    "why": "The bowl is seen from above.",
+    "outline": [0.175, 0.11, 0.62, 0.85]
+  },
+  "1916.1251": {
+    "from": "average width",
+    "scale": 1.449,
+    "why": "The towel is folded: worked out from its width."
+  },
+  "1916.1443.2": {
+    "from": "overall height",
+    "scale": 0.5,
+    "why": "The stole is folded in half.",
+    "outline": [0.2332, 0.0, 0.4663, 0.97]
+  },
+  "1916.1604": {
+    "none": "Two spurs lie at angles, and the record measures one."
+  },
+  "1916.751": {
+    "from": "overall height",
+    "why": "The sword stands beside its scabbard."
+  },
+  "1918.482": {
+    "from": "diameter of mouth",
+    "why": "The bowl is seen from above."
+  },
+  "1920.170": {
+    "from": "overall length",
+    "why": "The mirror stands upright."
+  },
+  "1920.1979": {
+    "none": "The record’s height and width don’t match the shape of the relief."
+  },
+  "1923.726": {
+    "from": "overall height",
+    "why": "The picture shows the frame too.",
+    "outline": [0.26, 0.17, 0.48, 0.755]
+  },
+  "1929.346": {
+    "from": "overall length",
+    "why": "The lyre stands upright."
+  },
+  "1929.350": {
+    "from": "overall length",
+    "scale": 0.254,
+    "why": "Worked out from its length across the picture."
+  },
+  "1930.328": {
+    "from": "third section width",
+    "scale": 1.097,
+    "why": "Three reliefs, one above another: worked out from the width of the lowest."
+  },
+  "1930.700": {
+    "from": "diameter",
+    "why": "The ring is seen from the side."
+  },
+  "1930.742": {
+    "none": "The record gives a belt 2.4 m long, and the picture doesn’t show all of it."
+  },
+  "1934.256": {
+    "from": "average width",
+    "why": "The work lies across the picture.",
+    "outline": [0.044, 0.1957, 0.892, 0.6413]
+  },
+  "1934.263": {
+    "from": "overall height",
+    "why": "The museum has no picture of it."
+  },
+  "1934.271": {
+    "from": "average height",
+    "why": "The museum has no picture of it."
+  },
+  "1936.268": {
+    "from": "average height",
+    "why": "The work lies across the picture.",
+    "outline": [0.018, 0.0864, 0.958, 0.7161]
+  },
+  "1940.507": {
+    "from": "overall length",
+    "scale": 0.873,
+    "why": "It lies at a slant."
+  },
+  "1942.776": {
+    "from": "without tang height",
+    "why": "The picture shows the cat without the tang beneath it."
+  },
+  "1943.654": {
+    "from": "part 3 height",
+    "why": "The tallest of its parts."
+  },
+  "1944.67": {
+    "none": "The record gives only the ring’s diameter, and the picture shows its stone from the front."
+  },
+  "1946.416": {
+    "from": "overall height",
+    "scale": 2.222,
+    "why": "The record measures the bag, and the picture shows its cords."
+  },
+  "1947.496": {
+    "from": "overall height",
+    "why": "Front and back, side by side."
+  },
+  "1948.308.a": {
+    "from": "overall length",
+    "scale": 0.781,
+    "why": "The body without its head: worked out from its length."
+  },
+  "1950.251": {
+    "from": "framed height",
+    "why": "The picture shows the frame.",
+    "outline": [0.0289, 0.034, 0.9355, 0.934]
+  },
+  "1951.152": {
+    "from": "diameter height",
+    "why": "It’s seen face on."
+  },
+  "1951.173": {
+    "from": "diameter height",
+    "why": "The picture shows the medallion, without the beads."
+  },
+  "1952.592": {
+    "from": "overall height",
+    "why": "The picture shows the stand too."
+  },
+  "1953.16": {
+    "from": "image height",
+    "why": "The picture shows the painting without its mount."
+  },
+  "1953.386": {
+    "from": "overall length",
+    "scale": 0.798,
+    "why": "It lies at a slant."
+  },
+  "1954.337": {
+    "from": "image height",
+    "why": "The picture is trimmed to the image."
+  },
+  "1958.175": {
+    "from": "unframed height",
+    "scale": 2,
+    "why": "Two paintings, one above the other."
+  },
+  "1958.422.b": {
+    "none": "The record measures the cup, and the picture shows its cover."
+  },
+  "1959.45": {
+    "from": "image height",
+    "why": "The picture shows one part of the scroll.",
+    "outline": null
+  },
+  "1962.244": {
+    "from": "overall width",
+    "why": "The weight lies on its side."
+  },
+  "1963.104": {
+    "from": "No Extent Specified height",
+    "why": "The tallest of the three figures.",
+    "outline": [0.05, 0.03, 0.92, 0.95]
+  },
+  "1964.41": {
+    "from": "overall depth",
+    "scale": 0.68,
+    "why": "The record’s height doesn’t match its shape: worked out from its depth.",
+    "outline": [0.14, 0.15, 0.71, 0.65]
+  },
+  "1965.322": {
+    "from": "overall width",
+    "why": "The bowl stands on end."
+  },
+  "1966.472": {
+    "from": "diameter width",
+    "why": "It’s seen face on."
+  },
+  "1966.500.6": {
+    "from": "overall width",
+    "scale": 0.82,
+    "why": "The record measures the basket, and the picture has its handle up: worked out from its width."
+  },
+  "1967.194.b": {
+    "from": "top height",
+    "why": "The picture shows the cap."
+  },
+  "1968.102": {
+    "none": "The record gives one width, and doesn’t say if it’s for one earring or the pair."
+  },
+  "1969.130": {
+    "none": "The picture puts several things together, each at its own scale."
+  },
+  "1971.17": {
+    "from": "overall width",
+    "scale": 1.967,
+    "why": "The picture shows part of the scroll: worked out from its width."
+  },
+  "1972.117": {
+    "none": "The picture shows a box and two albums, and the record measures one album."
+  },
+  "1976.1087": {
+    "from": "overall width",
+    "scale": 4.037,
+    "why": "The picture shows part of the silk: worked out from its width.",
+    "outline": [0.16, 0.04, 0.68, 0.96]
+  },
+  "1976.51": {
+    "from": "overall width",
+    "scale": 0.84,
+    "why": "The blocks aren’t pictured as they were measured: worked out from their width."
+  },
+  "1977.37.1": {
+    "from": "unframed width",
+    "why": "The painting is round.",
+    "outline": [0.024, 0.0202, 0.948, 0.9596]
+  },
+  "1985.191": {
+    "from": "overall height",
+    "why": "Pages side by side."
+  },
+  "1985.307": {
+    "from": "overall width",
+    "scale": 1.299,
+    "why": "The record’s height doesn’t match its shape: worked out from its width."
+  },
+  "1986.46.a": {
+    "from": "container height",
+    "why": "The picture shows the bowl without its lid."
+  },
+  "1986.46.b": {
+    "from": "lid height",
+    "why": "The picture shows the lid."
+  },
+  "1988.8": {
+    "from": "overall width",
+    "why": "The vessel lies on its side."
+  },
+  "1998.286.a": {
+    "from": "panel height",
+    "why": "The screen stands open."
+  },
+  "1999.9": {
+    "from": "overall width",
+    "why": "The pin lies on its side."
+  },
+  "2000.3": {
+    "from": "overall height",
+    "scale": 0.607,
+    "why": "It’s seen from above, with its long side across."
+  },
+  "2005.300": {
+    "from": "sheet width",
+    "why": "Front and back, side by side, with the back upright.",
+    "outline": null
+  },
+  "2008.393": {
+    "from": "sheet height",
+    "why": "The picture shows some of the mount.",
+    "outline": [0.05, 0.035, 0.9, 0.927]
+  },
+  "2010.233": {
+    "from": "overall height",
+    "scale": 0.367,
+    "why": "It lies at a slant."
+  },
+  "2010.234": {
+    "from": "overall height",
+    "scale": 0.441,
+    "why": "It lies at a slant.",
+    "outline": [0.11, 0.24, 0.68, 0.56]
+  },
+  "2014.388.1": {
+    "from": "overall width",
+    "scale": 0.72,
+    "why": "The record’s height is for the whole tent, and the picture shows its roof: worked out from its width."
+  },
+  "2015.11": {
+    "from": "overall length",
+    "scale": 0.795,
+    "why": "Worked out from its length across the picture."
+  },
+  "2015.481.2": {
+    "from": "framed height",
+    "why": "The picture shows the screen’s border."
+  },
+  "2018.263": {
+    "from": "base height",
+    "why": "The record gives the lamp’s height under its base."
+  },
+  "2022.12": {
+    "from": "overall width",
+    "why": "The case is open, and each half is this wide.",
+    "outline": [0.12, 0.185, 0.765, 0.695]
+  },
+  "2022.188": {
+    "from": "width (each)",
+    "scale": 1.167,
+    "why": "Five saucers: worked out from the width of one."
+  },
+  "2022.58.1": {
+    "none": "The record measures only the photograph’s mount, and the picture trims it."
+  },
+  "2022.58.15": {
+    "none": "The record measures only the photograph’s mount, and the picture trims it."
+  },
+  "2022.58.7": {
+    "none": "The record measures only the photograph’s mount, and the picture trims it."
+  },
+  "2022.58.8": {
+    "none": "The record measures only the photograph’s mount, and the picture trims it."
+  },
+  "2023.104": {
+    "none": "The record’s height and width don’t match the shape of the lamp."
+  },
+  "2024.15": {
+    "from": "case height",
+    "why": "The picture shows the case."
+  },
+  "2025.132.b": {
+    "none": "The record’s sheet doesn’t match the shape of this side of it."
+  },
+  "2025.272": {
+    "from": "overall width",
+    "why": "The cloth hangs the other way.",
+    "outline": [0.0425, 0.024, 0.9207, 0.956]
+  },
+  "2025.273": {
+    "from": "part 1 width",
+    "why": "The two cloths hang the other way.",
+    "outline": [0.05, 0.05, 0.86, 0.92]
+  },
+  "2026.4": {
+    "from": "No Extent Specified depth",
+    "why": "The record has the table’s length as its height."
+  }
+}

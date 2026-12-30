@@ -1,0 +1,1456 @@
+{
+  "1915.527": [
+    {
+      "name": "John Singleton Copley",
+      "details": "American, born the thirteen colonies, 1738–1815",
+      "role": "artist"
+    }
+  ],
+  "1915.533.f": [
+    {
+      "name": "Antimenes Painter",
+      "details": "Greek, Attic, active c. 530–510 BCE",
+      "role": "artist",
+      "qualifier": "manner of"
+    }
+  ],
+  "1915.682": [{"name": "Eastman Johnson", "details": "American, 1824–1906", "role": "artist"}],
+  "1915.721": [{"name": "Jules Breton", "details": "French, 1827–1906", "role": "artist"}],
+  "1915.722": [
+    {"name": "William Adolphe Bouguereau", "details": "French, 1825–1905", "role": "artist"}
+  ],
+  "1915.79.8": [
+    {
+      "name": "Giovanni Francesco Romanelli",
+      "details": "Italian, 1610–1662",
+      "role": "designed by"
+    },
+    {"name": "Michael Wauters", "details": "Flemish, 1679", "role": "woven by"}
+  ],
+  "1916.1027": [{"name": "John Constable", "details": "British, 1776–1837", "role": "artist"}],
+  "1916.1038": [{"name": "Henri Fantin-Latour", "details": "French, 1836–1904", "role": "artist"}],
+  "1916.1056": [
+    {"name": "Pierre Puvis de Chavannes", "details": "French, 1824–1898", "role": "artist"}
+  ],
+  "1916.1061": [
+    {
+      "name": "The Group of Cleveland 16.1061",
+      "details": "name vase",
+      "role": "artist",
+      "qualifier": "attributed to"
+    }
+  ],
+  "1916.1868.a": [{"name": "Moritz Fürst", "details": "Hungarian, 1782–1882", "role": "sculptor"}],
+  "1916.1888.2": [{"name": "Anton Peffenhauser", "details": "German, 1525–1603", "role": "artist"}],
+  "1916.1979.1": [
+    {"name": "Thomas Sully", "details": "American, born England, 1783–1872", "role": "artist"}
+  ],
+  "1916.815": [
+    {"name": "Pedro Berruguete", "details": "Castilian, c. 1445/1450-1503", "role": "artist"}
+  ],
+  "1917.1335": [
+    {"name": "Thomas Cole", "details": "American, born England,1801–1848", "role": "artist"}
+  ],
+  "1917.42": [{"name": "Auguste Rodin", "details": "French, 1840–1917", "role": "artist"}],
+  "1917.601.1": [
+    {
+      "name": "Chelsea Porcelain Factory",
+      "details": "Britain, London, 1745–84",
+      "role": "manufactured by"
+    }
+  ],
+  "1917.611.4": [
+    {"name": "Bristol Porcelain Factory", "details": "British, 1770–81", "role": "maker"}
+  ],
+  "1917.63": [{"name": "Eugène Boudin", "details": "French, 1824–1898", "role": "artist"}],
+  "1917.946": [
+    {
+      "name": "Charles Willson Peale",
+      "details": "American, born the thirteen colonies, 1741–1827",
+      "role": "artist"
+    },
+    {"name": "Workshop", "role": "artist", "qualifier": "and"}
+  ],
+  "1918.328": [{"name": "Auguste Rodin", "details": "French, 1840–1917", "role": "artist"}],
+  "1919.1016": [
+    {
+      "name": "Joseph Badger",
+      "details": "American, born the thirteen colonies, 1708–1765",
+      "role": "artist"
+    }
+  ],
+  "1919.1018": [
+    {
+      "name": "Benjamin West",
+      "details": "American, born the thirteen colonies, 1738–1820",
+      "role": "artist"
+    }
+  ],
+  "1919.1019": [{"name": "Joseph Blackburn", "details": "British, c. 1730–1787", "role": "artist"}],
+  "1919.589": [
+    {"name": "Frederick William MacMonnies", "details": "American, 1863–1937", "role": "sculptor"}
+  ],
+  "1919.910": [
+    {
+      "name": "Gilbert Stuart",
+      "details": "American, born the thirteen colonies, 1755–1828",
+      "role": "artist"
+    }
+  ],
+  "1920.1301": [
+    {"name": "Orville Houghton Peets", "details": "American, 1884–1968", "role": "artist"}
+  ],
+  "1920.3919": [{"name": "John Smibert", "details": "Scottish, 1688–1751", "role": "artist"}],
+  "1920.421": [
+    {"name": "Domenego da Venezia", "details": "Italian", "role": "maker", "qualifier": "circle of"}
+  ],
+  "1920.516": [{"name": "Suzuki Harunobu", "details": "Japanese, 1724–1770", "role": "artist"}],
+  "1921.1724.b": [
+    {"name": "Daniel Chester French", "details": "American, 1850–1931", "role": "sculptor"},
+    {"name": "Medallic Art Company", "details": "American", "role": "maker"}
+  ],
+  "1921.1734": [
+    {"name": "John Singer Sargent", "details": "American, born Italy, 1856–1925", "role": "artist"}
+  ],
+  "1921.57": [{"name": "Henri Fantin-Latour", "details": "French, 1836–1904", "role": "artist"}],
+  "1922.1132": [{"name": "Rockwell Kent", "details": "American, 1882–1971", "role": "artist"}],
+  "1922.146": [
+    {"name": "Francis Seymour Haden", "details": "British, 1818–1910", "role": "artist"}
+  ],
+  "1922.88": [{"name": "Martin Schongauer", "details": "German, c. 1450–1491", "role": "artist"}],
+  "1923.274": [
+    {"name": "Lucas van Leyden", "details": "Netherlandish, 1494–about 1533", "role": "artist"}
+  ],
+  "1923.416": [{"name": "Walter MacEwen", "details": "American, 1860–1943", "role": "artist"}],
+  "1923.724": [
+    {"name": "Edith Barretto Stevens Parsons", "details": "American, 1878–1956", "role": "artist"}
+  ],
+  "1923.726": [
+    {
+      "name": "Augustus Saint-Gaudens",
+      "details": "American, born Ireland, 1848–1907",
+      "role": "sculptor"
+    }
+  ],
+  "1924.1424": [{"name": "Eugene Speicher", "details": "American, 1883–1962", "role": "artist"}],
+  "1924.195": [{"name": "Winslow Homer", "details": "American, 1836–1910", "role": "artist"}],
+  "1924.197": [
+    {
+      "name": "Pig Painter",
+      "details": "Greek, Attic, active c. 480–460 BCE",
+      "role": "artist",
+      "qualifier": "attributed to"
+    }
+  ],
+  "1924.432.10": [
+    {
+      "name": "Master of the E-Series Tarocchi",
+      "details": "Italian, active 1460s",
+      "role": "artist"
+    }
+  ],
+  "1924.432.30": [
+    {
+      "name": "Master of the E-Series Tarocchi",
+      "details": "Italian, active 1460s",
+      "role": "artist"
+    }
+  ],
+  "1924.432.45": [
+    {
+      "name": "Master of the E-Series Tarocchi",
+      "details": "Italian, active 1460s",
+      "role": "artist"
+    }
+  ],
+  "1924.432.6": [
+    {
+      "name": "Master of the E-Series Tarocchi",
+      "details": "Italian, active 1460s",
+      "role": "artist"
+    }
+  ],
+  "1924.534": [
+    {
+      "name": "Graz Painter",
+      "details": "South Italian, Apulian, active c. 380–360 BCE",
+      "role": "artist",
+      "qualifier": "attributed to"
+    }
+  ],
+  "1925.1204.11": [
+    {"name": "Henri de Toulouse-Lautrec", "details": "French, 1864–1901", "role": "artist"}
+  ],
+  "1925.984": [
+    {"name": "Ugo da Carpi", "details": "Italian, c. 1479–c. 1532", "role": "artist"},
+    {"name": "Raphael", "details": "Italian, 1483–1520", "role": "artist", "qualifier": "after"}
+  ],
+  "1926.140.10": [
+    {"name": "Odilon Redon", "details": "French, 1840–1916", "role": "artist"},
+    {"name": "Blanchard", "role": "printer"},
+    {"name": "Ambroise Vollard", "details": "French, 1867–1939", "role": "publisher"}
+  ],
+  "1926.1976": [{"name": "Odilon Redon", "details": "French, 1840–1916", "role": "artist"}],
+  "1926.485": [{"name": "Karl Anderson", "details": "American, 1874–1956", "role": "artist"}],
+  "1927.1984": [{"name": "Thomas Eakins", "details": "American, 1844–1916", "role": "artist"}],
+  "1927.299": [{"name": "Odilon Redon", "details": "French, 1840–1916", "role": "artist"}],
+  "1927.361": [
+    {"name": "Lucas van Leyden", "details": "Netherlandish, 1494–about 1533", "role": "artist"}
+  ],
+  "1927.393": [
+    {
+      "name": "Benjamin West",
+      "details": "American, born the thirteen colonies, 1738–1820",
+      "role": "artist"
+    }
+  ],
+  "1927.477.5": [
+    {"name": "Odilon Redon", "details": "French, 1840–1916", "role": "artist"},
+    {"name": "Becquet", "details": "French", "role": "printer"},
+    {"name": "Edmond Deman", "role": "publisher"}
+  ],
+  "1928.580": [
+    {"name": "Henry Keller", "details": "American, born Germany, 1869–1949", "role": "artist"}
+  ],
+  "1928.93": [
+    {"name": "Orville Houghton Peets", "details": "American, 1884–1968", "role": "artist"}
+  ],
+  "1929.135": [
+    {
+      "name": "Edinburgh Painter",
+      "details": "Greek, Attic, active c. 505–485 BCE",
+      "role": "artist",
+      "qualifier": "attributed to"
+    }
+  ],
+  "1929.951": [{"name": "Henri Rousseau", "details": "French, 1844–1910", "role": "artist"}],
+  "1930.189": [{"name": "Katsushika Hokusai", "details": "Japanese, 1760–1849", "role": "artist"}],
+  "1930.23": [{"name": "Antonio Canaletto", "details": "Italian, 1697–1768", "role": "artist"}],
+  "1930.583.1": [
+    {"name": "Andrea Andreani", "details": "Italian, about 1558–1610", "role": "artist"},
+    {
+      "name": "Andrea Mantegna",
+      "details": "Italian, about 1431–1506",
+      "role": "artist",
+      "qualifier": "after"
+    }
+  ],
+  "1930.849": [{"name": "Charles Burchfield", "details": "American, 1893–1967", "role": "artist"}],
+  "1930.851": [{"name": "Edward Hopper", "details": "American, 1882–1967", "role": "artist"}],
+  "1931.244": [
+    {"name": "Charles W. Hawthorne", "details": "American, 1872–1930", "role": "artist"}
+  ],
+  "1931.50": [
+    {"name": "Odilon Redon", "details": "French, 1840–1916", "role": "artist"},
+    {"name": "Auguste Clot", "details": "French, 1858–1936", "role": "printer"},
+    {"name": "Ambroise Vollard", "details": "French, 1867–1939", "role": "publisher"}
+  ],
+  "1933.2291": [{"name": "George Luks", "details": "American, 1866–1933", "role": "artist"}],
+  "1934.247": [{"name": "Giulio Campagnola", "details": "Italian, 1482–1515", "role": "artist"}],
+  "1934.29": [
+    {
+      "name": "Hans Memling",
+      "details": "Netherlandish, 1494",
+      "role": "artist",
+      "qualifier": "workshop of"
+    }
+  ],
+  "1935.233": [{"name": "Odilon Redon", "details": "French, 1840–1916", "role": "artist"}],
+  "1936.19": [{"name": "Paul Cezanne", "details": "French, 1839–1906", "role": "artist"}],
+  "1937.577": [{"name": "Andrea del Sarto", "details": "Italian, 1486–1530", "role": "artist"}],
+  "1938.333": [
+    {"name": "William Merritt Chase", "details": "American, 1849–1916", "role": "artist"}
+  ],
+  "1939.269": [{"name": "Pierre-Auguste Renoir", "details": "French, 1841–1919", "role": "artist"}],
+  "1939.448": [{"name": "Martin Schongauer", "details": "German, c. 1450–1491", "role": "artist"}],
+  "1939.670": [{"name": "Paolo Veronese", "details": "Italian, 1528–1588", "role": "artist"}],
+  "1940.1113": [
+    {"name": "Henry Fuseli", "details": "Swiss, 1741–1825", "role": "artist"},
+    {"name": "Philipp H. André", "details": "German, active London 1800–1805", "role": "publisher"}
+  ],
+  "1940.1205": [{"name": "Nicholas Dixon", "details": "British, c. 1708", "role": "artist"}],
+  "1940.473": [
+    {"name": "Lucantonio degli Uberti", "details": "Italian", "role": "artist"},
+    {
+      "name": "Perugino",
+      "details": "Italian, c. 1450/55–1523",
+      "role": "artist",
+      "qualifier": "after"
+    }
+  ],
+  "1940.539": [{"name": "Bartolomeo Veneto", "details": "Italian, 1531", "role": "artist"}],
+  "1941.14": [{"name": "Pierre-Auguste Renoir", "details": "French, 1841–1919", "role": "artist"}],
+  "1941.561": [{"name": "Andrew Plimer", "details": "British, 1763–1837", "role": "artist"}],
+  "1941.569": [{"name": "John I Smart", "details": "British, 1741–1811", "role": "artist"}],
+  "1942.233": [
+    {
+      "name": "Fang Yulu",
+      "details": "Chinese, active c. 1570–1619",
+      "role": "artist",
+      "qualifier": "attributed to"
+    }
+  ],
+  "1942.247": [{"name": "Peter Lely", "details": "British, 1618–1680", "role": "artist"}],
+  "1942.623": [
+    {"name": "Fontana Family", "details": "Italian", "role": "maker", "qualifier": "circle of"}
+  ],
+  "1942.626": [
+    {"name": "Francesco Xanto Avelli", "details": "Italian, 1487?–1544?", "role": "maker"}
+  ],
+  "1942.636": [
+    {
+      "name": "Giovanni Battista Cima da Conegliano",
+      "details": "Italian, c. 1459–1518",
+      "role": "artist"
+    },
+    {"name": "Workshop", "role": "artist", "qualifier": "and"}
+  ],
+  "1942.645": [{"name": "Joshua Reynolds", "details": "British, 1723–1792", "role": "artist"}],
+  "1942.909": [{"name": "Edwin Kaufman", "details": "American, 1906–1939", "role": "artist"}],
+  "1942.915": [{"name": "Edwin Kaufman", "details": "American, 1906–1939", "role": "artist"}],
+  "1943.179.a": [
+    {"name": "Paul Jacques de Lamerie", "details": "British, 1688–1751", "role": "fabricated by"}
+  ],
+  "1943.384": [{"name": "Malvina Hoffman", "details": "American, 1887–1966", "role": "sculptor"}],
+  "1943.56": [
+    {
+      "name": "Maestro Giorgio Andreoli",
+      "details": "Italian, 1465?–1553",
+      "role": "maker",
+      "qualifier": "circle of"
+    }
+  ],
+  "1943.654": [{"name": "Grinling Gibbons", "details": "British, 1648–1721", "role": "artist"}],
+  "1943.654.g": [{"name": "Grinling Gibbons", "details": "British, 1648–1721", "role": "artist"}],
+  "1944.226": [
+    {"name": "Saint Cloud Porcelain Factory", "details": "French", "role": "manufacturer"}
+  ],
+  "1944.490": [
+    {
+      "name": "Bihzad",
+      "details": "Iranian, active 1470–1506",
+      "role": "artist",
+      "qualifier": "style of"
+    }
+  ],
+  "1944.490.a": [
+    {
+      "name": "Bihzad",
+      "details": "Iranian, active 1470–1506",
+      "role": "artist",
+      "qualifier": "style of"
+    }
+  ],
+  "1944.492": [
+    {
+      "name": "Sahkulu",
+      "details": "Turkish, active 1526–56",
+      "role": "artist",
+      "qualifier": "attributed to"
+    }
+  ],
+  "1944.494": [
+    {"name": "Riza-yi Abbasi", "details": "Iranian", "role": "artist", "qualifier": "style of"}
+  ],
+  "1944.524": [{"name": "Winslow Homer", "details": "American, 1836–1910", "role": "artist"}],
+  "1944.79": [{"name": "Fra Angelico", "details": "Italian, 1400–1455", "role": "artist"}],
+  "1944.93": [{"name": "Gerard ter Borch", "details": "Dutch, 1617–1681", "role": "artist"}],
+  "1945.114": [{"name": "Roelant Savery", "details": "Flemish, 1576–1639", "role": "artist"}],
+  "1945.36": [{"name": "Bow Porcelain Factory", "details": "British", "role": "artist"}],
+  "1945.37": [{"name": "Bow Porcelain Factory", "details": "British", "role": "maker"}],
+  "1946.255": [
+    {"name": "John Frederick Kensett", "details": "American, 1816–1872", "role": "artist"}
+  ],
+  "1946.354": [
+    {
+      "name": "Augustus Saint-Gaudens",
+      "details": "American, born Ireland, 1848–1907",
+      "role": "sculptor"
+    }
+  ],
+  "1946.71": [{"name": "Eugène Boudin", "details": "French, 1824–1898", "role": "artist"}],
+  "1947.196": [{"name": "Claude Monet", "details": "French, 1840–1926", "role": "artist"}],
+  "1947.60": [
+    {"name": "Villeroy Factory", "role": "manufacturer"},
+    {"name": "Mennecy- Villeroy Factory", "details": "French", "role": "manufacturer"}
+  ],
+  "1948.156.13": [
+    {"name": "Pierre Bonnard", "details": "French, 1867–1947", "role": "artist"},
+    {"name": "Published by Ambroise Vollard; Printed by Auguste Clot", "role": "published by"}
+  ],
+  "1948.176.1": [{"name": "Nicolas Lancret", "details": "French, 1690–1743", "role": "artist"}],
+  "1948.181.1": [{"name": "François Boucher", "details": "French, 1703–1770", "role": "artist"}],
+  "1948.183": [{"name": "Jean-Marc Nattier", "details": "French, 1685–1766", "role": "artist"}],
+  "1948.440": [{"name": "Albrecht Altdorfer", "details": "German, c. 1480–1538", "role": "artist"}],
+  "1948.54": [
+    {"name": "Mennecy Factory", "details": "French", "role": "manufacturer"},
+    {"name": "Mennecy- Villeroy Factory", "details": "French", "role": "manufacturer"}
+  ],
+  "1949.186": [{"name": "Henri Rousseau", "details": "French, 1844–1910", "role": "artist"}],
+  "1949.539.f": [
+    {"name": "André-Charles Boulle", "details": "French, 1642–1732", "role": "made by"}
+  ],
+  "1949.539.i": [
+    {"name": "André-Charles Boulle", "details": "French, 1642–1732", "role": "made by"}
+  ],
+  "1949.539.q": [
+    {"name": "André-Charles Boulle", "details": "French, 1642–1732", "role": "made by"}
+  ],
+  "1949.539.s": [
+    {"name": "André-Charles Boulle", "details": "French, 1642–1732", "role": "made by"}
+  ],
+  "1949.548": [{"name": "Samuel Cooper", "details": "British, 1608/09–1672", "role": "artist"}],
+  "1950.145": [
+    {
+      "name": "Cosimo Tura",
+      "details": "Italian, c. 1430–1495",
+      "role": "designed by",
+      "qualifier": "attributed to"
+    },
+    {
+      "name": "Rubinetto de Francia",
+      "details": "Italian, active 1457–1483",
+      "role": "woven in the workshop of"
+    }
+  ],
+  "1950.250": [{"name": "Lorenzo Lotto", "details": "Italian, 1480–1556", "role": "artist"}],
+  "1950.251": [
+    {"name": "Paolo Veronese", "details": "Italian, 1528–1588", "role": "artist"},
+    {"name": "Workshop", "role": "artist", "qualifier": "and"}
+  ],
+  "1950.578": [{"name": "Danese Cattaneo", "details": "Italian, 1509–1573", "role": "artist"}],
+  "1950.72": [{"name": "Hans Burgkmair", "details": "German, 1473–1531", "role": "artist"}],
+  "1950.89": [{"name": "Berthe Morisot", "details": "French, 1841–1895", "role": "artist"}],
+  "1951.323": [
+    {"name": "Charles François Daubigny", "details": "French, 1817–1878", "role": "artist"}
+  ],
+  "1951.356": [{"name": "Camille Pissarro", "details": "French, 1830–1903", "role": "artist"}],
+  "1951.358": [{"name": "Amedeo Modigliani", "details": "Italian, 1884–1920", "role": "artist"}],
+  "1951.430": [{"name": "Edgar Degas", "details": "French, 1834–1917", "role": "artist"}],
+  "1951.432": [{"name": "Charles Burchfield", "details": "American, 1893–1967", "role": "artist"}],
+  "1951.64": [{"name": "Édouard Manet", "details": "French, 1832–1883", "role": "artist"}],
+  "1952.14": [
+    {
+      "name": "Royal Savonnerie Manufactory, Chaillot Workshops",
+      "details": "French, est. 1627",
+      "role": "manufacturer"
+    }
+  ],
+  "1952.17": [
+    {
+      "name": "Benjamin West",
+      "details": "American, born the thirteen colonies, 1738–1820",
+      "role": "artist"
+    }
+  ],
+  "1952.222": [{"name": "El Greco", "details": "Spanish, 1541–1614", "role": "artist"}],
+  "1952.38.b": [
+    {"name": "Albrecht Altdorfer", "details": "German, c. 1480–1538", "role": "artist"}
+  ],
+  "1952.592": [{"name": "Henry Auguste", "details": "French, 1759–1816", "role": "fabricated by"}],
+  "1952.99": [{"name": "Martin Schongauer", "details": "German, c. 1450–1491", "role": "artist"}],
+  "1953.371": [{"name": "Carl Gaertner", "details": "American, 1898–1952", "role": "artist"}],
+  "1953.629": [{"name": "Wang Hui", "details": "Chinese, 1632–1717", "role": "artist"}],
+  "1954.129": [
+    {"name": "Joseph Mallord William Turner", "details": "British, 1775–1851", "role": "artist"}
+  ],
+  "1954.262": [{"name": "Xiao Yuncong", "details": "Chinese, 1596–1673", "role": "artist"}],
+  "1954.337": [
+    {
+      "name": "Maurice Prendergast",
+      "details": "American, born Newfoundland [now Canada], 1858–1924",
+      "role": "artist"
+    }
+  ],
+  "1954.365": [{"name": "Henry Fuseli", "details": "Swiss, 1741–1825", "role": "artist"}],
+  "1954.582": [{"name": "Du Jin", "details": "Chinese, 1446–c. 1519", "role": "artist"}],
+  "1954.603.1": [{"name": "Watanabe Shikō", "details": "Japanese, 1683–1755", "role": "artist"}],
+  "1954.651": [{"name": "Arthur Rackham", "details": "British, 1867–1939", "role": "artist"}],
+  "1955.140": [{"name": "Giovanna Garzoni", "details": "Italian, 1600–1670", "role": "artist"}],
+  "1955.164": [{"name": "Francesco Guardi", "details": "Italian, 1712–1793", "role": "artist"}],
+  "1955.37": [{"name": "Zha Shibiao", "details": "Chinese, 1615–1698", "role": "artist"}],
+  "1955.479": [
+    {"name": "Joseph Constantine Stadler", "details": "German, active 1780–1822", "role": "artist"},
+    {
+      "name": "Philip Reinagle",
+      "details": "British, 1749–1833",
+      "role": "artist",
+      "qualifier": "after"
+    },
+    {"name": "Robert John Thornton", "details": "British, 1768–1837", "role": "publisher"}
+  ],
+  "1956.11": [
+    {
+      "name": "Ahmad al-Dhaki al-Mawsili",
+      "details": "Iraqi, Mosul, active early 1200s?",
+      "role": "inscription by"
+    }
+  ],
+  "1956.37.a": [{"name": "Gustave Doré", "details": "French, 1832–1883", "role": "artist"}],
+  "1956.578": [{"name": "George Inness", "details": "American, 1825–1894", "role": "artist"}],
+  "1956.718": [{"name": "Édouard Manet", "details": "French, 1832–1883", "role": "artist"}],
+  "1957.496": [{"name": "Alessandro Algardi", "details": "Italian, 1598–1654", "role": "artist"}],
+  "1958.175": [
+    {"name": "Le Nain", "details": "French", "role": "artist", "qualifier": "circle of"}
+  ],
+  "1958.21": [{"name": "Paul Cezanne", "details": "French, 1839–1906", "role": "artist"}],
+  "1958.23": [{"name": "Honoré Daumier", "details": "French, 1808–1879", "role": "artist"}],
+  "1958.25": [{"name": "Edgar Degas", "details": "French, 1834–1917", "role": "artist"}],
+  "1958.337": [{"name": "Ike Taiga", "details": "Japanese, 1723–1776", "role": "artist"}],
+  "1958.34": [{"name": "Édouard Manet", "details": "French, 1832–1883", "role": "artist"}],
+  "1958.39": [{"name": "Claude Monet", "details": "French, 1840–1926", "role": "artist"}],
+  "1958.411": [{"name": "Perugino", "details": "Italian, c. 1450/55–1523", "role": "artist"}],
+  "1958.42": [{"name": "Georgia O'Keeffe", "details": "American, 1887–1986", "role": "artist"}],
+  "1958.54": [
+    {"name": "Henri de Toulouse-Lautrec", "details": "French, 1864–1901", "role": "artist"}
+  ],
+  "1958.56": [
+    {
+      "name": "Suzanne Valadon",
+      "details": "French, 1865–1938",
+      "role": "artist",
+      "qualifier": "attributed to"
+    }
+  ],
+  "1959.136.2": [
+    {"name": "Sesson Shūkei", "details": "Japanese, c. 1492–c. 1577", "role": "artist"}
+  ],
+  "1959.241": [{"name": "Rembrandt van Rijn", "details": "Dutch, 1606–1669", "role": "artist"}],
+  "1959.317.4": [{"name": "Wenceslaus Hollar", "details": "Bohemian, 1607–1677", "role": "artist"}],
+  "1959.45": [{"name": "Wu Bin", "details": "Chinese, active c. 1591–1626", "role": "artist"}],
+  "1960.197": [
+    {"name": "Kōshun", "details": "Japanese, active mid-1200s", "role": "artist"},
+    {
+      "name": "Koshin",
+      "details": "Japanese, active mid-1200s",
+      "role": "artist",
+      "qualifier": "assisted by"
+    },
+    {
+      "name": "Joshun",
+      "details": "Japanese, active mid-1200s",
+      "role": "artist",
+      "qualifier": "assisted by"
+    }
+  ],
+  "1960.30": [{"name": "Hans Burgkmair", "details": "German, 1473–1531", "role": "artist"}],
+  "1961.261": [
+    {
+      "name": "Su Hanchen",
+      "details": "Chinese, active c. 1101–1125",
+      "role": "artist",
+      "qualifier": "tradition of"
+    },
+    {"name": "Wang Juzhen", "details": "Chinese", "role": "artist", "qualifier": "tradition of"}
+  ],
+  "1961.262": [{"name": "Alfred Sisley", "details": "French, 1840–1899", "role": "artist"}],
+  "1961.38.a": [{"name": "Parri Spinelli", "details": "Italian, 1387–c. 1453", "role": "artist"}],
+  "1961.89": [{"name": "Chen Hongshou", "details": "Chinese, 1598/99–1652", "role": "artist"}],
+  "1962.151": [{"name": "Claude Lorrain", "details": "French, 1604–1682", "role": "artist"}],
+  "1962.169": [
+    {
+      "name": "Bernardo Bellotto",
+      "details": "Italian, 1721–1780",
+      "role": "artist",
+      "qualifier": "attributed to"
+    }
+  ],
+  "1962.279.95.a": [{"name": "Tara 1", "details": "Indian, active 1550s-1590s", "role": "artist"}],
+  "1962.287.63.b": [
+    {"name": "Master of the Boqueteaux", "details": "French", "role": "artist"},
+    {"name": "Workshop", "role": "artist", "qualifier": "and"}
+  ],
+  "1962.292": [{"name": "Willem Kalf", "details": "Dutch, 1619–1693", "role": "artist"}],
+  "1962.360": [{"name": "Saint Cloud Porcelain Factory", "details": "French", "role": "made by"}],
+  "1962.407": [{"name": "Jean-François Millet", "details": "French, 1814–1875", "role": "artist"}],
+  "1963.231": [
+    {"name": "Marcantonio Raimondi", "details": "Italian, 1470/82–1527/34", "role": "artist"},
+    {"name": "Raphael", "details": "Italian, 1483–1520", "role": "artist", "qualifier": "after"}
+  ],
+  "1963.262": [{"name": "Sōami", "details": "Japanese, d. 1525", "role": "artist"}],
+  "1963.561": [{"name": "Pierre Bourdon", "details": "French", "role": "artist"}],
+  "1963.565": [{"name": "Pierre Bourdon", "details": "French", "role": "artist"}],
+  "1963.574": [{"name": "Thomas Doughty", "details": "American, 1793–1856", "role": "artist"}],
+  "1964.160": [{"name": "John Sloan", "details": "American, 1871–1951", "role": "artist"}],
+  "1964.292": [{"name": "Pierre-Paul Prud'hon", "details": "French, 1758–1823", "role": "artist"}],
+  "1964.36": [{"name": "Pierre Puget", "details": "French, 1620–1694", "role": "artist"}],
+  "1964.371.7": [{"name": "Shen Zhou", "details": "Chinese, 1427–1509", "role": "artist"}],
+  "1964.40.1.a": [
+    {
+      "name": "Master of the Brussels Initials and Associates",
+      "details": "French",
+      "role": "artist"
+    }
+  ],
+  "1964.40.100.a": [
+    {
+      "name": "Master of the Brussels Initials and Associates",
+      "details": "French",
+      "role": "artist"
+    }
+  ],
+  "1964.40.103.b": [
+    {
+      "name": "Master of the Brussels Initials and Associates",
+      "details": "French",
+      "role": "artist"
+    }
+  ],
+  "1964.40.140.a": [
+    {
+      "name": "Master of the Brussels Initials and Associates",
+      "details": "French",
+      "role": "artist"
+    }
+  ],
+  "1964.40.147.a": [
+    {
+      "name": "Master of the Brussels Initials and Associates",
+      "details": "French",
+      "role": "artist"
+    }
+  ],
+  "1964.40.150.a": [
+    {
+      "name": "Master of the Brussels Initials and Associates",
+      "details": "French",
+      "role": "artist"
+    }
+  ],
+  "1964.40.151.b": [
+    {
+      "name": "Master of the Brussels Initials and Associates",
+      "details": "French",
+      "role": "artist"
+    }
+  ],
+  "1964.40.171.a": [
+    {
+      "name": "Master of the Brussels Initials and Associates",
+      "details": "French",
+      "role": "artist"
+    }
+  ],
+  "1964.40.194.b": [
+    {
+      "name": "Master of the Brussels Initials and Associates",
+      "details": "French",
+      "role": "artist"
+    }
+  ],
+  "1964.40.208.b": [
+    {
+      "name": "Master of the Brussels Initials and Associates",
+      "details": "French",
+      "role": "artist"
+    }
+  ],
+  "1964.40.209.a": [
+    {
+      "name": "Master of the Brussels Initials and Associates",
+      "details": "French",
+      "role": "artist"
+    }
+  ],
+  "1964.40.230.b": [
+    {
+      "name": "Master of the Brussels Initials and Associates",
+      "details": "French",
+      "role": "artist"
+    }
+  ],
+  "1964.40.312.a": [
+    {
+      "name": "Master of the Brussels Initials and Associates",
+      "details": "French",
+      "role": "artist"
+    }
+  ],
+  "1964.40.39.b": [
+    {
+      "name": "Master of the Brussels Initials and Associates",
+      "details": "French",
+      "role": "artist"
+    }
+  ],
+  "1964.40.82.a": [
+    {
+      "name": "Master of the Brussels Initials and Associates",
+      "details": "French",
+      "role": "artist"
+    }
+  ],
+  "1964.504": [{"name": "Chantilly Porcelain Factory", "details": "French", "role": "made by"}],
+  "1964.510": [{"name": "Saint Cloud Porcelain Factory", "details": "French", "role": "made by"}],
+  "1965.15": [{"name": "Diego Velázquez", "details": "Spanish, 1599–1660", "role": "artist"}],
+  "1965.233": [
+    {"name": "Frederic Edwin Church", "details": "American, 1826–1900", "role": "artist"}
+  ],
+  "1965.77": [{"name": "Matteo de' Pasti", "details": "Italian, 1420–1467/68", "role": "artist"}],
+  "1966.124": [
+    {"name": "Gabriel de Saint-Aubin", "details": "French, 1724–1780", "role": "artist"}
+  ],
+  "1966.13": [
+    {"name": "Jean-Auguste-Dominique Ingres", "details": "French, 1780–1867", "role": "artist"}
+  ],
+  "1966.185": [{"name": "Samuel Palmer", "details": "British, 1805–1881", "role": "artist"}],
+  "1966.225": [{"name": "Strasbourg Factory", "details": "France", "role": "manufacturer"}],
+  "1966.225.2": [{"name": "Strasbourg Factory", "details": "France", "role": "manufacturer"}],
+  "1966.237.a": [{"name": "Berlinghiero", "details": "Italian, before 1242", "role": "artist"}],
+  "1966.366": [{"name": "Chen Hongshou", "details": "Chinese, 1598/99–1652", "role": "artist"}],
+  "1966.388": [{"name": "Otto H. Bacher", "details": "American, 1856–1909", "role": "artist"}],
+  "1966.447.b": [
+    {"name": "Mikhail Evlampievich Perkhin", "details": "Russian, 1860–1903", "role": "workmaster"},
+    {"name": "House of Fabergé", "details": "Russian, 1842–1918", "role": "maker"}
+  ],
+  "1966.472": [{"name": "House of Fabergé", "details": "Russian, 1842–1918", "role": "maker"}],
+  "1966.473": [{"name": "House of Fabergé", "details": "Russian, 1842–1918", "role": "maker"}],
+  "1966.475": [
+    {"name": "Henrik Wigström", "details": "Russian, 1862–1923", "role": "workmaster"},
+    {"name": "House of Fabergé", "details": "Russian, 1842–1918", "role": "maker"}
+  ],
+  "1966.500.10": [
+    {
+      "name": "Feodor Ivanovich Rückert",
+      "details": "Russian, 1840–1917",
+      "role": "workmaster",
+      "qualifier": "attributed to"
+    },
+    {"name": "House of Fabergé", "details": "Russian, 1842–1918", "role": "maker"}
+  ],
+  "1966.500.6": [
+    {
+      "name": "Feodor Ivanovich Rückert",
+      "details": "Russian, 1840–1917",
+      "role": "workmaster",
+      "qualifier": "attributed to"
+    },
+    {"name": "House of Fabergé", "details": "Russian, 1842–1918", "role": "maker"}
+  ],
+  "1966.500.7": [
+    {
+      "name": "Feodor Ivanovich Rückert",
+      "details": "Russian, 1840–1917",
+      "role": "workmaster",
+      "qualifier": "attributed to"
+    },
+    {"name": "House of Fabergé", "details": "Russian, 1842–1918", "role": "maker"}
+  ],
+  "1966.500.9": [
+    {
+      "name": "Feodor Ivanovich Rückert",
+      "details": "Russian, 1840–1917",
+      "role": "workmaster",
+      "qualifier": "attributed to"
+    },
+    {"name": "House of Fabergé", "details": "Russian, 1842–1918", "role": "maker"}
+  ],
+  "1967.125": [{"name": "David Johnson", "details": "American, 1827–1908", "role": "artist"}],
+  "1967.126": [{"name": "Eugène Carrière", "details": "French, 1849–1906", "role": "artist"}],
+  "1967.18": [{"name": "John Quidor", "details": "American, 1801–1881", "role": "artist"}],
+  "1967.244": [{"name": "Basavana", "details": "Indian, active c. 1560–1600", "role": "artist"}],
+  "1967.5": [
+    {"name": "John Frederick Kensett", "details": "American, 1816–1872", "role": "artist"}
+  ],
+  "1968.100": [{"name": "Bernardo Cavallino", "details": "Italian, 1616–1656", "role": "artist"}],
+  "1968.191": [{"name": "George Minne", "details": "Belgian, 1866–1941", "role": "artist"}],
+  "1968.193": [
+    {"name": "Kitagawa Sōsetsu", "details": "Japanese, active 1639–50", "role": "artist"}
+  ],
+  "1968.212": [{"name": "Antonio Canova", "details": "Italian, 1757–1822", "role": "artist"}],
+  "1968.242.a": [{"name": "Paul Storr", "details": "British, 1771–1844", "role": "fabricated by"}],
+  "1968.30.a": [
+    {"name": "Peter Bateman", "details": "British, 1740–1825", "role": "artist"},
+    {"name": "Anne Bateman", "details": "British, 1748–1813", "role": "artist"}
+  ],
+  "1969.28": [{"name": "John Brown", "details": "British, 1752–1787", "role": "artist"}],
+  "1970.156": [
+    {
+      "name": "Aniko",
+      "details": "Nepalese, active in Tibet mid- to late 1200s",
+      "qualifier": "attributed to"
+    }
+  ],
+  "1970.161": [
+    {"name": "Martin Johnson Heade", "details": "American, 1819–1904", "role": "artist"}
+  ],
+  "1970.162": [
+    {"name": "Sanford Robinson Gifford", "details": "American, 1823–1880", "role": "artist"}
+  ],
+  "1970.17": [
+    {"name": "Abbott Handerson Thayer", "details": "American, 1849–1921", "role": "artist"}
+  ],
+  "1970.33": [{"name": "Medardo Rosso", "details": "Italian, 1859–1928", "role": "artist"}],
+  "1970.362": [{"name": "Joseph Goupy", "details": "British, 1686–before.1770", "role": "artist"}],
+  "1970.77": [{"name": "Yosa Buson", "details": "Japanese, 1716–1783", "role": "artist"}],
+  "1971.100": [{"name": "Johann Liss", "details": "German, c. 1597–1631", "role": "artist"}],
+  "1971.102": [{"name": "Laurent de La Hyre", "details": "French, 1606–1656", "role": "artist"}],
+  "1971.16": [{"name": "Wu Bin", "details": "Chinese, active c. 1591–1626", "role": "artist"}],
+  "1971.17": [
+    {"name": "Wang Hui", "details": "Chinese, 1632–1717", "role": "artist"},
+    {"name": "Tu Luo", "details": "Chinese, active c. 1715", "role": "artist"},
+    {"name": "Yang Jin", "details": "Chinese, 1644–1728", "role": "artist"}
+  ],
+  "1971.2": [{"name": "Thomas Gainsborough", "details": "British, 1727–1788", "role": "artist"}],
+  "1971.47": [{"name": "Anne Vallayer-Coster", "details": "French, 1744–1818", "role": "artist"}],
+  "1972.117.1.1": [{"name": "Rai Sanyō", "details": "Japanese, 1780–1832", "role": "artist"}],
+  "1972.119": [{"name": "John Linnell", "details": "British, 1792–1882", "role": "artist"}],
+  "1972.17.1": [{"name": "Antoine-Jean Gros", "details": "French, 1771–1835", "role": "artist"}],
+  "1972.48": [{"name": "John Constable", "details": "British, 1776–1837", "role": "artist"}],
+  "1972.50": [{"name": "Valentin de Boulogne", "details": "French, 1591–1632", "role": "artist"}],
+  "1972.905": [
+    {"name": "John George Brown", "details": "American, born England, 1831–1913", "role": "artist"}
+  ],
+  "1973.142": [{"name": "Winslow Homer", "details": "American, 1836–1910", "role": "artist"}],
+  "1973.30": [{"name": "John F. Peto", "details": "American, 1854–1907", "role": "artist"}],
+  "1974.40": [{"name": "Master of the Aeneid Series", "details": "French", "role": "artist"}],
+  "1975.17": [{"name": "Salvator Rosa", "details": "Italian, 1615–1673", "role": "artist"}],
+  "1975.4": [
+    {"name": "William Stanley Haseltine", "details": "American, 1835–1900", "role": "artist"}
+  ],
+  "1975.5": [{"name": "Jean-Baptiste Carpeaux", "details": "French, 1827–1875", "role": "artist"}],
+  "1976.89": [
+    {
+      "name": "Psiax",
+      "details": "Greek, Attic, active c. 525–505 BCE",
+      "role": "artist",
+      "qualifier": "attributed to"
+    },
+    {"name": "Group of Leipzig T 3599", "role": "artist", "qualifier": "and"}
+  ],
+  "1976.92": [{"name": "Yi Sumun", "details": "Korean, born c. 1404", "role": "artist"}],
+  "1976.97": [{"name": "Hubert Robert", "details": "French, 1733–1808", "role": "artist"}],
+  "1976.97.1": [{"name": "Hubert Robert", "details": "French, 1733–1808", "role": "artist"}],
+  "1976.97.2": [{"name": "Hubert Robert", "details": "French, 1733–1808", "role": "artist"}],
+  "1977.123": [{"name": "Jean-Charles Cazin", "details": "French, 1841–1901", "role": "artist"}],
+  "1977.127": [{"name": "Théodule Ribot", "details": "French, 1823–1891", "role": "artist"}],
+  "1977.167": [{"name": "Pierre-Auguste Renoir", "details": "French, 1841–1919", "role": "artist"}],
+  "1977.179": [
+    {"name": "Group of the Dublin Situlae", "role": "artist", "qualifier": "attributed to"}
+  ],
+  "1977.207": [
+    {
+      "name": "Mir 'Ali Haravi",
+      "details": "Persian, active in Herat, Afghanistan, died c. 1550",
+      "role": "artist"
+    }
+  ],
+  "1977.24": [
+    {"name": "Jan Georg van Vliet", "details": "Dutch, c. 1610–1635", "role": "artist"},
+    {
+      "name": "Rembrandt van Rijn",
+      "details": "Dutch, 1606–1669",
+      "role": "artist",
+      "qualifier": "after"
+    }
+  ],
+  "1977.37.1": [{"name": "Salvator Rosa", "details": "Italian, 1615–1673", "role": "artist"}],
+  "1977.43": [{"name": "Charles Sheeler", "details": "American, 1883–1965", "role": "artist"}],
+  "1977.72": [
+    {"name": "Gilles-Lambert Godecharle", "details": "Belgian, 1750–1835", "role": "artist"}
+  ],
+  "1977.93": [{"name": "Jean-Baptiste Oudry", "details": "French, 1686–1755", "role": "artist"}],
+  "1978.43": [
+    {"name": "Félix Bracquemond", "details": "French, 1833–1914", "role": "designer"},
+    {"name": "Auguste Rodin", "details": "French, 1840–1917", "role": "sculptor"},
+    {"name": "Alexander Riquet", "details": "French", "role": "enamelist"},
+    {"name": "Alexis Falize", "details": "French, 1811–1898", "role": "goldsmith"}
+  ],
+  "1978.48": [
+    {"name": "Yamada Dōan I (Juntei)", "details": "Japanese, d. 1573", "role": "painter"},
+    {"name": "Tōkei Jakurin", "details": "Japanese, 1675–1735", "role": "calligrapher"}
+  ],
+  "1979.136": [
+    {"name": "Frederic Remington", "details": "American, 1861–1909", "role": "sculptor"}
+  ],
+  "1979.37": [{"name": "Lorenzo Bartolini", "details": "Italian, 1777–1850", "role": "artist"}],
+  "1979.73.2.25": [{"name": "Aoki Shukuya", "details": "Japanese, d. 1802", "role": "artist"}],
+  "1980.237": [{"name": "Pierre Jean Boquet", "details": "French, 1751–1817", "role": "artist"}],
+  "1980.266": [{"name": "Armand Guillaumin", "details": "French, 1841–1927", "role": "artist"}],
+  "1980.74.4": [
+    {"name": "Carlo Bugatti", "details": "Italian, 1856–1940", "role": "designer"},
+    {"name": "Adrien-Aurélien Hebrard", "details": "French, 1866–1937", "role": "maker"}
+  ],
+  "1980.9": [{"name": "Charles Demuth", "details": "American, 1883–1935", "role": "artist"}],
+  "1981.49": [{"name": "René Lalique", "details": "French, 1860–1945", "role": "artist"}],
+  "1982.121": [{"name": "Alonso Cano", "details": "Spanish, 1601–1667", "role": "artist"}],
+  "1982.124": [{"name": "Giovanni Segantini", "details": "Italian, 1858–1899", "role": "artist"}],
+  "1982.127": [
+    {"name": "Severo da Ravenna", "details": "Italian, c. 1496–c. 1543", "role": "artist"}
+  ],
+  "1982.142": [
+    {
+      "name": "Meidias Painter",
+      "details": "Greek, Attic, active c. 420–400 BCE",
+      "role": "artist",
+      "qualifier": "attributed to"
+    }
+  ],
+  "1982.256": [{"name": "Henri Fantin-Latour", "details": "French, 1836–1904", "role": "artist"}],
+  "1982.53": [
+    {
+      "name": "Fachang Muqi",
+      "details": "Chinese, 1220–1280",
+      "role": "artist",
+      "qualifier": "attributed to"
+    }
+  ],
+  "1983.1115.a": [
+    {"name": "Sultan Muhammad Khandan", "details": "Iranian, d. after 1550", "role": "artist"}
+  ],
+  "1983.206": [
+    {"name": "Peter Henry Emerson", "details": "British, 1856–1936", "role": "artist"},
+    {
+      "name": "Sampson Low, Marston, Seale and Riverton",
+      "details": "with T.F. Goodall",
+      "role": "published by"
+    }
+  ],
+  "1983.21": [{"name": "Shingo", "details": "Japanese, active 1500s", "role": "artist"}],
+  "1983.59": [{"name": "Chantilly Porcelain Factory", "details": "French", "role": "manufacturer"}],
+  "1983.89": [
+    {"name": "Maurice Quentin de La Tour", "details": "French, 1704–1788", "role": "artist"}
+  ],
+  "1984.177": [{"name": "Carlo Bugatti", "details": "Italian, 1856–1940", "role": "cabinetmaker"}],
+  "1984.45.1.5": [
+    {"name": "Hu Zhengyan", "details": "Chinese, c. 1584–1674", "role": "printed by"}
+  ],
+  "1984.45.2.9": [
+    {"name": "Hu Zhengyan", "details": "Chinese, c. 1584–1674", "role": "printed by"}
+  ],
+  "1985.1": [
+    {
+      "name": "Asteas/Python Workshop",
+      "details": "South Italian, Paestan, active c. 360–320 BCE",
+      "role": "artist",
+      "qualifier": "attributed to"
+    }
+  ],
+  "1985.192": [{"name": "Nagasawa Rosetsu", "details": "Japanese, 1754–1799", "role": "artist"}],
+  "1985.307": [{"name": "Suzuki Harunobu", "details": "Japanese, 1724–1770", "role": "artist"}],
+  "1985.370": [{"name": "Wen Boren", "details": "Chinese, 1502–1575", "role": "artist"}],
+  "1985.50": [
+    {
+      "name": "Asteas/Python Workshop",
+      "details": "South Italian, Paestan, active c. 360–320 BCE",
+      "role": "artist",
+      "qualifier": "attributed to"
+    }
+  ],
+  "1985.71.10": [{"name": "Min Zhen", "details": "Chinese, 1730–after 1788", "role": "artist"}],
+  "1985.71.11": [{"name": "Min Zhen", "details": "Chinese, 1730–after 1788", "role": "artist"}],
+  "1986.136": [{"name": "Eugène Grasset", "details": "French, 1841–1917", "role": "artist"}],
+  "1986.45": [{"name": "Yeoseol", "details": "Korean", "role": "artist"}],
+  "1986.59": [{"name": "Melchior de Hondecoeter", "details": "Dutch, 1636–1695", "role": "artist"}],
+  "1986.68": [{"name": "Ernest Meissonier", "details": "French, 1815–1891", "role": "artist"}],
+  "1986.78": [{"name": "John Frederick Lewis", "details": "British, 1805–1876", "role": "artist"}],
+  "1987.187": [{"name": "Kim Si", "details": "Korean, 1524–1593", "role": "artist"}],
+  "1987.31": [
+    {"name": "Anonymous", "role": "artist"},
+    {
+      "name": "Peter Paul Rubens",
+      "details": "Flemish, 1577–1640",
+      "role": "artist",
+      "qualifier": "retouched by"
+    }
+  ],
+  "1987.8": [
+    {
+      "name": "Augustin Pajou",
+      "details": "French, 1730–1809",
+      "role": "artist",
+      "qualifier": "copy after"
+    }
+  ],
+  "1988.101": [{"name": "Sadiqi Bek", "details": "Iranian, 1533–1609", "role": "artist"}],
+  "1988.105": [{"name": "Shōrakusai", "details": "Japanese", "role": "artist"}],
+  "1988.108": [{"name": "Simon Vouet", "details": "French, 1590–1649", "role": "artist"}],
+  "1988.64": [{"name": "Gustave Le Gray", "details": "French, 1820–1884", "role": "artist"}],
+  "1988.8": [
+    {
+      "name": "Brygos Painter",
+      "details": "Greek, Attic, active c. 490–470 BCE",
+      "role": "artist",
+      "qualifier": "attributed to"
+    }
+  ],
+  "1988.96": [
+    {
+      "name": "Mir Musavvir",
+      "details": "Iranian, c. 1510–1555",
+      "role": "artist",
+      "qualifier": "attributed to"
+    },
+    {
+      "name": "Abd al-Vahhab",
+      "details": "Persian, active c. 1516",
+      "role": "artist",
+      "qualifier": "attributed to"
+    }
+  ],
+  "1988.96.b": [
+    {
+      "name": "Mir Musavvir",
+      "details": "Iranian, c. 1510–1555",
+      "role": "artist",
+      "qualifier": "attributed to"
+    }
+  ],
+  "1989.154": [
+    {"name": "Joseph Anton Feuchtmayer", "details": "German, 1696–1770", "role": "artist"}
+  ],
+  "1989.189.9": [{"name": "Derby (Crown Derby Period)", "details": "British", "role": "made by"}],
+  "1989.46": [{"name": "Jean-Baptiste Greuze", "details": "French, 1725–1805", "role": "artist"}],
+  "1989.73": [
+    {
+      "name": "Choregos Painter",
+      "details": "South Italian, Apulian, active c. 390–380 BCE",
+      "role": "artist",
+      "qualifier": "attributed to"
+    }
+  ],
+  "1989.8.1": [{"name": "Kyūseki Tomonobu", "details": "Japanese, 1653–1721", "role": "artist"}],
+  "1990.133": [
+    {"name": "Eadweard J. Muybridge", "details": "American, 1830–1904", "role": "artist"},
+    {"name": "Bradley & Rulofson", "role": "published by"}
+  ],
+  "1991.110": [
+    {"name": "William Sidney Mount", "details": "American, 1807–1868", "role": "artist"}
+  ],
+  "1991.134.2": [{"name": "Jeptha Homer Wade", "details": "American, 1811–1890", "role": "artist"}],
+  "1991.160": [{"name": "Édouard Baldus", "details": "French, 1813–1889", "role": "artist"}],
+  "1991.45": [{"name": "Carlo Bugatti", "details": "Italian, 1856–1940", "role": "cabinetmaker"}],
+  "1991.77": [{"name": "Suzuki Shōnen", "details": "Japanese, 1849–1918", "role": "artist"}],
+  "1992.115": [
+    {"name": "Master of the Egmont Albums", "details": "Netherlandish, 1480-1620", "role": "artist"}
+  ],
+  "1992.12": [{"name": "Carleton E. Watkins", "details": "American, 1829–1916", "role": "artist"}],
+  "1992.2": [{"name": "Gerard de Lairesse", "details": "Flemish, 1641–1711", "role": "artist"}],
+  "1992.220": [
+    {"name": "Eadweard J. Muybridge", "details": "American, 1830–1904", "role": "artist"}
+  ],
+  "1992.398": [{"name": "Edmund C. Tarbell", "details": "American, 1862–1938", "role": "artist"}],
+  "1992.77.1": [{"name": "Kiyohara Yukinobu", "details": "Japanese, 1643–1682", "role": "artist"}],
+  "1993.190": [{"name": "Albrecht Dürer", "details": "German, 1471–1528", "role": "artist"}],
+  "1994.106": [{"name": "Alvan Fisher", "details": "American, 1792–1863", "role": "artist"}],
+  "1994.198": [{"name": "Franz Ludwig Catel", "details": "German, 1778–1856", "role": "artist"}],
+  "1994.4": [{"name": "Annibale Carracci", "details": "Italian, c. 1560–1609", "role": "artist"}],
+  "1995.15.b": [{"name": "Francisco de Goya", "details": "Spanish, 1746–1828", "role": "artist"}],
+  "1995.180.a": [
+    {"name": "Farnham Maxwell Lyte", "details": "British, 1828–1906", "role": "artist"}
+  ],
+  "1996.242": [{"name": "Jules DuClos", "details": "French, 1824–1879", "role": "artist"}],
+  "1996.271": [{"name": "David Teniers", "details": "Flemish, 1610–1690", "role": "artist"}],
+  "1996.345": [
+    {"name": "Julia Margaret Cameron", "details": "British, 1815–1879", "role": "artist"}
+  ],
+  "1997.15": [
+    {"name": "Harriet Goodhue Hosmer", "details": "American, 1830–1908", "role": "sculptor"}
+  ],
+  "1997.45": [{"name": "Gustave de Beaucorps", "details": "French, 1825–1906", "role": "artist"}],
+  "1997.52.a": [
+    {"name": "Annibale Carracci", "details": "Italian, c. 1560–1609", "role": "artist"}
+  ],
+  "1998.168": [
+    {"name": "John Singer Sargent", "details": "American, born Italy, 1856–1925", "role": "artist"}
+  ],
+  "1998.31": [
+    {"name": "Yang Ki-hun (Seuk-Eun)", "details": "Korean, 1843–1919?", "role": "artist"}
+  ],
+  "1998.5": [{"name": "Nagasawa Rosetsu", "details": "Japanese, 1754–1799", "role": "artist"}],
+  "1999.173": [{"name": "Frans Hals", "details": "Dutch, c. 1581–1666", "role": "artist"}],
+  "1999.216.2": [{"name": "Guo Min", "details": "Chinese, mid-late 1200s", "role": "artist"}],
+  "1999.90": [{"name": "Nakamura Hōchū", "details": "Japanese, d. 1819", "role": "artist"}],
+  "2000.3": [
+    {"name": "Chelsea Porcelain Factory", "details": "Britain, London, 1745–84", "role": "maker"}
+  ],
+  "2000.76": [
+    {"name": "Gabriel Huquier", "details": "French, 1695–1772", "role": "artist"},
+    {
+      "name": "Juste-Aurèle Meissonnier",
+      "details": "French, 1695–1750",
+      "role": "artist",
+      "qualifier": "after"
+    }
+  ],
+  "2001.41.a": [{"name": "Edward H. Potthast", "details": "American, 1857–1927", "role": "artist"}],
+  "2002.101": [
+    {
+      "name": "Anne-Louis Girodet de Roucy-Trioson",
+      "details": "French, 1767–1824",
+      "role": "artist"
+    }
+  ],
+  "2003.304": [
+    {
+      "name": "Oliver H. Willard",
+      "details": "American, 1828–1875",
+      "role": "artist",
+      "qualifier": "attributed to"
+    }
+  ],
+  "2003.354": [{"name": "Yueshan Daozong", "details": "Chinese, 1629–1709", "role": "artist"}],
+  "2003.392": [
+    {"name": "Henri Rivière", "details": "French, 1864–1951", "role": "artist"},
+    {"name": "Printed by Verneau", "role": "published by"}
+  ],
+  "2003.40": [{"name": "Augusta Savage", "details": "American, 1892–1962", "role": "artist"}],
+  "2003.6.4": [{"name": "Charles Meynier", "details": "French, 1768–1832", "role": "artist"}],
+  "2004.30": [
+    {
+      "name": "Praxiteles",
+      "details": "Greek, Athenian, c. 400–330 BCE",
+      "role": "artist",
+      "qualifier": "attributed to"
+    },
+    {"name": "Follower", "role": "artist", "qualifier": "or"}
+  ],
+  "2004.30.d": [
+    {
+      "name": "Praxiteles",
+      "details": "Greek, Athenian, c. 400–330 BCE",
+      "role": "artist",
+      "qualifier": "possibly by"
+    },
+    {"name": "Follower", "role": "artist", "qualifier": "or"}
+  ],
+  "2004.35": [{"name": "Fitz Henry Lane", "details": "American, 1804–1865", "role": "artist"}],
+  "2004.87": [{"name": "Edgar Degas", "details": "French, 1834–1917", "role": "artist"}],
+  "2005.145.55.a": [
+    {"name": "Muhammad Sharif", "details": "Indian, active c. 1600", "role": "artist"}
+  ],
+  "2005.201": [{"name": "David Cox", "details": "British, 1783–1859", "role": "artist"}],
+  "2005.300": [{"name": "Thomas Monro", "details": "British, 1759–1833", "role": "artist"}],
+  "2006.148": [
+    {"name": "Sultan Muhammad", "details": "Iranian", "role": "artist", "qualifier": "style of"},
+    {
+      "name": "Sultan 'Ali al-Mashadi",
+      "details": "Iranian, 1430–1520",
+      "role": "calligrapher",
+      "qualifier": "style of"
+    }
+  ],
+  "2006.148.a": [
+    {"name": "Sultan 'Ali al-Mashadi", "details": "Iranian, 1430–1520", "role": "artist"}
+  ],
+  "2006.148.b": [
+    {"name": "Sultan 'Ali al-Mashadi", "details": "Iranian, 1430–1520", "role": "artist"}
+  ],
+  "2006.155": [{"name": "Rembrandt van Rijn", "details": "Dutch, 1606–1669", "role": "artist"}],
+  "2006.182": [
+    {"name": "Louis-Marin Bonnet", "details": "French, 1736–1793", "role": "artist"},
+    {
+      "name": "François Boucher",
+      "details": "French, 1703–1770",
+      "role": "artist",
+      "qualifier": "after"
+    }
+  ],
+  "2008.31.b": [{"name": "Pierre Bonnard", "details": "French, 1867–1947", "role": "artist"}],
+  "2008.355": [
+    {"name": "Jean Baptiste Le Prince", "details": "French, 1734–1781", "role": "artist"}
+  ],
+  "2008.363": [{"name": "Hughes Taraval", "details": "French, 1729–1785", "role": "artist"}],
+  "2008.393": [
+    {"name": "Charles-Nicolas Cochin", "details": "French, 1715–1790", "role": "artist"}
+  ],
+  "2008.401": [{"name": "Charles Coypel", "details": "French, 1694–1752", "role": "artist"}],
+  "2009.123": [{"name": "Edgar Degas", "details": "French, 1834–1917", "role": "artist"}],
+  "2009.157": [{"name": "Gustave Caillebotte", "details": "French, 1848–1894", "role": "artist"}],
+  "2009.23": [
+    {"name": "House of Fabergé", "details": "Russian, 1842–1918", "role": "artist"},
+    {"name": "Eric August Kollin", "details": "Russian, 1836–1901", "role": "workmaster"}
+  ],
+  "2009.271": [
+    {"name": "Mino da Fiesole", "details": "Italian, c. 1430–1484", "role": "artist"},
+    {
+      "name": "Mino da Fiesole and Workshop",
+      "details": "Italian, c. 1430–1484",
+      "role": "artist",
+      "qualifier": "garland by"
+    }
+  ],
+  "2009.519": [
+    {"name": "Nicolas Toussaint Charlet", "details": "French, 1792–1845", "role": "artist"},
+    {"name": "Delpech", "role": "published by"}
+  ],
+  "2009.553": [{"name": "Henri Charles Guérard", "details": "French, 1846–1897", "role": "artist"}],
+  "2010.268": [{"name": "Félix Teynard", "details": "French, 1817–1892", "role": "artist"}],
+  "2010.462": [
+    {"name": "Christina Georgina Rossetti", "details": "British, 1830–1894", "role": "artist"}
+  ],
+  "2011.110": [{"name": "Edmonia Lewis", "details": "American, c. 1844–1907", "role": "artist"}],
+  "2011.172": [
+    {"name": "Maurice Loewy", "details": "French, 1833–1907", "role": "artist"},
+    {"name": "Pierre Henri Puiseaux", "details": "French, 1855–1928", "role": "artist"}
+  ],
+  "2011.173": [{"name": "Aristide Maillol", "details": "French, 1861–1944", "role": "artist"}],
+  "2011.37": [{"name": "Yi Taek-gyun", "details": "Korean, 1808–after 1883", "role": "artist"}],
+  "2012.30": [{"name": "Henry Church", "details": "American, 1836–1908", "role": "artist"}],
+  "2012.56.a": [{"name": "Jean-Antoine Laurent", "details": "French, 1763–1832", "role": "artist"}],
+  "2013.257": [{"name": "Octave Tassaert", "details": "French, 1800–1874", "role": "artist"}],
+  "2013.261": [{"name": "Ford Madox Brown", "details": "British, 1821–1893", "role": "artist"}],
+  "2013.292.a": [
+    {
+      "name": "Abd al-Samad",
+      "details": "Persian, c. 1510–1600",
+      "role": "artist",
+      "qualifier": "attributed to"
+    }
+  ],
+  "2013.297": [
+    {
+      "name": "Manohar",
+      "details": "Indian, active late 1500s",
+      "role": "artist",
+      "qualifier": "attributed to"
+    }
+  ],
+  "2013.304": [
+    {"name": "Lal", "details": "Indian, active c. 1555–1600", "role": "artist"},
+    {"name": "Dharam Das", "details": "Indian, active c. 1580–1605", "role": "artist"},
+    {"name": "Padarath", "details": "Indian, active late 1500s", "role": "artist"}
+  ],
+  "2013.350": [
+    {
+      "name": "Muhammad Rizavi Hindi",
+      "details": "Indian, active mid-1700s",
+      "role": "artist",
+      "qualifier": "attributed to"
+    },
+    {"name": "Ahmad al-Husaini", "role": "artist"}
+  ],
+  "2014.373": [
+    {"name": "Augustus Leopold Egg", "details": "British, 1816-c. 1863", "role": "artist"}
+  ],
+  "2015.138": [{"name": "Yi Ha-eung", "details": "Korean, 1820–1898", "role": "artist"}],
+  "2015.150": [
+    {"name": "Charles-Melchior Descourtis", "details": "French, 1753–1820", "role": "artist"},
+    {
+      "name": "Frédéric Schall",
+      "details": "French, 1752–1825",
+      "role": "artist",
+      "qualifier": "after"
+    }
+  ],
+  "2015.161": [
+    {
+      "name": "Max Kalish",
+      "details": "American, born Russia [now Belarus], 1891–1945",
+      "role": "artist"
+    }
+  ],
+  "2015.481": [{"name": "Kano Naonobu", "details": "Japanese, 1607–1650", "role": "artist"}],
+  "2015.481.2": [{"name": "Kano Naonobu", "details": "Japanese, 1607–1650", "role": "artist"}],
+  "2015.508": [{"name": "Sakugen Shūryō", "details": "Japanese, 1501–1579", "role": "artist"}],
+  "2015.51": [{"name": "Mathew Brady", "details": "American, 1823–1896", "role": "artist"}],
+  "2015.510": [
+    {
+      "name": "Choe Seok-hwan",
+      "details": "Korean, active first half of 19th century",
+      "role": "artist"
+    }
+  ],
+  "2016.266.12": [{"name": "Raja Deen Dayal", "details": "Indian, 1844–1905", "role": "artist"}],
+  "2016.266.13": [{"name": "Raja Deen Dayal", "details": "Indian, 1844–1905", "role": "artist"}],
+  "2016.266.14": [{"name": "Raja Deen Dayal", "details": "Indian, 1844–1905", "role": "artist"}],
+  "2016.266.18": [{"name": "Raja Deen Dayal", "details": "Indian, 1844–1905", "role": "artist"}],
+  "2016.266.24": [{"name": "Raja Deen Dayal", "details": "Indian, 1844–1905", "role": "artist"}],
+  "2016.266.27": [{"name": "Raja Deen Dayal", "details": "Indian, 1844–1905", "role": "artist"}],
+  "2016.266.3": [{"name": "Raja Deen Dayal", "details": "Indian, 1844–1905", "role": "artist"}],
+  "2016.266.31": [{"name": "Raja Deen Dayal", "details": "Indian, 1844–1905", "role": "artist"}],
+  "2016.266.34": [{"name": "Raja Deen Dayal", "details": "Indian, 1844–1905", "role": "artist"}],
+  "2016.266.4": [{"name": "Raja Deen Dayal", "details": "Indian, 1844–1905", "role": "artist"}],
+  "2016.266.5": [{"name": "Raja Deen Dayal", "details": "Indian, 1844–1905", "role": "artist"}],
+  "2016.266.7": [{"name": "Raja Deen Dayal", "details": "Indian, 1844–1905", "role": "artist"}],
+  "2016.269": [
+    {"name": "Claude-Emile Schuffenecker", "details": "French, 1851–1934", "role": "artist"}
+  ],
+  "2017.100": [
+    {"name": "Joseph Wright of Derby", "details": "British, 1734–1797", "role": "artist"}
+  ],
+  "2017.208": [
+    {"name": "Walter Crane", "details": "British, 1845–1915"},
+    {"name": "Maw & Co.", "details": "British (modern), 1850–1969"}
+  ],
+  "2017.69": [{"name": "Ōgata Gekkō", "details": "Japanese, 1859–1920", "role": "artist"}],
+  "2018.1059": [
+    {"name": "François Marius Granet", "details": "French, 1775–1849", "role": "artist"}
+  ],
+  "2018.218": [
+    {"name": "Photoglob Co.", "details": "Zurich, active c. 1890–1910", "role": "artist"}
+  ],
+  "2018.257": [{"name": "Filippo Parodi", "details": "Italian, 1630–1702", "role": "artist"}],
+  "2018.261": [
+    {"name": "Clara Wolcott Driscoll", "details": "American, 1861–1944", "role": "designer"},
+    {"name": "Tiffany Studios", "details": "United States, New York, 1902–32", "role": "maker"}
+  ],
+  "2018.262": [
+    {"name": "Tiffany Studios", "details": "United States, New York, 1902–32", "role": "maker"}
+  ],
+  "2018.263": [
+    {"name": "Tiffany Studios", "details": "United States, New York, 1902–32", "role": "maker"}
+  ],
+  "2018.264": [
+    {"name": "Tiffany Studios", "details": "United States, New York, 1902–32", "role": "maker"}
+  ],
+  "2018.304": [{"name": "Johann Adam Klein", "details": "German, 1792–1875", "role": "artist"}],
+  "2018.44": [{"name": "Henri Lehmann", "details": "French, 1814–1882", "role": "artist"}],
+  "2018.7": [
+    {
+      "name": "Guillaume-Benjamin-Amand Duchenne (de Boulogne)",
+      "details": "French, 1806–1875",
+      "role": "artist"
+    },
+    {"name": "Adrien Tournachon", "details": "French, 1825–1903", "role": "artist"}
+  ],
+  "2019.18": [{"name": "Louis Hayet", "details": "French, 1864–1940"}],
+  "2019.256": [
+    {"name": "Gabriel de Saint-Aubin", "details": "French, 1724–1780", "role": "artist"}
+  ],
+  "2019.256.b": [
+    {"name": "Gabriel de Saint-Aubin", "details": "French, 1724–1780", "role": "artist"}
+  ],
+  "2019.53": [{"name": "John Thomson", "details": "Scottish, 1837–1921", "role": "artist"}],
+  "2019.76": [
+    {"name": "Johan Christian Clausen Dahl", "details": "Norwegian, 1788–1857", "role": "artist"}
+  ],
+  "2020.105": [{"name": "Gustave Caillebotte", "details": "French, 1848–1894", "role": "artist"}],
+  "2020.107": [{"name": "Maurice Denis", "details": "French, 1870–1943", "role": "artist"}],
+  "2020.110": [{"name": "Maurice Denis", "details": "French, 1870–1943", "role": "artist"}],
+  "2020.113": [{"name": "Camille Pissarro", "details": "French, 1830–1903", "role": "artist"}],
+  "2020.115": [{"name": "Félix Vallotton", "details": "Swiss French, 1865–1925", "role": "artist"}],
+  "2020.130": [{"name": "Pieter Holsteyn II", "details": "Dutch, c.1612–1673", "role": "artist"}],
+  "2020.142": [{"name": "Roelant Roghman", "details": "Dutch, 1627–1692", "role": "artist"}],
+  "2020.166": [{"name": "George Brookshaw", "details": "British, 1751–1823", "role": "artist"}],
+  "2020.167": [{"name": "George Brookshaw", "details": "British, 1751–1823", "role": "artist"}],
+  "2020.233": [
+    {"name": "William Pryor Floyd", "details": "British, 1834–c. 1900", "role": "artist"}
+  ],
+  "2020.259": [{"name": "Chae Yongshin", "details": "Korean, 1850–1941", "role": "artist"}],
+  "2020.276": [
+    {"name": "Giovanni Battista Nolli", "details": "Italian, 1701–1756", "role": "artist"},
+    {"name": "Carlo Nolli", "details": "Italian, 1690–1790", "role": "artist"},
+    {"name": "Rocco Pozzi", "details": "Italian, 1701–1774", "role": "artist"},
+    {"name": "Pietro Campana de Soriano", "details": "Italian, 1725–c. 1779", "role": "artist"},
+    {"name": "Stefano Pozzi", "details": "Italian, 1699–1768", "role": "designer"}
+  ],
+  "2020.276.10": [
+    {"name": "Giovanni Battista Nolli", "details": "Italian, 1701–1756", "role": "artist"},
+    {"name": "Carlo Nolli", "details": "Italian, 1690–1790", "role": "artist"},
+    {"name": "Rocco Pozzi", "details": "Italian, 1701–1774", "role": "artist"},
+    {"name": "Pietro Campana de Soriano", "details": "Italian, 1725–c. 1779", "role": "artist"},
+    {"name": "Stefano Pozzi", "details": "Italian, 1699–1768", "role": "designer"}
+  ],
+  "2020.276.5": [
+    {"name": "Giovanni Battista Nolli", "details": "Italian, 1701–1756", "role": "artist"},
+    {"name": "Carlo Nolli", "details": "Italian, 1690–1790", "role": "artist"},
+    {"name": "Rocco Pozzi", "details": "Italian, 1701–1774", "role": "artist"},
+    {"name": "Pietro Campana de Soriano", "details": "Italian, 1725–c. 1779", "role": "artist"},
+    {"name": "Stefano Pozzi", "details": "Italian, 1699–1768", "role": "designer"}
+  ],
+  "2021.121": [{"name": "Samuel Kirk", "details": "American, 1793–1872"}],
+  "2021.140": [{"name": "Adolphe Appian", "details": "French, 1818–1898", "role": "artist"}],
+  "2021.148": [{"name": "Max Bohm", "details": "American, 1868–1923", "role": "artist"}],
+  "2021.57": [{"name": "Adolphe Braun", "details": "French, 1812–1877", "role": "artist"}],
+  "2022.149": [{"name": "Seifū Yohei I", "details": "Japanese, 1801–1861"}],
+  "2022.162": [{"name": "Seifū Yohei III", "details": "Japanese, 1851–1914"}],
+  "2022.162.b": [{"name": "Seifū Yohei III", "details": "Japanese, 1851–1914"}],
+  "2022.170.1.b": [{"name": "Seifū Yohei III", "details": "Japanese, 1851–1914"}],
+  "2022.178.a": [{"name": "Seifū Yohei III", "details": "Japanese, 1851–1914", "role": "artist"}],
+  "2022.183": [{"name": "Seifū Yohei III", "details": "Japanese, 1851–1914", "role": "artist"}],
+  "2022.188": [{"name": "Seifū Yohei III", "details": "Japanese, 1851–1914"}],
+  "2022.196": [{"name": "Seifū Yohei III", "details": "Japanese, 1851–1914", "role": "artist"}],
+  "2022.199": [{"name": "Seifū Yohei III", "details": "Japanese, 1851–1914", "role": "artist"}],
+  "2022.200.a": [{"name": "Seifū Yohei III", "details": "Japanese, 1851–1914", "role": "artist"}],
+  "2022.207": [{"name": "Seifū Yohei IV", "details": "Japanese, 1872–1951"}],
+  "2022.236": [{"name": "Seifū Yohei III", "details": "Japanese, 1851–1914"}],
+  "2022.237": [{"name": "Seifū Yohei III", "details": "Japanese, 1851–1914"}],
+  "2022.240": [{"name": "Seifū Yohei III", "details": "Japanese, 1851–1914"}],
+  "2022.41": [
+    {
+      "name": "Master of the Saint-Omer Apostles",
+      "details": "Southern Netherlandish, active Bruges?"
+    }
+  ],
+  "2022.434": [{"name": "Ker Xavier Roussel", "details": "French, 1867–1944", "role": "artist"}],
+  "2022.58.1": [
+    {"name": "Louis-Théophile Marie Rousselet", "details": "French, 1845–1929", "role": "artist"}
+  ],
+  "2022.58.15": [
+    {"name": "Louis-Théophile Marie Rousselet", "details": "French, 1845–1929", "role": "artist"}
+  ],
+  "2022.58.7": [
+    {"name": "Louis-Théophile Marie Rousselet", "details": "French, 1845–1929", "role": "artist"}
+  ],
+  "2022.58.8": [
+    {"name": "Louis-Théophile Marie Rousselet", "details": "French, 1845–1929", "role": "artist"}
+  ],
+  "2023.119": [{"name": "Camille Pissarro", "details": "French, 1830–1903", "role": "artist"}],
+  "2023.121.13.4": [{"name": "Raja Deen Dayal", "details": "Indian, 1844–1905", "role": "artist"}],
+  "2023.121.16.1": [{"name": "Raja Deen Dayal", "details": "Indian, 1844–1905", "role": "artist"}],
+  "2023.121.23": [{"name": "Raja Deen Dayal", "details": "Indian, 1844–1905", "role": "artist"}],
+  "2023.121.26": [{"name": "Raja Deen Dayal", "details": "Indian, 1844–1905", "role": "artist"}],
+  "2023.121.3.2": [{"name": "Raja Deen Dayal", "details": "Indian, 1844–1905", "role": "artist"}],
+  "2023.122": [{"name": "Johann Zoffany", "details": "German, 1733–1810"}],
+  "2023.4": [
+    {
+      "name": "Workshop or Circle of Wäldä Maryam",
+      "details": "Ethiopia, active mid- to late 1600s-early 1700s"
+    }
+  ],
+  "2024.145.8": [
+    {"name": "Jacob de Gheyn II", "details": "Netherlandish, 1565–1629", "role": "artist"},
+    {
+      "name": "Karel I van Mander",
+      "details": "Netherlandish, 1548–1606",
+      "role": "author",
+      "qualifier": "after"
+    }
+  ],
+  "2024.27.e": [
+    {"name": "Adrianus Kocx", "details": "Dutch, active 1686–1701", "role": "manufacturer"},
+    {
+      "name": "De Grieksche A (The Greek A) Factory",
+      "details": "Netherlands, 1658–1811",
+      "role": "manufacturer"
+    }
+  ],
+  "2024.27.f": [
+    {"name": "Adrianus Kocx", "details": "Dutch, active 1686–1701", "role": "manufacturer"},
+    {
+      "name": "De Grieksche A (The Greek A) Factory",
+      "details": "Netherlands, 1658–1811",
+      "role": "manufacturer"
+    }
+  ],
+  "2024.28": [{"name": "Maarten van Heemskerck", "details": "Dutch, 1498–1574", "role": "artist"}],
+  "2024.36": [{"name": "Seifū Yohei III", "details": "Japanese, 1851–1914", "role": "artist"}],
+  "2024.5.12": [{"name": "Samuel Bourne", "details": "British, 1834–1912", "role": "artist"}],
+  "2024.5.19": [{"name": "Samuel Bourne", "details": "British, 1834–1912", "role": "artist"}],
+  "2024.5.48": [{"name": "Samuel Bourne", "details": "British, 1834–1912", "role": "artist"}],
+  "2024.5.5": [{"name": "Samuel Bourne", "details": "British, 1834–1912", "role": "artist"}],
+  "2024.5.6": [{"name": "Samuel Bourne", "details": "British, 1834–1912", "role": "artist"}],
+  "2024.5.7": [{"name": "Samuel Bourne", "details": "British, 1834–1912", "role": "artist"}],
+  "2024.6.b": [{"name": "John Burke", "details": "Irish, 1845–1915", "role": "artist"}],
+  "2024.6.h": [{"name": "John Burke", "details": "Irish, 1845–1915", "role": "artist"}],
+  "2024.6.i": [{"name": "John Burke", "details": "Irish, 1845–1915", "role": "artist"}],
+  "2024.6.q": [{"name": "John Burke", "details": "Irish, 1845–1915", "role": "artist"}],
+  "2024.6.vv": [{"name": "John Burke", "details": "Irish, 1845–1915", "role": "artist"}],
+  "2024.6.yy": [{"name": "John Burke", "details": "Irish, 1845–1915", "role": "artist"}],
+  "2024.6.zz": [{"name": "John Burke", "details": "Irish, 1845–1915", "role": "artist"}],
+  "2024.60": [{"name": "Hendrick Danckerts", "details": "Dutch, 1625–1680", "role": "artist"}],
+  "2024.74": [
+    {"name": "Hendrick Avercamp", "details": "Netherlandish, 1585–1634", "role": "artist"}
+  ],
+  "2025.132.b": [{"name": "Massimo Stanzione", "details": "Italian, 1585–1656", "role": "artist"}],
+  "2025.18": [
+    {"name": "Giambologna", "details": "Flemish, active Italy, 1529–1608", "role": "sculptor"}
+  ],
+  "2026.20": [
+    {"name": "Lucas Cranach the Younger", "details": "German, 1515–1586", "role": "artist"}
+  ],
+  "2026.21": [{"name": "Romeyn de Hooghe", "details": "Dutch, 1645–1708", "role": "artist"}],
+  "2026.46": [{"name": "Utagawa Toyokuni", "details": "Japanese, 1769–1825", "role": "artist"}],
+  "2026.57": [{"name": "Felice A. Beato", "details": "British, 1832–1909", "role": "photographer"}]
+}

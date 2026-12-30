@@ -9,7 +9,7 @@ import {conceptFingerprint} from '../../src/core/autoTag/fingerprint'
 import {emptyConceptRecord, emptySchemeRecord} from '../../src/core/autoTag/records'
 import type {RunConcept} from '../../src/core/autoTag/run'
 import {humanPast} from '../registry.ts'
-import {intendedFor, intendedTags} from './intended.ts'
+import {divided, intendedFor, intendedTags, reviewedTags, themedProblems} from './intended.ts'
 import type {DemoManifest} from './manifest.ts'
 import {range, summarize, summarizeConcepts, type FieldResult} from './measure.ts'
 import {
@@ -258,5 +258,88 @@ describe('intended tags', () => {
     const together = {intent: ['A', 'B']}
     assert.deepEqual(intendedFor(together, 'themes'), ['A', 'B'])
     assert.deepEqual(intendedFor(together, 'methods', new Set(['B', 'C'])), ['B'])
+  })
+})
+
+describe('divided', () => {
+  it('gives a plan for the fields together to the one field a type has', () => {
+    assert.deepEqual(divided({intent: ['A', 'B']}, ['themes']), {themes: ['A', 'B']})
+  })
+  it('doesn’t guess which of several fields a tag is for', () => {
+    assert.equal(divided({intent: ['A']}, ['topics', 'main']), null)
+  })
+  it('leaves a plan by field, and a document nobody judged, as they are', () => {
+    assert.deepEqual(divided({topics: ['A'], main: []}, ['topics', 'main']), {
+      topics: ['A'],
+      main: [],
+    })
+    assert.deepEqual(divided(undefined, ['topics', 'main']), {})
+  })
+})
+
+describe('themes given to records since', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'demo-themed-'))
+  after(() => rmSync(folder, {recursive: true}))
+  mkdirSync(join(folder, 'data'))
+  writeFileSync(
+    join(folder, 'data', 'objects.jsonl'),
+    '{"slug":"judged","intent":["A"]}\n{"slug":"nothing","intent":[]}\n{"slug":"new"}\n{"slug":"not"}\n',
+  )
+  const given = {
+    new: {themes: ['B', 'C'], from: 'both', batch: 1},
+    judged: {themes: ['C'], from: 'record', batch: 1},
+    nothing: {themes: ['C'], from: 'record', batch: 1},
+  } as const
+  writeFileSync(join(folder, 'data', 'themed.json'), JSON.stringify(given))
+  const manifest: DemoManifest = {
+    package: humanPast,
+    taxonomies: [],
+    content: [],
+    records: {
+      file: 'objects.jsonl',
+      type: 'object',
+      idPrefix: 'x-',
+      intentScheme: 's',
+      themed: 'themed.json',
+    },
+  }
+  it('are what a document should hold, and never what AutoTag is judged by', () => {
+    assert.deepEqual(reviewedTags(folder, manifest).get('object/new'), {intent: ['B', 'C']})
+    assert.equal(intendedTags(folder, manifest).get('object/new'), undefined)
+    assert.equal(reviewedTags(folder, manifest).get('object/not'), undefined)
+  })
+  it('never replace the ones a record was judged by, even none', () => {
+    assert.deepEqual(reviewedTags(folder, manifest).get('object/judged'), {intent: ['A']})
+    assert.deepEqual(reviewedTags(folder, manifest).get('object/nothing'), {intent: []})
+  })
+  it('are checked', () => {
+    const above = new Map([
+      ['A', new Set<string>()],
+      ['B', new Set(['A'])],
+      ['C', new Set(['B', 'A'])],
+    ])
+    const judged = new Map([
+      ['old', true],
+      ['new', false],
+    ])
+    const check = (slug: string, themes: string[]) =>
+      themedProblems('t', {[slug]: {themes, from: 'both', batch: 1}}, judged, above, 2)
+    assert.deepEqual(check('new', ['B']), [])
+    assert.deepEqual(check('new', []), [])
+    assert.match(check('old', ['B'])[0], /has an intent already/)
+    assert.match(check('gone', ['B'])[0], /no such record/)
+    assert.match(check('new', ['D'])[0], /unknown concept "D"/)
+    assert.match(check('new', ['C', 'A'])[0], /"A" is above "C"/)
+    assert.match(check('new', ['B', 'B'])[0], /twice/)
+    assert.match(
+      themedProblems(
+        't',
+        {new: {themes: ['A', 'B', 'C'], from: 'both', batch: 1}},
+        judged,
+        new Map(['A', 'B', 'C'].map((x) => [x, new Set<string>()])),
+        2,
+      )[0],
+      /3 themes/,
+    )
   })
 })

@@ -17,6 +17,10 @@
  * document's tags only where every tag field holds exactly what `results/first-run.json` says AutoTag
  * gave it. Any other document is left alone, and named.
  *
+ * Add `--add-facts` to fill in what the documents' other fields don't have yet, such as a picture's
+ * address in a catalog record. Everything a document does have must be as the files say, or the
+ * update stops, as it does without it.
+ *
  * Add `--remove <text>`, as often as needed, to take out a label or an outside link that the files
  * have dropped, written exactly as the concept holds it. A hidden label that the files show now, as an
  * alternate one, moves without being named. Relations are never removed.
@@ -46,11 +50,12 @@ import type {RunConcept} from '../../src/core/autoTag/run'
 import {runSpecs} from '../../src/core/autoTag/status'
 import {DEMO_DATASET, demoPackages} from '../registry.ts'
 import {demoTypes} from '../workspaces'
-import {intendedTags, TOGETHER} from './intended.ts'
+import {divided, reviewedTags} from './intended.ts'
 import type {DemoManifest, ImportDocument} from './manifest.ts'
 import {SOURCE, withPhotos, type PhotoAsset, type Photos} from './photos-plan.ts'
 import {publishedId} from './reset.ts'
 import {
+  addedFacts,
   autoTagged,
   mutationsOf,
   notLanded,
@@ -86,6 +91,7 @@ const {values: flags, positionals} = parseArgs({
     undo: {type: 'string'},
     'replace-drafts': {type: 'boolean'},
     'replace-autotag': {type: 'boolean'},
+    'add-facts': {type: 'boolean'},
     remove: {type: 'string', multiple: true, default: []},
   },
 })
@@ -138,9 +144,7 @@ const offersOf = (branchId?: string) =>
   branchId
     ? new Set([...branchMembers(runConcepts, branchId)].map((id) => labels.get(id)!))
     : undefined
-const intended = intendedTags(folder, manifest)
-if ([...intended.values()].some((intent) => TOGETHER in intent))
-  fail(`${target.title} plans its fields' tags together, which this can't divide between them.`)
+const intended = reviewedTags(folder, manifest)
 
 const fields: Record<string, readonly string[]> = {skosConcept: CONCEPT_FIELDS}
 const contentFields: Record<string, readonly string[]> = {}
@@ -163,7 +167,10 @@ const wanted = imported
     const {current: slug} = document.slug ?? document.store.slug
     const key = `${document._type}/${slug}`
     keys.set(document._id, key)
-    const read = tagValues(key, intended.get(key) ?? {}, tagFields, conceptsByLabel)
+    const plan =
+      divided(intended.get(key), fields[document._type]) ??
+      fail(`${target.title} plans its fields' tags together, which this can't divide between them.`)
+    const read = tagValues(key, plan, tagFields, conceptsByLabel)
     left.push(...read.left)
     return {...document, ...read.values}
   })
@@ -190,6 +197,7 @@ const undoing = flags.undo
   : null
 if (undoing && flags['replace-drafts']) fail('An undo puts back the drafts its file holds.')
 if (undoing && flags['replace-autotag']) fail('An undo puts back the tags its file holds.')
+if (undoing && flags['add-facts']) fail('An undo takes out the facts its file added.')
 if (undoing && flags.remove.length > 0)
   fail('An undo puts back the labels and links its file holds.')
 
@@ -255,7 +263,7 @@ const plan = undoing
       kept(stored).filter(({_id}) => !removed.has(_id)),
       fields,
       published.replaceable,
-      {remove: new Set(flags.remove)},
+      {addFacts: flags['add-facts'], remove: new Set(flags.remove)},
     )
 const {problems} = plan
 const steps: Step[] = [...plan.changes, ...removals]
@@ -264,10 +272,18 @@ if (steps.some(({id}) => !ours.has(publishedId(id))))
 
 // --- Say what it would do --------------------------------------------------------------------
 
+const typeOfDocument = new Map(wanted.map(({_id, _type}) => [_id, _type]))
 const counts = new Map<string, number>()
+const count = (field: string) => counts.set(field, (counts.get(field) ?? 0) + 1)
 for (const step of plan.changes)
-  for (const field of 'set' in step ? Object.keys(step.set) : [])
-    counts.set(field, (counts.get(field) ?? 0) + 1)
+  for (const field of 'set' in step ? Object.keys(step.set) : []) {
+    count(field)
+    const type = typeOfDocument.get(step.id)
+    if (flags['add-facts'] && 'set' in step && type && !fields[type].includes(field))
+      addedFacts(step.before[field], step.set[field], field)
+        .filter((fact) => fact !== field)
+        .forEach(count)
+  }
 const returned = plan.changes.filter((step) => 'restored' in step).length
 const copies = stored.filter(({_id}) => publishedId(_id) !== _id).length
 console.log(`${target.title}: ${undoing ? 'undo' : 'update'} in ${PROJECT}/${DEMO_DATASET}\n`)
@@ -286,10 +302,12 @@ if (flags['replace-autotag']) {
       .join(', ') || 'none'
   const replaced = plan.changes.flatMap((step) =>
     'set' in step && published.replaceable.has(step.id)
-      ? Object.keys(step.set).map(
-          (field) =>
-            `${keys.get(step.id)} ${field}: ${labelsOf(step.before[field])} → ${labelsOf(step.set[field])}`,
-        )
+      ? Object.keys(step.set)
+          .filter((field) => contentFields[typeOfDocument.get(step.id)!].includes(field))
+          .map(
+            (field) =>
+              `${keys.get(step.id)} ${field}: ${labelsOf(step.before[field])} → ${labelsOf(step.set[field])}`,
+          )
       : [],
   )
   console.log(
