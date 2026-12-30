@@ -525,10 +525,10 @@ const harborMuseum: MuseumSettings = {
   notice:
     'For demonstration only. Harbor Museum is invented. The works are real, from the Cleveland Museum of Art.',
   about:
-    'This site demonstrates a taxonomy at work. Harbor Museum doesn’t exist, and an AI wrote its exhibitions. The works, their pictures and their records are the Cleveland Museum of Art’s, released under CC0. It had no part in this site.',
+    'This site demonstrates a taxonomy at work. Harbor Museum doesn’t exist, and an LLM generated its exhibitions. The works, their pictures and their records are the Cleveland Museum of Art’s, released under CC0. It had no part in this site.',
   aboutTags: {
     reviewed:
-      'An AI chose the themes. No curator has checked them, and nobody at the Cleveland Museum of Art had any part in it.',
+      'The themes are from a taxonomy, and an LLM matched them to the works. No curator has checked them, and nobody at the Cleveland Museum of Art had any part in it.',
     autotag:
       'The themes now are the ones AutoTag gave each work from its text alone. No one has changed them, and nobody at the Cleveland Museum of Art had any part in it.',
   },

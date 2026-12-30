@@ -83,7 +83,7 @@ The "why" switch, judging AutoTag's tags against the reviewed ones, building the
 the first spec's rules: hidden labels are never shown, and no claims about search rankings. JSON-LD uses `VisualArtwork`, with
 its real museum as the source, and themes as defined terms.
 
-**The themes are labeled for what they are.** An AI chose them. No curator has checked them, and nobody at the Cleveland Museum
+**The themes are labeled for what they are.** An LLM chose them. No curator has checked them, and nobody at the Cleveland Museum
 of Art had any part in it. Say so on every page that shows them, briefly, and in full in "About this site."
 
 ## How it fits the app

@@ -8,7 +8,7 @@ import {slugged} from './year.ts'
 /**
  * JSON-LD for the museum's pages. A work is a `VisualArtwork`, with the real museum it belongs to
  * and that museum's own page for it. Its themes are defined terms in `keywords`, so that what a
- * work is made of, a fact, is never mistaken for a theme that an AI chose.
+ * work is made of, a fact, is never mistaken for a theme that an LLM chose.
  */
 const {
   paths: {documents, concept: rooms},
