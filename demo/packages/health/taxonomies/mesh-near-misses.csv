@@ -1,0 +1,102 @@
+id,prefLabel,MeSH URI,MeSH name,MeSH term is,why it is not recorded as exact
+deep-vein-thrombosis,Deep Vein Thrombosis,http://id.nlm.nih.gov/mesh/D020246,Venous Thrombosis,broader,"Lists our name as an entry term, but covers a clot in any vein"
+childhood-asthma,Childhood Asthma,http://id.nlm.nih.gov/mesh/D001249,Asthma,broader,MeSH has no descriptor for asthma in children
+hormones-and-metabolism,Hormones and Metabolism,http://id.nlm.nih.gov/mesh/D004700,Endocrine System Diseases,narrower,Covers the hormone half only
+hormones-and-metabolism,Hormones and Metabolism,http://id.nlm.nih.gov/mesh/D008659,Metabolic Diseases,narrower,Covers the metabolism half only
+diabetic-eye-disease,Diabetic Eye Disease,http://id.nlm.nih.gov/mesh/D003930,Diabetic Retinopathy,narrower,The retina only. Ours covers the eye
+cuts-and-scrapes,Cuts and Scrapes,http://id.nlm.nih.gov/mesh/D022125,Lacerations,narrower,Cuts only. MeSH has no descriptor we found for scrapes with them
+strep-throat,Strep Throat,http://id.nlm.nih.gov/mesh/D013290,Streptococcal Infections,broader,Any streptococcal infection
+stomach-flu,Stomach Flu,http://id.nlm.nih.gov/mesh/D005759,Gastroenteritis,broader,Gastroenteritis of any cause
+human-papillomavirus,Human Papillomavirus,http://id.nlm.nih.gov/mesh/D000094302,Human Papillomavirus Viruses,similar,"Fits our name, but means the viruses. Ours is the infection"
+human-papillomavirus,Human Papillomavirus,http://id.nlm.nih.gov/mesh/D030361,Papillomavirus Infections,similar,"Lists Human Papillomavirus Infection, but its scope note describes growths"
+cancer,Cancer,http://id.nlm.nih.gov/mesh/D009369,Neoplasms,broader,Includes benign tumors
+breast-cancer,Breast Cancer,http://id.nlm.nih.gov/mesh/D001943,Breast Neoplasms,broader,"""Tumors or cancer."" Lists Breast Cancer as another name"
+colorectal-cancer,Colorectal Cancer,http://id.nlm.nih.gov/mesh/D015179,Colorectal Neoplasms,broader,"""Tumors or cancer."" Lists Colorectal Cancer as another name"
+lung-cancer,Lung Cancer,http://id.nlm.nih.gov/mesh/D008175,Lung Neoplasms,broader,"""Tumors or cancer."" Lists Lung Cancer as another name"
+prostate-cancer,Prostate Cancer,http://id.nlm.nih.gov/mesh/D011471,Prostatic Neoplasms,broader,"""Tumors or cancer."" Lists Prostate Cancer as another name"
+cervical-cancer,Cervical Cancer,http://id.nlm.nih.gov/mesh/D002583,Uterine Cervical Neoplasms,broader,"""Tumors or cancer"" of the cervix"
+skin-cancer,Skin Cancer,http://id.nlm.nih.gov/mesh/D012878,Skin Neoplasms,broader,"""Tumors or cancer."" Lists Skin Cancer as another name"
+blood-and-immune-system,Blood and Immune System,http://id.nlm.nih.gov/mesh/D006402,Hematologic Diseases,narrower,Covers the blood half only
+blood-and-immune-system,Blood and Immune System,http://id.nlm.nih.gov/mesh/D007154,Immune System Diseases,narrower,Covers the immune half only
+nausea-and-vomiting,Nausea and Vomiting,http://id.nlm.nih.gov/mesh/D009325,Nausea,narrower,Nausea only
+nausea-and-vomiting,Nausea and Vomiting,http://id.nlm.nih.gov/mesh/D014839,Vomiting,narrower,Vomiting only
+blood-in-stool,Blood in Stool,http://id.nlm.nih.gov/mesh/D006471,Gastrointestinal Hemorrhage,broader,Bleeding anywhere in the digestive tract
+blood-in-stool,Blood in Stool,http://id.nlm.nih.gov/mesh/D008551,Melena,narrower,"Black, tarry stool only"
+skin-symptoms,Skin Symptoms,http://id.nlm.nih.gov/mesh/D012877,Skin Manifestations,similar,Skin signs of a disease elsewhere in the body
+changing-mole,Changing Mole,http://id.nlm.nih.gov/mesh/D004416,Dysplastic Nevus Syndrome,narrower,A diagnosis. Ours is a spot not yet checked
+heart-palpitations,Heart Palpitations,http://id.nlm.nih.gov/mesh/D013610,Tachycardia,similar,"A fast heart rate as a finding, not the feeling"
+tests-and-screening,Tests and Screening,http://id.nlm.nih.gov/mesh/D019937,Diagnostic Techniques and Procedures,narrower,MeSH files cancer screening elsewhere
+blood-tests,Blood Tests,http://id.nlm.nih.gov/mesh/D006403,Hematologic Tests,narrower,"Lists Blood Tests as another name, but leaves out blood chemistry"
+a1c-test,A1C Test,http://id.nlm.nih.gov/mesh/D006442,Glycated Hemoglobin,similar,"The substance measured, not the test"
+x-ray,X-Ray,http://id.nlm.nih.gov/mesh/D011859,Radiography,broader,Includes CT and mammography
+x-ray,X-Ray,http://id.nlm.nih.gov/mesh/D014965,X-Rays,similar,"The radiation, not the test"
+bone-density-scan,Bone Density Scan,http://id.nlm.nih.gov/mesh/D015502,"Absorptiometry, Photon",broader,Measures body composition too. Lists the DEXA method
+upper-endoscopy,Upper Endoscopy,http://id.nlm.nih.gov/mesh/D016145,"Endoscopy, Digestive System",broader,The whole digestive system. Lists Esophagogastroduodenoscopy as another name
+cervical-cancer-screening,Cervical Cancer Screening,http://id.nlm.nih.gov/mesh/D065006,Papanicolaou Test,narrower,The Pap test only
+cervical-cancer-screening,Cervical Cancer Screening,http://id.nlm.nih.gov/mesh/D061809,Human Papillomavirus DNA Tests,narrower,The HPV DNA test only
+eye-exam,Eye Exam,http://id.nlm.nih.gov/mesh/D014787,Vision Tests,narrower,"How well the eyes see, not their health"
+eye-exam,Eye Exam,http://id.nlm.nih.gov/mesh/D003941,"Diagnostic Techniques, Ophthalmological",broader,Every technique for diagnosing the eye
+treatments,Treatments,http://id.nlm.nih.gov/mesh/D013812,Therapeutics,similar,"D013812 Therapeutics is only similar, it counts medicines and files surgery elsewhere"
+heart-procedures,Heart Procedures,http://id.nlm.nih.gov/mesh/D006348,Cardiac Surgical Procedures,narrower,"D006348 Cardiac Surgical Procedures is narrower, surgery only"
+cancer-treatment,Cancer Treatment,http://id.nlm.nih.gov/mesh/D024221,Antineoplastic Protocols,similar,D024221 Antineoplastic Protocols is only similar
+chemotherapy,Chemotherapy,http://id.nlm.nih.gov/mesh/D004358,Drug Therapy,broader,"D004358 Drug Therapy lists our name, but covers medicine for any disease"
+blood-thinners,Blood Thinners,http://id.nlm.nih.gov/mesh/D000925,Anticoagulants,narrower,D000925 Anticoagulants and D010975 Platelet Aggregation Inhibitors each cover half
+blood-thinners,Blood Thinners,http://id.nlm.nih.gov/mesh/D010975,Platelet Aggregation Inhibitors,narrower,D000925 Anticoagulants and D010975 Platelet Aggregation Inhibitors each cover half
+insulin,Insulin,http://id.nlm.nih.gov/mesh/D007328,Insulin,similar,D007328 Insulin and D061385 Insulins mean the hormone first
+insulin,Insulin,http://id.nlm.nih.gov/mesh/D061385,Insulins,similar,D007328 Insulin and D061385 Insulins mean the hormone first
+inhalers,Inhalers,http://id.nlm.nih.gov/mesh/D009330,Nebulizers and Vaporizers,broader,"D009330 Nebulizers and Vaporizers is broader, D036501 Metered Dose Inhalers narrower"
+inhalers,Inhalers,http://id.nlm.nih.gov/mesh/D036501,Metered Dose Inhalers,narrower,"D009330 Nebulizers and Vaporizers is broader, D036501 Metered Dose Inhalers narrower"
+emergency-epinephrine,Emergency Epinephrine,http://id.nlm.nih.gov/mesh/D004837,Epinephrine,broader,"D004837 Epinephrine is broader, every use and the hormone"
+childhood-vaccines,Childhood Vaccines,http://id.nlm.nih.gov/mesh/D014612,Vaccines,broader,"D014612 Vaccines is broader, and already the match for Vaccines"
+using-medicines-safely,Using Medicines Safely,http://id.nlm.nih.gov/mesh/D008508,Medication Errors,narrower,D008508 Medication Errors and D055118 Medication Adherence are narrower
+using-medicines-safely,Using Medicines Safely,http://id.nlm.nih.gov/mesh/D055118,Medication Adherence,narrower,D008508 Medication Errors and D055118 Medication Adherence are narrower
+managing-multiple-medicines,Managing Multiple Medicines,http://id.nlm.nih.gov/mesh/D019338,Polypharmacy,similar,"D019338 Polypharmacy is taking many medicines, not managing them"
+heart-healthy-eating,Heart-Healthy Eating,http://id.nlm.nih.gov/mesh/D000073601,Dietary Approaches To Stop Hypertension,narrower,"D000073601 Dietary Approaches To Stop Hypertension and D038441 Diet, Mediterranean are narrower, one diet each"
+heart-healthy-eating,Heart-Healthy Eating,http://id.nlm.nih.gov/mesh/D038441,"Diet, Mediterranean",narrower,"D000073601 Dietary Approaches To Stop Hypertension and D038441 Diet, Mediterranean are narrower, one diet each"
+reading-food-labels,Reading Food Labels,http://id.nlm.nih.gov/mesh/D005515,Food Labeling,similar,"D005515 Food Labeling is the labels, not reading them"
+staying-hydrated,Staying Hydrated,http://id.nlm.nih.gov/mesh/D000074267,Organism Hydration Status,similar,"D000074267 Organism Hydration Status is a measure, D003681 Dehydration the lack"
+staying-hydrated,Staying Hydrated,http://id.nlm.nih.gov/mesh/D003681,Dehydration,similar,"D000074267 Organism Hydration Status is a measure, D003681 Dehydration the lack"
+weight-management,Weight Management,http://id.nlm.nih.gov/mesh/D015431,Weight Loss,narrower,"D015431 Weight Loss and D000068959 Body Weight Maintenance are narrower, one half each"
+weight-management,Weight Management,http://id.nlm.nih.gov/mesh/D000068959,Body Weight Maintenance,narrower,"D015431 Weight Loss and D000068959 Body Weight Maintenance are narrower, one half each"
+tobacco-and-vaping,Tobacco and Vaping,http://id.nlm.nih.gov/mesh/D064424,Tobacco Use,narrower,"D064424 Tobacco Use and D000072137 Vaping are narrower, one half each"
+tobacco-and-vaping,Tobacco and Vaping,http://id.nlm.nih.gov/mesh/D000072137,Vaping,narrower,"D064424 Tobacco Use and D000072137 Vaping are narrower, one half each"
+sun-safety,Sun Safety,http://id.nlm.nih.gov/mesh/D013473,Sunscreening Agents,narrower,"D013473 Sunscreening Agents is narrower, sunscreen only"
+preventing-infection,Preventing Infection,http://id.nlm.nih.gov/mesh/D017053,Infection Control,similar,D017053 Infection Control means programs in health care facilities
+home-and-outdoor-safety,Home and Outdoor Safety,http://id.nlm.nih.gov/mesh/D000056,Accident Prevention,broader,"D000056 Accident Prevention is broader, every setting"
+heat-safety,Heat Safety,http://id.nlm.nih.gov/mesh/D018882,Heat Stress Disorders,similar,"D018882 Heat Stress Disorders is the illnesses, not avoiding them"
+everyday-emotional-health,Everyday Emotional Health,http://id.nlm.nih.gov/mesh/D000092862,Psychological Well-Being,similar,D000092862 Psychological Well-Being is only similar
+mental-health-crisis,Mental Health Crisis,http://id.nlm.nih.gov/mesh/D000092864,Suicide Prevention,similar,"D000092864 Suicide Prevention and D003419 Crisis Intervention are responses, not the crisis"
+mental-health-crisis,Mental Health Crisis,http://id.nlm.nih.gov/mesh/D003419,Crisis Intervention,similar,"D000092864 Suicide Prevention and D003419 Crisis Intervention are responses, not the crisis"
+conditions,Conditions,http://id.nlm.nih.gov/mesh/D004194,Disease,narrower,Diseases only. Ours counts injuries too
+pregnancy-and-newborns,Pregnancy and Newborns,http://id.nlm.nih.gov/mesh/D018743,Perinatal Care,narrower,"D018743 Perinatal Care is narrower, from week 28 to a week after birth"
+pregnancy-discomforts,Pregnancy Discomforts,http://id.nlm.nih.gov/mesh/D048968,Morning Sickness,narrower,"D048968 Morning Sickness is narrower, one discomfort"
+after-birth,After Birth,http://id.nlm.nih.gov/mesh/D049590,Postpartum Period,similar,"definition fits D049590 Postpartum Period, but the alternate label fits D011181 Postnatal Care"
+after-birth,After Birth,http://id.nlm.nih.gov/mesh/D011181,Postnatal Care,similar,"definition fits D049590 Postpartum Period, but the alternate label fits D011181 Postnatal Care"
+postpartum-recovery,Postpartum Recovery,http://id.nlm.nih.gov/mesh/D049590,Postpartum Period,similar,"D049590 Postpartum Period is the time, not the healing"
+newborn-care,Newborn Care,http://id.nlm.nih.gov/mesh/D007224,Infant Care,broader,"D007224 Infant Care is broader, past the first weeks"
+formula-feeding,Formula Feeding,http://id.nlm.nih.gov/mesh/D001903,Bottle Feeding,broader,"D001903 Bottle Feeding is broader, any milk; D041943 Infant Formula is the product"
+formula-feeding,Formula Feeding,http://id.nlm.nih.gov/mesh/D041943,Infant Formula,similar,"D001903 Bottle Feeding is broader, any milk; D041943 Infant Formula is the product"
+safe-sleep-for-babies,Safe Sleep for Babies,http://id.nlm.nih.gov/mesh/D013398,Sudden Infant Death,similar,"D013398 Sudden Infant Death is the death, not preventing it"
+child-and-teen-health,Child and Teen Health,http://id.nlm.nih.gov/mesh/D000067576,Child Health,narrower,"D000067576 Child Health and D000067697 Adolescent Health are narrower, one half each"
+child-and-teen-health,Child and Teen Health,http://id.nlm.nih.gov/mesh/D000067697,Adolescent Health,narrower,"D000067576 Child Health and D000067697 Adolescent Health are narrower, one half each"
+well-child-care,Well-Child Care,http://id.nlm.nih.gov/mesh/D002662,Child Health Services,broader,D002662 Child Health Services is broader
+head-lice,Head Lice,http://id.nlm.nih.gov/mesh/D010374,Pediculus,broader,"D010374 Pediculus and D010373 Lice Infestations are broader, body lice too"
+head-lice,Head Lice,http://id.nlm.nih.gov/mesh/D010373,Lice Infestations,broader,"D010374 Pediculus and D010373 Lice Infestations are broader, body lice too"
+feeding-children,Feeding Children,http://id.nlm.nih.gov/mesh/D000081010,Food Fussiness,narrower,"D000081010 Food Fussiness is narrower, D002664 Child Nutritional Physiological Phenomena is the science"
+feeding-children,Feeding Children,http://id.nlm.nih.gov/mesh/D002664,Child Nutritional Physiological Phenomena,similar,"D000081010 Food Fussiness is narrower, D002664 Child Nutritional Physiological Phenomena is the science"
+child-safety,Child Safety,http://id.nlm.nih.gov/mesh/D057207,Child Restraint Systems,narrower,"D057207 Child Restraint Systems is narrower, car seats"
+aging,Aging,http://id.nlm.nih.gov/mesh/D000375,Aging,similar,"D000375 Aging is the biological process, ours an area of health"
+memory-and-thinking,Memory and Thinking,http://id.nlm.nih.gov/mesh/D003071,Cognition,similar,"D003071 Cognition is the mental process, ours its health"
+preventing-falls,Preventing Falls,http://id.nlm.nih.gov/mesh/D000058,Accidental Falls,similar,"D000058 Accidental Falls is the falls, not preventing them"
+staying-independent,Staying Independent,http://id.nlm.nih.gov/mesh/D000073656,Healthy Aging,broader,"D000073656 Healthy Aging is broader, D057187 Independent Living is a housing arrangement"
+staying-independent,Staying Independent,http://id.nlm.nih.gov/mesh/D057187,Independent Living,similar,"D000073656 Healthy Aging is broader, D057187 Independent Living is a housing arrangement"
+caregiving,Caregiving,http://id.nlm.nih.gov/mesh/D017028,Caregivers,similar,"D017028 Caregivers is the people, not the caring"
+using-health-care,Using Health Care,http://id.nlm.nih.gov/mesh/D062526,Patient Navigation,similar,D062526 Patient Navigation is a service that helps people do it
+urgent-care,Urgent Care,http://id.nlm.nih.gov/mesh/D000553,Ambulatory Care,broader,"D000553 Ambulatory Care lists our name, but covers all outpatient care"
+preparing-for-a-visit,Preparing for a Visit,http://id.nlm.nih.gov/mesh/D009819,Office Visits,similar,"D009819 Office Visits is the visit, not preparing"
+annual-checkup,Annual Checkup,http://id.nlm.nih.gov/mesh/D010808,Physical Examination,narrower,D010808 Physical Examination is one part of the visit
+paying-for-care,Paying for Care,http://id.nlm.nih.gov/mesh/D007348,"Insurance, Health",narrower,"D007348 Insurance, Health is narrower"
+financial-assistance,Financial Assistance,http://id.nlm.nih.gov/mesh/D017664,Uncompensated Care,similar,"D017664 Uncompensated Care is the unpaid services, not the help"
+your-rights-and-records,Your Rights and Records,http://id.nlm.nih.gov/mesh/D028701,Patient Rights,narrower,"D028701 Patient Rights and D008499 Medical Records are narrower, one half each"
+your-rights-and-records,Your Rights and Records,http://id.nlm.nih.gov/mesh/D008499,Medical Records,narrower,"D028701 Patient Rights and D008499 Medical Records are narrower, one half each"
+interpreter-services,Interpreter Services,http://id.nlm.nih.gov/mesh/D014175,Translating,similar,D014175 Translating means written work
