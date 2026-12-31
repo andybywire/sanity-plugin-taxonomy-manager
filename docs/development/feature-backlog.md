@@ -1,8 +1,9 @@
 # Feature backlog
 
-What is planned after 6.2.0, in order, with the reasoning behind the order and the decisions
-already taken. Planned with the author on 2026-11-09/10. This is a living document — when a
-feature ships, move its decisions into an ADR and delete the entry.
+What is planned, in order, with the reasoning behind the order and the decisions already taken.
+First planned with the author on 2026-11-09/10, and reordered on 2026-12-31 after the
+[standards review](standards-alignment/findings.md). This is a living document — when a feature
+ships, move its decisions into an ADR and delete the entry.
 
 Kept here rather than in `docs/` proper because it is contributor-facing: the Docsify site
 navigation (`_navbar.md`) deliberately excludes this directory.
@@ -11,9 +12,21 @@ navigation (`_navbar.md`) deliberately excludes this directory.
 
 | # | Feature | Why here |
 |---|---|---|
-| 1 | **CSV import** | An *adoption* feature where RDF export is an *exit* one, and it has demand evidence — a [recipe](https://www.sanity.io/recipes/import-taxonomy-terms-b46af03f) already exists, and tutorials follow questions. #125 also made it much cheaper: a bulk import is now N `document.create`s plus scheme appends on the existing `conceptPlanEdits` path. |
-| 2 | **RDF export, as JSON-LD only** | Reframed and shrunk. GROQ returns JSON, so it cannot emit Turtle or N3 — those need a serializer dependency (against #99) or a Sanity Function. JSON-LD is a projection plus a documented `@context`, costs almost nothing, and covers the integration case. Add Turtle only if asked. |
-| 3 | **Merge** | Only if the governance view, shipped in [ADR 0006](decisions/0006-governance-view.md), shows it is needed. It repoints every reference, re-parents children and retires a term — N documents the plugin does not hold. |
+| 1 | **Fixes** | A preferred label with a double quote can't be published, and three things in the docs are wrong. |
+| 2 | **Mapping** | All five SKOS mapping properties. Small and self-contained, and it settles how optional fields arrive, which export reuses. |
+| 3 | **Checks** | Warnings for overlapping labels, `related` clashes, loops and duplicate identifiers, and labels unique within a scheme instead of the dataset. Import would otherwise create the cases these catch. |
+| 4 | **Export** | A spreadsheet, JSON-LD and Turtle, with the scheme fields, the default language and `notation`. Before import, because it defines the format that import reads. |
+| 5 | **Import** | A spreadsheet or RDF. A taxonomy can go to Google Sheets and come back with its tags undisturbed. #125 made it much cheaper: a bulk import is N `document.create`s plus scheme appends on the existing `conceptPlanEdits` path. |
+| 6 | **Merge** | Only if the governance view, shipped in [ADR 0006](decisions/0006-governance-view.md), shows it is needed. It repoints every reference, re-parents children and retires a term — N documents the plugin does not hold. |
+
+What each release holds, and what to settle before starting it, is in the
+[standards alignment roadmap](standards-alignment/roadmap.md). The decisions behind 1 to 5 are in
+[its decisions](standards-alignment/decisions.md).
+
+**Changed on 2026-12-31.** CSV import was first, partly on the evidence of a community recipe that
+Sanity has since retired. Export was JSON-LD only, because GROQ can't emit Turtle and a serializer
+is a dependency (against #99). Writing Turtle turns out not to need one: the shape is fixed, and
+the only hard part is escaping text. *Reading* it does, which is open until import.
 
 **Dropped: the semantic-recommendations rework.** It was believed to still use a deprecated
 embeddings API. It does not — [ADR 0002](decisions/0002-semantic-recommendations.md) *is* that
@@ -49,6 +62,19 @@ cycles, disconnected clusters, missing or overlapping labels, omitted top concep
 plugin can already compute from the tree it holds. That is a stronger backbone than usage alone,
 and it is something Contentful's native taxonomy does not offer.
 
+**This panel doesn't exist, and isn't part of the current slate of work.** The
+[standards review](standards-alignment/decisions.md#9-validation) left these checks for it, because they
+are worth seeing but not worth a warning while someone edits:
+
+- labels that differ only in capitals, and one alternate label on two concepts
+- two concepts in a scheme with the same exact match
+- a top concept that has a broader one in its scheme
+- concepts deeper than the tree draws
+- concepts with no definition, or with no relations at all
+
+It can also gather the warnings that Sanity's validation shows one concept at a time. Until it's
+built, `sanity documents validate` is the way to check a whole dataset.
+
 ## Left open by the governance view
 
 Shipped in [ADR 0006](decisions/0006-governance-view.md); these are the parts it deliberately did
@@ -82,6 +108,18 @@ not answer.
 - **[#130](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/130)** —
   auto-expand a collapsed branch when a drag hovers it.
 
+## Left open by the standards review
+
+Agreed or wanted, and not scheduled. The reasoning is in the
+[decisions](standards-alignment/decisions.md).
+
+- **Retired concepts:** a `deprecated` field and a `replacedBy` reference. The shape is agreed.
+  AutoTag and both inputs have to respect it, so preferably after 7.0.0.
+- **Languages.** Designed, for when a real multilingual taxonomy needs them. Only the default
+  language setting comes sooner, with export.
+- **Showing `related` from both sides.** It's stored on one concept, and the other never shows it.
+- **Turning the new warnings into errors,** which needs a major.
+
 ## Left open by the input rework
 
 Multi-tag and in-tree display shipped in [ADR 0007](decisions/0007-hierarchy-input-selection.md);
@@ -107,10 +145,6 @@ these are what it set aside.
 Release markers, the all-versions tooltip and release-aware edits shipped in
 [ADR 0008](decisions/0008-releases-across-the-plugin.md); these are what it set aside.
 
-- **The listener URL limit.** Every id-scoped watch sends the ids on screen in its listener's URL,
-  which `@sanity/client` caps at 14,800 characters. Observed against Content Lake: Stats loses its
-  counts at 323 concepts on screen, and the version watch shares the ceiling. Being worked on as
-  its own fix.
 - **A concept created and removed in the same release** leaves its version in the release, listed
   by no scheme, for the release to publish. The drafts view leaves a draft the same way. Removing a
   concept the release itself created could discard its version too.
