@@ -27,12 +27,12 @@ Leave out what's finished, and anything already below.
 | # | Decision | Recommendation |
 |---|---|---|
 | D1 | **Settled 2026-12-30:** `chore/demo-next`, both museum branches and `claude/318-minimum-under-strong` are pushed, as a backup and with no pull request | Push again after each day's work. A branch that isn't pushed exists only on this Mac |
-| D2 | **Settled: the guides are edited and merged** (2026-12-30), in #333. The advice taken out of Creating Taxonomies is in [`notes-for-future-iteration.md`](../notes-for-future-iteration.md) | Left to choose: a line in Creating Taxonomies that links to the planning prompt. The clearer name is done: that section is headed "Unneeded Tags" since `8ea7ce8`, and no page has a "Wrong Tags" heading |
+| D2 | **Settled: the guides are edited and merged** (2026-12-30), in #333. The advice taken out of Creating Taxonomies is in [`notes-for-future-iteration.md`](../notes-for-future-iteration.md) | Creating Taxonomies now links to the planning prompt (Andy, 2026-12-31). It goes online with T9. The clearer name is done too: that section is headed "Unneeded Tags" since `8ea7ce8`, and no page has a "Wrong Tags" heading |
 | D3 | **Settled: the museum is finished** (2026-12-30). It's merged here, its artists' names are published on 527 works, and Presentation shows drafts (Andy). Andy's words: "From a taxonomy of 88 themes, matched using LLM assistance," and "Exhibition inclusion lists and descriptions are LLM generated." The other four sites keep "AI" | Nothing. Its checks pass on the merged site |
 | D4 | **Settled 2026-12-30:** all 29 recommended labels are published, across the five sites. The ratings, and why five were left out, are in [`alternate-labels.md`](alternate-labels.md) | An article on staying independent and one on medical records would make two of those five worth adding |
 | D5 | **Settled 2026-12-30:** the small ones, below | |
-| D6 | **How the demos are run and looked after:** section 3 | One conversation, after D1 to D3 |
-| D7 | **How much more checking the museum's themes need** before a museum client sees them. No person has checked the 868 that an AI chose | Look through the three or four rooms you'd open. Have the first 217 compared with their pictures, as a list only: about 6 agents, and at most 9% of a five-hour limit |
+| D6 | **How the demos are run and looked after:** partly settled 2026-12-31, in section 3 | The rest of section 3, a few at a time |
+| D7 | **Settled 2026-12-31:** Andy looks through the museum rooms they'd open for a client, and nothing else is checked. No person has checked the 868 themes that an LLM chose, and the page says how they were matched | Andy looks, before a showing |
 | D8 | **Have the search checks' answers judged again?** The pages each search should find were chosen from files that show the tags, so the lists lean toward them. They're fine for catching mistakes. Totals such as "73 of 73" can't be published as success rates | Yes, if you want the article: by an agent that can't see the tags, then a rerun. Otherwise leave it |
 | D9 | **Publish the first beta, 7.0.0-beta.1?** A quiet one, for Andy to try | Asked in the beta session, not here |
 
@@ -140,18 +140,18 @@ one sample of 10. A draft AutoTag made and someone deletes in Studio is staged a
 
 ## 3. Running and looking after the demos
 
-**Proposals and open questions, none of them agreed.**
+**Settled where it says so. The rest are proposals and open questions.**
 
 | Topic | Now | To settle |
 |---|---|---|
 | **Audience** | Each site has a kind of organization behind it. Human Past had none | Write down, for each: who it's for, and what it shows them. Retire one that can't answer |
-| **Starting them** | Each site has its own command. Those running now were started by sessions, and stop when those are archived | One command that starts all five, run by Andy |
+| **Starting them** | **Settled 2026-12-31:** `pnpm demo:sites` builds and starts all five, in Andy's own Terminal. Control-C stops them | Nothing |
 | **Where they run** | Only on this Mac, and never published | Is that still right for showing clients, or are recordings enough? |
 | **The source of truth** | The files in `demo/packages/` make the first import. Studio edits to `demo` don't come back to them | Files first, then `demo:update`. Studio edits during a demo are discarded |
 | **Changing a vocabulary** | Rules for hidden and related labels are in [`health-vocabulary-rules.md`](health-vocabulary-rules.md) | Who approves a change, and what's checked after it |
-| **Checks** | Each site has its own set. Four searches are left failing on purpose: section 1 | When to run them: before a demo, after a data change, and before a plugin release? |
-| **Backups** | In `_local/backups/` in the main checkout, on this Mac only. The undos have an order: see "To know" | Whether that's enough |
-| **What the sites say about themselves** | Each says it's a demonstration. The museum says an AI chose its themes | One rule for all five, once the museum's wording is chosen |
+| **Checks** | **Settled 2026-12-31:** each site has its own set, run before a showing, and after any change to its vocabulary, tags or code. Not for plugin releases, since no site uses the plugin's code. Four searches are left failing on purpose: section 1 | Nothing |
+| **Backups** | In `_local/backups/` in the main checkout, 46 MB, on this Mac only. A Time Machine disk on the network is set up, but it couldn't be reached on 2026-12-31. The undos have an order: see "To know" | Whether Time Machine is running, and covers that folder |
+| **What the sites say about themselves** | All five say that they're demonstrations, what's invented, and who or what made them | Nothing |
 | **Pictures and licenses** | Travel's are from Wikimedia Commons, with credits, and are uploaded to `demo`. The museum's are CC0, from Cleveland's servers, with no copy of our own (Andy, 2026-12-30) | Settled, unless the sites are ever published |
 | **Updates** | `demo/site/` has its own packages and lockfile | Who updates Next.js there, and how often |
 
@@ -188,8 +188,8 @@ use case driven example."
 | Travel, 3043 | The same. Presentation shows drafts (Andy, 2026-12-29) | Up |
 | Museum, 3044 | The same. Presentation shows drafts (Andy, 2026-12-30) | Up |
 
-**All five belong to this session, and stop when it's archived.** Start one with `pnpm demo:site <name>`, from the repository root. They were
-built from `6461d6c` on 2026-12-31. The docs site, on 3055, and old sketches, on 3056 to 3058, are down too. The Studio on 3333 runs from this worktree, in Andy's own Terminal.
+**All five belong to this session, and stop when it's archived.** `pnpm demo:sites` starts them all, from the repository root, and
+`pnpm demo:site <name>` starts one. They were built on 2026-12-31. The docs site, on 3055, and old sketches, on 3056 to 3058, are down too. The Studio on 3333 runs from this worktree, in Andy's own Terminal.
 
 **To know**
 
@@ -206,6 +206,8 @@ built from `6461d6c` on 2026-12-31. The docs site, on 3055, and old sketches, on
 - **Museum sizes** are approximate for bowls, boxes and low tables seen from above. The scripts that measured the pictures are only in the
   shared notes, in `museum-site/outlines/`.
 - **`checks/unchanged.ts` can report false differences** on travel under load. Run it again before believing one.
+- **Keep the `demo-packages` worktree.** It holds things that aren't in git: `demo/site/.env.local`, with the token Presentation needs, which is
+  never printed or copied, and `_local/`, with Andy's guide edits as they left them and the older `compare/` folder.
 - **The main checkout has two uncommitted edits of Andy's:** `docs/_sidebar.md`, whose change is already here, and `studio/schemaTypes.tsx`.
   Its five uncommitted screenshots are the ones already committed here.
 
