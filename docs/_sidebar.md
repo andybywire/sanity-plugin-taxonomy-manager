@@ -7,8 +7,8 @@
 - [Contributing](/contributing)
 - [Changelog](/changelog)
 - <span class="sidebar-group">AutoTag</span>
-- [Setting Up AutoTag](/setting-up-autotag)
+- [AutoTag Setup](/setting-up-autotag)
 - [Tagging with AutoTag](/tagging-with-autotag)
 - [Improving Results](/improving-autotag-results)
-- [Prompts](/autotag-prompts)
+- [Agent Prompts](/autotag-prompts)
 - [Costs and Limits](/autotag-costs)

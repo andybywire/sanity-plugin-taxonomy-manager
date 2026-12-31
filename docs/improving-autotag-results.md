@@ -2,13 +2,11 @@
 
 <p class='large'>Expect to adjust AutoTag's default settings once you see how tags are applied to your content. An effective tagging strategy depends on your content, your concepts, and how you'll use the tags.</p>
 
-Start first in the **Tune** section of the AutoTag pane. These settings allow you to adjust tag-matching parameters for the vocabulary as a whole. They cost no additional semantic searches to change, and nothing is tagged until you create drafts. 
+Start first in the **Tune** section of the AutoTag pane. These settings allow you to adjust tag-matching parameters for the vocabulary as a whole. They cost no additional semantic searches to change, and nothing is tagged until you create drafts.
 
-If a single concept is consistently applied incorrectly, the concept itself may be the culprit. Find the causes and solutions to common concept description problems in the list below. 
+If tuning doesn't produce more accurate matches, there may be issues with your concepts, their descriptions, or the fit between your taxonomy and your document fields.
 
-The later sections cover problems that start somewhere else: in how your fields are set up, or in the content itself.
-
-## Decide What Good Looks Like
+## Know Your Goals
 
 There's no single best setting, because tags do different jobs. A tag that helps an editor find a missed topic might be out of place on a public page. Before you change anything, decide which of these is closest to what you need, and start from its settings.
 
@@ -31,7 +29,9 @@ It also helps to decide which mistake costs you more: a wrong tag, or a missing 
 
 Each concept scheme keeps its own settings, so tune your vocabularies one at a time.
 
-## One Concept Is on Everything
+## Common Concept Issues
+
+### One Tag Everywhere
 
 **How to tell:** In the **Tag** preview, the same concept keeps turning up on documents that aren't about it. If you've already published tags, its count in the **Stats** view is far above the others.
 
@@ -48,7 +48,7 @@ Publish the concept, then click **Refresh matches**. Editing one concept uses on
 
 If it's wrong on only a document or two, leave the concept as it is, and [block it](/tagging-with-autotag?id=pin-and-block) there.
 
-## Too Many Tags Are Wrong
+### Imprecise Tags
 
 **How to tell:** The first tag on most documents is right, but the ones after it often aren't.
 
@@ -56,13 +56,13 @@ The first tag tends to be the best match by a clear margin. Each one after it is
 
 - **The max is too high.** Lower it before you change anything else. It's the simplest setting to understand, and usually removes the most wrong tags for the fewest right ones lost.
 - **Precision is too loose.** Try the next stricter level. The change is usually small, but it costs little.
-- **A few concepts cause most of the trouble.** If the same names keep coming up, see [One Concept Is on Everything](#one-concept-is-on-everything).
+- **A few concepts cause most of the trouble.** If the same names keep coming up, see [One Tag Everywhere](#one-tag-everywhere).
 
 Consider Strong matches if there are still too many. It leaves out everything below the bar that Precision sets, so it removes a lot of wrong tags at once. It works best where even the first tag is often wrong. Where the first tag is usually right, you'll lose many good tags along with the bad ones.
 
-If Strong matches with a max of 1 or 2 leaves you with too little, see [Everything Is a Weak Match](#everything-is-a-weak-match).
+If Strong matches with a max of 1 or 2 leaves you with too little, see [All Weak Matches](#all-weak-matches).
 
-## A Concept Is Never Used
+### Unused Concepts
 
 **How to tell:** A concept has few tags or none in the **Stats** view, though you know of documents that should have it.
 
@@ -78,7 +78,7 @@ If none of those apply, compare the concept with a few documents that should hav
 - **Its example is set in a style your content never uses.** Rewrite it to sound like something you'd publish about this topic, and only this one. If some documents already match, keep the details they match on.
 - **There may be nothing to match.** A concept with no content can point to a gap worth filling.
 
-## Broad Concepts Are Missing
+### Missing Broad Concepts
 
 **How to tell:** Documents have specific tags, such as Heart Attack, but not the broader concept above them.
 
@@ -87,7 +87,7 @@ This is usually how it should work. AutoTag won't place a concept beside its own
 - **To gather documents under a broad topic,** use the hierarchy. A page for Heart and Circulation can include everything tagged with its narrower concepts, so nobody has to apply both.
 - **If a field really needs both,** a developer can turn this rule off with the [`specificity`](/setting-up-autotag?id=options) option.
 
-## Secondary Topics Are Missing
+### Missing Topics
 
 **How to tell:** Most documents have one good tag, and nothing for the other subjects they cover.
 
@@ -97,7 +97,7 @@ When a document is mostly about one thing, that match can be so strong that ever
 - **The topic only applies to a single section of a document.** Open the document and click **Find matches** in the tag field. Finding matches from the document reads the whole text section by section, so it can find a topic that searching from the AutoTag pane hides.
 - **The topic is only mentioned.** AutoTag looks for what a text is about, so a passing reference may never match. Add these tags by hand, or consider a separate field if they matter to you.
 
-## Two Concepts Get Mixed Up
+### Concept Overlap
 
 **How to tell:** Documents about one concept are often tagged with another that's close to it in meaning.
 
@@ -107,7 +107,7 @@ Read the two definitions side by side. The definition is what tells similar conc
 - **Their examples share the same terms.** Take the words that belong to one concept out of the other's example.
 - **They may be the same idea.** If you can't explain the difference in a sentence, your authors probably can't either. Consider combining them, and keep the second name as an alternate label.
 
-## Fields That Should Be Empty Have Tags
+### Unneeded Tags
 
 **How to tell:** Documents with nothing relevant to say still have one tag in the field, and it's usually wrong.
 
@@ -115,7 +115,9 @@ With All matches, the min tag count fills every field, even when the best match 
 
 - **Empty is sometimes the right answer.** Set the min to 0, or choose "Strong matches." Either one will also empty fields that should have a tag, and often more of those than the ones you meant to clear. This is worth doing when many of your fields should be empty. If it's only a few, it may be simpler to remove those tags in review.
 
-## The Same Tag Is in Two Fields
+## Common Field Issues
+
+### Duplicate Tags
 
 **How to tell:** A document's main topic also appears in its field for related topics.
 
@@ -124,7 +126,7 @@ AutoTag fills each field on its own, and doesn't compare them. Whether this is a
 - **If the fields ask different questions,** give each its own vocabulary, or its own branch with [`branchFilter`](/configuring-fields?id=branchfilter).
 - **If they need the same vocabulary,** consider [blocking terms](/tagging-with-autotag?id=pin-and-block) from the duplicate field in review.
 
-## One Type of Document Does Worse
+### Poor Document Matches
 
 **How to tell:** When you preview each document type on its own, one type has far more wrong or missing tags than the others.
 
@@ -133,12 +135,12 @@ All the types a scheme tags share one set of thresholds, so settings that suit y
 - **Look at what the text says.** A type that's mostly names, dates, and lists gives AutoTag little to work with. A sentence or two about the subject can help. It may also be the case that these document types are not a good match for AutoTag and should be tagged manually.
 - **Tag the types separately,** if they seem to need different settings. In **Tag**, choose one type. Tune for it, create its drafts, and publish them before you start on the next. The improvement is likely to be small, so don't expect it to close a large gap.
 
-## Everything Is a Weak Match
+### All Weak Matches
 
 **How to tell:** The first tag is wrong about as often as it's right, whatever the settings.
 
 This usually means that the text and the vocabulary are about different things.
 
 - **The text doesn't say what you're tagging.** A museum record might describe who made a painting, and how, while the vocabulary asks what it shows. AutoTag only knows what's written. Add a short description of the subject, or tag from the images by hand.
-- **AutoTag is reading the wrong text.** Check that your [projection](/setting-up-autotag?id=_2-set-a-projection) and [content fields](/setting-up-autotag?id=autotag-for-a-field) name the fields that hold your main text.
+- **AutoTag is reading the wrong text.** Check that your [projection](/setting-up-autotag?id=set-a-projection) and [content fields](/setting-up-autotag?id=autotag-for-a-field) name the fields that hold your main text.
 - **The concepts don't sound like your content.** Read five documents, then five of your examples. If they could have come from different organizations, rewrite the examples.

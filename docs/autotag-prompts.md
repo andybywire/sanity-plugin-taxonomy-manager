@@ -1,12 +1,13 @@
-# Prompts for AutoTag
+# Agent Prompts
 
-<p class='large'>Copy one of these into your coding agent to get help planning a taxonomy, preparing its concepts, improving your results, or finding the words people search with.</p>
+<p class='large'>An AI agent can help you plan a taxonomy, prepare its concepts, improve your results, or find the words people search with. Here are some prompts you can use for each step.</p>
 
-Replace anything in [brackets] before you send a prompt. Each one asks the agent to check with you before it changes your content or uses semantic searches, which are billed past your quota.
+Replace anything in `[brackets]` before you send a prompt. Each one asks the agent to check with you before it changes your content or uses semantic searches, which are billed past your quota.
 
 An agent can read your content and draft quickly, but it doesn't know what your organization calls things, what your audience looks for, or what's coming next. Plan to review what it suggests with people who do.
 
-To set up AutoTag for a concept scheme, use the **Copy AutoTag configuration prompt** button in the scheme's **Configuration** panel instead. It fills in what's already done for that scheme, and what's left.
+> [!NOTE]
+> To set up AutoTag for a concept scheme, use the **Copy AutoTag configuration prompt** button in the scheme's **Configuration** panel instead. It fills in what's already done for that scheme, and what's left.
 
 ## Plan a Taxonomy
 
@@ -43,7 +44,7 @@ Show me the plan and wait for my comments. Tell me what you were unsure of, and 
 didn't give you enough to go on. Don't create or change any documents.
 ```
 
-## Prepare Your Concepts
+## Prepare Concepts
 
 Use this before a first matching run, to fill gaps and fix clear mistakes. It won't tell you which concepts will be tagged incorrectly, since that's hard to predict by reading. A first run shows you that, and the next prompt helps you act on it.
 
@@ -81,7 +82,7 @@ drafts, so I can publish them. If a concept already has a draft, stop and ask me
 semantic searches.
 ```
 
-## Improve Your Results
+## Improve Results
 
 Use this after a matching run. [Improving AutoTag's Results](/improving-autotag-results) covers the same steps, if you'd rather do it yourself.
 
@@ -117,7 +118,7 @@ will need: one for each edited concept, for every 199 documents. Don't edit any 
 asking me first.
 ```
 
-## Add the Words People Search With
+## Add User Search Terms
 
 Use this to improve your site's own search. AutoTag doesn't match on alternate or hidden labels, so adding them won't change your tags.
 
