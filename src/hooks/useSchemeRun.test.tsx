@@ -2128,13 +2128,15 @@ describe('applying a run (D7, D27, D30)', () => {
     act(() => {
       applying = p.read().apply({...DEFAULTS, release: {title: 'Auto Tag: Subjects'}})
     })
-    await waitFor(() => expect(p.read().state.status).toBe('staging'))
-    expect(p.read().state).toMatchObject({
-      status: 'staging',
-      ...DEFAULTS,
-      release: expect.stringMatching(/^r[0-9A-Za-z]{8}$/) as string,
-      progress: {done: 1, total: 2},
-    })
+    // It shows none done from the press (D132), and the first once the settings are saved.
+    await waitFor(() =>
+      expect(p.read().state).toMatchObject({
+        status: 'staging',
+        ...DEFAULTS,
+        release: expect.stringMatching(/^r[0-9A-Za-z]{8}$/) as string,
+        progress: {done: 1, total: 2},
+      }),
+    )
     expect(other.read()).toMatchObject({busy: {scheme: 'scheme'}, canPrepare: true})
     expect(unloadIsBlocked()).toBe(true)
     await act(async () => {
