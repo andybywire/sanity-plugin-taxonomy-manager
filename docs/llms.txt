@@ -12,6 +12,7 @@ domain and readable as-is.
 - [Creating Taxonomies](https://sanitytaxonomymanager.com/creating-taxonomies.md): Building concept schemes, adding concepts, top concepts, governance tools, and taxonomy import.
 - [Configuring Fields](https://sanitytaxonomymanager.com/configuring-fields.md): The authoring API — the `schemeFilter` and `branchFilter` reference filters, the `ReferenceHierarchyInput` and `ArrayHierarchyInput` field components, and the `expanded` and `browseOnly` field options.
 - [Introduction](https://sanitytaxonomymanager.com/introduction.md): What the plugin does, why it follows SKOS, and the license.
+- [SKOS Conformance](https://sanitytaxonomymanager.com/skos-conformance.md): Which SKOS terms the current release supports, which integrity conditions it checks, how URIs are made, and what isn't available, such as mapping, multiple languages, and RDF import and export.
 
 ## Project
 
