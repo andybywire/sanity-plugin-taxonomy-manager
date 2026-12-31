@@ -26,7 +26,7 @@ Leave out what's finished, and anything already below.
 | # | Decision | Recommendation |
 |---|---|---|
 | D1 | **Settled 2026-12-30:** `chore/demo-next`, both museum branches and `claude/318-minimum-under-strong` are pushed, as a backup and with no pull request | Push again after each day's work. A branch that isn't pushed exists only on this Mac |
-| D2 | **Read the three guides:** `docs/creating-taxonomies.md`, `docs/autotag-prompts.md`, `docs/improving-autotag-results.md` | One round of edits, then the pull request. The quiet first beta doesn't wait for them, but inviting anyone else does: see T9 |
+| D2 | **Andy has edited the guides** (2026-12-30), all six pages and the menu, and added five screenshots. The advice on choosing a form is out of Creating Taxonomies, and kept in [`notes-for-future-iteration.md`](../notes-for-future-iteration.md) | Andy looks at the result on port 3055. Then the pull request |
 | D3 | **Settled: the museum is finished** (2026-12-30). It's merged here, its artists' names are published on 527 works, and Presentation shows drafts (Andy). Andy's words: "From a taxonomy of 88 themes, matched using LLM assistance," and "Exhibition inclusion lists and descriptions are LLM generated." The other four sites keep "AI" | Nothing. Its checks pass on the merged site |
 | D4 | **Settled 2026-12-30:** all 29 recommended labels are published, across the five sites. The ratings, and why five were left out, are in [`alternate-labels.md`](alternate-labels.md) | An article on staying independent and one on medical records would make two of those five worth adding |
 | D5 | **Settled 2026-12-30:** the small ones, below | |
@@ -72,7 +72,8 @@ and the steps are in `_local/backups/demo-labels-2026-12-30/` and `demo-labels-2
 1. ~~Push the backups.~~ Done.
 2. ~~Hear from every session.~~ Done.
 3. ~~Merge the museum.~~ Done. The spec is up to date, 3044 runs the merged site, and Presentation shows drafts.
-4. One pull request into `feat/embeddings-tagging`, once the guides are read. **Needs a yes.**
+4. One pull request into `feat/embeddings-tagging`, with the guides and the sites. **Needs a yes.** It also points the panel's
+   troubleshooting link at its new heading.
 5. ~~Publish the labels.~~ Done.
 6. **With a yes,** archive the finished sessions, and clear their worktrees and branches. Keep
    `claude/318-minimum-under-strong`.
@@ -123,7 +124,7 @@ only, so it doesn't wait for the guides, the docs pages or the demos.**
    Content Releases, after updating it. That has never been tried on a real plan.
 4. **Before inviting anyone else:**
    - T9: five of AutoTag's pages aren't online, and the panel links to two of them. It needs a docs-only pull request to `main`, since the feature branch can't go there yet. Mark the pages Beta.
-   - Six new screenshots, where the pages have placeholders: cost, configuration, scheme, preview, document and pin.
+   - One more screenshot, of the cost before a first run. The other five are in, and the pages show no placeholders.
    - One place for feedback, which Andy chooses, and the message to testers.
    - Studio's help for Definition and Example should say what each does for matching (`src/skosConcept.tsx`). Andy's wording.
 
@@ -183,11 +184,12 @@ use case driven example."
 |---|---|---|
 | Patient education, 3040 | Merged into `feat/embeddings-tagging`. The server runs a build from December 28 | AutoTag and demos |
 | University, 3041 | The same | AutoTag and demos |
-| Shop, 3042 | Merged here. Presentation shows drafts (Andy, 2026-12-28) | Demo sites and guides |
-| Travel, 3043 | Merged here. Presentation shows drafts (Andy, 2026-12-29) | Demo sites and guides |
-| Museum, 3044 | Merged here. The server runs the merged build, with the token, and Presentation shows drafts (Andy, 2026-12-30). Tell that session before rebuilding `.next-museum` | Museum site kickoff review |
+| Shop, 3042 | Merged here. Presentation shows drafts (Andy, 2026-12-28) | This session |
+| Travel, 3043 | Merged here. Presentation shows drafts (Andy, 2026-12-29) | This session |
+| Museum, 3044 | Merged here. Presentation shows drafts (Andy, 2026-12-30) | This session |
 
-The docs site, on 3055, and old sketches, on 3056 to 3058, belong to "Demo sites and guides" too. A server stops when its session is
+Shop, travel and the museum were rebuilt from `0bec46f` on 2026-12-30. The docs site, on 3055, and old sketches, on 3056 to 3058, belong to
+"Demo sites and guides." A server stops when its session is
 archived.
 
 **To know**
@@ -211,7 +213,7 @@ archived.
 
 | Session | Id | Reported |
 |---|---|---|
-| Museum site kickoff review: finished. Runs 3044 | `local_ac42ccd2-8246-48f1-9ade-03721e06d7ee` | 2026-12-30: nothing open |
+| Museum site kickoff review: finished. Can be archived | `local_ac42ccd2-8246-48f1-9ade-03721e06d7ee` | 2026-12-30: nothing open |
 | Next search indexing and taxonomy | `local_b42a6001-a325-4ec1-b9cd-c519938e6bb6` | 2026-12-30: one item, D8. Four of its files are uncommitted here, as Andy asked |
 | AutoTag: set up the beta release | `local_4d32cc4f-f795-4206-95ea-ab7ddfc40f04` | 2026-12-30: eight items, under "The beta" |
 | Museum site | `local_57b9d0bd-8050-47a4-9f00-93d3620704ca` | 2026-12-30 |
