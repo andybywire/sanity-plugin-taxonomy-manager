@@ -96,3 +96,13 @@ test('a search that names no topic is offered those with its words, never by a h
   assert.deepEqual(like('hart'), [])
   assert.deepEqual(like(''), [])
 })
+
+test('a word that ends in “ie” is compared like its plural', () => {
+  for (const [one, many] of [
+    ['foodie', 'foodies'],
+    ['calorie', 'calories'],
+    ['berry', 'berries'],
+    ['pie', 'pies'],
+  ])
+    assert.deepEqual(wordKeys(one), wordKeys(many), many)
+})

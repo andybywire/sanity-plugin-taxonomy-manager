@@ -19,5 +19,5 @@ export const AUTO_TAG_DOCS = {
   /** Refreshing, and recalibrating. */
   current: page('tagging-with-autotag', 'keep-matches-current'),
   /** What to check when a concept, or a field, matches poorly or not at all. */
-  weak: page('tagging-with-autotag', 'weak-or-missing-matches'),
+  weak: page('tagging-with-autotag', 'troubleshooting'),
 } as const

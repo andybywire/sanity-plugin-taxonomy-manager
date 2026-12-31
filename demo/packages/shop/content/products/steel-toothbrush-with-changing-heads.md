@@ -8,7 +8,7 @@ ingredientList: Stainless steel handle, castor-based nylon heads and bristles
 certifications: 
 concerns: Plaque Buildup
 ingredients: 
-values: Refillable | Built to Last
+values: Built to Last
 routineStep: Brush
 ---
 

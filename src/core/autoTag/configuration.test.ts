@@ -198,6 +198,13 @@ describe('configurationPrompt', () => {
     expect(text).toMatch(/don’t copy their sentences/)
   })
 
+  // Tested on the demo packages: an example of advice any guide gives matched more wrong documents.
+  it('has an agent keep an example to what only its concept has', () => {
+    expect(prompt({}, {noExample: 9})).toMatch(
+      /only this concept has.*leave out details any of my documents might mention/,
+    )
+  })
+
   it('suggests a projection of the concepts and each tagged type’s content fields, once a type', () => {
     const text = prompt({warnings: ['no-projection']}, {}, [
       field(),

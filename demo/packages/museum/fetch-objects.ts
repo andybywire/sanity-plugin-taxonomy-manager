@@ -6,6 +6,7 @@
  *
  * Run once: the file it wrote is kept, since the museum's records change daily and intended tags are
  * added to it by hand. It picks 1,085 objects with a real description, spread across departments.
+ * `add-pictures.ts` then moves each picture's address into its `catalog`, with the work's real height.
  *
  * **Left out, by the words in each record:** human remains, burial goods, sacred objects of Indigenous
  * peoples, and works whose record suggests a contested history. It's a filter, not a judgment on each

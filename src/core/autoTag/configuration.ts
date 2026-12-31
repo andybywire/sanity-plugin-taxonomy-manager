@@ -266,7 +266,7 @@ export function configurationPrompt(input: {
   }
   if (left('examples') && canTag > 0) {
     steps.push(
-      `${lacking(noExample, canTag, 'example')} Draft one for each, in the \`example\` field: a few sentences that could have come from a document about the concept, which is how AutoTag finds content like it. Name the subject, and use the words those documents use, synonyms included. Don’t explain the concept, since the definition does that. Read a few of the documents to be tagged first, but don’t copy their sentences. Show me the drafts before you save them.`,
+      `${lacking(noExample, canTag, 'example')} Draft one for each, in the \`example\` field: a few sentences that could have come from a document about the concept, which is how AutoTag finds content like it. Name the subject, and use the words those documents use, synonyms included. Don’t explain the concept, since the definition does that. Write about what only this concept has, and leave out details any of my documents might mention. Read a few of the documents to be tagged first, but don’t copy their sentences. Show me the drafts before you save them.`,
     )
   }
 

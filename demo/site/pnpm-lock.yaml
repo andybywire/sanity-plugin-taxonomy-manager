@@ -169,9 +169,24 @@ importers:
       '@fontsource-variable/archivo':
         specifier: ^6.0.0
         version: 6.0.0
+      '@fontsource-variable/big-shoulders-display':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource-variable/bricolage-grotesque':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource-variable/instrument-sans':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource-variable/overpass':
         specifier: ^6.0.0
         version: 6.0.0
+      '@fontsource/ibm-plex-mono':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource/young-serif':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@portabletext/react':
         specifier: ^8.0.3
         version: 8.0.3(react@19.3.1)
@@ -209,6 +224,9 @@ importers:
       axe-core:
         specifier: ^4.14.1
         version: 4.14.1
+      groq-js:
+        specifier: ^2.0.4
+        version: 2.0.4
       playwright-core:
         specifier: ^1.66.1
         version: 1.66.1
@@ -245,8 +263,23 @@ packages:
   '@fontsource-variable/archivo@6.0.0':
     resolution: {integrity: sha512-dWLt400bTsv722kvSHbtY82TljY6zreUEJijKQtJfbrR3hv9jO/xknO0wrYQegcWAe0Ymf3HGjjJ6cuAb01QyA==}
 
+  '@fontsource-variable/big-shoulders-display@6.0.1':
+    resolution: {integrity: sha512-bLl6i+MDr3tVVe4Cs3faaGfFgNkXfFNZ8FPyC7h6+cUbFOOHjE2sxYo2y5bFBB6oRhhSaPTxRavCihUCQzyO0w==}
+
+  '@fontsource-variable/bricolage-grotesque@6.0.1':
+    resolution: {integrity: sha512-329Nr6FZzTYvsL07LhjmZIGAgT+ep3sDwHl1OAIyYPZ8HN7SAWDSIJili++NNrrNRYxFGKhnTHHq5lbvlOvYRA==}
+
+  '@fontsource-variable/instrument-sans@6.0.0':
+    resolution: {integrity: sha512-UJWJYFz3JCywONO20dGkJZKIUUgQqQ0RmjMrI57pbz+YbujPUWU1bwyvLo+/mNy/e0Hi6H7qJwVdtkD0zrQn2A==}
+
   '@fontsource-variable/overpass@6.0.0':
     resolution: {integrity: sha512-IL3F5TzR4kLalmqfgcB2APJhZdZW7e8YptV6emyS38l44sRbCh9LTOuy2h7YASABUVcAZD2ZMoesc0fBNnER2Q==}
+
+  '@fontsource/ibm-plex-mono@6.0.1':
+    resolution: {integrity: sha512-toZqdB27XPNgxVFgI9Tb+plJW+bYpppIKFObbFZCG31Vf5RC3e5xvRK1n7vxTTVGf3Z7qfHvFmTZ/GaawWpY5w==}
+
+  '@fontsource/young-serif@6.0.1':
+    resolution: {integrity: sha512-qXIyQNozu4UGLH3PFzmWZT5lAw4fht20oQdB9GiL/djrKXWa2I9rObjNjJwKBThzRcL/j8FHQBmm0m+7yVK54w==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -774,6 +807,10 @@ packages:
       vitest:
         optional: true
 
+  groq-js@2.0.4:
+    resolution: {integrity: sha512-JMwFUthicASg5BiUZCt+k/OwC8icvrSHrsTH0Ri5I0b/zK41nfYc13sjzRDkdTUvt9N1dy6u3v9jCftH4iWHpg==}
+    engines: {node: '>=22.12'}
+
   hast-util-parse-selector@4.0.0:
     resolution: {integrity: sha512-wkQCkSYoOGCRKERFWcxMVMOcYE2K1AaNLU8DXS9arxnLOUEWbOXKXiJUNzEpqZ3JOKpnha3jkFrumEjVliDe7A==}
 
@@ -852,6 +889,10 @@ packages:
         optional: true
       sass:
         optional: true
+
+  obug@2.2.1:
+    resolution: {integrity: sha512-XrsrhT5sybtKI6wakr2SPOlGZWWYbUXZ7a0jT8/QOeAPau+1X/bSegNe5YR75oJmEZQbKningirmGOEJCIk61Q==}
+    engines: {node: '>=12.20.0'}
 
   obug@3.0.0:
     resolution: {integrity: sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw==}
@@ -1038,7 +1079,17 @@ snapshots:
 
   '@fontsource-variable/archivo@6.0.0': {}
 
+  '@fontsource-variable/big-shoulders-display@6.0.1': {}
+
+  '@fontsource-variable/bricolage-grotesque@6.0.1': {}
+
+  '@fontsource-variable/instrument-sans@6.0.0': {}
+
   '@fontsource-variable/overpass@6.0.0': {}
+
+  '@fontsource/ibm-plex-mono@6.0.1': {}
+
+  '@fontsource/young-serif@6.0.1': {}
 
   '@img/colour@1.1.0':
     optional: true
@@ -1452,6 +1503,10 @@ snapshots:
     dependencies:
       undici: 7.30.5
 
+  groq-js@2.0.4:
+    dependencies:
+      obug: 2.2.1
+
   hast-util-parse-selector@4.0.0:
     dependencies:
       '@types/hast': 3.0.5
@@ -1524,6 +1579,8 @@ snapshots:
       - '@next/safe-image-optimization-wasm32'
       - '@types/node'
       - babel-plugin-macros
+
+  obug@2.2.1: {}
 
   obug@3.0.0: {}
 

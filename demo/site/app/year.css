@@ -1,0 +1,1356 @@
+/*
+ * The Year: twelve months across a yellow page, and every guide a strip of its own photograph in
+ * the months to go. **Everything sits on that grid:** a column for names at the left, then the
+ * year. Black rules and black months. White is for a month that's chosen, and for long reading.
+ * Blue says why, and nothing else is blue. No tints, and no rounded corners.
+ */
+:root {
+  --yellow: #ffd21f;
+  --ink: #111;
+  --paper: #fff;
+  --why: #1747d1;
+  /* Lettering for what can't be chosen, or was left out. */
+  --quiet: #5c4a00;
+  --edge: clamp(1rem, 2vw, 2.25rem);
+  --names: clamp(11rem, 21vw, 20rem);
+  --rule: 3px solid var(--ink);
+  --display: 'Big Shoulders Display Variable', 'Arial Narrow', Impact, sans-serif;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--yellow);
+  color: var(--ink);
+  font:
+    400 1.0625rem/1.5 'Instrument Sans Variable',
+    Arial,
+    sans-serif;
+}
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd,
+figure {
+  margin: 0;
+  padding: 0;
+}
+ul {
+  list-style: none;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-weight: 900;
+  line-height: 0.95;
+  text-wrap: balance;
+}
+h2 {
+  font-size: 1.75rem;
+}
+p {
+  text-wrap: pretty;
+}
+small {
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+/*
+ * A photograph cropped to its frame, centered on its hotspot, or as near as its edges allow.
+ * `object-position` alone can't: 20% there is a fifth of the way along what's left over. So the
+ * size it's drawn at is worked out first, from its shape and the frame's.
+ */
+.frame {
+  display: block;
+  overflow: hidden;
+  container-type: size;
+  background: var(--ink);
+}
+.frame img {
+  --wide: max(100cqw, 100cqh * var(--shape));
+  --high: max(100cqh, 100cqw / var(--shape));
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: clamp(100cqw - var(--wide), 50cqw - var(--x) * var(--wide), 0px)
+    clamp(100cqh - var(--high), 50cqh - var(--y) * var(--high), 0px);
+}
+a {
+  color: inherit;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.16em;
+}
+a:hover {
+  text-decoration-thickness: 4px;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+  border-radius: 0;
+}
+:focus-visible {
+  outline: 4px solid var(--ink);
+  outline-offset: 2px;
+}
+main:focus,
+#found:focus {
+  outline: none;
+}
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.is-none {
+  color: var(--quiet);
+  font-weight: 400;
+}
+.on-phone {
+  display: none;
+}
+
+/* The top of every page */
+
+.skip {
+  position: absolute;
+  left: 0;
+  top: -6rem;
+  z-index: 5;
+  padding: 0.7rem 1rem;
+  background: var(--paper);
+}
+.skip:focus {
+  top: 0;
+}
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.75rem;
+  padding: 0.15rem var(--edge);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.topbar p {
+  flex: 1 1 20rem;
+  padding: 0.35rem 0;
+}
+.topbar nav a {
+  display: inline-block;
+  padding: 0.6rem 0;
+  font-weight: 700;
+}
+.topbar :focus-visible,
+.months :focus-visible,
+.hero :focus-visible {
+  outline-color: var(--yellow);
+  outline-offset: -4px;
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.switch-track {
+  position: relative;
+  width: 2.75rem;
+  height: 1.5rem;
+  border: 3px solid;
+}
+.switch-track::after {
+  content: '';
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 0.8rem;
+  background: currentColor;
+}
+.switch[aria-checked='true'] .switch-track::after {
+  transform: translateX(1.2rem);
+}
+.topbar .switch[aria-checked='true'] .switch-track {
+  background: var(--why);
+}
+.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 2rem;
+  padding: 0.7rem var(--edge);
+}
+.site-name {
+  font: 900 2.25rem/1 var(--display);
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+/* Typing */
+
+.find {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.8rem;
+}
+.find label {
+  font-weight: 700;
+}
+.find input[type='search'] {
+  width: 13rem;
+  min-width: 0;
+  height: 2.6rem;
+  padding: 0 0.6rem;
+  border: var(--rule);
+  background: var(--paper);
+  appearance: none;
+}
+.find input::placeholder {
+  color: #666;
+  opacity: 1;
+}
+.find button {
+  height: 2.6rem;
+  margin-left: -0.8rem;
+  padding: 0 0.9rem;
+  border: 0;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* The year's own masthead: what to choose from, over the months */
+
+.masthead.is-year {
+  display: grid;
+  grid-template-columns: calc(var(--names) - var(--edge)) 1fr 1fr;
+  align-items: start;
+  gap: 0;
+  padding-top: 1.1rem;
+  padding-bottom: 1.3rem;
+}
+.is-year h1 {
+  font-size: clamp(2.4rem, 5.15vw, 6.25rem);
+  line-height: 0.86;
+  text-transform: uppercase;
+}
+.is-year .find {
+  gap: 0.2rem 0;
+  margin-top: 1.1rem;
+  padding-right: 1.75rem;
+}
+.is-year .find label {
+  flex-basis: 100%;
+}
+.is-year .find input[type='search'] {
+  flex: 1 1 0;
+}
+.is-year .find button {
+  margin: 0;
+}
+.choose {
+  padding-right: 1.5rem;
+}
+.choose ul {
+  margin-top: 0.5rem;
+  columns: 12.5rem;
+  column-gap: 1.25rem;
+}
+.choose li {
+  break-inside: avoid;
+}
+.choose li a,
+.choose li .is-none {
+  display: inline-block;
+  padding: 0.09rem 0;
+  line-height: 1.45;
+}
+.choose li a {
+  font-weight: 650;
+  text-decoration: none;
+}
+.choose li a:hover {
+  text-decoration: underline 3px;
+}
+.choose li a[aria-current] {
+  margin-left: -0.4rem;
+  padding-inline: 0.4rem;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* What a typed word finds */
+
+.offers {
+  padding: 1rem var(--edge) 1.2rem;
+  border-top: var(--rule);
+  background: var(--paper);
+}
+.offers li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.25rem;
+}
+.offer {
+  padding: 0.25rem 0;
+  font: 900 1.75rem/1.05 var(--display);
+}
+.offer small {
+  font:
+    400 0.9375rem/1 'Instrument Sans Variable',
+    Arial,
+    sans-serif;
+}
+
+/* The months */
+
+.year {
+  position: relative;
+  scroll-margin-top: 0;
+}
+.months {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: var(--names) minmax(0, 1fr);
+  background: var(--ink);
+  color: var(--paper);
+}
+.months h2 {
+  align-self: center;
+  padding: 0 0.75rem 0.1rem var(--edge);
+  font-size: clamp(1.2rem, 1.9vw, 1.75rem);
+}
+.months ul,
+.squares {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+.months li > * {
+  display: block;
+  height: 100%;
+  padding: 0.45rem 0 0.4rem;
+  font: 900 clamp(1.3rem, 2.4vw, 2.1rem)/0.95 var(--display);
+  text-align: center;
+  text-decoration: none;
+}
+.months small {
+  display: block;
+  margin-top: 0.15rem;
+  font:
+    400 0.875rem/1.1 'Instrument Sans Variable',
+    Arial,
+    sans-serif;
+}
+.months li a:hover {
+  background: var(--yellow);
+  color: var(--ink);
+}
+.months li a[aria-current] {
+  background: var(--paper);
+  color: var(--ink);
+}
+.months li .is-none {
+  color: #a3a3a3;
+}
+
+/* What was chosen, in words */
+
+.found {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 1.75rem;
+  padding: 1rem var(--edge) 0.9rem;
+  border-bottom: var(--rule);
+}
+.found.is-empty {
+  padding: 0;
+  border: 0;
+}
+.found h2 {
+  font-size: clamp(1.75rem, 3vw, 2.75rem);
+  scroll-margin-top: 8rem;
+}
+.found a {
+  font-weight: 650;
+}
+.drops {
+  flex-basis: 100%;
+}
+.drops a {
+  display: inline-block;
+  padding: 0.2rem 0;
+}
+
+/* A row for each guide. The outer blocks are a table, by their roles. */
+
+.rows,
+.rows tbody {
+  display: block;
+}
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--names) minmax(0, 1fr);
+  grid-template-rows: 1fr auto auto 1fr;
+  min-height: 5.25rem;
+  border-bottom: 2px solid var(--ink);
+}
+.row th {
+  grid-area: 2 / 1;
+  padding: 0.3rem 0.75rem 0 var(--edge);
+  font: 800 clamp(1.15rem, 1.65vw, 1.5rem)/1 var(--display);
+  text-align: left;
+  text-wrap: balance;
+}
+.row th a {
+  display: inline-block;
+  text-decoration: none;
+  /* Clear of the months, when the keyboard moves up the page. */
+  scroll-margin-top: 7rem;
+}
+.row th a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.row-where {
+  grid-area: 3 / 1;
+  padding: 0 0.75rem 0.35rem var(--edge);
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+.row-season {
+  grid-area: 1 / 2 / -1 / 2;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+.strips,
+.row-why {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+.strips {
+  flex: 1;
+}
+.letters {
+  display: none;
+}
+/* The month that's chosen, from top to bottom of every row. */
+.has-month .strips::before {
+  content: '';
+  grid-area: 1 / calc(var(--month) + 1);
+  background: var(--paper);
+}
+.has-month .found:not(.is-empty) ~ .rows .strips {
+  padding-block: 0.6rem;
+}
+.has-month .found:not(.is-empty) ~ .rows .strips::before {
+  margin-block: -0.6rem;
+}
+.strip {
+  position: relative;
+  grid-row: 1;
+  overflow: hidden;
+  border: solid var(--ink);
+  border-width: 0 6px;
+  background: var(--ink);
+}
+/* A guide with no photograph: where it is, in type, as large as its box lets it be. */
+.no-picture {
+  display: grid;
+  align-content: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  container-type: inline-size;
+  background: var(--ink);
+  color: var(--yellow);
+  font-family: var(--display);
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.no-picture > span {
+  padding: 0 4cqw;
+  font-size: min(5rem, calc(185cqw / var(--longest)));
+  line-height: 0.88;
+}
+.no-picture.is-line > span {
+  font-size: min(4.25rem, calc(185cqw / var(--longest)));
+  white-space: nowrap;
+}
+/* A season over the new year runs off one side of the page, and in at the other. */
+.strip.runs-in {
+  border-left: 0;
+}
+.strip.runs-out {
+  border-right: 0;
+}
+.strip .frame {
+  position: absolute;
+  inset: 0;
+}
+.row:hover {
+  background: var(--ink);
+  color: var(--yellow);
+}
+.row:has(a:focus-visible) {
+  z-index: 2;
+  outline: 5px solid var(--ink);
+  outline-offset: 0;
+  background: var(--ink);
+  color: var(--yellow);
+}
+.row:hover .no-picture,
+.row:has(a:focus-visible) .no-picture {
+  background: var(--yellow);
+  color: var(--ink);
+}
+.row th a:focus-visible {
+  outline: 4px solid var(--yellow);
+  outline-offset: 0;
+}
+.row-why {
+  padding: 0.4rem 0;
+}
+/* Room for a label, and as much of the photograph as before. */
+.row:has(.row-why) {
+  min-height: 7.5rem;
+}
+.found:not(.is-empty) ~ .rows .row:has(.row-why) {
+  min-height: 9.75rem;
+}
+.year-why {
+  padding: 0.5rem var(--edge);
+  border-bottom: 2px solid var(--ink);
+}
+.row-photo {
+  display: none;
+}
+.row-unread {
+  position: absolute;
+  inset: auto auto 0.5rem 0.75rem;
+}
+.found:not(.is-empty) ~ .rows .row {
+  min-height: 7.5rem;
+}
+
+/* What a choice left out: only its shape */
+
+.rest > h2 {
+  padding: 1.6rem var(--edge) 0.5rem;
+  border-bottom: 2px solid var(--ink);
+  font-size: 1.5rem;
+}
+.is-outline .row {
+  min-height: 2.5rem;
+  border-bottom-width: 1px;
+}
+.is-outline .row th {
+  padding-block: 0.3rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.is-outline .row-where {
+  display: none;
+}
+.is-outline .strips {
+  padding: 0.35rem 0;
+}
+.has-month .is-outline .strips::before {
+  margin-block: -0.35rem;
+}
+.is-outline .strip {
+  border: 1px solid var(--ink);
+  background: none;
+}
+.is-outline .strip.runs-in {
+  border-left: 0;
+}
+.is-outline .strip.runs-out {
+  border-right: 0;
+}
+.is-outline .row:hover .strip,
+.is-outline .row:has(a:focus-visible) .strip {
+  border-color: var(--yellow);
+}
+
+/* Titles */
+
+.title {
+  padding: clamp(1.5rem, 3.5vw, 3.25rem) var(--edge) clamp(1.25rem, 2.4vw, 2.25rem);
+}
+.title h1 {
+  max-width: 13em;
+  font-size: clamp(3.25rem, 8.6vw, 8.5rem);
+  line-height: 0.86;
+}
+.title.is-hero {
+  display: grid;
+  align-content: end;
+  gap: 1rem;
+  min-height: min(66vh, 50vw);
+  background: var(--ink);
+  color: var(--yellow);
+}
+/* The months in season are black too, so a line keeps them apart from it. */
+.title.is-hero + .season {
+  border-top-color: var(--yellow);
+}
+.title.is-hero h1 {
+  max-width: 8em;
+  font-size: clamp(3.75rem, 15vw, 16rem);
+  line-height: 0.9;
+}
+.title-kind {
+  margin-bottom: 0.6rem;
+  font-weight: 700;
+}
+.lead {
+  max-width: 44rem;
+  font-size: clamp(1.1875rem, 1.6vw, 1.375rem);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.title > .lead,
+.title > div {
+  margin-top: clamp(1rem, 2vw, 1.75rem);
+}
+.title.is-term > div {
+  display: grid;
+  gap: 0.6rem;
+}
+.nothing {
+  padding: 1.5rem var(--edge);
+  border-top: var(--rule);
+}
+
+/* A guide */
+
+.hero .frame {
+  height: min(56vh, 44vw);
+  min-height: 15rem;
+}
+.hero figcaption {
+  padding: 0.35rem var(--edge) 0.4rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.875rem;
+}
+.season {
+  display: grid;
+  grid-template-columns: var(--names) minmax(0, 1fr);
+  align-items: stretch;
+  border-block: var(--rule);
+}
+.season > div {
+  align-self: center;
+  padding: 0.5rem 0.75rem 0.5rem var(--edge);
+}
+.season h2,
+.beside h2 {
+  font:
+    700 1rem/1.3 'Instrument Sans Variable',
+    Arial,
+    sans-serif;
+}
+.season p:not(.why-label) {
+  font: 900 1.5rem/1 var(--display);
+  text-wrap: balance;
+}
+.season .why-label {
+  grid-column: 2;
+  margin: 0.5rem 0;
+}
+.squares li {
+  border-left: var(--rule);
+}
+.squares a {
+  display: grid;
+  place-content: center;
+  height: 100%;
+  min-height: 5.25rem;
+  font: 900 clamp(1.2rem, 2.4vw, 2.1rem)/1 var(--display);
+  text-decoration: none;
+}
+.squares .is-in a {
+  background: var(--ink);
+  color: var(--paper);
+}
+.squares .is-in + .is-in {
+  border-left-color: var(--yellow);
+}
+.squares a:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+.squares .is-in a:focus-visible {
+  outline-color: var(--yellow);
+  outline-offset: -6px;
+}
+.guide {
+  display: grid;
+  grid-template-columns: minmax(0, 54rem) minmax(15rem, 1fr);
+}
+.text {
+  padding: clamp(1.5rem, 3.5vw, 3.25rem) var(--edge) clamp(2rem, 4vw, 4rem);
+  background: var(--paper);
+}
+.text > * {
+  max-width: 42rem;
+}
+.text > p + p {
+  margin-top: 1em;
+}
+.text h2 {
+  margin: 1.5em 0 0.45em;
+  font-size: 2.125rem;
+}
+.text ul {
+  margin: 1em 0;
+  padding-left: 1.2em;
+  list-style: square;
+}
+.text > :not(.lead):is(p, ul) {
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+.beside {
+  padding: clamp(1.5rem, 3.5vw, 3.25rem) var(--edge) 2rem clamp(1.25rem, 3vw, 3rem);
+}
+.beside section + section,
+.tags + section {
+  margin-top: 1.75rem;
+}
+.tags li {
+  padding: 0.15rem 0;
+  font: 900 clamp(1.75rem, 2.9vw, 2.75rem)/0.98 var(--display);
+}
+.tags a {
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.1em;
+}
+.tags .why-label,
+.where .why-label {
+  margin-top: 0.8rem;
+}
+.where li a {
+  display: inline-block;
+  padding: 0.15rem 0;
+}
+
+@media (width >= 700px) {
+  /* Its tags stay beside the text while it's read. */
+  .guide > .beside,
+  .story-sheet > .beside {
+    position: sticky;
+    top: 0;
+    align-self: start;
+  }
+}
+
+/* The next guides, and stories */
+
+.near {
+  padding: 1.75rem var(--edge) 2.5rem;
+  border-top: var(--rule);
+}
+.near h2,
+.stories > h2,
+.own-year > h2 {
+  font-size: clamp(2rem, 4vw, 3.25rem);
+}
+.near > .why-label {
+  margin-top: 0.6rem;
+}
+.near ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.75rem clamp(1rem, 2vw, 2rem);
+  margin-top: 1.1rem;
+}
+.near li {
+  position: relative;
+}
+.near .frame,
+.near .no-picture,
+.photographs .frame {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  margin-bottom: 0.7rem;
+}
+.near h3 {
+  font-size: 1.625rem;
+}
+.near a {
+  text-decoration: none;
+}
+.near a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.near li:hover a {
+  text-decoration: underline 3px;
+}
+.near p {
+  margin-top: 0.3rem;
+}
+.stories,
+.own-year {
+  border-top: var(--rule);
+}
+.stories > h2,
+.own-year > h2 {
+  padding: 1.75rem var(--edge) 0.9rem;
+}
+.own-year .rows {
+  border-top: 2px solid var(--ink);
+}
+.story-rows li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.6fr) 11rem;
+  align-items: baseline;
+  gap: 0.3rem 2rem;
+  padding: 1.15rem var(--edge) 1.2rem;
+  border-top: 2px solid var(--ink);
+}
+.stories > ul:first-child > li:first-child {
+  border-top: 0;
+}
+.story-rows :is(h2, h3) {
+  font-size: clamp(1.9rem, 3.6vw, 3.25rem);
+}
+.story-rows a {
+  text-decoration: none;
+}
+.story-rows a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.story-rows li:hover {
+  background: var(--ink);
+  color: var(--yellow);
+}
+.story-rows li:has(a:focus-visible) {
+  outline: 4px solid var(--ink);
+  outline-offset: -8px;
+}
+.story-by {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.story-rows .why-label {
+  grid-column: 1 / -1;
+}
+.story > header {
+  padding: clamp(2rem, 6vw, 6rem) var(--edge) clamp(1.5rem, 3vw, 3rem);
+}
+.story h1 {
+  max-width: 9em;
+  font-size: clamp(4rem, 14.5vw, 14rem);
+  line-height: 0.84;
+  text-transform: uppercase;
+}
+.story .lead {
+  margin-top: 1.5rem;
+}
+.story-sheet {
+  display: grid;
+  grid-template-columns: var(--names) minmax(0, 1fr);
+  border-top: var(--rule);
+  background: var(--paper);
+}
+.story-sheet .beside {
+  padding-left: var(--edge);
+}
+.story-sheet .text > * {
+  max-width: 40rem;
+}
+.story-sheet .text > p {
+  font-size: clamp(1.1875rem, 1.6vw, 1.375rem);
+}
+.byline {
+  margin-bottom: 1.75rem;
+  font-weight: 700;
+}
+.byline time {
+  display: block;
+  font-weight: 400;
+}
+
+/* The photographs */
+
+.photographs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.25rem clamp(1rem, 2vw, 2rem);
+  padding: 1.5rem var(--edge) 3rem;
+  border-top: var(--rule);
+}
+.photographs p {
+  margin-top: 0.3rem;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+/* Why */
+
+.why-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 2.5rem;
+  padding: 0.6rem var(--edge);
+  background: var(--why);
+  color: var(--paper);
+  font-size: 0.9375rem;
+}
+.why-bar > p {
+  max-width: 54rem;
+}
+.why-bar :focus-visible {
+  outline-color: var(--yellow);
+}
+.why-controls,
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+}
+.choice {
+  gap: 0;
+}
+.choice button {
+  height: 2.5rem;
+  padding: 0 0.9rem;
+  border: 3px solid var(--paper);
+  background: none;
+  font-weight: 700;
+  cursor: pointer;
+}
+.choice form + form button {
+  border-left: 0;
+}
+.choice button[aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--ink);
+}
+.why-label {
+  width: fit-content;
+  max-width: 48rem;
+  padding: 0.2rem 0.5rem 0.24rem;
+  background: var(--why);
+  color: var(--paper);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.judging {
+  padding: 1.6rem var(--edge) 1.8rem;
+  border-top: var(--rule);
+  background: var(--why);
+  color: var(--paper);
+}
+.judging p {
+  max-width: 44rem;
+  margin-top: 0.5rem;
+}
+.judging dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem 2rem;
+  margin-top: 1.1rem;
+}
+.judging dt {
+  font-weight: 700;
+}
+.judging dd {
+  font: 900 1.625rem/1.15 var(--display);
+}
+.judging :focus-visible {
+  outline-color: var(--yellow);
+}
+
+/* Behind the page, and the foot */
+
+.behind {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 2rem clamp(1.5rem, 5vw, 5rem);
+  padding: 1.75rem var(--edge) 2.5rem;
+  border-top: var(--rule);
+  background: var(--paper);
+}
+.behind h2 {
+  margin-bottom: 0.7rem;
+}
+.behind h3 {
+  margin: 1.1rem 0 0.35rem;
+  font:
+    700 1rem/1.3 'Instrument Sans Variable',
+    Arial,
+    sans-serif;
+}
+.behind-terms ul {
+  columns: 12.5rem;
+}
+.behind-terms li a {
+  display: inline-block;
+  padding: 0.1rem 0;
+}
+.behind-terms a.is-here {
+  padding-inline: 0.4rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+}
+.behind pre {
+  max-height: 30rem;
+  margin: 1rem 0 0;
+  padding: 1rem;
+  overflow: auto;
+  border: var(--rule);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.json-key {
+  font-weight: 700;
+}
+.json-id {
+  background: var(--why);
+  color: var(--paper);
+}
+.site-footer {
+  display: grid;
+  grid-template-columns: calc(var(--names) - var(--edge)) minmax(0, 48rem);
+  gap: 0.6rem 0;
+  padding: 1.5rem var(--edge) 3rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.9375rem;
+}
+.site-footer h2 {
+  font-size: 1.375rem;
+}
+.site-footer p + p {
+  margin-top: 0.7rem;
+}
+.site-footer :focus-visible {
+  outline-color: var(--yellow);
+}
+
+@media (width < 1000px) {
+  .guide {
+    grid-template-columns: minmax(0, 1.8fr) minmax(12rem, 1fr);
+  }
+  .near ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .photographs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .choose ul {
+    columns: 1;
+  }
+  .is-year .find input[type='search'] {
+    flex-basis: 100%;
+  }
+  .is-year .find button {
+    margin-top: 0.4rem;
+  }
+}
+
+/*
+ * A phone has no room for twelve columns of pictures. The month is chosen first, from two rows
+ * that stay in view. Then each guide in season has its photograph the width of the screen, and
+ * its year beneath it.
+ */
+@media (width < 700px) {
+  :root {
+    --names: 0px;
+  }
+  .on-wide {
+    display: none;
+  }
+  .on-phone {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.7rem 0 0.75rem;
+    text-decoration: none;
+  }
+  .on-phone::after {
+    content: '+';
+    font-size: 1.75rem;
+    line-height: 0.8;
+  }
+  .on-phone[aria-expanded='true']::after {
+    content: '\2212';
+  }
+  .on-phone strong {
+    display: block;
+    width: fit-content;
+    margin-top: 0.3rem;
+    padding: 0.1rem 0.4rem 0.15rem;
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .masthead.is-year {
+    display: block;
+    padding-bottom: 0;
+  }
+  .is-year h1 {
+    max-width: 5em;
+    font-size: 21vw;
+  }
+  .is-year .find {
+    margin: 0.9rem 0;
+    padding: 0;
+  }
+  .is-year .find input[type='search'] {
+    flex-basis: 0;
+  }
+  .is-year .find button {
+    margin: 0;
+  }
+  .choose {
+    margin-inline: calc(-1 * var(--edge));
+    padding-inline: var(--edge);
+    border-top: 2px solid var(--ink);
+  }
+  .choose h2 {
+    font-size: 1.5rem;
+  }
+  .choose ul {
+    display: none;
+    margin: 0;
+    padding-bottom: 0.9rem;
+  }
+  .choose.is-open ul {
+    display: block;
+    columns: 9.5rem;
+  }
+  .choose li a,
+  .choose li .is-none {
+    padding: 0.35rem 0;
+    line-height: 1.25;
+  }
+  .choose li a[aria-current] {
+    margin-left: 0;
+    padding-inline: 0.4rem;
+  }
+  .masthead .find {
+    flex: 1 1 100%;
+  }
+  .masthead .find label {
+    flex-basis: 100%;
+  }
+  .masthead .find input[type='search'] {
+    flex: 1 1 0;
+  }
+
+  .row th a {
+    scroll-margin-top: 21rem;
+  }
+  .months {
+    display: block;
+  }
+  .months h2 {
+    padding: 0.55rem var(--edge) 0.2rem;
+    font-size: 1.5rem;
+  }
+  .months ul {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .months li > * {
+    padding: 0.35rem 0 0.4rem;
+    font-size: 1.5rem;
+  }
+  .found h2 {
+    scroll-margin-top: 10rem;
+  }
+
+  /* With nothing chosen: a small picture beside the name, and the year as a line. */
+  .row,
+  .found:not(.is-empty) ~ .rows .row {
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto auto 1fr;
+    column-gap: 0.8rem;
+    min-height: 5.75rem;
+  }
+  .row th {
+    grid-area: 2 / 2;
+    padding: 0.6rem var(--edge) 0 0;
+    font-size: 1.375rem;
+  }
+  .row-where {
+    grid-area: 3 / 2;
+    padding: 0.05rem var(--edge) 0 0;
+  }
+  .row-season {
+    grid-area: 4 / 2;
+    padding: 0.4rem var(--edge) 0.7rem 0;
+  }
+  .row-photo {
+    display: block;
+    grid-area: 1 / 1 / -1 / 1;
+    padding: 0;
+  }
+  .row-photo .frame {
+    width: 100%;
+    height: 100%;
+  }
+  .strips {
+    display: none;
+  }
+  .letters {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    border: 2px solid var(--ink);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.35;
+    text-align: center;
+  }
+  .letters .is-in {
+    background: var(--ink);
+    color: var(--yellow);
+  }
+  .row:hover .letters,
+  .row:has(a:focus-visible) .letters {
+    border-color: var(--yellow);
+  }
+  .row:hover .letters .is-in,
+  .row:has(a:focus-visible) .letters .is-in {
+    background: var(--yellow);
+    color: var(--ink);
+  }
+  .row-why {
+    display: block;
+    padding: 0.45rem 0 0;
+  }
+  .row-unread {
+    position: static;
+  }
+
+  /* With something chosen: only what fits, each photograph as wide as the screen. */
+  .row:has(.row-why),
+  .found:not(.is-empty) ~ .rows .row:has(.row-why) {
+    min-height: 0;
+  }
+  .found:not(.is-empty) ~ .rows .row {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    padding-bottom: 0.35rem;
+  }
+  .found:not(.is-empty) ~ .rows .row th {
+    grid-area: 2 / 1;
+    padding: 0.65rem var(--edge) 0;
+    font-size: 1.75rem;
+  }
+  .found:not(.is-empty) ~ .rows .row-where {
+    grid-area: 3 / 1;
+    padding-left: var(--edge);
+  }
+  .found:not(.is-empty) ~ .rows .row-season {
+    grid-area: 4 / 1;
+    padding-left: var(--edge);
+  }
+  .found:not(.is-empty) ~ .rows .row-photo {
+    grid-area: 1 / 1;
+    height: 11.5rem;
+  }
+  .found:not(.is-empty) ~ .rows + .rest {
+    display: none;
+  }
+  .is-outline .row {
+    grid-template-columns: var(--edge) minmax(0, 1fr);
+    column-gap: 0;
+  }
+
+  .season {
+    display: block;
+  }
+  .season > div {
+    padding: 0.8rem var(--edge) 0.7rem;
+  }
+  .season .why-label {
+    margin: 0.5rem var(--edge);
+  }
+  .squares {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .squares a {
+    min-height: 3.25rem;
+    font-size: 1.5rem;
+  }
+  .squares li {
+    border-top: var(--rule);
+  }
+  .squares li:nth-child(6n + 1) {
+    border-left: 0;
+  }
+  .squares li.is-in:nth-child(n + 7) {
+    border-top-color: var(--ink);
+  }
+  .guide,
+  .story-sheet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guide .beside {
+    order: -1;
+    padding: 1.25rem var(--edge) 1.5rem;
+  }
+  .story-sheet .beside {
+    padding-bottom: 0;
+  }
+  .story-rows li {
+    display: block;
+  }
+  .story-rows li > * + * {
+    margin-top: 0.45rem;
+  }
+  .judging dl,
+  .behind,
+  .site-footer,
+  .photographs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

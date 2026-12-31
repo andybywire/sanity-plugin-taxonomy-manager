@@ -6,10 +6,15 @@ const COMMON = new Set(
   you your`.split(/\s+/),
 )
 
-/** A word as it's compared: plurals and singulars alike, by one rough rule on both sides. */
+/**
+ * A word as it's compared: plurals and singulars alike, by one rough rule on both sides. "Foodies"
+ * can't be told from "berries," so a "foodie" is compared as a "foody."
+ */
 const singular = (word: string) => {
   if (word.length <= 3 || /(ss|us|is)$/.test(word)) return word
-  if (/ies$/.test(word)) return `${word.slice(0, -3)}y`
+  // "Pies" is short enough to be a "pie."
+  if (word.length > 4 && /ies$/.test(word)) return `${word.slice(0, -3)}y`
+  if (/ie$/.test(word)) return `${word.slice(0, -2)}y`
   if (/(ch|sh|ss|x|z)es$/.test(word)) return word.slice(0, -2)
   return word.endsWith('s') ? word.slice(0, -1) : word
 }
@@ -58,6 +63,9 @@ export const nameKeys = (name: string): string[] => [
       .join(' '),
   ]),
 ]
+
+/** Whether every word is too common to say anything: "the," "of the." */
+export const isCommon = (text: string) => words(text).every(({text: word}) => COMMON.has(word))
 
 /** #### Telling Words: the words worth searching for. All of them, if every one is common. */
 export function tellingWords(list: readonly Word[]): Word[] {

@@ -8,7 +8,7 @@ ingredientList: Calcium carbonate, erythritol, hydroxyapatite, sodium cocoyl glu
 certifications: Certified cruelty-free | Certified vegan
 concerns: Sensitive Teeth
 ingredients: Calcium Carbonate
-values: Waterless
+values: 
 routineStep: Brush
 ---
 

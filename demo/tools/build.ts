@@ -14,7 +14,8 @@ import {parseArgs} from 'node:util'
 
 import {demoPackages} from '../registry.ts'
 import {paragraphBlock, parseContent} from './content.ts'
-import type {DemoManifest, ImportDocument} from './manifest.ts'
+import {themedProblems} from './intended.ts'
+import type {DemoManifest, ImportDocument, ThemedRecords} from './manifest.ts'
 import {sharedPhrases, type Text} from './phrases.ts'
 import {buildTaxonomy} from './taxonomy.ts'
 import {fieldValue} from './values.ts'
@@ -192,6 +193,34 @@ const recordsOf = ({file, type, idPrefix, intentScheme}: NonNullable<DemoManifes
         ],
       }
     })
+if (manifest.records?.themed) {
+  const {file, themed, intentScheme} = manifest.records
+  const read = (name: string) => readFileSync(join(folder, 'data', name), 'utf8')
+  const judged = read(file)
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as Entry)
+    .map(({slug, intent}) => [slug, intent !== undefined] as const)
+  const at = manifest.taxonomies.findIndex(({schemeId}) => schemeId === intentScheme)
+  const concepts = new Map(
+    taxonomies[at].documents
+      .filter(({_type}) => _type === 'skosConcept')
+      .map(({_id, prefLabel, broader}) => [_id, {prefLabel, broader}]),
+  )
+  const above = (id: string): string[] =>
+    concepts
+      .get(id)!
+      .broader.flatMap(({_ref}: {_ref: string}) => [concepts.get(_ref)!.prefLabel, ...above(_ref)])
+  problems.push(
+    ...themedProblems(
+      themed,
+      JSON.parse(read(themed)) as ThemedRecords,
+      new Map(judged),
+      new Map([...concepts].map(([id, {prefLabel}]) => [prefLabel, new Set(above(id))])),
+      5,
+    ),
+  )
+}
 const entries = [...pages, ...(manifest.records ? recordsOf(manifest.records) : [])]
 
 // --- Checks across the package ---------------------------------------------------------------

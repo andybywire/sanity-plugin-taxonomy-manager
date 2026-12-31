@@ -19,7 +19,7 @@ export const oneOrMore = (list: string[]): Json => (list.length === 1 ? list[0] 
 export const mention = ({iri, label}: Concept): JsonLd => ({'@id': iri, name: label})
 
 /** A topic with enough to match it elsewhere: its code, its set, and the same one in MeSH. */
-export function term(concept: Concept, {scheme}: Vocabulary): JsonLd {
+export function term(concept: Concept, {scheme}: Pick<Vocabulary, 'scheme'>): JsonLd {
   return {
     '@type': 'DefinedTerm',
     '@id': concept.iri,
@@ -50,7 +50,7 @@ export function homeJsonLd(
 }
 
 /** A topic with everything the vocabulary says of it, for the page that's about it. */
-export function wholeTerm(concept: Concept, vocabulary: Vocabulary): JsonLd {
+export function wholeTerm(concept: Concept, vocabulary: Pick<Vocabulary, 'scheme'>): JsonLd {
   const links = (name: string, list: Concept[]) =>
     list.length > 0 ? {[`skos:${name}`]: list.map(mention)} : {}
   return {

@@ -2,15 +2,11 @@
 
 <p class='large'>Use AutoTag from a concept scheme to tag a whole collection, or from a document to find the best terms for one field.</p>
 
-Both ways use the same matches. AutoTag compares a document's text with each concept's label, definition, and example, and scores how well they fit. If you haven't turned it on yet, start with [Setting Up AutoTag](/setting-up-autotag).
-
 ## Tag from a Scheme
 
 In the Taxonomy tool, open a concept scheme and choose the **AutoTag** tab. You'll work down through three panels: **Match**, **Tune**, and **Tag**.
 
-<!-- IMAGE TO COME. Save it as docs/_images/autotagScheme.png and replace this block with:
-![The AutoTag tab on a concept scheme, with the Match and Tune panels open](_images/autotagScheme.png) -->
-<div class="image-placeholder"><strong>Screenshot: autotagScheme.png</strong><br>A scheme that’s already been matched. Show <strong>Match</strong> with its three tiles and <strong>Tune</strong> with the tag overview and chart. Close Configuration and Tag.</div>
+![The AutoTag tab on a concept scheme, with the Match and Tune panels open](_images/autotagScheme.png)
 
 ### Match
 
@@ -29,6 +25,8 @@ Finding matches doesn't change your documents.
 - **Min** and **Max tag count** set how many tags a field should hold. A field's own `rule.max()` applies if it's lower.
 - **Which matches to use:** strong matches, strong and good matches, or all matches. With all matches, a field that comes up short takes its next-best matches, up to the minimum.
 
+Expect to adjust these once you've seen some results. [Improving AutoTag's Results](/improving-autotag-results) suggests settings to start from, and what to do about common problems.
+
 ### Tag
 
 **Tag** puts the tags on your documents, as drafts for you to review.
@@ -39,9 +37,7 @@ Finding matches doesn't change your documents.
 4. Review the drafts or the release, and make any changes you'd like.
 5. Publish. Drafts can be published together from the panel. A release is published from Studio's Releases tool.
 
-<!-- IMAGE TO COME. Save it as docs/_images/autotagPreview.png and replace this block with:
-![Previewing the recommended tags for each document](_images/autotagPreview.png) -->
-<div class="image-placeholder"><strong>Screenshot: autotagPreview.png</strong><br>The <strong>Tag</strong> panel with one field’s <strong>Preview</strong> open, showing a few documents and their recommended tags, with Filter and sort and the “Create draft documents” button below.</div>
+![Previewing the recommended tags for each document](_images/autotagPreview.png)
 
 AutoTag checks again as it goes, so it won't undo what other people have done in the meantime:
 
@@ -58,33 +54,31 @@ A scheme can have one batch waiting at a time. Publish or discard it to start th
 The **Match** panel counts the documents and concepts that are new or edited since the last run. **Refresh matches** scores only what changed.
 
 - **Refresh for new documents and concepts.** They have no matches until you do.
-- **The cost is checked again when you refresh.** If someone else has already refreshed, it costs nothing. If it would cost more than you were shown, AutoTag tells you and waits.
+- **The cost is checked again when you refresh.** If someone else has already refreshed, no additional searches are spent. If it would cost more than you were shown, AutoTag tells you and waits.
 - **Edits can often wait.** AutoTag goes on using an edited document's last scores. A corrected typo won't change its tags; a rewrite might.
-- **Recalibrate only when AutoTag recommends it.** Recalibrating searches everything again, and can change a few borderline tags. AutoTag recommends it when the first run covered too few documents, or when Sanity's embedding model appears to have changed.
+- **Recalibrate only when AutoTag recommends it.** Recalibrating searches everything again, and can change a few borderline tags. AutoTag recommends recalibrating when the first run covered too few documents, or when Sanity's embedding model appears to have changed.
 
 ## Tag from a Document
 
 In a field with AutoTag on, choose **Browse taxonomy tree**. Matches from the scheme's last run are already marked. For a new or edited document, the bar below the tree offers the next step and shows what it costs:
 
 1. **Find matches** searches for concepts that fit the document's text as it stands, saved or not.
-2. **Rank matches** scores the best of those to show how strong each one is. It's ready about a minute after your last edit, once Sanity has caught up with your changes. It needs the scheme's first run, so until then matches show without a strength.
+2. **Rank matches** scores the best of those to show how strong each one is. Rank matches relies on Sanity embedding your changes, so it's not enabled until about a minute after your last edit. Rank matches relies on the scheme's first run, so until then matches show without a strength.
 
-If you haven't edited the document in the last minute, **Find matches** does both.
+If you haven't edited the document in the last minute, matches are automatically ranked when you use **Find matches**.
 
-Select a concept to apply it, matched or not. AutoTag never applies one for you here.
+Select a concept to apply it, matched or not. AutoTag does not automatically apply matches in the hierarchy input.
 
-<!-- IMAGE TO COME. Save it as docs/_images/autotagDocument.png and replace this block with:
-![Matches marked in the hierarchy tree for one document](_images/autotagDocument.png) -->
-<div class="image-placeholder"><strong>Screenshot: autotagDocument.png</strong><br>The tree dialog open from a document, after ranking. Show strong, good, and needs review labels, one applied tag, and the bar at the bottom.</div>
+![Matches marked in the hierarchy tree for one document](_images/autotagDocument.png)
 
-### What the Labels Mean
+### Hierarchy Input Labels
 
 | Label | Meaning |
 | --- | --- |
 | **strong match** | One of the best matches for this document. |
 | **good match** | A better than average match for this document. |
 | **match** | Fits the document's text, but hasn't been ranked yet. |
-| **needs review** | Worth a look. Either the two steps disagreed about it, or the concept has changed since the scheme's matches were last refreshed. |
+| **needs review** | Needs human judgment. Either "match" and "rank" disagreed about it, or the concept has changed since the scheme's matches were last refreshed. |
 
 A *needs review* label lasts until you search again or reload Studio.
 
@@ -92,18 +86,18 @@ A *needs review* label lasts until you search again or reload Studio.
 
 Point to a row to pin or block its concept.
 
-<!-- IMAGE TO COME. Save it as docs/_images/autotagPin.png and replace this block with:
-![A pinned tag and a blocked concept in the hierarchy tree](_images/autotagPin.png) -->
-<div class="image-placeholder"><strong>Screenshot: autotagPin.png</strong><br>A close crop of the tree dialog with one <strong>pinned</strong> tag and one <strong>blocked</strong> concept. Hover the pin so its tooltip shows.</div>
+![A pinned tag and a blocked concept in the hierarchy tree](_images/autotagPin.png)
 
 - **Pin** a tag you've applied, so AutoTag won't remove or replace it.
 - **Block** a match you don't want, so AutoTag won't recommend it for that field again.
 
 Each applies to one field on one document, wherever you use AutoTag, and is saved right away rather than with your draft. Removing a pinned tag also unpins it, and applying a blocked concept unblocks it.
 
-## Weak or Missing Matches
+## Troubleshooting
 
-- **Look at the concept first.** A clear definition and a typical example help more than any setting, and [each does a different job](/setting-up-autotag?id=_3-prepare-your-concepts):
+If you're not seeing matches, first try the quick checks listed below. If you see matches, but they aren't tags you would choose, see [Improving AutoTag's Results](/improving-autotag-results).
+
+- **Look at the concept first.** A clear definition and a typical example both help, and [each does a different job](/setting-up-autotag?id=prepare-concepts):
   - If a concept misses documents it should match, rewrite its example to read more like them.
   - If AutoTag confuses it with a similar concept, sharpen both definitions to say what sets each apart.
 - **Check that it's published.** AutoTag doesn't see draft concepts, or unpublished changes to published ones.

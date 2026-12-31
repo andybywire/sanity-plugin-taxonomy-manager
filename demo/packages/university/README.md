@@ -20,9 +20,9 @@ People, places and figures are invented.
 
 By [health's rules](../../../docs/development/demo-packages/health-vocabulary-rules.md), with these differences:
 
-- **Links go to Library of Congress Subject Headings.** 66 concepts have one, each fetched and compared by meaning.
-  Blank says no heading means the same: Data Science and Usability Testing have none at all, and Ethnography's nearest
-  is the discipline, not the method.
+- **Links go to Library of Congress Subject Headings.** 65 concepts have one, each fetched and compared by meaning.
+  Blank says no heading means the same: Data Science and Usability Testing have none at all, Ethnography's nearest
+  is the discipline, not the method, and Natural Sciences' nearest is Science, which is wider.
 - **Related concepts cross the hierarchy,** three at most. Research methods have more, since many subjects lean on them.
 - **A link holds for everything beneath it.** Ecology is related to Field Sampling, so Forest Ecology doesn't repeat it.
 

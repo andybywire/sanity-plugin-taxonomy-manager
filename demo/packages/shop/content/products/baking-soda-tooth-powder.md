@@ -8,7 +8,7 @@ ingredientList: Baking soda, calcium carbonate, fine sea salt, clove powder
 certifications: Certified cruelty-free | Certified vegan
 concerns: Surface Stains | Plaque Buildup
 ingredients: Baking Soda | Sea Salt
-values: Waterless
+values: 
 routineStep: Brush
 ---
 

@@ -2,7 +2,7 @@ import {existsSync, readdirSync, readFileSync} from 'node:fs'
 import {join} from 'node:path'
 
 import {parseContent} from './content.ts'
-import type {DemoManifest} from './manifest.ts'
+import type {DemoManifest, ThemedRecords} from './manifest.ts'
 
 /** The front matter key that plans for all of a type's fields together, as Human Past's does. */
 export const TOGETHER = 'intent'
@@ -40,6 +40,53 @@ export function intendedTags(folder: string, manifest: DemoManifest): Map<string
 }
 
 /**
+ * #### Reviewed Tags
+ * The intended tags, and with them the ones given to records since ({@link ThemedRecords}). It's
+ * what the documents should hold. AutoTag is judged by {@link intendedTags} alone.
+ */
+export function reviewedTags(folder: string, manifest: DemoManifest): Map<string, Intended> {
+  const {themed, type} = manifest.records ?? {}
+  const tags = intendedTags(folder, manifest)
+  if (!themed) return tags
+  const given = JSON.parse(readFileSync(join(folder, 'data', themed), 'utf8')) as ThemedRecords
+  for (const [slug, {themes}] of Object.entries(given))
+    if (!tags.has(`${type}/${slug}`)) tags.set(`${type}/${slug}`, {[TOGETHER]: themes})
+  return tags
+}
+
+/**
+ * #### Themed Problems
+ * What's wrong with a file of records' tags: a record that isn't there or was judged already, a
+ * concept that isn't, too many, one named twice, or a concept beside one above it.
+ *
+ * @param judged - whether each record has an `intent`, by slug
+ * @param above - each concept's broader ones, at every level, by label
+ */
+export function themedProblems(
+  where: string,
+  themed: ThemedRecords,
+  judged: ReadonlyMap<string, boolean>,
+  above: ReadonlyMap<string, ReadonlySet<string>>,
+  most: number,
+): string[] {
+  return Object.entries(themed).flatMap(([slug, {themes}]) => {
+    const at = `${where} ${slug}`
+    const problems: string[] = []
+    if (!judged.has(slug)) problems.push(`${at}: no such record`)
+    if (judged.get(slug)) problems.push(`${at}: it has an intent already`)
+    if (themes.length > most)
+      problems.push(`${at}: ${themes.length} themes, and ${most} is the most`)
+    if (new Set(themes).size < themes.length) problems.push(`${at}: names a theme twice`)
+    for (const theme of themes) {
+      if (!above.has(theme)) problems.push(`${at}: unknown concept "${theme}"`)
+      for (const other of themes)
+        if (above.get(theme)?.has(other)) problems.push(`${at}: "${other}" is above "${theme}"`)
+    }
+    return problems
+  })
+}
+
+/**
  * #### Intended For
  * What a document's writer meant one field to hold: the field's own plan, or as much of a plan for
  * its fields together as the field can take. `null` when nobody judged the document.
@@ -55,4 +102,18 @@ export function intendedFor(
   if (own) return own
   const together = intended?.[TOGETHER]
   return together ? together.filter((label) => !offers || offers.has(label)) : null
+}
+
+/**
+ * #### Divided
+ * A plan as each field's own tags. A plan for a type's fields together is its one field's, where it
+ * has one, as the museum's works do. `null` where there are several, since nothing says which is whose.
+ */
+export function divided(
+  intended: Intended | undefined,
+  fields: readonly string[],
+): Intended | null {
+  const together = intended?.[TOGETHER]
+  if (!together || fields.includes(TOGETHER)) return intended ?? {}
+  return fields.length === 1 ? {[fields[0]]: together} : null
 }

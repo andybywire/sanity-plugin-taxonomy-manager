@@ -1,6 +1,7 @@
 # Kickoff: coordinating the rest of the AutoTag accuracy and demo work
 
-*Written 2026-12-26, at the end of the session that built the demo packages.*
+*Written 2026-12-26, at the end of the session that built the demo packages. Replaced on 2026-12-28 by
+[`kickoff-coordination-2.md`](kickoff-coordination-2.md), and kept for its history.*
 
 You're the coordinator. **Your job is to split what's left into pieces that each fit one session, start them, check
 what comes back, and keep Andy's decisions moving.** Do as little of the work as you can yourself: the point is

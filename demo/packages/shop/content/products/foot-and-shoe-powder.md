@@ -8,7 +8,7 @@ ingredientList: Arrowroot powder, baking soda, kaolin clay, peppermint essential
 certifications: Certified vegan
 concerns: Body Odor
 ingredients: Baking Soda | Peppermint
-values: Waterless
+values: 
 routineStep: Deodorize
 ---
 

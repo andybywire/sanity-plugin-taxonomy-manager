@@ -13,8 +13,22 @@ const unescape = (text: string) => text.replaceAll('&amp;', '&').replaceAll('&#x
  * Opens pages and follows every link on them, to check that each leads somewhere. Also that no
  * page prints a hidden label's field, that every page has the notice, the search box and the
  * switch, and that every link keeps the switch as it is, unless it's there to turn "why" on.
+ *
+ * @param opens - whether to open a link found on a page, for a site with too many addresses to
+ * open them all. By default, every one.
+ * @param keepsSwitch - whether a link has to keep the switch as it is
  */
-export async function crawl(start: readonly string[], notice: string): Promise<void> {
+export async function crawl(
+  start: readonly string[],
+  notice: string,
+  {
+    opens = () => true,
+    keepsSwitch = () => true,
+  }: {
+    opens?: (link: string, from: string) => boolean
+    keepsSwitch?: (link: string) => boolean
+  } = {},
+): Promise<void> {
   const seen = new Set(start)
   const problems: string[] = []
   const kinds = new Map<string, number>()
@@ -45,10 +59,10 @@ export async function crawl(start: readonly string[], notice: string): Promise<v
       if (!href.startsWith('/')) continue
       const url = new URL(href, site)
       const turnsOn = wanted === null && url.hash === '#data'
-      if (url.searchParams.get('why') !== wanted && !turnsOn)
+      if (url.searchParams.get('why') !== wanted && !turnsOn && keepsSwitch(href))
         wrong(`links to ${href}, which drops the switch`)
       const next = url.pathname + url.search
-      if (!seen.has(next)) {
+      if (!seen.has(next) && opens(next, path)) {
         seen.add(next)
         follow.push(next)
       }

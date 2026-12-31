@@ -178,4 +178,4 @@ taxonomyManager({
 })
 ```
 
-See [Setting Up AutoTag](/setting-up-autotag) for the steps, and for its [options](/setting-up-autotag?id=options).
+See [AutoTag Setup](/setting-up-autotag) for the steps, and for its [options](/setting-up-autotag?id=options).
