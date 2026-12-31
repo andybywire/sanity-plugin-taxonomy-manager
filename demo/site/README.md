@@ -8,7 +8,13 @@ in [the first site's spec](../../docs/development/demo-packages/demo-site-spec.m
 [the travel site's](../../docs/development/demo-packages/demo-site-travel-spec.md) and
 [the museum's](../../docs/development/demo-packages/demo-site-museum-spec.md).
 
-From the repository's root, after `pnpm install`:
+From the repository's root, after `pnpm install`, start all five:
+
+```bash
+pnpm demo:sites
+```
+
+Control-C stops them. Or start one at a time:
 
 ```bash
 pnpm demo:site
@@ -299,7 +305,7 @@ three places through Fatigue, because the vocabulary has nothing closer with an 
 - **`app/`** and **`components/`** draw what those return. The library's pages are `page.tsx`, with the catalog's
   `page.catalog.tsx`, the shop's `page.shop.tsx`, travel's `page.travel.tsx` and the museum's `page.museum.tsx` beside them. [`next.config.ts`](next.config.ts) picks one ending for
   each build, so no site has another's pages or styles.
-- **[`run.ts`](run.ts)** builds and starts one site, in its own folder and on its own port.
+- **[`run.ts`](run.ts)** builds and starts one site, or all five, each in its own folder and on its own port.
 - **Its own workspace and lockfile.** Install in this folder, never from the root, so none of its dependencies reach the
   plugin's lockfile, CI or security alerts.
 - **[`../presentation.ts`](../presentation.ts)** is the Studio's side of Presentation.
