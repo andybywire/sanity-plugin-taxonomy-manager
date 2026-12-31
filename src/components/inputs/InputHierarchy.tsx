@@ -5,8 +5,6 @@ import {nanoid} from 'nanoid'
 import {useCallback, useContext, useMemo} from 'react'
 
 import {InputSelectionContext, ReleaseContext, SchemeContext, TreeContext} from '../../context'
-import {recommendedConceptIds} from '../../core/semanticRecommendations'
-import {annotateRecommendations} from '../../core/tree/annotateRecommendations'
 import {conceptLabels} from '../../core/tree/conceptLabels'
 import {dropMissingConcepts} from '../../core/tree/dropMissingConcepts'
 import {revealSelected} from '../../core/tree/revealSelected'
@@ -33,8 +31,6 @@ export const InputHierarchy = ({
   selectConcept,
   inputComponent,
   expanded,
-  conceptRecs,
-  recsError,
   selection,
 }: TreeViewProps) => {
   const document: ConceptSchemeDocument = useContext(SchemeContext) || ({} as ConceptSchemeDocument)
@@ -55,37 +51,26 @@ export const InputHierarchy = ({
     // inherits the pane's, so it shows the same tree it sits beside.
     perspective: releaseContext,
   })
-  // The hole a deleted concept leaves, closed before the annotation walk below
+  // The hole a deleted concept leaves, closed before the reveal walk below
   // meets it — the same guard the Tree View applies (see `dropMissingConcepts`).
   const data = useMemo(() => dropMissingConcepts(watchedTree), [watchedTree])
 
-  // Mark which concepts are recommendations (by published id):
-  const recommendedIds = useMemo(() => recommendedConceptIds(conceptRecs ?? []), [conceptRecs])
+  const treeId = useMemo(() => nanoid(6), [])
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const treeId = useMemo(() => nanoid(6), [recommendedIds])
-
-  // The tree as drawn: recommendations badged, and every branch holding a
-  // recommended term or one the field holds flagged to open on load, so both
-  // are on screen in a tree that starts collapsed. A click in an array field
-  // changes the selection and reruns this, but a row reads the flag only when
-  // it mounts — so a branch the editor has closed since stays closed, and
-  // removing a term collapses nothing.
+  // The tree as drawn: every branch holding a term the field holds is flagged
+  // to open on load, so its terms are on screen in a tree that starts
+  // collapsed. A click in an array field changes the selection and reruns
+  // this, but a row reads the flag only when it mounts — so a branch the editor
+  // has closed since stays closed, and removing a term collapses nothing.
   const selectedIds = selection?.selectedIds
   const mergedData = useMemo(() => {
-    if (!data) return data
-    const recommend = recommendedIds.size > 0 && !recsError
-    const reveal = !!selectedIds && selectedIds.size > 0
-    if (!recommend && !reveal) return data
-    const annotate = <T extends ChildConceptTerm>(node: T): T => {
-      const badged = recommend ? annotateRecommendations(node, recommendedIds) : node
-      return reveal ? revealSelected(badged, selectedIds) : badged
-    }
+    if (!data || !selectedIds || selectedIds.size === 0) return data
+    const reveal = <T extends ChildConceptTerm>(node: T): T => revealSelected(node, selectedIds)
     return {
-      topConcepts: data.topConcepts?.map(annotate),
-      concepts: data.concepts?.map(annotate),
+      topConcepts: data.topConcepts?.map(reveal),
+      concepts: data.concepts?.map(reveal),
     }
-  }, [data, recommendedIds, recsError, selectedIds])
+  }, [data, selectedIds])
 
   // The tree's names for its concepts, by id: rows read them to say which
   // term a click would replace, and the field reads them to name it after.
@@ -128,11 +113,6 @@ export const InputHierarchy = ({
     <InputSelectionContext.Provider value={selectionValue}>
       <TreeContext.Provider value={{globalVisibility: {treeId, treeVisibility: initialVisibility}}}>
         <Box padding={4} paddingTop={0}>
-          {recsError && (
-            <Card marginTop={2} padding={3} radius={2} shadow={1} tone="caution">
-              <Text size={2}>{recsError}</Text>
-            </Card>
-          )}
           <TreeStructure
             concepts={mergedData}
             inputComponent={inputComponent || false}

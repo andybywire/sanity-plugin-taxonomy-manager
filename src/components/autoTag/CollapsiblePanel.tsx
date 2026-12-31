@@ -1,0 +1,78 @@
+import {ChevronDownIcon} from '@sanity/icons/ChevronDown'
+import {ChevronRightIcon} from '@sanity/icons/ChevronRight'
+import {Box, Button, Card, Flex, Heading} from '@sanity/ui'
+import {useId, type ReactNode} from 'react'
+
+/**
+ * #### Collapsible Panel
+ * One of the scheme's panels (#308, D97), from Figma's "AutoTag — Scheme":
+ * a bordered card whose header opens and closes it.
+ *
+ * - **The header** is a heading holding a button, which says whether the panel
+ *   is open and names what it opens. The button fills the header 4px in from
+ *   the card on every side, so its hover reads as the header's own (Andy's
+ *   review, 2026-12-23), and a closed panel is 47px. Its 21px chevron is 8px
+ *   from the card's left, 4px before a 16px bold title.
+ * - **The body** sits 12px below the header and 32px in from the sides, 20px
+ *   above the card's edge. Closed, its content isn't drawn, though its element
+ *   stays, hidden, for the button to name. State worth keeping while a panel is
+ *   closed belongs above it.
+ * - **`closedAside`** shows at the header's end while the panel is closed, as
+ *   Configuration's status icons do.
+ */
+export function CollapsiblePanel({
+  title,
+  open,
+  onToggle,
+  closedAside,
+  children,
+  'data-testid': testId,
+}: {
+  title: string
+  open: boolean
+  onToggle: () => void
+  closedAside?: ReactNode
+  children: ReactNode
+  'data-testid'?: string
+}) {
+  const bodyId = useId()
+  const Chevron = open ? ChevronDownIcon : ChevronRightIcon
+  return (
+    <Card border radius={2} data-testid={testId}>
+      <Flex align="center" gap={3} padding={1}>
+        <h2 style={{flex: 1, minWidth: 0, margin: 0}}>
+          <Button
+            mode="bleed"
+            paddingX={1}
+            paddingY={2}
+            width="fill"
+            justify="flex-start"
+            aria-expanded={open}
+            aria-controls={bodyId}
+            onClick={onToggle}
+          >
+            <Flex as="span" align="center" gap={1} style={{height: 21}}>
+              <Chevron style={{display: 'block', flex: 'none', fontSize: 21}} aria-hidden />
+              <Heading as="span" size={1}>
+                {title}
+              </Heading>
+            </Flex>
+          </Button>
+        </h2>
+        {!open && closedAside ? (
+          <Box flex="none" style={{paddingRight: 28}}>
+            {closedAside}
+          </Box>
+        ) : null}
+      </Flex>
+      <div id={bodyId} hidden={!open}>
+        {open ? (
+          // 12px below the chevron, all of it the header's own.
+          <Box paddingX={5} paddingBottom={4}>
+            {children}
+          </Box>
+        ) : null}
+      </div>
+    </Card>
+  )
+}

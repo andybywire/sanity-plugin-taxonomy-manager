@@ -10,6 +10,10 @@ import {
 } from '../core/conceptUse'
 import type {SchemaType} from '../types'
 
+const ICON_BOX = 33
+/** Where a row's title starts: past its icon's box and the 8px gap after it. */
+export const TITLE_INSET = ICON_BOX + 8
+
 /**
  * #### Concept Use Row
  * One tagged resource in a concept's usage view: the type's icon beside the
@@ -52,12 +56,14 @@ export function ConceptUseRow({
 
   return (
     <Flex align="center" gap={2}>
-      <Flex align="center" justify="center" flex="none" style={{width: 33, height: 33}}>
+      <Flex align="center" justify="center" flex="none" style={{width: ICON_BOX, height: ICON_BOX}}>
         <Text size={2}>
           <TypeIcon icon={schemaType?.icon} />
         </Text>
       </Flex>
-      <Stack flex={1} gap={2}>
+      {/* Free to shrink, so a long title ends in an ellipsis in a narrow row, as in the
+          Staging Preview (#297), rather than overflowing it. */}
+      <Stack flex={1} gap={2} style={{minWidth: 0}}>
         <Text size={1} weight="medium" textOverflow="ellipsis">
           {title}
         </Text>

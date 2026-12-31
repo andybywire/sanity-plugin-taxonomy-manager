@@ -35,6 +35,12 @@ Everything that touches Studio or the network sits behind a single interface,
 - `useApplyConceptPlan` — replays a pure `core/mutations` plan onto a Studio transaction
 - `useSemanticRecommendations` — semantic term recommendations
 
+*`useSemanticRecommendations` was removed in
+[#186](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/186), with the
+recommendations it served; Auto Tag
+([#183](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/183)) replaces them.
+The port has gained other members since: see `ports.ts`.*
+
 Members are hooks (`use*`) because the watch wraps a Studio hook and the others read the client from React
 context. The default implementation, `seams/StudioDataAdapter`, is today's behavior lifted verbatim
 (`useListeningQuery` + client transactions + the recommendations query). It's reached via

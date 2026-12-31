@@ -86,6 +86,8 @@ The blue a held term takes is the treatment the Tree View already drew for the c
 pane is open (ADR 0006). It is now one hook, `useSelectedStyle`, which both links read; its
 rationale for the chip grounds, the paired foreground and the focus ring moved with it unchanged.
 A `recommended` chip on a selected row takes the same deeper-blue ground as `top concept`.
+*The chip was removed with the recommendations in
+[#186](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/186).*
 
 The input tree learns what the field holds through `InputSelectionContext`, provided by
 `InputHierarchy` only when it is choosing for a field. Everywhere else it is `null`, which is how
@@ -119,7 +121,9 @@ show. An empty lookup used to leave the field on its spinner forever; under `pub
 still in draft became the ordinary case, so it now gets a notice in place of the browse button.
 
 Semantic recommendations already scored against `published`, so they now describe the set the
-default-view tree shows.
+default-view tree shows. *Removed in
+[#186](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/186);
+`revealSelected` is now the only thing that sets `hasMatchingDescendant`.*
 
 **Not covered:** Studio's own search box, above the button on fields that are not `browseOnly`.
 That is Studio's reference input, searching in the editor's perspective, and restricting it would

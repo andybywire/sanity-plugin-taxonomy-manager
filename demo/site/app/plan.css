@@ -1,0 +1,1741 @@
+/*
+ * Harbor Museum: a building, and the rooms in it. Burgundy floors and white walls, edge to edge.
+ * A wall is a white line, a door is a gap in one, and a closed room is dark with no door. The
+ * plan, the small plan and each room's own doors are all drawn that way, so that going in feels
+ * like walking in. Young Serif is for names, and the typed letters for everything recorded.
+ *
+ * Pictures are the only other color, apart from yellow, which says why, and nothing else.
+ */
+:root {
+  --b: #6e1127;
+  --dark: #430716;
+  --paper: #fff;
+  --ink: #1c0a0f;
+  --why: #ffd23f;
+  --edge: clamp(1rem, 2.4vw, 2.5rem);
+  --serif: 'Young Serif', Georgia, serif;
+  --mono: 'IBM Plex Mono', Menlo, monospace;
+  /* How tall works are where they're all one size. */
+  --same: 210px;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--b);
+  color: var(--paper);
+  font: 400 1rem/1.5 var(--mono);
+}
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd,
+table {
+  margin: 0;
+  padding: 0;
+}
+ul {
+  list-style: none;
+}
+h1,
+h2,
+h3,
+caption {
+  font-family: var(--serif);
+  font-weight: 400;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+h2,
+caption {
+  font-size: 1.75rem;
+}
+p {
+  text-wrap: pretty;
+}
+strong {
+  font-weight: 600;
+}
+small {
+  font: 400 0.875rem/1.3 var(--mono);
+}
+a {
+  color: inherit;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
+}
+a:hover {
+  text-decoration-thickness: 4px;
+}
+button,
+input {
+  border-radius: 0;
+  color: inherit;
+  font: inherit;
+}
+:focus-visible {
+  outline: 4px solid var(--paper);
+  outline-offset: 3px;
+}
+main:focus {
+  outline: none;
+}
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.hung .label > .on-phone {
+  display: none;
+}
+.lead {
+  font: 400 1.375rem/1.35 var(--serif);
+}
+
+/* The top of every page */
+
+.skip {
+  position: absolute;
+  top: -6rem;
+  left: 0;
+  z-index: 9;
+  padding: 0.7rem 1rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+.skip:focus {
+  top: 0;
+}
+.topbar,
+.why-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.75rem;
+  padding: 0.2rem var(--edge);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.topbar p,
+.why-bar p {
+  flex: 1 1 20rem;
+  padding: 0.35rem 0;
+}
+.topbar :focus-visible,
+.why-bar :focus-visible {
+  outline-color: var(--ink);
+  outline-offset: -2px;
+}
+.why-bar {
+  background: var(--why);
+}
+.why-bar > p + p,
+.why-bar > div + p {
+  flex-basis: 100%;
+}
+.why-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+}
+.choice {
+  display: flex;
+}
+.choice button {
+  min-height: 2.5rem;
+  padding: 0 0.8rem;
+  border: 2px solid var(--ink);
+  background: none;
+  font-weight: 600;
+  cursor: pointer;
+}
+.choice form + form button {
+  border-left: 0;
+}
+.choice button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--why);
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.switch-track {
+  position: relative;
+  width: 2.6rem;
+  height: 1.4rem;
+  border: 2px solid;
+}
+.switch-track::after {
+  content: '';
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 0.85rem;
+  background: currentColor;
+}
+.switch[aria-checked='true'] .switch-track::after {
+  transform: translateX(1.15rem);
+}
+.topbar .switch[aria-checked='true'] .switch-track {
+  background: var(--why);
+}
+.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 2rem;
+  padding: 0.9rem var(--edge) 0.8rem;
+}
+.site-name {
+  font: 400 clamp(1.75rem, 2.6vw, 2.5rem)/1 var(--serif);
+  text-decoration: none;
+}
+.masthead nav {
+  flex: 1;
+}
+.masthead nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+}
+.masthead nav a {
+  display: inline-block;
+  padding: 0.5rem 0;
+  font-weight: 600;
+}
+.masthead nav a[aria-current] {
+  text-decoration: none;
+}
+.find {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.8rem;
+}
+.find input[type='search'] {
+  width: 13rem;
+  min-width: 0;
+  height: 2.6rem;
+  padding: 0 0.6rem;
+  border: 2px solid var(--paper);
+  background: var(--paper);
+  color: var(--ink);
+  appearance: none;
+}
+.find input::placeholder {
+  color: #6b5a5f;
+  opacity: 1;
+}
+.find button {
+  height: 2.6rem;
+  margin-left: -0.8rem;
+  padding: 0 0.9rem;
+  border: 2px solid var(--paper);
+  background: var(--b);
+  font-weight: 600;
+  cursor: pointer;
+}
+.find button:hover {
+  background: var(--paper);
+  color: var(--b);
+}
+.small-plan {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 600;
+}
+.small-plan svg {
+  display: block;
+  width: 7.75rem;
+}
+.floor-plan .walls,
+.floor-plan .here {
+  fill: var(--paper);
+}
+.floor-plan .floors {
+  fill: var(--b);
+}
+
+/* What a typed word finds */
+
+.offers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 3rem;
+  margin: 0 var(--edge) 1.2rem;
+  padding: 1rem 1.2rem 1.1rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+.offers > p {
+  grid-column: 1 / -1;
+}
+.offers :focus-visible {
+  outline-color: var(--ink);
+}
+.offer {
+  display: inline-block;
+  padding: 0.2rem 0;
+  color: var(--b);
+  font: 400 1.6rem/1.15 var(--serif);
+}
+.offers-works li {
+  padding: 0.2rem 0;
+}
+
+/* The plan. Each width has numbers of its own, and a unit that fits it to the page. */
+
+.plan {
+  padding: 0 var(--edge) 2.5rem;
+}
+.plan-says {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 1.5rem;
+}
+.plan-says h1 {
+  font-size: 1.75rem;
+}
+.building {
+  container-type: inline-size;
+  margin: 0.7rem 0 1.2rem;
+}
+.floor {
+  --u: calc(100cqw / 300);
+  position: relative;
+  height: calc(var(--pt) * var(--u));
+  outline: calc(4 * var(--u)) solid var(--paper);
+  outline-offset: calc(-4 * var(--u));
+  background: var(--paper);
+}
+.box {
+  --x: var(--px);
+  --y: var(--py);
+  --w: var(--pw);
+  --h: var(--ph);
+  --f: var(--pf);
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+  padding: calc(7 * var(--u));
+  background: var(--b);
+  color: var(--paper);
+  font: 400 calc(var(--f) * var(--u)) / 1.08 var(--serif);
+  text-decoration: none;
+}
+.box .name {
+  display: block;
+}
+.box small {
+  display: block;
+  font-size: calc(12 * var(--u));
+  line-height: calc(16 * var(--u));
+}
+.box.is-closed {
+  background: var(--dark);
+}
+.box:hover,
+.box:focus-visible,
+.box.is-lit {
+  background: var(--paper);
+  color: var(--b);
+}
+.box:focus-visible {
+  z-index: 2;
+  outline: 4px solid var(--ink);
+  outline-offset: 0;
+}
+.box-note {
+  padding: 0 0.25em;
+  background: var(--why);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.doors {
+  position: absolute;
+  inset: 0;
+  display: none;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.doors path {
+  fill: var(--b);
+}
+.doors.is-phone {
+  display: block;
+}
+.key {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem 2.5rem;
+  font-size: 0.9375rem;
+}
+@media (width >= 480px) {
+  .floor {
+    --u: calc(100cqw / 460);
+    height: calc(var(--st) * var(--u));
+  }
+  .box {
+    --x: var(--sx);
+    --y: var(--sy);
+    --w: var(--sw);
+    --h: var(--sh);
+    --f: var(--sf);
+  }
+  .doors.is-phone {
+    display: none;
+  }
+  .doors.is-small {
+    display: block;
+  }
+}
+@media (width >= 820px) {
+  .floor {
+    --u: calc(100cqw / 780);
+    height: calc(var(--mt) * var(--u));
+  }
+  .box {
+    --x: var(--mx);
+    --y: var(--my);
+    --w: var(--mw);
+    --h: var(--mh);
+    --f: var(--mf);
+  }
+  .doors.is-small {
+    display: none;
+  }
+  .doors.is-middle {
+    display: block;
+  }
+}
+@media (width >= 1240px) {
+  .floor {
+    --u: calc(100cqw / 1200);
+    height: calc(var(--wt) * var(--u));
+  }
+  .box {
+    --x: var(--wx);
+    --y: var(--wy);
+    --w: var(--ww);
+    --h: var(--wh);
+    --f: var(--wf);
+  }
+  .doors.is-middle {
+    display: none;
+  }
+  .doors.is-wide {
+    display: block;
+  }
+}
+
+/* The front door: one work, and its themes over it */
+
+.great {
+  position: relative;
+}
+.great-stage {
+  position: relative;
+  /* The header above it, the word box, and enough of the wings to see that there's more. */
+  height: calc(100svh - 14.75rem);
+  min-height: 24rem;
+  overflow: hidden;
+  container-type: size;
+  background: var(--dark);
+}
+body:has(.why-bar) .great-stage {
+  height: calc(100svh - 17.75rem);
+}
+/*
+ * The part of the picture within its margins fills the stage, and what matters in it is brought to
+ * the middle of what the doors don't cover, or as near as the picture's edges allow.
+ */
+.great-picture img {
+  --wide: max(100cqw, 100cqh * var(--shape));
+  --high: max(100cqh, 100cqw / var(--shape));
+  position: absolute;
+  left: calc(
+    clamp(100cqw - var(--wide), 50cqw - var(--fx) * var(--wide), 0px) - var(--cx) / var(--cw) *
+      var(--wide)
+  );
+  top: calc(
+    clamp(100cqh - var(--high), var(--level) - var(--fy) * var(--high), 0px) - var(--cy) /
+      var(--ch) * var(--high)
+  );
+  width: calc(var(--wide) / var(--cw));
+  height: calc(var(--high) / var(--ch));
+  max-width: none;
+}
+.great-doors {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+.is-right .great-doors {
+  left: auto;
+  right: 0;
+  align-items: flex-end;
+}
+.great-doors a {
+  padding: 0.06em 0.24em 0.16em;
+  background: var(--b);
+  font: 400 min(6.75rem, 7cqw, 62cqw / var(--longest), 27cqh / var(--doors)) / 0.98 var(--serif);
+  letter-spacing: -0.015em;
+  text-decoration: none;
+}
+.is-left .great-doors a {
+  padding-left: max(0.24em, var(--edge));
+}
+.is-right .great-doors a {
+  padding-right: max(0.24em, var(--edge));
+}
+.great-doors a small {
+  font-size: max(0.875rem, 0.17em);
+  letter-spacing: 0;
+}
+.great-doors a:hover {
+  background: var(--paper);
+  color: var(--b);
+}
+.great-doors .why-label {
+  order: -1;
+  margin: 0;
+}
+.great-card {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  max-width: 20rem;
+  padding: 0.7rem var(--edge) 0.8rem 1rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+.is-right .great-card {
+  right: auto;
+  left: 0;
+  padding: 0.7rem 1rem 0.8rem var(--edge);
+}
+.great-card strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: 400 1.0625rem/1.2 var(--serif);
+}
+.great-card p > span {
+  display: block;
+}
+.great-card :focus-visible {
+  outline-color: var(--ink);
+}
+.great-next {
+  display: inline-block;
+  margin-top: 0.4rem;
+  padding: 0.35rem 0;
+  font-weight: 600;
+}
+/* At the bottom of the first screen, whatever its size, until it's scrolled to. */
+.ask {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  padding: 0.7rem var(--edge);
+  background: var(--b);
+}
+.ask .find {
+  flex-wrap: nowrap;
+}
+.ask .find label {
+  margin-right: auto;
+  font: 400 clamp(1.25rem, 2.2vw, 2.25rem) / 1.2 var(--serif);
+}
+.ask .find input[type='search'] {
+  flex: 0 1 24rem;
+}
+
+/* The wings, in pictures */
+
+.cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 28%;
+}
+.wings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0 6px;
+}
+.wings > li {
+  display: contents;
+}
+.card {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  background: var(--dark);
+  text-decoration: none;
+}
+/* Until a picture is there, a light goes across its place, so it's plainly on its way. */
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, #7d2438 35%, #a24a5e 50%, #7d2438 65%) 0 0 / 220% 100%;
+  animation: on-its-way 1.6s linear infinite;
+}
+@keyframes on-its-way {
+  from {
+    background-position: 160% 0;
+  }
+  to {
+    background-position: -60% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card::before {
+    animation: none;
+  }
+}
+.card-name {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  max-width: 100%;
+  padding: 0.25em 0.5em 0.35em;
+  background: var(--b);
+  font: 400 1.25rem/1.1 var(--serif);
+}
+.card:hover .card-name,
+.card:focus-visible .card-name,
+.card.is-open .card-name {
+  background: var(--paper);
+  color: var(--b);
+}
+.card:focus-visible {
+  outline-offset: -4px;
+  z-index: 1;
+}
+.is-wing {
+  order: var(--at);
+  height: clamp(15rem, 40svh, 26rem);
+}
+.is-wing .card-name {
+  font-size: clamp(1.375rem, 2.1vw, 2.1rem);
+}
+.is-wing.is-open {
+  outline: 6px solid var(--paper);
+  outline-offset: -6px;
+}
+.rooms {
+  order: var(--row4);
+  grid-column: 1 / -1;
+  padding: 1rem 0 1.6rem;
+}
+.rooms > p {
+  max-width: 62rem;
+  margin: 0 calc(var(--edge) - 6px) 1rem;
+}
+.rooms > p:first-child {
+  font: 400 1.25rem/1.4 var(--serif);
+}
+.rooms > p a {
+  white-space: nowrap;
+}
+.rooms > ul,
+.rooms li ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* A room with rooms inside it is as wide as all of them, with one wall around it, as on the plan. */
+.rooms > ul > li {
+  flex: var(--rooms) 1 calc(var(--rooms) * 13.5rem);
+  /* Not so wide that a picture is only a strip of itself. */
+  max-width: calc(var(--rooms) * 25rem);
+  display: flex;
+  gap: 6px;
+  height: 16rem;
+}
+.rooms > ul > li > .card {
+  flex: 1 1 0;
+}
+.rooms li ul {
+  flex: calc(var(--rooms) - 1) 1 0;
+  flex-wrap: nowrap;
+}
+.rooms li li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.rooms .has-rooms {
+  padding: 6px;
+  background: var(--paper);
+}
+.rooms li li .card-name {
+  font-size: 1.0625rem;
+}
+.wings-note {
+  padding: 0.8rem var(--edge) 2rem;
+}
+
+/* The whole collection, edge to edge */
+
+.whole h2 {
+  padding: 0 var(--edge) 0.8rem;
+}
+.mosaic {
+  --tall: clamp(110px, 22svh, 230px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+/* What's left of the last row, so that nothing in it is stretched. */
+.mosaic::after {
+  content: '';
+  flex: 100 1 0;
+}
+.mosaic li {
+  position: relative;
+  flex: var(--r) 1 calc(var(--tall) * var(--r));
+  height: var(--tall);
+}
+.mosaic a {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--dark);
+}
+.mosaic a span {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  max-width: 100%;
+  padding: 0.25rem 0.5rem;
+  background: var(--b);
+  font: 400 0.875rem/1.25 var(--serif);
+  opacity: 0;
+}
+.mosaic a small {
+  display: block;
+  font: 400 0.75rem/1.4 var(--mono);
+}
+.mosaic a:hover span,
+.mosaic a:focus-visible span {
+  opacity: 1;
+}
+.mosaic a:focus-visible {
+  outline-offset: -4px;
+}
+.mosaic + .more,
+.mosaic + p {
+  margin-top: 2rem;
+}
+.whole {
+  padding-bottom: 2.5rem;
+}
+.collection-head {
+  padding: 0.6rem var(--edge) 1.1rem;
+}
+.collection-head h1 {
+  font-size: clamp(2rem, 4.4vw, 4rem);
+}
+.collection-head nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 1.5rem;
+  margin: 0.7rem 0;
+}
+.collection-head nav a {
+  padding: 0.25rem 0;
+  font: 400 1.25rem/1.3 var(--serif);
+}
+.collection-head nav a[aria-current] {
+  padding-inline: 0.5rem;
+  background: var(--paper);
+  color: var(--b);
+  text-decoration: none;
+}
+
+.to-plan {
+  border-top: 8px solid var(--paper);
+}
+.to-plan a {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 0.6rem 3rem;
+  align-items: end;
+  padding: 2rem var(--edge) 2.5rem;
+  text-decoration: none;
+}
+.to-plan svg {
+  grid-row: 1 / 3;
+  width: 100%;
+}
+.to-plan h2 {
+  font-size: clamp(2.2rem, 4.4vw, 4rem);
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.12em;
+}
+.to-plan p {
+  align-self: start;
+}
+
+/* A room: its name, its doors, and its wall */
+
+.title {
+  font-size: clamp(2.75rem, calc((100vw - 2 * var(--edge)) / (var(--wide, 9) * 1.02)), 11rem);
+  line-height: 0.98;
+  letter-spacing: -0.012em;
+}
+.room {
+  background: var(--b);
+}
+.room-head {
+  padding: 1.4rem var(--edge) 1.8rem;
+}
+.chosen-by {
+  margin-top: 0.2rem;
+}
+/* A page's first screen: a work, large, beside the page's name */
+
+.opening {
+  --high: calc(100svh - 13rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(44vw, calc(var(--high) * var(--shape)), 62vw);
+  min-height: max(30rem, var(--high));
+}
+body:has(.why-bar) .opening {
+  --high: calc(100svh - 16rem);
+}
+.opening.has-none {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+.opening-says {
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+}
+.opening .room-head {
+  display: grid;
+  align-content: center;
+  gap: 0.7rem;
+  flex: 1;
+  padding: 1rem var(--edge) 1.2rem;
+}
+.opening .room-head > p {
+  margin: 0;
+}
+.opening .title {
+  font-size: clamp(2.5rem, calc((100cqw - 2 * var(--edge)) / (var(--widest) * 1.03)), 8.5rem);
+  margin-bottom: 0.1em;
+}
+.opening .lead {
+  font-size: 1.25rem;
+}
+.opening .themes {
+  margin: 0.4rem 0 0;
+}
+.opening-picture {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  background: var(--dark);
+}
+.opening-picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 25%;
+}
+.opening-picture figcaption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  max-width: 22rem;
+  padding: 0.55rem var(--edge) 0.6rem 0.9rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.8125rem;
+}
+.opening-picture figcaption strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: 400 1rem/1.25 var(--serif);
+}
+/* Who made it, then where and when. */
+.opening-picture figcaption > span {
+  display: block;
+}
+.opening-picture :focus-visible {
+  outline-color: var(--ink);
+}
+
+/* A wall is a thick white line, and each door is a gap in it with jambs at its sides. */
+.doors-wall {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+}
+.doors-wall + .doors-wall {
+  margin-top: 0.5rem;
+}
+.room-head ~ .doors-wall:last-child {
+  margin-bottom: 1rem;
+}
+.doors-name {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding: 0 1rem 0 var(--edge);
+  background: var(--paper);
+  color: var(--b);
+  font-weight: 600;
+}
+.doors-wall ul {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 0.35rem;
+}
+.doors-wall li {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+}
+.doors-wall li::before,
+.doors-wall li::after {
+  content: '';
+  flex: 1 0 0.45rem;
+  height: 0.55rem;
+  background: var(--paper);
+}
+.doors-wall li a {
+  padding: 0.32rem 0.6rem;
+  border: solid var(--paper);
+  border-width: 0 0.25rem;
+  font: 400 1.0625rem/1.3 var(--serif);
+  text-decoration: none;
+}
+.doors-wall li a:hover,
+.doors-wall li.is-closed a {
+  background: var(--paper);
+  color: var(--b);
+}
+.doors-wall li.is-closed a:hover {
+  text-decoration: underline;
+}
+.doors-wall .why-label {
+  grid-column: 1 / -1;
+  margin: 0.6rem var(--edge) 0;
+}
+.closed {
+  padding: 3rem var(--edge) 5rem;
+  background: var(--dark);
+  font: 400 1.75rem/1.3 var(--serif);
+}
+
+.wall-bar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 2rem;
+  padding: 0.5rem var(--edge);
+  border-block: 3px solid var(--paper);
+  background: var(--b);
+}
+.wall-bar h2 {
+  flex: 1 1 auto;
+  font: 600 1rem/1.4 var(--mono);
+}
+.wall-bar nav {
+  display: flex;
+}
+.wall-bar nav a {
+  padding: 0.35rem 0.7rem;
+  border: 2px solid var(--paper);
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+.wall-bar nav a + a {
+  border-left: 0;
+}
+.wall-bar nav a:hover,
+.wall-bar nav a[aria-current] {
+  background: var(--paper);
+  color: var(--b);
+}
+.measure {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 11.5rem;
+  font-size: 0.9375rem;
+}
+.measure-rule {
+  width: calc(var(--rule) * var(--m));
+  height: 0.8rem;
+  border: solid var(--paper);
+  border-width: 0 2px;
+  background: linear-gradient(var(--paper) 0 0) center / 100% 2px no-repeat;
+}
+.wall {
+  /* A meter on this wall, from `lib/meter.ts`. */
+  --m: var(--wide);
+}
+/*
+ * Works stand on a ledge, one for each row. The label's first line is the row's baseline, so
+ * whatever is over it stands at one height, and the ledge is drawn just above the words.
+ */
+.works {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3.2rem 2.4rem;
+  overflow: clip;
+  padding: 2.4rem var(--edge) 3.5rem;
+}
+.hung {
+  max-width: 100%;
+  min-width: 10.5rem;
+}
+.hung > a {
+  display: block;
+  text-decoration: none;
+}
+.frame {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--dark);
+  /* Nothing in it can set the row's baseline. */
+  contain: layout;
+}
+.frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.wall .hung .frame {
+  width: min(100vw - 2 * var(--edge), calc(var(--w) * var(--m)));
+  aspect-ratio: var(--w) / var(--h);
+}
+.wall.is-same .hung .frame,
+.elsewhere .frame,
+.wall .hung.is-unknown .frame {
+  width: min(100vw - 2 * var(--edge), calc(var(--by) * var(--same)));
+  aspect-ratio: var(--shape);
+}
+.wall .hung.is-unknown .frame {
+  outline: 2px dashed var(--paper);
+  outline-offset: -2px;
+}
+.frame.is-empty {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--paper);
+  background: none;
+  font-size: 0.875rem;
+}
+.label {
+  position: relative;
+  display: block;
+  width: min-content;
+  min-width: 100%;
+  max-width: 100%;
+  padding-top: 0.95rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.hung .label > * {
+  display: block;
+  max-width: 22rem;
+}
+/* The ledge, from the edge of the page to the other. */
+.label::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -4rem;
+  width: 200vw;
+  height: 4px;
+  background: var(--paper);
+}
+.hung strong {
+  font: 400 1rem/1.25 var(--serif);
+}
+.hung > a:hover strong {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+.hung > a:hover .frame,
+.hung > a:focus-visible .frame {
+  box-shadow: 0 0 0 4px var(--paper);
+}
+.hung .why-label {
+  max-width: 14rem;
+}
+.more {
+  display: block;
+  margin: 0 var(--edge) 3rem;
+  padding: 1rem;
+  border: 3px solid var(--paper);
+  font-weight: 600;
+  text-align: center;
+}
+.more:hover {
+  background: var(--paper);
+  color: var(--b);
+}
+
+/* A work */
+
+.work {
+  display: grid;
+  /* As wide as makes it as tall as the window, and never less than half the page. */
+  grid-template-columns: clamp(50vw, calc((100svh - 7.5rem) * var(--shape)), 66vw) minmax(0, 1fr);
+  gap: 2.5rem 2.5rem;
+  padding: 0 var(--edge) 3rem 0;
+}
+.work.is-tall {
+  grid-template-columns: 38vw minmax(0, 1fr);
+}
+/* A scroll or a frieze goes the whole way across, with the words beneath it. */
+.work.is-long {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.work.is-long .work-seen {
+  display: contents;
+}
+.work.is-long .work-picture {
+  grid-column: 1 / -1;
+  margin-right: calc(-1 * var(--edge));
+}
+.work.is-long .work-told {
+  order: 1;
+  padding-left: var(--edge);
+}
+/*
+ * A handscroll is unrolled a stretch at a time, so its picture is as tall as it can be and stay
+ * sharp, and goes on past the side of the page. It opens at the right, as one is read.
+ */
+.work.is-scroll .work-picture {
+  overflow-x: auto;
+  direction: rtl;
+}
+.scroll-note {
+  grid-column: 1 / -1;
+  margin-top: -1.6rem;
+  padding-inline: var(--edge);
+}
+.work.is-scroll .work-picture img {
+  width: auto;
+  max-width: none;
+  height: min(48svh, calc(4200px / var(--shape)));
+  aspect-ratio: var(--shape);
+}
+.work-says h1.is-long-title {
+  font-size: clamp(1.375rem, 1.9vw, 1.75rem);
+}
+.work.is-long .real-size,
+.work.is-long .shown-in {
+  order: 2;
+}
+.work-seen,
+.work-told {
+  display: grid;
+  gap: 2rem;
+  align-content: start;
+}
+.work-told {
+  padding-top: 0.6rem;
+}
+.work-seen > :not(.work-picture) {
+  padding-left: var(--edge);
+}
+.work-picture {
+  position: relative;
+  background: var(--dark);
+}
+.work-picture p {
+  padding: 4rem var(--edge);
+}
+.work-picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* The small copy is beneath the large one, in the same place. */
+.work-picture img + img {
+  position: absolute;
+  inset: 0;
+}
+.work-says h1 {
+  font-size: clamp(2rem, 3.4vw, 3.25rem);
+}
+.work-by {
+  margin-top: 0.7rem;
+  font: 400 1.375rem/1.25 var(--serif);
+}
+.work-line {
+  margin-top: 0.6rem;
+}
+.work h2 {
+  font-size: 1.375rem;
+}
+.themes {
+  margin: 1.6rem 0;
+  padding: 0.9rem 0 1rem;
+  border-block: 4px solid var(--paper);
+}
+.themes li a {
+  font: 400 1.75rem/1.3 var(--serif);
+}
+.themes h2 {
+  font: 600 1rem/1.4 var(--mono);
+}
+.text {
+  display: grid;
+  gap: 1rem;
+  max-width: 44rem;
+}
+.real-size,
+.record,
+.shown-in,
+.judging {
+  display: grid;
+  gap: 0.8rem;
+  align-content: start;
+}
+.record dl > div,
+.judging dl > div {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: 0 1rem;
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--paper);
+}
+dt {
+  font-weight: 600;
+}
+.judging dl > div {
+  grid-template-columns: 1fr;
+}
+.shown-in li a {
+  font: 400 1.5rem/1.3 var(--serif);
+}
+.elsewhere {
+  padding-top: 2rem;
+  border-top: 8px solid var(--paper);
+}
+.elsewhere > h2,
+.elsewhere > p {
+  margin-inline: var(--edge);
+}
+.shared {
+  margin-top: 0.4rem;
+  max-width: 24rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Exhibitions */
+
+.plain {
+  padding: 1.4rem var(--edge) 2.5rem;
+}
+.plain .title {
+  --wide: 9;
+  --widest: 6.1;
+  margin-bottom: 1rem;
+}
+.dates {
+  font-weight: 600;
+}
+.is-exhibition .dates {
+  margin-bottom: 0.6rem;
+}
+.exhibition {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: 2rem 4rem;
+  padding: 0 var(--edge) 2.5rem;
+}
+.exhibition .themes {
+  margin-top: 0;
+}
+.exhibitions {
+  padding: 1.6rem var(--edge) 2.5rem;
+  border-top: 8px solid var(--paper);
+}
+.exhibitions > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+  gap: 2.2rem 3rem;
+  margin: 1.2rem 0;
+}
+.exhibition-row {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+}
+.exhibition-row h3 {
+  font-size: 2rem;
+}
+.strip {
+  display: flex;
+  gap: 0.6rem;
+  height: 200px;
+  margin-top: 0.5rem;
+  overflow: hidden;
+}
+.strip .frame {
+  flex: none;
+  max-width: 100%;
+}
+
+/* What grew, and what shrank */
+
+.changes {
+  padding: 1.6rem var(--edge) 2.5rem;
+  border-top: 8px solid var(--paper);
+}
+.changes > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: 2rem 4rem;
+  margin-top: 1.4rem;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+caption {
+  padding-bottom: 0.5rem;
+  font-size: 1.375rem;
+  text-align: left;
+}
+th,
+td {
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--paper);
+  text-align: left;
+}
+thead th {
+  border-top: 0;
+}
+td,
+thead th + th {
+  width: 6.5rem;
+  text-align: right;
+}
+
+/* Why */
+
+.why-label {
+  width: fit-content;
+  margin-top: 0.45rem;
+  padding: 0.12rem 0.45rem;
+  background: var(--why);
+  color: var(--ink);
+  font: 400 0.8125rem/1.4 var(--mono);
+}
+.behind {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 2rem 4rem;
+  padding: 1.8rem var(--edge) 2.5rem;
+  background: var(--why);
+  color: var(--ink);
+}
+.behind :focus-visible {
+  outline-color: var(--ink);
+}
+.behind-data:only-child {
+  grid-column: 1 / -1;
+}
+.behind h2 {
+  margin-bottom: 0.8rem;
+}
+.behind-tree ul ul {
+  margin-left: 0.4rem;
+  padding-left: 1rem;
+  border-left: 2px solid var(--ink);
+}
+.behind-tree > p {
+  margin-top: 1rem;
+}
+.behind li a {
+  display: inline-block;
+  padding: 0.12rem 0;
+}
+.tree-here {
+  padding: 0 0.3rem;
+  background: var(--ink);
+  color: var(--why);
+}
+.tree-more {
+  margin-left: 0.6rem;
+  font-size: 0.875rem;
+}
+.behind pre {
+  max-height: 32rem;
+  margin: 1rem 0 0;
+  overflow: auto;
+  padding: 1rem;
+  background: var(--ink);
+  color: var(--paper);
+  font: 400 0.8125rem/1.5 var(--mono);
+}
+.json-key {
+  color: #e8b9c4;
+}
+.json-id {
+  color: var(--why);
+}
+
+.site-footer {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 1rem 4rem;
+  padding: 1.8rem var(--edge) 2.5rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+.site-footer :focus-visible {
+  outline-color: var(--ink);
+}
+.site-footer div {
+  display: grid;
+  gap: 0.7rem;
+  max-width: 48rem;
+}
+
+@media (width < 1580px) {
+  .masthead .find {
+    max-width: 18.5rem;
+  }
+  .masthead .find label {
+    flex-basis: 100%;
+    font-size: 0.875rem;
+  }
+}
+/* A window that's taller than it's wide has less of the picture to show. */
+@media (width < 900px), (aspect-ratio < 1) {
+  .great-picture img {
+    --fx: var(--nx);
+    --fy: var(--ny);
+    --level: 36cqh;
+  }
+}
+@media (width < 900px) {
+  .great-stage,
+  body:has(.why-bar) .great-stage {
+    height: calc(100svh - 22.25rem);
+    min-height: 17rem;
+  }
+  .great-doors a {
+    font-size: min(5rem, 86cqw / var(--longest), 32cqh / var(--doors));
+  }
+  .great-card,
+  .is-right .great-card {
+    position: static;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    max-width: none;
+    padding: 0.5rem var(--edge);
+  }
+  .great-card strong {
+    -webkit-line-clamp: 1;
+  }
+  .great-next {
+    flex: none;
+    margin: 0;
+  }
+  .ask {
+    padding-block: 0.5rem 0.7rem;
+  }
+  .ask .find {
+    flex-wrap: wrap;
+  }
+  /* With the "why" bar there too, it would cover the doors. */
+  body:has(.why-bar) .ask {
+    position: static;
+  }
+  .ask .find label {
+    font-size: min(1.25rem, 4.9vw);
+  }
+  .ask .find input[type='search'] {
+    flex: 1 1 8rem;
+  }
+  .wings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .is-wing {
+    height: clamp(11rem, 30svh, 18rem);
+  }
+  .collection-head nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-right: calc(-1 * var(--edge));
+    padding: 0.25rem 0.25rem 0.5rem;
+  }
+  .collection-head nav a {
+    flex: none;
+  }
+  .rooms {
+    order: var(--row2);
+  }
+  .rooms > p a {
+    white-space: normal;
+  }
+  .to-plan a {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .to-plan svg {
+    grid-row: auto;
+  }
+  :root {
+    --same: 150px;
+  }
+  .wall {
+    --m: var(--phone);
+  }
+  .wall .hung .frame {
+    width: min(100vw - 2 * var(--edge), calc(var(--pw, var(--w)) * var(--m)));
+  }
+  .hung .label > .on-phone {
+    display: block;
+  }
+  .title {
+    font-size: clamp(2.2rem, calc((100vw - 2 * var(--edge)) / (var(--widest, 5) * 1.03)), 5.5rem);
+  }
+  .opening,
+  body:has(.why-bar) .opening {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .opening-picture {
+    order: -1;
+    height: min(54svh, calc(100vw / var(--shape)));
+    min-height: 15rem;
+  }
+  .opening-says {
+    display: block;
+  }
+  .opening .title {
+    font-size: clamp(1.75rem, calc((100cqw - 2 * var(--edge)) / (var(--widest) * 1.04)), 5.5rem);
+  }
+  .work.is-tall,
+  .work.is-long {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .work.is-long .work-picture {
+    margin-right: 0;
+  }
+  .key,
+  .exhibition,
+  .behind,
+  .site-footer,
+  .offers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .work {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 0 2.5rem;
+  }
+  .work-seen,
+  .work-told {
+    display: contents;
+  }
+  .work-seen > :not(.work-picture),
+  .work-told > :not(.work-says) {
+    order: 1;
+    padding-inline: var(--edge);
+  }
+  .work-says {
+    padding-inline: var(--edge);
+  }
+  .masthead nav {
+    flex: 1 1 auto;
+    gap: 0 1.1rem;
+  }
+  .masthead {
+    gap: 0.2rem 1.5rem;
+    padding-block: 0.6rem 0.5rem;
+  }
+  .small-plan svg {
+    display: none;
+  }
+  .topbar {
+    flex-wrap: nowrap;
+    gap: 1rem;
+    font-size: 0.75rem;
+    line-height: 1.35;
+  }
+  .topbar p {
+    flex: 1;
+  }
+  .masthead .find {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .find label {
+    flex-basis: 100%;
+    font-size: 0.875rem;
+  }
+  .find input[type='search'] {
+    flex: 1;
+  }
+  .works {
+    gap: 2.4rem 1.4rem;
+  }
+  .hung {
+    min-width: 8.5rem;
+  }
+  .wall-bar {
+    position: static;
+  }
+  .measure {
+    min-width: 0;
+  }
+  .doors-wall li a {
+    font-size: 1.125rem;
+  }
+  .doors-wall {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .doors-name {
+    padding-block: 0.15rem;
+  }
+}
+
+/* On a short phone, only the word box's line stays in sight, and not the box beneath it. */
+@media (width < 900px) and (height < 700px) {
+  .great-stage,
+  body:has(.why-bar) .great-stage {
+    height: calc(100svh - 17.6rem);
+  }
+  /* A theme and its count stay on one line. */
+  .great-doors a {
+    font-size: min(5rem, (86cqw - 3rem) / var(--longest), 32cqh / var(--doors));
+  }
+  .ask {
+    bottom: -3.4rem;
+  }
+}
+@media (width < 560px) {
+  .rooms > ul > li {
+    flex: 1 1 calc(50% - 6px);
+    max-width: none;
+    height: 11rem;
+  }
+  .rooms > ul > .has-rooms {
+    flex-wrap: wrap;
+    flex-basis: 100%;
+    height: auto;
+  }
+  .rooms .has-rooms > .card {
+    flex: 1 0 100%;
+    height: 13rem;
+  }
+  .rooms li ul {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+  }
+  .rooms li li {
+    flex: 1 1 calc(50% - 6px);
+    height: 9.5rem;
+  }
+  /* One left alone in its row is as wide as the screen, so it's taller too. */
+  .rooms li li:last-child:nth-child(odd) {
+    height: 13rem;
+  }
+}
+
+/*
+ * Walking in: a room on the plan grows until it's the page, and gives way to it on the way. Going
+ * back to the plan, or through a door, does the same.
+ */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(.walk) {
+  animation-duration: 450ms;
+  animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+}
+::view-transition-old(.walk) {
+  animation-duration: 160ms;
+}
+::view-transition-new(.walk) {
+  animation-duration: 260ms;
+  animation-delay: 80ms;
+}
+::view-transition-group(.rebuild) {
+  animation-duration: 600ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+/* Why a typed word led here. */
+.led-here {
+  width: fit-content;
+  padding: 0.2rem 0.6rem;
+  background: var(--paper);
+  color: var(--b);
+  font-weight: 600;
+}

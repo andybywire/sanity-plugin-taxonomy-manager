@@ -1,0 +1,3919 @@
+{
+  "ranAt": "2026-12-26T17:33:46.386Z",
+  "settings": "default: strict, all matches, min 1, max 4",
+  "tags": "worked out from the stored scores: never staged",
+  "schemes": {
+    "Health Topics": {
+      "searches": 305,
+      "floor": 4.9,
+      "strong": 0.7565,
+      "good": 0.6431
+    }
+  },
+  "documents": {
+    "healthArticle/adhd-children-and-adults": {
+      "intended": {
+        "topics": ["ADHD", "Child Development"],
+        "primaryTopic": ["ADHD"]
+      },
+      "given": {
+        "topics": ["ADHD"],
+        "primaryTopic": ["ADHD"]
+      },
+      "scores": {
+        "Health Topics": {
+          "ADHD": 0.799,
+          "Autism": 0.529,
+          "Childhood Asthma": 0.475,
+          "Childhood Conditions": 0.456,
+          "Child Development": 0.432,
+          "Well-Child Care": 0.406,
+          "Staying Independent": 0.4,
+          "Managing Multiple Medicines": 0.397,
+          "Anxiety Disorders": 0.397,
+          "Memory and Thinking": 0.396,
+          "Mental Health Conditions": 0.393,
+          "Eating Disorders": 0.393
+        }
+      }
+    },
+    "healthArticle/afib-basics": {
+      "intended": {
+        "topics": ["Atrial Fibrillation", "Heart Palpitations", "Blood Thinners"],
+        "primaryTopic": ["Atrial Fibrillation"]
+      },
+      "given": {
+        "topics": ["Atrial Fibrillation"],
+        "primaryTopic": ["Atrial Fibrillation"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Atrial Fibrillation": 0.853,
+          "Heart Palpitations": 0.593,
+          "Heart Attack": 0.592,
+          "Irregular Heartbeat": 0.567,
+          "Stroke": 0.567,
+          "Pulmonary Embolism": 0.548,
+          "Heart Failure": 0.522,
+          "Heart and Circulation": 0.506,
+          "Blood Clots": 0.483,
+          "Fainting": 0.479,
+          "Heart Procedures": 0.477,
+          "Blood Thinners": 0.471
+        }
+      }
+    },
+    "healthArticle/after-a-miscarriage": {
+      "intended": {
+        "topics": ["Miscarriage", "Grief"],
+        "primaryTopic": ["Miscarriage"]
+      },
+      "given": {
+        "topics": ["Miscarriage"],
+        "primaryTopic": ["Miscarriage"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Miscarriage": 0.75,
+          "Postpartum Recovery": 0.598,
+          "Pregnancy Complications": 0.554,
+          "Grief": 0.545,
+          "Postpartum Depression": 0.533,
+          "After Birth": 0.531,
+          "Pregnancy Discomforts": 0.53,
+          "Periods": 0.523,
+          "Recovering from Surgery": 0.483,
+          "Pulmonary Embolism": 0.45,
+          "Emergency Care": 0.443,
+          "Labor and Birth": 0.441
+        }
+      }
+    },
+    "healthArticle/alcohol-how-much": {
+      "intended": {
+        "topics": ["Alcohol Use", "Sleep"],
+        "primaryTopic": ["Alcohol Use"]
+      },
+      "given": {
+        "topics": ["Alcohol Use"],
+        "primaryTopic": ["Alcohol Use"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Alcohol Use": 0.864,
+          "Alcohol Use Disorder": 0.557,
+          "Staying Hydrated": 0.513,
+          "Using Medicines Safely": 0.447,
+          "Sleep": 0.429,
+          "Healthy Pregnancy Habits": 0.415,
+          "Blood Thinners": 0.409,
+          "Cutting Back on Salt": 0.408,
+          "Sleep Habits": 0.406,
+          "High Blood Pressure": 0.405,
+          "Sun Safety": 0.396,
+          "Opioids": 0.39
+        }
+      }
+    },
+    "healthArticle/alzheimers-at-home": {
+      "intended": {
+        "topics": ["Alzheimer's Disease", "Caregiving", "Home and Outdoor Safety"],
+        "primaryTopic": ["Alzheimer's Disease"]
+      },
+      "given": {
+        "topics": ["Sleep Habits"],
+        "primaryTopic": ["Sleep Habits"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Sleep Habits": 0.535,
+          "Alzheimer's Disease": 0.533,
+          "Dementia": 0.505,
+          "Planning for Future Care": 0.482,
+          "Normal Forgetfulness": 0.48,
+          "Staying Independent": 0.479,
+          "Hospital Stays": 0.449,
+          "Preparing for a Visit": 0.433,
+          "Memory and Thinking": 0.433,
+          "Going Home from the Hospital": 0.428,
+          "Managing Multiple Medicines": 0.421,
+          "Caregiving": 0.412
+        }
+      }
+    },
+    "healthArticle/antibiotics-when-they-help": {
+      "intended": {
+        "topics": ["Antibiotics", "Infections", "Common Cold"],
+        "primaryTopic": ["Antibiotics"]
+      },
+      "given": {
+        "topics": ["Antibiotics"],
+        "primaryTopic": ["Antibiotics"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Antibiotics": 0.811,
+          "Common Cold": 0.567,
+          "Infections": 0.49,
+          "Strep Throat": 0.482,
+          "Vaginal Yeast Infection": 0.478,
+          "Pneumonia": 0.466,
+          "Flu": 0.466,
+          "Sore Throat": 0.433,
+          "Ear Infection": 0.421,
+          "Sepsis": 0.415,
+          "Diarrhea": 0.412,
+          "Sinus Infection": 0.411
+        }
+      }
+    },
+    "healthArticle/anxiety-or-worry": {
+      "intended": {
+        "topics": ["Anxiety Disorders", "Talk Therapy", "Stress"],
+        "primaryTopic": ["Anxiety Disorders"]
+      },
+      "given": {
+        "topics": ["Anxiety Disorders"],
+        "primaryTopic": ["Anxiety Disorders"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Anxiety Disorders": 0.824,
+          "ADHD": 0.525,
+          "Panic Attacks": 0.508,
+          "Post-Traumatic Stress Disorder": 0.47,
+          "Bipolar Disorder": 0.467,
+          "Headache Disorders": 0.457,
+          "Stress": 0.456,
+          "Hives": 0.45,
+          "Mental Health Conditions": 0.445,
+          "Mental Health Crisis": 0.435,
+          "Chest Pain": 0.426,
+          "Antidepressants": 0.419
+        }
+      }
+    },
+    "healthArticle/asthma-action-plan": {
+      "intended": {
+        "topics": ["Asthma", "Inhalers", "Shortness of Breath"],
+        "primaryTopic": ["Asthma"]
+      },
+      "given": {
+        "topics": ["Childhood Asthma"],
+        "primaryTopic": ["Asthma"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Asthma": 0.829,
+          "Childhood Asthma": 0.701,
+          "Emergency Care": 0.544,
+          "Anaphylaxis": 0.539,
+          "Mental Health Crisis": 0.49,
+          "Pulmonary Embolism": 0.463,
+          "Inhalers": 0.462,
+          "Managing Multiple Medicines": 0.455,
+          "Severe High Blood Pressure": 0.438,
+          "Emergency Epinephrine": 0.434,
+          "Chest Pain": 0.432,
+          "Heat Safety": 0.43
+        }
+      }
+    },
+    "healthArticle/autism-early-questions": {
+      "intended": {
+        "topics": ["Autism", "Child Development"],
+        "primaryTopic": ["Autism"]
+      },
+      "given": {
+        "topics": ["Autism"],
+        "primaryTopic": ["Autism"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Autism": 0.715,
+          "Child Development": 0.516,
+          "Cancer Screening": 0.46,
+          "ADHD": 0.44,
+          "Prenatal Tests": 0.432,
+          "Childhood Asthma": 0.428,
+          "Puberty": 0.427,
+          "Childhood Conditions": 0.4,
+          "Well-Child Care": 0.385,
+          "Cervical Cancer Screening": 0.376,
+          "Choosing Where to Go": 0.368,
+          "Childhood Vaccines": 0.365
+        }
+      }
+    },
+    "healthArticle/bedwetting": {
+      "intended": {
+        "topics": ["Bedwetting", "Constipation"],
+        "primaryTopic": ["Bedwetting"]
+      },
+      "given": {
+        "topics": ["Bedwetting"],
+        "primaryTopic": ["Bedwetting"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Bedwetting": 0.811,
+          "Staying Hydrated": 0.506,
+          "Sleep Habits": 0.495,
+          "Urine Test": 0.452,
+          "Nausea and Vomiting": 0.452,
+          "Bladder Leaks": 0.448,
+          "Diarrhea": 0.442,
+          "Kidneys and Bladder": 0.422,
+          "Puberty": 0.416,
+          "Enlarged Prostate": 0.413,
+          "Constipation": 0.405,
+          "Eczema": 0.4
+        }
+      }
+    },
+    "healthArticle/belly-pain-when-to-worry": {
+      "intended": {
+        "topics": ["Abdominal Pain", "Choosing Where to Go"],
+        "primaryTopic": ["Abdominal Pain"]
+      },
+      "given": {
+        "topics": ["Abdominal Pain"],
+        "primaryTopic": ["Abdominal Pain"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Abdominal Pain": 0.701,
+          "Chest Pain": 0.642,
+          "Emergency Care": 0.611,
+          "Heart Attack": 0.518,
+          "Choosing Where to Go": 0.507,
+          "Pulmonary Embolism": 0.502,
+          "Mental Health Crisis": 0.5,
+          "Gallstones": 0.5,
+          "First Aid": 0.494,
+          "Anaphylaxis": 0.479,
+          "Severe High Blood Pressure": 0.475,
+          "Digestive Symptoms": 0.469
+        }
+      }
+    },
+    "healthArticle/better-sleep-habits": {
+      "intended": {
+        "topics": ["Sleep Habits", "Sleep"],
+        "primaryTopic": ["Sleep Habits"]
+      },
+      "given": {
+        "topics": ["Sleep Habits"],
+        "primaryTopic": ["Sleep Habits"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Sleep Habits": 0.713,
+          "Sleep": 0.573,
+          "Insomnia": 0.526,
+          "Bedwetting": 0.494,
+          "Fatigue": 0.448,
+          "Sleep Study": 0.423,
+          "Weight Management": 0.404,
+          "Physical Activity": 0.403,
+          "Stress": 0.375,
+          "Menopause": 0.373,
+          "Antidepressants": 0.371,
+          "Staying Independent": 0.371
+        }
+      }
+    },
+    "healthArticle/bipolar-disorder-family": {
+      "intended": {
+        "topics": ["Bipolar Disorder", "Caregiving", "Mental Health Crisis"],
+        "primaryTopic": ["Bipolar Disorder"]
+      },
+      "given": {
+        "topics": ["Bipolar Disorder", "Mental Health Crisis"],
+        "primaryTopic": ["Bipolar Disorder"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Bipolar Disorder": 0.711,
+          "Mental Health Crisis": 0.662,
+          "Emergency Care": 0.469,
+          "Everyday Emotional Health": 0.459,
+          "Hospital Stays": 0.453,
+          "Low Blood Sugar": 0.445,
+          "Severe High Blood Pressure": 0.445,
+          "Postpartum Depression": 0.443,
+          "Epilepsy": 0.442,
+          "Mental Health Conditions": 0.437,
+          "Depression": 0.433,
+          "After Birth": 0.428
+        }
+      }
+    },
+    "healthArticle/birth-control-options": {
+      "intended": {
+        "topics": ["Birth Control", "Primary Care"],
+        "primaryTopic": ["Birth Control"]
+      },
+      "given": {
+        "topics": ["Birth Control"],
+        "primaryTopic": ["Birth Control"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Birth Control": 0.778,
+          "Planning a Pregnancy": 0.517,
+          "Periods": 0.498,
+          "Menopause": 0.433,
+          "Endometriosis": 0.411,
+          "Polycystic Ovary Syndrome": 0.409,
+          "Reproductive Health Conditions": 0.383,
+          "HIV": 0.378,
+          "Insulin": 0.371,
+          "Weight Management": 0.369,
+          "Managing Multiple Medicines": 0.363,
+          "Quitting Smoking": 0.354
+        }
+      }
+    },
+    "healthArticle/bladder-leaks": {
+      "intended": {
+        "topics": ["Bladder Leaks", "Physical Therapy"],
+        "primaryTopic": ["Bladder Leaks"]
+      },
+      "given": {
+        "topics": ["Bladder Leaks"],
+        "primaryTopic": ["Bladder Leaks"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Bladder Leaks": 0.859,
+          "Urinary Tract Infection": 0.536,
+          "Kidneys and Bladder": 0.512,
+          "Back Pain": 0.506,
+          "Enlarged Prostate": 0.501,
+          "Postpartum Recovery": 0.465,
+          "Ulcerative Colitis": 0.463,
+          "Nausea and Vomiting": 0.451,
+          "Urine Test": 0.447,
+          "Pulmonary Embolism": 0.447,
+          "Bedwetting": 0.444,
+          "Shortness of Breath": 0.441
+        }
+      }
+    },
+    "healthArticle/blood-clot-in-leg": {
+      "intended": {
+        "topics": ["Deep Vein Thrombosis", "Blood Clots", "Ultrasound"],
+        "primaryTopic": ["Deep Vein Thrombosis"]
+      },
+      "given": {
+        "topics": ["Deep Vein Thrombosis"],
+        "primaryTopic": ["Deep Vein Thrombosis"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Deep Vein Thrombosis": 0.874,
+          "Blood Clots": 0.688,
+          "Pulmonary Embolism": 0.524,
+          "Blood Pressure Check": 0.49,
+          "Heart Attack": 0.473,
+          "Blood Thinners": 0.461,
+          "Stroke": 0.433,
+          "Blood Tests": 0.429,
+          "Blood in Stool": 0.417,
+          "Fainting": 0.411,
+          "Plantar Fasciitis": 0.411,
+          "Chest Pain": 0.404
+        }
+      }
+    },
+    "healthArticle/blood-in-stool": {
+      "intended": {
+        "topics": ["Blood in Stool", "Colonoscopy", "Colorectal Cancer"],
+        "primaryTopic": ["Blood in Stool"]
+      },
+      "given": {
+        "topics": ["Blood in Stool"],
+        "primaryTopic": ["Blood in Stool"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Blood in Stool": 0.858,
+          "Emergency Care": 0.481,
+          "Iron-Deficiency Anemia": 0.475,
+          "Stroke": 0.469,
+          "Blood Thinners": 0.458,
+          "Ulcerative Colitis": 0.457,
+          "Anemia": 0.445,
+          "Nausea and Vomiting": 0.442,
+          "Heart Attack": 0.43,
+          "Colorectal Cancer": 0.43,
+          "Blood Tests": 0.429,
+          "Blood Clots": 0.424
+        }
+      }
+    },
+    "healthArticle/blood-thinner-safety": {
+      "intended": {
+        "topics": ["Blood Thinners", "Using Medicines Safely", "Preventing Falls"],
+        "primaryTopic": ["Blood Thinners"]
+      },
+      "given": {
+        "topics": ["Blood Thinners"],
+        "primaryTopic": ["Blood Thinners"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Blood Thinners": 0.777,
+          "Blood Clots": 0.549,
+          "Stroke": 0.537,
+          "Emergency Care": 0.536,
+          "First Aid": 0.519,
+          "Heart Attack": 0.506,
+          "Mini-Stroke": 0.497,
+          "Blood in Stool": 0.496,
+          "Pulmonary Embolism": 0.494,
+          "Fainting": 0.494,
+          "Hospital Stays": 0.485,
+          "Atrial Fibrillation": 0.484
+        }
+      }
+    },
+    "healthArticle/breast-cancer-new-diagnosis": {
+      "intended": {
+        "topics": ["Breast Cancer", "Cancer Treatment", "Preparing for a Visit", "Biopsy"],
+        "primaryTopic": ["Breast Cancer"]
+      },
+      "given": {
+        "topics": ["Cancer Treatment"],
+        "primaryTopic": ["Cancer Treatment"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Cancer Treatment": 0.655,
+          "Preparing for a Visit": 0.54,
+          "Your Rights and Records": 0.518,
+          "Breast Cancer": 0.509,
+          "Talk Therapy": 0.493,
+          "Cancer": 0.491,
+          "Going Home from the Hospital": 0.463,
+          "After Birth": 0.459,
+          "Choosing Where to Go": 0.456,
+          "Biopsy": 0.447,
+          "Mammogram": 0.442,
+          "Planning for Future Care": 0.441
+        }
+      }
+    },
+    "healthArticle/breastfeeding-first-weeks": {
+      "intended": {
+        "topics": ["Breastfeeding", "Newborn Care"],
+        "primaryTopic": ["Breastfeeding"]
+      },
+      "given": {
+        "topics": ["Breastfeeding"],
+        "primaryTopic": ["Breastfeeding"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Breastfeeding": 0.705,
+          "Newborn Care": 0.625,
+          "After Birth": 0.519,
+          "Postpartum Recovery": 0.517,
+          "Formula Feeding": 0.506,
+          "Feeding Children": 0.491,
+          "Prenatal Care": 0.478,
+          "Postpartum Depression": 0.462,
+          "Fever": 0.461,
+          "Labor and Birth": 0.421,
+          "Pregnancy Discomforts": 0.412,
+          "Shortness of Breath": 0.403
+        }
+      }
+    },
+    "healthArticle/burns-first-aid": {
+      "intended": {
+        "topics": ["Burns", "First Aid"],
+        "primaryTopic": ["Burns"]
+      },
+      "given": {
+        "topics": ["Burns"],
+        "primaryTopic": ["Burns"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Burns": 0.656,
+          "First Aid": 0.598,
+          "Emergency Care": 0.455,
+          "Cuts and Scrapes": 0.426,
+          "Newborn Care": 0.421,
+          "Bites and Stings": 0.407,
+          "Heat Safety": 0.407,
+          "Urgent Care": 0.403,
+          "Injuries": 0.389,
+          "Recovering from Surgery": 0.381,
+          "Anaphylaxis": 0.379,
+          "Emergency Epinephrine": 0.37
+        }
+      }
+    },
+    "healthArticle/cardiac-rehab-what-to-expect": {
+      "intended": {
+        "topics": ["Cardiac Rehab", "Heart Attack", "Physical Activity"],
+        "primaryTopic": ["Cardiac Rehab"]
+      },
+      "given": {
+        "topics": ["Cardiac Rehab"],
+        "primaryTopic": ["Cardiac Rehab"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Cardiac Rehab": 0.873,
+          "Heart Procedures": 0.552,
+          "Heart Tests": 0.533,
+          "Postpartum Recovery": 0.529,
+          "Physical Therapy": 0.527,
+          "Physical Activity": 0.516,
+          "Rehabilitation": 0.501,
+          "CPR": 0.483,
+          "Heart Attack": 0.477,
+          "Heart Failure": 0.464,
+          "Atrial Fibrillation": 0.462,
+          "Irregular Heartbeat": 0.459
+        }
+      }
+    },
+    "healthArticle/carpal-tunnel": {
+      "intended": {
+        "topics": ["Carpal Tunnel Syndrome"],
+        "primaryTopic": ["Carpal Tunnel Syndrome"]
+      },
+      "given": {
+        "topics": ["Carpal Tunnel Syndrome"],
+        "primaryTopic": ["Carpal Tunnel Syndrome"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Carpal Tunnel Syndrome": 0.856,
+          "Nerve and Balance Symptoms": 0.639,
+          "Mini-Stroke": 0.498,
+          "Diabetic Nerve Damage": 0.47,
+          "Chest Pain": 0.466,
+          "Broken Bones": 0.447,
+          "Stroke": 0.434,
+          "Fainting": 0.432,
+          "Back Pain": 0.431,
+          "Headache": 0.422,
+          "Migraine": 0.42,
+          "Parkinson's Disease": 0.42
+        }
+      }
+    },
+    "healthArticle/celiac-disease-not-a-trend": {
+      "intended": {
+        "topics": ["Celiac Disease", "Reading Food Labels", "Upper Endoscopy"],
+        "primaryTopic": ["Celiac Disease"]
+      },
+      "given": {
+        "topics": ["Celiac Disease"],
+        "primaryTopic": ["Celiac Disease"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Celiac Disease": 0.839,
+          "Crohn's Disease": 0.499,
+          "Irritable Bowel Syndrome": 0.464,
+          "Inflammatory Bowel Disease": 0.455,
+          "Food Allergy": 0.437,
+          "Eating Disorders": 0.434,
+          "Digestive Symptoms": 0.419,
+          "COVID-19": 0.413,
+          "Stomach and Digestion": 0.408,
+          "A1C Test": 0.404,
+          "Upper Endoscopy": 0.398,
+          "Prediabetes": 0.397
+        }
+      }
+    },
+    "healthArticle/cesarean-birth": {
+      "intended": {
+        "topics": ["Cesarean Birth", "Labor and Birth", "Recovering from Surgery"],
+        "primaryTopic": ["Cesarean Birth"]
+      },
+      "given": {
+        "topics": ["Cesarean Birth"],
+        "primaryTopic": ["Cesarean Birth"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Cesarean Birth": 0.814,
+          "Postpartum Recovery": 0.605,
+          "After Birth": 0.585,
+          "Recovering from Surgery": 0.572,
+          "Labor and Birth": 0.563,
+          "Surgery": 0.516,
+          "Newborn Care": 0.508,
+          "Preparing for Surgery": 0.481,
+          "Prenatal Care": 0.471,
+          "Going Home from the Hospital": 0.457,
+          "Miscarriage": 0.456,
+          "Postpartum Depression": 0.442
+        }
+      }
+    },
+    "healthArticle/check-your-moles": {
+      "intended": {
+        "topics": ["Changing Mole", "Melanoma", "Skin Cancer", "Sun Safety"],
+        "primaryTopic": ["Changing Mole"]
+      },
+      "given": {
+        "topics": ["Changing Mole", "Melanoma"],
+        "primaryTopic": ["Changing Mole"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Changing Mole": 0.772,
+          "Melanoma": 0.655,
+          "Skin Cancer": 0.558,
+          "Skin Symptoms": 0.524,
+          "Mammogram": 0.491,
+          "Sun Safety": 0.439,
+          "Skin, Hair and Nails": 0.418,
+          "Rash": 0.417,
+          "Cancer": 0.402,
+          "Hives": 0.394,
+          "Cervical Cancer Screening": 0.386,
+          "Cancer Screening": 0.385
+        }
+      }
+    },
+    "healthArticle/checking-blood-pressure-at-home": {
+      "intended": {
+        "topics": ["Blood Pressure Check", "High Blood Pressure"],
+        "primaryTopic": ["Blood Pressure Check"]
+      },
+      "given": {
+        "topics": ["Blood Pressure Check"],
+        "primaryTopic": ["Blood Pressure Check"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Blood Pressure Check": 0.791,
+          "Severe High Blood Pressure": 0.641,
+          "High Blood Pressure": 0.619,
+          "Blood Tests": 0.518,
+          "Chest Pain": 0.496,
+          "Heart Failure": 0.474,
+          "Preeclampsia": 0.471,
+          "First Aid": 0.443,
+          "Heart Palpitations": 0.442,
+          "Shortness of Breath": 0.437,
+          "Blood Pressure Medicines": 0.437,
+          "Anaphylaxis": 0.436
+        }
+      }
+    },
+    "healthArticle/chemo-first-day": {
+      "intended": {
+        "topics": ["Chemotherapy", "Cancer Treatment", "Nausea and Vomiting", "Fatigue"],
+        "primaryTopic": ["Chemotherapy"]
+      },
+      "given": {
+        "topics": ["Chemotherapy"],
+        "primaryTopic": ["Chemotherapy"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Chemotherapy": 0.641,
+          "Hospital Stays": 0.608,
+          "Fever": 0.546,
+          "Going Home from the Hospital": 0.512,
+          "Preparing for a Visit": 0.512,
+          "First Aid": 0.502,
+          "Emergency Care": 0.502,
+          "Recovering from Surgery": 0.489,
+          "Heat Safety": 0.488,
+          "Radiation Therapy": 0.477,
+          "Choosing Where to Go": 0.475,
+          "Mental Health Crisis": 0.465
+        }
+      }
+    },
+    "healthArticle/chest-pain-what-to-do": {
+      "intended": {
+        "topics": ["Chest Pain", "Heart Attack", "Emergency Care"],
+        "primaryTopic": ["Chest Pain"]
+      },
+      "given": {
+        "topics": ["Chest Pain", "Heart Attack", "Emergency Care"],
+        "primaryTopic": ["Chest Pain"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Chest Pain": 0.834,
+          "Heart Attack": 0.748,
+          "Emergency Care": 0.662,
+          "Angina": 0.605,
+          "Pulmonary Embolism": 0.562,
+          "Anaphylaxis": 0.558,
+          "Severe High Blood Pressure": 0.557,
+          "CPR": 0.553,
+          "Heart Palpitations": 0.538,
+          "Mental Health Crisis": 0.527,
+          "First Aid": 0.519,
+          "Shortness of Breath": 0.512
+        }
+      }
+    },
+    "healthArticle/child-with-fever": {
+      "intended": {
+        "topics": ["Fever", "Acetaminophen", "Childhood Conditions"],
+        "primaryTopic": ["Fever"]
+      },
+      "given": {
+        "topics": ["Fever"],
+        "primaryTopic": ["Fever"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Fever": 0.773,
+          "Newborn Care": 0.523,
+          "Acetaminophen": 0.468,
+          "Childhood Asthma": 0.463,
+          "Common Cold": 0.459,
+          "Childhood Conditions": 0.437,
+          "Hand, Foot and Mouth Disease": 0.429,
+          "Choosing Where to Go": 0.428,
+          "Flu": 0.427,
+          "Emergency Care": 0.423,
+          "Ear Infection": 0.422,
+          "Nausea and Vomiting": 0.42
+        }
+      }
+    },
+    "healthArticle/childhood-vaccine-visit": {
+      "intended": {
+        "topics": ["Childhood Vaccines", "Well-Child Care"],
+        "primaryTopic": ["Childhood Vaccines"]
+      },
+      "given": {
+        "topics": ["Childhood Vaccines"],
+        "primaryTopic": ["Childhood Vaccines"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Childhood Vaccines": 0.595,
+          "Preparing for a Visit": 0.514,
+          "Vaccines": 0.512,
+          "Hospital Stays": 0.473,
+          "Well-Child Care": 0.443,
+          "Planning a Pregnancy": 0.416,
+          "Flu Vaccine": 0.41,
+          "Childhood Asthma": 0.403,
+          "After Birth": 0.394,
+          "Emergency Epinephrine": 0.389,
+          "Child Safety": 0.387,
+          "Teen Health": 0.386
+        }
+      }
+    },
+    "healthArticle/childproofing-home": {
+      "intended": {
+        "topics": ["Child Safety", "Home and Outdoor Safety", "Burns"],
+        "primaryTopic": ["Child Safety"]
+      },
+      "given": {
+        "topics": ["First Aid"],
+        "primaryTopic": ["First Aid"]
+      },
+      "scores": {
+        "Health Topics": {
+          "First Aid": 0.538,
+          "Child Safety": 0.535,
+          "Home and Outdoor Safety": 0.514,
+          "Mental Health Crisis": 0.505,
+          "Using Medicines Safely": 0.45,
+          "Chest Pain": 0.44,
+          "Hospital Stays": 0.44,
+          "Emergency Care": 0.438,
+          "Food Poisoning": 0.417,
+          "Choosing Where to Go": 0.403,
+          "Safe Sleep for Babies": 0.402,
+          "Bites and Stings": 0.399
+        }
+      }
+    },
+    "healthArticle/childs-asthma-at-school": {
+      "intended": {
+        "topics": ["Childhood Asthma", "Inhalers"],
+        "primaryTopic": ["Childhood Asthma"]
+      },
+      "given": {
+        "topics": ["Childhood Asthma"],
+        "primaryTopic": ["Childhood Asthma"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Childhood Asthma": 0.812,
+          "Asthma": 0.522,
+          "Inhalers": 0.471,
+          "Using Medicines Safely": 0.454,
+          "Emergency Epinephrine": 0.442,
+          "Hospital Stays": 0.441,
+          "Anaphylaxis": 0.432,
+          "Emergency Care": 0.431,
+          "Going Home from the Hospital": 0.402,
+          "Food Allergy": 0.396,
+          "Mental Health Crisis": 0.395,
+          "Preparing for a Visit": 0.388
+        }
+      }
+    },
+    "healthArticle/cholesterol-explained": {
+      "intended": {
+        "topics": ["High Cholesterol", "Cholesterol Test", "Heart-Healthy Eating"],
+        "primaryTopic": ["High Cholesterol"]
+      },
+      "given": {
+        "topics": ["High Cholesterol", "Cholesterol Test"],
+        "primaryTopic": ["High Cholesterol"]
+      },
+      "scores": {
+        "Health Topics": {
+          "High Cholesterol": 0.81,
+          "Cholesterol Test": 0.769,
+          "Fatty Liver Disease": 0.507,
+          "Statins": 0.438,
+          "Cancer Screening": 0.434,
+          "Obesity": 0.429,
+          "Heart-Healthy Eating": 0.414,
+          "Blood Tests": 0.409,
+          "Gallstones": 0.406,
+          "A1C Test": 0.396,
+          "Reading Food Labels": 0.381,
+          "Coronary Artery Disease": 0.381
+        }
+      }
+    },
+    "healthArticle/clot-in-lung": {
+      "intended": {
+        "topics": ["Pulmonary Embolism", "Shortness of Breath", "CT Scan", "Blood Thinners"],
+        "primaryTopic": ["Pulmonary Embolism"]
+      },
+      "given": {
+        "topics": ["Pulmonary Embolism", "Heart Attack"],
+        "primaryTopic": ["Pulmonary Embolism"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Pulmonary Embolism": 0.896,
+          "Heart Attack": 0.645,
+          "Chest Pain": 0.546,
+          "Emergency Care": 0.54,
+          "Shortness of Breath": 0.51,
+          "Stroke": 0.51,
+          "Anaphylaxis": 0.503,
+          "Severe High Blood Pressure": 0.499,
+          "Heart Failure": 0.487,
+          "CPR": 0.484,
+          "Blood Clots": 0.482,
+          "Blood Pressure Check": 0.478
+        }
+      }
+    },
+    "healthArticle/cold-or-flu": {
+      "intended": {
+        "topics": ["Common Cold", "Flu", "Cough", "Fever"],
+        "primaryTopic": ["Common Cold"]
+      },
+      "given": {
+        "topics": ["Flu"],
+        "primaryTopic": ["Flu"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Flu": 0.692,
+          "Common Cold": 0.617,
+          "Fever": 0.59,
+          "Cough": 0.511,
+          "COVID-19": 0.493,
+          "Emergency Care": 0.492,
+          "Childhood Conditions": 0.486,
+          "Pneumonia": 0.479,
+          "Flu Vaccine": 0.469,
+          "Choosing Where to Go": 0.463,
+          "First Aid": 0.46,
+          "Sepsis": 0.457
+        }
+      }
+    },
+    "healthArticle/colonoscopy-prep": {
+      "intended": {
+        "topics": ["Colonoscopy", "Colorectal Cancer", "Cancer Screening"],
+        "primaryTopic": ["Colonoscopy"]
+      },
+      "given": {
+        "topics": ["Colonoscopy", "Preparing for Surgery"],
+        "primaryTopic": ["Colonoscopy"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Colonoscopy": 0.772,
+          "Preparing for Surgery": 0.663,
+          "Cancer Screening": 0.485,
+          "Upper Endoscopy": 0.479,
+          "Preparing for a Visit": 0.474,
+          "Scope Exams": 0.467,
+          "Planning a Pregnancy": 0.453,
+          "Constipation": 0.453,
+          "Going Home from the Hospital": 0.448,
+          "COVID-19": 0.442,
+          "Ulcerative Colitis": 0.437,
+          "Colorectal Cancer": 0.424
+        }
+      }
+    },
+    "healthArticle/concussion-recovery": {
+      "intended": {
+        "topics": ["Concussion", "Headache", "Sleep"],
+        "primaryTopic": ["Concussion"]
+      },
+      "given": {
+        "topics": ["Concussion"],
+        "primaryTopic": ["Concussion"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Concussion": 0.785,
+          "Postpartum Recovery": 0.521,
+          "Recovering from Surgery": 0.47,
+          "Headache": 0.464,
+          "Stroke": 0.456,
+          "Migraine": 0.453,
+          "After Birth": 0.435,
+          "Mental Health Crisis": 0.433,
+          "Mini-Stroke": 0.433,
+          "Post-Traumatic Stress Disorder": 0.43,
+          "Epilepsy": 0.427,
+          "Severe High Blood Pressure": 0.427
+        }
+      }
+    },
+    "healthArticle/constipation-relief": {
+      "intended": {
+        "topics": ["Constipation", "Staying Hydrated", "Healthy Eating"],
+        "primaryTopic": ["Constipation"]
+      },
+      "given": {
+        "topics": ["Constipation"],
+        "primaryTopic": ["Constipation"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Constipation": 0.796,
+          "Diarrhea": 0.514,
+          "Staying Hydrated": 0.488,
+          "Crohn's Disease": 0.468,
+          "Digestive Symptoms": 0.463,
+          "Irritable Bowel Syndrome": 0.436,
+          "Ulcerative Colitis": 0.435,
+          "Physical Activity": 0.425,
+          "Heart Failure": 0.424,
+          "Managing Multiple Medicines": 0.418,
+          "Nausea and Vomiting": 0.413,
+          "Colonoscopy": 0.409
+        }
+      }
+    },
+    "healthArticle/covid-at-home": {
+      "intended": {
+        "topics": ["COVID-19", "Fever", "Preventing Infection"],
+        "primaryTopic": ["COVID-19"]
+      },
+      "given": {
+        "topics": ["COVID-19"],
+        "primaryTopic": ["COVID-19"]
+      },
+      "scores": {
+        "Health Topics": {
+          "COVID-19": 0.678,
+          "Flu": 0.576,
+          "Emergency Care": 0.539,
+          "Pneumonia": 0.528,
+          "First Aid": 0.519,
+          "Sepsis": 0.513,
+          "Preventing Infection": 0.507,
+          "Recovering from Surgery": 0.5,
+          "Staying Hydrated": 0.484,
+          "Common Cold": 0.474,
+          "Anaphylaxis": 0.471,
+          "Pulmonary Embolism": 0.47
+        }
+      }
+    },
+    "healthArticle/crohns-flare": {
+      "intended": {
+        "topics": ["Crohn's Disease", "Abdominal Pain", "Staying Hydrated"],
+        "primaryTopic": ["Crohn's Disease"]
+      },
+      "given": {
+        "topics": ["Crohn's Disease"],
+        "primaryTopic": ["Crohn's Disease"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Crohn's Disease": 0.636,
+          "Ulcerative Colitis": 0.549,
+          "Diarrhea": 0.536,
+          "Irritable Bowel Syndrome": 0.49,
+          "Constipation": 0.487,
+          "Inflammatory Bowel Disease": 0.477,
+          "Abdominal Pain": 0.462,
+          "Nausea and Vomiting": 0.461,
+          "Recovering from Surgery": 0.454,
+          "Blood in Stool": 0.452,
+          "Staying Hydrated": 0.451,
+          "Headache": 0.447
+        }
+      }
+    },
+    "healthArticle/diabetes-eye-check": {
+      "intended": {
+        "topics": ["Diabetic Eye Disease", "Eye Exam", "Diabetes"],
+        "primaryTopic": ["Diabetic Eye Disease"]
+      },
+      "given": {
+        "topics": ["Diabetic Eye Disease"],
+        "primaryTopic": ["Diabetic Eye Disease"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Diabetic Eye Disease": 0.778,
+          "Diabetes Complications": 0.655,
+          "Eye Exam": 0.601,
+          "Glaucoma": 0.585,
+          "Eyes and Vision": 0.53,
+          "Diabetic Nerve Damage": 0.524,
+          "Diabetes": 0.515,
+          "Prediabetes": 0.5,
+          "Gestational Diabetes": 0.483,
+          "Preeclampsia": 0.475,
+          "Cataracts": 0.462,
+          "Type 2 Diabetes": 0.462
+        }
+      }
+    },
+    "healthArticle/diabetes-feet-and-nerves": {
+      "intended": {
+        "topics": ["Diabetic Nerve Damage", "Diabetes Complications"],
+        "primaryTopic": ["Diabetic Nerve Damage"]
+      },
+      "given": {
+        "topics": ["Diabetic Nerve Damage"],
+        "primaryTopic": ["Diabetic Nerve Damage"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Diabetic Nerve Damage": 0.897,
+          "Diabetes Complications": 0.629,
+          "Plantar Fasciitis": 0.554,
+          "Diabetic Eye Disease": 0.55,
+          "Nerve and Balance Symptoms": 0.47,
+          "Diabetes": 0.437,
+          "Fungal Skin Infections": 0.435,
+          "Cuts and Scrapes": 0.429,
+          "Broken Bones": 0.422,
+          "Glaucoma": 0.421,
+          "Hospital Stays": 0.414,
+          "Low Blood Sugar": 0.409
+        }
+      }
+    },
+    "healthArticle/ear-infection-child": {
+      "intended": {
+        "topics": ["Ear Infection", "Fever", "Antibiotics"],
+        "primaryTopic": ["Ear Infection"]
+      },
+      "given": {
+        "topics": ["Ear Infection"],
+        "primaryTopic": ["Ear Infection"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Ear Infection": 0.767,
+          "Fever": 0.569,
+          "Choosing Where to Go": 0.536,
+          "Common Cold": 0.536,
+          "Pneumonia": 0.489,
+          "Antibiotics": 0.458,
+          "Pink Eye": 0.457,
+          "Flu": 0.456,
+          "Strep Throat": 0.448,
+          "Hand, Foot and Mouth Disease": 0.444,
+          "Infections": 0.444,
+          "Childhood Asthma": 0.438
+        }
+      }
+    },
+    "healthArticle/early-signs-of-dementia": {
+      "intended": {
+        "topics": ["Dementia", "Memory and Thinking", "Normal Forgetfulness"],
+        "primaryTopic": ["Dementia"]
+      },
+      "given": {
+        "topics": ["Normal Forgetfulness", "Dementia"],
+        "primaryTopic": ["Normal Forgetfulness"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Normal Forgetfulness": 0.685,
+          "Dementia": 0.68,
+          "Alzheimer's Disease": 0.612,
+          "Memory and Thinking": 0.537,
+          "Dizziness": 0.461,
+          "Preparing for a Visit": 0.448,
+          "Mental Health Crisis": 0.437,
+          "Fainting": 0.426,
+          "Emergency Care": 0.424,
+          "Annual Checkup": 0.423,
+          "Choosing Where to Go": 0.418,
+          "Nerve and Balance Symptoms": 0.416
+        }
+      }
+    },
+    "healthArticle/eating-disorders-parents": {
+      "intended": {
+        "topics": ["Eating Disorders", "Teen Health", "Talk Therapy"],
+        "primaryTopic": ["Eating Disorders"]
+      },
+      "given": {
+        "topics": ["Eating Disorders"],
+        "primaryTopic": ["Eating Disorders"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Eating Disorders": 0.61,
+          "Teen Health": 0.488,
+          "Mental Health Crisis": 0.465,
+          "Feeding Children": 0.429,
+          "Digestive Symptoms": 0.427,
+          "Emergency Care": 0.427,
+          "Puberty": 0.41,
+          "Preparing for Surgery": 0.402,
+          "Staying Hydrated": 0.398,
+          "Nausea and Vomiting": 0.396,
+          "Food Allergy": 0.391,
+          "Healthy Eating": 0.389
+        }
+      }
+    },
+    "healthArticle/eczema-care": {
+      "intended": {
+        "topics": ["Eczema", "Allergies"],
+        "primaryTopic": ["Eczema"]
+      },
+      "given": {
+        "topics": ["Eczema"],
+        "primaryTopic": ["Eczema"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Eczema": 0.722,
+          "Rash": 0.473,
+          "Hives": 0.453,
+          "Preventing Infection": 0.45,
+          "Everyday Emotional Health": 0.445,
+          "Skin Symptoms": 0.444,
+          "Fungal Skin Infections": 0.441,
+          "Skin, Hair and Nails": 0.439,
+          "Allergies": 0.432,
+          "Psoriasis": 0.427,
+          "Acne": 0.411,
+          "Sun Safety": 0.394
+        }
+      }
+    },
+    "healthArticle/er-urgent-care-or-clinic": {
+      "intended": {
+        "topics": ["Choosing Where to Go", "Urgent Care", "Emergency Care", "Telehealth"],
+        "primaryTopic": ["Choosing Where to Go"]
+      },
+      "given": {
+        "topics": ["Emergency Care", "Mental Health Crisis", "Heart Attack", "Chest Pain"],
+        "primaryTopic": ["Emergency Care"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Emergency Care": 0.828,
+          "Choosing Where to Go": 0.654,
+          "Mental Health Crisis": 0.651,
+          "Heart Attack": 0.649,
+          "Chest Pain": 0.644,
+          "Urgent Care": 0.625,
+          "Stroke": 0.619,
+          "First Aid": 0.605,
+          "Severe High Blood Pressure": 0.601,
+          "Pulmonary Embolism": 0.576,
+          "Anaphylaxis": 0.558,
+          "Sepsis": 0.522
+        }
+      }
+    },
+    "healthArticle/fall-proof-home": {
+      "intended": {
+        "topics": ["Preventing Falls", "Home and Outdoor Safety", "Strength Training", "Eye Exam"],
+        "primaryTopic": ["Preventing Falls"]
+      },
+      "given": {
+        "topics": ["Preventing Falls"],
+        "primaryTopic": ["Preventing Falls"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Preventing Falls": 0.746,
+          "First Aid": 0.612,
+          "Injuries": 0.542,
+          "Hospital Stays": 0.532,
+          "Nerve and Balance Symptoms": 0.52,
+          "Emergency Care": 0.497,
+          "Staying Independent": 0.496,
+          "Home and Outdoor Safety": 0.488,
+          "Dizziness": 0.48,
+          "Recovering from Surgery": 0.477,
+          "Heat Safety": 0.471,
+          "Broken Bones": 0.46
+        }
+      }
+    },
+    "healthArticle/fatty-liver": {
+      "intended": {
+        "topics": ["Fatty Liver Disease", "Weight Management", "Alcohol Use"],
+        "primaryTopic": ["Fatty Liver Disease"]
+      },
+      "given": {
+        "topics": ["Fatty Liver Disease"],
+        "primaryTopic": ["Fatty Liver Disease"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Fatty Liver Disease": 0.833,
+          "Liver Disease": 0.634,
+          "Obesity": 0.529,
+          "Heart Failure": 0.471,
+          "Prediabetes": 0.464,
+          "High Cholesterol": 0.447,
+          "Viral Hepatitis": 0.427,
+          "Lung Cancer": 0.423,
+          "Cholesterol Test": 0.407,
+          "Statins": 0.405,
+          "Weight Management": 0.402,
+          "Alcohol Use Disorder": 0.399
+        }
+      }
+    },
+    "healthArticle/first-mammogram": {
+      "intended": {
+        "topics": ["Mammogram", "Breast Cancer", "Cancer Screening"],
+        "primaryTopic": ["Mammogram"]
+      },
+      "given": {
+        "topics": ["Mammogram"],
+        "primaryTopic": ["Mammogram"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Mammogram": 0.793,
+          "Cancer Screening": 0.565,
+          "Cervical Cancer Screening": 0.538,
+          "X-Ray": 0.519,
+          "Breast Cancer": 0.507,
+          "Prenatal Care": 0.504,
+          "Annual Checkup": 0.465,
+          "MRI": 0.459,
+          "Imaging Tests": 0.457,
+          "After Birth": 0.456,
+          "CT Scan": 0.448,
+          "Biopsy": 0.441
+        }
+      }
+    },
+    "healthArticle/first-period": {
+      "intended": {
+        "topics": ["Periods", "Puberty"],
+        "primaryTopic": ["Periods"]
+      },
+      "given": {
+        "topics": ["Periods"],
+        "primaryTopic": ["Periods"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Periods": 0.776,
+          "Puberty": 0.539,
+          "Prenatal Care": 0.53,
+          "Pregnancy Discomforts": 0.506,
+          "Menopause": 0.498,
+          "After Birth": 0.492,
+          "Postpartum Recovery": 0.478,
+          "Hospital Stays": 0.471,
+          "Planning a Pregnancy": 0.46,
+          "First Aid": 0.436,
+          "Childhood Asthma": 0.429,
+          "Fever": 0.429
+        }
+      }
+    },
+    "healthArticle/first-prenatal-visit": {
+      "intended": {
+        "topics": ["Prenatal Care", "Prenatal Tests", "Ultrasound"],
+        "primaryTopic": ["Prenatal Care"]
+      },
+      "given": {
+        "topics": ["Prenatal Care", "Planning a Pregnancy"],
+        "primaryTopic": ["Prenatal Care"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Prenatal Care": 0.763,
+          "Planning a Pregnancy": 0.667,
+          "Pregnancy Complications": 0.581,
+          "After Birth": 0.568,
+          "Preparing for a Visit": 0.567,
+          "Miscarriage": 0.546,
+          "Prenatal Tests": 0.522,
+          "Preeclampsia": 0.516,
+          "Emergency Care": 0.508,
+          "Healthy Pregnancy Habits": 0.507,
+          "Preparing for Surgery": 0.499,
+          "Gestational Diabetes": 0.493
+        }
+      }
+    },
+    "healthArticle/first-therapy-visit": {
+      "intended": {
+        "topics": ["Talk Therapy", "Mental Health Care", "Preparing for a Visit"],
+        "primaryTopic": ["Talk Therapy"]
+      },
+      "given": {
+        "topics": ["Talk Therapy"],
+        "primaryTopic": ["Talk Therapy"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Talk Therapy": 0.715,
+          "Preparing for a Visit": 0.634,
+          "Your Rights and Records": 0.562,
+          "Prenatal Care": 0.484,
+          "Teen Health": 0.473,
+          "Preparing for Surgery": 0.47,
+          "Telehealth": 0.462,
+          "Planning for Future Care": 0.462,
+          "Hospital Stays": 0.457,
+          "Mental Health Care": 0.452,
+          "Planning a Pregnancy": 0.449,
+          "Choosing Where to Go": 0.445
+        }
+      }
+    },
+    "healthArticle/flu-shot-questions": {
+      "intended": {
+        "topics": ["Flu Vaccine", "Flu"],
+        "primaryTopic": ["Flu Vaccine"]
+      },
+      "given": {
+        "topics": ["Flu Vaccine"],
+        "primaryTopic": ["Flu Vaccine"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Flu Vaccine": 0.765,
+          "Flu": 0.58,
+          "Vaccines": 0.523,
+          "Shingles": 0.492,
+          "Childhood Vaccines": 0.444,
+          "Hives": 0.408,
+          "COVID-19": 0.393,
+          "Common Cold": 0.39,
+          "Stomach Flu": 0.388,
+          "Sinus Infection": 0.382,
+          "Hepatitis C": 0.381,
+          "Hay Fever": 0.378
+        }
+      }
+    },
+    "healthArticle/food-allergy-anaphylaxis": {
+      "intended": {
+        "topics": ["Food Allergy", "Anaphylaxis", "Emergency Epinephrine", "Reading Food Labels"],
+        "primaryTopic": ["Food Allergy"]
+      },
+      "given": {
+        "topics": ["Anaphylaxis", "Emergency Epinephrine"],
+        "primaryTopic": ["Anaphylaxis"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Anaphylaxis": 0.804,
+          "Emergency Epinephrine": 0.7,
+          "Emergency Care": 0.547,
+          "First Aid": 0.526,
+          "Childhood Asthma": 0.504,
+          "Severe High Blood Pressure": 0.501,
+          "Food Allergy": 0.464,
+          "Heart Attack": 0.459,
+          "Panic Attacks": 0.451,
+          "Pulmonary Embolism": 0.441,
+          "Hives": 0.44,
+          "Mental Health Crisis": 0.439
+        }
+      }
+    },
+    "healthArticle/food-poisoning": {
+      "intended": {
+        "topics": ["Food Poisoning", "Diarrhea", "Preventing Infection"],
+        "primaryTopic": ["Food Poisoning"]
+      },
+      "given": {
+        "topics": ["Food Poisoning"],
+        "primaryTopic": ["Food Poisoning"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Food Poisoning": 0.742,
+          "Recovering from Surgery": 0.478,
+          "Stomach Flu": 0.476,
+          "Flu": 0.472,
+          "Diarrhea": 0.465,
+          "Feeding Children": 0.456,
+          "Hand, Foot and Mouth Disease": 0.456,
+          "Nausea and Vomiting": 0.45,
+          "Fever": 0.439,
+          "Heat Safety": 0.426,
+          "Bites and Stings": 0.423,
+          "Healthy Eating": 0.419
+        }
+      }
+    },
+    "healthArticle/formula-feeding": {
+      "intended": {
+        "topics": ["Formula Feeding", "Newborn Care", "Preventing Infection"],
+        "primaryTopic": ["Formula Feeding"]
+      },
+      "given": {
+        "topics": ["Formula Feeding"],
+        "primaryTopic": ["Formula Feeding"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Formula Feeding": 0.832,
+          "Newborn Care": 0.515,
+          "Using Medicines Safely": 0.479,
+          "Feeding Children": 0.474,
+          "Fever": 0.459,
+          "Planning a Pregnancy": 0.4,
+          "Staying Hydrated": 0.397,
+          "After Birth": 0.391,
+          "Safe Sleep for Babies": 0.391,
+          "Nausea and Vomiting": 0.386,
+          "Food Poisoning": 0.381,
+          "Hand, Foot and Mouth Disease": 0.381
+        }
+      }
+    },
+    "healthArticle/fourth-trimester": {
+      "intended": {
+        "topics": ["Postpartum Recovery", "After Birth", "Pain"],
+        "primaryTopic": ["Postpartum Recovery"]
+      },
+      "given": {
+        "topics": ["After Birth"],
+        "primaryTopic": ["After Birth"]
+      },
+      "scores": {
+        "Health Topics": {
+          "After Birth": 0.766,
+          "Postpartum Recovery": 0.638,
+          "Emergency Care": 0.618,
+          "Newborn Care": 0.594,
+          "Preeclampsia": 0.592,
+          "Pregnancy Complications": 0.592,
+          "Postpartum Depression": 0.555,
+          "First Aid": 0.55,
+          "Prenatal Care": 0.549,
+          "Chest Pain": 0.547,
+          "Anaphylaxis": 0.539,
+          "Severe High Blood Pressure": 0.535
+        }
+      }
+    },
+    "healthArticle/gallstones-and-surgery": {
+      "intended": {
+        "topics": ["Gallstones", "Gallbladder Removal", "Abdominal Pain", "Ultrasound"],
+        "primaryTopic": ["Gallstones"]
+      },
+      "given": {
+        "topics": ["Gallstones", "Gallbladder Removal"],
+        "primaryTopic": ["Gallstones"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Gallstones": 0.852,
+          "Gallbladder Removal": 0.659,
+          "Abdominal Pain": 0.562,
+          "Kidney Stones": 0.486,
+          "Stomach and Digestion": 0.47,
+          "Gout": 0.459,
+          "Chest Pain": 0.433,
+          "Acid Reflux": 0.423,
+          "Ultrasound": 0.421,
+          "Digestive Symptoms": 0.419,
+          "Upper Endoscopy": 0.404,
+          "Migraine": 0.402
+        }
+      }
+    },
+    "healthArticle/gestational-diabetes": {
+      "intended": {
+        "topics": ["Gestational Diabetes", "Healthy Pregnancy Habits", "Prenatal Tests"],
+        "primaryTopic": ["Gestational Diabetes"]
+      },
+      "given": {
+        "topics": ["Gestational Diabetes"],
+        "primaryTopic": ["Gestational Diabetes"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Gestational Diabetes": 0.845,
+          "Diabetes": 0.521,
+          "Prediabetes": 0.518,
+          "Preeclampsia": 0.507,
+          "A1C Test": 0.5,
+          "Low Blood Sugar": 0.473,
+          "Type 2 Diabetes": 0.455,
+          "Pregnancy Complications": 0.448,
+          "GLP-1 Medicines": 0.442,
+          "Polycystic Ovary Syndrome": 0.439,
+          "Prenatal Care": 0.433,
+          "After Birth": 0.421
+        }
+      }
+    },
+    "healthArticle/getting-help-with-drinking": {
+      "intended": {
+        "topics": ["Alcohol Use Disorder", "Substance Use Disorders", "Talk Therapy"],
+        "primaryTopic": ["Alcohol Use Disorder"]
+      },
+      "given": {
+        "topics": ["Alcohol Use Disorder"],
+        "primaryTopic": ["Alcohol Use Disorder"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Alcohol Use Disorder": 0.768,
+          "Substance Use Disorders": 0.645,
+          "Alcohol Use": 0.547,
+          "Opioid Use Disorder": 0.547,
+          "Mental Health Crisis": 0.511,
+          "Quitting Smoking": 0.51,
+          "Antidepressants": 0.471,
+          "Using Medicines Safely": 0.461,
+          "Managing Multiple Medicines": 0.448,
+          "Staying Hydrated": 0.436,
+          "Going Home from the Hospital": 0.427,
+          "Post-Traumatic Stress Disorder": 0.407
+        }
+      }
+    },
+    "healthArticle/glp1-medicines": {
+      "intended": {
+        "topics": ["GLP-1 Medicines", "Obesity", "Type 2 Diabetes", "Nausea and Vomiting"],
+        "primaryTopic": ["GLP-1 Medicines"]
+      },
+      "given": {
+        "topics": ["GLP-1 Medicines"],
+        "primaryTopic": ["GLP-1 Medicines"]
+      },
+      "scores": {
+        "Health Topics": {
+          "GLP-1 Medicines": 0.85,
+          "Diabetes Medicines": 0.526,
+          "Insulin": 0.507,
+          "Low Blood Sugar": 0.473,
+          "Gestational Diabetes": 0.457,
+          "Digestive Symptoms": 0.454,
+          "Using Medicines Safely": 0.443,
+          "Anti-Inflammatory Pain Relievers": 0.438,
+          "Blood Pressure Medicines": 0.423,
+          "Gallbladder Removal": 0.421,
+          "Type 1 Diabetes": 0.418,
+          "Type 2 Diabetes": 0.418
+        }
+      }
+    },
+    "healthArticle/gout-attack": {
+      "intended": {
+        "topics": ["Gout", "Alcohol Use", "Anti-Inflammatory Pain Relievers"],
+        "primaryTopic": ["Gout"]
+      },
+      "given": {
+        "topics": ["Gout"],
+        "primaryTopic": ["Gout"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Gout": 0.893,
+          "Kidney Stones": 0.508,
+          "Arthritis": 0.507,
+          "Gallstones": 0.507,
+          "Rheumatoid Arthritis": 0.474,
+          "Urinary Tract Infection": 0.456,
+          "Plantar Fasciitis": 0.453,
+          "Anti-Inflammatory Pain Relievers": 0.444,
+          "Lyme Disease": 0.418,
+          "Hives": 0.411,
+          "Osteoarthritis": 0.409,
+          "Urine Test": 0.404
+        }
+      }
+    },
+    "healthArticle/grief-no-timetable": {
+      "intended": {
+        "topics": ["Grief", "Everyday Emotional Health"],
+        "primaryTopic": ["Grief"]
+      },
+      "given": {
+        "topics": ["Grief"],
+        "primaryTopic": ["Grief"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Grief": 0.828,
+          "Depression": 0.479,
+          "Mental Health Crisis": 0.476,
+          "Postpartum Recovery": 0.476,
+          "Everyday Emotional Health": 0.461,
+          "Recovering from Surgery": 0.452,
+          "Physical Activity": 0.437,
+          "Heart Failure": 0.437,
+          "Migraine": 0.432,
+          "First Aid": 0.431,
+          "Stress": 0.425,
+          "Quitting Smoking": 0.425
+        }
+      }
+    },
+    "healthArticle/hands-only-cpr": {
+      "intended": {
+        "topics": ["CPR", "First Aid", "Emergency Care"],
+        "primaryTopic": ["CPR"]
+      },
+      "given": {
+        "topics": ["CPR"],
+        "primaryTopic": ["CPR"]
+      },
+      "scores": {
+        "Health Topics": {
+          "CPR": 0.769,
+          "First Aid": 0.571,
+          "Chest Pain": 0.558,
+          "Emergency Care": 0.55,
+          "Heart Attack": 0.521,
+          "Anaphylaxis": 0.518,
+          "Mental Health Crisis": 0.51,
+          "Emergency Epinephrine": 0.499,
+          "Pulmonary Embolism": 0.476,
+          "Fainting": 0.476,
+          "Shortness of Breath": 0.47,
+          "Severe High Blood Pressure": 0.44
+        }
+      }
+    },
+    "healthArticle/head-lice": {
+      "intended": {
+        "topics": ["Head Lice"],
+        "primaryTopic": ["Head Lice"]
+      },
+      "given": {
+        "topics": ["Head Lice"],
+        "primaryTopic": ["Head Lice"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Head Lice": 0.85,
+          "Childhood Asthma": 0.426,
+          "Lyme Disease": 0.398,
+          "Bites and Stings": 0.394,
+          "Rash": 0.391,
+          "Hives": 0.388,
+          "Eczema": 0.388,
+          "Using Medicines Safely": 0.385,
+          "Skin, Hair and Nails": 0.378,
+          "Childhood Conditions": 0.376,
+          "Vaginal Yeast Infection": 0.368,
+          "ADHD": 0.358
+        }
+      }
+    },
+    "healthArticle/hearing-aids-and-loss": {
+      "intended": {
+        "topics": ["Hearing Loss", "Staying Independent"],
+        "primaryTopic": ["Hearing Loss"]
+      },
+      "given": {
+        "topics": ["Hearing Loss"],
+        "primaryTopic": ["Hearing Loss"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Hearing Loss": 0.744,
+          "Choosing Where to Go": 0.512,
+          "Ear Infection": 0.467,
+          "Headache": 0.456,
+          "First Aid": 0.449,
+          "Emergency Care": 0.444,
+          "Telehealth": 0.43,
+          "Normal Forgetfulness": 0.42,
+          "Fainting": 0.415,
+          "Memory and Thinking": 0.411,
+          "Physical Activity": 0.411,
+          "Autism": 0.407
+        }
+      }
+    },
+    "healthArticle/heart-attack-signs-in-women": {
+      "intended": {
+        "topics": ["Heart Attack", "Coronary Artery Disease", "Nausea and Vomiting"],
+        "primaryTopic": ["Heart Attack"]
+      },
+      "given": {
+        "topics": ["Heart Attack", "Chest Pain"],
+        "primaryTopic": ["Heart Attack"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Heart Attack": 0.767,
+          "Chest Pain": 0.667,
+          "Heart Palpitations": 0.59,
+          "Angina": 0.531,
+          "Pulmonary Embolism": 0.518,
+          "Emergency Care": 0.515,
+          "Heart Failure": 0.5,
+          "Stroke": 0.474,
+          "Panic Attacks": 0.469,
+          "Shortness of Breath": 0.467,
+          "Severe High Blood Pressure": 0.451,
+          "Anaphylaxis": 0.451
+        }
+      }
+    },
+    "healthArticle/heart-failure-daily-checks": {
+      "intended": {
+        "topics": ["Heart Failure", "Cutting Back on Salt", "Shortness of Breath"],
+        "primaryTopic": ["Heart Failure"]
+      },
+      "given": {
+        "topics": ["Heart Failure"],
+        "primaryTopic": ["Heart Failure"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Heart Failure": 0.839,
+          "Heart Tests": 0.564,
+          "Blood Pressure Check": 0.539,
+          "Staying Hydrated": 0.53,
+          "Heart Palpitations": 0.526,
+          "Heart Attack": 0.516,
+          "High Blood Pressure": 0.511,
+          "Chest Pain": 0.501,
+          "Heart and Circulation": 0.489,
+          "Fainting": 0.48,
+          "Emergency Care": 0.464,
+          "Severe High Blood Pressure": 0.463
+        }
+      }
+    },
+    "healthArticle/heart-healthy-plate": {
+      "intended": {
+        "topics": ["Heart-Healthy Eating", "Healthy Eating", "Cutting Back on Salt"],
+        "primaryTopic": ["Heart-Healthy Eating"]
+      },
+      "given": {
+        "topics": ["Cutting Back on Salt", "Heart-Healthy Eating"],
+        "primaryTopic": ["Healthy Eating"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Healthy Eating": 0.757,
+          "Cutting Back on Salt": 0.696,
+          "Heart-Healthy Eating": 0.694,
+          "Reading Food Labels": 0.5,
+          "Healthy Pregnancy Habits": 0.451,
+          "Food Poisoning": 0.408,
+          "Weight Management": 0.387,
+          "Feeding Children": 0.36,
+          "Staying Hydrated": 0.346,
+          "Planning for Future Care": 0.345,
+          "Preparing for Surgery": 0.342,
+          "Physical Activity": 0.341
+        }
+      }
+    },
+    "healthArticle/heartburn-that-keeps-coming": {
+      "intended": {
+        "topics": ["Acid Reflux", "Over-the-Counter Medicines", "Upper Endoscopy"],
+        "primaryTopic": ["Acid Reflux"]
+      },
+      "given": {
+        "topics": ["Acid Reflux"],
+        "primaryTopic": ["Acid Reflux"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Acid Reflux": 0.813,
+          "Pregnancy Discomforts": 0.461,
+          "Chest Pain": 0.442,
+          "Abdominal Pain": 0.432,
+          "Heart Failure": 0.429,
+          "Headache": 0.415,
+          "Choosing Where to Go": 0.415,
+          "Angina": 0.414,
+          "Nausea and Vomiting": 0.413,
+          "Gallstones": 0.41,
+          "Antidepressants": 0.405,
+          "Sleep Habits": 0.405
+        }
+      }
+    },
+    "healthArticle/heel-pain": {
+      "intended": {
+        "topics": ["Plantar Fasciitis", "Physical Therapy"],
+        "primaryTopic": ["Plantar Fasciitis"]
+      },
+      "given": {
+        "topics": ["Plantar Fasciitis"],
+        "primaryTopic": ["Plantar Fasciitis"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Plantar Fasciitis": 0.908,
+          "Diabetic Nerve Damage": 0.518,
+          "Sprains and Strains": 0.499,
+          "Gout": 0.455,
+          "Constipation": 0.444,
+          "Pregnancy Discomforts": 0.423,
+          "Back Pain": 0.413,
+          "First Aid": 0.401,
+          "Nerve and Balance Symptoms": 0.398,
+          "Preventing Falls": 0.393,
+          "Hospital Stays": 0.386,
+          "Carpal Tunnel Syndrome": 0.385
+        }
+      }
+    },
+    "healthArticle/help-with-costs-and-language": {
+      "intended": {
+        "topics": ["Financial Assistance", "Interpreter Services", "Paying for Care"],
+        "primaryTopic": ["Financial Assistance"]
+      },
+      "given": {
+        "topics": ["Interpreter Services", "Financial Assistance"],
+        "primaryTopic": ["Interpreter Services"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Interpreter Services": 0.766,
+          "Financial Assistance": 0.672,
+          "Choosing Where to Go": 0.611,
+          "Emergency Care": 0.599,
+          "Paying for Care": 0.517,
+          "Hospital Stays": 0.508,
+          "Mental Health Crisis": 0.475,
+          "First Aid": 0.449,
+          "Telehealth": 0.448,
+          "Going Home from the Hospital": 0.444,
+          "Urgent Care": 0.442,
+          "Preparing for a Visit": 0.442
+        }
+      }
+    },
+    "healthArticle/hepatitis-b-and-c": {
+      "intended": {
+        "topics": ["Hepatitis B", "Hepatitis C", "Viral Hepatitis", "Vaccines"],
+        "primaryTopic": ["Hepatitis B"]
+      },
+      "given": {
+        "topics": ["Hepatitis C", "Hepatitis B"],
+        "primaryTopic": ["Hepatitis C"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Hepatitis C": 0.799,
+          "Hepatitis B": 0.792,
+          "Viral Hepatitis": 0.699,
+          "HIV": 0.531,
+          "Sexually Transmitted Infections": 0.483,
+          "Infections": 0.425,
+          "Human Papillomavirus": 0.421,
+          "COVID-19": 0.39,
+          "Childhood Vaccines": 0.385,
+          "Preventing Infection": 0.384,
+          "Shingles": 0.382,
+          "Lyme Disease": 0.378
+        }
+      }
+    },
+    "healthArticle/high-blood-pressure-basics": {
+      "intended": {
+        "topics": ["High Blood Pressure", "Blood Pressure Check"],
+        "primaryTopic": ["High Blood Pressure"]
+      },
+      "given": {
+        "topics": ["Severe High Blood Pressure", "Blood Pressure Check"],
+        "primaryTopic": ["High Blood Pressure"]
+      },
+      "scores": {
+        "Health Topics": {
+          "High Blood Pressure": 0.854,
+          "Severe High Blood Pressure": 0.719,
+          "Blood Pressure Check": 0.683,
+          "Preeclampsia": 0.605,
+          "Chest Pain": 0.553,
+          "Blood Pressure Medicines": 0.547,
+          "Heart Palpitations": 0.51,
+          "Heart Attack": 0.51,
+          "Heart Failure": 0.509,
+          "Shortness of Breath": 0.498,
+          "Heart and Circulation": 0.494,
+          "Headache": 0.478
+        }
+      }
+    },
+    "healthArticle/hiv-today": {
+      "intended": {
+        "topics": ["HIV", "Sexually Transmitted Infections"],
+        "primaryTopic": ["HIV"]
+      },
+      "given": {
+        "topics": ["HIV"],
+        "primaryTopic": ["HIV"]
+      },
+      "scores": {
+        "Health Topics": {
+          "HIV": 0.677,
+          "Hepatitis C": 0.585,
+          "Hepatitis B": 0.513,
+          "Sexually Transmitted Infections": 0.449,
+          "COVID-19": 0.442,
+          "Human Papillomavirus": 0.436,
+          "First Aid": 0.435,
+          "Urgent Care": 0.415,
+          "Planning a Pregnancy": 0.415,
+          "Hospital Stays": 0.403,
+          "Urine Test": 0.401,
+          "Blood Pressure Check": 0.397
+        }
+      }
+    },
+    "healthArticle/how-we-write-these-articles": {
+      "intended": {
+        "topics": [],
+        "primaryTopic": []
+      },
+      "given": {
+        "topics": ["Going Home from the Hospital"],
+        "primaryTopic": ["Going Home from the Hospital"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Going Home from the Hospital": 0.463,
+          "Preparing for a Visit": 0.429,
+          "Hospital Stays": 0.406,
+          "Your Rights and Records": 0.405,
+          "Choosing Where to Go": 0.395,
+          "Annual Checkup": 0.391,
+          "Formula Feeding": 0.389,
+          "Patient Portal": 0.381,
+          "Blood Pressure Check": 0.378,
+          "Preparing for Surgery": 0.376,
+          "Prenatal Care": 0.373,
+          "After Birth": 0.372
+        }
+      }
+    },
+    "healthArticle/hpv-and-cervical-screening": {
+      "intended": {
+        "topics": ["Cervical Cancer Screening", "Human Papillomavirus", "Cervical Cancer"],
+        "primaryTopic": ["Cervical Cancer Screening"]
+      },
+      "given": {
+        "topics": ["Cervical Cancer Screening"],
+        "primaryTopic": ["Cervical Cancer Screening"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Cervical Cancer Screening": 0.831,
+          "Human Papillomavirus": 0.589,
+          "Cancer Screening": 0.584,
+          "Cervical Cancer": 0.563,
+          "Urine Test": 0.48,
+          "Sexually Transmitted Infections": 0.462,
+          "Biopsy": 0.46,
+          "Blood Tests": 0.45,
+          "Annual Checkup": 0.444,
+          "Hepatitis C": 0.444,
+          "Mammogram": 0.435,
+          "Heart Tests": 0.424
+        }
+      }
+    },
+    "healthArticle/ibs-or-ibd": {
+      "intended": {
+        "topics": ["Irritable Bowel Syndrome", "Inflammatory Bowel Disease", "Diarrhea"],
+        "primaryTopic": ["Irritable Bowel Syndrome"]
+      },
+      "given": {
+        "topics": ["Inflammatory Bowel Disease", "Irritable Bowel Syndrome"],
+        "primaryTopic": ["Inflammatory Bowel Disease"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Inflammatory Bowel Disease": 0.7,
+          "Irritable Bowel Syndrome": 0.698,
+          "Crohn's Disease": 0.503,
+          "Digestive Symptoms": 0.481,
+          "Ulcerative Colitis": 0.462,
+          "Celiac Disease": 0.452,
+          "Stomach and Digestion": 0.42,
+          "Constipation": 0.409,
+          "Abdominal Pain": 0.404,
+          "Diarrhea": 0.397,
+          "Kidneys and Bladder": 0.374,
+          "Autoimmune Diseases": 0.373
+        }
+      }
+    },
+    "healthArticle/in-a-crisis-988": {
+      "intended": {
+        "topics": ["Mental Health Crisis", "Depression"],
+        "primaryTopic": ["Mental Health Crisis"]
+      },
+      "given": {
+        "topics": ["Mental Health Crisis"],
+        "primaryTopic": ["Mental Health Crisis"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Mental Health Crisis": 0.824,
+          "Emergency Care": 0.572,
+          "First Aid": 0.559,
+          "Chest Pain": 0.476,
+          "Heat Safety": 0.434,
+          "Choosing Where to Go": 0.428,
+          "CPR": 0.427,
+          "Anaphylaxis": 0.421,
+          "Urgent Care": 0.41,
+          "Sepsis": 0.399,
+          "Talk Therapy": 0.396,
+          "Quitting Smoking": 0.394
+        }
+      }
+    },
+    "healthArticle/insomnia-weeks": {
+      "intended": {
+        "topics": ["Insomnia", "Talk Therapy", "Supplements"],
+        "primaryTopic": ["Insomnia"]
+      },
+      "given": {
+        "topics": ["Insomnia"],
+        "primaryTopic": ["Insomnia"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Insomnia": 0.8,
+          "Sleep Habits": 0.528,
+          "Antidepressants": 0.466,
+          "Bedwetting": 0.463,
+          "Sleep": 0.462,
+          "Fatigue": 0.445,
+          "Choosing Where to Go": 0.402,
+          "Talk Therapy": 0.396,
+          "Depression": 0.393,
+          "Sleep Study": 0.391,
+          "Postpartum Depression": 0.384,
+          "CPAP Therapy": 0.377
+        }
+      }
+    },
+    "healthArticle/insulin-storage-travel": {
+      "intended": {
+        "topics": ["Insulin", "Diabetes", "Using Medicines Safely"],
+        "primaryTopic": ["Insulin"]
+      },
+      "given": {
+        "topics": ["Insulin"],
+        "primaryTopic": ["Insulin"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Insulin": 0.581,
+          "Type 1 Diabetes": 0.458,
+          "Low Blood Sugar": 0.45,
+          "GLP-1 Medicines": 0.433,
+          "Hospital Stays": 0.428,
+          "Diabetes Medicines": 0.416,
+          "Diabetes": 0.413,
+          "Using Medicines Safely": 0.411,
+          "Gestational Diabetes": 0.393,
+          "Emergency Epinephrine": 0.385,
+          "Preparing for a Visit": 0.369,
+          "Heat Safety": 0.367
+        }
+      }
+    },
+    "healthArticle/is-my-heart-skipping": {
+      "intended": {
+        "topics": ["Heart Palpitations", "Electrocardiogram", "Anxiety Disorders"],
+        "primaryTopic": ["Heart Palpitations"]
+      },
+      "given": {
+        "topics": ["Heart Palpitations", "Irregular Heartbeat"],
+        "primaryTopic": ["Heart Palpitations"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Heart Palpitations": 0.884,
+          "Irregular Heartbeat": 0.658,
+          "Panic Attacks": 0.564,
+          "Atrial Fibrillation": 0.546,
+          "Heart Failure": 0.527,
+          "Chest Pain": 0.52,
+          "Heart Attack": 0.514,
+          "Heart and Circulation": 0.509,
+          "Fainting": 0.506,
+          "Electrocardiogram": 0.5,
+          "Heart Tests": 0.48,
+          "Shortness of Breath": 0.475
+        }
+      }
+    },
+    "healthArticle/kidney-disease-early": {
+      "intended": {
+        "topics": ["Chronic Kidney Disease", "Blood Tests", "High Blood Pressure", "Diabetes"],
+        "primaryTopic": ["Chronic Kidney Disease"]
+      },
+      "given": {
+        "topics": ["Chronic Kidney Disease"],
+        "primaryTopic": ["Chronic Kidney Disease"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Chronic Kidney Disease": 0.738,
+          "Diabetes Complications": 0.571,
+          "Kidneys and Bladder": 0.54,
+          "Urine Test": 0.537,
+          "Dialysis": 0.488,
+          "High Blood Pressure": 0.483,
+          "Kidney Stones": 0.477,
+          "Heart Tests": 0.473,
+          "Liver Disease": 0.467,
+          "Staying Hydrated": 0.458,
+          "Preeclampsia": 0.454,
+          "A1C Test": 0.438
+        }
+      }
+    },
+    "healthArticle/kidney-stones": {
+      "intended": {
+        "topics": ["Kidney Stones", "CT Scan", "Staying Hydrated"],
+        "primaryTopic": ["Kidney Stones"]
+      },
+      "given": {
+        "topics": ["Kidney Stones"],
+        "primaryTopic": ["Kidney Stones"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Kidney Stones": 0.761,
+          "Gallstones": 0.549,
+          "Urinary Tract Infection": 0.545,
+          "Gout": 0.49,
+          "Chest Pain": 0.467,
+          "Back Pain": 0.466,
+          "Chronic Kidney Disease": 0.463,
+          "Anti-Inflammatory Pain Relievers": 0.463,
+          "Abdominal Pain": 0.457,
+          "Kidneys and Bladder": 0.452,
+          "Urine Test": 0.439,
+          "Heart Attack": 0.433
+        }
+      }
+    },
+    "healthArticle/life-after-stroke": {
+      "intended": {
+        "topics": ["Stroke", "Rehabilitation", "Caregiving", "Depression"],
+        "primaryTopic": ["Stroke"]
+      },
+      "given": {
+        "topics": ["Rehabilitation"],
+        "primaryTopic": ["Rehabilitation"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Rehabilitation": 0.553,
+          "Physical Therapy": 0.548,
+          "Postpartum Recovery": 0.537,
+          "Recovering from Surgery": 0.532,
+          "Stroke": 0.499,
+          "Talk Therapy": 0.488,
+          "Going Home from the Hospital": 0.47,
+          "Nerve and Balance Symptoms": 0.469,
+          "Memory and Thinking": 0.452,
+          "Parkinson's Disease": 0.437,
+          "Mini-Stroke": 0.431,
+          "Fatigue": 0.429
+        }
+      }
+    },
+    "healthArticle/living-with-angina": {
+      "intended": {
+        "topics": ["Angina", "Coronary Artery Disease", "Chest Pain"],
+        "primaryTopic": ["Angina"]
+      },
+      "given": {
+        "topics": ["Angina"],
+        "primaryTopic": ["Angina"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Angina": 0.842,
+          "Heart Attack": 0.55,
+          "Chest Pain": 0.504,
+          "Heart Palpitations": 0.49,
+          "Anaphylaxis": 0.469,
+          "Emergency Care": 0.457,
+          "Shortness of Breath": 0.457,
+          "Physical Activity": 0.455,
+          "Asthma": 0.445,
+          "Hives": 0.443,
+          "Coronary Artery Disease": 0.442,
+          "Pulmonary Embolism": 0.441
+        }
+      }
+    },
+    "healthArticle/living-with-blood-pressure-medicine": {
+      "intended": {
+        "topics": ["Blood Pressure Medicines", "High Blood Pressure", "Dizziness"],
+        "primaryTopic": ["Blood Pressure Medicines"]
+      },
+      "given": {
+        "topics": ["Blood Pressure Medicines"],
+        "primaryTopic": ["Blood Pressure Medicines"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Blood Pressure Medicines": 0.736,
+          "High Blood Pressure": 0.601,
+          "Dizziness": 0.578,
+          "Severe High Blood Pressure": 0.554,
+          "Blood Pressure Check": 0.537,
+          "Antidepressants": 0.527,
+          "Heart Failure": 0.525,
+          "Managing Multiple Medicines": 0.525,
+          "Anaphylaxis": 0.518,
+          "Heart Palpitations": 0.511,
+          "Using Medicines Safely": 0.51,
+          "Fainting": 0.501
+        }
+      }
+    },
+    "healthArticle/living-with-copd": {
+      "intended": {
+        "topics": ["COPD", "Quitting Smoking", "Inhalers", "Flu Vaccine"],
+        "primaryTopic": ["COPD"]
+      },
+      "given": {
+        "topics": ["COPD"],
+        "primaryTopic": ["COPD"]
+      },
+      "scores": {
+        "Health Topics": {
+          "COPD": 0.706,
+          "Shortness of Breath": 0.564,
+          "Pulmonary Embolism": 0.547,
+          "Childhood Asthma": 0.533,
+          "CPR": 0.521,
+          "Asthma": 0.518,
+          "Quitting Smoking": 0.516,
+          "Inhalers": 0.512,
+          "Lungs and Breathing": 0.489,
+          "CPAP Therapy": 0.474,
+          "Pneumonia": 0.469,
+          "Emergency Care": 0.444
+        }
+      }
+    },
+    "healthArticle/low-back-pain": {
+      "intended": {
+        "topics": ["Back Pain", "Physical Therapy", "X-Ray"],
+        "primaryTopic": ["Back Pain"]
+      },
+      "given": {
+        "topics": ["Back Pain"],
+        "primaryTopic": ["Back Pain"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Back Pain": 0.79,
+          "Sciatica": 0.545,
+          "Physical Therapy": 0.478,
+          "Broken Bones": 0.459,
+          "Postpartum Recovery": 0.451,
+          "Spine Problems": 0.45,
+          "Injuries": 0.442,
+          "Abdominal Pain": 0.437,
+          "Recovering from Surgery": 0.437,
+          "Choosing Where to Go": 0.429,
+          "Pain": 0.429,
+          "First Aid": 0.424
+        }
+      }
+    },
+    "healthArticle/low-blood-sugar": {
+      "intended": {
+        "topics": ["Low Blood Sugar", "Diabetes", "Insulin"],
+        "primaryTopic": ["Low Blood Sugar"]
+      },
+      "given": {
+        "topics": ["Low Blood Sugar"],
+        "primaryTopic": ["Low Blood Sugar"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Low Blood Sugar": 0.846,
+          "Emergency Care": 0.505,
+          "Mental Health Crisis": 0.491,
+          "Stroke": 0.48,
+          "Diabetic Nerve Damage": 0.464,
+          "Diabetes Medicines": 0.462,
+          "First Aid": 0.46,
+          "Insulin": 0.459,
+          "Type 1 Diabetes": 0.455,
+          "Diabetes": 0.454,
+          "Anaphylaxis": 0.448,
+          "Severe High Blood Pressure": 0.446
+        }
+      }
+    },
+    "healthArticle/lung-cancer-screening": {
+      "intended": {
+        "topics": ["Lung Cancer", "Cancer Screening", "CT Scan", "Quitting Smoking"],
+        "primaryTopic": ["Lung Cancer"]
+      },
+      "given": {
+        "topics": ["Cancer Screening"],
+        "primaryTopic": ["Cancer Screening"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Cancer Screening": 0.683,
+          "Lung Cancer": 0.632,
+          "Mammogram": 0.484,
+          "Cervical Cancer Screening": 0.439,
+          "Annual Checkup": 0.422,
+          "CT Scan": 0.421,
+          "Bone Density Scan": 0.402,
+          "Quitting Smoking": 0.401,
+          "Radiation Therapy": 0.4,
+          "Prostate Cancer": 0.399,
+          "Imaging Tests": 0.386,
+          "Sun Safety": 0.384
+        }
+      }
+    },
+    "healthArticle/menopause-changes": {
+      "intended": {
+        "topics": ["Menopause", "Insomnia", "Preparing for a Visit"],
+        "primaryTopic": ["Menopause"]
+      },
+      "given": {
+        "topics": ["Menopause"],
+        "primaryTopic": ["Menopause"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Menopause": 0.816,
+          "Periods": 0.498,
+          "Heat Safety": 0.47,
+          "Insomnia": 0.453,
+          "Depression": 0.452,
+          "Pregnancy Discomforts": 0.443,
+          "Sleep Habits": 0.438,
+          "Bipolar Disorder": 0.415,
+          "Fatigue": 0.408,
+          "Planning a Pregnancy": 0.403,
+          "Underactive Thyroid": 0.402,
+          "Polycystic Ovary Syndrome": 0.398
+        }
+      }
+    },
+    "healthArticle/migraine-more-than-headache": {
+      "intended": {
+        "topics": ["Migraine", "Headache"],
+        "primaryTopic": ["Migraine"]
+      },
+      "given": {
+        "topics": ["Migraine"],
+        "primaryTopic": ["Migraine"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Migraine": 0.771,
+          "Headache": 0.574,
+          "Headache Disorders": 0.524,
+          "Mini-Stroke": 0.516,
+          "Mental Health Crisis": 0.505,
+          "Stroke": 0.497,
+          "Severe High Blood Pressure": 0.486,
+          "Epilepsy": 0.482,
+          "Heart Attack": 0.482,
+          "Heat Safety": 0.476,
+          "Emergency Care": 0.472,
+          "Hives": 0.465
+        }
+      }
+    },
+    "healthArticle/mini-stroke-warning": {
+      "intended": {
+        "topics": ["Mini-Stroke", "Stroke", "High Blood Pressure"],
+        "primaryTopic": ["Mini-Stroke"]
+      },
+      "given": {
+        "topics": ["Mini-Stroke"],
+        "primaryTopic": ["Mini-Stroke"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Mini-Stroke": 0.888,
+          "Stroke": 0.714,
+          "Heart Attack": 0.596,
+          "Emergency Care": 0.589,
+          "Fainting": 0.543,
+          "Severe High Blood Pressure": 0.54,
+          "Nerve and Balance Symptoms": 0.533,
+          "First Aid": 0.532,
+          "Anaphylaxis": 0.521,
+          "Mental Health Crisis": 0.514,
+          "Pulmonary Embolism": 0.498,
+          "Chest Pain": 0.493
+        }
+      }
+    },
+    "healthArticle/morning-sickness": {
+      "intended": {
+        "topics": ["Pregnancy Discomforts", "Nausea and Vomiting", "Staying Hydrated"],
+        "primaryTopic": ["Pregnancy Discomforts"]
+      },
+      "given": {
+        "topics": ["Nausea and Vomiting", "Pregnancy Discomforts"],
+        "primaryTopic": ["Nausea and Vomiting"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Nausea and Vomiting": 0.663,
+          "Pregnancy Discomforts": 0.65,
+          "Healthy Pregnancy Habits": 0.555,
+          "Staying Hydrated": 0.549,
+          "Preeclampsia": 0.488,
+          "Miscarriage": 0.464,
+          "Planning a Pregnancy": 0.455,
+          "Pregnancy Complications": 0.451,
+          "Iron-Deficiency Anemia": 0.445,
+          "Prenatal Care": 0.444,
+          "Diarrhea": 0.43,
+          "Stomach Flu": 0.425
+        }
+      }
+    },
+    "healthArticle/moving-more": {
+      "intended": {
+        "topics": ["Physical Activity", "Strength Training", "Weight Management"],
+        "primaryTopic": ["Physical Activity"]
+      },
+      "given": {
+        "topics": ["Physical Activity"],
+        "primaryTopic": ["Physical Activity"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Physical Activity": 0.798,
+          "Strength Training": 0.534,
+          "Chest Pain": 0.498,
+          "Heart Attack": 0.494,
+          "Heart Tests": 0.445,
+          "Heart Failure": 0.444,
+          "Shortness of Breath": 0.44,
+          "Heart and Circulation": 0.436,
+          "Heart-Healthy Eating": 0.43,
+          "Physical Therapy": 0.429,
+          "Angina": 0.42,
+          "Everyday Emotional Health": 0.419
+        }
+      }
+    },
+    "healthArticle/opioid-use-disorder-treatment": {
+      "intended": {
+        "topics": ["Opioid Use Disorder", "Substance Use Disorders"],
+        "primaryTopic": ["Opioid Use Disorder"]
+      },
+      "given": {
+        "topics": ["Opioid Use Disorder"],
+        "primaryTopic": ["Opioid Use Disorder"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Opioid Use Disorder": 0.775,
+          "Opioids": 0.621,
+          "Antidepressants": 0.509,
+          "Alcohol Use Disorder": 0.489,
+          "Substance Use Disorders": 0.487,
+          "Over-the-Counter Medicines": 0.478,
+          "Using Medicines Safely": 0.476,
+          "Inhalers": 0.45,
+          "Managing Multiple Medicines": 0.443,
+          "Emergency Care": 0.429,
+          "Allergy Medicines": 0.416,
+          "CPAP Therapy": 0.413
+        }
+      }
+    },
+    "healthArticle/opioids-after-surgery": {
+      "intended": {
+        "topics": ["Opioids", "Recovering from Surgery", "Using Medicines Safely"],
+        "primaryTopic": ["Opioids"]
+      },
+      "given": {
+        "topics": ["Opioids"],
+        "primaryTopic": ["Opioids"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Opioids": 0.773,
+          "Opioid Use Disorder": 0.605,
+          "Recovering from Surgery": 0.598,
+          "Preparing for Surgery": 0.594,
+          "Using Medicines Safely": 0.492,
+          "Going Home from the Hospital": 0.476,
+          "Surgery": 0.462,
+          "CPAP Therapy": 0.457,
+          "Shortness of Breath": 0.432,
+          "Managing Multiple Medicines": 0.431,
+          "After Birth": 0.431,
+          "Anaphylaxis": 0.428
+        }
+      }
+    },
+    "healthArticle/osteoarthritis-keep-moving": {
+      "intended": {
+        "topics": ["Osteoarthritis", "Physical Activity", "Pain Relievers"],
+        "primaryTopic": ["Osteoarthritis"]
+      },
+      "given": {
+        "topics": ["Osteoarthritis"],
+        "primaryTopic": ["Osteoarthritis"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Osteoarthritis": 0.715,
+          "Arthritis": 0.637,
+          "Joint Replacement": 0.564,
+          "Physical Activity": 0.528,
+          "Physical Therapy": 0.496,
+          "Gout": 0.48,
+          "Back Pain": 0.475,
+          "Plantar Fasciitis": 0.429,
+          "Sprains and Strains": 0.426,
+          "Osteoporosis": 0.426,
+          "Preventing Falls": 0.422,
+          "Rheumatoid Arthritis": 0.42
+        }
+      }
+    },
+    "healthArticle/osteoporosis-before-break": {
+      "intended": {
+        "topics": ["Osteoporosis", "Bone Density Scan", "Strength Training", "Menopause"],
+        "primaryTopic": ["Osteoporosis"]
+      },
+      "given": {
+        "topics": ["Osteoporosis", "Bone Density Scan"],
+        "primaryTopic": ["Osteoporosis"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Osteoporosis": 0.759,
+          "Bone Density Scan": 0.675,
+          "Cancer Screening": 0.511,
+          "X-Ray": 0.482,
+          "Mammogram": 0.47,
+          "Menopause": 0.466,
+          "Osteoarthritis": 0.458,
+          "Broken Bones": 0.429,
+          "Preventing Falls": 0.408,
+          "Nerve and Balance Symptoms": 0.404,
+          "Back Pain": 0.4,
+          "Staying Hydrated": 0.369
+        }
+      }
+    },
+    "healthArticle/otc-pain-relievers": {
+      "intended": {
+        "topics": [
+          "Over-the-Counter Medicines",
+          "Acetaminophen",
+          "Anti-Inflammatory Pain Relievers"
+        ],
+        "primaryTopic": ["Over-the-Counter Medicines"]
+      },
+      "given": {
+        "topics": ["Acetaminophen", "Anti-Inflammatory Pain Relievers"],
+        "primaryTopic": ["Acetaminophen"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Acetaminophen": 0.774,
+          "Anti-Inflammatory Pain Relievers": 0.717,
+          "Pain Relievers": 0.629,
+          "Over-the-Counter Medicines": 0.602,
+          "Using Medicines Safely": 0.538,
+          "Managing Multiple Medicines": 0.538,
+          "Antidepressants": 0.521,
+          "Blood Pressure Medicines": 0.507,
+          "Opioids": 0.497,
+          "Blood Thinners": 0.491,
+          "Opioid Use Disorder": 0.486,
+          "Allergy Medicines": 0.476
+        }
+      }
+    },
+    "healthArticle/overactive-thyroid": {
+      "intended": {
+        "topics": ["Overactive Thyroid", "Heart Palpitations"],
+        "primaryTopic": ["Overactive Thyroid"]
+      },
+      "given": {
+        "topics": ["Overactive Thyroid"],
+        "primaryTopic": ["Overactive Thyroid"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Overactive Thyroid": 0.864,
+          "Underactive Thyroid": 0.634,
+          "Thyroid Disease": 0.608,
+          "Heart Palpitations": 0.547,
+          "Irregular Heartbeat": 0.443,
+          "Hormones and Metabolism": 0.435,
+          "Hives": 0.43,
+          "Atrial Fibrillation": 0.417,
+          "Parkinson's Disease": 0.402,
+          "Panic Attacks": 0.402,
+          "Emergency Care": 0.401,
+          "Heart Attack": 0.399
+        }
+      }
+    },
+    "healthArticle/palliative-or-hospice": {
+      "intended": {
+        "topics": ["Palliative Care", "Hospice Care", "Planning for Future Care"],
+        "primaryTopic": ["Palliative Care"]
+      },
+      "given": {
+        "topics": ["Palliative Care", "Hospice Care"],
+        "primaryTopic": ["Palliative Care"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Palliative Care": 0.793,
+          "Hospice Care": 0.761,
+          "Planning for Future Care": 0.534,
+          "Primary Care": 0.511,
+          "Caregiving": 0.51,
+          "Cancer Treatment": 0.509,
+          "Going Home from the Hospital": 0.505,
+          "Choosing Where to Go": 0.478,
+          "Urgent Care": 0.445,
+          "Hospital Stays": 0.443,
+          "Interpreter Services": 0.436,
+          "Emergency Care": 0.433
+        }
+      }
+    },
+    "healthArticle/panic-attack": {
+      "intended": {
+        "topics": ["Panic Attacks", "Anxiety Disorders", "Heart Palpitations"],
+        "primaryTopic": ["Panic Attacks"]
+      },
+      "given": {
+        "topics": ["Panic Attacks", "Chest Pain", "Anaphylaxis"],
+        "primaryTopic": ["Panic Attacks"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Panic Attacks": 0.709,
+          "Chest Pain": 0.695,
+          "Anaphylaxis": 0.646,
+          "Heart Attack": 0.639,
+          "Heart Palpitations": 0.63,
+          "Emergency Care": 0.618,
+          "Mental Health Crisis": 0.577,
+          "Severe High Blood Pressure": 0.573,
+          "First Aid": 0.568,
+          "Pulmonary Embolism": 0.56,
+          "Emergency Epinephrine": 0.555,
+          "Shortness of Breath": 0.547
+        }
+      }
+    },
+    "healthArticle/parkinsons-daily-life": {
+      "intended": {
+        "topics": ["Parkinson's Disease", "Physical Therapy", "Preventing Falls"],
+        "primaryTopic": ["Parkinson's Disease"]
+      },
+      "given": {
+        "topics": ["Parkinson's Disease"],
+        "primaryTopic": ["Parkinson's Disease"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Parkinson's Disease": 0.722,
+          "Nerve and Balance Symptoms": 0.541,
+          "Managing Multiple Medicines": 0.526,
+          "Hospital Stays": 0.508,
+          "Physical Activity": 0.5,
+          "Preventing Falls": 0.484,
+          "Going Home from the Hospital": 0.483,
+          "Using Medicines Safely": 0.47,
+          "Preparing for a Visit": 0.433,
+          "Opioids": 0.426,
+          "Physical Therapy": 0.425,
+          "Constipation": 0.416
+        }
+      }
+    },
+    "healthArticle/picky-eating": {
+      "intended": {
+        "topics": ["Feeding Children", "Healthy Eating", "Child Safety"],
+        "primaryTopic": ["Feeding Children"]
+      },
+      "given": {
+        "topics": ["Feeding Children"],
+        "primaryTopic": ["Feeding Children"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Feeding Children": 0.724,
+          "Food Allergy": 0.415,
+          "Childhood Asthma": 0.408,
+          "Healthy Eating": 0.406,
+          "Formula Feeding": 0.395,
+          "Puberty": 0.387,
+          "Hand, Foot and Mouth Disease": 0.372,
+          "Eating Disorders": 0.367,
+          "Reading Food Labels": 0.365,
+          "Child Development": 0.363,
+          "Nausea and Vomiting": 0.36,
+          "Preparing for Surgery": 0.359
+        }
+      }
+    },
+    "healthArticle/planning-a-pregnancy": {
+      "intended": {
+        "topics": ["Planning a Pregnancy", "Healthy Pregnancy Habits", "Supplements"],
+        "primaryTopic": ["Planning a Pregnancy"]
+      },
+      "given": {
+        "topics": ["Planning a Pregnancy"],
+        "primaryTopic": ["Planning a Pregnancy"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Planning a Pregnancy": 0.779,
+          "Prenatal Care": 0.625,
+          "Healthy Pregnancy Habits": 0.579,
+          "Preparing for a Visit": 0.535,
+          "Preparing for Surgery": 0.534,
+          "Prenatal Tests": 0.495,
+          "Supplements": 0.481,
+          "After Birth": 0.479,
+          "Pregnancy Complications": 0.478,
+          "Miscarriage": 0.452,
+          "MRI": 0.428,
+          "Reproductive Health Conditions": 0.428
+        }
+      }
+    },
+    "healthArticle/planning-ahead-directives": {
+      "intended": {
+        "topics": ["Advance Directives", "Planning for Future Care"],
+        "primaryTopic": ["Advance Directives"]
+      },
+      "given": {
+        "topics": ["Advance Directives"],
+        "primaryTopic": ["Advance Directives"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Advance Directives": 0.854,
+          "Planning for Future Care": 0.612,
+          "Preparing for a Visit": 0.561,
+          "Your Rights and Records": 0.488,
+          "Interpreter Services": 0.484,
+          "Staying Independent": 0.457,
+          "Choosing Where to Go": 0.452,
+          "Emergency Care": 0.446,
+          "First Aid": 0.444,
+          "Going Home from the Hospital": 0.441,
+          "Mental Health Crisis": 0.436,
+          "Hospital Stays": 0.427
+        }
+      }
+    },
+    "healthArticle/pneumonia-recovery": {
+      "intended": {
+        "topics": ["Pneumonia", "Cough", "Fatigue", "X-Ray"],
+        "primaryTopic": ["Pneumonia"]
+      },
+      "given": {
+        "topics": ["Pneumonia"],
+        "primaryTopic": ["Pneumonia"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Pneumonia": 0.768,
+          "Recovering from Surgery": 0.567,
+          "Going Home from the Hospital": 0.54,
+          "Pulmonary Embolism": 0.519,
+          "Postpartum Recovery": 0.507,
+          "Cough": 0.5,
+          "Common Cold": 0.499,
+          "Flu": 0.478,
+          "Sepsis": 0.459,
+          "COPD": 0.443,
+          "After Birth": 0.437,
+          "Heart Failure": 0.435
+        }
+      }
+    },
+    "healthArticle/postpartum-depression": {
+      "intended": {
+        "topics": ["Postpartum Depression", "Depression", "After Birth"],
+        "primaryTopic": ["Postpartum Depression"]
+      },
+      "given": {
+        "topics": ["Postpartum Depression"],
+        "primaryTopic": ["Postpartum Depression"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Postpartum Depression": 0.755,
+          "Mental Health Crisis": 0.642,
+          "After Birth": 0.62,
+          "Newborn Care": 0.515,
+          "Emergency Care": 0.513,
+          "Postpartum Recovery": 0.501,
+          "Antidepressants": 0.483,
+          "Bipolar Disorder": 0.476,
+          "Everyday Emotional Health": 0.454,
+          "Pregnancy Complications": 0.452,
+          "Anaphylaxis": 0.442,
+          "Chest Pain": 0.437
+        }
+      }
+    },
+    "healthArticle/prediabetes-turnaround": {
+      "intended": {
+        "topics": ["Prediabetes", "A1C Test", "Weight Management", "Physical Activity"],
+        "primaryTopic": ["Prediabetes"]
+      },
+      "given": {
+        "topics": ["Prediabetes"],
+        "primaryTopic": ["Prediabetes"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Prediabetes": 0.843,
+          "A1C Test": 0.601,
+          "Type 2 Diabetes": 0.476,
+          "Diabetes": 0.46,
+          "Diabetes Complications": 0.459,
+          "Low Blood Sugar": 0.454,
+          "Weight Management": 0.448,
+          "Gestational Diabetes": 0.442,
+          "Preeclampsia": 0.426,
+          "Obesity": 0.408,
+          "GLP-1 Medicines": 0.402,
+          "Fatty Liver Disease": 0.398
+        }
+      }
+    },
+    "healthArticle/preeclampsia-warning-signs": {
+      "intended": {
+        "topics": ["Preeclampsia", "Headache", "Blood Pressure Check"],
+        "primaryTopic": ["Preeclampsia"]
+      },
+      "given": {
+        "topics": ["Preeclampsia"],
+        "primaryTopic": ["Preeclampsia"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Preeclampsia": 0.823,
+          "Pregnancy Complications": 0.643,
+          "Severe High Blood Pressure": 0.607,
+          "Emergency Care": 0.567,
+          "Pulmonary Embolism": 0.562,
+          "Heart Attack": 0.532,
+          "Stroke": 0.524,
+          "After Birth": 0.52,
+          "Anaphylaxis": 0.512,
+          "Sepsis": 0.509,
+          "High Blood Pressure": 0.497,
+          "Prenatal Care": 0.494
+        }
+      }
+    },
+    "healthArticle/prostate-choices": {
+      "intended": {
+        "topics": ["Prostate Cancer", "Cancer Screening", "Blood Tests"],
+        "primaryTopic": ["Prostate Cancer"]
+      },
+      "given": {
+        "topics": ["Prostate Cancer", "Cancer Screening"],
+        "primaryTopic": ["Prostate Cancer"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Prostate Cancer": 0.662,
+          "Cancer Screening": 0.655,
+          "Cervical Cancer Screening": 0.47,
+          "Mammogram": 0.466,
+          "Enlarged Prostate": 0.455,
+          "Cancer Treatment": 0.423,
+          "Lung Cancer": 0.422,
+          "Prenatal Tests": 0.419,
+          "Imaging Tests": 0.411,
+          "Breast Cancer": 0.4,
+          "Human Papillomavirus": 0.39,
+          "Choosing Where to Go": 0.384
+        }
+      }
+    },
+    "healthArticle/ptsd-after-trauma": {
+      "intended": {
+        "topics": ["Post-Traumatic Stress Disorder", "Talk Therapy", "Insomnia"],
+        "primaryTopic": ["Post-Traumatic Stress Disorder"]
+      },
+      "given": {
+        "topics": ["Post-Traumatic Stress Disorder"],
+        "primaryTopic": ["Post-Traumatic Stress Disorder"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Post-Traumatic Stress Disorder": 0.816,
+          "Mental Health Crisis": 0.499,
+          "Panic Attacks": 0.457,
+          "Postpartum Depression": 0.452,
+          "Emergency Care": 0.445,
+          "Antidepressants": 0.42,
+          "Postpartum Recovery": 0.417,
+          "After Birth": 0.415,
+          "Insomnia": 0.403,
+          "Grief": 0.4,
+          "Recovering from Surgery": 0.398,
+          "Opioid Use Disorder": 0.393
+        }
+      }
+    },
+    "healthArticle/quit-smoking-plan": {
+      "intended": {
+        "topics": ["Quitting Smoking", "Tobacco and Vaping"],
+        "primaryTopic": ["Quitting Smoking"]
+      },
+      "given": {
+        "topics": ["Quitting Smoking"],
+        "primaryTopic": ["Quitting Smoking"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Quitting Smoking": 0.826,
+          "Antidepressants": 0.453,
+          "Tobacco and Vaping": 0.449,
+          "Weight Management": 0.449,
+          "Planning a Pregnancy": 0.441,
+          "Alcohol Use Disorder": 0.423,
+          "Preparing for Surgery": 0.422,
+          "Mental Health Crisis": 0.406,
+          "Managing Multiple Medicines": 0.406,
+          "Opioid Use Disorder": 0.402,
+          "Childhood Asthma": 0.39,
+          "Asthma": 0.379
+        }
+      }
+    },
+    "healthArticle/radiation-therapy-basics": {
+      "intended": {
+        "topics": ["Radiation Therapy", "Cancer Treatment"],
+        "primaryTopic": ["Radiation Therapy"]
+      },
+      "given": {
+        "topics": ["Radiation Therapy"],
+        "primaryTopic": ["Radiation Therapy"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Radiation Therapy": 0.744,
+          "X-Ray": 0.473,
+          "MRI": 0.472,
+          "Chemotherapy": 0.462,
+          "Hospital Stays": 0.452,
+          "Sun Safety": 0.445,
+          "CPAP Therapy": 0.44,
+          "Cancer Treatment": 0.428,
+          "Physical Therapy": 0.421,
+          "Imaging Tests": 0.415,
+          "Rash": 0.412,
+          "Choosing Where to Go": 0.397
+        }
+      }
+    },
+    "healthArticle/rheumatoid-arthritis-not-wear": {
+      "intended": {
+        "topics": ["Rheumatoid Arthritis", "Autoimmune Diseases", "Fatigue"],
+        "primaryTopic": ["Rheumatoid Arthritis"]
+      },
+      "given": {
+        "topics": ["Rheumatoid Arthritis"],
+        "primaryTopic": ["Rheumatoid Arthritis"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Rheumatoid Arthritis": 0.845,
+          "Arthritis": 0.626,
+          "Autoimmune Diseases": 0.551,
+          "Osteoarthritis": 0.519,
+          "Rash": 0.463,
+          "Gout": 0.458,
+          "Flu": 0.446,
+          "Fever": 0.436,
+          "Psoriasis": 0.42,
+          "Eczema": 0.417,
+          "Lyme Disease": 0.417,
+          "Bones, Joints and Muscles": 0.403
+        }
+      }
+    },
+    "healthArticle/room-spins": {
+      "intended": {
+        "topics": ["Positional Vertigo", "Dizziness", "Preventing Falls"],
+        "primaryTopic": ["Positional Vertigo"]
+      },
+      "given": {
+        "topics": ["Positional Vertigo", "Dizziness"],
+        "primaryTopic": ["Positional Vertigo"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Positional Vertigo": 0.856,
+          "Dizziness": 0.644,
+          "Nerve and Balance Symptoms": 0.503,
+          "Nausea and Vomiting": 0.485,
+          "Fainting": 0.47,
+          "Concussion": 0.468,
+          "Stroke": 0.459,
+          "Heart Palpitations": 0.452,
+          "Migraine": 0.446,
+          "Epilepsy": 0.44,
+          "Headache": 0.438,
+          "Mini-Stroke": 0.433
+        }
+      }
+    },
+    "healthArticle/rsv-babies-older-adults": {
+      "intended": {
+        "topics": ["RSV", "Vaccines", "Cough"],
+        "primaryTopic": ["RSV"]
+      },
+      "given": {
+        "topics": ["RSV"],
+        "primaryTopic": ["RSV"]
+      },
+      "scores": {
+        "Health Topics": {
+          "RSV": 0.819,
+          "Hepatitis B": 0.478,
+          "Flu Vaccine": 0.473,
+          "Common Cold": 0.467,
+          "Pneumonia": 0.461,
+          "Childhood Vaccines": 0.46,
+          "Flu": 0.457,
+          "Cough": 0.445,
+          "Childhood Asthma": 0.442,
+          "Emergency Care": 0.436,
+          "Vaccines": 0.43,
+          "Childhood Conditions": 0.426
+        }
+      }
+    },
+    "healthArticle/safe-sleep-baby": {
+      "intended": {
+        "topics": ["Safe Sleep for Babies", "Newborn Care"],
+        "primaryTopic": ["Safe Sleep for Babies"]
+      },
+      "given": {
+        "topics": ["Safe Sleep for Babies"],
+        "primaryTopic": ["Safe Sleep for Babies"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Safe Sleep for Babies": 0.848,
+          "Sleep Habits": 0.541,
+          "Child Safety": 0.509,
+          "Newborn Care": 0.492,
+          "Bedwetting": 0.456,
+          "Formula Feeding": 0.406,
+          "First Aid": 0.403,
+          "Home and Outdoor Safety": 0.403,
+          "Cesarean Birth": 0.403,
+          "After Birth": 0.387,
+          "Hospital Stays": 0.377,
+          "Childhood Asthma": 0.373
+        }
+      }
+    },
+    "healthArticle/sciatica-and-discs": {
+      "intended": {
+        "topics": ["Sciatica", "Herniated Disc", "MRI"],
+        "primaryTopic": ["Sciatica"]
+      },
+      "given": {
+        "topics": ["Sciatica"],
+        "primaryTopic": ["Sciatica"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Sciatica": 0.708,
+          "Herniated Disc": 0.604,
+          "Back Pain": 0.505,
+          "Spine Problems": 0.484,
+          "Plantar Fasciitis": 0.425,
+          "Diabetic Nerve Damage": 0.409,
+          "Kidney Stones": 0.406,
+          "Pain": 0.394,
+          "Constipation": 0.378,
+          "Shingles": 0.377,
+          "Nerve and Balance Symptoms": 0.377,
+          "Chest Pain": 0.374
+        }
+      }
+    },
+    "healthArticle/seizure-first-aid": {
+      "intended": {
+        "topics": ["Epilepsy", "First Aid"],
+        "primaryTopic": ["Epilepsy"]
+      },
+      "given": {
+        "topics": ["First Aid"],
+        "primaryTopic": ["First Aid"]
+      },
+      "scores": {
+        "Health Topics": {
+          "First Aid": 0.637,
+          "Epilepsy": 0.624,
+          "Anaphylaxis": 0.522,
+          "Mental Health Crisis": 0.511,
+          "Stroke": 0.505,
+          "Emergency Care": 0.493,
+          "Emergency Epinephrine": 0.48,
+          "Mini-Stroke": 0.466,
+          "Fainting": 0.453,
+          "Heart Attack": 0.439,
+          "Severe High Blood Pressure": 0.433,
+          "Chest Pain": 0.431
+        }
+      }
+    },
+    "healthArticle/sepsis-signs": {
+      "intended": {
+        "topics": ["Sepsis", "Infections", "Emergency Care"],
+        "primaryTopic": ["Sepsis"]
+      },
+      "given": {
+        "topics": ["Sepsis"],
+        "primaryTopic": ["Sepsis"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Sepsis": 0.854,
+          "Emergency Care": 0.565,
+          "Anaphylaxis": 0.533,
+          "Pneumonia": 0.521,
+          "Infections": 0.518,
+          "Fever": 0.514,
+          "Severe High Blood Pressure": 0.51,
+          "Mental Health Crisis": 0.497,
+          "Flu": 0.479,
+          "Heart Attack": 0.475,
+          "Chest Pain": 0.471,
+          "Pulmonary Embolism": 0.47
+        }
+      }
+    },
+    "healthArticle/seven-pills-a-day": {
+      "intended": {
+        "topics": ["Managing Multiple Medicines", "Using Medicines Safely", "Dizziness"],
+        "primaryTopic": ["Managing Multiple Medicines"]
+      },
+      "given": {
+        "topics": ["Managing Multiple Medicines"],
+        "primaryTopic": ["Managing Multiple Medicines"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Managing Multiple Medicines": 0.866,
+          "Using Medicines Safely": 0.691,
+          "Over-the-Counter Medicines": 0.584,
+          "Going Home from the Hospital": 0.535,
+          "Hospital Stays": 0.52,
+          "Preparing for a Visit": 0.508,
+          "Planning a Pregnancy": 0.471,
+          "Choosing Where to Go": 0.469,
+          "Blood Pressure Medicines": 0.467,
+          "Primary Care": 0.449,
+          "Opioid Use Disorder": 0.446,
+          "Patient Portal": 0.443
+        }
+      }
+    },
+    "healthArticle/shingles": {
+      "intended": {
+        "topics": ["Shingles", "Rash", "Vaccines"],
+        "primaryTopic": ["Shingles"]
+      },
+      "given": {
+        "topics": ["Shingles"],
+        "primaryTopic": ["Shingles"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Shingles": 0.808,
+          "Rash": 0.562,
+          "Flu": 0.526,
+          "Hives": 0.498,
+          "Chest Pain": 0.455,
+          "Migraine": 0.452,
+          "Headache": 0.449,
+          "Fever": 0.442,
+          "Psoriasis": 0.435,
+          "Lyme Disease": 0.43,
+          "Sun Safety": 0.427,
+          "Burns": 0.425
+        }
+      }
+    },
+    "healthArticle/sickle-cell-pain": {
+      "intended": {
+        "topics": ["Sickle Cell Disease", "Pain", "Emergency Care"],
+        "primaryTopic": ["Sickle Cell Disease"]
+      },
+      "given": {
+        "topics": ["Sickle Cell Disease"],
+        "primaryTopic": ["Sickle Cell Disease"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Sickle Cell Disease": 0.758,
+          "Mental Health Crisis": 0.624,
+          "Emergency Care": 0.62,
+          "Severe High Blood Pressure": 0.574,
+          "Chest Pain": 0.568,
+          "Heat Safety": 0.537,
+          "Heart Attack": 0.527,
+          "Sepsis": 0.525,
+          "Pulmonary Embolism": 0.524,
+          "Stroke": 0.512,
+          "Fever": 0.508,
+          "Heart Palpitations": 0.504
+        }
+      }
+    },
+    "healthArticle/sinus-pressure": {
+      "intended": {
+        "topics": ["Sinus Infection", "Antibiotics", "Headache"],
+        "primaryTopic": ["Sinus Infection"]
+      },
+      "given": {
+        "topics": ["Sinus Infection"],
+        "primaryTopic": ["Sinus Infection"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Sinus Infection": 0.812,
+          "Common Cold": 0.626,
+          "Flu": 0.463,
+          "Ears, Nose and Throat": 0.451,
+          "Pneumonia": 0.449,
+          "Antibiotics": 0.449,
+          "Ear Infection": 0.446,
+          "Sore Throat": 0.44,
+          "Hay Fever": 0.435,
+          "Headache": 0.429,
+          "Cough": 0.427,
+          "Preventing Infection": 0.417
+        }
+      }
+    },
+    "healthArticle/sleep-apnea-and-cpap": {
+      "intended": {
+        "topics": ["Sleep Apnea", "CPAP Therapy", "Sleep Study"],
+        "primaryTopic": ["Sleep Apnea"]
+      },
+      "given": {
+        "topics": ["Sleep Apnea", "CPAP Therapy"],
+        "primaryTopic": ["Sleep Apnea"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Sleep Apnea": 0.747,
+          "CPAP Therapy": 0.717,
+          "Sleep Study": 0.572,
+          "Shortness of Breath": 0.536,
+          "Insomnia": 0.511,
+          "Opioids": 0.507,
+          "Lungs and Breathing": 0.489,
+          "COPD": 0.465,
+          "Breathing and Throat Symptoms": 0.46,
+          "Sleep": 0.447,
+          "Headache": 0.446,
+          "Carpal Tunnel Syndrome": 0.44
+        }
+      }
+    },
+    "healthArticle/sore-throat-strep": {
+      "intended": {
+        "topics": ["Strep Throat", "Sore Throat", "Antibiotics"],
+        "primaryTopic": ["Strep Throat"]
+      },
+      "given": {
+        "topics": ["Strep Throat"],
+        "primaryTopic": ["Strep Throat"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Strep Throat": 0.837,
+          "Sore Throat": 0.624,
+          "Common Cold": 0.528,
+          "Hand, Foot and Mouth Disease": 0.515,
+          "RSV": 0.483,
+          "Breathing and Throat Symptoms": 0.461,
+          "Urine Test": 0.456,
+          "Ear Infection": 0.456,
+          "Fever": 0.455,
+          "COVID-19": 0.444,
+          "Pink Eye": 0.44,
+          "Sexually Transmitted Infections": 0.44
+        }
+      }
+    },
+    "healthArticle/sprain-or-break": {
+      "intended": {
+        "topics": ["Sprains and Strains", "Broken Bones", "X-Ray", "Urgent Care"],
+        "primaryTopic": ["Sprains and Strains"]
+      },
+      "given": {
+        "topics": ["Sprains and Strains"],
+        "primaryTopic": ["Sprains and Strains"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Sprains and Strains": 0.677,
+          "Broken Bones": 0.617,
+          "First Aid": 0.547,
+          "Emergency Care": 0.541,
+          "Injuries": 0.533,
+          "Urgent Care": 0.525,
+          "Plantar Fasciitis": 0.467,
+          "Bites and Stings": 0.461,
+          "Chest Pain": 0.449,
+          "Cuts and Scrapes": 0.44,
+          "Burns": 0.429,
+          "Concussion": 0.428
+        }
+      }
+    },
+    "healthArticle/starting-an-antidepressant": {
+      "intended": {
+        "topics": ["Antidepressants", "Depression", "Using Medicines Safely"],
+        "primaryTopic": ["Antidepressants"]
+      },
+      "given": {
+        "topics": ["Antidepressants"],
+        "primaryTopic": ["Antidepressants"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Antidepressants": 0.734,
+          "Preparing for Surgery": 0.486,
+          "Depression": 0.473,
+          "Bipolar Disorder": 0.449,
+          "Using Medicines Safely": 0.445,
+          "Anaphylaxis": 0.444,
+          "Mental Health Crisis": 0.435,
+          "Panic Attacks": 0.433,
+          "Talk Therapy": 0.432,
+          "After Birth": 0.429,
+          "Managing Multiple Medicines": 0.426,
+          "Acetaminophen": 0.423
+        }
+      }
+    },
+    "healthArticle/starting-dialysis": {
+      "intended": {
+        "topics": ["Dialysis", "Chronic Kidney Disease"],
+        "primaryTopic": ["Dialysis"]
+      },
+      "given": {
+        "topics": ["Dialysis"],
+        "primaryTopic": ["Dialysis"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Dialysis": 0.799,
+          "Choosing Where to Go": 0.484,
+          "Heart Procedures": 0.417,
+          "Kidneys and Bladder": 0.401,
+          "Postpartum Recovery": 0.395,
+          "Gallbladder Removal": 0.394,
+          "Chronic Kidney Disease": 0.389,
+          "Going Home from the Hospital": 0.378,
+          "Chemotherapy": 0.373,
+          "Hospital Stays": 0.369,
+          "Heart Failure": 0.368,
+          "Kidney Stones": 0.367
+        }
+      }
+    },
+    "healthArticle/sti-testing": {
+      "intended": {
+        "topics": ["Sexually Transmitted Infections", "Urine Test", "Your Rights and Records"],
+        "primaryTopic": ["Sexually Transmitted Infections"]
+      },
+      "given": {
+        "topics": ["Sexually Transmitted Infections"],
+        "primaryTopic": ["Sexually Transmitted Infections"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Sexually Transmitted Infections": 0.787,
+          "Urine Test": 0.562,
+          "Urinary Tract Infection": 0.521,
+          "Hepatitis C": 0.493,
+          "HIV": 0.468,
+          "Reproductive Health Conditions": 0.465,
+          "Cervical Cancer Screening": 0.458,
+          "Cancer Screening": 0.433,
+          "COVID-19": 0.415,
+          "Strep Throat": 0.412,
+          "Cholesterol Test": 0.4,
+          "Human Papillomavirus": 0.4
+        }
+      }
+    },
+    "healthArticle/stomach-flu-family": {
+      "intended": {
+        "topics": ["Stomach Flu", "Nausea and Vomiting", "Diarrhea", "Staying Hydrated"],
+        "primaryTopic": ["Stomach Flu"]
+      },
+      "given": {
+        "topics": ["Stomach Flu"],
+        "primaryTopic": ["Stomach Flu"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Stomach Flu": 0.789,
+          "Nausea and Vomiting": 0.588,
+          "Diarrhea": 0.586,
+          "Flu": 0.568,
+          "Hand, Foot and Mouth Disease": 0.519,
+          "Staying Hydrated": 0.465,
+          "Food Poisoning": 0.461,
+          "Common Cold": 0.453,
+          "Formula Feeding": 0.421,
+          "RSV": 0.42,
+          "Sore Throat": 0.418,
+          "Fever": 0.409
+        }
+      }
+    },
+    "healthArticle/stress-in-the-body": {
+      "intended": {
+        "topics": ["Stress", "Everyday Emotional Health", "Physical Activity"],
+        "primaryTopic": ["Stress"]
+      },
+      "given": {
+        "topics": ["Stress"],
+        "primaryTopic": ["Stress"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Stress": 0.68,
+          "Chest Pain": 0.552,
+          "Heart Tests": 0.447,
+          "Heart Palpitations": 0.43,
+          "Headache": 0.429,
+          "Heart Attack": 0.423,
+          "Acid Reflux": 0.408,
+          "Carpal Tunnel Syndrome": 0.408,
+          "Heart Procedures": 0.403,
+          "Angina": 0.402,
+          "Physical Activity": 0.4,
+          "Pregnancy Discomforts": 0.396
+        }
+      }
+    },
+    "healthArticle/stroke-act-fast": {
+      "intended": {
+        "topics": ["Stroke", "Emergency Care"],
+        "primaryTopic": ["Stroke"]
+      },
+      "given": {
+        "topics": ["Emergency Care", "Mini-Stroke"],
+        "primaryTopic": ["Stroke"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Stroke": 0.792,
+          "Emergency Care": 0.68,
+          "Mini-Stroke": 0.644,
+          "Heart Attack": 0.628,
+          "Mental Health Crisis": 0.594,
+          "Anaphylaxis": 0.594,
+          "Nerve and Balance Symptoms": 0.586,
+          "First Aid": 0.575,
+          "Severe High Blood Pressure": 0.535,
+          "Pulmonary Embolism": 0.534,
+          "Chest Pain": 0.52,
+          "Fainting": 0.5
+        }
+      }
+    },
+    "healthArticle/supplements-and-medicines": {
+      "intended": {
+        "topics": ["Supplements", "Using Medicines Safely"],
+        "primaryTopic": ["Supplements"]
+      },
+      "given": {
+        "topics": ["Supplements"],
+        "primaryTopic": ["Supplements"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Supplements": 0.768,
+          "Using Medicines Safely": 0.587,
+          "Managing Multiple Medicines": 0.546,
+          "Over-the-Counter Medicines": 0.54,
+          "Blood Thinners": 0.485,
+          "Blood Pressure Medicines": 0.474,
+          "Acetaminophen": 0.465,
+          "Statins": 0.44,
+          "Planning a Pregnancy": 0.437,
+          "Hospital Stays": 0.434,
+          "Antidepressants": 0.425,
+          "Healthy Pregnancy Habits": 0.421
+        }
+      }
+    },
+    "healthArticle/taking-a-statin": {
+      "intended": {
+        "topics": ["Statins", "High Cholesterol"],
+        "primaryTopic": ["Statins"]
+      },
+      "given": {
+        "topics": ["Statins"],
+        "primaryTopic": ["Statins"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Statins": 0.801,
+          "Cholesterol Test": 0.507,
+          "High Cholesterol": 0.5,
+          "Heart Attack": 0.404,
+          "Blood Pressure Medicines": 0.391,
+          "Blood Thinners": 0.39,
+          "Fatty Liver Disease": 0.379,
+          "Coronary Artery Disease": 0.377,
+          "Heart Tests": 0.376,
+          "Heart-Healthy Eating": 0.375,
+          "Over-the-Counter Medicines": 0.369,
+          "Antidepressants": 0.368
+        }
+      }
+    },
+    "healthArticle/teen-acne": {
+      "intended": {
+        "topics": ["Acne", "Puberty", "Over-the-Counter Medicines"],
+        "primaryTopic": ["Acne"]
+      },
+      "given": {
+        "topics": ["Acne"],
+        "primaryTopic": ["Acne"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Acne": 0.706,
+          "Eczema": 0.471,
+          "Polycystic Ovary Syndrome": 0.406,
+          "Rash": 0.395,
+          "Antidepressants": 0.386,
+          "Psoriasis": 0.379,
+          "Postpartum Depression": 0.367,
+          "Skin Cancer": 0.365,
+          "Over-the-Counter Medicines": 0.362,
+          "Puberty": 0.36,
+          "Vaginal Yeast Infection": 0.357,
+          "Planning a Pregnancy": 0.356
+        }
+      }
+    },
+    "healthArticle/teens-and-headaches": {
+      "intended": {
+        "topics": ["Headache", "Sleep Habits", "Stress", "Staying Hydrated"],
+        "primaryTopic": ["Headache"]
+      },
+      "given": {
+        "topics": ["Headache"],
+        "primaryTopic": ["Headache"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Headache": 0.634,
+          "Teen Health": 0.488,
+          "Headache Disorders": 0.467,
+          "Concussion": 0.456,
+          "Migraine": 0.415,
+          "Sleep": 0.414,
+          "Antidepressants": 0.392,
+          "Childhood Asthma": 0.388,
+          "Bedwetting": 0.384,
+          "Stress": 0.38,
+          "Insomnia": 0.38,
+          "Nausea and Vomiting": 0.379
+        }
+      }
+    },
+    "healthArticle/tick-bites": {
+      "intended": {
+        "topics": ["Lyme Disease", "Bites and Stings", "Rash"],
+        "primaryTopic": ["Lyme Disease"]
+      },
+      "given": {
+        "topics": ["Lyme Disease"],
+        "primaryTopic": ["Lyme Disease"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Lyme Disease": 0.757,
+          "Bites and Stings": 0.597,
+          "Rash": 0.41,
+          "Anaphylaxis": 0.404,
+          "First Aid": 0.397,
+          "Biopsy": 0.395,
+          "Dental Health": 0.381,
+          "Hives": 0.38,
+          "Head Lice": 0.374,
+          "Preventing Infection": 0.371,
+          "Cuts and Scrapes": 0.369,
+          "Pulmonary Embolism": 0.362
+        }
+      }
+    },
+    "healthArticle/type-1-diabetes-family": {
+      "intended": {
+        "topics": ["Type 1 Diabetes", "Insulin", "Low Blood Sugar"],
+        "primaryTopic": ["Type 1 Diabetes"]
+      },
+      "given": {
+        "topics": ["Type 1 Diabetes"],
+        "primaryTopic": ["Type 1 Diabetes"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Type 1 Diabetes": 0.739,
+          "Low Blood Sugar": 0.554,
+          "Diabetes": 0.542,
+          "Insulin": 0.536,
+          "Emergency Care": 0.526,
+          "Gestational Diabetes": 0.503,
+          "Type 2 Diabetes": 0.468,
+          "Diabetes Medicines": 0.435,
+          "Childhood Asthma": 0.429,
+          "Prediabetes": 0.42,
+          "Sepsis": 0.413,
+          "First Aid": 0.41
+        }
+      }
+    },
+    "healthArticle/type-2-diabetes-first-month": {
+      "intended": {
+        "topics": ["Type 2 Diabetes", "A1C Test", "Healthy Eating", "Diabetes Medicines"],
+        "primaryTopic": ["Type 2 Diabetes"]
+      },
+      "given": {
+        "topics": ["Type 2 Diabetes"],
+        "primaryTopic": ["Type 2 Diabetes"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Type 2 Diabetes": 0.659,
+          "Type 1 Diabetes": 0.603,
+          "Diabetes Medicines": 0.597,
+          "Prediabetes": 0.548,
+          "Gestational Diabetes": 0.547,
+          "Diabetes": 0.544,
+          "Insulin": 0.524,
+          "Low Blood Sugar": 0.517,
+          "A1C Test": 0.506,
+          "Diabetes Complications": 0.495,
+          "Emergency Care": 0.467,
+          "GLP-1 Medicines": 0.446
+        }
+      }
+    },
+    "healthArticle/underactive-thyroid": {
+      "intended": {
+        "topics": ["Underactive Thyroid", "Fatigue", "Blood Tests"],
+        "primaryTopic": ["Underactive Thyroid"]
+      },
+      "given": {
+        "topics": ["Underactive Thyroid"],
+        "primaryTopic": ["Underactive Thyroid"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Underactive Thyroid": 0.839,
+          "Thyroid Disease": 0.679,
+          "Overactive Thyroid": 0.58,
+          "Fatigue": 0.579,
+          "Low Blood Sugar": 0.47,
+          "Whole-Body Symptoms": 0.456,
+          "Hormones and Metabolism": 0.452,
+          "Depression": 0.447,
+          "Iron-Deficiency Anemia": 0.441,
+          "Insomnia": 0.423,
+          "Fainting": 0.414,
+          "Skin Symptoms": 0.411
+        }
+      }
+    },
+    "healthArticle/uti": {
+      "intended": {
+        "topics": ["Urinary Tract Infection", "Urine Test", "Antibiotics"],
+        "primaryTopic": ["Urinary Tract Infection"]
+      },
+      "given": {
+        "topics": ["Urinary Tract Infection"],
+        "primaryTopic": ["Urinary Tract Infection"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Urinary Tract Infection": 0.81,
+          "Urine Test": 0.587,
+          "Bladder Leaks": 0.515,
+          "Vaginal Yeast Infection": 0.512,
+          "Sexually Transmitted Infections": 0.506,
+          "Pneumonia": 0.476,
+          "Kidneys and Bladder": 0.447,
+          "Kidney Stones": 0.434,
+          "Enlarged Prostate": 0.433,
+          "Staying Hydrated": 0.432,
+          "Infections": 0.429,
+          "Ear Infection": 0.427
+        }
+      }
+    },
+    "healthArticle/well-child-visits": {
+      "intended": {
+        "topics": ["Well-Child Care", "Child Development", "Annual Checkup"],
+        "primaryTopic": ["Well-Child Care"]
+      },
+      "given": {
+        "topics": ["Well-Child Care", "Annual Checkup"],
+        "primaryTopic": ["Well-Child Care"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Well-Child Care": 0.766,
+          "Annual Checkup": 0.672,
+          "Prenatal Care": 0.614,
+          "Child Development": 0.583,
+          "Childhood Conditions": 0.577,
+          "After Birth": 0.559,
+          "Childhood Vaccines": 0.547,
+          "Puberty": 0.539,
+          "Preparing for a Visit": 0.534,
+          "Prenatal Tests": 0.525,
+          "Teen Health": 0.505,
+          "Cancer Screening": 0.492
+        }
+      }
+    },
+    "healthArticle/what-depression-feels-like": {
+      "intended": {
+        "topics": ["Depression", "Mental Health Care"],
+        "primaryTopic": ["Depression"]
+      },
+      "given": {
+        "topics": ["Depression"],
+        "primaryTopic": ["Depression"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Depression": 0.671,
+          "Mental Health Crisis": 0.615,
+          "Antidepressants": 0.573,
+          "Everyday Emotional Health": 0.559,
+          "Bipolar Disorder": 0.522,
+          "Mental Health Conditions": 0.512,
+          "Grief": 0.494,
+          "Postpartum Depression": 0.479,
+          "Talk Therapy": 0.459,
+          "Physical Activity": 0.45,
+          "Emergency Care": 0.434,
+          "Chest Pain": 0.421
+        }
+      }
+    },
+    "healthArticle/when-blood-pressure-spikes": {
+      "intended": {
+        "topics": ["Severe High Blood Pressure", "Emergency Care"],
+        "primaryTopic": ["Severe High Blood Pressure"]
+      },
+      "given": {
+        "topics": ["Severe High Blood Pressure"],
+        "primaryTopic": ["Severe High Blood Pressure"]
+      },
+      "scores": {
+        "Health Topics": {
+          "Severe High Blood Pressure": 0.794,
+          "High Blood Pressure": 0.675,
+          "Chest Pain": 0.626,
+          "Emergency Care": 0.623,
+          "Blood Pressure Check": 0.612,
+          "Preeclampsia": 0.6,
+          "Heart Attack": 0.589,
+          "Anaphylaxis": 0.588,
+          "Mental Health Crisis": 0.585,
+          "Pulmonary Embolism": 0.57,
+          "Blood Pressure Medicines": 0.542,
+          "Sepsis": 0.537
+        }
+      }
+    }
+  }
+}

@@ -28,4 +28,29 @@ describe('public export surface', () => {
     const typeNames = Array.isArray(types) ? types.map((type) => type.name).sort() : []
     expect(typeNames).toEqual(['skosConcept', 'skosConceptScheme'])
   })
+
+  // Auto Tag's records are written as documents of types the schema doesn't
+  // know, so they stay out of every Studio's structure, search and create
+  // menus (D17). Turning Auto Tag on registers nothing.
+  // A scheme run is held above the panel, around the Studio's layout, so moving
+  // around Studio doesn't cancel it (D25). Off, the plugin adds nothing there.
+  it('mounts the scheme run holder around the Studio only when Auto Tag is on', () => {
+    expect(publicApi.taxonomyManager({autoTag: true}).studio?.components?.layout).toBeTypeOf(
+      'function',
+    )
+    expect(publicApi.taxonomyManager({}).studio?.components?.layout).toBeUndefined()
+  })
+
+  it('registers no extra schema type when Auto Tag is on', () => {
+    const plugin = publicApi.taxonomyManager({autoTag: true})
+    const types = plugin.schema?.types
+    const typeNames = Array.isArray(types) ? types.map((type) => type.name).sort() : []
+    expect(typeNames).toEqual(['skosConcept', 'skosConceptScheme'])
+  })
+
+  it('refuses Auto Tag rules with problems when the plugin is set up', () => {
+    expect(() => publicApi.taxonomyManager({autoTag: {rules: {shortlistSize: 0}}})).toThrow(
+      /shortlist-size/,
+    )
+  })
 })

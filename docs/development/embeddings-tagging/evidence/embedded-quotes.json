@@ -1,0 +1,24 @@
+{
+  "dataset": "demo",
+  "takenAt": "2026-12-27",
+  "spent": 1,
+  "query": "*[_id in $ids] | score(text::semanticSimilarity($searchQuery)) {_id, _score, _embeddings}",
+  "perspective": "raw",
+  "note": "How Sanity escapes punctuation in the text it embeds. Openings only: each field came back whole, in one part.",
+  "rows": [
+    {
+      "_id": "health-article-sore-throat-strep",
+      "_score": 8.135092,
+      "field": "body",
+      "stored": "\"It's really red. It must be strep.\" We hear this a lot, and it's a fair guess.",
+      "embedded": "&#34;It&#39;s really red. It must be strep.&#34; We hear this a lot, and it&#39;s a fair guess."
+    },
+    {
+      "_id": "shop-guide-spent-grain-plum-stones-and-yesterdays-coffee",
+      "_score": 5.665207,
+      "field": "body",
+      "stored": "Pell & Daughters cook plums in copper pans at the end of our road, and they pit them first.",
+      "embedded": "Pell &amp; Daughters cook plums in copper pans at the end of our road, and they pit them first."
+    }
+  ]
+}

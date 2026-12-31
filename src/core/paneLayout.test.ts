@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 
-import {NARROW_PANE_WIDTH, paneIsNarrow} from './paneLayout'
+import {AUTO_TAG_NARROW_WIDTH, NARROW_PANE_WIDTH, paneIsNarrow} from './paneLayout'
 
 describe('paneIsNarrow', () => {
   it('is narrow below the threshold and wide at it', () => {
@@ -22,5 +22,14 @@ describe('paneIsNarrow', () => {
   // by any reading — and it is not the unmeasured case, which is `null`.
   it('answers narrow for a pane of no width', () => {
     expect(paneIsNarrow(0)).toBe(true)
+  })
+
+  // AutoTag's panel needs more room than a tree does (D104).
+  it('takes a view’s own threshold in place of the trees’', () => {
+    expect(AUTO_TAG_NARROW_WIDTH).toBeGreaterThan(NARROW_PANE_WIDTH)
+    expect(paneIsNarrow(AUTO_TAG_NARROW_WIDTH - 1, AUTO_TAG_NARROW_WIDTH)).toBe(true)
+    expect(paneIsNarrow(AUTO_TAG_NARROW_WIDTH, AUTO_TAG_NARROW_WIDTH)).toBe(false)
+    expect(paneIsNarrow(AUTO_TAG_NARROW_WIDTH - 1)).toBe(false)
+    expect(paneIsNarrow(undefined, AUTO_TAG_NARROW_WIDTH)).toBe(false)
   })
 })

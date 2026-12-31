@@ -50,10 +50,11 @@ const CHIP_GROUND_UNDER_LIGHT_TEXT = '#2D48FB'
 const CHIP_GROUND_UNDER_DARK_TEXT = '#98aae1'
 
 /**
- * WCAG relative luminance of a `#rrggbb` color — only used to ask whether the
- * current row's foreground is the light one or the dark one.
+ * WCAG relative luminance of a `#rrggbb` color: whether the current row's
+ * foreground is the light one or the dark one, and how `MatchChip` tells which
+ * text reads better.
  */
-function relativeLuminance(hex: string): number {
+export function relativeLuminance(hex: string): number {
   const h = hex.replace('#', '')
   const channels = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
   const [r, g, b] = channels.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
@@ -66,7 +67,7 @@ export type SelectedStyle = {
   button: CSSProperties | undefined
   /** On the label's `Text`: the paired foreground. */
   label: CSSProperties
-  /** On every chip in the row — `top concept`, `orphan`, `recommended`. */
+  /** On every chip in the row — `top concept`, `orphan`. */
   chip: CSSProperties
   /** For `ConceptStatusMarkers`: the selected state's own badge palette. */
   markers: Record<VersionMarker, string> | undefined
@@ -80,9 +81,10 @@ export type SelectedStyle = {
  *
  * The colors come from `color.selectable`, the palette Studio styles those
  * items from. It carries both schemes, so dark mode needs no second set of
- * values. Nothing in `@sanity/ui` consumes `selectable` — no component offers
- * this state — so the behavior is reproduced from the theme rather than
- * imported from Studio.
+ * values. `@sanity/ui` applies `selectable` only to a `Card` rendered as a
+ * button or link, and to `MenuItem` and `TreeItem`. These rows are bleed
+ * `Button`s, which draw a selected state in their own pale pressed colors, so
+ * the behavior is reproduced from the theme.
  *
  * - **The fill is a background only, never a `boxShadow`.** `@sanity/ui`
  *   draws the focus ring with one, and an inline shadow would override it and

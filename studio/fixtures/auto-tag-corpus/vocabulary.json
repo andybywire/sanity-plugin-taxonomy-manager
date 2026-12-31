@@ -1,0 +1,345 @@
+{
+  "scheme": {
+    "id": "corpus-scheme-human-past",
+    "schemeId": "1Gy2ky",
+    "title": "Human Past",
+    "baseIri": "https://example.com/",
+    "description": "Topics for articles on history, archaeology and anthropology. Auto Tag's dev corpus (#195): definitions are genus–differentia, examples are archetypes set outside the articles, and four concepts carry only a label."
+  },
+  "concepts": [
+    {
+      "id": "corpus-concept-research-methods",
+      "conceptId": "Wn01BN",
+      "prefLabel": "Research Methods",
+      "broader": [],
+      "definition": "Research methods are the procedures by which historians, archaeologists and anthropologists gather, test and interpret evidence about human societies, past and present.",
+      "example": "Before writing a word of the final report, the project director lists how each claim was reached: which ground was opened and why, which samples went to which laboratory, which people were interviewed and under what consent, which archive boxes were read. A careful reader should be able to retrace every step and arrive at the same evidence, even if they draw a different conclusion from it."
+    },
+    {
+      "id": "corpus-concept-archaeological-survey",
+      "conceptId": "DTczuK",
+      "prefLabel": "Archaeological Survey",
+      "broader": ["corpus-concept-research-methods"],
+      "definition": "Archaeological survey is a research method that locates and maps archaeological sites and features across a landscape without excavating them.",
+      "scopeNote": "Includes field walking, aerial photography, lidar, satellite imagery and geophysical prospection.",
+      "example": "The team walks the plowed fields in lines ten meters apart, flagging every scatter of broken pottery and worked stone. Back at the field house, the flags become dots on a map, and the dots cluster around a low rise no one had noticed. A drone flight with a laser scanner then strips the trees from the hillside beyond, revealing terraces and the outline of walls hidden under the canopy."
+    },
+    {
+      "id": "corpus-concept-excavation",
+      "conceptId": "vI7syG",
+      "prefLabel": "Excavation",
+      "broader": ["corpus-concept-research-methods"],
+      "definition": "Excavation is a research method that exposes, records and removes buried archaeological deposits in sequence, so that each find can be tied to its exact place and context.",
+      "example": "The trench is laid out with string and pegs, and every bucket of soil is sieved before it leaves the site. When the trowel meets a change in color, digging stops: the new layer gets its own number, its own photographs and its own drawing at one-to-twenty scale. By the end of the season the trench is empty, and the only record of what lay there is the archive the team has made."
+    },
+    {
+      "id": "corpus-concept-dating-methods",
+      "conceptId": "b4FGEv",
+      "prefLabel": "Dating Methods",
+      "broader": ["corpus-concept-research-methods"],
+      "definition": "Dating methods are research methods that assign ages or a relative sequence to archaeological materials, deposits and events.",
+      "example": "The chronology chapter weighs every line of evidence for when the hall was built: the style of the pottery trodden into its floor, a coin dropped in its foundation trench, laboratory results on grain from its hearth, and the order of the deposits above and below it. Where the methods agree, the date is firm; where they disagree, the authors explain which one they trust and why."
+    },
+    {
+      "id": "corpus-concept-radiocarbon-dating",
+      "conceptId": "PeuYLH",
+      "prefLabel": "Radiocarbon Dating",
+      "broader": ["corpus-concept-dating-methods"],
+      "definition": "Radiocarbon dating is a dating method that estimates the age of once-living material by measuring how much of its carbon-14 has decayed since the organism died.",
+      "example": "Three samples of charcoal from the lowest hearth are wrapped in foil, labeled and sent away for measurement. The results come back as raw ages with error ranges, and the analyst runs them through a calibration curve to turn them into calendar years. Two samples overlap neatly; the third is centuries older, perhaps old timber burned long after it was cut, and is set aside as unreliable."
+    },
+    {
+      "id": "corpus-concept-dendrochronology",
+      "conceptId": "I8lUgs",
+      "prefLabel": "Dendrochronology",
+      "broader": ["corpus-concept-dating-methods"]
+    },
+    {
+      "id": "corpus-concept-bioarchaeology",
+      "conceptId": "y2w4D9",
+      "prefLabel": "Bioarchaeology",
+      "broader": ["corpus-concept-research-methods"],
+      "definition": "Bioarchaeology is a research method that studies human remains from archaeological contexts to reconstruct the health, diet, ancestry and daily lives of past people.",
+      "scopeNote": "Includes skeletal analysis, ancient DNA and stable isotope analysis.",
+      "example": "On the lab bench, one skeleton tells a long story. Lines across the teeth mark childhood bouts of hunger, a healed fracture of the forearm shows a fall survived and nursed, and worn joints point to years of heavy lifting. A chemical test on a molar shows the person grew up somewhere else entirely, while a DNA sample links them to two others buried in the same row."
+    },
+    {
+      "id": "corpus-concept-ethnographic-fieldwork",
+      "conceptId": "J1NEb9",
+      "prefLabel": "Ethnographic Fieldwork",
+      "broader": ["corpus-concept-research-methods"],
+      "definition": "Ethnographic fieldwork is a research method in which an anthropologist lives among a community for a long period, learning its language and taking part in daily life to understand how its members see the world.",
+      "example": "In her first months the anthropologist mostly gets things wrong: she greets the wrong people first, sits in the wrong place and asks questions no one wants to answer. She writes up her notes every night anyway. By the second year she is helping with the harvest, invited to weddings and teased in the local language, and her notes have turned from what people do to why they say they do it."
+    },
+    {
+      "id": "corpus-concept-oral-history",
+      "conceptId": "rz8Ikr",
+      "prefLabel": "Oral History",
+      "broader": ["corpus-concept-research-methods"],
+      "definition": "Oral history is a research method that gathers and preserves spoken memories and traditions passed down by word of mouth, treating them as evidence about the past.",
+      "scopeNote": "Includes recorded interviews and oral traditions such as genealogies, epics and place stories.",
+      "example": "With the recorder running on the kitchen table, the historian asks the retired dockworker to start wherever he likes. He begins with his grandfather's arrival, moves on to the strike of his own youth, and circles back twice to the night the old warehouse burned. Later the transcript is checked against the newspapers: some dates drift, but details no paper recorded are there in his telling."
+    },
+    {
+      "id": "corpus-concept-ritual-and-belief",
+      "conceptId": "olRFfP",
+      "prefLabel": "Ritual and Belief",
+      "broader": [],
+      "definition": "Ritual and belief are the shared practices and ideas through which a community relates to the sacred, marks the stages of life and explains the order of the world.",
+      "example": "Every spring the village gathers at the old shrine. Offerings are laid out in an order no one questions, a song is sung that only the eldest know in full, and the young watch closely because one day the duty will be theirs. Asked why, people give different answers: to bring the rains, to honor those who came before, or simply because it has always been done this way."
+    },
+    {
+      "id": "corpus-concept-rites-of-passage",
+      "conceptId": "0bPuNU",
+      "prefLabel": "Rites of Passage",
+      "broader": ["corpus-concept-ritual-and-belief"],
+      "definition": "Rites of passage are rituals that move a person from one stage of life or social status to another, separating them from the old role, holding them apart for a time, and returning them in the new one.",
+      "example": "Before dawn the initiates are led out of their family houses to a camp beyond the fields. For a month they live apart, fasting, learning songs and undergoing ordeals they are forbidden to describe. When they come back, painted and dressed in new cloth, their relatives greet them by new names, and from that day on they take a seat among the adults at every gathering."
+    },
+    {
+      "id": "corpus-concept-funerary-practices",
+      "conceptId": "jNFkvo",
+      "prefLabel": "Funerary Practices",
+      "broader": ["corpus-concept-ritual-and-belief"],
+      "definition": "Funerary practices are rituals and customs for treating the dead, from preparing and disposing of the body to the mourning and commemoration that follow.",
+      "scopeNote": "Includes burial, cremation, grave goods, tombs and mourning customs.",
+      "example": "The grave is cut into the chalk and lined with stones. The body is laid on its side, knees drawn up, facing the rising sun, with a bowl of food at the head and a knife at the hip. Mourners scatter flowers that will survive only as pollen. A year later the family returns to feast beside the mound, and for generations afterward new graves are placed carefully around it."
+    },
+    {
+      "id": "corpus-concept-sacred-sites",
+      "conceptId": "ZC6KAA",
+      "prefLabel": "Sacred Sites",
+      "broader": ["corpus-concept-ritual-and-belief"],
+      "definition": "Sacred sites are places a community sets apart for ritual and belief, whether built shrines and temples or natural features such as springs, caves and mountains.",
+      "example": "No one lives on the hill, but everyone knows the path to the top. Pilgrims climb at midsummer to leave offerings at a spring beneath the summit rocks, where generations of small coins and clay figurines have settled into the mud. When a road is planned across the slope, the elders object, and the engineers learn that the hill's importance appears on no map they own."
+    },
+    {
+      "id": "corpus-concept-myth-and-cosmology",
+      "conceptId": "wXnpxa",
+      "prefLabel": "Myth and Cosmology",
+      "broader": ["corpus-concept-ritual-and-belief"],
+      "definition": "Myth and cosmology are the stories and systems of belief through which a culture explains how the world began, how it is ordered, and where people stand within it.",
+      "example": "The storyteller begins at the very start: before there was land, there was only water and a sky pressed flat against it. A trickster pried the two apart, and the first people climbed out through the gap. The tale explains why the river runs east, why the dead travel west, and why certain stars must be watched before planting, and listeners can point to every place it names."
+    },
+    {
+      "id": "corpus-concept-social-organization",
+      "conceptId": "cQdekA",
+      "prefLabel": "Social Organization",
+      "broader": [],
+      "definition": "Social organization is the pattern of relationships, roles and institutions through which a society divides work, settles disputes, assigns status and passes on property and authority.",
+      "example": "Mapping the settlement house by house, the researcher notes who lives with whom, who eats first at a shared meal, who may speak at the council and who inherits the fields. Patterns emerge: households cluster by family line, a few families hold the best land, and decisions run through a circle of senior figures whose standing everyone recognizes without ever writing it down."
+    },
+    {
+      "id": "corpus-concept-kinship",
+      "conceptId": "iARcec",
+      "prefLabel": "Kinship",
+      "broader": ["corpus-concept-social-organization"],
+      "definition": "Kinship is a form of social organization that defines who counts as a relative, by descent, marriage or adoption, and what each relative owes the others.",
+      "example": "Asked to draw her family, the woman starts with her mother's mother and fills the page outward. Her father's relatives appear only at the edges: here, land, names and duties pass down the mother's line. Her mother's brother, not her father, will pay for her schooling and speak for her at her wedding, and her cousins on one side are counted as siblings, on the other as possible spouses."
+    },
+    {
+      "id": "corpus-concept-social-hierarchy",
+      "conceptId": "B6K0Pf",
+      "prefLabel": "Social Hierarchy",
+      "broader": ["corpus-concept-social-organization"],
+      "definition": "Social hierarchy is a form of social organization that ranks people or groups unequally by status, wealth or power, and passes those ranks from one generation to the next.",
+      "example": "The cemetery sorts the dead by rank. Most graves hold a pot and a few beads; a handful near the center hold weapons, imported glass and children buried with gold, too young to have earned it themselves. In the town above, the same divide shows in the houses: crowded workshops by the river, and walled compounds on the high ground with granaries far larger than one family could need."
+    },
+    {
+      "id": "corpus-concept-state-formation",
+      "conceptId": "XMUTpH",
+      "prefLabel": "State Formation",
+      "broader": ["corpus-concept-social-organization"],
+      "definition": "State formation is a change in social organization in which a society develops centralized government, with permanent officials, taxation, law and the claimed right to use force over a defined territory.",
+      "example": "Over three centuries the valley's scattered chiefdoms give way to a single capital. The change shows in the ground: standard weights and seal impressions appear, storehouses grow to hold tax grain, a palace rises with a hall for receiving petitioners, and border forts mark the edge of a territory. Lists of officials follow, each title answerable to one ruler at the center."
+    },
+    {
+      "id": "corpus-concept-gender-roles",
+      "conceptId": "vtCEJZ",
+      "prefLabel": "Gender Roles",
+      "broader": ["corpus-concept-social-organization"],
+      "definition": "Gender roles are forms of social organization that assign work, rights, dress and conduct to people according to their gender, and that vary widely from one society to another.",
+      "example": "In the fishing village the men take the boats out before dawn, but the catch belongs to their wives the moment it touches the beach. Women set the prices, run the market stalls and keep the household's money. A visiting official, expecting to bargain with the men, is sent on to the women's cooperative, where the real decisions about the season's fishing are made."
+    },
+    {
+      "id": "corpus-concept-warfare",
+      "conceptId": "5lcF7X",
+      "prefLabel": "Warfare",
+      "broader": ["corpus-concept-social-organization"]
+    },
+    {
+      "id": "corpus-concept-economy-and-exchange",
+      "conceptId": "C3M631",
+      "prefLabel": "Economy and Exchange",
+      "broader": [],
+      "definition": "Economy and exchange are the ways a society produces, distributes and consumes goods and services, from feeding its households to moving valued things between communities.",
+      "example": "One household's year tells the story: grain grown on its own plots, a goat handed to a neighbor in return for help at harvest, salt bought from passing merchants, a share of the surplus delivered to the local lord, and a fine cloth set aside as a wedding gift. Every item moved for a reason, and each movement tied the household to someone outside it."
+    },
+    {
+      "id": "corpus-concept-trade-networks",
+      "conceptId": "mStL5l",
+      "prefLabel": "Trade Networks",
+      "broader": ["corpus-concept-economy-and-exchange"],
+      "definition": "Trade networks are systems of exchange that move goods, and with them people and ideas, between communities along regular routes and through recognized intermediaries.",
+      "example": "A single grave holds things from five directions: shells from a coast three hundred kilometers away, volcanic glass from farther still, copper beads, a painted cup in a foreign style and a dyed textile. None of it was made by the dead person's own people. Mapping where each material came from draws a web of routes, with a few market towns at the knots where many lines cross."
+    },
+    {
+      "id": "corpus-concept-maritime-trade",
+      "conceptId": "BobAQC",
+      "prefLabel": "Maritime Trade",
+      "broader": ["corpus-concept-trade-networks", "corpus-concept-seafaring-and-navigation"],
+      "definition": "Maritime trade is a trade network that carries goods by sea, linking ports and coastal communities through regular voyages.",
+      "example": "The ship's manifest lists what changed hands at each harbor along the coast: jars of oil loaded at the home port, timber taken on two stops later, cloth sold at the island market, and a return cargo of spices and fine dishes. The captain waits a month in one port for the seasonal winds to turn, while agents ashore settle accounts with the merchants who paid for the voyage."
+    },
+    {
+      "id": "corpus-concept-overland-trade-routes",
+      "conceptId": "yedflh",
+      "prefLabel": "Overland Trade Routes",
+      "broader": ["corpus-concept-trade-networks"],
+      "definition": "Overland trade routes are trade networks that carry goods across land by caravan, pack animal or porter, linked by waystations and markets along the way.",
+      "example": "The caravan leaves the city with two hundred pack animals, loaded with bales and bound for a market forty days away. Each night it stops at a walled waystation with water, fodder and a clerk who records the tolls. Few traders make the whole journey: most sell at the next town and buy something else, so a bolt of cloth may pass through ten owners before it reaches its last buyer."
+    },
+    {
+      "id": "corpus-concept-gift-exchange",
+      "conceptId": "e0a0Fs",
+      "prefLabel": "Gift Exchange",
+      "broader": ["corpus-concept-economy-and-exchange"],
+      "definition": "Gift exchange is an economic practice in which goods and services are given without a fixed price, creating obligations to receive, to repay and to keep the relationship going.",
+      "example": "When the visiting family arrives, they bring baskets of yams and a pig, presented with speeches about the strength of the bond between the two houses. Nothing is said about value, but everyone is counting. Next year the hosts must visit in turn and give at least as much, or more, and to fail would shame them. The gifts are eaten within days; the obligation lasts for decades."
+    },
+    {
+      "id": "corpus-concept-agriculture",
+      "conceptId": "2KrREF",
+      "prefLabel": "Agriculture",
+      "broader": ["corpus-concept-economy-and-exchange"],
+      "definition": "Agriculture is a way of producing food in which people cultivate crops and raise livestock, reshaping land and water to harvest on a predictable schedule.",
+      "example": "Each year the farmers clear the terraces of weeds, open the channels that carry water down from the stream, and plant in the order their parents did: grain on the lower steps, beans and gourds above. The harvest fills the household storerooms, and the surplus pays a share to the temple and feeds the craftsmen in town, who have never planted a field. A bad year is remembered for a generation."
+    },
+    {
+      "id": "corpus-concept-domestication",
+      "conceptId": "vIbcE3",
+      "prefLabel": "Domestication",
+      "broader": ["corpus-concept-agriculture"],
+      "definition": "Domestication is an agricultural process by which people select and breed wild plants and animals until they depend on human care and differ in form and behavior from their wild ancestors.",
+      "example": "Comparing seeds from the lowest and highest layers of the site, the botanist sees the change: the early grains shatter easily and scatter themselves, while later ones cling to the stalk, waiting to be harvested by hand. The animal bones change too, with smaller bodies and more young males culled each year. Over a few centuries the wild species and the people who tended them had come to need each other."
+    },
+    {
+      "id": "corpus-concept-foraging",
+      "conceptId": "n6bI5l",
+      "prefLabel": "Foraging",
+      "broader": ["corpus-concept-economy-and-exchange"],
+      "definition": "Foraging is a way of getting food by gathering wild plants, hunting animals and fishing, usually by small, mobile groups who move with the seasons.",
+      "example": "The band moves camp six times a year, timing each move to what the land offers: nuts in the autumn woods, fish at the river mouth in spring, berries on the high slopes in summer. Each person knows hundreds of plants by name and use. Meat from a large kill is shared out across every hearth, and little is stored, because the best insurance is a neighbor who owes you a meal."
+    },
+    {
+      "id": "corpus-concept-technology-and-material-culture",
+      "conceptId": "c6zNwh",
+      "prefLabel": "Technology and Material Culture",
+      "broader": [],
+      "definition": "Technology and material culture are the tools, techniques and made things through which a society works on the physical world, together with the knowledge needed to produce them.",
+      "example": "Laid out on the finds table are a flint blade, a bronze pin, a sherd with a thumbprint in the clay and a fragment of carved wood. Each one records a chain of decisions: where the raw material came from, what skills shaped it, how long it was used and why it was finally thrown away. Read together, they show what this community could make and what it valued enough to make well."
+    },
+    {
+      "id": "corpus-concept-monumental-construction",
+      "conceptId": "WixDcw",
+      "prefLabel": "Monumental Construction",
+      "broader": ["corpus-concept-technology-and-material-culture"],
+      "definition": "Monumental construction is a building technology for raising structures far larger than everyday use requires, which demands organized labor, engineering skill and the authority to command both.",
+      "example": "The mound rises one basket at a time. Hundreds of thousands of loads of earth and stone, each carried on someone's back, are packed into a platform the size of several fields, then faced with timber and clay. Its sides are kept true to the point on the horizon where the sun rises at midsummer. No single generation sees it finished: the work goes on for a century, fed from the chiefs' stores."
+    },
+    {
+      "id": "corpus-concept-metallurgy",
+      "conceptId": "MKhdWf",
+      "prefLabel": "Metallurgy",
+      "broader": ["corpus-concept-technology-and-material-culture"],
+      "definition": "Metallurgy is a technology that extracts metals from their ores and shapes them by smelting, alloying, casting and forging.",
+      "example": "The smelting site is a hillside of slag. Ore crushed by hand went into a clay furnace with charcoal, and apprentices worked goatskin bellows for hours to drive the heat high enough. When the furnace was broken open, the smith pulled out a spongy lump of iron and began hammering out the impurities, folding and reheating until the metal was sound enough to become a blade or a hoe."
+    },
+    {
+      "id": "corpus-concept-ceramics",
+      "conceptId": "tSNAbD",
+      "prefLabel": "Ceramics",
+      "broader": ["corpus-concept-technology-and-material-culture"],
+      "definition": "Ceramics is a craft technology that shapes clay into vessels and objects and hardens them by firing, often with forms and decoration that mark a maker, a place or a period.",
+      "example": "The potter digs clay from the riverbank, tempers it with crushed shell and builds each jar in coils, smoothing the walls with a wet pebble. Patterns are pressed in with a carved paddle handed down from her aunt. Once the pots have dried for a week, they are fired in an open bonfire, where a few crack in the heat and are tossed onto the growing heap of broken pieces behind the house."
+    },
+    {
+      "id": "corpus-concept-writing-systems",
+      "conceptId": "RppuRJ",
+      "prefLabel": "Writing Systems",
+      "broader": ["corpus-concept-technology-and-material-culture"],
+      "definition": "Writing systems are technologies for recording language in visible signs, so that words, numbers and names can be stored, carried and read by people who never heard them spoken.",
+      "example": "The oldest tablets in the archive are not stories but receipts: a sign for sheep, a sign for a number, a sign for a person's name, pressed into wet clay. Over generations the scribes add signs for sounds, so that foreign names and then whole sentences can be set down. Schools appear where pupils copy the same sign lists for years, and a small class of readers becomes indispensable to every official."
+    },
+    {
+      "id": "corpus-concept-seafaring-and-navigation",
+      "conceptId": "kXoJWK",
+      "prefLabel": "Seafaring and Navigation",
+      "broader": ["corpus-concept-technology-and-material-culture"],
+      "definition": "Seafaring and navigation are technologies for building vessels, sailing them across open water and finding the way between distant shores.",
+      "example": "Before the voyage the crew caulks the hull with pitch, rigs a square sail and loads water for twenty days. Out of sight of land, the pilot holds the course by the pole star at night and the sun's height at noon, and as the coast nears he sounds with a weighted line, reading the depth and the mud on the lead. A storm can drive the ship days off course; the pilot's knowledge is what brings it home."
+    },
+    {
+      "id": "corpus-concept-population-and-environment",
+      "conceptId": "kZBMZE",
+      "prefLabel": "Population and Environment",
+      "broader": [],
+      "definition": "Population and environment are the relations between the size, movement and health of human groups and the climates, landscapes and other species they live among.",
+      "example": "A regional study plots three things on one timeline: the number of occupied villages, the rainfall recorded in natural archives, and the burials showing signs of famine or disease. Where the lines move together, the team asks which came first: did a drier century push people out, did sickness empty the villages, or did a growing population strip the land it depended on?"
+    },
+    {
+      "id": "corpus-concept-past-climate-change",
+      "conceptId": "ojDjsS",
+      "prefLabel": "Past Climate Change",
+      "broader": ["corpus-concept-population-and-environment"],
+      "definition": "Past climate change is an environmental change in temperature, rainfall or seasons over decades to millennia, reconstructed from natural records such as ice cores, sediments and cave deposits.",
+      "example": "The ice core is cut into lengths in a freezer room, each band a single year of snowfall. Thin layers of volcanic ash pin down the dates, and the chemistry of the ice traces a run of cold summers. Set beside the harvest accounts kept by a monastery downslope, the cold years match the seasons when the grain failed, the tithes went unpaid and the high pastures were given up to the glacier."
+    },
+    {
+      "id": "corpus-concept-societal-collapse",
+      "conceptId": "13Sqta",
+      "prefLabel": "Societal Collapse",
+      "broader": ["corpus-concept-population-and-environment"],
+      "definition": "Societal collapse is a breakdown in which a complex society loses much of its population, political centralization and long-distance connections within a few generations, followed by abandonment or reorganization.",
+      "scopeNote": "Includes slow decline and transformation, not only sudden ends.",
+      "example": "Within two generations the city empties. The palace burns and is never rebuilt, the scribes stop recording tax receipts, and imported goods vanish from the rubbish heaps. In the countryside, though, small farming hamlets carry on, using plainer pottery and building their houses from stone robbed out of the ruins. A century later, travelers pass the overgrown mounds without knowing a capital once stood there."
+    },
+    {
+      "id": "corpus-concept-migration",
+      "conceptId": "ORXGWW",
+      "prefLabel": "Migration",
+      "broader": ["corpus-concept-population-and-environment"]
+    },
+    {
+      "id": "corpus-concept-epidemics",
+      "conceptId": "SIUqcQ",
+      "prefLabel": "Epidemics",
+      "broader": ["corpus-concept-population-and-environment"],
+      "definition": "Epidemics are population crises in which an infectious disease spreads rapidly through a community, killing or disabling large numbers and disrupting work, belief and government.",
+      "example": "The parish register for that year runs to three times its usual length. Entries crowd the pages through late summer, sometimes a whole household in one day, and partway through the priest's own name appears in a different hand. Afterward the fields go short of workers, wages rise, and the survivors build a chapel to the saint they believe spared them. Hastily dug pits lie at the edge of the churchyard."
+    },
+    {
+      "id": "corpus-concept-repatriation",
+      "conceptId": "ZZGfUC",
+      "prefLabel": "Repatriation",
+      "broader": [],
+      "definition": "Repatriation is the return of cultural objects or human remains from the institutions that hold them to the communities or nations from which they were taken.",
+      "scopeNote": "Includes claims and negotiations, whether the return is completed or refused.",
+      "example": "The board receives a formal request from a delegation of descendants: a carved ancestral figure, collected by a missionary more than a century ago, should come home. Curators trace the acquisition records, lawyers review the claim, and the community explains the figure's part in ceremonies that still continue. Months later the crate is opened in a meeting house, and the figure is welcomed back with song."
+    },
+    {
+      "id": "corpus-concept-looting-and-antiquities-trade",
+      "conceptId": "E7j8na",
+      "prefLabel": "Looting and the Antiquities Trade",
+      "broader": [],
+      "definition": "Looting and the antiquities trade are the illicit digging of archaeological sites and the market that buys, launders and sells what is taken from them.",
+      "example": "Satellite images of a desert valley show hundreds of fresh pits where none existed a year before. Within months, small inscribed tablets with no recorded findspot appear in a sale catalog, each with a vague history in an old private collection. Investigators follow the paperwork backward through dealers and shipping firms, while archaeologists count what was lost: not only objects but every layer the diggers tore through."
+    },
+    {
+      "id": "corpus-concept-museums",
+      "conceptId": "c46RsC",
+      "prefLabel": "Museums",
+      "broader": []
+    }
+  ]
+}

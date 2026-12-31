@@ -5,7 +5,8 @@ import {useCallback, useEffect, useMemo, useState} from 'react'
 import type {ArrayFieldProps, ObjectFieldProps} from 'sanity'
 import {insert, set, setIfMissing, unset, useClient, usePerspective} from 'sanity'
 
-import {ReleaseContext, SchemeContext} from '../../context'
+import {NarrowPaneContext, ReleaseContext, SchemeContext} from '../../context'
+import {readFilterOptions} from '../../core/autoTag/fieldOptions'
 import {planTermToggle, selectedConceptIds, type TermToggle} from '../../core/fieldValue'
 import {
   hierarchyFieldFilter,
@@ -13,15 +14,15 @@ import {
   hierarchyFieldProblem,
   type HierarchyFieldProblem,
 } from '../../core/hierarchyField'
+import {AUTO_TAG_NARROW_DIALOG_WIDTH} from '../../core/paneLayout'
 import {inputTreePerspective, perspectiveOption} from '../../core/perspective'
-import {useTaxonomyDataPort} from '../../seams/TaxonomyPortContext'
+import {useNarrowPane} from '../../hooks/useNarrowPane'
 import {HierarchyIcon} from '../../static/HierarchyIcon'
-import type {
-  ConceptSchemeDocument,
-  PickedConcept,
-  Reference,
-  SemanticSearchConfig,
-} from '../../types'
+import type {ConceptSchemeDocument, PickedConcept, Reference} from '../../types'
+import {DocumentSearch} from '../autoTag/DocumentSearch'
+import {DocumentSearchFooter} from '../autoTag/DocumentSearchFooter'
+import {DocumentWatch} from '../autoTag/DocumentWatch'
+import {useAutoTagOn} from '../DocumentMatchProvider'
 import {LoadingBlock} from '../LoadingBlock'
 
 import {InputHierarchy} from './InputHierarchy'
@@ -43,10 +44,8 @@ type HierarchyFilter = (options: {
   getClient: () => ReturnType<typeof useClient>
 }) => Promise<HierarchyFilterResult>
 
-/** A reference field or an array-of-references field, with the input's own options. */
-export type HierarchyInputProps = (ObjectFieldProps<Reference> | ArrayFieldProps) & {
-  semanticSearch?: SemanticSearchConfig
-}
+/** A reference field or an array-of-references field. */
+export type HierarchyInputProps = ObjectFieldProps<Reference> | ArrayFieldProps
 
 /**
  * #### Hierarchy Input
@@ -74,7 +73,7 @@ export function HierarchyInput({
   componentName?: string
 }) {
   const client = useClient({apiVersion: '2025-02-19'})
-  const {schemaType, title, value, semanticSearch} = props
+  const {schemaType, title, value} = props
   const {onChange, readOnly} = props.inputProps
 
   const kind = hierarchyFieldKind(schemaType)
@@ -82,8 +81,8 @@ export function HierarchyInput({
   const filter = hierarchyFieldFilter<HierarchyFilter>(schemaType)
 
   const {selectedPerspectiveName} = usePerspective()
-  const port = useTaxonomyDataPort()
-  const {conceptRecs, recsError, triggerSearch} = port.useSemanticRecommendations(semanticSearch)
+  // AutoTag is on in the plugin's options, which mount its holder, and for this field.
+  const autoTagged = useAutoTagOn() && Boolean(readFilterOptions(filter)?.autoTag)
   const toast = useToast()
 
   const [filterValues, setFilterValues] = useState<HierarchyFilterResult | undefined>()
@@ -98,6 +97,8 @@ export function HierarchyInput({
   const [filterAttempt, setFilterAttempt] = useState(0)
   const [schemeAttempt, setSchemeAttempt] = useState(0)
   const [open, setOpen] = useState(false)
+  // The dialog's own width, once it's open.
+  const {paneRef, narrow} = useNarrowPane(AUTO_TAG_NARROW_DIALOG_WIDTH)
 
   const {schemeId, branchId = null} = filterValues?.params ?? {}
   // The perspective the tree offers terms from, which the scheme lookup has to
@@ -175,8 +176,7 @@ export function HierarchyInput({
 
   const browseHierarchy = useCallback(() => {
     setOpen(true)
-    triggerSearch(schemeId)
-  }, [triggerSearch, schemeId])
+  }, [])
 
   const handleClose = useCallback(() => {
     setOpen(false)
@@ -297,6 +297,54 @@ export function HierarchyInput({
     return <LoadingBlock label="Loading input component…" />
   }
 
+  // What AutoTag searches for, where it's on: the form's text is watched while the dialog is
+  // closed, and searched from it once it's open.
+  const searched =
+    autoTagged && scheme?.displayed && schemeId
+      ? {scheme: scheme.displayed._id, schemeId, perspective: selectedPerspectiveName}
+      : null
+
+  const dialog = (
+    // Only where AutoTag is on (D107): its chips and its footer are what a narrow dialog has no
+    // room for, and any other field's dialog stays as it was.
+    <NarrowPaneContext.Provider value={searched !== null && narrow}>
+      <Dialog
+        header={title}
+        id="concept-select-dialog"
+        onClose={handleClose}
+        // A picker, so an outside click dismisses it. Choosing a concept is
+        // the only thing here, and it has either happened or it has not.
+        onClickOutside={handleClose}
+        zOffset={900}
+        width={1}
+        // Outside the part of the dialog that scrolls, so it stays in view under a long tree.
+        footer={searched ? <DocumentSearchFooter /> : undefined}
+      >
+        {/* No padding here: `Dialog` pads its header and not its content,
+          and the input tree supplies the same 20px the header has, which
+          is also the Tree View pane's.
+
+          The tree directly rather than through `TreeView`, which would
+          provide Studio's own perspective. The field decides where its
+          terms come from, so it provides that instead; the Tree View's
+          move picker renders the same tree under the pane's. */}
+        <div ref={paneRef}>
+          <SchemeContext.Provider value={scheme}>
+            <ReleaseContext.Provider value={treePerspective}>
+              <InputHierarchy
+                branchId={branchId}
+                inputComponent
+                selectConcept={handleAction}
+                selection={selection}
+                expanded={filterValues.expanded}
+              />
+            </ReleaseContext.Provider>
+          </SchemeContext.Provider>
+        </div>
+      </Dialog>
+    </NarrowPaneContext.Provider>
+  )
+
   const isPublished = selectedPerspectiveName === 'published'
   const hasValue = kind === 'array' ? ((value as unknown[] | undefined)?.length ?? 0) > 0 : !!value
 
@@ -315,6 +363,15 @@ export function HierarchyInput({
           })
         : props.renderDefault(props)}
 
+      {searched ? (
+        <DocumentWatch
+          {...searched}
+          field={props.name}
+          terms={selectedIds}
+          readOnly={Boolean(readOnly)}
+        />
+      ) : null}
+
       {/* No scheme, no tree: the notice says why rather than offering a
           button that would open onto nothing. */}
       {scheme ? (
@@ -330,40 +387,15 @@ export function HierarchyInput({
         <MissingSchemeNotice schemeId={schemeId} inRelease={treePerspective !== 'published'} />
       )}
 
-      {open && scheme && (
-        <Dialog
-          header={title}
-          id="concept-select-dialog"
-          onClose={handleClose}
-          // A picker, so an outside click dismisses it. Choosing a concept is
-          // the only thing here, and it has either happened or it has not.
-          onClickOutside={handleClose}
-          zOffset={900}
-          width={1}
-        >
-          {/* No padding here: `Dialog` pads its header and not its content,
-              and the input tree supplies the same 20px the header has, which
-              is also the Tree View pane's.
-
-              The tree directly rather than through `TreeView`, which would
-              provide Studio's own perspective. The field decides where its
-              terms come from, so it provides that instead; the Tree View's
-              move picker renders the same tree under the pane's. */}
-          <SchemeContext.Provider value={scheme}>
-            <ReleaseContext.Provider value={treePerspective}>
-              <InputHierarchy
-                branchId={branchId}
-                inputComponent
-                selectConcept={handleAction}
-                selection={selection}
-                expanded={filterValues.expanded}
-                conceptRecs={conceptRecs}
-                recsError={recsError}
-              />
-            </ReleaseContext.Provider>
-          </SchemeContext.Provider>
-        </Dialog>
-      )}
+      {open &&
+        scheme &&
+        (searched ? (
+          <DocumentSearch {...searched} field={props.name}>
+            {dialog}
+          </DocumentSearch>
+        ) : (
+          dialog
+        ))}
     </Stack>
   )
 }

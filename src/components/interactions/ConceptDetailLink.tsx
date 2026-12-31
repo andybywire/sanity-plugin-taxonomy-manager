@@ -116,10 +116,11 @@ export function ConceptDetailLink({
         //
         // The colors come from `color.selectable`, the palette Studio styles
         // those items from. It carries both schemes, so dark mode needs no
-        // second set of values. Nothing in `@sanity/ui` consumes `selectable`
-        // — no component offers this state — so, as with the publication
-        // markers, the behavior is reproduced from the theme rather than
-        // imported from Studio.
+        // second set of values. `@sanity/ui` applies `selectable` only to a
+        // `Card` rendered as a button or link, and to `MenuItem` and
+        // `TreeItem`. This row is a bleed `Button`, which draws a selected
+        // state in its own pale pressed colors, so, as with the publication
+        // markers, the behavior is reproduced from the theme.
         //
         // A background only, never a `boxShadow`: `@sanity/ui` draws the focus
         // ring with one, and an inline shadow here would override it and leave
@@ -140,9 +141,7 @@ export function ConceptDetailLink({
               the one thing on the row that says what kind of concept this is.
               A label is the most expendable thing here and the badge is among
               the least: the title is readable in the pane beside this one, and
-              on hover, while "top concept" and "orphan" appear nowhere else.
-              The same slot carries `recommended` in the browsers, which is
-              worth even less when it is the part that disappears. */}
+              on hover, while "top concept" and "orphan" appear nowhere else. */}
           <Flex align="center" gap={3} flex={1} style={{minWidth: 0}}>
             <Text
               size={2}

@@ -1,10 +1,10 @@
 import {renderHook} from '@testing-library/react'
-import {describe, expect, it} from 'vitest'
+import {describe, expect, it, vi} from 'vitest'
 
 import {planCreateConcept} from '../core/mutations'
 import type {ConceptSchemeDocument, DocumentConcepts} from '../types'
 
-import {createFakeDataPort} from './FakeDataPort'
+import {createFakeDataPort, type FakeDataPortConfig} from './FakeDataPort'
 
 const scheme = {_id: 'scheme-1', _type: 'skosConceptScheme'} as ConceptSchemeDocument['displayed']
 const TREE: DocumentConcepts = {topConcepts: [], concepts: []}
@@ -43,20 +43,6 @@ describe('createFakeDataPort', () => {
     await result.current(plan)
 
     expect(port.appliedPlans).toEqual([plan])
-  })
-
-  it('useSemanticRecommendations returns configured recs and counts search triggers', () => {
-    const port = createFakeDataPort({
-      recommendations: [{conceptId: 'd1', score: 0.9}],
-    })
-
-    const {result} = renderHook(() => port.useSemanticRecommendations())
-    expect(result.current.conceptRecs).toHaveLength(1)
-    expect(result.current.recsError).toBeNull()
-
-    result.current.triggerSearch('scheme-7')
-    expect(port.triggeredSearches).toBe(1)
-    expect(port.lastSearchSchemeId).toBe('scheme-7')
   })
 
   it('useWatchConceptVersions returns the configured versions by id and records params', () => {
@@ -111,5 +97,134 @@ describe('createFakeDataPort — concept usage', () => {
     renderHook(() => port.useWatchConceptUsage({ids: [], perspective: 'rMyRelease'}))
 
     expect(port.lastUsageParams?.perspective).toBe('rMyRelease')
+  })
+
+  // #291: one-shot reads, answering the fixtures as they stand at each call.
+  it('useReadEmbeddingsSettings answers the configured settings at each read, and counts reads', async () => {
+    const fixtures: FakeDataPortConfig = {
+      embeddingsSettings: {enabled: true, projection: null, status: 'ready'},
+    }
+    const port = createFakeDataPort(fixtures)
+    const read = renderHook(() => port.useReadEmbeddingsSettings()).result.current
+    await expect(read()).resolves.toEqual({enabled: true, projection: null, status: 'ready'})
+
+    fixtures.embeddingsSettings = {enabled: true, projection: '{ title }', status: 'updating'}
+    await expect(read()).resolves.toEqual({
+      enabled: true,
+      projection: '{ title }',
+      status: 'updating',
+    })
+    expect(port.settingsReads).toBe(2)
+
+    fixtures.embeddingsSettings = null
+    await expect(read()).resolves.toBeNull()
+  })
+
+  it('useReadEmbeddingsSettings never answers while no settings are configured', async () => {
+    const read = renderHook(() => createFakeDataPort().useReadEmbeddingsSettings()).result.current
+    const answer = vi.fn()
+    void read().then(answer)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(answer).not.toHaveBeenCalled()
+  })
+
+  it('useReadTypeCoverage answers the configured coverage and projected fields, and records reads', async () => {
+    const fixtures: FakeDataPortConfig = {
+      coverage: {article: 'projected', skosConcept: 'projected'},
+      projectedFields: {article: ['title', 'themes']},
+    }
+    const port = createFakeDataPort(fixtures)
+    const read = renderHook(() => port.useReadTypeCoverage()).result.current
+    const params = {types: ['article', 'skosConcept'], projection: '{ title }'}
+
+    const answer = await read(params)
+    expect(answer.coverage.get('article')).toBe('projected')
+    expect(answer.projectedFields.get('article')).toEqual(['title', 'themes'])
+    expect(port.coverageReads).toEqual([params])
+
+    fixtures.coverage = {article: 'unprojected'}
+    expect((await read(params)).coverage.get('article')).toBe('unprojected')
+  })
+
+  it('useReadTypeCoverage answers nothing known with no coverage configured', async () => {
+    const read = renderHook(() => createFakeDataPort().useReadTypeCoverage()).result.current
+    await expect(read({types: ['article'], projection: null})).resolves.toEqual({
+      coverage: new Map(),
+      projectedFields: new Map(),
+    })
+  })
+
+  it('answers forward searches from fixtures, narrowed to the ids asked, and counts them', async () => {
+    const port = createFakeDataPort({forwardScores: {c1: {self: 9.4, scores: {d1: 6.5, d2: 5.1}}}})
+    const search = renderHook(() => port.useForwardSearch()).result.current
+    const scores = await search({
+      concept: 'c1',
+      text: 'Kinship',
+      scope: {ids: ['d2']},
+      perspective: 'published',
+    })
+
+    expect(scores).toEqual({self: 9.4, scores: new Map([['d2', 5.1]])})
+    expect(port.forwardSearches).toHaveLength(1)
+  })
+
+  it('answers chunk searches with the fixtures in play, and counts them', async () => {
+    const port = createFakeDataPort({
+      chunkScores: [
+        {concept: 'c1', score: 7},
+        {concept: 'c9', score: 8},
+      ],
+    })
+    const search = renderHook(() => port.useChunkSearch()).result.current
+    expect(await search({text: 'A chunk.', concepts: ['c1'], perspective: undefined})).toEqual([
+      {concept: 'c1', score: 7},
+    ])
+    expect(port.chunkSearches).toHaveLength(1)
+  })
+
+  it('records the mutations it is asked to write', async () => {
+    const port = createFakeDataPort()
+    const write = renderHook(() => port.useWriteRecords()).result.current
+    await write([{patch: {id: 'autoTag.c1', unset: []}}])
+    expect(port.recordWrites).toEqual([[{patch: {id: 'autoTag.c1', unset: []}}]])
+  })
+
+  it("answers a run's inputs from fixtures, and records the documents it was asked for", async () => {
+    const concept = {id: 'c1', prefLabel: 'C1', top: false, hasNarrower: false, broader: []}
+    const document = {id: 'd1', type: 'article', fingerprint: 'f', chunks: [], fields: []}
+    const port = createFakeDataPort({schemeConcepts: [concept], runDocuments: [document]})
+    const readConcepts = renderHook(() => port.useReadSchemeConcepts()).result.current
+    const readDocuments = renderHook(() => port.useReadRunDocuments()).result.current
+    const params = {specs: [], projection: null, perspective: undefined}
+
+    expect(await readConcepts({scheme: 's1', perspective: undefined})).toEqual([concept])
+    expect(await readDocuments(params)).toEqual([document])
+    expect(port.lastRunDocumentsParams).toEqual(params)
+  })
+
+  it('records each staging, and stages every changed document', async () => {
+    const port = createFakeDataPort()
+    const stage = renderHook(() => port.useStageToRelease()).result.current
+    const params = {
+      release: 'rTag',
+      create: {title: 'Auto Tag: Subjects'},
+      changes: [{document: 'd1', fields: [{field: 'themes', add: ['c1'], remove: []}]}],
+      specs: [],
+    }
+    expect(await stage(params)).toEqual({staged: ['d1'], failed: [], skipped: []})
+    expect(port.stagings).toEqual([params])
+  })
+
+  it('answers document counts from fixtures, and records what it was asked', async () => {
+    const port = createFakeDataPort({documentCounts: {article: 73}})
+    const countDocuments = renderHook(() => port.useCountDocuments()).result.current
+    const params = {types: ['article', 'page'], perspective: undefined}
+    expect(await countDocuments(params)).toEqual(
+      new Map([
+        ['article', 73],
+        ['page', 0],
+      ]),
+    )
+    expect(port.lastCountParams).toEqual(params)
   })
 })

@@ -5,7 +5,7 @@ import {ReleaseContext, SchemeContext} from '../context'
 import type {ConceptSchemeDocument, TreeViewProps} from '../types'
 
 import {Hierarchy} from './Hierarchy'
-import {SchemeDescription} from './SchemeDescription'
+import {SchemePaneTop} from './SchemePaneTop'
 import {InputHierarchy} from './inputs'
 
 /**
@@ -24,8 +24,6 @@ export const TreeView = ({
   inputComponent = false,
   selectConcept,
   expanded,
-  conceptRecs,
-  recsError,
 }: TreeViewProps) => {
   const {selectedPerspectiveName} = usePerspective()
   return (
@@ -37,12 +35,13 @@ export const TreeView = ({
             branchId={branchId}
             selectConcept={selectConcept}
             expanded={expanded}
-            conceptRecs={conceptRecs}
-            recsError={recsError}
           />
         ) : (
           <Container width={1}>
-            <SchemeDescription description={document?.displayed?.description} />
+            <SchemePaneTop
+              title={document?.displayed?.title}
+              description={document?.displayed?.description}
+            />
             <Hierarchy inputComponent={inputComponent} branchId={branchId} />
           </Container>
         )}

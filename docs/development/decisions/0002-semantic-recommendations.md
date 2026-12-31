@@ -1,6 +1,11 @@
 # ADR 0002 — Semantic recommendations via `text::semanticSimilarity`
 
-**Status:** accepted
+**Status:** superseded by Auto Tag
+([#183](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/183)). The
+recommendations this records were removed in
+[#186](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/186): they queried from
+the document, uncalibrated, and were never accurate. The gotchas below still hold for any semantic
+query the plugin runs.
 
 **Builds on:** [0001](0001-pure-core-data-port.md) — recommendations are one of the three data-port seams.
 

@@ -21,8 +21,7 @@ Limits a `reference` field to any term in a SKOS Concept Scheme.
 
 - **`schemeId`** (`string`, required) &mdash; the scheme's identifier.
 
-Also accepts [`expanded`](#expanded) and
-[`browseOnly`](#browseonly).
+Also accepts [`expanded`](#expanded), [`browseOnly`](#browseonly), and [`autoTag`](#autotag).
 
 ```js
 // schemaTypes/article.ts
@@ -50,8 +49,7 @@ Limits a `reference` field to the descendants of a single concept in a SKOS Conc
 - **`branchId`** (`string`, required) &mdash; the identifier of the concept whose children
   the field is limited to. May be a Top Concept, or any other concept that has children.
 
-Also accepts [`expanded`](#expanded) and
-[`browseOnly`](#browseonly).
+Also accepts [`expanded`](#expanded), [`browseOnly`](#browseonly), and [`autoTag`](#autotag).
 
 ```js
 // schemaTypes/article.ts
@@ -205,3 +203,15 @@ This creates an input that offers _only_ the hierarchy input option for setting 
 
 ![Field configured for hierarchy-only input](_images/hierarchyOnlyInput.png)
 
+### autoTag
+
+- Type: `boolean | {contentFields: string[]}`
+- Default: `false`
+
+Turns on [AutoTag](/setting-up-autotag) for the field, so it can recommend terms by matching a document's text with your concepts. AutoTag also has to be on for the plugin.
+
+```js
+filter: schemeFilter({schemeId: 'cf76c1', autoTag: true}),
+```
+
+AutoTag reads the document's `title` and `body`. To read other fields, [name them](/setting-up-autotag?id=autotag-for-a-field) in `contentFields`.

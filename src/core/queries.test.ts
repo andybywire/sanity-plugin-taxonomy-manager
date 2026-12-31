@@ -6,6 +6,7 @@ import {
   conceptUseBuilder,
   conceptUsageBuilder,
   conceptVersionsBuilder,
+  draftRevisionsBuilder,
   inputBuilder,
   releasesBuilder,
   TAGGED_RESOURCE_FILTER,
@@ -314,5 +315,15 @@ describe('the rollup and the per-concept list agree', () => {
       expect(query).not.toContain('_type in [')
       expect(query).not.toContain('path("system.**")')
     }
+  })
+})
+
+// #299, D89: Tagged drafts follows edits made in the next pane as they happen.
+describe('draftRevisionsBuilder', () => {
+  const {fetch, listen} = draftRevisionsBuilder()
+
+  it('reads each draft by id, with its revision, and listens to the same drafts', () => {
+    expect(fetch).toBe('*[_id in $ids]{_id, _rev}')
+    expect(listen).toBe('*[_id in $ids]')
   })
 })

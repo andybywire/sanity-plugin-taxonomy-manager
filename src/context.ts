@@ -1,5 +1,9 @@
 import {createContext} from 'react'
 
+import type {AutoTagConfig} from './core/autoTag/config'
+import type {FieldMarks} from './core/autoTag/marks'
+import type {MatchChip} from './core/autoTag/matchChips'
+import type {MarkKind} from './core/autoTag/records'
 import type {ReleaseSummary} from './core/releases'
 import type {ConceptInsert, RootConceptInsert} from './core/tree/insertConcept'
 import type {ConceptMove} from './core/tree/moveConcept'
@@ -70,7 +74,11 @@ export const ReleaseContext = createContext<string | undefined>(undefined)
  * `getPluginConfig` singleton. Defaults to empty so input-component trees (which
  * never create concepts) render correctly without a provider.
  */
-export type TaxonomyConfig = {ident?: Options['ident']}
+export type TaxonomyConfig = {
+  ident?: Options['ident']
+  /** Whether Auto Tag is on, and the project's rules. Absent means off. */
+  autoTag?: AutoTagConfig
+}
 export const TaxonomyConfigContext = createContext<TaxonomyConfig>({})
 
 /**
@@ -108,10 +116,11 @@ export const OptimisticTreeContext = createContext<OptimisticTreeContextType>({
 })
 
 /**
- * Whether the pane the tree is drawn in is too narrow for its full layout.
+ * Whether the pane a view is drawn in is too narrow for its full layout.
  *
  * Provided by each component that owns a pane — the Tree View, the governance
- * view, and the hierarchy browser the inputs open — from `useNarrowPane`, which
+ * view, AutoTag's panel (D104) and the dialog of a field with AutoTag (D107),
+ * those two at thresholds of their own — from `useNarrowPane`, which
  * measures the element rather than the window: a pane is narrow on a phone and
  * it is narrow when an editor drags a column in on a wide screen.
  *
@@ -133,3 +142,34 @@ export const NarrowPaneContext = createContext<boolean>(false)
  */
 export type InputSelectionContextValue = InputSelection & {labels: ReadonlyMap<string, string>}
 export const InputSelectionContext = createContext<InputSelectionContextValue | null>(null)
+
+/**
+ * What AutoTag's last search found for the field an input tree is choosing for
+ * (D98). A row reads it to draw its concept's chip, and to open when a new set
+ * arrives with a match beneath it.
+ *
+ * Provided by `DocumentSearch`, around the dialog of a field that has AutoTag.
+ * `null` everywhere else, the Tree View's move picker included.
+ */
+export type FieldMatchesContextValue = {
+  /** By the concept's published id. Empty before a search. */
+  chips: ReadonlyMap<string, MatchChip>
+  /** Names the search they came from, or `null` before one: a new value is a new set. */
+  arrival: string | null
+}
+export const FieldMatchesContext = createContext<FieldMatchesContextValue | null>(null)
+
+/**
+ * What's pinned and blocked in the field an input tree is choosing for (#306),
+ * which a row's button shows and changes. Provided with
+ * {@link FieldMatchesContext}, and `null` everywhere it is.
+ */
+export type FieldMarksContextValue = {
+  /** By published id, or `null` until they're read. */
+  marks: FieldMarks | null
+  /** Set or clear one. `label` names the concept if it can't be saved. */
+  mark: (concept: string, label: string, kind: MarkKind, set: boolean) => void
+  /** They're set in the drafts view alone: a release's shows them. */
+  canMark: boolean
+}
+export const FieldMarksContext = createContext<FieldMarksContextValue | null>(null)

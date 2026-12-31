@@ -1,0 +1,40 @@
+{
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["dom", "dom.iterable", "es2024"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "allowJs": true
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    ".next-university/types/**/*.ts",
+    ".next-university/dev/types/**/*.ts",
+    ".next-shop/types/**/*.ts",
+    ".next-shop/dev/types/**/*.ts",
+    ".next-travel/types/**/*.ts",
+    ".next-travel/dev/types/**/*.ts",
+    ".next-museum/types/**/*.ts",
+    ".next-museum/dev/types/**/*.ts"
+  ],
+  "exclude": ["node_modules"]
+}

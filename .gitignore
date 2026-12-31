@@ -69,6 +69,9 @@ dist
 studio/dist
 studio/.sanity
 
+# The demo site's build output, here so prettier leaves it alone too
+demo/site/.next
+
 
 # Throwaway consumer Studio from scripts/test-studio-install.mjs
 tmp-studio-install-test/

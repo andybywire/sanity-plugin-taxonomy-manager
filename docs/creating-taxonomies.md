@@ -1,5 +1,6 @@
 # Creating Taxonomies
 
+
 ## Concept Schemes
 
 [SKOS Concept Schemes](https://www.w3.org/TR/skos-reference/#schemes) allow you to group individual concepts (sometimes referred to as terms) together as individual taxonomies, thesauri, or classification schemes. While concepts can be created and used as standalone entities, concept schemes offer a convenient way to namespace and describe terms and relationships designed for specific purposes, such as particular form fields in your Sanity documents. 
@@ -24,6 +25,20 @@ Add child concepts to concepts already in the concept hierarchy with the add new
 
 All fields _except_ Preferred Label and Base IRI are optional, and are to be used as best fits the needs of your information modeling task. All Concept fields map to elements of the machine readable data model described in the [W3C SKOS Recommendation](https://www.w3.org/TR/skos-reference/).
 
+## Writing Concepts
+
+Labels are what people see first, but the rest of a concept is what keeps a vocabulary consistent as more people use it. Write each part for the person who has to decide whether a concept fits.
+
+- **Preferred Label:** Name one thing, in the words your audience uses. Choose "Hiking," with "Walking" as an alternate label, over "Hiking and Walking."
+- **Definition:** Say what kind of thing the concept is, and what sets it apart: "Hiking is travel on foot along trails and through open country, in which the walk itself is the reason to go." In a flat vocabulary, there's no broader concept to supply that context, so the definition has to.
+- **Example:** Show the concept in use, with a few sentences that could have come from your own content. Someone reading only the example should be able to tell which concept it belongs to.
+- **Scope Note:** Give people directions: what's included, what isn't, and which concept to use instead. "Includes day walks and long-distance trails, but not a stroll around a town."
+- **Alternate and Hidden Labels:** Add the other names people use for the concept. Alternate labels can be displayed. Hidden labels are for misspellings and shorthand that should be found, but never shown.
+
+Your first version doesn't have to be perfect. Give each concept a definition and an example, try the vocabulary on real content, and improve the concepts that cause trouble.
+
+If you plan to use AutoTag, the definition and the example have specific jobs to do. See [Prepare Concepts](/setting-up-autotag?id=prepare-concepts).
+
 ## Top Concepts
 
 Top Concepts are, by convention, used to signify the topmost concepts in the hierarchical relations for that scheme. Use the **⊕ Top Concept** button in the Tree View pane to create a new top concept and automatically add it to the scheme.
@@ -33,6 +48,19 @@ Top Concepts are, by convention, used to signify the topmost concepts in the hie
 You can promote a concept with no broader concept relationships to a top concept from the **•••** menu to the right of the concept. Top concepts can likewise be demoted to standard concepts from the concept's **•••** menu.
 
 ![demoting a top concept to a standard concept](_images/demoteTopConcept.png)
+
+## Checking a Taxonomy
+
+It's much easier to change a vocabulary before it's been used to tag a few hundred documents. Look for these problems first:
+
+- **Concepts that are easy to confuse.** For each pair, write down what makes them different, in a sentence. If you can't, consider combining them, and keep the second name as an alternate label.
+- **Directions that only go one way.** If the scope note for Waste Reduction sends litter on trails to Trail Care, make sure that Trail Care mentions litter.
+- **Directions that could be read two ways.** "Use Sacred Places" tells people to choose it instead. If both concepts can apply, say "use Sacred Places as well."
+- **Cases at the edge.** Think of a few documents that nearly fit a concept, and decide whether they do. If the answer isn't clear from the definition or the scope note, add it.
+
+Then ask someone who didn't work on the vocabulary to tag about 20 documents, using only what you've written. Pay the most attention to where they hesitate. Those are the concepts that will cause trouble for your authors, and for AutoTag.
+
+To see whether your audience can find things where you've put them, you'll need to ask them. Card sorting and tree testing are good ways to do that.
 
 ## Governance Tools
 

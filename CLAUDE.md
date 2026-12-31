@@ -14,8 +14,11 @@ hierarchy, and **Stats**, a read-only governance view showing each concept with 
 resources tagged with it ([ADR 0006](docs/development/decisions/0006-governance-view.md)). Two field input components,
 `ReferenceHierarchyInput` and `ArrayHierarchyInput`, replace the default reference inputs with a hierarchy
 browser — one internal `HierarchyInput` behind both, where a click adds, removes or replaces a term
-([ADR 0007](docs/development/decisions/0007-hierarchy-input-selection.md)) — with optional **semantic
-term recommendations** backed by dataset embeddings. The public API is
+([ADR 0007](docs/development/decisions/0007-hierarchy-input-selection.md)). **Auto Tag**, tagging with
+dataset embeddings, is being built on `feat/embeddings-tagging`
+([#183](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/183)); the old semantic
+term recommendations it replaces were removed there
+([#186](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/186)). The public API is
 exactly **six exports**, pinned by [`src/index.test.ts`](src/index.test.ts).
 
 ## Architecture (preserve this shape)
@@ -25,11 +28,12 @@ shell. Full rationale in [ADR 0001](docs/development/decisions/0001-pure-core-da
 
 - **Pure core — `src/core/*`** (no React, Sanity Studio, or network; unit-tested directly): GROQ builders
   (`queries.ts`), id math (`ids.ts`, `createId.ts`), mutation planning (`mutations.ts`), filters and
-  validation, tree transforms (`tree/`), and `semanticRecommendations.ts`. **Logic lives here — extend
-  the core, don't thread it into components.**
+  validation, tree transforms (`tree/`), and Auto Tag's tagger (`autoTag/`). **Logic lives here —
+  extend the core, don't thread it into components.**
 - **The data-port seam — [`src/core/ports.ts`](src/core/ports.ts)** (`TaxonomyDataPort`): the single
-  interface for everything that touches Studio or the network — the live concept-tree query, concept
-  mutations, and semantic recommendations. Implemented by `seams/StudioDataAdapter`, reached via
+  interface for everything that touches Studio or the network — the live concept-tree query and the
+  watches beside it, the insert picker's search, and concept mutations. Implemented by
+  `seams/StudioDataAdapter`, reached via
   `seams/TaxonomyPortContext`. The adapter is the **default**, so production needs no provider; tests
   inject `test/FakeDataPort`.
 - **Thin shell — `src/components/*`, `src/hooks/*`, `src/views/*`**: render the core's output and route
@@ -75,20 +79,25 @@ input components' field writes (the form's own `inputProps.onChange`, never the 
   another version: as a peer spanning Studio 6 and 7, npm installed 7.0.0 beside a Studio 6's own, and
   users' `defineField` output stopped matching `customConceptFields` (#216).
 - **Colors come from the theme, and none of them are where you would guess.** `color.selectable` is
-  the palette Studio styles its current pane items from and **no `@sanity/ui` component consumes it**;
-  `Badge` wraps its children in a `Text` declaring `color: var(--card-fg-color)`, so set the
-  *variable*, not `color`; never set an inline `boxShadow` on a control, which is how the focus ring
-  is drawn; and the space scale is Fibonacci-ish — `paddingTop={5}` is 32px, not 20.
+  the palette Studio styles its current pane items from. `@sanity/ui` applies it only to a `Card`
+  rendered `as="button"` or `as="a"`, and to `MenuItem` and `TreeItem`. The plugin's rows are bleed
+  `Button`s, which draw `selected` in their own pale pressed colors, so `useSelectedStyle` applies
+  the palette by hand. `Badge` wraps its children in a `Text` declaring
+  `color: var(--card-fg-color)`, so set the *variable*, not `color`; never set an inline `boxShadow`
+  on a control, which is how the focus ring is drawn; and the space scale is Fibonacci-ish —
+  `paddingTop={5}` is 32px, not 20.
   [ADR 0006](docs/development/decisions/0006-governance-view.md) has the rest.
 - **`@sanity/ui`'s `Tooltip` renders its content ahead of time, hidden, in a React `<Activity>`.** Tooltip
   text is in the DOM before any hover, so a test must assert it is *visible*, not present; and a clock read
   while rendering tooltip content is stale, so read it in a mount effect, which runs each time the tooltip
-  opens. [ADR 0007](docs/development/decisions/0007-hierarchy-input-selection.md) has the detail.
+  opens. [ADR 0007](docs/development/decisions/0007-hierarchy-input-selection.md) has the detail. But it
+  isn't there reliably for a trigger drawn later, and it never ties itself to its trigger: a label
+  with a tooltip is AutoTag's `InfoLabel`, focusable, with a hidden description of its own (D77, D97).
 - **GROQ claims get measured.** `explain=true` is readable: `Aggregate`/`Fetch` with the predicate in
   `Filter:` is pushed down, `Pipeline { Fetch → FilterStep }` is a scan. `^` inside a *top-level*
   filter has no scope to bind to and returns plausible, wrong numbers. System documents carry `_.**`
   ids, never `system.**`.
-- Three non-obvious traps: the recommendations GROQ parameter is `$searchQuery`, **not** `$query` (`query`
+- Three non-obvious traps: the search GROQ parameter is `$searchQuery`, **not** `$query` (`query`
   is a reserved `@sanity/client` `QueryParams` key — a `$query` param fails typecheck cryptically); and
   reference-field `filter` functions must be **arity-1** (the inputs treat a zero-arity filter as
   misconfigured); and **`@sanity/ui` v4 / `@sanity/icons` v5 moved components off the root entry** —
@@ -123,6 +132,11 @@ input components' field writes (the form's own `inputProps.onChange`, never the 
   `extends` cannot reach inside a plugin's options — semantic-release merges them as
   `{...rootOptions, ...pluginOptions}`, so the preset's own value always wins. It also un-hides
   `docs`, so documentation commits appear in release notes; they still cut no release on their own.
+  Only those that change the README or a page of the docs site are listed: one that changes only
+  `docs/development/`, this file or comments isn't.
+- **A push to `beta` publishes too,** a prerelease under `@beta`, so never push one casually.
+  Merges go one way, `main` → feature branch → `beta`, and `beta` is never merged into anything:
+  [Beta releases](docs/development/beta-releases.md) has the steps and the reasons.
 
 ## Working on issues
 
@@ -143,11 +157,18 @@ last one at `main`, and let its PR carry every `Closes #N`.
 ## Layout
 
 - **`src/core/`** — the pure, tested core (queries, ids, mutations, filters, validation, `tree/`,
-  `semanticRecommendations`, `activeConcept`, `usage`, `perspective`, `rowScaffolding`, and
-  `ports.ts` — the data-port interface).
+  `autoTag/`, `activeConcept`, `usage`, `perspective`, `rowScaffolding`, and `ports.ts` — the
+  data-port interface).
 - **`src/seams/`** — `StudioDataAdapter` (default port impl) + `TaxonomyPortContext`.
 - **`src/components/`, `src/hooks/`, `src/views/`** — the thin component shell.
 - **`src/test/`** — `FakeDataPort`, `inputHarness`, `renderWithUi` (test infrastructure).
 - **`studio/`** — bundled dev Studio (a pnpm workspace member).
+- **[`demo/`](demo/README.md)** — the AutoTag demo packages, one Studio workspace each, and their `pnpm demo:*`
+  tools. Outside the gate like the studio, not a workspace member, and never published. It has no
+  `package.json` of its own, so `sanity exec` finds the plugin by name (as `dist/`); the dev server
+  reads `src/`, through `demo/tsconfig.json`.
+  **[`demo/site/`](demo/site/README.md)** is the exception: a Next.js site for readers, with its own
+  `package.json`, workspace and lockfile. Install there, never from the root, or its dependencies reach the
+  plugin's lockfile.
 - **`docs/`** — user documentation site (Docsify). **[`docs/development/`](docs/development/)** —
   architecture + decision records (ADRs) for contributors and agents.

@@ -5,7 +5,9 @@ import {afterEach} from 'vitest'
 
 // CI runners (Linux especially) can be several times slower than local; give
 // findBy*/waitFor assertions headroom so async UI doesn't flake.
-configure({asyncUtilTimeout: 5000})
+// Text in a `hidden` element is no one's to read on screen: a help tip's description (#295)
+// repeats its tooltip's text for screen readers, and would otherwise match `getByText` twice.
+configure({asyncUtilTimeout: 5000, defaultIgnore: 'script, style, [hidden]'})
 
 // Vitest runs with globals: false, so Testing Library's automatic cleanup does
 // not fire. Clean the rendered DOM after each test to avoid query collisions.
