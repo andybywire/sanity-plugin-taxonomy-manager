@@ -4,8 +4,9 @@
 "Left for later" in [`kickoff-coordination-2.md`](kickoff-coordination-2.md), whose section 4 (how Andy works) and section 5
 (traps) still hold.*
 
-**One session keeps this file:** `local_fd649e47-4060-4884-9ae4-8e9f86bea442`, in `.claude/worktrees/demo-packages`, on
-`chore/demo-next`. Other sessions send it their open items and don't edit it here.
+**One session keeps this file:** `local_5101ba74-97db-4333-87f6-b72255c7230a`, since 2026-12-31, in
+`.claude/worktrees/demo-packages`, on `chore/demo-next`. Other sessions send it their open items and don't edit it here.
+**The plugin's work as a whole** is sequenced by `local_b4cd06e9-f6a4-4823-a4e4-136fa56c7990`. This file covers the demos.
 
 ## Sending an item
 
@@ -26,14 +27,14 @@ Leave out what's finished, and anything already below.
 | # | Decision | Recommendation |
 |---|---|---|
 | D1 | **Settled 2026-12-30:** `chore/demo-next`, both museum branches and `claude/318-minimum-under-strong` are pushed, as a backup and with no pull request | Push again after each day's work. A branch that isn't pushed exists only on this Mac |
-| D2 | **Andy has edited the guides** (2026-12-30), all six pages and the menu, and added five screenshots. The advice on choosing a form is out of Creating Taxonomies, and kept in [`notes-for-future-iteration.md`](../notes-for-future-iteration.md) | Andy looks at the result on port 3055. Then the pull request |
+| D2 | **Settled: the guides are edited and merged** (2026-12-30), in #333. The advice taken out of Creating Taxonomies is in [`notes-for-future-iteration.md`](../notes-for-future-iteration.md) | Left to choose: a line in Creating Taxonomies that links to the planning prompt. The clearer name is done: that section is headed "Unneeded Tags" since `8ea7ce8`, and no page has a "Wrong Tags" heading |
 | D3 | **Settled: the museum is finished** (2026-12-30). It's merged here, its artists' names are published on 527 works, and Presentation shows drafts (Andy). Andy's words: "From a taxonomy of 88 themes, matched using LLM assistance," and "Exhibition inclusion lists and descriptions are LLM generated." The other four sites keep "AI" | Nothing. Its checks pass on the merged site |
 | D4 | **Settled 2026-12-30:** all 29 recommended labels are published, across the five sites. The ratings, and why five were left out, are in [`alternate-labels.md`](alternate-labels.md) | An article on staying independent and one on medical records would make two of those five worth adding |
 | D5 | **Settled 2026-12-30:** the small ones, below | |
 | D6 | **How the demos are run and looked after:** section 3 | One conversation, after D1 to D3 |
 | D7 | **How much more checking the museum's themes need** before a museum client sees them. No person has checked the 868 that an AI chose | Look through the three or four rooms you'd open. Have the first 217 compared with their pictures, as a list only: about 6 agents, and at most 9% of a five-hour limit |
 | D8 | **Have the search checks' answers judged again?** The pages each search should find were chosen from files that show the tags, so the lists lean toward them. They're fine for catching mistakes. Totals such as "73 of 73" can't be published as success rates | Yes, if you want the article: by an agent that can't see the tags, then a rerun. Otherwise leave it |
-| D9 | **Publish the first beta, 7.0.0-beta.1?** A quiet one, for Andy to try. See "The beta" in section 2 | Yes, after `main` is merged into the feature branch |
+| D9 | **Publish the first beta, 7.0.0-beta.1?** A quiet one, for Andy to try | Asked in the beta session, not here |
 
 ### D5: the small ones, settled
 
@@ -72,11 +73,10 @@ and the steps are in `_local/backups/demo-labels-2026-12-30/` and `demo-labels-2
 1. ~~Push the backups.~~ Done.
 2. ~~Hear from every session.~~ Done.
 3. ~~Merge the museum.~~ Done. The spec is up to date, 3044 runs the merged site, and Presentation shows drafts.
-4. One pull request into `feat/embeddings-tagging`, with the guides and the sites. **Needs a yes.** It also points the panel's
-   troubleshooting link at its new heading.
+4. ~~One pull request into `feat/embeddings-tagging`.~~ Merged 2026-12-30, as #333.
 5. ~~Publish the labels.~~ Done.
-6. **With a yes,** archive the finished sessions, and clear their worktrees and branches. Keep
-   `claude/318-minimum-under-strong`.
+6. ~~Archive the finished sessions, and clear their worktrees and branches.~~ Done 2026-12-31: three worktrees and eleven merged branches are
+   gone from this Mac. Keep `claude/318-minimum-under-strong`, and the beta session's two branches.
 
 ### Fixes
 
@@ -91,7 +91,7 @@ and the steps are in `_local/backups/demo-labels-2026-12-30/` and `demo-labels-2
 | T7 | **Done 2026-12-30:** a test compares the shop's two lists of scented ingredients | `demo/site/lib/shop.test.ts` |
 | T8 | **Done 2026-12-30:** "foodies," and any word that ends in "-ie," is compared like its plural | `singular` in `demo/site/lib/words.ts` |
 | T9 | **Put AutoTag's docs pages online before inviting anyone to the beta.** They're published from `main`, and the "Improve Your Results" prompt links to one that isn't there yet | `docs/` |
-| T10 | Commit the near misses for MeSH (101) and Library of Congress (36). They're the starting set for `closeMatch` and `broadMatch` | From the shared notes, to beside their taxonomies |
+| T10 | **Done 2026-12-31:** the near misses for MeSH (101, on 77 concepts) and Library of Congress (36, on 23) are in the repo, as test data for mapping properties. **"Similar" and "close" don't mean `closeMatch`:** many are `relatedMatch`, such as Preventing Falls and MeSH's Accidental Falls. Each needs a decision | `mesh-near-misses.csv` and `lcsh-near-misses.csv`, beside their taxonomies |
 | T11 | Reword "How We Write and Review These Articles," which says real people check everything. Before filming | Patient education |
 
 The outdated words found on 2026-12-30 are corrected.
@@ -104,7 +104,7 @@ The outdated words found on 2026-12-30 are corrected.
   very general words.
 - **The stress test,** at 500 to 2,000 concepts.
 - **Search, as an article.** [`search-comparison.md`](search-comparison.md) has what labels, tags and hierarchy each add, from 15 searches on
-  each of two sites. Its files stay uncommitted until Andy says so. Two things come before publishing any figure: D8, and comparing
+  each of two sites. It's committed (Andy, 2026-12-31), and not pushed: the repository is public, so pushing needs its own yes. Two things come before publishing any figure: D8, and comparing
   semantic search, which is billed.
 - **Threads of their own,** which Andy set aside: how a maintained vocabulary improves a Sanity Knowledge Base; creating content from the
   vocabulary, and where Canvas fits; a coverage map of topics against content types and audiences. No chat assistant.
@@ -113,20 +113,20 @@ The outdated words found on 2026-12-30 are corrected.
 
 ### The beta
 
-The beta session reported on 2026-12-30. The steps are in [`beta-releases.md`](../beta-releases.md). **The first beta is a quiet one, for Andy
-only, so it doesn't wait for the guides, the docs pages or the demos.**
+**The beta session keeps this:** `local_4d32cc4f-f795-4206-95ea-ab7ddfc40f04`. The steps are in [`beta-releases.md`](../beta-releases.md). As
+it reported on 2026-12-31:
 
-1. **Ready, on this Mac only** (2026-12-30): `main` is merged into the feature branch at 4229418, on `chore/183-beta-ready`, and everything passes,
-   the Studio install test included. A dry run gives 7.0.0-beta.1. Pushing it, and its pull request, **need a yes,** in the beta session.
-2. Create `beta`, open the pull request into it, and merge that. **The merge publishes 7.0.0-beta.1,** and a version can't be reused. The setup
-   and the publish each need a yes from Andy.
-3. Andy tries it in the consulting site's Studio, on a test dataset. Separately: stage to a release and clear it in the Studio whose plan has
-   Content Releases, after updating it. That has never been tried on a real plan.
-4. **Before inviting anyone else:**
-   - T9: five of AutoTag's pages aren't online, and the panel links to two of them. It needs a docs-only pull request to `main`, since the feature branch can't go there yet. Mark the pages Beta.
-   - One more screenshot, of the cost before a first run. The other five are in, and the pages show no placeholders.
-   - One place for feedback, which Andy chooses, and the message to testers.
-   - Studio's help for Definition and Example should say what each does for matching (`src/skosConcept.tsx`). Andy's wording.
+- **Ready and tested, on this Mac only,** on `chore/183-beta-ready` at `ef2a2f2`. That has `main` and the feature branch in it, #333 included.
+- **Each step left needs Andy's yes, in that session.** It won't take one passed on by another session.
+- **No breaking change can go to `main` until AutoTag is stable.** It would publish 7.0.0 without AutoTag.
+
+**Before inviting anyone else** (kept here so that they aren't lost, and the beta session's to do):
+
+- T9: five of AutoTag's pages aren't online, and the panel links to two of them. It needs a docs-only pull request to `main`, since the
+  feature branch can't go there yet. Mark the pages Beta.
+- One more screenshot, of the cost before a first run. Its place on the page is hidden until then.
+- One place for feedback, which Andy chooses, and the message to testers.
+- Studio's help for Definition and Example should say what each does for matching (`src/skosConcept.tsx`). Andy's wording.
 
 **After the beta:** a scheme opened in the wrong workspace could suggest another one. In Figma, "Semantic Search Embedding Queries" should say
 "searches."
@@ -135,8 +135,8 @@ only, so it doesn't wait for the guides, the docs pages or the demos.**
 score the old text. Deleted documents' scores stay. A pin can outlive its tag. Staging to a release takes about 1.2 seconds a document, from
 one sample of 10. A draft AutoTag made and someone deletes in Studio is staged again (D92, approved): use Discard in the panel.
 
-**Not here:** the plugin's issues, and six open Dependabot alerts on `main`, which have a session of
-their own (`local_04f5d408-9293-4508-9852-d756ba8baf52`) and pull request #332.
+**Not here:** the plugin's issues, and Dependabot. #332 is merged, and cleared the six alerts of 2026-12-30. Two new ones are open, both for
+`glob`, a development tool, with pull request #334. The beta session suggests leaving it until the first beta is out.
 
 ## 3. Running and looking after the demos
 
@@ -180,17 +180,16 @@ use case driven example."
 
 ## 5. The sites
 
-| Site | State | Server belongs to |
+| Site | State | Server, 2026-12-31 |
 |---|---|---|
-| Patient education, 3040 | Merged into `feat/embeddings-tagging`. The server runs a build from December 28 | AutoTag and demos |
-| University, 3041 | The same | AutoTag and demos |
-| Shop, 3042 | Merged here. Presentation shows drafts (Andy, 2026-12-28) | This session |
-| Travel, 3043 | Merged here. Presentation shows drafts (Andy, 2026-12-29) | This session |
-| Museum, 3044 | Merged here. Presentation shows drafts (Andy, 2026-12-30) | This session |
+| Patient education, 3040 | Merged into `feat/embeddings-tagging` | Up |
+| University, 3041 | The same | Up |
+| Shop, 3042 | The same. Presentation shows drafts (Andy, 2026-12-28) | Up |
+| Travel, 3043 | The same. Presentation shows drafts (Andy, 2026-12-29) | Up |
+| Museum, 3044 | The same. Presentation shows drafts (Andy, 2026-12-30) | Up |
 
-Shop, travel and the museum were rebuilt from `0bec46f` on 2026-12-30. The docs site, on 3055, and old sketches, on 3056 to 3058, belong to
-"Demo sites and guides." A server stops when its session is
-archived.
+**All five belong to this session, and stop when it's archived.** Start one with `pnpm demo:site <name>`, from the repository root. They were
+built from `6461d6c` on 2026-12-31. The docs site, on 3055, and old sketches, on 3056 to 3058, are down too. The Studio on 3333 runs from this worktree, in Andy's own Terminal.
 
 **To know**
 
@@ -208,22 +207,19 @@ archived.
   shared notes, in `museum-site/outlines/`.
 - **`checks/unchanged.ts` can report false differences** on travel under load. Run it again before believing one.
 - **The main checkout has two uncommitted edits of Andy's:** `docs/_sidebar.md`, whose change is already here, and `studio/schemaTypes.tsx`.
+  Its five uncommitted screenshots are the ones already committed here.
 
 ## 6. Sessions
 
-| Session | Id | Reported |
+| Session | Id | State, 2026-12-31 |
 |---|---|---|
-| Museum site kickoff review: finished. Can be archived | `local_ac42ccd2-8246-48f1-9ade-03721e06d7ee` | 2026-12-30: nothing open |
-| Next search indexing and taxonomy | `local_b42a6001-a325-4ec1-b9cd-c519938e6bb6` | 2026-12-30: one item, D8. Four of its files are uncommitted here, as Andy asked |
-| AutoTag: set up the beta release | `local_4d32cc4f-f795-4206-95ea-ab7ddfc40f04` | 2026-12-30: eight items, under "The beta" |
-| Museum site | `local_57b9d0bd-8050-47a4-9f00-93d3620704ca` | 2026-12-30 |
-| Museum data | `local_5e453457-54e9-4ee6-8473-145d62e070f4` | 2026-12-30 |
-| Travel site | `local_6cab95c5-c9d7-4f64-b997-25ab526c7ac2` | 2026-12-30 |
-| Travel data | `local_4458f1cf-1e41-49ce-aa85-b0e5082f635c` | 2026-12-30 |
-| Shop site | `local_d79f8af5-9eca-40a0-8eea-3db37b51c256` | 2026-12-30 |
-| Shop data | `local_50102a82-fafe-4e6f-9053-311c667df421` | 2026-12-30 |
-| Demo sites and guides: coordinate what's left | `local_69cab209-4216-4498-a5d3-b7133601f182` | 2026-12-30 |
-| AutoTag and demos: coordinate what's left | `local_daad561b-a7a7-4005-8188-3d54ecd9b7af` | 2026-12-30. Can be archived once 3040 and 3041 are taken over |
+| Demo cleanup, servers and upkeep | `local_5101ba74-97db-4333-87f6-b72255c7230a` | Keeps this file |
+| STM beta release coordination | `local_b4cd06e9-f6a4-4823-a4e4-136fa56c7990` | Sequences the plugin's work |
+| AutoTag: set up the beta release | `local_4d32cc4f-f795-4206-95ea-ab7ddfc40f04` | Keeps the beta |
+| Demo Coordination | `local_fd649e47-4060-4884-9ae4-8e9f86bea442` | Handed over, and its servers are stopped. Can be archived |
+
+**Archived, with nothing open:** the museum, travel and shop sessions, "Next search indexing and taxonomy," "Demo sites and guides" and "AutoTag
+and demos."
 
 **The shared notes** are in `/Users/andyfitzgerald/Library/Application Support/Claude/side-session-notes/`, in folders named by session id.
 Copy out what's needed before a session is deleted.
