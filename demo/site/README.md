@@ -266,12 +266,13 @@ lists them last, with that reason.
 
 ## The checks: the patient library
 
-Run these in this folder. The first three need no running site, and the rest do.
+Run these in this folder. The first four need no running site, and the rest do.
 
 | Command | Checks |
 |---|---|
 | `pnpm test` | The rules for topics, related articles, search and the page's data |
 | `pnpm check:search` | [Fifteen searches](checks/queries.ts), written before search was. **Three fail, and are left failing:** see below |
+| `pnpm check:compare` | What labels, tags and hierarchy each add to search, here and on the university. A measure, and not a target. `--each` lists every search. [Results and limits](../../docs/development/demo-packages/search-comparison.md) |
 | `pnpm check:related` | How many of the related articles each writer picked the site finds. `--misses` lists the articles with none, and an article's slug lists what it shows |
 | `pnpm check:pages` | Every article and topic in three views, and every link on them |
 | `pnpm check:jsonld` | Every page's JSON-LD, and each identifier in it, against the vocabulary |

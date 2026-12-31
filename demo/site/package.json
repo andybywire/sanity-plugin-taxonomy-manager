@@ -12,6 +12,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "fixtures": "node checks/make-fixtures.ts",
     "check:search": "node checks/search.ts",
+    "check:compare": "node checks/compare-search.ts",
     "check:related": "node checks/related.ts",
     "check:pages": "node checks/pages.ts",
     "check:a11y": "node checks/accessibility.ts",
