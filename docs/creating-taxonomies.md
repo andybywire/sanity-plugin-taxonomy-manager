@@ -9,6 +9,8 @@
 
 When you add a new concept scheme, Taxonomy Manager will prompt you to add a name and description, and will then prompt you to start adding concepts. If you have not set a default `baseUri`, the scheme will be created with the most recently used base URI. If you have not yet created any other concepts or schemes, you will need to enter a base URI in the editor tab before you can publish the scheme.
 
+Not sure how to organize your terms? An AI agent can help you [plan a taxonomy](/autotag-prompts?id=plan-a-taxonomy) from the content you already have.
+
 ## Adding Concepts
 
 Concepts are the fundamental elements of a SKOS vocabulary. Concepts are the ideas, meanings, or (categories of) objects and events which underlie your knowledge organization systems. 
