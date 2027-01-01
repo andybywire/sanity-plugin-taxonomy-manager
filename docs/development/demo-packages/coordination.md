@@ -34,7 +34,7 @@ Leave out what's finished, and anything already below.
 | D6 | **How the demos are run and looked after:** settled 2026-12-31, in section 3 | The three versions are built, and a load works |
 | D7 | **Settled 2026-12-31:** Andy looks through the museum rooms they'd open for a client, and nothing else is checked. No person has checked the 868 themes that an LLM chose, and the page says how they were matched | Andy looks, before a showing |
 | D8 | **Have the search checks' answers judged again?** The pages each search should find were chosen from files that show the tags, so the lists lean toward them. They're fine for catching mistakes. Totals such as "73 of 73" can't be published as success rates | Yes, if you want the article: by an agent that can't see the tags, then a rerun. Otherwise leave it |
-| D9 | **Publish the first beta, 7.0.0-beta.1?** A quiet one, for Andy to try | Asked in the beta session, not here |
+| D9 | **Publish the first beta, 7.0.0-beta.1?** A quiet one, for Andy to try | **Settled:** published 2026-12-31 |
 
 ### D5: the small ones, settled
 
@@ -122,8 +122,8 @@ The outdated words found on 2026-12-30 are corrected.
 **The beta session keeps this:** `local_4d32cc4f-f795-4206-95ea-ab7ddfc40f04`. The steps are in [`beta-releases.md`](../beta-releases.md). As
 it reported on 2026-12-31:
 
-- **Ready and tested, on this Mac only,** on `chore/183-beta-ready` at `ef2a2f2`. That has `main` and the feature branch in it, #333 included.
-- **Each step left needs Andy's yes, in that session.** It won't take one passed on by another session.
+- **7.0.0-beta.1 is out,** published 2026-12-31. The demos' work since then is in the feature branch, with #344, and isn't in that beta.
+- **Each later step needs Andy's yes, in that session.** It won't take one passed on by another session.
 - **No breaking change can go to `main` until AutoTag is stable.** It would publish 7.0.0 without AutoTag.
 
 **Before inviting anyone else** (kept here so that they aren't lost, and the beta session's to do):
@@ -141,8 +141,8 @@ it reported on 2026-12-31:
 score the old text. Deleted documents' scores stay. A pin can outlive its tag. Staging to a release takes about 1.2 seconds a document, from
 one sample of 10. A draft AutoTag made and someone deletes in Studio is staged again (D92, approved): use Discard in the panel.
 
-**Not here:** the plugin's issues, and Dependabot. #332 is merged, and cleared the six alerts of 2026-12-30. Two new ones are open, both for
-`glob`, a development tool, with pull request #334. The beta session suggests leaving it until the first beta is out.
+**Not here:** the plugin's issues, and Dependabot. #332 is merged, and cleared the six alerts of 2026-12-30. Two
+more, both for `glob`, a development tool, went with #334, which is merged too.
 
 ## 3. Running and looking after the demos
 
@@ -185,7 +185,7 @@ use case driven example."
 | Its tag plan for posts, which covers three fields at once | **Left alone.** It only had to be divided for a site |
 | Two sketches, with dates, places and 179 quoted sentences | **Deleted.** They were never committed, and a second reader never checked the dates |
 | The kickoff | **Kept,** marked as closed |
-| Deep violet, and port 3045 | **Free** for another site |
+| Deep violet, and port 3045 | The port is **free** for another site. The violet is on its workspace's icon |
 
 **What it taught us,** for any later site:
 
