@@ -10,6 +10,7 @@ import {conceptFilter, prefLabelLookupBuilder, prefLabelUniquenessResult} from '
 import baseIriField from './helpers/baseIriField'
 import {defaultBaseIri} from './helpers/defaultBaseIri'
 import {mappingFields, mappingFieldset} from './helpers/mappingFields'
+import {mappingErrors, mappingWarnings, sameSchemeWarnings} from './helpers/mappingValidation'
 import type {Options} from './types'
 
 /**
@@ -39,6 +40,13 @@ export default function skosConcept(
       broader: [], // an empty array is needed here in order to return concepts with no "broader" for "related"
       related: [], // an empty array is needed here in order to return concepts with no "broader" for "related"
     }),
+    // On the document, since each check compares several fields. Each problem
+    // carries the path of the URI it's about, and shows there.
+    validation: (Rule) => [
+      Rule.custom(mappingErrors).error(),
+      Rule.custom(mappingWarnings).warning(),
+      Rule.custom(sameSchemeWarnings).warning(),
+    ],
     fieldsets: [mappingFieldset(mapping)],
     fields: [
       defineField({

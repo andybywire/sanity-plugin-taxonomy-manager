@@ -106,3 +106,74 @@ describe('the mapping fields', () => {
     expect(field(concept, 'closeMatch').hidden({document: {}})).toBe(false)
   })
 })
+
+describe('the mapping checks', () => {
+  const A = 'http://example.org/a'
+  type Check = (document: unknown, context: unknown) => unknown
+
+  /** The concept type's document rules, by the level each reports at. */
+  function checks() {
+    const found: {check: Check; level: string}[] = []
+    const rule = {
+      custom: (check: Check) => ({
+        error: () => found.push({check, level: 'error'}),
+        warning: () => found.push({check, level: 'warning'}),
+      }),
+    }
+    ;(skosConcept().validation as unknown as (r: typeof rule) => unknown)(rule)
+    return found
+  }
+
+  /** Every problem the rules report for `document`, with its level. */
+  async function problemsWith(document: Record<string, unknown>, fetch: () => Promise<unknown>) {
+    const query = vi.fn(fetch)
+    const context = {getClient: () => ({withConfig: () => ({fetch: query})}), document}
+    const problems = []
+    for (const {check, level} of checks()) {
+      const result = await check(document, context)
+      if (Array.isArray(result)) problems.push(...result.map((found) => ({...found, level})))
+      else expect(result).toBe(true)
+    }
+    return {problems, query}
+  }
+
+  const nothing = async () => []
+
+  it('ask nothing of the dataset for a concept with no mappings', async () => {
+    const {problems, query} = await problemsWith({_id: 'drafts.c1', prefLabel: 'Birds'}, nothing)
+
+    expect(problems).toEqual([])
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it('report a contradiction as an error, and a doubtful pair as a warning', async () => {
+    const levels = async (document: Record<string, unknown>) =>
+      (await problemsWith({_id: 'c1', ...document}, nothing)).problems.map(({level}) => level)
+
+    expect(await levels({exactMatch: [A], broadMatch: [A]})).toEqual(['error', 'error'])
+    expect(await levels({exactMatch: [A], closeMatch: [A]})).toEqual(['warning', 'warning'])
+  })
+
+  it('warn about a concept in the same scheme, with one query for all five lists', async () => {
+    const {problems, query} = await problemsWith(
+      {_id: 'drafts.c1', exactMatch: [A], relatedMatch: ['http://example.org/b']},
+      async () => [{uri: A, prefLabel: 'Birds'}],
+    )
+
+    expect(problems).toEqual([expect.objectContaining({path: ['exactMatch', 0], level: 'warning'})])
+    expect(query).toHaveBeenCalledTimes(1)
+    expect(query).toHaveBeenCalledWith(expect.any(String), {
+      self: 'c1',
+      uris: [A, 'http://example.org/b'],
+    })
+  })
+
+  // Studio reports a check that throws as an error, which blocks publishing.
+  it('never block publishing because the same-scheme lookup failed', async () => {
+    const {problems} = await problemsWith({_id: 'c1', exactMatch: [A]}, async () => {
+      throw new Error('offline')
+    })
+
+    expect(problems).toEqual([])
+  })
+})
