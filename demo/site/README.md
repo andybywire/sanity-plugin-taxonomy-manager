@@ -308,6 +308,7 @@ three places through Fatigue, because the vocabulary has nothing closer with an 
 - **[`run.ts`](run.ts)** builds and starts one site, or all five, each in its own folder and on its own port.
 - **Its own workspace and lockfile.** Install in this folder, never from the root, so none of its dependencies reach the
   plugin's lockfile, CI or security alerts.
+- **[`../icons.ts`](../icons.ts)** has each site's favicon, which is also its workspace's icon in Studio.
 - **[`../presentation.ts`](../presentation.ts)** is the Studio's side of Presentation.
 
 **Hidden labels are never shown.** They hold misspellings and brand names. Search matches them, and then says only

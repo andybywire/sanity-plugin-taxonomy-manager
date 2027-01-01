@@ -1,6 +1,8 @@
+import {createElement} from 'react'
 import type {FieldDefinition, PluginOptions, SchemaTypeDefinition, WorkspaceOptions} from 'sanity'
 
 import {exactMatchField} from './fields'
+import {iconUrl} from './icons'
 import {healthTypes} from './packages/health/schema'
 import {humanPastTypes} from './packages/human-past/schema'
 import {museumTypes} from './packages/museum/schema'
@@ -31,6 +33,14 @@ const packages: [DemoPackage, SchemaTypeDefinition[]][] = [
 export const demoTypes = (name: string): SchemaTypeDefinition[] =>
   packages.find(([known]) => known.name === name)?.[1] ?? []
 
+/** A package's icon, filling the square Studio gives it, with the corners of that square. */
+const workspaceIcon = (name: DemoPackage['name']) => () =>
+  createElement('img', {
+    src: iconUrl(name),
+    alt: '',
+    style: {display: 'block', width: '100%', height: '100%', borderRadius: 'inherit'},
+  })
+
 /**
  * #### Demo Workspaces
  * One workspace per demo package, at `/demo-<name>`, all on the one `demo` dataset. Each shows
@@ -49,6 +59,7 @@ export const demoWorkspaces = (
     name: `demo-${name}`,
     title: `Demo — ${title}`,
     basePath: `/demo-${name}`,
+    icon: workspaceIcon(name),
     projectId,
     dataset: DEMO_DATASET,
     plugins: plugins(baseIri, [exactMatchField]),

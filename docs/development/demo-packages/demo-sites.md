@@ -11,7 +11,8 @@
 - **A structure of its own.** The layout answers to the content, its hierarchy, and what the audience came to do. Reuse a
   pattern where it's the best fit for those, and otherwise look for a way to be different. A new site isn't an existing
   one in another color.
-- **One color each,** so it's clear at a glance which one is open.
+- **One color each,** so it's clear at a glance which one is open. Its icon is in that color too, in the browser's tab and Studio's workspace
+  menu: one shape the site is known by, in [`icons.ts`](../../../demo/icons.ts).
 - **Presentation in Studio,** showing drafts.
 - **The "why" view,** and AutoTag's tags to judge against the reviewed ones. One color is kept for its labels, chosen to
   stand out on that site: yellow on the first two, and light blue on the shop. On the yellow travel site, consider blue or green, which should
