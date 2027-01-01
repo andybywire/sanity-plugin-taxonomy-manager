@@ -4,6 +4,7 @@ import './site.css'
 import type {Metadata} from 'next'
 import type {CSSProperties, ReactNode} from 'react'
 
+import {iconUrl} from '../../icons.ts'
 import {VisualEditing} from '../components/VisualEditing.tsx'
 import {getEditing, settings} from './data.ts'
 
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
   title: {default: settings.name, template: `%s | ${settings.name}`},
   description: settings.welcome,
   robots: {index: false, follow: false},
+  icons: {icon: iconUrl('health')},
 }
 
 const {sign, signDeep, page, text, quiet, why} = settings.look
