@@ -59,7 +59,7 @@ export default defineConfig({
     // Include the taxonomy manager plugin
     taxonomyManager({
       // Optional: Set a Base URI to use for new concepts & concept schemes
-      baseUri: 'https://example.com/',
+      baseUri: 'https://example.com/vocab/',
       // Optional: Use `customConceptFields` and `customSchemeFields` keys to add custom fields to Concept or Concept Scheme document types
       customConceptFields: [
         {

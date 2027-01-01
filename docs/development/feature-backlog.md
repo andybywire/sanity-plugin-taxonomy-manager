@@ -12,16 +12,17 @@ navigation (`_navbar.md`) deliberately excludes this directory.
 
 | # | Feature | Why here |
 |---|---|---|
-| 1 | **Fixes** | A preferred label with a double quote can't be published, and three things in the docs are wrong. |
-| 2 | **Mapping** | All five SKOS mapping properties. Small and self-contained, and it settles how optional fields arrive, which export reuses. |
-| 3 | **Checks** | Warnings for overlapping labels, `related` clashes, loops and duplicate identifiers, and labels unique within a scheme instead of the dataset. Import would otherwise create the cases these catch. |
-| 4 | **Export** | A spreadsheet, JSON-LD and Turtle, with the scheme fields, the default language and `notation`. Before import, because it defines the format that import reads. |
-| 5 | **Import** | A spreadsheet or RDF. A taxonomy can go to Google Sheets and come back with its tags undisturbed. #125 made it much cheaper: a bulk import is N `document.create`s plus scheme appends on the existing `conceptPlanEdits` path. |
-| 6 | **Merge** | Only if the governance view, shipped in [ADR 0006](decisions/0006-governance-view.md), shows it is needed. It repoints every reference, re-parents children and retires a term — N documents the plugin does not hold. |
+| 1 | **Mapping** | All five SKOS mapping properties. Small and self-contained, and it settles how optional fields arrive, which export reuses. |
+| 2 | **Checks** | Warnings for overlapping labels, `related` clashes, loops and duplicate identifiers, and labels unique within a scheme instead of the dataset. Import would otherwise create the cases these catch. |
+| 3 | **Export** | A spreadsheet, JSON-LD and Turtle, with the scheme fields, the default language and `notation`. Before import, because it defines the format that import reads. |
+| 4 | **Import** | A spreadsheet or RDF. A taxonomy can go to Google Sheets and come back with its tags undisturbed. #125 made it much cheaper: a bulk import is N `document.create`s plus scheme appends on the existing `conceptPlanEdits` path. |
+| 5 | **Merge** | Only if the governance view, shipped in [ADR 0006](decisions/0006-governance-view.md), shows it is needed. It repoints every reference, re-parents children and retires a term — N documents the plugin does not hold. |
 
 What each release holds, and what to settle before starting it, is in the
-[standards alignment roadmap](standards-alignment/roadmap.md). The decisions behind 1 to 5 are in
+[standards alignment roadmap](standards-alignment/roadmap.md). The decisions behind 1 to 4 are in
 [its decisions](standards-alignment/decisions.md).
+
+**Shipped from this list:** the fixes, the roadmap's first release.
 
 **Changed on 2026-12-31.** CSV import was first, partly on the evidence of a community recipe that
 Sanity has since retired. Export was JSON-LD only, because GROQ can't emit Turtle and a serializer
