@@ -2,7 +2,7 @@
 
 This page is for taxonomists and teams deciding whether Taxonomy Manager fits their work. It lists which parts of [SKOS](https://www.w3.org/TR/skos-reference/) the plugin supports, which rules it checks, and what it doesn't do.
 
-It describes version 6.5, the current release. See the [Feature Roadmap](#feature-roadmap) for upcoming features.
+It describes version 6.6, the current release. See the [Feature Roadmap](#feature-roadmap) for upcoming features.
 
 ## Defining "Conformance"
 
@@ -21,7 +21,7 @@ When these docs call Taxonomy Manager "SKOS compliant," they mean that its conce
 | Concepts in more than one scheme | Yes |
 | Top concepts | Yes |
 | Definitions, examples, and notes | Yes, one of each per concept |
-| Mapping to other vocabularies | Not built in |
+| Mapping to other vocabularies | Yes, with all five mapping properties. Hidden until [turned on](/getting-started?id=optionalfields) |
 | Notations | Not built in |
 | Labels in several languages | No |
 | Collections | No |
@@ -50,6 +50,11 @@ Values for these attributes are declared via form fields or relationships built 
 | `skos:historyNote` | History Notes | One text field per concept |
 | `skos:editorialNote` | Editorial Notes | One text field per concept |
 | `skos:changeNote` | Change Notes | One text field per concept |
+| `skos:exactMatch` | Exact Matches | A list of URIs |
+| `skos:closeMatch` | Close Matches | A list of URIs |
+| `skos:broadMatch` | Broader Matches | A list of URIs |
+| `skos:narrowMatch` | Narrower Matches | A list of URIs |
+| `skos:relatedMatch` | Related Matches | A list of URIs |
 
 ### Derived
 
@@ -61,13 +66,13 @@ These attributes aren't explicitly declared, but can be derived from SKOS's sema
 | `skos:inScheme` | A scheme's Top Concepts and Concepts |
 | `skos:topConceptOf` | A scheme's Top Concepts |
 | `skos:broaderTransitive`, `skos:narrowerTransitive` | The chain of broader concepts |
-| `skos:semanticRelation` | Any of the relationships above |
+| `skos:mappingRelation` | Any of the five mapping properties |
+| `skos:semanticRelation` | Any of the relationships between concepts, mappings included |
 
 ### Not Available
 
 | SKOS term | What you can do today |
 | --- | --- |
-| `skos:exactMatch`, `skos:closeMatch`, `skos:broadMatch`, `skos:narrowMatch`, `skos:relatedMatch` | Add a [custom field](/getting-started?id=customconceptfields) |
 | `skos:notation`, `skos:note` | Add a [custom field](/getting-started?id=customconceptfields) |
 | `skos:Collection`, `skos:OrderedCollection`, `skos:member`, `skos:memberList` | |
 
@@ -91,9 +96,11 @@ SKOS sets six integrity conditions. Two of them can be broken in Taxonomy Manage
 | A concept scheme isn't also a concept (S9) | They're separate document types |
 | Preferred, alternate, and hidden labels don't repeat each other on one concept (S13) | **Not checked.** Repeats within the alternate labels, or within the hidden labels, are caught |
 | A concept has only one preferred label per language (S14) | There's one Preferred Label field |
-| A related concept isn't also a broader or narrower one, at any distance (S27) | **Not checked.** When you choose a concept, those already chosen as broader or related aren't offered |
+| A related concept isn't also a broader or narrower one, at any distance (S27) | **Not checked.** When you choose a concept, those already chosen as broader or related aren't offered. Among mappings, one URI can't be both a related match and a broader or narrower one |
 | A collection isn't a concept or a scheme (S37) | Doesn't arise. There are no collections |
-| An exact match isn't also a broader, narrower, or related match (S46) | Doesn't arise. Mapping isn't built in |
+| An exact match isn't also a broader, narrower, or related match (S46) | Checked within each concept. It's an error |
+
+The mapping check compares the URIs on one concept. It can't see a contradiction that arises through links elsewhere, such as a chain of exact matches that runs through another vocabulary.
 
 Some good practices go beyond these conditions:
 
@@ -101,6 +108,8 @@ Some good practices go beyond these conditions:
 | --- | --- |
 | Preferred labels are unique | Checked against published concepts across the whole dataset, not only within a scheme. This is stricter than SKOS recommends |
 | A concept isn't its own ancestor | The Tree View won't let you move a concept beneath one of its narrower concepts. The Broader Concept(s) field doesn't check, and concepts in a loop don't appear in the tree |
+| A mapping links concepts in different schemes | A mapping to a concept in the same scheme gets a warning |
+| One outside concept isn't both a broader and a narrower match, or both an exact and a close one | Either gets a warning |
 | Top concepts have no broader concept in their scheme | The Tree View follows this. The Broader Concept(s) field doesn't check |
 
 These checks run in Sanity Studio while a concept is open. Content written through Sanity's API isn't checked.
@@ -133,9 +142,6 @@ Taxonomy Manager gives you the structures they call for most: preferred and non-
 
 Iteration and improvement of Sanity Taxonomy Manager is ongoing. Future feature ideas include:
 
-- Mapping to other vocabularies, with all five SKOS mapping properties
-- Warnings for the two conditions that aren't checked, for loops, and for duplicate identifiers
-- Allowing the same preferred label in different schemes
 - Export to a spreadsheet, JSON-LD, and Turtle
 - Import from a spreadsheet and from RDF
 

@@ -24,6 +24,8 @@ Before starting each one, turn it into issues, and settle its open questions wit
 
 ## 1. Fixes
 
+**Shipped in 6.5.4.**
+
 Bugs, whatever else happens. One PR.
 
 - Pass the label to the uniqueness check as a query parameter, so that a label with a double quote can be published.
@@ -33,6 +35,9 @@ Bugs, whatever else happens. One PR.
 **Done when** a concept called `5" pipe` can be published, and a duplicate of it is still caught.
 
 ## 2. Mapping
+
+**Shipped.** The option became `optionalFields`, to match `customConceptFields` and `customSchemeFields`. See
+[ADR 0009](../decisions/0009-optional-fields-and-mapping.md).
 
 - Five fields: `exactMatch`, `closeMatch`, `broadMatch`, `narrowMatch` and `relatedMatch`. Each is a list of URLs.
 - Hidden until turned on in the plugin options, or until they hold a value.

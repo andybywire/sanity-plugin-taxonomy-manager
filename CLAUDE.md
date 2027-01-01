@@ -74,6 +74,10 @@ input components' field writes (the form's own `inputProps.onChange`, never the 
   `sanity`'s own exports, so they are always the user's Studio's. A copy the plugin asks for can be
   another version: as a peer spanning Studio 6 and 7, npm installed 7.0.0 beside a Studio 6's own, and
   users' `defineField` output stopped matching `customConceptFields` (#216).
+- **A new built-in field is an optional field.** Anyone may have a custom field of that name already, and
+  two stop the Studio. Put it behind `optionalFields`, hidden until it's turned on or holds a value, and run
+  custom fields through `replaceCustomFields` ([`core/optionalFields.ts`](src/core/optionalFields.ts)).
+  [ADR 0009](docs/development/decisions/0009-optional-fields-and-mapping.md) has the detail.
 - **Colors come from the theme, and none of them are where you would guess.** `color.selectable` is
   the palette Studio styles its current pane items from and **no `@sanity/ui` component consumes it**;
   `Badge` wraps its children in a `Text` declaring `color: var(--card-fg-color)`, so set the
