@@ -67,3 +67,16 @@ describe('the preferred label check', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 })
+
+describe('the Concepts list', () => {
+  // "Top Concepts" sorted by a `topConcept` field that concepts don't have:
+  // schemes hold their top concepts.
+  it('sorts only by fields that concepts have', () => {
+    const type = skosConcept()
+    const fieldNames = type.fields.map(({name}) => name)
+    const sortedBy = (type.orderings ?? []).flatMap(({by}) => by.map(({field}) => field))
+
+    expect(sortedBy.length).toBeGreaterThan(0)
+    expect(fieldNames).toEqual(expect.arrayContaining(sortedBy))
+  })
+})

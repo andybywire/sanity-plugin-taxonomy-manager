@@ -162,14 +162,6 @@ export default function skosConcept(
     ],
     orderings: [
       {
-        title: 'Top Concepts',
-        name: 'topConcept',
-        by: [
-          {field: 'topConcept', direction: 'desc'},
-          {field: 'prefLabel', direction: 'asc'},
-        ],
-      },
-      {
         title: 'Preferred Label',
         name: 'prefLabel',
         by: [{field: 'prefLabel', direction: 'asc'}],
