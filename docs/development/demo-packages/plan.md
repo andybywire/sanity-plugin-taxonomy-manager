@@ -29,7 +29,7 @@ behind a local demo site.
 | Packages | Six, listed below. None shares a taxonomy with another |
 | Home | One shared dataset, `demo`, with one Studio workspace per package. Its 32 earlier documents are deleted |
 | Human Past | Rebuilt as a package in `demo`. The `autotag` dataset stays as it is until AutoTag's development is done |
-| Load states | Three per package: untagged, scored, tagged |
+| Load states | Three per package: untagged, first-run, reviewed |
 | Quality | Good enough to demo, with a few edge cases in each, labeled as such |
 | Content | Real open-licensed records for the museum. Original writing for the rest, under invented organization names |
 | Health content | General patient education, no dosing advice, "Content for demonstration purposes only" on every piece |
@@ -122,8 +122,10 @@ pnpm demo:load travel untagged
 | State | What you get | What it's for |
 |---|---|---|
 | `untagged` | Content and taxonomies, no scores | The whole AutoTag procedure from the start. Spends a full run |
-| `scored` | The same, plus saved scores and calibration | Tuning, staging and review, with no searches |
-| `tagged` | The same, plus published tags | Browsing, Stats, demo sites, and editing one document |
+| `first-run` | The same, plus saved scores and AutoTag's own tags | Maintenance, with no searches |
+| `reviewed` | The same, plus saved scores and the intended tags | Browsing, Stats and the demo sites |
+
+*Changed by Andy on 2026-12-31: these were `scored`, with no tags, and `tagged`.*
 
 A load does three things, for that package only:
 
@@ -140,8 +142,7 @@ reset doesn't send 1,100 museum images again.
 
 It refuses to touch any dataset but `demo`, and lists what it will delete before deleting it.
 
-`pnpm demo:capture travel` saves the current scores and tags as the package's new `scored` and `tagged`
-states, after a run you're happy with.
+`pnpm demo:capture travel` saves the scores of a run you're happy with, once `demo:compare` has recorded its tags.
 
 ### Checks before anything is loaded
 

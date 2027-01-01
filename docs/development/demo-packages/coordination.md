@@ -31,7 +31,7 @@ Leave out what's finished, and anything already below.
 | D3 | **Settled: the museum is finished** (2026-12-30). It's merged here, its artists' names are published on 527 works, and Presentation shows drafts (Andy). Andy's words: "From a taxonomy of 88 themes, matched using LLM assistance," and "Exhibition inclusion lists and descriptions are LLM generated." The other four sites keep "AI" | Nothing. Its checks pass on the merged site |
 | D4 | **Settled 2026-12-30:** all 29 recommended labels are published, across the five sites. The ratings, and why five were left out, are in [`alternate-labels.md`](alternate-labels.md) | An article on staying independent and one on medical records would make two of those five worth adding |
 | D5 | **Settled 2026-12-30:** the small ones, below | |
-| D6 | **How the demos are run and looked after:** partly settled 2026-12-31, in section 3 | The rest of section 3, a few at a time |
+| D6 | **How the demos are run and looked after:** settled 2026-12-31, in section 3 | The three versions are built, and a load works |
 | D7 | **Settled 2026-12-31:** Andy looks through the museum rooms they'd open for a client, and nothing else is checked. No person has checked the 868 themes that an LLM chose, and the page says how they were matched | Andy looks, before a showing |
 | D8 | **Have the search checks' answers judged again?** The pages each search should find were chosen from files that show the tags, so the lists lean toward them. They're fine for catching mistakes. Totals such as "73 of 73" can't be published as success rates | Yes, if you want the article: by an agent that can't see the tags, then a rerun. Otherwise leave it |
 | D9 | **Publish the first beta, 7.0.0-beta.1?** A quiet one, for Andy to try | Asked in the beta session, not here |
@@ -98,13 +98,19 @@ The outdated words found on 2026-12-30 are corrected.
 
 ### Later
 
-- **Load states:** `demo:capture`, to reset a package for a live demo. Whether saved scores survive a reset is untested, and testing it
-  on Human Past takes up to about 110 billed searches. Ask first.
+- **Three versions of each package** (Andy, 2026-12-31), built, and described in [`demo/README.md`](../../../demo/README.md#switch-a-package-to-another-version).
+  - **A load works.** Andy loaded Human Past's `first-run` on 2026-12-31. `demo` had exactly the built file, no other package changed, and AutoTag
+    called its matches up to date, with no searches. Human Past's documents now hold AutoTag's tags.
+  - **Left to find out:** whether new scores still sit well beside saved ones, since a load makes Sanity embed the text again. Editing one concept
+    in Human Past and refreshing it takes about 1 search, and would show it. Ask first.
+  - `reviewed` was compared with `demo` on 2026-12-31, and has the same tags and text for all five sites. `first-run` has the recorded run's tags.
+  - The shop's Bad Breath has changed since its run, so AutoTag will ask to refresh it.
+  - A load of patient education would delete one draft, with a pin and a block, that Andy made on 2026-12-30.
 - **Free tests:** 4 to 6 in [`taxonomy-forms.md`](taxonomy-forms.md), and two untried lines in the prompts: the five-question limit, and
   very general words.
 - **The stress test,** at 500 to 2,000 concepts.
 - **Search, as an article.** [`search-comparison.md`](search-comparison.md) has what labels, tags and hierarchy each add, from 15 searches on
-  each of two sites. It's committed (Andy, 2026-12-31), and not pushed: the repository is public, so pushing needs its own yes. Two things come before publishing any figure: D8, and comparing
+  each of two sites. It's committed and pushed (Andy, 2026-12-31), so anyone can read it on GitHub. Two things come before publishing any figure: D8, and comparing
   semantic search, which is billed.
 - **Threads of their own,** which Andy set aside: how a maintained vocabulary improves a Sanity Knowledge Base; creating content from the
   vocabulary, and where Canvas fits; a coverage map of topics against content types and audiences. No chat assistant.
@@ -144,16 +150,26 @@ one sample of 10. A draft AutoTag made and someone deletes in Studio is staged a
 
 | Topic | Now | To settle |
 |---|---|---|
-| **Audience** | Each site has a kind of organization behind it. Human Past had none | Write down, for each: who it's for, and what it shows them. Retire one that can't answer |
+| **Audience** | **Settled 2026-12-31:** the table below | Nothing |
 | **Starting them** | **Settled 2026-12-31:** `pnpm demo:sites` builds and starts all five, in Andy's own Terminal. Control-C stops them | Nothing |
-| **Where they run** | Only on this Mac, and never published | Is that still right for showing clients, or are recordings enough? |
-| **The source of truth** | The files in `demo/packages/` make the first import. Studio edits to `demo` don't come back to them | Files first, then `demo:update`. Studio edits during a demo are discarded |
-| **Changing a vocabulary** | Rules for hidden and related labels are in [`health-vocabulary-rules.md`](health-vocabulary-rules.md) | Who approves a change, and what's checked after it |
+| **Where they run** | **Settled 2026-12-31:** only on this Mac, never published. Live in meetings and calls, and recorded for talks, posts and docs | Nothing |
+| **The source of truth** | **Settled 2026-12-31:** the files in `demo/packages/`. Anything changed in Studio is expected to be overwritten when a package is loaded again | Nothing |
+| **Changing a vocabulary** | **Settled 2026-12-31:** rare. Andy edits the `.csv`, or asks for it. They don't want to spend time polishing the demos. Rules for labels are in [`health-vocabulary-rules.md`](health-vocabulary-rules.md) | Nothing |
 | **Checks** | **Settled 2026-12-31:** each site has its own set, run before a showing, and after any change to its vocabulary, tags or code. Not for plugin releases, since no site uses the plugin's code. Four searches are left failing on purpose: section 1 | Nothing |
-| **Backups** | In `_local/backups/` in the main checkout, 46 MB, on this Mac only. A Time Machine disk on the network is set up, but it couldn't be reached on 2026-12-31. The undos have an order: see "To know" | Whether Time Machine is running, and covers that folder |
+| **Backups** | In `_local/backups/` in the main checkout, 46 MB. Time Machine covers that folder. It hadn't reached its disk since about 2026-12-24, and was copying again on 2026-12-31 | Andy lets it finish. A package can be put back from the repo now, scores included |
 | **What the sites say about themselves** | All five say that they're demonstrations, what's invented, and who or what made them | Nothing |
 | **Pictures and licenses** | Travel's are from Wikimedia Commons, with credits, and are uploaded to `demo`. The museum's are CC0, from Cleveland's servers, with no copy of our own (Andy, 2026-12-30) | Settled, unless the sites are ever published |
-| **Updates** | `demo/site/` has its own packages and lockfile | Who updates Next.js there, and how often |
+| **Updates** | `demo/site/` has its own packages and lockfile. No known security problems on 2026-12-31 | Proposed: no schedule. Update only for a security warning that matters, or if something breaks |
+
+**Who each site is for** (Andy, 2026-12-31)
+
+| Site | For | Shows |
+|---|---|---|
+| Patient education | Health systems and clinic networks with a large library | A big, deep vocabulary finds articles in readers' words |
+| University | Universities, and others split into departments | One vocabulary connects what the org chart keeps apart |
+| Shop | Online shops with a catalog to filter | Small vocabularies work together when each asks one question |
+| Travel | Publishers with guides and stories | Tags and facts, such as season and place, work together |
+| Museum | Museums, archives and other collections | Themes answer what the catalog's own fields don't |
 
 ## 4. Human Past: dropped as a site, 2026-12-30
 
@@ -165,7 +181,7 @@ use case driven example."
 | Work | Outcome |
 |---|---|
 | The package: 81 documents, 42 concepts, reviewed tags | **Kept, unchanged,** as AutoTag's test collection. AutoTag was developed on it, its first run is the baseline for the other five, and the demo tools' tests use it |
-| Its workspace in Studio, and its documents and scores in `demo` | **Kept, unchanged.** The load states test needs them. No reviewed tags, facts or hidden labels are published |
+| Its workspace in Studio, and its documents and scores in `demo` | **Kept.** It was the first package loaded as `first-run`, so its documents hold AutoTag's tags now. No reviewed tags, facts or hidden labels are published |
 | Its tag plan for posts, which covers three fields at once | **Left alone.** It only had to be divided for a site |
 | Two sketches, with dates, places and 179 quoted sentences | **Deleted.** They were never committed, and a second reader never checked the dates |
 | The kickoff | **Kept,** marked as closed |
