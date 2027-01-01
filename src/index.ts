@@ -19,6 +19,7 @@ import type {Options} from './types'
  * @param baseUri - The base URI to use for SKOS concepts and concept schemes. BaseURI should follow an IANA http/s scheme and should terminate with either a / or #.
  * @param customConceptFields - An array of additional fields to add to the skosConcept type.
  * @param customSchemeFields - An array of additional fields to add to the skosConceptScheme type.
+ * @param optionalFields.mapping - Whether to show the SKOS mapping fields (exactMatch, closeMatch, broadMatch, narrowMatch and relatedMatch) on every concept (default: false). While off, a concept shows only those that hold a value.
  * #### Identifier Configuration
  * @param ident.pattern - The character set to use for identifiers (default: '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz').
  * @param ident.length - The length of the generated identifier (default: 6).
@@ -34,7 +35,7 @@ const taxonomyManager = definePlugin((options?: Options) => {
     options,
     schema: {
       types: [
-        skosConcept(baseUri, customConceptFields, ident),
+        skosConcept(baseUri, customConceptFields, ident, options?.optionalFields),
         skosConceptScheme(baseUri, customSchemeFields, ident),
       ],
       // The template a concept created from the Tree View opens on (#179).

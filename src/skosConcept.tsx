@@ -4,9 +4,12 @@ import {defineType, defineField} from 'sanity'
 
 import {Identifier} from './components/inputs'
 import {createId} from './core/createId'
+import {MAPPING_NAMES} from './core/mapping'
+import {replaceCustomFields, replacedFieldsMessage} from './core/optionalFields'
 import {conceptFilter, prefLabelLookupBuilder, prefLabelUniquenessResult} from './core/validation'
 import baseIriField from './helpers/baseIriField'
 import {defaultBaseIri} from './helpers/defaultBaseIri'
+import {mappingFields, mappingFieldset} from './helpers/mappingFields'
 import type {Options} from './types'
 
 /**
@@ -16,7 +19,16 @@ export default function skosConcept(
   baseUri?: Options['baseUri'],
   customConceptFields: Options['customConceptFields'] = [],
   ident?: Options['ident'],
+  optionalFields: Options['optionalFields'] = {},
 ) {
+  const mapping = optionalFields.mapping === true
+  const {kept, replaced} = replaceCustomFields(customConceptFields, MAPPING_NAMES)
+  if (replaced.length > 0) {
+    console.warn(
+      replacedFieldsMessage(replaced, {definedIn: 'customConceptFields', option: 'mapping'}),
+    )
+  }
+
   return defineType({
     name: 'skosConcept',
     title: 'Concept',
@@ -27,6 +39,7 @@ export default function skosConcept(
       broader: [], // an empty array is needed here in order to return concepts with no "broader" for "related"
       related: [], // an empty array is needed here in order to return concepts with no "broader" for "related"
     }),
+    fieldsets: [mappingFieldset(mapping)],
     fields: [
       defineField({
         name: 'prefLabel',
@@ -135,7 +148,8 @@ export default function skosConcept(
           },
         ],
       }),
-      ...customConceptFields,
+      ...mappingFields(mapping),
+      ...kept,
       defineField({
         name: 'historyNote',
         title: 'History Notes',
