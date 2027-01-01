@@ -81,11 +81,13 @@ Sets a default URI (Uniform Resource Identifier) for new concepts and concept sc
 
 - In most cases, it makes sense for your base URI to be a directory or subdirectory of your website.
 - In all cases, the URI you choose should be in a domain that you control.
+- End your base URI with `/` or `#`. The identifier is added directly after it, so `https://example.com/vocab` and `a1B2c3` would make `https://example.com/vocaba1B2c3`.
+- Give your vocabulary a path of its own, such as `https://example.com/vocab/`, rather than your site's root, where its concepts could be confused with your web pages.
 
 ```js
 // sanity.config.ts
 taxonomyManager({
-  baseUri: 'https://example.com/',
+  baseUri: 'https://example.com/vocab/',
 })
 ```
 
@@ -98,20 +100,25 @@ Controls how unique identifiers are generated. Concepts and concept schemes are 
 
 - **`pattern`** (`string`) &mdash; the character set to draw identifiers from. Default: `0-9`, `A-Z`, `a-z`.
 - **`length`** (`number`) &mdash; how many characters to generate. Default: `6`.
-- **`prefix`** (`string`) &mdash; prepended to every generated identifier, for example to produce Wikidata style IDs like `Q27521`. Default: `''`.
+- **`prefix`** (`string`) &mdash; prepended to every generated identifier, for example `C` to produce identifiers like `Ck7m2x9pf`. Default: `''`.
 - **`regenUi`** (`boolean`) &mdash; keeps the identifier generation field visible on concepts and schemes that already have an ID, so identifiers can be regenerated from the UI. Default: `false`.
 
 ```js
 // sanity.config.ts
 taxonomyManager({
   ident: {
-    pattern: '0123456789',
-    length: 5,
-    prefix: 'Q',
+    pattern: '23456789abcdefghjkmnpqrstuvwxyz',
+    length: 8,
+    prefix: 'C',
     regenUi: true,
   },
 })
 ```
+
+This pattern leaves out characters that are easy to confuse, such as `0` and `o`.
+
+> [!WARNING]
+> Identifiers are random, and Taxonomy Manager doesn't check that each one is unique, so leave plenty of room. Five digits allow only 100,000 identifiers, which gives a vocabulary of 372 concepts about a 50% chance that two of them match. With the default settings, the chance at 1,000 concepts is about 1 in 100,000. If you shorten the pattern, increase the length.
 
 Use `regenUi` for small vocabularies, where changing individual identifiers by hand is faster than writing and running a script.
 

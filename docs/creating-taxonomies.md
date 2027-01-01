@@ -46,6 +46,6 @@ Functionality for adding new and existing terms at specific locations in the hie
 
 ## Taxonomy Import
 
-Sanity offers a CLI and several client libraries for [importing content data](https://www.sanity.io/docs/content-lake/importing-data) into the Studio. There is also an [Import Taxonomy Terms](https://www.sanity.io/recipes/import-taxonomy-terms-b46af03f) script available on Sanity Exchange for importing SKOS formatted taxonomies directly into Taxonomy Manager. The import tool assumes your taxonomy is formatted using the provided [Google Sheets template](https://docs.google.com/spreadsheets/d/1eWaO_8pOdC7QwN4umnRnniEVFECMUc1b42FA3Ea7D0c/edit?gid=1890562484#gid=1890562484). Please see the [script documentation on Sanity Exchange](https://www.sanity.io/recipes/import-taxonomy-terms-b46af03f) for details.
+Sanity offers a CLI and several client libraries for [importing content data](https://www.sanity.io/docs/content-lake/importing-data) into the Studio. Taxonomy Manager doesn't have an import tool of its own yet. Concepts and concept schemes are ordinary Sanity documents, so any of these methods can create them.
 
 With a scheme and its concepts in place, go to [Configuring Fields](/configuring-fields) to make those terms available to authors in your document schemas.
