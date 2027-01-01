@@ -5,6 +5,17 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.6.0](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.5.4...v6.6.0) (2027-01-01)
+
+### Features
+
+* add the five SKOS mapping properties to concepts ([c78c57d](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/c78c57d75a07eafd5d63a04120a6633376da48a6)), closes [#345](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/345)
+* check SKOS mappings for contradictions ([678ba3e](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/678ba3e3d7bb0e78475fc0f349b7122f7ea4a5f5)), closes [#345](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/345)
+
+### Documentation
+
+* cover the mapping properties and optionalFields ([cb7071c](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/cb7071cd1102852f48fbe19398115907da1c450b)), closes [#345](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/345)
+
 ## [6.5.4](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.5.3...v6.5.4) (2027-01-01)
 
 ### Bug Fixes
