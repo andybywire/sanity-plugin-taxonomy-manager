@@ -1,6 +1,10 @@
 # Local development files
 _local
 
+# Demo packages' tagged states: demo:load makes them from the package's files
+demo/packages/*/states/first-run.ndjson
+demo/packages/*/states/reviewed.ndjson
+
 # Logs
 logs
 *.log
