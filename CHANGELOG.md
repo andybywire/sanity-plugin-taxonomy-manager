@@ -5,6 +5,19 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.5.4](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.5.3...v6.5.4) (2027-01-01)
+
+### Bug Fixes
+
+* drop the Concepts list's "Top Concepts" sort ([9495a44](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/9495a448f94572ff3a3f9532df81b2afb3149f71)), closes [#339](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/339)
+* publish preferred labels that contain a double quote ([9c10570](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/9c105707a5df7d32ff6ca6f888c5d989d2ca27e0)), closes [#338](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/338)
+
+### Documentation
+
+* add a SKOS conformance page ([5e08bcd](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/5e08bcdfe5090a4cdf47429ec18c2053cb8349a5))
+* correct the import, identifier and base URI guidance ([cdfa436](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/cdfa4364316530a232f6ceb4b312caba254d97e4)), closes [#340](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/340)
+* record the standards review, its decisions and the roadmap ([2054bdf](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/2054bdfcac4cf1c2e1d18a218d26667023470f30))
+
 ## [6.5.3](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.5.2...v6.5.3) (2026-12-27)
 
 ### Bug Fixes
