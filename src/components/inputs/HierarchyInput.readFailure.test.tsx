@@ -232,7 +232,10 @@ describe('coming back online', () => {
     const fetch = vi.fn().mockResolvedValue(found)
     clientWith(fetch)
     renderInput(reference(asFilter(read)))
-    await browse()
+    // Loads inside `act`, which runs effects before it returns. Waiting for the
+    // button isn't enough: it can appear before the listener has been removed.
+    await act(async () => undefined)
+    expect(queryBrowse()).toBeEnabled()
 
     fireEvent(window, new Event('online'))
     await act(async () => undefined)

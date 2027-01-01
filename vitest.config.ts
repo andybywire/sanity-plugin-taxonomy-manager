@@ -11,5 +11,8 @@ export default defineConfig({
     setupFiles: ['./src/test-setup.ts'],
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     exclude: ['**/node_modules/**', '**/lib/**'],
+    // For a test that hangs, not for a slow machine. AutoTag's panel tests draw the whole panel, and
+    // the slowest take 5 seconds on CI's slower runners, which is Vitest's default limit.
+    testTimeout: 20_000,
   },
 })

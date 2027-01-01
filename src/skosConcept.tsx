@@ -4,9 +4,13 @@ import {defineType, defineField} from 'sanity'
 
 import {Identifier} from './components/inputs'
 import {createId} from './core/createId'
-import {conceptFilter, prefLabelUniquenessResult} from './core/validation'
+import {MAPPING_NAMES} from './core/mapping'
+import {replaceCustomFields, replacedFieldsMessage} from './core/optionalFields'
+import {conceptFilter, prefLabelLookupBuilder, prefLabelUniquenessResult} from './core/validation'
 import baseIriField from './helpers/baseIriField'
 import {defaultBaseIri} from './helpers/defaultBaseIri'
+import {mappingFields, mappingFieldset} from './helpers/mappingFields'
+import {mappingErrors, mappingWarnings, sameSchemeWarnings} from './helpers/mappingValidation'
 import type {Options} from './types'
 
 /**
@@ -16,7 +20,16 @@ export default function skosConcept(
   baseUri?: Options['baseUri'],
   customConceptFields: Options['customConceptFields'] = [],
   ident?: Options['ident'],
+  optionalFields: Options['optionalFields'] = {},
 ) {
+  const mapping = optionalFields.mapping === true
+  const {kept, replaced} = replaceCustomFields(customConceptFields, MAPPING_NAMES)
+  if (replaced.length > 0) {
+    console.warn(
+      replacedFieldsMessage(replaced, {definedIn: 'customConceptFields', option: 'mapping'}),
+    )
+  }
+
   return defineType({
     name: 'skosConcept',
     title: 'Concept',
@@ -27,6 +40,14 @@ export default function skosConcept(
       broader: [], // an empty array is needed here in order to return concepts with no "broader" for "related"
       related: [], // an empty array is needed here in order to return concepts with no "broader" for "related"
     }),
+    // On the document, since each check compares several fields. Each problem
+    // carries the path of the URI it's about, and shows there.
+    validation: (Rule) => [
+      Rule.custom(mappingErrors).error(),
+      Rule.custom(mappingWarnings).warning(),
+      Rule.custom(sameSchemeWarnings).warning(),
+    ],
+    fieldsets: [mappingFieldset(mapping)],
     fields: [
       defineField({
         name: 'prefLabel',
@@ -34,18 +55,17 @@ export default function skosConcept(
         type: 'string',
         description: 'The preferred lexical label for this concept.',
         validation: (Rule) =>
-          Rule.required().custom((prefLabel, context) => {
-            const {getClient} = context
-            const client = getClient({apiVersion: '2025-06-10'}).withConfig({perspective: 'raw'})
-            return client
-              .fetch(
-                `*[_type == "skosConcept" && prefLabel == "${
-                  prefLabel as string
-                }" && !(_id in path("drafts.**") || _id in path("versions.**"))][0]._id`,
-              )
-              .then((conceptId) =>
-                prefLabelUniquenessResult(conceptId as string | null, context.document?._id),
-              )
+          Rule.required().custom(async (prefLabel, context) => {
+            // The required rule reports an empty label, and a query can't take
+            // a parameter that has no value.
+            if (!prefLabel) return true
+            const client = context
+              .getClient({apiVersion: '2025-06-10'})
+              .withConfig({perspective: 'raw'})
+            const conceptId = await client.fetch<string | null>(prefLabelLookupBuilder(), {
+              prefLabel,
+            })
+            return prefLabelUniquenessResult(conceptId, context.document?._id)
           }),
       }),
       defineField({
@@ -136,7 +156,8 @@ export default function skosConcept(
           },
         ],
       }),
-      ...customConceptFields,
+      ...mappingFields(mapping),
+      ...kept,
       defineField({
         name: 'historyNote',
         title: 'History Notes',
@@ -162,14 +183,6 @@ export default function skosConcept(
       }),
     ],
     orderings: [
-      {
-        title: 'Top Concepts',
-        name: 'topConcept',
-        by: [
-          {field: 'topConcept', direction: 'desc'},
-          {field: 'prefLabel', direction: 'asc'},
-        ],
-      },
       {
         title: 'Preferred Label',
         name: 'prefLabel',

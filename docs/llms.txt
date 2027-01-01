@@ -8,8 +8,8 @@ domain and readable as-is.
 
 ## Documentation
 
-- [Getting Started](https://sanitytaxonomymanager.com/getting-started.md): Installation, plugin configuration, and the `baseUri`, `ident`, `customConceptFields`, `customSchemeFields` and `autoTag` options.
-- [Creating Taxonomies](https://sanitytaxonomymanager.com/creating-taxonomies.md): Building concept schemes, adding and writing concepts, top concepts, checking a taxonomy, governance tools, and taxonomy import.
+- [Getting Started](https://sanitytaxonomymanager.com/getting-started.md): Installation, plugin configuration, and the `baseUri`, `ident`, `optionalFields`, `customConceptFields`, `customSchemeFields` and `autoTag` options.
+- [Creating Taxonomies](https://sanitytaxonomymanager.com/creating-taxonomies.md): Building concept schemes, adding and writing concepts, top concepts, mapping to other vocabularies, checking a taxonomy, governance tools, and taxonomy import.
 - [Configuring Fields](https://sanitytaxonomymanager.com/configuring-fields.md): The authoring API — the `schemeFilter` and `branchFilter` reference filters, the `ReferenceHierarchyInput` and `ArrayHierarchyInput` field components, and the `expanded`, `browseOnly` and `autoTag` field options.
 - [AutoTag Setup](https://sanitytaxonomymanager.com/setting-up-autotag.md): Turning on AutoTag, which recommends terms by matching content with concepts — dataset embeddings and their projection, what a concept's definition and example each do for matching and how to write them, and the `autoTag` options.
 - [Tagging with AutoTag](https://sanitytaxonomymanager.com/tagging-with-autotag.md): Matching, tuning and tagging a collection from a concept scheme, finding and ranking matches in one document, what each match label means, pinning and blocking, and troubleshooting missing matches.
@@ -17,6 +17,11 @@ domain and readable as-is.
 - [Agent Prompts](https://sanitytaxonomymanager.com/autotag-prompts.md): Prompts to copy into a coding agent, for planning a taxonomy, preparing concepts for a first run, improving results, and adding the terms people search with.
 - [AutoTag Costs and Limits](https://sanitytaxonomymanager.com/autotag-costs.md): What uses Sanity semantic searches, estimating a first run by concepts and documents, large collections, and what AutoTag stores in the dataset.
 - [Introduction](https://sanitytaxonomymanager.com/introduction.md): What the plugin does, why it follows SKOS, and the license.
+- [SKOS Conformance](https://sanitytaxonomymanager.com/skos-conformance.md): Which SKOS terms the current release supports, which integrity conditions it checks, how URIs are made, and what isn't available, such as multiple languages and RDF import and export.
+
+## Instructions for agents
+
+- [Moving from a custom field to a built-in one](https://sanitytaxonomymanager.com/moving-from-a-custom-field.md): Follow this when the browser console says that a field in `customConceptFields` is now built in, or when a concept's mapping fields show a type error. Covers the config change, each shape the stored data may have, and a migration script.
 
 ## Project
 
