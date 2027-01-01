@@ -1,8 +1,9 @@
 # Feature backlog
 
-What is planned after 6.2.0, in order, with the reasoning behind the order and the decisions
-already taken. Planned with the author on 2026-11-09/10. This is a living document — when a
-feature ships, move its decisions into an ADR and delete the entry.
+What is planned, in order, with the reasoning behind the order and the decisions already taken.
+First planned with the author on 2026-11-09/10, and reordered on 2026-12-31 after the
+[standards review](standards-alignment/findings.md). This is a living document — when a feature
+ships, move its decisions into an ADR and delete the entry.
 
 Kept here rather than in `docs/` proper because it is contributor-facing: the Docsify site
 navigation (`_navbar.md`) deliberately excludes this directory.
@@ -11,9 +12,22 @@ navigation (`_navbar.md`) deliberately excludes this directory.
 
 | # | Feature | Why here |
 |---|---|---|
-| 1 | **CSV import** | An *adoption* feature where RDF export is an *exit* one, and it has demand evidence — a [recipe](https://www.sanity.io/recipes/import-taxonomy-terms-b46af03f) already exists, and tutorials follow questions. #125 also made it much cheaper: a bulk import is now N `document.create`s plus scheme appends on the existing `conceptPlanEdits` path. |
-| 2 | **RDF export, as JSON-LD only** | Reframed and shrunk. GROQ returns JSON, so it cannot emit Turtle or N3 — those need a serializer dependency (against #99) or a Sanity Function. JSON-LD is a projection plus a documented `@context`, costs almost nothing, and covers the integration case. Add Turtle only if asked. |
-| 3 | **Merge** | Only if the governance view, shipped in [ADR 0006](decisions/0006-governance-view.md), shows it is needed. It repoints every reference, re-parents children and retires a term — N documents the plugin does not hold. |
+| 1 | **Checks** | Warnings for overlapping labels, `related` clashes, loops and duplicate identifiers, and labels unique within a scheme instead of the dataset. Import would otherwise create the cases these catch. |
+| 2 | **Export** | A spreadsheet, JSON-LD and Turtle, with the scheme fields, the default language and `notation`. Before import, because it defines the format that import reads. |
+| 3 | **Import** | A spreadsheet or RDF. A taxonomy can go to Google Sheets and come back with its tags undisturbed. #125 made it much cheaper: a bulk import is N `document.create`s plus scheme appends on the existing `conceptPlanEdits` path. |
+| 4 | **Merge** | Only if the governance view, shipped in [ADR 0006](decisions/0006-governance-view.md), shows it is needed. It repoints every reference, re-parents children and retires a term — N documents the plugin does not hold. |
+
+What each release holds, and what to settle before starting it, is in the
+[standards alignment roadmap](standards-alignment/roadmap.md). The decisions behind 1 to 3 are in
+[its decisions](standards-alignment/decisions.md).
+
+**Shipped from this list:** the fixes in 6.5.4, then mapping
+([ADR 0009](decisions/0009-optional-fields-and-mapping.md)).
+
+**Changed on 2026-12-31.** CSV import was first, partly on the evidence of a community recipe that
+Sanity has since retired. Export was JSON-LD only, because GROQ can't emit Turtle and a serializer
+is a dependency (against #99). Writing Turtle turns out not to need one: the shape is fixed, and
+the only hard part is escaping text. *Reading* it does, which is open until import.
 
 **Dropped: the semantic-recommendations rework.** It was believed to still use a deprecated
 embeddings API. It does not — [ADR 0002](decisions/0002-semantic-recommendations.md) *is* that
@@ -79,6 +93,19 @@ that context means telling concepts with narrower terms apart from leaf concepts
 more likely points to content the scheme expects but doesn't have, or to a definition or example
 that doesn't say enough. It's free to compute from the scores AutoTag already keeps.
 
+**This panel doesn't exist, and isn't part of the current slate of work.** The
+[standards review](standards-alignment/decisions.md#9-validation) left these checks for it, because they
+are worth seeing but not worth a warning while someone edits:
+
+- labels that differ only in capitals, and one alternate label on two concepts
+- two concepts in a scheme with the same exact match
+- a top concept that has a broader one in its scheme
+- concepts deeper than the tree draws
+- concepts with no definition, or with no relations at all
+
+It can also gather the warnings that Sanity's validation shows one concept at a time. Until it's
+built, `sanity documents validate` is the way to check a whole dataset.
+
 ## Left open by the governance view
 
 Shipped in [ADR 0006](decisions/0006-governance-view.md); these are the parts it deliberately did
@@ -113,6 +140,18 @@ not answer.
   the issue for why `publishConfig.exports` is inert under `npm publish`.
 - **[#130](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/130)** —
   auto-expand a collapsed branch when a drag hovers it.
+
+## Left open by the standards review
+
+Agreed or wanted, and not scheduled. The reasoning is in the
+[decisions](standards-alignment/decisions.md).
+
+- **Retired concepts:** a `deprecated` field and a `replacedBy` reference. The shape is agreed.
+  AutoTag and both inputs have to respect it, so preferably after 7.0.0.
+- **Languages.** Designed, for when a real multilingual taxonomy needs them. Only the default
+  language setting comes sooner, with export.
+- **Showing `related` from both sides.** It's stored on one concept, and the other never shows it.
+- **Turning the new warnings into errors,** which needs a major.
 
 ## Left open by the input rework
 

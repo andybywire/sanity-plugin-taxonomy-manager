@@ -5,6 +5,30 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.6.0](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.5.4...v6.6.0) (2027-01-01)
+
+### Features
+
+* add the five SKOS mapping properties to concepts ([c78c57d](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/c78c57d75a07eafd5d63a04120a6633376da48a6)), closes [#345](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/345)
+* check SKOS mappings for contradictions ([678ba3e](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/678ba3e3d7bb0e78475fc0f349b7122f7ea4a5f5)), closes [#345](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/345)
+
+### Documentation
+
+* cover the mapping properties and optionalFields ([cb7071c](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/cb7071cd1102852f48fbe19398115907da1c450b)), closes [#345](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/345)
+
+## [6.5.4](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.5.3...v6.5.4) (2027-01-01)
+
+### Bug Fixes
+
+* drop the Concepts list's "Top Concepts" sort ([9495a44](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/9495a448f94572ff3a3f9532df81b2afb3149f71)), closes [#339](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/339)
+* publish preferred labels that contain a double quote ([9c10570](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/9c105707a5df7d32ff6ca6f888c5d989d2ca27e0)), closes [#338](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/338)
+
+### Documentation
+
+* add a SKOS conformance page ([5e08bcd](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/5e08bcdfe5090a4cdf47429ec18c2053cb8349a5))
+* correct the import, identifier and base URI guidance ([cdfa436](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/cdfa4364316530a232f6ceb4b312caba254d97e4)), closes [#340](https://github.com/andybywire/sanity-plugin-taxonomy-manager/issues/340)
+* record the standards review, its decisions and the roadmap ([2054bdf](https://github.com/andybywire/sanity-plugin-taxonomy-manager/commit/2054bdfcac4cf1c2e1d18a218d26667023470f30))
+
 ## [6.5.3](https://github.com/andybywire/sanity-plugin-taxonomy-manager/compare/v6.5.2...v6.5.3) (2026-12-27)
 
 ### Bug Fixes

@@ -11,6 +11,16 @@ When you add a new concept scheme, Taxonomy Manager will prompt you to add a nam
 
 Not sure how to organize your terms? An AI agent can help you [plan a taxonomy](/autotag-prompts?id=plan-a-taxonomy) from the content you already have.
 
+## Adding Top Concepts
+
+Top Concepts are, by convention, used to signify the topmost concepts in the hierarchical relations for that scheme. Use the **⊕ Top Concept** button in the Tree View pane to create a new top concept and automatically add it to the scheme.
+
+![adding a top concept to a scheme](_images/addTopConcept.png)
+
+You can promote a concept with no broader concept relationships to a top concept from the **•••** menu to the right of the concept. Top concepts can likewise be demoted to standard concepts from the concept's **•••** menu.
+
+![demoting a top concept to a standard concept](_images/demoteTopConcept.png)
+
 ## Adding Concepts
 
 Concepts are the fundamental elements of a SKOS vocabulary. Concepts are the ideas, meanings, or (categories of) objects and events which underlie your knowledge organization systems. 
@@ -41,15 +51,40 @@ Your first version doesn't have to be perfect. Give each concept a definition an
 
 If you plan to use AutoTag, the definition and the example have specific jobs to do. See [Prepare Concepts](/setting-up-autotag?id=prepare-concepts).
 
-## Top Concepts
+## Mapping Properties
 
-Top Concepts are, by convention, used to signify the topmost concepts in the hierarchical relations for that scheme. Use the **⊕ Top Concept** button in the Tree View pane to create a new top concept and automatically add it to the scheme.
+Mapping properties record how your concepts relate to concepts in other vocabularies, such as MeSH, the Library of Congress Subject Headings, or Wikidata. They let other systems recognize what your terms mean, and let you combine your content with content that's indexed elsewhere.
 
-![adding a top concept to a scheme](_images/addTopConcept.png)
+To show the mapping fields on every concept, set `optionalFields: {mapping: true}` in your [plugin options](/getting-started?id=optionalfields). They're in a collapsed group called Mapping Properties.
 
-You can promote a concept with no broader concept relationships to a top concept from the **•••** menu to the right of the concept. Top concepts can likewise be demoted to standard concepts from the concept's **•••** menu.
+#### Choosing a Property
 
-![demoting a top concept to a standard concept](_images/demoteTopConcept.png)
+Each field describes the _outside_ concept, compared with yours.
+
+| Field | Use it when the outside concept | Your concept | Outside concept |
+| --- | --- | --- | --- |
+| **Exact Matches** (`skos:exactMatch`) | Means the same thing, and either could be used in place of the other | Asthma | Asthma |
+| **Close Matches** (`skos:closeMatch`) | Means nearly the same thing, and could stand in for yours for some purposes | Rehabilitation | Medical Rehabilitation |
+| **Broader Matches** (`skos:broadMatch`) | Is broader than yours | Childhood Asthma | Asthma |
+| **Narrower Matches** (`skos:narrowMatch`) | Is narrower than yours | Asthma | Childhood Asthma |
+| **Related Matches** (`skos:relatedMatch`) | Is associated with yours, but isn't broader, narrower, or the same | Preventing Falls | Accidental Falls |
+
+A concept can have several matches, and can use more than one of the fields. If your concept covers two ideas that another vocabulary keeps apart, for example, each of those is a narrower match.
+
+Be sparing with exact matches. SKOS treats them as transitive, so if two concepts are both exact matches for a third, they're taken to be exact matches for each other.
+
+#### Finding a Concept's URI
+
+Enter the URI that the other vocabulary uses to _identify_ the concept. This isn't always the address of its web page.
+
+| Vocabulary | URI | Not |
+| --- | --- | --- |
+| Wikidata | `http://www.wikidata.org/entity/Q5` | `https://www.wikidata.org/wiki/Q5` |
+| MeSH | `http://id.nlm.nih.gov/mesh/D020246` | `https://meshb.nlm.nih.gov/record/ui?ui=D020246` |
+| Library of Congress | `http://id.loc.gov/authorities/subjects/sh85083022` | `https://id.loc.gov/authorities/subjects/sh85083022.html` |
+
+Copy it exactly, including whether it starts with `http` or `https`. To other systems, those are two different URIs.
+
 
 ## Checking a Taxonomy
 
@@ -76,6 +111,6 @@ Functionality for adding new and existing terms at specific locations in the hie
 
 ## Taxonomy Import
 
-Sanity offers a CLI and several client libraries for [importing content data](https://www.sanity.io/docs/content-lake/importing-data) into the Studio. There is also an [Import Taxonomy Terms](https://www.sanity.io/recipes/import-taxonomy-terms-b46af03f) script available on Sanity Exchange for importing SKOS formatted taxonomies directly into Taxonomy Manager. The import tool assumes your taxonomy is formatted using the provided [Google Sheets template](https://docs.google.com/spreadsheets/d/1eWaO_8pOdC7QwN4umnRnniEVFECMUc1b42FA3Ea7D0c/edit?gid=1890562484#gid=1890562484). Please see the [script documentation on Sanity Exchange](https://www.sanity.io/recipes/import-taxonomy-terms-b46af03f) for details.
+Sanity offers a CLI and several client libraries for [importing content data](https://www.sanity.io/docs/content-lake/importing-data) into the Studio. Taxonomy Manager doesn't have an import tool of its own yet. Concepts and concept schemes are ordinary Sanity documents, so any of these methods can create them.
 
 With a scheme and its concepts in place, go to [Configuring Fields](/configuring-fields) to make those terms available to authors in your document schemas.
