@@ -8,6 +8,16 @@
 
 When you add a new concept scheme, Taxonomy Manager will prompt you to add a name and description, and will then prompt you to start adding concepts. If you have not set a default `baseUri`, the scheme will be created with the most recently used base URI. If you have not yet created any other concepts or schemes, you will need to enter a base URI in the editor tab before you can publish the scheme.
 
+## Adding Top Concepts
+
+Top Concepts are, by convention, used to signify the topmost concepts in the hierarchical relations for that scheme. Use the **⊕ Top Concept** button in the Tree View pane to create a new top concept and automatically add it to the scheme.
+
+![adding a top concept to a scheme](_images/addTopConcept.png)
+
+You can promote a concept with no broader concept relationships to a top concept from the **•••** menu to the right of the concept. Top concepts can likewise be demoted to standard concepts from the concept's **•••** menu.
+
+![demoting a top concept to a standard concept](_images/demoteTopConcept.png)
+
 ## Adding Concepts
 
 Concepts are the fundamental elements of a SKOS vocabulary. Concepts are the ideas, meanings, or (categories of) objects and events which underlie your knowledge organization systems. 
@@ -24,15 +34,40 @@ Add child concepts to concepts already in the concept hierarchy with the add new
 
 All fields _except_ Preferred Label and Base IRI are optional, and are to be used as best fits the needs of your information modeling task. All Concept fields map to elements of the machine readable data model described in the [W3C SKOS Recommendation](https://www.w3.org/TR/skos-reference/).
 
-## Top Concepts
+## Mapping Properties
 
-Top Concepts are, by convention, used to signify the topmost concepts in the hierarchical relations for that scheme. Use the **⊕ Top Concept** button in the Tree View pane to create a new top concept and automatically add it to the scheme.
+Mapping properties record how your concepts relate to concepts in other vocabularies, such as MeSH, the Library of Congress Subject Headings, or Wikidata. They let other systems recognize what your terms mean, and let you combine your content with content that's indexed elsewhere.
 
-![adding a top concept to a scheme](_images/addTopConcept.png)
+To show the mapping fields on every concept, set `optionalFields: {mapping: true}` in your [plugin options](/getting-started?id=optionalfields). They're in a collapsed group called Mapping Properties.
 
-You can promote a concept with no broader concept relationships to a top concept from the **•••** menu to the right of the concept. Top concepts can likewise be demoted to standard concepts from the concept's **•••** menu.
+#### Choosing a Property
 
-![demoting a top concept to a standard concept](_images/demoteTopConcept.png)
+Each field describes the _outside_ concept, compared with yours.
+
+| Field | Use it when the outside concept | Your concept | Outside concept |
+| --- | --- | --- | --- |
+| **Exact Matches** (`skos:exactMatch`) | Means the same thing, and either could be used in place of the other | Asthma | Asthma |
+| **Close Matches** (`skos:closeMatch`) | Means nearly the same thing, and could stand in for yours for some purposes | Rehabilitation | Medical Rehabilitation |
+| **Broader Matches** (`skos:broadMatch`) | Is broader than yours | Childhood Asthma | Asthma |
+| **Narrower Matches** (`skos:narrowMatch`) | Is narrower than yours | Asthma | Childhood Asthma |
+| **Related Matches** (`skos:relatedMatch`) | Is associated with yours, but isn't broader, narrower, or the same | Preventing Falls | Accidental Falls |
+
+A concept can have several matches, and can use more than one of the fields. If your concept covers two ideas that another vocabulary keeps apart, for example, each of those is a narrower match.
+
+Be sparing with exact matches. SKOS treats them as transitive, so if two concepts are both exact matches for a third, they're taken to be exact matches for each other.
+
+#### Finding a Concept's URI
+
+Enter the URI that the other vocabulary uses to _identify_ the concept. This isn't always the address of its web page.
+
+| Vocabulary | URI | Not |
+| --- | --- | --- |
+| Wikidata | `http://www.wikidata.org/entity/Q5` | `https://www.wikidata.org/wiki/Q5` |
+| MeSH | `http://id.nlm.nih.gov/mesh/D020246` | `https://meshb.nlm.nih.gov/record/ui?ui=D020246` |
+| Library of Congress | `http://id.loc.gov/authorities/subjects/sh85083022` | `https://id.loc.gov/authorities/subjects/sh85083022.html` |
+
+Copy it exactly, including whether it starts with `http` or `https`. To other systems, those are two different URIs.
+
 
 ## Governance Tools
 

@@ -30,6 +30,14 @@ export interface Options {
   baseUri?: string
   customConceptFields?: FieldDefinition[]
   customSchemeFields?: FieldDefinition[]
+  /**
+   * Built-in fields that not everyone needs. Each is hidden until it's turned
+   * on here, or until it holds a value.
+   */
+  optionalFields?: {
+    /** SKOS's five mapping properties, for links to other vocabularies. */
+    mapping?: boolean
+  }
   ident?: {
     pattern?: string
     length?: number

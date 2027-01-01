@@ -63,13 +63,14 @@ export default defineConfig({
       // Optional: Use `customConceptFields` and `customSchemeFields` keys to add custom fields to Concept or Concept Scheme document types
       customConceptFields: [
         {
-          name: 'sameAs',
-          title: 'Same As',
-          type: 'url',
-          description:
-            'Specify a fully qualified IRI that identifies the same concept in another vocabulary',
+          name: 'source',
+          title: 'Source',
+          type: 'string',
+          description: 'Where this term or its definition comes from',
         },
       ],
+      // Optional: Show the SKOS mapping fields, for links to other vocabularies
+      optionalFields: {mapping: true},
     }),
   ],
   schema: {

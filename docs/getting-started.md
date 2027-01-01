@@ -125,6 +125,26 @@ Use `regenUi` for small vocabularies, where changing individual identifiers by h
 > [!WARNING]
 > Regenerating an identifier changes the concept's URI, which is not advisable if the concept is already in use in production. Use with caution.
 
+### optionalFields
+
+- Type: `object`
+- Default: `{}`
+
+Turns on built-in fields that not everyone needs. Until you turn them on, each of these fields appears only on concepts where it already holds a value, for example from an import.
+
+- **`mapping`** (`boolean`) &mdash; shows the five SKOS mapping properties on every concept, for linking to matching concepts in other vocabularies: `exactMatch`, `closeMatch`, `broadMatch`, `narrowMatch`, and `relatedMatch`. Default: `false`.
+
+```js
+// sanity.config.ts
+taxonomyManager({
+  optionalFields: {
+    mapping: true,
+  },
+})
+```
+
+See [Mapping Properties](/creating-taxonomies?id=mapping-properties) for how to use them.
+
 ### customConceptFields
 
 - Type: `FieldDefinition[]`
@@ -137,15 +157,16 @@ Add custom fields to the `skosConcept` document type. Define them as an array, e
 taxonomyManager({
   customConceptFields: [
     {
-      name: 'sameAs',
-      title: 'Same As',
-      type: 'url',
-      description:
-        'Specify a fully qualified IRI that identifies the same concept in another vocabulary',
+      name: 'source',
+      title: 'Source',
+      type: 'string',
+      description: 'Where this term or its definition comes from',
     },
   ],
 })
 ```
+
+To link a concept to the same one in another vocabulary, use the built-in `exactMatch` field rather than a custom field. It's one of the [optional fields](/getting-started?id=optionalfields).
 
 ### customSchemeFields
 
