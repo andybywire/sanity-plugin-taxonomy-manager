@@ -40,20 +40,16 @@ import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {parseArgs} from 'node:util'
 
-import {createSchema, type SchemaTypeDefinition} from 'sanity'
 import {getCliClient} from 'sanity/cli'
 
-import {branchMembers} from '../../src/core/autoTag/branch'
-import {schemeFields, type SchemaTypeLike} from '../../src/core/autoTag/fields'
 import {recordId, type SchemeRecord} from '../../src/core/autoTag/records'
-import type {RunConcept} from '../../src/core/autoTag/run'
-import {runSpecs} from '../../src/core/autoTag/status'
 import {DEMO_DATASET, demoPackages} from '../registry.ts'
-import {demoTypes} from '../workspaces'
 import {divided, reviewedTags} from './intended.ts'
 import type {DemoManifest, ImportDocument} from './manifest.ts'
 import {SOURCE, withPhotos, type PhotoAsset, type Photos} from './photos-plan.ts'
 import {publishedId} from './reset.ts'
+import {keyOf} from './states.ts'
+import {packageTags} from './tag-fields.ts'
 import {
   addedFacts,
   autoTagged,
@@ -70,7 +66,6 @@ import {
   type Removal,
   type Step,
   type StoredDocument,
-  type TagField,
 } from './update-plan.ts'
 
 const PROJECT = 'zw90ihi2'
@@ -117,33 +112,7 @@ const imported = readFileSync(join(folder, 'states', 'untagged.ndjson'), 'utf8')
   .filter(Boolean)
   .map((line) => JSON.parse(line) as ImportDocument)
 
-const schema = createSchema({
-  name: 'demo',
-  types: [
-    ...(demoTypes(target.name) as SchemaTypeDefinition[]),
-    {name: 'skosConcept', type: 'document', fields: [{name: 'prefLabel', type: 'string'}]},
-  ],
-})
-const types = schema.getTypeNames().map((type) => schema.get(type) as unknown as SchemaTypeLike)
-const specs = target.schemes.flatMap(({schemeId}) => runSpecs(schemeFields(types, schemeId)))
-
-const conceptsByLabel = new Map(
-  imported
-    .filter(({_type}) => _type === 'skosConcept')
-    .map(({_id, prefLabel, conceptId}) => [prefLabel as string, {id: _id, conceptId}]),
-)
-const labels = new Map([...conceptsByLabel].map(([label, {id}]) => [id, label]))
-const runConcepts = imported
-  .filter(({_type}) => _type === 'skosConcept')
-  .map((concept) => {
-    const broader = (concept.broader as {_ref: string}[]).map(({_ref}) => _ref)
-    return {id: concept._id, conceptId: concept.conceptId, broader, top: broader.length === 0}
-  }) as unknown as RunConcept[]
-/** The labels a field filtered to a branch takes, by the plugin's own rule. */
-const offersOf = (branchId?: string) =>
-  branchId
-    ? new Set([...branchMembers(runConcepts, branchId)].map((id) => labels.get(id)!))
-    : undefined
+const {fields: tagFieldsOf, concepts: conceptsByLabel, labels} = packageTags(target, imported)
 const intended = reviewedTags(folder, manifest)
 
 const fields: Record<string, readonly string[]> = {skosConcept: CONCEPT_FIELDS}
@@ -152,20 +121,12 @@ const left: string[] = []
 /** Each content document's `<type>/<slug>`, by its id. */
 const keys = new Map<string, string>()
 const wanted = imported
-  .filter(({_type}) => _type === 'skosConcept' || specs.some((spec) => spec.documentType === _type))
+  .filter(({_type}) => _type === 'skosConcept' || _type in tagFieldsOf)
   .map((document): ImportDocument => {
     if (document._type === 'skosConcept') return document
-    const tagFields = specs
-      .filter((spec) => spec.documentType === document._type)
-      .map(({field, kind, limit, branchId}): TagField => ({
-        name: field,
-        max: kind === 'reference' ? 'one' : (limit ?? Infinity),
-        offers: offersOf(branchId),
-      }))
+    const tagFields = tagFieldsOf[document._type]
     fields[document._type] = contentFields[document._type] = tagFields.map((field) => field.name)
-    // A Shopify product keeps its slug in `store`.
-    const {current: slug} = document.slug ?? document.store.slug
-    const key = `${document._type}/${slug}`
+    const key = keyOf(document)
     keys.set(document._id, key)
     const plan =
       divided(intended.get(key), fields[document._type]) ??
@@ -220,7 +181,7 @@ const records =
     ? await client.fetch<StoredDocument[]>('*[_id in $ids]', {
         ids: [
           ...target.schemes.map(({id}) => recordId(id)),
-          ...runConcepts.map(({id}) => recordId(id)),
+          ...[...labels.keys()].map((id) => recordId(id)),
         ],
       })
     : []

@@ -16,6 +16,7 @@ import {demoPackages} from '../registry.ts'
 import {paragraphBlock, parseContent} from './content.ts'
 import {themedProblems} from './intended.ts'
 import type {DemoManifest, ImportDocument, ThemedRecords} from './manifest.ts'
+import {imageOf, type Photos} from './photos-plan.ts'
 import {sharedPhrases, type Text} from './phrases.ts'
 import {buildTaxonomy} from './taxonomy.ts'
 import {fieldValue} from './values.ts'
@@ -64,6 +65,20 @@ if (flags.taxonomies) {
         `${candidates.length} of them can be tags. No problems.`,
     )
   process.exit(0)
+}
+
+// --- Photographs -----------------------------------------------------------------------------
+
+const readJson = (file: string) =>
+  existsSync(join(folder, file)) ? JSON.parse(readFileSync(join(folder, file), 'utf8')) : {}
+/** A package's photographs, and the upload in `demo` of each one it shows (`./capture`). */
+const photos = readJson('photos.json') as Photos
+const uploads = readJson('photo-assets.json') as Record<string, string>
+/** The image of the document with this slug, if its photograph has been uploaded. */
+const imageFor = (slug: string) => {
+  const photo = photos[slug]
+  const asset = photo && uploads[photo.file]
+  return asset ? {image: imageOf(photo, asset)} : {}
 }
 
 // --- Content ---------------------------------------------------------------------------------
@@ -139,6 +154,7 @@ const pages = manifest.content.flatMap(
             ...(body.length > 0 ? {body} : {}),
             ...constants,
             ...values,
+            ...imageFor(slug),
           }),
         }
       })
