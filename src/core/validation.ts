@@ -34,6 +34,15 @@ export function conceptFilter({document}: {document: FilteredDocument}) {
 }
 
 /**
+ * #### Preferred-label lookup
+ * The id of a published concept with the label `$prefLabel`, or null. The label
+ * is a parameter, so that one holding a double quote or a backslash is compared
+ * as it was typed. Run it with the `raw` perspective.
+ */
+export const prefLabelLookupBuilder = (): string =>
+  `*[_type == "skosConcept" && prefLabel == $prefLabel && !(_id in path("drafts.**") || _id in path("versions.**"))][0]._id`
+
+/**
  * #### Preferred-label uniqueness result
  * Given the id of an existing published concept that already uses a candidate
  * prefLabel (or null/undefined if none), decide the validation result. Returns

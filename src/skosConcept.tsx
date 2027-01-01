@@ -4,7 +4,7 @@ import {defineType, defineField} from 'sanity'
 
 import {Identifier} from './components/inputs'
 import {createId} from './core/createId'
-import {conceptFilter, prefLabelUniquenessResult} from './core/validation'
+import {conceptFilter, prefLabelLookupBuilder, prefLabelUniquenessResult} from './core/validation'
 import baseIriField from './helpers/baseIriField'
 import {defaultBaseIri} from './helpers/defaultBaseIri'
 import type {Options} from './types'
@@ -34,18 +34,17 @@ export default function skosConcept(
         type: 'string',
         description: 'The preferred lexical label for this concept.',
         validation: (Rule) =>
-          Rule.required().custom((prefLabel, context) => {
-            const {getClient} = context
-            const client = getClient({apiVersion: '2025-06-10'}).withConfig({perspective: 'raw'})
-            return client
-              .fetch(
-                `*[_type == "skosConcept" && prefLabel == "${
-                  prefLabel as string
-                }" && !(_id in path("drafts.**") || _id in path("versions.**"))][0]._id`,
-              )
-              .then((conceptId) =>
-                prefLabelUniquenessResult(conceptId as string | null, context.document?._id),
-              )
+          Rule.required().custom(async (prefLabel, context) => {
+            // The required rule reports an empty label, and a query can't take
+            // a parameter that has no value.
+            if (!prefLabel) return true
+            const client = context
+              .getClient({apiVersion: '2025-06-10'})
+              .withConfig({perspective: 'raw'})
+            const conceptId = await client.fetch<string | null>(prefLabelLookupBuilder(), {
+              prefLabel,
+            })
+            return prefLabelUniquenessResult(conceptId, context.document?._id)
           }),
       }),
       defineField({
